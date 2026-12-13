@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+import 'image_peer.dart';
+
 enum LocalImageMode { txt2img, img2img, inpaint, upscale }
 
 class LocalImageModel {
@@ -33,19 +35,30 @@ class LocalImageModel {
 
 /// 电脑端提供固定图片操作。使用独立连接，避免携带 NovelAI 的认证信息。
 class LocalImageApi {
-  LocalImageApi(String address, String code)
-    : _dio = Dio(
-        BaseOptions(
-          baseUrl: address,
-          headers: {'Authorization': 'Bearer $code'},
-          followRedirects: false,
-          connectTimeout: const Duration(seconds: 8),
-          receiveTimeout: const Duration(seconds: 45),
-          sendTimeout: const Duration(seconds: 45),
-        ),
-      );
+  LocalImageApi(String address, String code) {
+    final paired = address.startsWith('theworld://');
+    _dio = Dio(
+      BaseOptions(
+        baseUrl: paired ? '' : address,
+        headers: {if (!paired) 'Authorization': 'Bearer $code'},
+        followRedirects: false,
+        connectTimeout: const Duration(seconds: 8),
+        receiveTimeout: const Duration(seconds: 45),
+        sendTimeout: const Duration(seconds: 45),
+      ),
+    );
+    if (paired) {
+      final pair = ImagePair.parse('$address/$code');
+      if (pair == null) throw const FormatException('Invalid pairing');
+      _dio.httpClientAdapter = ImagePeer(pair);
+    }
+  }
 
-  final Dio _dio;
+  late final Dio _dio;
+  bool? get relayed {
+    final adapter = _dio.httpClientAdapter;
+    return adapter is ImagePeer ? adapter.relayed : null;
+  }
 
   void close() => _dio.close(force: true);
 

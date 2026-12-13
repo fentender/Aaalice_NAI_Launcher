@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/storage/secure_storage_service.dart';
+import '../../../data/datasources/remote/image_peer.dart';
 import '../../../data/datasources/remote/local_image_api.dart';
 import '../../../data/models/image/image_params.dart';
 import '../image_generation_provider.dart';
@@ -26,6 +27,7 @@ enum LocalPhase {
   running,
   saving,
   done,
+  offline,
   failed,
 }
 
@@ -45,13 +47,18 @@ class LocalGenerationController extends ChangeNotifier {
 
   SecureStorageService get _storage => _ref.read(secureStorageServiceProvider);
   String get address => _address;
+  bool get paired => _address.startsWith('theworld://');
+  bool? get relayed => _api?.relayed;
   String get code => _code;
   LocalPhase get phase => _phase;
   String? get error => _error;
   List<LocalImageModel> get models => _models;
   bool get hasJob => _job != null;
   bool get busy => switch (_phase) {
-    LocalPhase.idle || LocalPhase.done || LocalPhase.failed => false,
+    LocalPhase.idle ||
+    LocalPhase.done ||
+    LocalPhase.offline ||
+    LocalPhase.failed => false,
     _ => true,
   };
 
@@ -190,6 +197,10 @@ class LocalGenerationController extends ChangeNotifier {
     try {
       await action();
     } on DioException catch (e) {
+      if (e.error is ComputerOffline) {
+        _setPhase(LocalPhase.offline);
+        return;
+      }
       final detail = e.response?.data;
       _setPhase(LocalPhase.failed, detail is String ? detail : e.message);
     } on PlatformException catch (e) {

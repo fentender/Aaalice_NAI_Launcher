@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/platform/image_file_picker.dart';
 import '../../../../core/utils/localization_extension.dart';
+import '../../../../data/datasources/remote/image_peer.dart';
 import '../../../../data/datasources/remote/local_image_api.dart';
 import '../../../../data/models/image/image_params.dart';
 import '../../../adaptive/adaptive_presenter.dart';
@@ -12,6 +15,7 @@ import '../../../providers/image_generation_provider.dart';
 import '../../../widgets/common/app_toast.dart';
 import '../../../widgets/common/elevated_card.dart';
 import 'generation_param_sections.dart';
+import 'image_pair_scanner.dart';
 
 class LocalGenerationButton extends ConsumerWidget {
   const LocalGenerationButton({super.key});
@@ -89,8 +93,10 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
     _strength = _initial.strength.clamp(0.01, 1.0);
     widget.settings.then((_) {
       if (!mounted) return;
-      _address.text = _controller.address;
-      _code.text = _controller.code;
+      if (!_controller.paired) {
+        _address.text = _controller.address;
+        _code.text = _controller.code;
+      }
       setState(() => _ready = true);
     });
   }
@@ -117,6 +123,15 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
         ModalRoute.of(context)!.isCurrent) {
       Navigator.of(context).pop();
     }
+  }
+
+  Future<void> _scan() async {
+    final pair = await Navigator.of(context).push<ImagePair>(
+      MaterialPageRoute(builder: (_) => const ImagePairScanner()),
+    );
+    if (pair == null || !mounted) return;
+    await _controller.connect(pair.address, pair.code);
+    if (mounted) setState(() => _editing = false);
   }
 
   Future<void> _connect() async {
@@ -216,12 +231,15 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
                 ),
               ],
             ],
-            if (_controller.phase == LocalPhase.failed ||
+            if (_controller.phase == LocalPhase.offline ||
+                _controller.phase == LocalPhase.failed ||
                 _controller.error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: SelectableText(
-                  _controller.error ?? context.l10n.localImage_failed,
+                  _controller.phase == LocalPhase.offline
+                      ? context.l10n.localImage_offline
+                      : _controller.error ?? context.l10n.localImage_failed,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
@@ -275,6 +293,25 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
         spacing: 10,
         children: [
           if (editing) ...[
+            if (Platform.isAndroid) ...[
+              FilledButton.icon(
+                onPressed: _scan,
+                icon: const Icon(Icons.qr_code_scanner),
+                label: Text(l.localImage_scan),
+              ),
+              if (_controller.paired)
+                OutlinedButton(
+                  onPressed: () async {
+                    await _controller.connect(
+                      _controller.address,
+                      _controller.code,
+                    );
+                    if (mounted) setState(() => _editing = false);
+                  },
+                  child: Text(l.localImage_reconnect),
+                ),
+              Text(l.localImage_manual),
+            ],
             TextField(
               controller: _address,
               keyboardType: TextInputType.url,
@@ -302,7 +339,16 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
           ] else
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(_controller.address),
+              title: Text(
+                _controller.paired ? l.localImage_pc : _controller.address,
+              ),
+              subtitle: _controller.paired
+                  ? Text(switch (_controller.relayed) {
+                      true => l.localImage_relay,
+                      false => l.localImage_direct,
+                      null => l.localImage_paired,
+                    })
+                  : null,
               leading: const Icon(Icons.computer),
               trailing: const Icon(Icons.edit_outlined),
               onTap: () => setState(() => _editing = true),

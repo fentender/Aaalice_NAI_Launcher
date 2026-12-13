@@ -101,6 +101,72 @@ abstract class AppLocalizations {
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
   ];
 
+  /// No description provided for @localImage_offline.
+  ///
+  /// In en, this message translates to:
+  /// **'PC offline. Start TheWorld on your PC and try again.'**
+  String get localImage_offline;
+
+  /// No description provided for @localImage_paired.
+  ///
+  /// In en, this message translates to:
+  /// **'Paired · Connects when generating'**
+  String get localImage_paired;
+
+  /// No description provided for @localImage_scan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to connect to your PC'**
+  String get localImage_scan;
+
+  /// No description provided for @localImage_scanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the pairing QR code on your PC. Keep this code private.'**
+  String get localImage_scanHint;
+
+  /// No description provided for @localImage_badQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid pairing code. Try again.'**
+  String get localImage_badQr;
+
+  /// No description provided for @localImage_importQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Import QR code from photos'**
+  String get localImage_importQr;
+
+  /// No description provided for @localImage_reconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect to paired PC'**
+  String get localImage_reconnect;
+
+  /// No description provided for @localImage_manual.
+  ///
+  /// In en, this message translates to:
+  /// **'USB or local network'**
+  String get localImage_manual;
+
+  /// No description provided for @localImage_pc.
+  ///
+  /// In en, this message translates to:
+  /// **'My PC'**
+  String get localImage_pc;
+
+  /// No description provided for @localImage_direct.
+  ///
+  /// In en, this message translates to:
+  /// **'WebRTC · Direct'**
+  String get localImage_direct;
+
+  /// No description provided for @localImage_relay.
+  ///
+  /// In en, this message translates to:
+  /// **'WebRTC · Relayed'**
+  String get localImage_relay;
+
   /// No description provided for @localImage_title.
   ///
   /// In en, this message translates to:

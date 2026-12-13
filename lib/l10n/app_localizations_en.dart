@@ -9,6 +9,41 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get localImage_offline =>
+      'PC offline. Start TheWorld on your PC and try again.';
+
+  @override
+  String get localImage_paired => 'Paired · Connects when generating';
+
+  @override
+  String get localImage_scan => 'Scan to connect to your PC';
+
+  @override
+  String get localImage_scanHint =>
+      'Scan the pairing QR code on your PC. Keep this code private.';
+
+  @override
+  String get localImage_badQr => 'Invalid pairing code. Try again.';
+
+  @override
+  String get localImage_importQr => 'Import QR code from photos';
+
+  @override
+  String get localImage_reconnect => 'Reconnect to paired PC';
+
+  @override
+  String get localImage_manual => 'USB or local network';
+
+  @override
+  String get localImage_pc => 'My PC';
+
+  @override
+  String get localImage_direct => 'WebRTC · Direct';
+
+  @override
+  String get localImage_relay => 'WebRTC · Relayed';
+
+  @override
   String get localImage_title => 'Local generation';
 
   @override

@@ -9,6 +9,40 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get localImage_offline =>
+      'PC がオフラインです。PC で TheWorld を起動してから再試行してください。';
+
+  @override
+  String get localImage_paired => 'ペアリング済み · 生成時に自動接続';
+
+  @override
+  String get localImage_scan => 'スキャンして PC に接続';
+
+  @override
+  String get localImage_scanHint => 'PC のペアリング用 QR コードを読み取ります。他の人と共有しないでください。';
+
+  @override
+  String get localImage_badQr => 'ペアリング用 QR コードを読み取れません。もう一度お試しください。';
+
+  @override
+  String get localImage_importQr => '写真から QR コードを読み込む';
+
+  @override
+  String get localImage_reconnect => 'ペアリング済みの PC に再接続';
+
+  @override
+  String get localImage_manual => 'USB またはローカルネットワーク';
+
+  @override
+  String get localImage_pc => '自分の PC';
+
+  @override
+  String get localImage_direct => 'WebRTC · 直接接続';
+
+  @override
+  String get localImage_relay => 'WebRTC · リレー接続';
+
+  @override
   String get localImage_title => 'ローカル生成';
 
   @override

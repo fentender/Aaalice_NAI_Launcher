@@ -9,6 +9,39 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get localImage_offline => '电脑未上线，请启动电脑上的 TheWorld 服务后重试。';
+
+  @override
+  String get localImage_paired => '已配对，生图时自动连接';
+
+  @override
+  String get localImage_scan => '扫码连接电脑';
+
+  @override
+  String get localImage_scanHint => '扫描电脑上的配对二维码。请勿分享二维码。';
+
+  @override
+  String get localImage_badQr => '无法识别配对二维码，请重试';
+
+  @override
+  String get localImage_importQr => '从相册导入二维码';
+
+  @override
+  String get localImage_reconnect => '重新连接已配对电脑';
+
+  @override
+  String get localImage_manual => 'USB 或局域网连接';
+
+  @override
+  String get localImage_pc => '我的电脑';
+
+  @override
+  String get localImage_direct => 'WebRTC · 直连';
+
+  @override
+  String get localImage_relay => 'WebRTC · 中继';
+
+  @override
   String get localImage_title => '本地生图';
 
   @override
@@ -15932,6 +15965,39 @@ class AppLocalizationsZh extends AppLocalizations {
 /// The translations for Chinese, using the Han script (`zh_Hant`).
 class AppLocalizationsZhHant extends AppLocalizationsZh {
   AppLocalizationsZhHant() : super('zh_Hant');
+
+  @override
+  String get localImage_offline => '電腦尚未上線，請啟動電腦上的 TheWorld 服務後重試。';
+
+  @override
+  String get localImage_paired => '已配對，生圖時自動連接';
+
+  @override
+  String get localImage_scan => '掃碼連接電腦';
+
+  @override
+  String get localImage_scanHint => '掃描電腦上的配對 QR Code。請勿分享此碼。';
+
+  @override
+  String get localImage_badQr => '無法辨識配對碼，請重試';
+
+  @override
+  String get localImage_importQr => '從相簿匯入 QR Code';
+
+  @override
+  String get localImage_reconnect => '重新連接已配對電腦';
+
+  @override
+  String get localImage_manual => 'USB 或區域網路連接';
+
+  @override
+  String get localImage_pc => '我的電腦';
+
+  @override
+  String get localImage_direct => 'WebRTC · 直連';
+
+  @override
+  String get localImage_relay => 'WebRTC · 中繼';
 
   @override
   String get localImage_title => '本機生圖';
