@@ -9,6 +9,39 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get localImage_title => '本地生图';
+
+  @override
+  String get localImage_code => '电脑连接码';
+
+  @override
+  String get localImage_connect => '连接并加载模型';
+
+  @override
+  String get localImage_mask => '蒙版（白色区域重绘）';
+
+  @override
+  String get localImage_invalid => '请检查服务地址、连接码和生成参数';
+
+  @override
+  String get localImage_empty => '电脑端没有可用模型';
+
+  @override
+  String get localImage_resume => '继续获取结果';
+
+  @override
+  String get localImage_abandon => '放弃取回';
+
+  @override
+  String get localImage_failed => '任务失败';
+
+  @override
+  String get localImage_current => '使用当前结果';
+
+  @override
+  String get localImage_pending => '有未取回的本地任务';
+
+  @override
   String get sidebarSort_title => '排序方式';
 
   @override
@@ -15899,6 +15932,39 @@ class AppLocalizationsZh extends AppLocalizations {
 /// The translations for Chinese, using the Han script (`zh_Hant`).
 class AppLocalizationsZhHant extends AppLocalizationsZh {
   AppLocalizationsZhHant() : super('zh_Hant');
+
+  @override
+  String get localImage_title => '本機生圖';
+
+  @override
+  String get localImage_code => '電腦連線碼';
+
+  @override
+  String get localImage_connect => '連線並載入模型';
+
+  @override
+  String get localImage_mask => '遮罩（白色區域重繪）';
+
+  @override
+  String get localImage_invalid => '請檢查伺服器位址、連線碼及生成參數';
+
+  @override
+  String get localImage_empty => '電腦端沒有可用模型';
+
+  @override
+  String get localImage_resume => '繼續取得結果';
+
+  @override
+  String get localImage_abandon => '放棄取回';
+
+  @override
+  String get localImage_failed => '任務失敗';
+
+  @override
+  String get localImage_current => '使用目前結果';
+
+  @override
+  String get localImage_pending => '有尚未取回的本機任務';
 
   @override
   String get sidebarSort_title => '排序方式';

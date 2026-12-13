@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/utils/localization_extension.dart';
 import '../../../widgets/common/workspace_panel_header.dart';
+import 'local_generation_panel.dart';
 
 /// Compact page identity for the generation workspace's expanded control rail.
 class GenerationWorkspaceHeader extends StatelessWidget {
@@ -22,6 +23,7 @@ class GenerationWorkspaceHeader extends StatelessWidget {
           fontWeight: FontWeight.w600,
         ),
       ),
+      actions: const [LocalGenerationButton()],
       trailing: IconButton(
         key: const ValueKey('generation-workspace-collapse'),
         tooltip: context.l10n.common_collapse,

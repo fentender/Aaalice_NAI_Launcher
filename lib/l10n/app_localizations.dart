@@ -101,6 +101,72 @@ abstract class AppLocalizations {
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
   ];
 
+  /// No description provided for @localImage_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Local generation'**
+  String get localImage_title;
+
+  /// No description provided for @localImage_code.
+  ///
+  /// In en, this message translates to:
+  /// **'Computer pairing code'**
+  String get localImage_code;
+
+  /// No description provided for @localImage_connect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect and load models'**
+  String get localImage_connect;
+
+  /// No description provided for @localImage_mask.
+  ///
+  /// In en, this message translates to:
+  /// **'Mask (white areas are redrawn)'**
+  String get localImage_mask;
+
+  /// No description provided for @localImage_invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the server address, pairing code and parameters'**
+  String get localImage_invalid;
+
+  /// No description provided for @localImage_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No models available on the computer'**
+  String get localImage_empty;
+
+  /// No description provided for @localImage_resume.
+  ///
+  /// In en, this message translates to:
+  /// **'Retrieve result'**
+  String get localImage_resume;
+
+  /// No description provided for @localImage_abandon.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget task'**
+  String get localImage_abandon;
+
+  /// No description provided for @localImage_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Task failed'**
+  String get localImage_failed;
+
+  /// No description provided for @localImage_current.
+  ///
+  /// In en, this message translates to:
+  /// **'Use current result'**
+  String get localImage_current;
+
+  /// No description provided for @localImage_pending.
+  ///
+  /// In en, this message translates to:
+  /// **'A local task is pending'**
+  String get localImage_pending;
+
   /// No description provided for @sidebarSort_title.
   ///
   /// In en, this message translates to:

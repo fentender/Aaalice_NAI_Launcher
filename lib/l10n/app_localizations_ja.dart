@@ -9,6 +9,39 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get localImage_title => 'ローカル生成';
+
+  @override
+  String get localImage_code => 'PC の接続コード';
+
+  @override
+  String get localImage_connect => '接続してモデルを取得';
+
+  @override
+  String get localImage_mask => 'マスク（白い部分を再描画）';
+
+  @override
+  String get localImage_invalid => 'サーバーアドレス、接続コード、生成設定を確認してください';
+
+  @override
+  String get localImage_empty => '利用できるモデルがありません';
+
+  @override
+  String get localImage_resume => '結果を取得';
+
+  @override
+  String get localImage_abandon => '取得を中止';
+
+  @override
+  String get localImage_failed => 'タスク失敗';
+
+  @override
+  String get localImage_current => '現在の結果を使用';
+
+  @override
+  String get localImage_pending => '未取得のローカルタスクがあります';
+
+  @override
   String get sidebarSort_title => '並び順';
 
   @override

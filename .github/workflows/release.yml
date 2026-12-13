@@ -612,7 +612,7 @@ jobs:
             fi
 
             package_line="$("$aapt" dump badging "$apk" | head -n 1)"
-            if [[ "$package_line" != *"name='com.aaalice.nai_launcher'"* || \
+            if [[ "$package_line" != *"name='com.fentender.theworld'"* || \
                   "$package_line" != *"versionCode='$expected_version_code'"* || \
                   "$package_line" != *"versionName='$expected_version_name'"* ]]; then
               echo "Android APK ($abi) package/version mismatch: $package_line" >&2

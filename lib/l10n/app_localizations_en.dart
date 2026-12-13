@@ -9,6 +9,40 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get localImage_title => 'Local generation';
+
+  @override
+  String get localImage_code => 'Computer pairing code';
+
+  @override
+  String get localImage_connect => 'Connect and load models';
+
+  @override
+  String get localImage_mask => 'Mask (white areas are redrawn)';
+
+  @override
+  String get localImage_invalid =>
+      'Check the server address, pairing code and parameters';
+
+  @override
+  String get localImage_empty => 'No models available on the computer';
+
+  @override
+  String get localImage_resume => 'Retrieve result';
+
+  @override
+  String get localImage_abandon => 'Forget task';
+
+  @override
+  String get localImage_failed => 'Task failed';
+
+  @override
+  String get localImage_current => 'Use current result';
+
+  @override
+  String get localImage_pending => 'A local task is pending';
+
+  @override
   String get sidebarSort_title => 'Sort by';
 
   @override

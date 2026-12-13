@@ -17,6 +17,7 @@ import 'mobile_generation_controller.dart';
 import 'mobile_generation_gestures.dart';
 import 'mobile_generation_view_data.dart';
 import 'widgets/history_panel.dart';
+import 'widgets/local_generation_panel.dart';
 import 'widgets/parameter_panel.dart';
 import 'widgets/generation_controls/generate_button.dart';
 import 'widgets/generation_controls/random_mode_toggle.dart';
@@ -71,6 +72,7 @@ class MobileGenerationChrome extends ConsumerWidget {
       actions: data.isPromptMaximized
           ? null
           : [
+              const LocalGenerationButton(),
               IconButton(
                 key: const ValueKey('generation-parameters-drawer-action'),
                 icon: const Icon(Icons.tune_rounded),
