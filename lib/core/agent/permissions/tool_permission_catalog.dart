@@ -282,6 +282,9 @@ AgentToolPermissionDescriptor describeAgentToolPermission(String toolName) {
     'navigate_application' ||
     'select_generated_image' ||
     'open_generation_image_workflow' ||
+    'run_local_generation_workflow' ||
+    'cancel_local_generation_task' ||
+    'deliver_local_generation_images' ||
     'load_inpaint_draft_into_panel' ||
     'copy_generated_image_to_clipboard' ||
     'send_generated_image_to_krita' => AgentPermissionOperation.execute,

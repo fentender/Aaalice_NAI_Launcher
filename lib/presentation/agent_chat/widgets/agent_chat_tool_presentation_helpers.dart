@@ -18,6 +18,12 @@ String agentToolLabel(BuildContext context, String toolName) {
   final l10n = context.l10n;
   return switch (toolName) {
     'ask_user_question' => l10n.userQuestion_title,
+    'list_local_generation_workflows' => l10n.localImage_title,
+    'run_local_generation_workflow' => l10n.agentChat_toolSubmitGeneration,
+    'get_local_generation_task' => l10n.agentChat_toolGenerationStatus,
+    'cancel_local_generation_task' => l10n.generation_cancelGeneration,
+    'inspect_local_generation_images' => l10n.agentChat_toolInspectImages,
+    'deliver_local_generation_images' => l10n.comfyWorkflow_useResult,
     'generate_image' => l10n.agentChat_toolGenerateImage,
     'queue_image_task' => l10n.agentChat_toolQueueImageTask,
     'interrogate_image' => l10n.agentChat_toolInterrogateImage,

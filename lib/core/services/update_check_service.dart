@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../data/datasources/remote/github_api_service.dart';
 import '../../../data/models/version/version_info.dart';
+import '../platform/platform_capabilities.dart';
 import '../storage/local_storage_service.dart';
 import 'app_installation_service.dart';
 
@@ -214,11 +215,7 @@ class UpdateCheckService {
 
   final DateTime Function() _now;
 
-  /// 默认仓库所有者
-  static const String defaultOwner = 'Aaalice233';
-
-  /// 默认仓库名称
-  static const String defaultRepo = 'Aaalice_NAI_Launcher';
+  static const String releaseRepo = 'Aaalice_NAI_Launcher';
 
   /// 前台使用期间定期发现启动后发布的新版本。
   static const Duration defaultCheckInterval = Duration(minutes: 30);
@@ -255,6 +252,14 @@ class UpdateCheckService {
            (storage != null
                ? _LocalStorageUpdateCheckStorage(storage)
                : _MemoryUpdateCheckStorage());
+
+  /// 安卓由 TheWorld 独立发布，桌面端仍使用原发行渠道。
+  static String get releaseOwner =>
+      PlatformCapabilities.operatingSystem.isAndroid
+      ? 'fentender'
+      : 'Aaalice233';
+
+  static String get releaseRepository => '$releaseOwner/$releaseRepo';
 
   /// 获取当前检查间隔
   Duration get checkInterval => _checkInterval;
@@ -321,8 +326,8 @@ class UpdateCheckService {
 
     try {
       final latestRelease = await _gitHubApiService.fetchLatestRelease(
-        owner: defaultOwner,
-        repo: defaultRepo,
+        owner: releaseOwner,
+        repo: releaseRepo,
         currentVersion: currentVersion,
         platform: _installationService.getReleaseAssetPreference(),
         includePrerelease: shouldIncludePrerelease(),

@@ -24,9 +24,15 @@ import 'mcp_tool_session_scope.dart';
 
 /// 外部 MCP 客户端可见的工具面。
 abstract final class McpExternalToolSurface {
-  /// 排除需要就地追问用户的交互工具与外部客户端自带的检索和技能能力。
+  /// 排除依赖内置聊天交互、应用配对电脑的工具和外部客户端自带的检索与技能。
   static const Set<String> excludedToolNames = {
     'ask_user_question',
+    'list_local_generation_workflows',
+    'run_local_generation_workflow',
+    'get_local_generation_task',
+    'cancel_local_generation_task',
+    'inspect_local_generation_images',
+    'deliver_local_generation_images',
     'read',
     'read_skill',
     'read_skill_resource',

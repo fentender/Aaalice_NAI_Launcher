@@ -1,21 +1,20 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/platform/image_file_picker.dart';
 import '../../../../core/utils/localization_extension.dart';
 import '../../../../data/datasources/remote/image_peer.dart';
 import '../../../../data/datasources/remote/local_image_api.dart';
-import '../../../../data/models/image/image_params.dart';
 import '../../../adaptive/adaptive_presenter.dart';
+import '../../../adaptive/content_sized_adaptive_form.dart';
 import '../../../providers/generation/local_generation_controller.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../widgets/common/app_toast.dart';
 import '../../../widgets/common/elevated_card.dart';
 import 'generation_param_sections.dart';
 import 'image_pair_scanner.dart';
+import 'local_workflow_form.dart';
 
 class LocalGenerationButton extends ConsumerWidget {
   const LocalGenerationButton({super.key});
@@ -61,18 +60,9 @@ class _LocalGenerationPanel extends ConsumerStatefulWidget {
 }
 
 class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
-  late final ImageParams _initial;
   final _address = TextEditingController();
   final _code = TextEditingController();
-  final _prompt = TextEditingController();
-  final _negative = TextEditingController();
-  final _width = TextEditingController();
-  final _height = TextEditingController();
-  final _seed = TextEditingController();
   String? _modelId;
-  Uint8List? _source;
-  Uint8List? _mask;
-  late double _strength;
   bool _editing = false;
   bool _ready = false;
 
@@ -82,15 +72,6 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
   void initState() {
     super.initState();
     _controller.addListener(_showResult);
-    _initial = ref.read(generationParamsNotifierProvider);
-    _prompt.text = _initial.prompt;
-    _negative.text = _initial.negativePrompt;
-    _width.text = _initial.width.toString();
-    _height.text = _initial.height.toString();
-    _seed.text = _initial.seed < 0 ? '' : _initial.seed.toString();
-    _source = _initial.sourceImage;
-    _mask = _initial.maskImage;
-    _strength = _initial.strength.clamp(0.01, 1.0);
     widget.settings.then((_) {
       if (!mounted) return;
       if (!_controller.paired) {
@@ -104,22 +85,14 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
   @override
   void dispose() {
     _controller.removeListener(_showResult);
-    for (final field in [
-      _address,
-      _code,
-      _prompt,
-      _negative,
-      _width,
-      _height,
-      _seed,
-    ]) {
-      field.dispose();
-    }
+    _address.dispose();
+    _code.dispose();
     super.dispose();
   }
 
   void _showResult() {
     if (_controller.phase == LocalPhase.done &&
+        _controller.results.isEmpty &&
         ModalRoute.of(context)!.isCurrent) {
       Navigator.of(context).pop();
     }
@@ -151,57 +124,6 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
     if (mounted) setState(() => _editing = false);
   }
 
-  void _generate(LocalImageModel model) {
-    final width = int.tryParse(_width.text);
-    final height = int.tryParse(_height.text);
-    final seed = _seed.text.isEmpty ? -1 : int.tryParse(_seed.text);
-    if ((model.usesPrompt && (_prompt.text.trim().isEmpty || seed == null)) ||
-        (model.needsSource && _source == null) ||
-        (model.needsMask && _mask == null) ||
-        (!model.needsSource && (width == null || height == null))) {
-      AppToast.warning(context, context.l10n.localImage_invalid);
-      return;
-    }
-    if (model.usesPrompt) {
-      ref.read(generationParamsNotifierProvider.notifier)
-        ..updatePrompt(_prompt.text.trim())
-        ..updateNegativePrompt(_negative.text.trim());
-    }
-    _controller.generate(
-      model,
-      _initial.copyWith(
-        prompt: _prompt.text.trim(),
-        negativePrompt: _negative.text.trim(),
-        width: model.needsSource ? _initial.width : width!,
-        height: model.needsSource ? _initial.height : height!,
-        seed: model.usesPrompt ? seed! : -1,
-        sourceImage: _source,
-        maskImage: _mask,
-        strength: _strength,
-      ),
-    );
-  }
-
-  Future<void> _pick({required bool mask}) async {
-    try {
-      final result = await pickImageFiles(withData: true);
-      if (!mounted || result == null) return;
-      final bytes = result.files.single.bytes!;
-      setState(() {
-        if (mask) {
-          _mask = bytes;
-        } else {
-          _source = bytes;
-          _mask = null;
-        }
-      });
-    } on PlatformException catch (e) {
-      if (mounted) {
-        AppToast.error(context, context.l10n.comfyWorkflow_pickImageFailed(e));
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -211,31 +133,16 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
         final model =
             models.where((m) => m.id == _modelId).firstOrNull ??
             models.firstOrNull;
-        return ListView(
-          controller: widget.scroll,
-          padding: const EdgeInsets.all(16),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          children: [
-            if (!_ready || _controller.busy || _controller.hasJob)
-              _task()
-            else ...[
-              _connection(),
-              if (!_editing && model != null) ...[
-                const SizedBox(height: 12),
-                _parameters(model),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: () => _generate(model),
-                  icon: const Icon(Icons.auto_awesome),
-                  label: Text(context.l10n.localImage_title),
-                ),
-              ],
-            ],
+        final tracking = !_ready || _controller.busy || _controller.hasJob;
+        return ContentSizedAdaptiveForm(
+          scrollController: widget.scroll,
+          content: [
+            if (tracking) _task(),
             if (_controller.phase == LocalPhase.offline ||
                 _controller.phase == LocalPhase.failed ||
                 _controller.error != null)
               Padding(
-                padding: const EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.only(bottom: 12),
                 child: SelectableText(
                   _controller.phase == LocalPhase.offline
                       ? context.l10n.localImage_offline
@@ -243,6 +150,21 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
+            // 任务提交出错或取消时保留本次编辑，切换描述则重建整份表单。
+            Visibility(
+              key: const ValueKey('workflow-editor'),
+              maintainState: true,
+              visible: !tracking,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 16,
+                children: [
+                  if (!_editing && _controller.results.isNotEmpty) _results(),
+                  _connection(),
+                  if (!_editing && model != null) _parameters(model),
+                ],
+              ),
+            ),
           ],
         );
       },
@@ -285,7 +207,7 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
 
   Widget _connection() {
     final l = context.l10n;
-    final editing = _editing || _controller.models.isEmpty;
+    final editing = _editing || !_controller.connected;
     return ElevatedCard(
       padding: const EdgeInsets.all(12),
       child: Column(
@@ -332,11 +254,7 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
               onPressed: _connect,
               child: Text(l.localImage_connect),
             ),
-            if (_controller.phase == LocalPhase.idle &&
-                _controller.address.isNotEmpty &&
-                _controller.models.isEmpty)
-              Text(l.localImage_empty),
-          ] else
+          ] else ...[
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(
@@ -353,20 +271,27 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
               trailing: const Icon(Icons.edit_outlined),
               onTap: () => setState(() => _editing = true),
             ),
+            if (_controller.models.isEmpty) Text(l.localImage_empty),
+            TextButton.icon(
+              icon: const Icon(Icons.refresh),
+              label: Text(l.common_refresh),
+              onPressed: _controller.refresh,
+            ),
+          ],
         ],
       ),
     );
   }
 
   Widget _parameters(LocalImageModel model) {
-    final l = context.l10n;
     return ElevatedCard(
-      padding: const EdgeInsets.all(12),
+      key: ObjectKey(model),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          ParamSectionTitle(l.generation_model),
+          ParamSectionTitle(context.l10n.generation_model),
           DropdownButton<String>(
             value: model.id,
             isExpanded: true,
@@ -377,91 +302,44 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
             ],
             onChanged: (id) => setState(() => _modelId = id),
           ),
-          if (model.needsSource) ..._images(model),
-          if (model.usesPrompt) ...[
-            TextField(
-              controller: _prompt,
-              minLines: 2,
-              maxLines: 6,
-              decoration: InputDecoration(labelText: l.promptToken_prompt),
-            ),
-            TextField(
-              controller: _negative,
-              maxLines: 3,
-              minLines: 1,
-              decoration: InputDecoration(
-                labelText: l.promptToken_negativePrompt,
-              ),
-            ),
-            if (!model.needsSource) ...[
-              _number(_width, l.comfyWorkflowSlot_targetWidth),
-              _number(_height, l.comfyWorkflowSlot_targetHeight),
-            ],
-            _number(_seed, l.generation_seed, hint: l.generation_seedRandom),
-          ],
-          if (model.usesStrength) ...[
-            Text('${l.img2img_strength} · ${_strength.toStringAsFixed(2)}'),
-            Slider(
-              value: _strength,
-              min: 0.01,
-              divisions: 99,
-              onChanged: (v) => setState(() => _strength = v),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  List<Widget> _images(LocalImageModel model) {
-    final current = ref.read(
-      imageGenerationNotifierProvider.select(
-        (state) => state.currentImages.firstOrNull?.bytes,
-      ),
-    );
-    final l = context.l10n;
-    return [
-      if (_source != null) Image.memory(_source!, height: 140),
-      Wrap(
-        spacing: 8,
-        children: [
-          FilledButton.tonalIcon(
-            onPressed: () => _pick(mask: false),
-            icon: const Icon(Icons.photo_library_outlined),
-            label: Text(
-              _source == null ? l.img2img_uploadImage : l.img2img_changeImage,
-            ),
+          if (model.description.isNotEmpty) Text(model.description),
+          LocalWorkflowForm(
+            model: model,
+            onSubmit: (inputs, outputs) =>
+                _controller.generate(model, inputs, outputs),
           ),
-          if (current != null)
-            TextButton(
-              onPressed: () => setState(() {
-                _source = current;
-                _mask = null;
-              }),
-              child: Text(l.localImage_current),
-            ),
         ],
       ),
-      if (model.needsMask) ...[
-        if (_mask != null) Image.memory(_mask!, height: 96),
-        FilledButton.tonal(
-          onPressed: () => _pick(mask: true),
-          child: Text(l.localImage_mask),
-        ),
-      ],
-    ];
+    );
   }
 
-  Widget _number(
-    TextEditingController controller,
-    String label, {
-    String? hint,
-  }) {
-    return TextField(
-      controller: controller,
-      keyboardType: TextInputType.number,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      decoration: InputDecoration(labelText: label, hintText: hint),
+  Widget _results() {
+    return ElevatedCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [
+          ParamSectionTitle(context.l10n.img2img_directorResult),
+          for (final entry in _controller.results.entries) ...[
+            Text(entry.key, style: Theme.of(context).textTheme.labelLarge),
+            for (final value in entry.value)
+              switch (value) {
+                final GeneratedImage image => Image.memory(
+                  image.bytes,
+                  height: 180,
+                ),
+                final LocalVideoOutput video => FilledButton.tonalIcon(
+                  icon: const Icon(Icons.download),
+                  onPressed: () =>
+                      _controller.saveVideo(video, context.l10n.common_save),
+                  label: Text(video.filename),
+                ),
+                _ => SelectableText(value.toString()),
+              },
+          ],
+        ],
+      ),
     );
   }
 }

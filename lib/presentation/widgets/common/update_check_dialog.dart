@@ -5,9 +5,11 @@ import 'package:markdown/markdown.dart' as md;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/platform/platform_capabilities.dart';
+import '../../../core/services/update_check_service.dart';
 import '../../../core/utils/byte_format.dart';
 import '../../../core/utils/in_app_release_notes.dart';
 import '../../../core/utils/localization_extension.dart';
+import '../../../data/models/version/release_asset_info.dart';
 import '../../../data/models/version/version_info.dart';
 import '../../adaptive/adaptive_presenter.dart';
 import '../../adaptive/window_size_class.dart';
@@ -226,7 +228,7 @@ class UpdateCheckDialog extends ConsumerWidget {
                   ],
                 ),
               ),
-            if (versionInfo.primaryAsset != null) ...[
+            if (versionInfo.primaryAsset case final asset?) ...[
               const SizedBox(height: 8),
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -235,13 +237,14 @@ class UpdateCheckDialog extends ConsumerWidget {
                       ? Icons.system_update_alt
                       : Icons.open_in_new,
                 ),
-                title: Text(
-                  versionInfo.primaryAsset!.label ??
-                      context.l10n.common_download,
-                ),
+                title: Text(asset.label ?? context.l10n.common_download),
                 subtitle: Text(
-                  versionInfo.primaryAsset!.description ??
-                      context.l10n.updatePortableManualHint,
+                  [
+                    if (asset.type == ReleaseAssetType.androidApk &&
+                        asset.size != null)
+                      formatBytes(asset.size!),
+                    asset.description ?? context.l10n.updatePortableManualHint,
+                  ].join(' · '),
                 ),
               ),
             ],
@@ -481,8 +484,8 @@ class UpdateCheckDialog extends ConsumerWidget {
         ? versionInfo.displayVersion
         : 'v${versionInfo.displayVersion}';
     final rawContentBase = Uri.parse(
-      'https://raw.githubusercontent.com/Aaalice233/'
-      'Aaalice_NAI_Launcher/$versionTag/',
+      'https://raw.githubusercontent.com/'
+      '${UpdateCheckService.releaseRepository}/$versionTag/',
     );
     final codeBackground = colorScheme.surfaceContainerHighest;
     final codeForeground = _readableForeground(codeBackground);
@@ -609,7 +612,7 @@ class UpdateCheckDialog extends ConsumerWidget {
           : null;
     }
     return Uri.parse(
-      'https://github.com/Aaalice233/Aaalice_NAI_Launcher/blob/'
+      'https://github.com/${UpdateCheckService.releaseRepository}/blob/'
       '$versionTag/',
     ).resolveUri(uri);
   }

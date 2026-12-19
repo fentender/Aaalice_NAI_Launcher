@@ -11,7 +11,11 @@
   [string]$Tag,
 
   [Parameter(Mandatory = $true)]
-  [string]$Repository
+  [string]$Repository,
+
+  [string]$ReleaseName = "NAI Launcher $Tag",
+  [string]$ReleaseNotes,
+  [switch]$ManifestOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -193,11 +197,15 @@ foreach ($entry in $resolvedEntries) {
   $assets += $assetRecord
 }
 
-$changelogSection = Get-ChangelogSection -Version ($Version -replace '\+.*$', '')
+$changelogSection = if ($ReleaseNotes) {
+  $ReleaseNotes
+} else {
+  Get-ChangelogSection -Version ($Version -replace '\+.*$', '')
+}
 $manifest = [ordered]@{
   version = $Version
   tag = $Tag
-  name = "NAI Launcher $Tag"
+  name = $ReleaseName
   publishedAt = (Get-Date).ToUniversalTime().ToString('o')
   releaseNotes = $changelogSection
   assets = $assets
@@ -210,6 +218,9 @@ $notesPath = Join-Path $outputPath "release_notes_${Tag}.md"
 $manifest |
   ConvertTo-Json -Depth 6 |
   Set-Content -Path $manifestPath -Encoding UTF8
+if ($ManifestOnly) {
+  return
+}
 $checksumLines |
   Set-Content -Path $checksumsPath -Encoding UTF8
 
@@ -304,9 +315,9 @@ $releaseLines += @(
   '本次 Release 附带 `checksums.txt` 和 `release_manifest.json`。应用内更新会同时校验文件大小与 SHA256，校验失败不会启动安装。'
 )
 
-$releaseNotes = $releaseLines -join [Environment]::NewLine
+$releaseBody = $releaseLines -join [Environment]::NewLine
 
-$releaseNotes | Set-Content -Path $notesPath -Encoding UTF8
+$releaseBody | Set-Content -Path $notesPath -Encoding UTF8
 
 Write-Host "Created release manifest: $manifestPath"
 Write-Host "Created checksums: $checksumsPath"

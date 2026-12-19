@@ -15,6 +15,7 @@ import '../utils/app_logger.dart';
 import 'android_app_installer_service.dart';
 import 'app_installation_service.dart';
 import 'desktop_app_shutdown_service.dart';
+import 'update_check_service.dart';
 import 'verified_resumable_downloader.dart';
 import 'windows_update_script.dart';
 
@@ -360,6 +361,14 @@ class UpdateInstallerService {
         description: assetData['description'] as String?,
       );
       final file = File(data['filePath'] as String? ?? '');
+      // 覆盖升级会保留旧渠道的待安装记录，不能让它阻塞新渠道检查。
+      if (Platform.isAndroid &&
+          !asset.downloadUrl.startsWith(
+            'https://github.com/${UpdateCheckService.releaseRepository}/releases/download/',
+          )) {
+        await _deleteQuietly(metadataFile);
+        return null;
+      }
       if (asset.sha256 == null ||
           asset.fileName.isEmpty ||
           !await file.exists() ||

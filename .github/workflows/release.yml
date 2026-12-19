@@ -1,9 +1,6 @@
 name: Release
 
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
       tag:
@@ -17,7 +14,7 @@ permissions:
 env:
   FLUTTER_VERSION: "3.47.5"
   PUB_HOSTED_URL: "https://pub.dev"
-  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  RELEASE_TAG: ${{ inputs.tag }}
 
 jobs:
   prepare:

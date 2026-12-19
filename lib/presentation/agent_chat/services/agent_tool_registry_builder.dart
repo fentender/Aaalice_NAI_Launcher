@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/agent/agent.dart';
@@ -36,6 +38,7 @@ import 'image_resource_action_service.dart';
 import 'image_resource_action_toolbox.dart';
 import 'image_upscale_toolbox.dart';
 import 'image_presentation_toolbox.dart';
+import 'local_generation_toolbox.dart';
 import 'manual_inpaint_toolbox.dart';
 import 'prompt_toolbox.dart';
 import 'queue_toolbox.dart';
@@ -170,10 +173,14 @@ class AgentToolRegistryBuilder {
       loadInpaintDraftImage: _manualInpaintToolbox.loadDraftImage,
     );
     _manualInpaintToolbox.configureResourceResolver(resourceResolver);
+    Uint8List? readAttachedImage(int index) =>
+        readAgentAttachedImage(_messages(), index);
+
     final pathResolver = GenerationWorkspacePathResolver(
       workspaceDir: _workspaceDir,
       allowOutsideWorkspace: fullAccess,
     );
+    final readContract = GenerationImageReadContract(pathResolver);
     final exportWriter = GeneratedImageExportWriter(env: pathResolver.env);
     _imageUpscaleToolbox.configure(
       sourceLoader: AgentImageSourceLoader(
@@ -188,7 +195,7 @@ class AgentToolRegistryBuilder {
         writer: exportWriter,
         prepareExport: _prepareImageExport,
       ),
-      readContract: GenerationImageReadContract(pathResolver),
+      readContract: readContract,
       referencesGalleryOriginal: _referencesGalleryOriginal,
     );
     final workflowService = GenerationImageWorkflowService(
@@ -253,10 +260,15 @@ class AgentToolRegistryBuilder {
         allowOutsideWorkspace: fullAccess,
         runtime: _generationRuntime,
         resourceResolver: resourceResolver,
-        readAttachedImage: (index) =>
-            readAgentAttachedImage(_messages(), index),
+        readAttachedImage: readAttachedImage,
         prepareImageExport: _prepareImageExport,
         referencesGalleryOriginal: _referencesGalleryOriginal,
+      ).tools(),
+      ...LocalGenerationToolbox(
+        _ref,
+        resolver: resourceResolver,
+        readAttachedImage: readAttachedImage,
+        readContract: readContract,
       ).tools(),
       ...QueueToolbox(_ref, _queueRuntime).tools(),
       ..._manualInpaintToolbox.tools(),

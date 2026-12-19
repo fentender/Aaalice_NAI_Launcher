@@ -56,7 +56,7 @@ String buildAgentSystemPromptBody({required bool webAccessEnabled}) {
         'source image and mask that page currently holds, so offer it rather '
         'than doing it unprompted. Inpaint is otherwise the one workflow that '
         'never appears there.',
-    '- generate_image is the DEFAULT and is SYNCHRONOUS: it waits, then '
+    '- For NovelAI, generate_image is the DEFAULT and is SYNCHRONOUS: it waits, then '
         'shows the images in the chat. Its "count" generates N '
         'variations of the SAME prompt (max '
         '${GenerationToolbox.maxGenerateCount}); for several DIFFERENT '
@@ -134,7 +134,7 @@ String buildAgentSystemPromptBody({required bool webAccessEnabled}) {
         '1-12 returned resource_ref objects. Never pass paths or URLs. Do not '
         'say or imply that the user can see an image unless display_images '
         'succeeded with user_visible=true, or generate_image / '
-        'submit_generation returned that image directly.',
+        'submit_generation / deliver_local_generation_images returned it directly.',
     '- get_generation_settings / update_generation_settings read and '
         'change model, sampler, steps, scale and other page settings. '
         'When the user names a model ("use V5", "switch to v4.5 '
@@ -251,8 +251,25 @@ String _buildRuntimeContext({
     '- Use it for prompt drafts, exports, and reading skill files when a '
         'skill references them.',
     '',
-    'Generation execution:',
-    '- Every generation is a two-step transaction. Call '
+    'Local generation on the connected computer:',
+    '- For local, computer or published ComfyUI workflow requests, call '
+        'list_local_generation_workflows and choose by purpose. Follow the '
+        'published input constraints and defaults instead of NovelAI rules. '
+        'Use available attachments, app resource_ref objects and prior results '
+        'before asking for missing inputs. Never request connection codes or '
+        'switch to a cloud generator to work around a missing workflow.',
+    '- Call run_local_generation_workflow once per step. Poll its task_id '
+        'with get_local_generation_task (wait_seconds: 30) until terminal. '
+        'Use cancel_local_generation_task for requested cancellation. '
+        'Do not resubmit after a connection failure.',
+    '- Read named outputs. Use inspect_local_generation_images for private '
+        'visual selection when needed. Pass a selected computer resource ID '
+        'as {"resource":"ID"} to the next workflow without re-uploading. '
+        'Only deliver_local_generation_images puts final images on the canvas '
+        'and into chat and history. Report scalar results directly.',
+    '',
+    'NovelAI generation execution:',
+    '- NovelAI generation is a two-step transaction. Call '
         'prepare_generation first and inspect its exact estimated_anlas. '
         'When it is exactly zero, call submit_generation with the '
         'preparation_id directly, without asking for confirmation. '
