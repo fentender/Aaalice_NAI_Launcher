@@ -207,22 +207,41 @@ abstract class NaiImageMetadata with _$NaiImageMetadata {
       fixedTagUsageData != null || hasRecordedFixedTagFields;
 
   /// 从 PNG Source 字段解析出的可用模型 ID。
-  String? get sourceModel =>
-      NaiImageMetadataRawDecoder.modelIdFromSource(source);
+  String? get sourceModel => software == 'ComfyUI'
+      ? null
+      : NaiImageMetadataRawDecoder.modelIdFromSource(source);
 
   /// 官网对认不出指纹的 Source 的家族归类。
-  String? get sourceDefaultModel =>
-      NaiImageMetadataRawDecoder.defaultModelIdFromSource(source);
+  String? get sourceDefaultModel => software == 'ComfyUI'
+      ? null
+      : NaiImageMetadataRawDecoder.defaultModelIdFromSource(source);
 
   /// 用于导入/展示的模型 ID。Source 是官方图片的模型来源，优先级高于旧缓存中的 model；
   /// 旧版本缓存的 model 不含家族归类，最后再补。
   String? get effectiveModel => sourceModel ?? model ?? sourceDefaultModel;
 
   /// 可以直接用于生成的模型 ID，取值顺序同 [effectiveModel]；都无法识别时为 null。
-  String? get importableModel =>
-      ImageModels.importableModelId(sourceModel) ??
-      ImageModels.importableModelId(model) ??
-      ImageModels.importableModelId(sourceDefaultModel);
+  String? get importableModel => software == 'ComfyUI'
+      ? null
+      : ImageModels.importableModelId(sourceModel) ??
+            ImageModels.importableModelId(model) ??
+            ImageModels.importableModelId(sourceDefaultModel);
+
+  // 电脑工作流复用原值。通用导入只能写入目标渠道支持的参数。
+  String? get importableSampler {
+    final value = sampler;
+    if (software != 'ComfyUI' ||
+        value == null ||
+        Samplers.allSamplers.contains(value)) {
+      return value;
+    }
+    return Samplers.allSamplers.contains('k_$value') ? 'k_$value' : null;
+  }
+
+  String? get importableNoiseSchedule =>
+      software != 'ComfyUI' || NoiseSchedules.all.contains(noiseSchedule)
+      ? noiseSchedule
+      : null;
 
   /// 生成时使用的 Anime / Furry 模式，模型没有该模式或无法判断时为 null。
   ImageModelMode? get modelMode {
@@ -236,6 +255,7 @@ abstract class NaiImageMetadata with _$NaiImageMetadata {
   }
 
   NaiImageMetadata upgradeFromRawJsonIfNeeded() {
+    if (software == 'ComfyUI') return this;
     final sourceResolvedModel = sourceModel;
     final base = sourceResolvedModel != null && model != sourceResolvedModel
         ? copyWith(model: sourceResolvedModel)

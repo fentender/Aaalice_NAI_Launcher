@@ -10,6 +10,7 @@ import 'package:nai_launcher/core/agent/permissions/permissions.dart';
 import 'package:nai_launcher/core/agent/resources/agent_chat_resource_reference.dart';
 import 'package:nai_launcher/core/agent/resources/agent_chat_resource_reference_codec.dart';
 import 'package:nai_launcher/core/services/anlas_calculator.dart';
+import 'package:nai_launcher/data/datasources/remote/local_image_api.dart';
 import 'package:nai_launcher/data/models/image/image_params.dart';
 import 'package:nai_launcher/data/models/user/user_subscription.dart';
 import 'package:nai_launcher/data/services/metadata/unified_metadata_parser.dart';
@@ -487,6 +488,7 @@ final class _Registrar extends ImageGenerationNotifier {
     bool syncToGalleryIndex = true,
     bool addToDisplay = false,
     bool replaceCurrentDisplay = false,
+    LocalGenerationReceipt? computerReceipt,
     bool embedNaiMetadata = true,
     String fileNameSuffix = '',
     DateTime? createdAt,

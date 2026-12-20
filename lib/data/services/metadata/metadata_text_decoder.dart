@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../../core/utils/portable_logger.dart';
 import '../../models/gallery/nai_image_metadata.dart';
+import 'comfy_generation_metadata.dart';
 import 'metadata_error_summary.dart';
 import 'metadata_parse_result.dart';
 
@@ -433,6 +434,10 @@ class WebUiParser implements MetadataParser {
       final text = textData[field];
       if (text == null || text.isEmpty) continue;
 
+      if (field == 'prompt' &&
+          MetadataTextDecoder._looksLikeComfyWorkflowJson(text)) {
+        continue;
+      }
       final result = _parseWebUiText(text);
       if (result != null) return result;
     }
@@ -505,90 +510,12 @@ class ComfyUiParser implements MetadataParser {
   String get name => 'ComfyUI';
 
   @override
-  NaiImageMetadata? parse(Map<String, String> textData) {
-    final workflow = textData['workflow'];
-    final prompt = textData['prompt'];
-
-    if (workflow == null && prompt == null) return null;
-
-    try {
-      // 尝试从 prompt 字段提取
-      if (prompt != null && prompt.isNotEmpty) {
-        final json = jsonDecode(prompt) as Map<String, dynamic>;
-
-        // 查找 KSampler 节点
-        String? positivePrompt;
-        String? negativePrompt;
-        String? sampler;
-        int? steps;
-        double? cfg;
-        int? seed;
-
-        for (final entry in json.entries) {
-          final value = entry.value;
-          if (value is! Map) continue;
-          final node = Map<String, dynamic>.from(value);
-          final classType = node['class_type'] as String?;
-
-          if (classType?.contains('KSampler') == true) {
-            final inputs = node['inputs'] as Map<String, dynamic>?;
-            if (inputs != null) {
-              sampler = inputs['sampler_name'] as String?;
-              steps = (inputs['steps'] as num?)?.toInt();
-              cfg = (inputs['cfg'] as num?)?.toDouble();
-              seed =
-                  (inputs['seed'] as num?)?.toInt() ??
-                  (inputs['noise_seed'] as num?)?.toInt();
-            }
-          }
-
-          // 提取提示词
-          if (classType?.contains('CLIPTextEncode') == true) {
-            final inputs = node['inputs'] as Map<String, dynamic>?;
-            final text = inputs?['text'] as String?;
-            if (text != null) {
-              // 假设第一个是正向，第二个是负向（简化处理）
-              if (positivePrompt == null) {
-                positivePrompt = text;
-              } else {
-                negativePrompt = text;
-              }
-            }
-          }
-        }
-
-        if (positivePrompt != null ||
-            sampler != null ||
-            steps != null ||
-            cfg != null ||
-            seed != null) {
-          return NaiImageMetadata(
-            prompt: positivePrompt ?? '',
-            negativePrompt: negativePrompt ?? '',
-            seed: seed,
-            sampler: sampler,
-            steps: steps,
-            scale: cfg,
-            model: 'Unknown',
-            software: 'ComfyUI',
-            rawJson: prompt,
-          );
-        }
-      }
-    } catch (e) {
-      PortableLogger.d(
-        'ComfyUI parser failed: ${metadataErrorSummary(e)}',
-        'UnifiedMetadataParser',
-      );
-    }
-
-    return null;
-  }
+  NaiImageMetadata? parse(Map<String, String> textData) =>
+      ComfyGenerationMetadata.parse(textData);
 
   @override
-  String? getRawData(Map<String, String> textData) {
-    return textData['prompt'] ?? textData['workflow'];
-  }
+  String? getRawData(Map<String, String> textData) =>
+      textData['prompt'] ?? textData['workflow'];
 }
 
 /// InvokeAI 解析器

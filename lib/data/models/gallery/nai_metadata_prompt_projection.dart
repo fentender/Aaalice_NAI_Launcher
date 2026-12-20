@@ -40,6 +40,11 @@ class NaiMetadataPromptProjection {
   final NaiImageMetadata metadata;
 
   bool get hasData =>
+      (metadata.software == 'ComfyUI' &&
+          (metadata.source != null ||
+              metadata.model != null ||
+              metadata.steps != null ||
+              metadata.sampler != null)) ||
       metadata.prompt.isNotEmpty ||
       metadata.negativePrompt.isNotEmpty ||
       metadata.characterPrompts.isNotEmpty ||

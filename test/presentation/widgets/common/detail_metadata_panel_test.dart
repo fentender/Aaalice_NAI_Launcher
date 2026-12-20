@@ -7,6 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/core/shortcuts/shortcuts.dart';
+import 'package:nai_launcher/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/data/services/metadata/local_generation_metadata.dart';
+import 'package:nai_launcher/data/services/metadata/unified_metadata_parser.dart';
 import 'package:nai_launcher/data/models/fixed_tag/fixed_tag_entry.dart';
 import 'package:nai_launcher/data/models/gallery/nai_image_metadata.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
@@ -20,6 +23,58 @@ import 'package:nai_launcher/presentation/widgets/common/image_detail/image_deta
 import 'package:nai_launcher/presentation/widgets/shortcuts/shortcuts.dart';
 
 void main() {
+  testWidgets('离线查看电脑图片详情并复制原始正负词', (tester) async {
+    final bytes = LocalGenerationMetadata.embed(
+      img.encodePng(img.Image(width: 16, height: 32)),
+      LocalGenerationReceipt.fromJson({
+        'workflow': 'offline',
+        'workflow_name': '离线工作流',
+        'inputs': {
+          'prompt': 'forest',
+          'negative_prompt': 'rain',
+          'scheduler': 'karras',
+        },
+        'output_names': {'image': 'result'},
+      }),
+    );
+    final detail = GeneratedImageDetailData(
+      imageBytes: bytes,
+      metadata: UnifiedMetadataParser.parseFromPng(bytes).metadata,
+    );
+    String? copied;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = (call.arguments as Map)['text'] as String;
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: DetailMetadataPanel(currentImage: detail, expandedWidth: 360),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('离线工作流'), findsOneWidget);
+    expect(find.text('karras'), findsOneWidget);
+    final button = find.text('复制全部 TAG');
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pump();
+    expect(copied, startsWith('positive: forest\nnegative: rain'));
+    await tester.pump(const Duration(seconds: 3));
+  });
+
   testWidgets('file size and modified time arrive from the async stat', (
     tester,
   ) async {

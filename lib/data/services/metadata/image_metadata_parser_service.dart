@@ -208,6 +208,22 @@ class ImageMetadataParserService {
             decoderTextData: info?.textData ?? const {},
           ),
         );
+        if (text.success &&
+            text.metadata?.software == 'ComfyUI' &&
+            bytes.length >= 24) {
+          // 图生图、裁剪和超分的实际尺寸以当前 PNG 的 IHDR 为准。
+          final header = ByteData.sublistView(bytes);
+          return MetadataParseResult.success(
+            text.metadata!.copyWith(
+              width: header.getUint32(16),
+              height: header.getUint32(20),
+            ),
+            text.sourceFormat!,
+            text.rawData!,
+            text.triedParsers,
+            parseTime: text.parseTime,
+          );
+        }
         if (text.success) return text;
         final exif = _parseExif(
           ExifMetadataExtractor.fromPng(bytes),

@@ -7,6 +7,9 @@ import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
 import 'package:nai_launcher/core/database/datasources/gallery_data_source.dart';
+import 'package:nai_launcher/core/database/connection_pool_holder.dart';
+import 'package:nai_launcher/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/data/services/metadata/local_generation_metadata.dart';
 import 'package:nai_launcher/data/models/gallery/local_image_record.dart';
 import 'package:nai_launcher/data/services/gallery/gallery_stream_scanner.dart'
     show GalleryStreamScanner;
@@ -33,6 +36,56 @@ void main() {
     tearDown(() {
       GalleryStreamScanner.resetInstance();
       IsolateMetadataService.instance.dispose();
+    });
+
+    test('旧版未读出回执的 PNG 在离线重开图库后重新入索引', () async {
+      final file = File(p.join(tempDir.path, 'receipt.png'));
+      final bytes = LocalGenerationMetadata.embed(
+        img.encodePng(img.Image(width: 16, height: 24)),
+        LocalGenerationReceipt.fromJson({
+          'workflow': 'custom',
+          'inputs': {'prompt': '离线示例', 'negative_prompt': '负词'},
+          'output_names': {'image': '图像'},
+        }),
+      );
+      await file.writeAsBytes(bytes);
+      final stat = await file.stat();
+      final id = await dataSource.upsertImage(
+        filePath: file.path,
+        fileName: 'receipt.png',
+        fileSize: stat.size,
+        createdAt: stat.modified,
+        modifiedAt: stat.modified,
+        metadataStatus: MetadataStatus.failed,
+        lastScannedAt: DateTime.now(),
+      );
+      final pool = ConnectionPoolHolder.instance;
+      final db = await pool.acquire();
+      try {
+        await db.execute('DROP TABLE gallery_metadata_migrations');
+      } finally {
+        await pool.release(db);
+      }
+      await dataSource.dispose();
+      await dataSource.initialize();
+      expect(
+        (await dataSource.getImageById(id))!.metadataStatus,
+        MetadataStatus.none,
+      );
+      await GalleryStreamScanner.instance(
+        dataSource: dataSource,
+      ).startScanning(tempDir);
+      // 批量接口与图库列表一样直接查 SQLite，单张接口会回读文件。
+      final record = (await dataSource.getMetadataByImageIds([id]))[id];
+      expect(record?.prompt, '离线示例');
+      expect(record?.negativePrompt, '负词');
+      await dataSource.dispose();
+      await dataSource.initialize();
+      expect(
+        (await dataSource.getImageById(id))?.metadataStatus,
+        MetadataStatus.success,
+      );
+      expect(await file.readAsBytes(), bytes);
     });
 
     test(

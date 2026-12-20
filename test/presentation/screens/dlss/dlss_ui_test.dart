@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/core/platform/platform_capabilities.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/data/datasources/remote/local_image_api.dart';
 import 'package:nai_launcher/data/models/image/image_params.dart';
 import 'package:nai_launcher/data/services/dlss/dlss_device_probe.dart';
 import 'package:nai_launcher/data/services/dlss/dlss_environment_service.dart';
@@ -963,6 +964,7 @@ class _Registrar extends ImageGenerationNotifier {
     bool syncToGalleryIndex = true,
     bool addToDisplay = false,
     bool replaceCurrentDisplay = false,
+    LocalGenerationReceipt? computerReceipt,
     bool embedNaiMetadata = true,
     String fileNameSuffix = '',
     DateTime? createdAt,

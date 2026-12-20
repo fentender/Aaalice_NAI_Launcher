@@ -6,10 +6,10 @@ import 'generation_models.dart';
 
 part 'generated_image_metadata_provider.g.dart';
 
-/// 解析生成结果自带的 NovelAI 元数据
+/// 解析生成结果自带的元数据
 ///
-/// 生成链路只在失败快照上填 [GeneratedImage.metadata]，正常结果的种子等信息
-/// 只存在于 NovelAI 返回的 PNG 文本块里（随机种子更是要等服务端定好才知道）。
+/// 电脑生图回执和失败快照优先读取 [GeneratedImage.metadata]，
+/// 其他结果从返回的文件读取实际参数。
 /// 这里按需解析一次，结果由 [ImageMetadataService] 按内容哈希缓存，
 /// family key 走 [GeneratedImage] 的 id 相等语义，保存路径回填时不会重复解析。
 @riverpod

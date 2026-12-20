@@ -706,14 +706,14 @@ class _MetadataImportDialogState extends State<MetadataImportDialog> {
       _GenerationImportOption(
         label: l10n.generation_sampler,
         value: _options.importSampler,
-        hasData: metadata.sampler != null,
+        hasData: metadata.importableSampler != null,
         onChanged: (v) =>
             setState(() => _options = _options.copyWith(importSampler: v)),
       ),
       _GenerationImportOption(
         label: l10n.generation_model,
         value: _options.importModel,
-        hasData: metadata.effectiveModel != null,
+        hasData: metadata.importableModel != null,
         onChanged: (v) =>
             setState(() => _options = _options.copyWith(importModel: v)),
       ),
@@ -741,7 +741,7 @@ class _MetadataImportDialogState extends State<MetadataImportDialog> {
       _GenerationImportOption(
         label: l10n.generation_noiseSchedule,
         value: _options.importNoiseSchedule,
-        hasData: metadata.noiseSchedule != null,
+        hasData: metadata.importableNoiseSchedule != null,
         onChanged: (v) => setState(
           () => _options = _options.copyWith(importNoiseSchedule: v),
         ),

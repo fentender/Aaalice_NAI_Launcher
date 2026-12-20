@@ -10,6 +10,7 @@ import '../../../data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
 import '../../../data/models/image/image_stream_chunk.dart';
 import '../../../data/models/image/image_postprocess_phase.dart';
 import '../../../data/datasources/remote/local_image_api.dart';
+import '../../../data/services/metadata/comfy_generation_metadata.dart';
 
 enum GeneratedImageKind { completed, failedStreamSnapshot }
 
@@ -118,7 +119,7 @@ class GeneratedImage {
     required this.height,
     DateTime? createdAt,
     this.kind = GeneratedImageKind.completed,
-    this.metadata,
+    NaiImageMetadata? metadata,
     this.computerReceipt,
     this.fixedTagUsageSnapshot,
     this.postprocessError,
@@ -126,7 +127,14 @@ class GeneratedImage {
     this.preserveOriginalBytesOnSave = false,
     this.fileNameSuffix = '',
     this.filePath,
-  }) : createdAt = createdAt ?? DateTime.now();
+  }) : metadata =
+           metadata ??
+           (computerReceipt == null
+               ? null
+               : ComfyGenerationMetadata.fromReceipt(
+                   computerReceipt,
+                 ).copyWith(width: width, height: height)),
+       createdAt = createdAt ?? DateTime.now();
 
   /// 创建新的生成图像；未指定 [id] 时自动生成。
   factory GeneratedImage.create(

@@ -569,7 +569,9 @@ class _MetadataContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final displayModel = metadata.effectiveModel ?? metadata.source;
+    final displayModel = metadata.software == 'ComfyUI'
+        ? metadata.model
+        : metadata.effectiveModel ?? metadata.source;
     final resolution =
         _encodedSizeLabel(actualImageSize) ?? metadata.sizeString;
 
@@ -586,6 +588,13 @@ class _MetadataContent extends StatelessWidget {
                 label: context.l10n.gallery_metaModel,
                 value: displayModel!,
                 leading: ModelFamilyIcon(modelId: displayModel, size: 16),
+              ),
+            if (metadata.software == 'ComfyUI' && metadata.source != null)
+              _InfoRow(label: 'ComfyUI', value: metadata.source!),
+            if (metadata.software == 'ComfyUI' && metadata.strength != null)
+              _InfoRow(
+                label: context.l10n.img2img_strength,
+                value: metadata.strength.toString(),
               ),
             if (metadata.seed != null)
               _InfoRow(
@@ -618,7 +627,12 @@ class _MetadataContent extends StatelessWidget {
                 value: metadata.smeaDyn == true ? 'DYN' : 'ON',
               ),
             if (metadata.noiseSchedule != null)
-              _InfoRow(label: 'Noise', value: metadata.noiseSchedule!),
+              _InfoRow(
+                label: metadata.software == 'ComfyUI'
+                    ? context.l10n.generation_noiseSchedule
+                    : 'Noise',
+                value: metadata.noiseSchedule!,
+              ),
             if (metadata.cfgRescale != null && metadata.cfgRescale! > 0)
               _InfoRow(
                 label: 'CFG Rescale',

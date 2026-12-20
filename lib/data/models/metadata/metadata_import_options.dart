@@ -234,14 +234,16 @@ abstract class MetadataImportOptions with _$MetadataImportOptions {
     if (importSize && metadata.width != null && metadata.height != null) {
       count++;
     }
-    if (importSampler && metadata.sampler != null) count++;
-    if (importModel && metadata.effectiveModel != null) count++;
+    if (importSampler && metadata.importableSampler != null) count++;
+    if (importModel && metadata.importableModel != null) count++;
     if (importSmea && (metadata.smea == true || metadata.smeaDyn == true)) {
       count++;
     }
     if (importSmeaDyn && metadata.smeaDyn == true) count++;
     if (importVarietyPlus && metadata.varietyPlus != null) count++;
-    if (importNoiseSchedule && metadata.noiseSchedule != null) count++;
+    if (importNoiseSchedule && metadata.importableNoiseSchedule != null) {
+      count++;
+    }
     if (importCfgRescale &&
         metadata.cfgRescale != null &&
         metadata.cfgRescale! > 0) {

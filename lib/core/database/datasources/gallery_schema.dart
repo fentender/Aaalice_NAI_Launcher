@@ -1,5 +1,7 @@
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../../../data/models/gallery/local_image_record.dart'
+    show MetadataStatus;
 import '../../utils/app_logger.dart';
 import '../data_source.dart' show DataSourceHealth, HealthStatus;
 import 'gallery_database_gateway.dart';
@@ -34,10 +36,37 @@ class GallerySchema {
 
       // 迁移：相簿添加 pending_paths 列（如果缺失）
       await _migrateAddAlbumPendingPaths(db);
+      await _migrateComfyMetadata(db);
 
       AppLogger.i('Gallery tables initialized', 'GalleryDS');
     });
     await ftsIndex.prepare();
+  }
+
+  // 旧版会把回执记成无数据或只有种子，原生执行图也可能读反正负词。
+  // 仅让受影响的 PNG 重新参与后台扫描，保留原记录、相簿和收藏关系。
+  Future<void> _migrateComfyMetadata(Database db) async {
+    await db.transaction((txn) async {
+      await txn.execute(
+        'CREATE TABLE IF NOT EXISTS gallery_metadata_migrations (name TEXT PRIMARY KEY)',
+      );
+      final changed = await txn.rawUpdate(
+        "INSERT OR IGNORE INTO gallery_metadata_migrations VALUES ('comfy_receipts')",
+      );
+      if (changed == 0) return;
+      await txn.rawUpdate(
+        '''
+        UPDATE ${GalleryTables.images} SET metadata_status = ?, last_scanned_at = NULL
+        WHERE file_path LIKE '%.png' AND (
+          metadata_status != ? OR id IN (
+            SELECT image_id FROM ${GalleryTables.metadata}
+            WHERE software = 'ComfyUI' OR (prompt = '' AND negative_prompt = '' AND software IS NULL)
+          )
+        )
+      ''',
+        [MetadataStatus.none.index, MetadataStatus.success.index],
+      );
+    });
   }
 
   Future<void> _createImagesTable(Database db) async {

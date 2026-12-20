@@ -7,6 +7,7 @@ import 'package:hive_ce/hive_ce.dart';
 import 'package:nai_launcher/data/models/fixed_tag/fixed_tag_entry.dart';
 import 'package:nai_launcher/data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import 'package:nai_launcher/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
+import 'package:nai_launcher/data/datasources/remote/local_image_api.dart';
 import 'package:nai_launcher/data/models/image/image_params.dart';
 import 'package:nai_launcher/data/services/fixed_tag/fixed_tag_usage_record_store.dart';
 import 'package:nai_launcher/presentation/providers/generation/derivative_image_adopter.dart';
@@ -168,6 +169,7 @@ class _Registrar extends ImageGenerationNotifier {
     bool syncToGalleryIndex = true,
     bool addToDisplay = false,
     bool replaceCurrentDisplay = false,
+    LocalGenerationReceipt? computerReceipt,
     bool embedNaiMetadata = true,
     String fileNameSuffix = '',
     DateTime? createdAt,

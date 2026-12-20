@@ -53,6 +53,7 @@ class LocalGenerationController extends ChangeNotifier {
   static const _selectionKey = 'theworld.canvasSelection';
   final Ref _ref;
   LocalImageApi? _api;
+  final _agentReceipts = <String, LocalGenerationReceipt>{};
   String? _job;
   String? _queueTask;
   LocalPhase _phase = LocalPhase.idle;
@@ -137,6 +138,9 @@ class LocalGenerationController extends ChangeNotifier {
     notifyListeners();
     await _storage.write(_selectionKey, selection);
   }
+
+  bool hasReceiptWorkflow(LocalGenerationReceipt receipt) =>
+      _models.any((model) => model.id == receipt.workflow);
 
   Future<void> restoreReceipt(LocalGenerationReceipt receipt) async {
     if (busy || hasJob) throw const FormatException('电脑任务仍在进行');
@@ -247,6 +251,7 @@ class LocalGenerationController extends ChangeNotifier {
     try {
       final models = await _manualModels(api);
       _api?.close();
+      _agentReceipts.clear();
       _api = api;
       _address = address;
       _code = code;
@@ -475,8 +480,27 @@ class LocalGenerationController extends ChangeNotifier {
     );
   }
 
-  Future<Map<String, dynamic>> agentStatus(String id) async =>
-      (await _agentConnection()).status(id);
+  Future<Map<String, dynamic>> agentStatus(String id) async {
+    final api = await _agentConnection();
+    final result = await api.status(id);
+    // Agent 可以从多个任务中挑选结果，资源 ID 只在当前连接内有效。
+    if (api == _api &&
+        result['status'] == 'completed' &&
+        result.containsKey('workflow')) {
+      final receipt = LocalGenerationReceipt.fromJson(result);
+      for (final group in (result['outputs'] as Map).values) {
+        for (final item in group as List) {
+          if (item case {
+            'resource': final String key,
+            'type': 'image' || 'mask',
+          }) {
+            _agentReceipts[key] = receipt;
+          }
+        }
+      }
+    }
+    return result;
+  }
 
   Future<void> agentCancel(String id) async =>
       (await _agentConnection()).cancel(id);
@@ -541,21 +565,34 @@ class LocalGenerationController extends ChangeNotifier {
   }) async {
     if (resources.isEmpty) return const [];
     // 全部下载成功后再登记，避免网络中断后恢复任务时重复写入前几张。
-    final downloads = <(Uint8List, int, int)>[];
+    final downloads = <(Uint8List, LocalGenerationReceipt?)>[];
     for (final id in resources) {
-      final bytes = await api.resource(id);
+      downloads.add((await api.resource(id), receipt ?? _agentReceipts[id]));
+    }
+    return _registerResults(downloads);
+  }
+
+  Future<void> useDirectResults(List<Uint8List> images) async {
+    await _registerResults([for (final bytes in images) (bytes, null)]);
+  }
+
+  Future<List<GeneratedImage>> _registerResults(
+    List<(Uint8List, LocalGenerationReceipt?)> results,
+  ) async {
+    final downloads = <(Uint8List, int, int, LocalGenerationReceipt?)>[];
+    for (final (bytes, receipt) in results) {
       final size = DecodedImageSize.readDeclaredSize(bytes);
       if (size == null) {
         throw const FormatException('Invalid image resource');
       }
-      downloads.add((bytes, size.$1, size.$2));
+      downloads.add((bytes, size.$1, size.$2, receipt));
     }
     final generation = _ref.read(imageGenerationNotifierProvider.notifier);
     await generation.ensureGenerationHistoryRestored();
     final save = _ref.read(imageSaveSettingsNotifierProvider).autoSave;
     final images = <GeneratedImage>[];
     // addToDisplay 在队首插入，反序登记才能保持电脑返回的顺序。
-    for (final (bytes, width, height) in downloads.reversed) {
+    for (final (bytes, width, height, receipt) in downloads.reversed) {
       final image = await generation.registerExternalImageEntry(
         bytes,
         // 原图登记从编码头读取实际尺寸，不带入画布草稿的生成参数。

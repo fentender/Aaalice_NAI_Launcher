@@ -804,7 +804,8 @@ class LocalGalleryActionCoordinator {
     try {
       final receipt = await _computerReceipt(record);
       if (!_mounted()) return;
-      if (receipt != null) {
+      if (receipt != null &&
+          _ref.read(localGenerationProvider).hasReceiptWorkflow(receipt)) {
         await _ref.read(localGenerationProvider).restoreReceipt(receipt);
         if (_mounted()) _context().go(AppRoutes.generation);
         return;

@@ -259,11 +259,18 @@ class Img2ImgSourceSection extends ConsumerWidget {
               _ => Icons.account_tree_outlined,
             },
             label: template.localizedName(context),
-            onPressed: () => ComfyUIWorkflowDialog.show(
-              context,
-              template: template,
-              image: source,
-            ),
+            onPressed: () async {
+              final results = await ComfyUIWorkflowDialog.show(
+                context,
+                template: template,
+                image: source,
+              );
+              if (context.mounted && results != null && results.isNotEmpty) {
+                await ref
+                    .read(localGenerationProvider)
+                    .useDirectResults(results);
+              }
+            },
           ),
         )
         .toList();

@@ -10,6 +10,7 @@ import '../../../core/storage/local_storage_service.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../data/models/image/image_stream_chunk.dart';
+import '../../../data/services/metadata/comfy_generation_metadata.dart';
 import '../generation/stream_preview_decode.dart';
 import '../generation/stream_preview_publication.dart';
 
@@ -395,7 +396,19 @@ class ComfyUITask extends _$ComfyUITask {
       'promptId=${result.promptId}, ${_summarizeOutputImages(images)}',
       _tag,
     );
-    return images;
+    final parameters = {
+      for (final slot in template.parameterSlots)
+        slot.id: effectiveParams[slot.id] ?? slot.defaultValue,
+    };
+    return [
+      for (final bytes in images)
+        ComfyGenerationMetadata.embedDirect(
+          bytes,
+          workflow,
+          template.name,
+          parameters: parameters,
+        ),
+    ];
   }
 
   Future<List<Uint8List>> _waitForWebSocketResult(

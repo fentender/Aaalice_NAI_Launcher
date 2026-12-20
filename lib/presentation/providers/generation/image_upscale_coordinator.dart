@@ -7,6 +7,8 @@ import '../../../core/comfyui/seedvr2_support.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/nai_resolution_adapter.dart';
 import '../../../data/models/image/image_params.dart';
+import '../../../data/services/metadata/comfy_generation_metadata.dart';
+import '../../../data/services/metadata/unified_metadata_parser.dart';
 import '../comfyui/comfyui_provider.dart';
 import '../image_generation_provider.dart';
 import '../image_save_settings_provider.dart';
@@ -407,17 +409,38 @@ base class ImageUpscaleCoordinator {
     // Persisting before startup restore completes would evict older records.
     await generation.ensureGenerationHistoryRestored();
     final saveSettings = ref.read(imageSaveSettingsNotifierProvider);
+    final sourceResult = output.kind == ImageUpscaleKind.novelAi
+        ? null
+        : ComfyGenerationMetadata.carryUpscaleSource(source, output.bytes);
+    final embedNai =
+        output.kind == ImageUpscaleKind.novelAi ||
+        (output.kind.isSeedVr2 &&
+            settings.seedvr2EmbedNaiMetadata &&
+            sourceResult == null);
+    // 普通放大沿用源图信息，避免将当前画布草稿写成生成历史。
+    var bytes = sourceResult ?? output.bytes;
+    if (sourceResult == null &&
+        !embedNai &&
+        !output.kind.isSeedVr2 &&
+        UnifiedMetadataParser.isPngHeader(output.bytes)) {
+      try {
+        bytes = UnifiedMetadataParser.copySupportedMetadata(
+          source: source,
+          targetPng: output.bytes,
+        );
+      } on FormatException catch (error) {
+        AppLogger.w('源图元数据损坏，保留放大结果：$error', _logTag);
+      }
+    }
     await generation.registerExternalImage(
-      output.bytes,
+      bytes,
       params: params,
       width: output.width,
       height: output.height,
       comparisonSourceImage: source,
       saveToLocal: saveSettings.autoSave,
       replaceCurrentDisplay: true,
-      embedNaiMetadata: output.kind.isSeedVr2
-          ? settings.seedvr2EmbedNaiMetadata
-          : true,
+      embedNaiMetadata: embedNai,
     );
   }
 

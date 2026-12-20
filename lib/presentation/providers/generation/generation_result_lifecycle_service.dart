@@ -15,6 +15,7 @@ import '../../../data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
 import '../../../data/services/gallery/gallery_image_file_deleter.dart';
 import '../../../data/services/image_metadata_service.dart';
 import '../../../data/services/metadata/local_generation_metadata.dart';
+import '../../../data/services/metadata/unified_metadata_parser.dart';
 import '../../services/generation_history_storage_service.dart';
 import 'generation_models.dart';
 
@@ -160,6 +161,11 @@ class GenerationResultLifecycleService {
         width: size.$1,
         height: size.$2,
         createdAt: createdAt,
+        metadata: !embedNaiMetadata && computerReceipt == null
+            ? UnifiedMetadataParser.parseFromImageWithoutPixelDecode(
+                normalized,
+              )?.metadata
+            : null,
         computerReceipt: computerReceipt,
         comparisonSource: comparisonSource,
         fixedTagUsageSnapshot: fixedTagUsageSnapshot,

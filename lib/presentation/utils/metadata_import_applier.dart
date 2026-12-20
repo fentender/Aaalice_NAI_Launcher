@@ -110,7 +110,7 @@ class MetadataImportApplier {
 
     count += _applyValue<String>(
       options.importSampler,
-      metadata.sampler,
+      metadata.importableSampler,
       target.updateSampler,
     );
     count += _applyValue<bool>(
@@ -130,7 +130,7 @@ class MetadataImportApplier {
     );
     count += _applyValue<String>(
       options.importNoiseSchedule,
-      metadata.noiseSchedule,
+      metadata.importableNoiseSchedule,
       target.updateNoiseSchedule,
     );
     count += _applyValue<double>(
