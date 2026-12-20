@@ -11,6 +11,8 @@
   "localImage_direct": "WebRTC · 直接接続",
   "localImage_relay": "WebRTC · リレー接続",
   "localImage_title": "ローカル生成",
+  "localImageUnsupportedOperation": "選択中のモデルでは、この操作がパソコンから公開されていません。",
+  "localImageQueueUsesNovelAI": "次のタスクは NovelAI を使用します。続行するにはチャンネルを切り替えてください。",
   "localImage_code": "PC の接続コード",
   "localImage_connect": "接続してモデルを取得",
   "localImage_mask": "マスク（白い部分を再描画）",

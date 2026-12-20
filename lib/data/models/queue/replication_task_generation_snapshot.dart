@@ -145,6 +145,20 @@ abstract final class ReplicationTaskGenerationSnapshot {
     required String negativePrompt,
   }) {
     _checkVersion(snapshot);
+    if (snapshot['computer'] case final Map computer) {
+      return {
+        ...snapshot,
+        'computer': {
+          ...computer,
+          'inputs': {
+            ...computer['inputs'] as Map,
+            if (computer['promptField'] case final String id) id: prompt,
+            if (computer['negativeField'] case final String id)
+              id: negativePrompt,
+          },
+        },
+      };
+    }
     final ImageParams params;
     try {
       params = ImageParams.fromJson(

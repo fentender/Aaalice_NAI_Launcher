@@ -18,6 +18,7 @@ import 'mobile_generation_gestures.dart';
 import 'mobile_generation_view_data.dart';
 import 'widgets/history_panel.dart';
 import 'widgets/local_generation_panel.dart';
+import '../../providers/generation/local_generation_controller.dart';
 import 'widgets/parameter_panel.dart';
 import 'widgets/generation_controls/generate_button.dart';
 import 'widgets/generation_controls/random_mode_toggle.dart';
@@ -79,9 +80,7 @@ class MobileGenerationChrome extends ConsumerWidget {
                 onPressed: controller.openParameterDrawer,
                 tooltip: context.l10n.generation_paramsSettings,
               ),
-              AgentChatEntryButton(
-                onPressed: controller.openAgentChat,
-              ),
+              AgentChatEntryButton(onPressed: controller.openAgentChat),
               IconButton(
                 key: const ValueKey('generation-history-drawer-action'),
                 icon: const Icon(Icons.history_rounded),
@@ -159,6 +158,8 @@ class MobileGenerationChrome extends ConsumerWidget {
   Widget? _buildBottomBar(BuildContext context, WidgetRef ref) {
     if (data.keyboardVisible || controller.agentFullScreen) return null;
     final theme = Theme.of(context);
+    final computer = ref.watch(localGenerationProvider);
+    final usesComputer = computer.usesComputer;
     return SafeArea(
       top: false,
       child: RasterCacheBoundary(
@@ -180,15 +181,16 @@ class MobileGenerationChrome extends ConsumerWidget {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  const Wrap(
-                    key: ValueKey('generation-mobile-balance-group'),
-                    spacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      OpusUsageChip(compact: true),
-                      AnlasBalanceChip(compact: true),
-                    ],
-                  ),
+                  if (!usesComputer)
+                    const Wrap(
+                      key: ValueKey('generation-mobile-balance-group'),
+                      spacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        OpusUsageChip(compact: true),
+                        AnlasBalanceChip(compact: true),
+                      ],
+                    ),
                   Row(
                     key: const ValueKey('generation-mobile-queue-actions'),
                     mainAxisSize: MainAxisSize.min,
@@ -218,17 +220,24 @@ class MobileGenerationChrome extends ConsumerWidget {
                   ),
                 ],
               ),
+              if (usesComputer || computer.hasJob)
+                const LocalCanvasTaskStatus(),
               const SizedBox(height: 2),
               _MobileGenerateButton(
-                isGenerating: data.isGenerating,
-                showCancel: data.isLauncherGenerating,
+                isGenerating: data.isGenerating || computer.busy,
+                showCancel: computer.canCancel || data.isLauncherGenerating,
                 batchStatus: data.batchStatus,
-                cooldownRemainingSeconds: data.cooldownRemainingSeconds,
+                cooldownRemainingSeconds: usesComputer
+                    ? 0
+                    : data.cooldownRemainingSeconds,
                 onGenerate: () => controller.generate(context),
-                onCancel: controller.cancelGeneration,
+                onCancel: computer.canCancel
+                    ? computer.cancel
+                    : controller.cancelGeneration,
                 onSkipCurrent: controller.skipCurrentRequest,
-                showCost: !data.isUpscaleMode,
-                requiresLogin: data.requiresLogin,
+                showCost: !data.isUpscaleMode && !usesComputer,
+                requiresLogin:
+                    data.requiresLogin && !usesComputer && !computer.busy,
               ),
             ],
           ),

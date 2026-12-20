@@ -47,6 +47,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get localImage_title => 'Local generation';
 
   @override
+  String get localImageUnsupportedOperation =>
+      'The computer has not published this operation for the selected model.';
+
+  @override
+  String get localImageQueueUsesNovelAI =>
+      'The next queued task uses NovelAI. Switch channels to continue.';
+
+  @override
   String get localImage_code => 'Computer pairing code';
 
   @override

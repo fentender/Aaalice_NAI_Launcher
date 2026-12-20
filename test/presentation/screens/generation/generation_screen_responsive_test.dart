@@ -10,6 +10,9 @@ import 'package:nai_launcher/core/platform/platform_capabilities.dart';
 import 'package:nai_launcher/core/shortcuts/shortcut_config.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/data/models/image/image_params.dart'
+    show ImageParams;
 import 'package:nai_launcher/data/models/user/user_subscription.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/presentation/adaptive/interaction_policy.dart';
@@ -20,6 +23,10 @@ import 'package:nai_launcher/presentation/providers/prompt_maximize_provider.dar
 import 'package:nai_launcher/presentation/providers/shortcuts_provider.dart';
 import 'package:nai_launcher/presentation/providers/subscription_provider.dart';
 import 'package:nai_launcher/presentation/providers/generation/workflow_panel_reveal_provider.dart';
+import 'package:nai_launcher/presentation/providers/generation/image_workflow_models.dart';
+import 'package:nai_launcher/presentation/providers/generation/local_generation_controller.dart';
+import 'package:nai_launcher/presentation/providers/generation/local_workflow_draft.dart';
+import 'package:nai_launcher/presentation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/presentation/screens/generation/desktop_layout.dart';
 import 'package:nai_launcher/presentation/screens/generation/generation_screen.dart';
 import 'package:nai_launcher/presentation/screens/generation/mobile_layout.dart';
@@ -55,6 +62,50 @@ void main() {
 
   tearDown(() {
     PlatformCapabilities.debugOverride = null;
+  });
+
+  testWidgets('未登录仍从画布主按钮提交电脑模型和正负提示词', (tester) async {
+    PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
+      TargetPlatform.android,
+    );
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 760);
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(
+      overrides: [
+        localStorageServiceProvider.overrideWithValue(
+          MemoryLocalStorage()..values[StorageKeys.lastPrompt] = 'blue lake',
+        ),
+        localGenerationProvider.overrideWith(_CanvasComputer.new),
+        shortcutConfigNotifierProvider.overrideWith(
+          _FakeShortcutConfigNotifier.new,
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await _pumpMobileWorkspace(
+      tester,
+      container: container,
+      scale: 1,
+      inset: 0,
+    );
+    container
+        .read(generationParamsNotifierProvider.notifier)
+        .updateNegativePrompt('letters');
+    await tester.pump();
+    final computer = container.read(localGenerationProvider) as _CanvasComputer;
+    expect(find.byType(AnlasBalanceChip), findsNothing);
+    await tester.tap(find.text('Generate').hitTestable());
+    await tester.pump();
+    expect(computer.request?.workflow, 'illustration');
+    expect(computer.request?.inputs, {
+      'text_1': 'blue lake',
+      'text_2': 'letters',
+    });
+    expect(computer.request?.outputs, ['result']);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 500));
   });
 
   for (final scale in [1.0, 3.0]) {
@@ -933,6 +984,52 @@ Future<void> _pumpGeneration(
 class _ExpandedFixedTagsLayoutNotifier extends LayoutStateNotifier {
   @override
   LayoutState build() => const LayoutState(fixedTagsSidebarExpanded: true);
+}
+
+class _CanvasComputer extends LocalGenerationController {
+  _CanvasComputer(super.ref);
+
+  final _model = LocalImageModel.fromJson({
+    'id': 'illustration',
+    'name': 'Illustration',
+    'description': '',
+    'canvas': {
+      'model': 'illustrious',
+      'name': 'Illustrious',
+      'operation': 'txt2img',
+      'bindings': {'prompt': 'text_1', 'negative_prompt': 'text_2'},
+    },
+    'inputs': [
+      {'id': 'text_1', 'name': 'Prompt', 'type': 'text', 'required': true},
+      {'id': 'text_2', 'name': 'Negative', 'type': 'text', 'required': false},
+    ],
+    'outputs': [
+      {'id': 'result', 'name': 'Image', 'type': 'image', 'default': true},
+    ],
+  });
+
+  LocalWorkflowRequest? request;
+
+  @override
+  bool get usesComputer => true;
+
+  @override
+  bool get connected => true;
+
+  @override
+  Future<void> restore() async {}
+
+  @override
+  List<LocalImageModel> canvasWorkflows(String operation) =>
+      operation == 'txt2img' ? [_model] : [];
+
+  @override
+  Future<void> generateCanvas(
+    ImageWorkflowState workflow,
+    ImageParams params,
+  ) async {
+    request = prepareCanvas(workflow, params);
+  }
 }
 
 class _FixedLayoutModeNotifier extends GenerationLayoutModeNotifier {

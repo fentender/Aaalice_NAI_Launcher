@@ -297,6 +297,7 @@ class QueueToolbox {
         QueueStartResult.empty => 'queue_empty',
         QueueStartResult.busy => 'queue_busy',
         QueueStartResult.authRequired => 'authentication_required',
+        QueueStartResult.channelMismatch => 'queue_requires_novelai_channel',
       };
     },
   );

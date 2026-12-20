@@ -19,6 +19,8 @@ import '../../data/models/queue/replication_task_status.dart';
 import '../../data/models/queue/failure_handling_strategy.dart';
 import 'character_prompt_provider.dart';
 import 'generation/generation_error_classifier.dart';
+import 'generation/local_generation_controller.dart';
+import 'generation/local_workflow_draft.dart';
 import 'image_generation_provider.dart';
 import '../../data/services/auth_provider.dart';
 import 'krita/krita_bridge_notifier.dart';
@@ -47,7 +49,7 @@ enum QueueExecutionStatus {
   completed,
 }
 
-enum QueueStartResult { started, empty, busy, authRequired }
+enum QueueStartResult { started, empty, busy, authRequired, channelMismatch }
 
 /// 队列被引擎自己停下的原因，只在本次运行期间提示，不持久化。
 enum QueueStopNotice { storageWriteFailed }
@@ -213,6 +215,11 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     ) {
       _onGenerationStateChanged(previous, next);
     });
+    ref.listen(localGenerationProvider, (_, computer) {
+      if (state.isReady && !computer.busy && !computer.hasJob) {
+        _triggerAutoGenerate();
+      }
+    });
     // 当前任务的锁放在队列里，界面、智能体与 MCP 的删改入口都经过同一处判断
     listenSelf((previous, next) {
       if (previous?.currentTaskId == next.currentTaskId) return;
@@ -346,16 +353,23 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       return;
     }
 
-    if (!requireAuthenticatedAction(ref, AuthPromptReason.queueExecution)) {
+    final firstTask = queueState.tasks.first;
+    final local = firstTask.generationSnapshot?['computer'] != null;
+    final computer = ref.read(localGenerationProvider);
+    if (!local && computer.usesComputer) return;
+    if (!local &&
+        !requireAuthenticatedAction(ref, AuthPromptReason.queueExecution)) {
       return;
     }
 
-    final firstTask = queueState.tasks.first;
     if (state.currentTaskId == null || state.currentTaskId != firstTask.id) {
       _processNextTask();
     } else if (firstTask.status == ReplicationTaskStatus.running) {
       // 当前请求仍在飞行时，恢复只解除“完成后暂停”，不能再次提交同一任务。
       state = state.copyWith(status: QueueExecutionStatus.running);
+      if (local && computer.queueTask == firstTask.id && !computer.busy) {
+        await computer.resume();
+      }
     } else {
       state = state.copyWith(status: QueueExecutionStatus.ready);
       _fillPrompt(firstTask);
@@ -371,7 +385,14 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     final queueState = ref.read(replicationQueueNotifierProvider);
     if (queueState.isEmpty) return QueueStartResult.empty;
 
-    if (!requireAuthenticatedAction(ref, AuthPromptReason.queueExecution)) {
+    final computer = ref.read(localGenerationProvider);
+    final local =
+        queueState.tasks.first.generationSnapshot?['computer'] != null;
+    if (!local && computer.usesComputer) {
+      return QueueStartResult.channelMismatch;
+    }
+    if (!local &&
+        !requireAuthenticatedAction(ref, AuthPromptReason.queueExecution)) {
       return QueueStartResult.authRequired;
     }
 
@@ -379,7 +400,10 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     final isKritaGenerating =
         PlatformCapabilities.current.supportsKritaBridge &&
         ref.read(kritaBridgeNotifierProvider).isBridgeGenerating;
-    if (generationState.isBusy || isKritaGenerating) {
+    if (generationState.isBusy ||
+        isKritaGenerating ||
+        computer.busy ||
+        computer.hasJob) {
       return QueueStartResult.busy;
     }
 
@@ -468,6 +492,23 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
   }
 
   Future<void> _generateReadyTask() async {
+    final task = _currentQueueTask();
+    if (task?.generationSnapshot?['computer'] case final Map computer) {
+      try {
+        await _submitComputerTask(task!, computer);
+      } finally {
+        _generationTriggerPending = false;
+        if (!_isDisposed && state.isReady && state.currentTaskId != task!.id) {
+          _triggerAutoGenerate();
+        }
+      }
+      return;
+    }
+    if (ref.read(localGenerationProvider).usesComputer) {
+      _generationTriggerPending = false;
+      await pause();
+      return;
+    }
     final ImageGenerationNotifier generationNotifier;
     final _QueuedSubmission? submission;
     try {
@@ -513,6 +554,96 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
 
     if (await _submitToGeneration(generationNotifier, submission)) {
       _triggerAutoGenerate();
+    }
+  }
+
+  Future<void> _submitComputerTask(ReplicationTask task, Map snapshot) async {
+    final computer = ref.read(localGenerationProvider);
+    if (computer.busy) return;
+    if (computer.queueTask == task.id) {
+      startExecution();
+      await computer.resume();
+      return;
+    }
+    if (computer.hasJob || !_canGenerateReadyTask()) return;
+    final blobs = ref.read(replicationQueueBlobStoreProvider);
+    await computer.restore();
+    if (_isDisposed ||
+        !identical(_currentQueueTask(), task) ||
+        !_canGenerateReadyTask()) {
+      return;
+    }
+    if (computer.queueTask == task.id) {
+      startExecution();
+      await computer.resume();
+      return;
+    }
+    if (computer.hasJob) return;
+    if (!computer.connected || snapshot['target'] != computer.target) {
+      await _handleFailedTask(
+        revision: _executionRevision,
+        errorMessage: '队列任务需要连接入队时使用的电脑',
+        retryable: false,
+      );
+      return;
+    }
+    try {
+      final request = await decodeComputerQueueSnapshot(
+        task.generationSnapshot!,
+        blobs,
+      );
+      if (_isDisposed ||
+          !identical(_currentQueueTask(), task) ||
+          !_canGenerateReadyTask() ||
+          computer.busy ||
+          computer.hasJob) {
+        return;
+      }
+      if (!computer.connected || snapshot['target'] != computer.target) {
+        throw const FormatException('已更换电脑连接');
+      }
+      startExecution();
+      await computer.generateQueued(request, task.id);
+      if (computer.queueTask == task.id && state.isRunning) await pause();
+    } on FormatException catch (error, stackTrace) {
+      await _settleInvalidSnapshot(error, stackTrace);
+    }
+  }
+
+  /// 网关任务可跨应用重启。以已持久化的任务 ID 结算原队列项。
+  Future<void> settleComputerTask(
+    String taskId, {
+    required bool completed,
+    String? error,
+  }) async {
+    final queue = ref.read(replicationQueueNotifierProvider.notifier);
+    if (!ref
+        .read(replicationQueueNotifierProvider)
+        .tasks
+        .any((task) => task.id == taskId)) {
+      return;
+    }
+    await queue.updateTaskStatus(
+      taskId,
+      ReplicationTaskStatus.running,
+      errorMessage: error,
+    );
+    if (state.currentTaskId != taskId) {
+      if (completed) {
+        await queue.markCompleted(taskId);
+      } else {
+        await queue.moveToFailedPool(taskId);
+      }
+      return;
+    }
+    if (completed) {
+      await _completeTask(taskId, _executionRevision);
+    } else {
+      await _handleFailedTask(
+        revision: _executionRevision,
+        errorMessage: error,
+        retryable: false,
+      );
     }
   }
 
@@ -768,7 +899,7 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       final queue = ref.read(replicationQueueNotifierProvider.notifier);
       if (completeCurrentTask) {
         await queue.markCompleted(currentTaskId);
-      } else {
+      } else if (ref.read(localGenerationProvider).queueTask != currentTaskId) {
         await queue.resetRunningTask(currentTaskId);
       }
     }
@@ -937,6 +1068,10 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       return;
     }
 
+    await _completeTask(currentTaskId, revision);
+  }
+
+  Future<void> _completeTask(String currentTaskId, int revision) async {
     final completed = await ref
         .read(replicationQueueNotifierProvider.notifier)
         .markCompleted(currentTaskId);

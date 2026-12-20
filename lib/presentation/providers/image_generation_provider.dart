@@ -21,6 +21,7 @@ import '../../core/utils/prompt_preset_resolution.dart';
 import '../../data/datasources/remote/nai_image_generation_api_service.dart';
 import '../../data/models/character/character_prompt.dart' as ui_character;
 import '../../data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
+import '../../data/datasources/remote/local_image_api.dart';
 import '../../data/models/gallery/nai_image_metadata.dart';
 import '../../data/models/image/image_params.dart';
 import '../../data/models/image/image_stream_chunk.dart';
@@ -1196,6 +1197,7 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
   Future<GeneratedImage?> registerExternalImageEntry(
     Uint8List imageBytes, {
     required ImageParams params,
+    LocalGenerationReceipt? computerReceipt,
     int? width,
     int? height,
     Uint8List? comparisonSourceImage,
@@ -1215,6 +1217,7 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
     final prepared = await lifecycle.prepareExternalImage(
       imageBytes,
       params: params,
+      computerReceipt: computerReceipt,
       width: width,
       height: height,
       comparisonSource: comparisonSourceImage == null

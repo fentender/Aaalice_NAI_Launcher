@@ -25,6 +25,8 @@ import '../../../core/watermark/watermark_derivative_registry.dart';
 import '../../../data/models/gallery/local_image_record.dart';
 import '../../../data/models/gallery/nai_image_metadata.dart';
 import '../../../data/models/image/image_params.dart';
+import '../../../data/datasources/remote/local_image_api.dart';
+import '../../../data/services/metadata/local_generation_metadata.dart';
 import '../../providers/bulk_operation_provider.dart';
 import '../../agent_chat/providers/agent_chat_notifier.dart';
 import '../../providers/fixed_tags_provider.dart';
@@ -39,6 +41,7 @@ import '../../providers/reverse_prompt_provider.dart';
 import '../../providers/selection_mode_provider.dart';
 import '../../services/local_gallery_deletion.dart';
 import '../../router/app_routes.dart';
+import '../../providers/generation/local_generation_controller.dart';
 import '../mosaic/mosaic_editor_launcher.dart';
 import '../watermark/watermark_editor_launcher.dart';
 import 'local_gallery_move_target.dart';
@@ -485,10 +488,13 @@ class LocalGalleryActionCoordinator {
     Offset position,
   ) async {
     final metadata = record.metadata;
+    final computerReceipt = await _computerReceipt(record);
+    if (!_mounted()) return;
     final action = await LocalImageContextMenu.show(
       _context(),
       position: position,
-      hasImportableMetadata: metadata?.hasData == true,
+      hasImportableMetadata:
+          computerReceipt != null || metadata?.hasData == true,
       hasPrompt: metadata?.prompt.isNotEmpty == true,
       hasSeed: metadata?.seed != null,
       isKritaConnected:
@@ -796,6 +802,13 @@ class LocalGalleryActionCoordinator {
 
   Future<void> importImageMetadata(LocalImageRecord record) async {
     try {
+      final receipt = await _computerReceipt(record);
+      if (!_mounted()) return;
+      if (receipt != null) {
+        await _ref.read(localGenerationProvider).restoreReceipt(receipt);
+        if (_mounted()) _context().go(AppRoutes.generation);
+        return;
+      }
       final metadata = await resolveLocalGalleryMetadata(record);
       if (!_mounted()) return;
       if (metadata == null) {
@@ -818,6 +831,23 @@ class LocalGalleryActionCoordinator {
           _context().l10n.localGallery_importParamsFailed('$error'),
         );
       }
+    }
+  }
+
+  Future<LocalGenerationReceipt?> _computerReceipt(
+    LocalImageRecord record,
+  ) async {
+    if (path.extension(record.path).toLowerCase() != '.png') return null;
+    try {
+      return LocalGenerationMetadata.read(
+        await File(record.path).readAsBytes(),
+      );
+    } on FormatException {
+      AppLogger.w('无法读取电脑生图元数据', 'LocalGallery');
+      return null;
+    } on FileSystemException {
+      AppLogger.w('无法读取图库图片', 'LocalGallery');
+      return null;
     }
   }
 

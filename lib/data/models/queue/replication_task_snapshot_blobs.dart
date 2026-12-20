@@ -21,6 +21,8 @@ abstract final class SnapshotBlobSlots {
   static const String vibeEncoding = 'vibeEncoding';
   static const String preciseReferences = 'preciseReferences';
   static const String preciseImage = 'image';
+  static const String computerMedia = 'computerMedia';
+  static const String computerBytes = 'bytes';
 
   static const List<String> _topLevel = [sourceImage, maskImage];
   static const List<String> _vibeSlots = [vibeRawImage, vibeEncoding];
@@ -40,6 +42,7 @@ abstract final class SnapshotBlobSlots {
     }
     yield* _itemEntries(snapshot[vibeReferences], _vibeSlots);
     yield* _itemEntries(snapshot[preciseReferences], _preciseSlots);
+    yield* _itemEntries(snapshot[computerMedia], [computerBytes]);
   }
 
   /// 逐槽位替换后返回新快照，键序不变，非槽位字段与原快照共享；[convert] 同时收到槽位名。
@@ -54,6 +57,7 @@ abstract final class SnapshotBlobSlots {
     }
     _mapItems(result, vibeReferences, _vibeSlots, convert);
     _mapItems(result, preciseReferences, _preciseSlots, convert);
+    _mapItems(result, computerMedia, [computerBytes], convert);
     return result;
   }
 

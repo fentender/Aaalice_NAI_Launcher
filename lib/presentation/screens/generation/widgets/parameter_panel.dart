@@ -4,12 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/utils/localization_extension.dart';
 import '../../../../data/models/image/image_params.dart';
 import '../../../providers/image_generation_provider.dart';
+import '../../../providers/generation/local_generation_controller.dart';
 import '../../../widgets/character/inline_character_section.dart';
 import '../../../widgets/common/draggable_number_input.dart';
 import '../../../widgets/generation/auto_save_toggle_chip.dart';
 import 'generation_controls/batch_settings_button.dart';
 import 'generation_param_sections.dart';
 import 'img2img_panel.dart';
+import 'local_canvas_parameters.dart';
 import 'precise_reference_panel.dart';
 import 'reverse_prompt_panel.dart';
 import 'unified_reference_panel.dart';
@@ -26,6 +28,12 @@ class ParameterPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(localGenerationProvider).usesComputer) {
+      return ListView(
+        padding: const EdgeInsets.all(12),
+        children: const [GenerationChannelSelector(), LocalCanvasParameters()],
+      );
+    }
     final theme = Theme.of(context);
     final advancedOptionsExpanded = ref.watch(
       generationParamsNotifierProvider.select(
@@ -41,6 +49,7 @@ class ParameterPanel extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
+        const GenerationChannelSelector(),
         // 模型选择
         const ModelSection(),
 

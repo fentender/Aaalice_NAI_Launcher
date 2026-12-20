@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nai_launcher/core/utils/localization_extension.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../../../providers/generation/generation_panel_expansion_provider.dart';
+import '../../../providers/generation/local_generation_controller.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../providers/layout_state_provider.dart';
 import '../../../widgets/character/inline_character_section.dart';
@@ -16,6 +17,7 @@ import 'generation_controls/generation_controls.dart';
 import 'generation_param_sections.dart';
 import 'generation_workspace_header.dart';
 import 'img2img_panel.dart';
+import 'local_canvas_parameters.dart';
 import 'precise_reference_panel.dart';
 import 'prompt_input.dart';
 import 'prompt_input_controller.dart';
@@ -180,6 +182,8 @@ class _WebLeftPanelState extends ConsumerState<WebLeftPanel>
   }
 
   Widget _buildExpanded(BuildContext context, ThemeData theme) {
+    final computer = ref.watch(localGenerationProvider);
+    final usesComputer = computer.usesComputer;
     final modelName = ref.watch(
       generationParamsNotifierProvider.select(
         (params) => ImageModels.modelDisplayNames[params.model] ?? params.model,
@@ -210,12 +214,12 @@ class _WebLeftPanelState extends ConsumerState<WebLeftPanel>
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         // 尺寸设置置顶：不会被长提示词推走
-                        const SizeSection(),
-                        const SizedBox(height: 10),
-
-                        // 种子：位于尺寸与提示词之间
-                        const SeedSection(),
-                        const SizedBox(height: 10),
+                        if (!usesComputer) ...[
+                          const SizeSection(),
+                          const SizedBox(height: 10),
+                          const SeedSection(),
+                          const SizedBox(height: 10),
+                        ],
 
                         // 提示词：随内容自由增高（官网式）
                         PromptInputWidget(
@@ -228,17 +232,21 @@ class _WebLeftPanelState extends ConsumerState<WebLeftPanel>
                         const SizedBox(height: 10),
 
                         // 角色区：内联在主提示词正下方（官网式，内容常显）
-                        const InlineCharacterSection(),
+                        if (!usesComputer) const InlineCharacterSection(),
                         const SizedBox(height: 10),
 
                         // 功能面板：反推 / 图生图 / 风格迁移 / 精准参考
                         const ReversePromptPanel(),
                         const SizedBox(height: 8),
-                        const Img2ImgPanel(),
-                        const SizedBox(height: 8),
-                        const UnifiedReferencePanel(),
-                        const SizedBox(height: 8),
-                        const PreciseReferencePanel(),
+                        if (usesComputer)
+                          const LocalCanvasParameters()
+                        else ...[
+                          const Img2ImgPanel(),
+                          const SizedBox(height: 8),
+                          const UnifiedReferencePanel(),
+                          const SizedBox(height: 8),
+                          const PreciseReferencePanel(),
+                        ],
                       ],
                     ),
                   ),
@@ -288,21 +296,24 @@ class _WebLeftPanelState extends ConsumerState<WebLeftPanel>
                                     ),
                                   ),
                                 ),
-                                child: const SingleChildScrollView(
-                                  padding: EdgeInsets.all(12),
+                                child: SingleChildScrollView(
+                                  padding: const EdgeInsets.all(12),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
                                     children: [
-                                      ModelSection(),
-                                      SizedBox(height: 10),
-                                      SamplerSection(),
-                                      SizedBox(height: 10),
-                                      NoiseScheduleSection(),
-                                      SizedBox(height: 10),
-                                      StepsSection(),
-                                      CfgScaleSection(),
-                                      AdvancedSamplingOptions(),
+                                      const GenerationChannelSelector(),
+                                      if (!usesComputer) ...const [
+                                        ModelSection(),
+                                        SizedBox(height: 10),
+                                        SamplerSection(),
+                                        SizedBox(height: 10),
+                                        NoiseScheduleSection(),
+                                        SizedBox(height: 10),
+                                        StepsSection(),
+                                        CfgScaleSection(),
+                                        AdvancedSamplingOptions(),
+                                      ],
                                     ],
                                   ),
                                 ),
@@ -341,18 +352,23 @@ class _WebLeftPanelState extends ConsumerState<WebLeftPanel>
                   Expanded(
                     child: Align(
                       alignment: AlignmentDirectional.centerEnd,
-                      child: ModelNameLabel(
-                        modelId: ref.watch(
-                          generationParamsNotifierProvider.select(
-                            (params) => params.model,
-                          ),
-                        ),
-                        displayName: modelName,
-                        iconSize: 16,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
+                      child: usesComputer
+                          ? Text(
+                              computer.canvasChoices[computer.selection] ??
+                                  context.l10n.localImage_pc,
+                            )
+                          : ModelNameLabel(
+                              modelId: ref.watch(
+                                generationParamsNotifierProvider.select(
+                                  (params) => params.model,
+                                ),
+                              ),
+                              displayName: modelName,
+                              iconSize: 16,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.primary,
+                              ),
+                            ),
                     ),
                   ),
                   const SizedBox(width: 4),

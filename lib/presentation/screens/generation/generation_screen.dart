@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/platform/platform_capabilities.dart';
 import '../../adaptive/adaptive_layout.dart';
 import '../../providers/generation_layout_mode_provider.dart';
+import '../../providers/generation/local_generation_controller.dart';
 import '../../providers/image_generation_provider.dart';
 import '../../providers/layout_state_provider.dart';
 import '../../widgets/common/owned_scroll_controller.dart';
@@ -41,6 +43,9 @@ class _GenerationScreenState extends ConsumerState<GenerationScreen> {
       negativePrompt: params.negativePrompt,
       negativeModeNotifier: _webNegativeMode,
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(ref.read(localGenerationProvider).restore());
+    });
   }
 
   @override

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -12,6 +13,7 @@ class LocalImageModel {
     this.description,
     this.inputs,
     this.outputs,
+    this.canvas,
   );
 
   factory LocalImageModel.fromJson(Object? json) {
@@ -28,6 +30,9 @@ class LocalImageModel {
         description,
         _fields(inputs),
         _fields(outputs),
+        json['canvas'] == null
+            ? null
+            : LocalCanvasOperation.fromJson(json['canvas'] as Map),
       );
     }
     throw const FormatException('Invalid /models entry');
@@ -38,6 +43,7 @@ class LocalImageModel {
   final String description;
   final List<Map<String, dynamic>> inputs;
   final List<Map<String, dynamic>> outputs;
+  final LocalCanvasOperation? canvas;
 
   static List<Map<String, dynamic>> _fields(List fields) => List.unmodifiable(
     fields.map((field) {
@@ -54,6 +60,56 @@ class LocalImageModel {
     'description': description,
     'inputs': inputs,
     'outputs': outputs,
+  };
+}
+
+class LocalCanvasOperation {
+  LocalCanvasOperation.fromJson(Map json)
+    : model = json['model'] as String,
+      name = json['name'] as String,
+      operation = json['operation'] as String,
+      bindings = Map<String, String>.unmodifiable(json['bindings'] as Map);
+
+  final String model;
+  final String name;
+  final String operation;
+  final Map<String, String> bindings;
+
+  Map<String, dynamic> toJson() => {
+    'model': model,
+    'name': name,
+    'operation': operation,
+    'bindings': bindings,
+  };
+}
+
+/// 电脑返回的已执行参数。历史只保存可公开的参数和输出名称。
+class LocalGenerationReceipt {
+  LocalGenerationReceipt.fromJson(Map<String, dynamic> json)
+    : workflow = json['workflow'] as String,
+      workflowName =
+          json['workflow_name'] as String? ?? json['workflow'] as String,
+      canvas = json['canvas'] == null
+          ? null
+          : LocalCanvasOperation.fromJson(json['canvas'] as Map),
+      seed = json['seed'] as int?,
+      inputs = Map<String, dynamic>.unmodifiable(json['inputs'] as Map),
+      outputs = List<String>.unmodifiable((json['output_names'] as Map).keys);
+
+  final String workflow;
+  final String workflowName;
+  final LocalCanvasOperation? canvas;
+  final int? seed;
+  final Map<String, dynamic> inputs;
+  final List<String> outputs;
+
+  Map<String, dynamic> toJson() => {
+    'workflow': workflow,
+    'workflow_name': workflowName,
+    if (canvas case final operation?) 'canvas': operation.toJson(),
+    'seed': seed,
+    'inputs': inputs,
+    'output_names': {for (final output in outputs) output: output},
   };
 }
 
@@ -105,12 +161,21 @@ class LocalImageApi {
       data: {
         'model': model,
         'mode': mode,
-        if (inputs.isNotEmpty) 'inputs': inputs,
+        if (inputs.isNotEmpty)
+          'inputs': inputs.map(
+            (id, value) => MapEntry(id, _encodeInput(value)),
+          ),
         if (outputs != null) 'outputs': outputs,
       },
     );
     return response.data!['id'] as String;
   }
+
+  static Object? _encodeInput(Object? value) => switch (value) {
+    final Uint8List bytes => {'base64': base64Encode(bytes)},
+    final List values => values.map(_encodeInput).toList(),
+    _ => value,
+  };
 
   // 智能体可传入的任务和资源标识只能占用一个路径段。
   static String _id(String value) {

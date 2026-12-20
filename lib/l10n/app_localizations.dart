@@ -173,6 +173,18 @@ abstract class AppLocalizations {
   /// **'Local generation'**
   String get localImage_title;
 
+  /// No description provided for @localImageUnsupportedOperation.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer has not published this operation for the selected model.'**
+  String get localImageUnsupportedOperation;
+
+  /// No description provided for @localImageQueueUsesNovelAI.
+  ///
+  /// In en, this message translates to:
+  /// **'The next queued task uses NovelAI. Switch channels to continue.'**
+  String get localImageQueueUsesNovelAI;
+
   /// No description provided for @localImage_code.
   ///
   /// In en, this message translates to:

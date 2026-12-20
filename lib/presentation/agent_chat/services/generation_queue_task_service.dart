@@ -110,6 +110,8 @@ class GenerationQueueTaskService {
           QueueStartResult.busy => 'busy (already running)',
           QueueStartResult.empty => 'empty',
           QueueStartResult.authRequired => 'authentication required',
+          QueueStartResult.channelMismatch =>
+            'queue requires the NovelAI channel',
         };
       }
       final queue = _ref.read(replicationQueueNotifierProvider);

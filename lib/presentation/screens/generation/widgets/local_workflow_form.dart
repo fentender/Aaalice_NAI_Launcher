@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,81 +5,36 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/platform/image_file_picker.dart';
 import '../../../../core/utils/localization_extension.dart';
-import '../../../../data/datasources/remote/local_image_api.dart';
+import '../../../providers/generation/local_workflow_draft.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../widgets/common/app_toast.dart';
+import '../../../widgets/common/themed_dropdown.dart';
 import 'generation_param_sections.dart';
 
-/// 按工作流声明建立独立编辑状态。未修改的可选值由电脑应用默认值。
+/// 在画布参数面板中编辑工作流未绑定到画布的字段。
 class LocalWorkflowForm extends ConsumerStatefulWidget {
-  const LocalWorkflowForm({
-    super.key,
-    required this.model,
-    required this.onSubmit,
-  });
+  const LocalWorkflowForm({super.key, required this.draft});
 
-  final LocalImageModel model;
-  final void Function(Map<String, dynamic>, List<String>?) onSubmit;
+  final LocalWorkflowDraft draft;
 
   @override
   ConsumerState<LocalWorkflowForm> createState() => _LocalWorkflowFormState();
 }
 
 class _LocalWorkflowFormState extends ConsumerState<LocalWorkflowForm> {
-  final _inputs = <_Input>[];
-  final _outputs = <String>{};
   bool _advanced = false;
-
-  @override
-  void initState() {
-    super.initState();
-    for (final field in widget.model.inputs) {
-      if (field['display'] == 'hidden') continue;
-      final input = _Input(field);
-      if (input.id == 'prompt' &&
-          input.type == 'text' &&
-          input.required &&
-          input.count == 1) {
-        input.values[0] = ref.read(generationParamsNotifierProvider).prompt;
-      }
-      _inputs.add(input);
-    }
-    for (final output in widget.model.outputs) {
-      if (output['default'] == true) _outputs.add(output['id'] as String);
-    }
-  }
-
-  void _submit() {
-    final inputs = <String, dynamic>{};
-    for (final input in _inputs) {
-      try {
-        final value = input.submission();
-        if (value != null) inputs[input.id] = value;
-      } on FormatException {
-        if (input.advanced) setState(() => _advanced = true);
-        AppToast.warning(
-          context,
-          '${input.name} · ${context.l10n.localImage_invalid}',
-        );
-        return;
-      }
-    }
-
-    final useDefaults = widget.model.outputs.every(
-      (output) => _outputs.contains(output['id']) == output['default'],
-    );
-    widget.onSubmit(inputs, useDefaults ? null : _outputs.toList());
-  }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final inputs = widget.draft.editableFields;
+    final outputs = widget.draft.model.outputs;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        for (final input in _inputs.where((i) => !i.advanced)) _field(input),
-        if (_inputs.any((i) => i.advanced)) ...[
+        for (final input in inputs.where((i) => !i.advanced)) _field(input),
+        if (inputs.any((i) => i.advanced)) ...[
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: ParamSectionTitle(l.generation_advancedOptions),
@@ -89,17 +42,12 @@ class _LocalWorkflowFormState extends ConsumerState<LocalWorkflowForm> {
             onTap: () => setState(() => _advanced = !_advanced),
           ),
           if (_advanced)
-            for (final input in _inputs.where((i) => i.advanced)) _field(input),
+            for (final input in inputs.where((i) => i.advanced)) _field(input),
         ],
-        if (widget.model.outputs.length > 1) ...[
+        if (outputs.length > 1) ...[
           ParamSectionTitle(l.workflowImport_outputSection),
-          for (final output in widget.model.outputs) _output(output),
+          for (final output in outputs) _output(output),
         ],
-        FilledButton.icon(
-          onPressed: _outputs.isEmpty ? null : _submit,
-          icon: const Icon(Icons.auto_awesome),
-          label: Text(l.localImage_title),
-        ),
       ],
     );
   }
@@ -111,19 +59,14 @@ class _LocalWorkflowFormState extends ConsumerState<LocalWorkflowForm> {
       contentPadding: EdgeInsets.zero,
       title: Text(output['name'] as String),
       subtitle: description.isEmpty ? null : Text(description),
-      value: _outputs.contains(id),
-      onChanged: (checked) => setState(() {
-        if (checked!) {
-          _outputs.add(id);
-        } else {
-          _outputs.remove(id);
-        }
-      }),
+      value: widget.draft.includesOutput(id),
+      onChanged: (checked) =>
+          setState(() => widget.draft.selectOutput(id, checked!)),
     );
   }
 
-  Widget _field(_Input input) {
-    final field = input.field;
+  Widget _field(LocalWorkflowField input) {
+    final field = input.definition;
     final description = field['description'] as String;
     final hints = [
       if (field['min'] case final num min)
@@ -152,8 +95,8 @@ class _LocalWorkflowFormState extends ConsumerState<LocalWorkflowForm> {
     );
   }
 
-  Widget _control(_Input input, int index) {
-    final value = input.values[index];
+  Widget _control(LocalWorkflowField input, int index) {
+    final value = input.valueAt(index);
     final fallback = input.defaultAt(index);
     switch (input.type) {
       case 'boolean':
@@ -161,21 +104,19 @@ class _LocalWorkflowFormState extends ConsumerState<LocalWorkflowForm> {
           alignment: AlignmentDirectional.centerStart,
           child: Switch(
             value: (value ?? fallback ?? false) as bool,
-            onChanged: (v) => setState(() => input.values[index] = v),
+            onChanged: (v) => setState(() => input.setValue(index, v)),
           ),
         );
       case 'choice':
-        final choices = (input.field['choices'] as List).cast<String>();
-        return DropdownButton<String>(
+        final choices = (input.definition['choices'] as List).cast<String>();
+        return ThemedDropdown<String>(
           value: (value ?? fallback) as String?,
-          isExpanded: true,
-          itemHeight: null,
-          hint: Text(context.l10n.common_select),
+          hintText: context.l10n.common_select,
           items: [
             for (final choice in choices)
               DropdownMenuItem(value: choice, child: Text(choice)),
           ],
-          onChanged: (v) => setState(() => input.values[index] = v),
+          onChanged: (v) => setState(() => input.setValue(index, v)),
         );
       case 'image':
       case 'mask':
@@ -195,14 +136,14 @@ class _LocalWorkflowFormState extends ConsumerState<LocalWorkflowForm> {
           minLines: text ? 2 : 1,
           maxLines: text ? 6 : 1,
           onChanged: (raw) =>
-              input.values[index] = !text && raw.trim().isEmpty ? null : raw,
+              input.setValue(index, !text && raw.trim().isEmpty ? null : raw),
         );
     }
   }
 
-  Widget _mediaInput(_Input input, int index) {
+  Widget _mediaInput(LocalWorkflowField input, int index) {
     final l = context.l10n;
-    final bytes = input.values[index] as Uint8List?;
+    final bytes = input.valueAt(index) as Uint8List?;
     final current = ref.watch(
       imageGenerationNotifierProvider.select(
         (state) => state.currentImages.firstOrNull?.bytes,
@@ -214,7 +155,7 @@ class _LocalWorkflowFormState extends ConsumerState<LocalWorkflowForm> {
       children: [
         if (bytes != null && input.type != 'video')
           Image.memory(bytes, height: 120),
-        if (input.files[index] case final String filename) Text(filename),
+        if (input.filenameAt(index) case final String filename) Text(filename),
         Wrap(
           spacing: 8,
           children: [
@@ -249,7 +190,7 @@ class _LocalWorkflowFormState extends ConsumerState<LocalWorkflowForm> {
     );
   }
 
-  Future<void> _pick(_Input input, int index) async {
+  Future<void> _pick(LocalWorkflowField input, int index) async {
     try {
       final result = input.type == 'video'
           ? await FilePicker.platform.pickFiles(
@@ -268,64 +209,10 @@ class _LocalWorkflowFormState extends ConsumerState<LocalWorkflowForm> {
     }
   }
 
-  void _setMedia(_Input input, int index, Uint8List? bytes, [String? name]) {
-    setState(() {
-      input.values[index] = bytes;
-      input.files[index] = name;
-      // 只有配置明确关联的蒙版随原图一起重置。
-      for (final mask in _inputs) {
-        if (mask.type == 'mask' && mask.field['same_size_as'] == input.id) {
-          mask.values[index] = null;
-          mask.files.remove(index);
-        }
-      }
-    });
-  }
-}
-
-/// 固定数量的输入按绑定顺序提交。标量的默认值可用于补全多值输入。
-class _Input {
-  _Input(this.field) {
-    values = List<Object?>.filled(count, null);
-  }
-
-  final Map<String, dynamic> field;
-  late final List<Object?> values;
-  final files = <int, String?>{};
-
-  String get id => field['id'] as String;
-  String get name => field['name'] as String;
-  String get type => field['type'] as String;
-  int get count => field['count'] as int? ?? 1;
-  bool get required => field['required'] as bool;
-  bool get advanced => field['display'] == 'advanced';
-
-  Object? defaultAt(int index) {
-    final initial = field['default'];
-    return initial is List ? initial[index] : initial;
-  }
-
-  Object? submission() {
-    if (!required && values.every((value) => value == null)) return null;
-    final items = <Object>[];
-    for (var i = 0; i < count; i++) {
-      final value = values[i] ?? defaultAt(i);
-      final item = switch (type) {
-        'boolean' => value ?? false,
-        'integer' => int.tryParse(value.toString()),
-        'number' => double.tryParse(value.toString()),
-        'image' ||
-        'mask' ||
-        'video' => value is Uint8List ? {'base64': base64Encode(value)} : null,
-        _ => value,
-      };
-      if (item == null ||
-          (item is String && required && item.trim().isEmpty) ||
-          (item is num && !item.isFinite)) {
-        throw FormatException(id);
-      }
-      items.add(item);
-    }
-    return count == 1 ? items.single : items;
-  }
+  void _setMedia(
+    LocalWorkflowField input,
+    int index,
+    Uint8List? bytes, [
+    String? name,
+  ]) => setState(() => widget.draft.setMedia(input, index, bytes, name));
 }

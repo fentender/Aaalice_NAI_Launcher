@@ -22,6 +22,7 @@ import '../../widgets/common/app_toast.dart';
 import '../../widgets/common/owned_scroll_controller.dart';
 import '../../widgets/shortcuts/shortcut_aware_widget.dart';
 import 'handlers/generation_action_handlers.dart';
+import '../../providers/generation/local_generation_controller.dart';
 import 'widgets/fixed_tags_sidebar_slot.dart';
 import 'widgets/generation_workspace_row.dart';
 import 'widgets/image_preview.dart';
@@ -78,13 +79,20 @@ class _WebStyleGenerationLayoutState
       }
     },
     ShortcutIds.cancelGeneration: () {
-      if (ref.read(imageGenerationNotifierProvider).isGenerating) {
+      final computer = ref.read(localGenerationProvider);
+      if (computer.canCancel) {
+        unawaited(computer.cancel());
+      } else if (ref.read(imageGenerationNotifierProvider).isGenerating) {
         ref.read(imageGenerationNotifierProvider.notifier).cancel();
       } else if (ref.read(generationPreviewSelectionProvider) != null) {
         ref.read(generationPreviewSelectionProvider.notifier).clear();
       }
     },
     ShortcutIds.addToQueue: () {
+      if (ref.read(localGenerationProvider).usesComputer) {
+        unawaited(enqueueComputerGeneration(context, ref));
+        return;
+      }
       final currentParams = ref.read(generationParamsNotifierProvider);
       if (currentParams.prompt.isNotEmpty) {
         final task = ReplicationTask.create(prompt: currentParams.prompt);

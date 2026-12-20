@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/storage/generation_history_box_storage.dart';
 import '../../core/utils/app_logger.dart';
+import '../../data/datasources/remote/local_image_api.dart';
 import '../../data/models/gallery/nai_image_metadata.dart';
 import '../../data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
 import '../providers/generation/generation_models.dart';
@@ -221,6 +222,8 @@ class GenerationHistoryStorageService {
       'metadata': image.metadata == null
           ? null
           : jsonEncode(image.metadata!.toJson()),
+      if (image.computerReceipt case final receipt?)
+        'computerReceipt': jsonEncode(receipt.toJson()),
       'fixedTagUsageSnapshot': image.fixedTagUsageSnapshot == null
           ? null
           : jsonEncode(image.fixedTagUsageSnapshot!.toJson()),
@@ -261,6 +264,11 @@ class GenerationHistoryStorageService {
       createdAt: createdAt,
       kind: kind,
       metadata: _decodeOptionalJson(raw, 'metadata', NaiImageMetadata.fromJson),
+      computerReceipt: _decodeOptionalJson(
+        raw,
+        'computerReceipt',
+        LocalGenerationReceipt.fromJson,
+      ),
       fixedTagUsageSnapshot: _decodeOptionalJson(
         raw,
         'fixedTagUsageSnapshot',

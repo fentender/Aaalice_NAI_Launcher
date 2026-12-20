@@ -5,13 +5,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/localization_extension.dart';
+import '../../../../data/datasources/remote/local_image_api.dart';
 import '../../../../data/models/image/image_params.dart'
     show ImageParamsExtension;
 import '../../../adaptive/interaction_policy.dart';
 import '../../../providers/generation/generated_image_metadata_provider.dart';
+import '../../../providers/generation/local_generation_controller.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../providers/preview_transparency_provider.dart';
 import '../../../widgets/common/transparency_background.dart';
+import '../../../widgets/common/app_toast.dart';
 import '../../../widgets/image_editor/widgets/color_picker.dart';
 import 'generation_toggle_button.dart';
 
@@ -49,10 +52,9 @@ class PreviewInfoBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // 种子要等 PNG 元数据解析完才知道，解析期间先不占位
-    final seed = ref
-        .watch(generatedImageMetadataProvider(image))
-        .value
-        ?.seed;
+    final seed =
+        image.computerReceipt?.seed ??
+        ref.watch(generatedImageMetadataProvider(image)).value?.seed;
     final transparentBackground = ref.watch(
       generationParamsNotifierProvider.select(
         (params) => (
@@ -177,18 +179,29 @@ class PreviewInfoBar extends ConsumerWidget {
         ),
         const _PillDivider(),
       ],
-      const _TransparencyBackgroundButton(),
+      if (image.computerReceipt == null) const _TransparencyBackgroundButton(),
       if (onComparisonChanged case final onChanged?) ...[
         const _PillDivider(),
         _ComparisonToggle(enabled: comparisonEnabled, onChanged: onChanged),
       ],
       if (seed != null && seed >= 0)
         if (compact)
-          Flexible(child: _SeedPill(seed: seed, compact: true))
+          Flexible(
+            child: _SeedPill(
+              seed: seed,
+              compact: true,
+              receipt: image.computerReceipt,
+            ),
+          )
         else ...[
           const SizedBox(width: 6),
-          _SeedPill(seed: seed),
+          _SeedPill(seed: seed, receipt: image.computerReceipt),
         ],
+      if (image.computerReceipt case final receipt? when seed == null)
+        _InfoPill(
+          onTap: null,
+          child: _RestoreComputerParameters(receipt: receipt),
+        ),
     ],
   );
 }
@@ -312,16 +325,22 @@ class _PillDivider extends StatelessWidget {
 class _SeedPill extends ConsumerWidget {
   final int seed;
   final bool compact;
+  final LocalGenerationReceipt? receipt;
 
-  const _SeedPill({required this.seed, this.compact = false});
+  const _SeedPill({required this.seed, this.compact = false, this.receipt});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return _InfoPill(
       padding: EdgeInsets.symmetric(horizontal: compact ? 2 : 10),
       tooltip: context.l10n.generation_previewApplySeed,
-      onTap: () =>
-          ref.read(generationParamsNotifierProvider.notifier).updateSeed(seed),
+      onTap: () {
+        if (receipt case final request?) {
+          _restoreComputerParameters(context, ref, request);
+        } else {
+          ref.read(generationParamsNotifierProvider.notifier).updateSeed(seed);
+        }
+      },
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -333,6 +352,34 @@ class _SeedPill extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+class _RestoreComputerParameters extends ConsumerWidget {
+  const _RestoreComputerParameters({required this.receipt});
+  final LocalGenerationReceipt receipt;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => InkWell(
+    onTap: () => _restoreComputerParameters(context, ref, receipt),
+    child: const Icon(Icons.restore, size: 16),
+  );
+}
+
+Future<void> _restoreComputerParameters(
+  BuildContext context,
+  WidgetRef ref,
+  LocalGenerationReceipt receipt,
+) async {
+  try {
+    await ref.read(localGenerationProvider).restoreReceipt(receipt);
+  } on FormatException catch (error) {
+    if (context.mounted) {
+      AppToast.warning(
+        context,
+        '${context.l10n.localImage_invalid} · ${error.message}',
+      );
+    }
   }
 }
 

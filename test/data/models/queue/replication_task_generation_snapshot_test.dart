@@ -11,6 +11,7 @@ import 'package:nai_launcher/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/data/models/queue/replication_task_generation_snapshot.dart';
 import 'package:nai_launcher/data/models/queue/replication_task_snapshot_blobs.dart';
 import 'package:nai_launcher/data/models/vibe/vibe_reference.dart';
+import 'package:nai_launcher/presentation/providers/generation/local_workflow_draft.dart';
 
 import '../../../helpers/memory_queue_blob_store.dart';
 
@@ -40,6 +41,46 @@ void main() {
     return jsonDecode(jsonEncode(interned.snapshots.single))
         as Map<String, dynamic>;
   }
+
+  test('电脑队列冻结工作流和媒体，编辑提示词时只更新公开字段', () async {
+    final image = Uint8List.fromList([0, 130, 255]);
+    final mask = Uint8List.fromList([10, 20, 30]);
+    final encoded = encodeComputerQueueSnapshot(
+      (
+        workflow: 'retouch',
+        inputs: {
+          'text_1': '原提示词',
+          'seed': 41,
+          'images': [image, mask],
+        },
+        outputs: ['result'],
+      ),
+      'computer-1',
+      const ImageParams(prompt: '原提示词').toJson(),
+      {'prompt': 'text_1'},
+    );
+    final stored = await ReplicationTaskGenerationSnapshot.intern([
+      encoded,
+    ], store);
+    addTearDown(stored.release);
+    final persisted =
+        jsonDecode(jsonEncode(stored.snapshots.single)) as Map<String, dynamic>;
+    final edited = ReplicationTaskGenerationSnapshot.withTaskText(
+      persisted,
+      prompt: '新提示词',
+      negativePrompt: '',
+    );
+    final request = await decodeComputerQueueSnapshot(edited, store);
+    expect((edited['computer'] as Map)['target'], 'computer-1');
+    expect(request.workflow, 'retouch');
+    expect(request.outputs, ['result']);
+    expect(request.inputs, {
+      'text_1': '新提示词',
+      'seed': 41,
+      'images': [image, mask],
+    });
+    expect(ReplicationTaskGenerationSnapshot.blobDigests(edited), hasLength(2));
+  });
 
   test('precise settings round-trip with content-addressed images', () async {
     final references = [

@@ -26,6 +26,7 @@ import '../../widgets/common/app_toast.dart';
 import '../../widgets/common/drag_claim_notification.dart';
 import '../../widgets/queue/enqueue_result_toast.dart';
 import 'handlers/generation_action_handlers.dart';
+import '../../providers/generation/local_generation_controller.dart';
 import 'mobile_generation_view_data.dart';
 
 class MobileGenerationController extends ChangeNotifier
@@ -334,6 +335,23 @@ class MobileGenerationController extends ChangeNotifier
   }
 
   Future<void> generate(BuildContext context) async {
+    final computer = ref.read(localGenerationProvider);
+    if (computer.restoringConnection) {
+      await computer.restore();
+      if (_disposed || !context.mounted || computer.phase == LocalPhase.failed) {
+        return;
+      }
+    }
+    if (computer.usesComputer) {
+      await submitComputerGeneration(
+        context,
+        ref,
+        closePromptEditor: ref.read(promptMaximizeNotifierProvider)
+            ? closePromptEditor
+            : null,
+      );
+      return;
+    }
     if (!ref.read(authNotifierProvider).isAuthenticated) {
       await context.pushNamed('login');
       return;
@@ -365,6 +383,10 @@ class MobileGenerationController extends ChangeNotifier
       ref.read(imageGenerationNotifierProvider.notifier).skipCurrentRequest();
 
   Future<void> addCurrentPromptToQueue(BuildContext context) async {
+    if (ref.read(localGenerationProvider).usesComputer) {
+      await enqueueComputerGeneration(context, ref);
+      return;
+    }
     final params = ref.read(generationParamsNotifierProvider);
     if (params.prompt.isEmpty) {
       AppToast.info(context, context.l10n.generation_pleaseInputPrompt);

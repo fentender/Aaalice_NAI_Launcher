@@ -9,6 +9,7 @@ import '../../../data/models/gallery/nai_image_metadata.dart';
 import '../../../data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
 import '../../../data/models/image/image_stream_chunk.dart';
 import '../../../data/models/image/image_postprocess_phase.dart';
+import '../../../data/datasources/remote/local_image_api.dart';
 
 enum GeneratedImageKind { completed, failedStreamSnapshot }
 
@@ -91,6 +92,7 @@ class GeneratedImage {
   final int height;
   final GeneratedImageKind kind;
   final NaiImageMetadata? metadata;
+  final LocalGenerationReceipt? computerReceipt;
   final FixedTagUsageSnapshot? fixedTagUsageSnapshot;
   final String? postprocessError;
 
@@ -117,6 +119,7 @@ class GeneratedImage {
     DateTime? createdAt,
     this.kind = GeneratedImageKind.completed,
     this.metadata,
+    this.computerReceipt,
     this.fixedTagUsageSnapshot,
     this.postprocessError,
     this.comparisonSource,
@@ -134,6 +137,7 @@ class GeneratedImage {
     DateTime? createdAt,
     GeneratedImageKind kind = GeneratedImageKind.completed,
     NaiImageMetadata? metadata,
+    LocalGenerationReceipt? computerReceipt,
     FixedTagUsageSnapshot? fixedTagUsageSnapshot,
     String? postprocessError,
     ImageComparisonSource? comparisonSource,
@@ -149,6 +153,7 @@ class GeneratedImage {
       height: encodedSize?.$2 ?? height,
       kind: kind,
       metadata: metadata,
+      computerReceipt: computerReceipt,
       fixedTagUsageSnapshot: fixedTagUsageSnapshot,
       postprocessError: postprocessError,
       comparisonSource: comparisonSource,
@@ -167,6 +172,7 @@ class GeneratedImage {
       createdAt: createdAt,
       kind: kind,
       metadata: metadata,
+      computerReceipt: computerReceipt,
       fixedTagUsageSnapshot: fixedTagUsageSnapshot,
       comparisonSource: comparisonSource,
       preserveOriginalBytesOnSave: preserveOriginalBytesOnSave,

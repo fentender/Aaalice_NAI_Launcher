@@ -440,6 +440,9 @@ class _ExecutionStatsPanelState extends ConsumerState<ExecutionStatsPanel>
                     return;
                   case QueueStartResult.authRequired:
                     return;
+                  case QueueStartResult.channelMismatch:
+                    AppToast.warning(context, l10n.localImageQueueUsesNovelAI);
+                    return;
                 }
               },
         icon: const Icon(Icons.play_arrow_rounded),

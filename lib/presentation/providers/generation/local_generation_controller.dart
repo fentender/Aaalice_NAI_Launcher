@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,23 +6,30 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:path/path.dart' as p;
+import 'package:uuid/uuid.dart';
 
 import '../../../core/services/file_export_service.dart';
 import '../../../core/storage/secure_storage_service.dart';
 import '../../../core/utils/decoded_image_size.dart';
+import '../../../core/utils/prompt_effective_params.dart';
 import '../../../data/datasources/remote/image_peer.dart';
 import '../../../data/datasources/remote/local_image_api.dart';
 import '../../../data/models/image/image_params.dart';
 import '../image_generation_provider.dart';
 import '../image_save_settings_provider.dart';
+import '../alias_resolver_service.dart';
+import '../fixed_tags_provider.dart';
+import '../queue_execution_provider.dart';
+import 'image_workflow_models.dart';
+import 'local_workflow_draft.dart';
 
 // 面板关闭后仍由同一控制器收取图片，避免重新打开时再次提交。
-final localGenerationProvider = Provider<LocalGenerationController>((ref) {
-  final controller = LocalGenerationController(ref);
-  ref.onDispose(controller.dispose);
-  return controller;
-});
+final localGenerationProvider =
+    ChangeNotifierProvider<LocalGenerationController>(
+      LocalGenerationController.new,
+    );
 
 enum LocalPhase {
   idle,
@@ -42,15 +50,23 @@ class LocalGenerationController extends ChangeNotifier {
 
   static const _connectionKey = 'theworld.connection';
   static const _jobKey = 'theworld.pendingJob';
+  static const _selectionKey = 'theworld.canvasSelection';
   final Ref _ref;
   LocalImageApi? _api;
   String? _job;
+  String? _queueTask;
   LocalPhase _phase = LocalPhase.idle;
   String? _error;
   List<LocalImageModel> _models = const [];
   Map<String, List<Object>> _results = const {};
   String _address = '';
   String _code = '';
+  String? _target;
+  String? _selection;
+  bool _restored = false;
+  Future<void>? _restoring;
+  final _drafts = <LocalImageModel, LocalWorkflowDraft>{};
+  final _variantByOperation = <String, String>{};
 
   SecureStorageService get _storage => _ref.read(secureStorageServiceProvider);
   String get address => _address;
@@ -61,8 +77,97 @@ class LocalGenerationController extends ChangeNotifier {
   String? get error => _error;
   List<LocalImageModel> get models => _models;
   bool get connected => _api != null;
+  bool get restoringConnection => _restoring != null;
   Map<String, List<Object>> get results => _results;
-  bool get hasJob => _job != null;
+  bool get hasJob => _job != null || _queueTask != null;
+  String? get queueTask => _queueTask;
+  String get target => _target!;
+  bool get canCancel =>
+      _phase == LocalPhase.pending || _phase == LocalPhase.running;
+  bool get usesComputer => _selection != null && _selection != '';
+
+  /// 选择保存在本机，切换渠道不会改变原画布的提示词及 NovelAI 参数。
+  String? get selection => _selection;
+
+  Map<String, String> get canvasChoices => {
+    for (final model in _models)
+      if (model.canvas?.operation != 'upscale')
+        model.canvas?.model ?? '#${model.id}': model.canvas?.name ?? model.name,
+  };
+
+  String canvasOperation(ImageWorkflowState workflow, ImageParams params) =>
+      switch (workflow.mode) {
+        ImageWorkflowMode.upscale => 'upscale',
+        ImageWorkflowMode.inpaint => 'inpaint',
+        ImageWorkflowMode.enhance => 'enhance',
+        ImageWorkflowMode.base =>
+          params.sourceImage == null ? 'txt2img' : 'img2img',
+      };
+
+  List<LocalImageModel> canvasWorkflows(String operation) => [
+    for (final model in _models)
+      if (operation == 'upscale'
+          ? model.canvas?.operation == 'upscale'
+          : model.canvas == null
+          ? selection == '#${model.id}'
+          : model.canvas!.model == selection &&
+                model.canvas!.operation == operation)
+        model,
+  ];
+
+  LocalWorkflowDraft? canvasDraft(String operation) {
+    final workflows = canvasWorkflows(operation);
+    final model =
+        workflows
+            .where((m) => m.id == _variantByOperation[operation])
+            .firstOrNull ??
+        workflows.firstOrNull;
+    return model == null
+        ? null
+        : _drafts.putIfAbsent(model, () => LocalWorkflowDraft(model));
+  }
+
+  void selectWorkflow(String operation, String id) {
+    _variantByOperation[operation] = id;
+    notifyListeners();
+  }
+
+  Future<void> selectCanvas(String selection) async {
+    _selection = selection;
+    notifyListeners();
+    await _storage.write(_selectionKey, selection);
+  }
+
+  Future<void> restoreReceipt(LocalGenerationReceipt receipt) async {
+    if (busy || hasJob) throw const FormatException('电脑任务仍在进行');
+    if (_api == null) await restore();
+    final model = _models.where((m) => m.id == receipt.workflow).firstOrNull;
+    if (model == null) throw FormatException(receipt.workflow);
+    final canvas = model.canvas;
+    final draft = LocalWorkflowDraft(model)..restore(receipt);
+    _drafts[model] = draft;
+    if (canvas != null) {
+      _variantByOperation[canvas.operation] = model.id;
+      final editor = _ref.read(generationParamsNotifierProvider.notifier);
+      if (receipt.inputs[canvas.bindings['prompt']] case final String prompt) {
+        editor.updatePrompt(prompt);
+      }
+      if (receipt.inputs[canvas.bindings['negative_prompt']]
+          case final String prompt) {
+        editor.updateNegativePrompt(prompt);
+      }
+    }
+    if (canvas?.operation == 'upscale' && usesComputer) {
+      notifyListeners();
+    } else {
+      await selectCanvas(
+        canvas?.operation == 'upscale'
+            ? canvasChoices.keys.firstOrNull ?? '#${model.id}'
+            : canvas?.model ?? '#${model.id}',
+      );
+    }
+  }
+
   bool get busy => switch (_phase) {
     LocalPhase.idle ||
     LocalPhase.done ||
@@ -77,39 +182,65 @@ class LocalGenerationController extends ChangeNotifier {
     super.dispose();
   }
 
-  Future<void> restore() async {
+  Future<void> restore() => _restoring ??= _restore().whenComplete(() {
+    _restoring = null;
+  });
+
+  Future<void> _restore() async {
     if (busy || _api != null) return;
-    await _run(LocalPhase.connecting, () async {
-      final saved = await _storage.read(_connectionKey);
-      if (saved == null) {
-        _setPhase(LocalPhase.idle);
-        return;
+    await _run(LocalPhase.idle, () async {
+      if (!_restored) {
+        _selection = await _storage.read(_selectionKey);
+        _restored = true;
       }
-      _job = await _storage.read(_jobKey);
+      final saved = await _storage.read(_connectionKey);
+      if (saved == null) return;
+      _setPhase(LocalPhase.connecting);
+      final pending = await _storage.read(_jobKey);
+      if (pending != null && pending.startsWith('{')) {
+        final record = jsonDecode(pending) as Map<String, dynamic>;
+        _job = record['job'] as String?;
+        _queueTask = record['queue'] as String?;
+      } else {
+        _job = pending;
+      }
       await _connectSaved(saved);
       _setPhase(LocalPhase.idle);
     });
   }
 
-  Future<void> _connectSaved(String saved) {
+  Future<void> _connectSaved(String saved) async {
     final connection = jsonDecode(saved) as Map<String, dynamic>;
     // 已验证的配对即使暂时离线，也要能直接重连或恢复待收取任务。
     _address = connection['address'] as String;
     _code = connection['code'] as String;
-    return _connect(_address, _code);
+    _target = connection['target'] as String?;
+    await _connect(_address, _code);
+    if (_target == null) {
+      _target = const Uuid().v4();
+      await _saveConnection();
+    }
   }
 
   Future<void> connect(String address, String code) async {
+    if (_restoring case final restoring?) await restoring;
     if (busy || hasJob) return;
     await _run(LocalPhase.connecting, () async {
+      final sameComputer = _address == address && _code == code;
       await _connect(address, code);
-      await _storage.write(
-        _connectionKey,
-        jsonEncode({'address': address, 'code': code}),
-      );
+      if (!sameComputer || _target == null) _target = const Uuid().v4();
+      await _saveConnection();
       _setPhase(LocalPhase.idle);
     });
   }
+
+  Future<void> _saveConnection() => _storage.write(
+    _connectionKey,
+    jsonEncode({'address': _address, 'code': _code, 'target': _target}),
+  );
+
+  Future<void> _savePending() =>
+      _storage.write(_jobKey, jsonEncode({'job': _job, 'queue': _queueTask}));
 
   Future<void> _connect(String address, String code) async {
     final api = LocalImageApi(address, code);
@@ -120,6 +251,8 @@ class LocalGenerationController extends ChangeNotifier {
       _address = address;
       _code = code;
       _models = models;
+      _drafts.clear();
+      _selection ??= canvasChoices.keys.firstOrNull;
       _results = const {};
     } finally {
       if (_api != api) api.close();
@@ -140,39 +273,104 @@ class LocalGenerationController extends ChangeNotifier {
     if (busy || hasJob) return;
     await _run(LocalPhase.connecting, () async {
       _models = await _manualModels(_api!);
+      _drafts.clear();
+      _selection ??= canvasChoices.keys.firstOrNull;
       _setPhase(LocalPhase.idle);
     });
   }
 
-  // 手动任务由面板发起，控制器在面板关闭后继续跟踪。
-  Future<void> generate(
-    LocalImageModel model,
-    Map<String, dynamic> inputs,
-    List<String>? outputs,
-  ) async {
+  LocalWorkflowRequest prepareCanvas(
+    ImageWorkflowState workflow,
+    ImageParams params,
+  ) {
+    final operation = canvasOperation(workflow, params);
+    final draft = canvasDraft(operation);
+    if (draft == null) throw FormatException(operation);
+    if (workflow.focusedInpaintEnabled || workflow.isOutpaint) {
+      throw const FormatException('电脑工作流仅支持整张原图与等尺寸蒙版');
+    }
+    final effective = effectivePromptParams(params);
+    final aliases = _ref.read(aliasResolverServiceProvider.notifier);
+    final fixedTags = _ref.read(fixedTagsNotifierProvider);
+    return draft.snapshot({
+      'prompt': fixedTags.applyToPrompt(
+        aliases.resolveAliases(effective.prompt),
+      ),
+      'negative_prompt': fixedTags.applyToNegativePrompt(
+        aliases.resolveAliases(effective.negativePrompt),
+      ),
+      'image': params.sourceImage,
+      'mask': params.maskImage,
+    });
+  }
+
+  Map<String, dynamic> prepareQueuedCanvas(
+    ImageWorkflowState workflow,
+    ImageParams params,
+  ) {
+    if (!connected) throw const FormatException('电脑未连接');
+    final request = prepareCanvas(workflow, params);
+    final draft = canvasDraft(canvasOperation(workflow, params))!;
+    return encodeComputerQueueSnapshot(
+      request,
+      target,
+      ImageParams(
+        prompt: params.prompt,
+        negativePrompt: params.negativePrompt,
+      ).toJson(),
+      draft.model.canvas?.bindings,
+    );
+  }
+
+  // 电脑任务独立于页面生命周期，以网关返回的终态结束。
+  Future<void> generateCanvas(
+    ImageWorkflowState workflow,
+    ImageParams params,
+  ) => _submit(() async {
+    final draft = canvasDraft(canvasOperation(workflow, params))!;
+    if (draft.model.canvas?.bindings.containsKey('prompt') == true &&
+        _ref.read(randomPromptModeProvider)) {
+      final prompt = await _ref
+          .read(imageGenerationNotifierProvider.notifier)
+          .generateAndApplyRandomPrompt();
+      if (prompt.isNotEmpty) params = params.copyWith(prompt: prompt);
+    }
+    return prepareCanvas(workflow, params);
+  });
+
+  Future<void> generateQueued(LocalWorkflowRequest request, String taskId) =>
+      _submit(() => request, queueTask: taskId);
+
+  Future<void> _submit(
+    FutureOr<LocalWorkflowRequest> Function() prepare, {
+    String? queueTask,
+  }) async {
     if (busy || hasJob) return;
     await _run(LocalPhase.submitting, () async {
       _results = const {};
+      _queueTask = queueTask;
+      if (queueTask != null) await _savePending();
+      final request = await prepare();
       _job = await _api!.submit(
-        model: model.id,
+        model: request.workflow,
         mode: 'manual',
-        inputs: inputs,
-        outputs: outputs,
+        inputs: request.inputs,
+        outputs: request.outputs,
       );
-      await _storage.write(_jobKey, _job!);
-      final editor = _ref.read(generationParamsNotifierProvider.notifier);
-      if (inputs['prompt'] case final String prompt) {
-        editor.updatePrompt(prompt);
-      }
-      if (inputs['negative_prompt'] case final String negative) {
-        editor.updateNegativePrompt(negative);
-      }
+      await _savePending();
       await _receive();
     });
+    if (_queueTask != null && _job == null) {
+      await _finish(LocalPhase.failed, _error);
+    }
   }
 
   Future<void> resume() async {
     if (busy) return;
+    if (_job == null) {
+      await _finish(LocalPhase.failed, '未收到电脑任务编号，请先查看电脑队列');
+      return;
+    }
     await _run(LocalPhase.pending, () async {
       if (_api == null) {
         final saved = await _storage.read(_connectionKey);
@@ -199,6 +397,9 @@ class LocalGenerationController extends ChangeNotifier {
           await _collectResults(
             result['outputs'] as Map<String, dynamic>,
             result['output_names'] as Map<String, dynamic>,
+            result.containsKey('workflow')
+                ? LocalGenerationReceipt.fromJson(result)
+                : null,
           );
           await _finish(LocalPhase.done);
           return;
@@ -226,8 +427,19 @@ class LocalGenerationController extends ChangeNotifier {
   Future<void> forget() => _finish(LocalPhase.idle);
 
   Future<void> _finish(LocalPhase phase, [String? error]) async {
+    final queueTask = _queueTask;
+    if (queueTask != null) {
+      await _ref
+          .read(queueExecutionNotifierProvider.notifier)
+          .settleComputerTask(
+            queueTask,
+            completed: phase == LocalPhase.done,
+            error: error,
+          );
+    }
     await _storage.delete(_jobKey);
     _job = null;
+    _queueTask = null;
     _setPhase(phase, error);
   }
 
@@ -280,6 +492,7 @@ class LocalGenerationController extends ChangeNotifier {
   Future<void> _collectResults(
     Map<String, dynamic> outputs,
     Map<String, dynamic> names,
+    LocalGenerationReceipt? receipt,
   ) async {
     // 输出名称取自本次任务，工作流重新发布或下架后仍能恢复同一组结果。
     final groups = outputs.map(
@@ -294,7 +507,7 @@ class LocalGenerationController extends ChangeNotifier {
         resources.add(id);
       }
     }
-    final images = await _registerImages(_api!, resources);
+    final images = await _registerImages(_api!, resources, receipt: receipt);
     if (groups.length == 1 && images.length == groups.values.single.length) {
       return;
     }
@@ -323,8 +536,9 @@ class LocalGenerationController extends ChangeNotifier {
 
   Future<List<GeneratedImage>> _registerImages(
     LocalImageApi api,
-    List<String> resources,
-  ) async {
+    List<String> resources, {
+    LocalGenerationReceipt? receipt,
+  }) async {
     if (resources.isEmpty) return const [];
     // 全部下载成功后再登记，避免网络中断后恢复任务时重复写入前几张。
     final downloads = <(Uint8List, int, int)>[];
@@ -346,6 +560,7 @@ class LocalGenerationController extends ChangeNotifier {
         bytes,
         // 原图登记从编码头读取实际尺寸，不带入画布草稿的生成参数。
         params: ImageParams(width: width, height: height),
+        computerReceipt: receipt,
         embedNaiMetadata: false,
         saveToLocal: save,
         replaceCurrentDisplay: images.isEmpty,
@@ -356,6 +571,7 @@ class LocalGenerationController extends ChangeNotifier {
       }
       images.add(image);
     }
+    await generation.flushGenerationHistory();
     return images.reversed.toList();
   }
 

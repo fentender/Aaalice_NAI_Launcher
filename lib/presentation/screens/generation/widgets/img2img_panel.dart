@@ -5,6 +5,7 @@ import '../../../../core/utils/localization_extension.dart';
 import '../../../providers/generation/generation_panel_expansion_provider.dart';
 import '../../../providers/generation/generation_params_selectors.dart';
 import '../../../providers/generation/image_workflow_controller.dart';
+import '../../../providers/generation/local_generation_controller.dart';
 import '../../../providers/generation/novel_ai_upscale_task_provider.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../widgets/common/app_toast.dart';
@@ -48,6 +49,7 @@ class _Img2ImgPanelState extends ConsumerState<Img2ImgPanel> {
       generationParamsNotifierProvider.select(selectImg2ImgPanelViewData),
     );
     final workflow = ref.watch(imageWorkflowControllerProvider);
+    final usesComputer = ref.watch(localGenerationProvider).usesComputer;
     final data = Img2ImgPanelData(params: params, workflow: workflow);
     final isExpanded = ref.watch(
       generationPanelExpansionProvider.select(
@@ -96,7 +98,7 @@ class _Img2ImgPanelState extends ConsumerState<Img2ImgPanel> {
           children: [
             const ThemedDivider(),
             Img2ImgSourceSection(data: data),
-            if (data.hasSourceImage) ...[
+            if (data.hasSourceImage && !usesComputer) ...[
               const SizedBox(height: 16),
               if (workflow.isUpscale)
                 Img2ImgUpscaleSection(workflow: workflow)

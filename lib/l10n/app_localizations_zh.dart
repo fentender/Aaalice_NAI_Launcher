@@ -45,6 +45,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get localImage_title => '本地生图';
 
   @override
+  String get localImageUnsupportedOperation => '电脑没有为当前模型发布此操作。';
+
+  @override
+  String get localImageQueueUsesNovelAI => '下一条队列任务使用 NovelAI。请手动切换渠道后继续。';
+
+  @override
   String get localImage_code => '电脑连接码';
 
   @override
@@ -16001,6 +16007,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get localImage_title => '本機生圖';
+
+  @override
+  String get localImageUnsupportedOperation => '電腦沒有為目前的模型發佈此操作。';
+
+  @override
+  String get localImageQueueUsesNovelAI => '下一個佇列任務使用 NovelAI。請手動切換管道後繼續。';
 
   @override
   String get localImage_code => '電腦連線碼';

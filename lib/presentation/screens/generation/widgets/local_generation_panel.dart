@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/localization_extension.dart';
 import '../../../../data/datasources/remote/image_peer.dart';
-import '../../../../data/datasources/remote/local_image_api.dart';
 import '../../../adaptive/adaptive_presenter.dart';
 import '../../../adaptive/content_sized_adaptive_form.dart';
 import '../../../providers/generation/local_generation_controller.dart';
@@ -14,7 +13,6 @@ import '../../../widgets/common/app_toast.dart';
 import '../../../widgets/common/elevated_card.dart';
 import 'generation_param_sections.dart';
 import 'image_pair_scanner.dart';
-import 'local_workflow_form.dart';
 
 class LocalGenerationButton extends ConsumerWidget {
   const LocalGenerationButton({super.key});
@@ -62,7 +60,6 @@ class _LocalGenerationPanel extends ConsumerStatefulWidget {
 class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
   final _address = TextEditingController();
   final _code = TextEditingController();
-  String? _modelId;
   bool _editing = false;
   bool _ready = false;
 
@@ -71,7 +68,6 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
   @override
   void initState() {
     super.initState();
-    _controller.addListener(_showResult);
     widget.settings.then((_) {
       if (!mounted) return;
       if (!_controller.paired) {
@@ -84,18 +80,9 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
 
   @override
   void dispose() {
-    _controller.removeListener(_showResult);
     _address.dispose();
     _code.dispose();
     super.dispose();
-  }
-
-  void _showResult() {
-    if (_controller.phase == LocalPhase.done &&
-        _controller.results.isEmpty &&
-        ModalRoute.of(context)!.isCurrent) {
-      Navigator.of(context).pop();
-    }
   }
 
   Future<void> _scan() async {
@@ -129,15 +116,11 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
-        final models = _controller.models;
-        final model =
-            models.where((m) => m.id == _modelId).firstOrNull ??
-            models.firstOrNull;
         final tracking = !_ready || _controller.busy || _controller.hasJob;
         return ContentSizedAdaptiveForm(
           scrollController: widget.scroll,
           content: [
-            if (tracking) _task(),
+            if (tracking) const LocalCanvasTaskStatus(),
             if (_controller.phase == LocalPhase.offline ||
                 _controller.phase == LocalPhase.failed ||
                 _controller.error != null)
@@ -150,58 +133,10 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
-            // 任务提交出错或取消时保留本次编辑，切换描述则重建整份表单。
-            Visibility(
-              key: const ValueKey('workflow-editor'),
-              maintainState: true,
-              visible: !tracking,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 16,
-                children: [
-                  if (!_editing && _controller.results.isNotEmpty) _results(),
-                  _connection(),
-                  if (!_editing && model != null) _parameters(model),
-                ],
-              ),
-            ),
+            if (!tracking) _connection(),
           ],
         );
       },
-    );
-  }
-
-  Widget _task() {
-    final l = context.l10n;
-    final phase = _controller.phase;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (_controller.busy) const LinearProgressIndicator(),
-        const SizedBox(height: 12),
-        Text(switch (phase) {
-          LocalPhase.pending => l.comfyWorkflow_queued,
-          LocalPhase.running => l.comfyWorkflow_processing,
-          LocalPhase.saving => l.common_save,
-          LocalPhase.submitting => l.comfyWorkflow_uploadingImage,
-          _ => _controller.hasJob ? l.localImage_pending : l.common_loading,
-        }),
-        if (phase == LocalPhase.pending || phase == LocalPhase.running)
-          TextButton(
-            onPressed: _controller.cancel,
-            child: Text(l.generation_cancelGeneration),
-          ),
-        if (_controller.hasJob && !_controller.busy) ...[
-          FilledButton(
-            onPressed: _controller.resume,
-            child: Text(l.localImage_resume),
-          ),
-          TextButton(
-            onPressed: _controller.forget,
-            child: Text(l.localImage_abandon),
-          ),
-        ],
-      ],
     );
   }
 
@@ -282,38 +217,57 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
       ),
     );
   }
+}
 
-  Widget _parameters(LocalImageModel model) {
-    return ElevatedCard(
-      key: ObjectKey(model),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: [
-          ParamSectionTitle(context.l10n.generation_model),
-          DropdownButton<String>(
-            value: model.id,
-            isExpanded: true,
-            itemHeight: null,
-            items: [
-              for (final option in _controller.models)
-                DropdownMenuItem(value: option.id, child: Text(option.name)),
-            ],
-            onChanged: (id) => setState(() => _modelId = id),
-          ),
-          if (model.description.isNotEmpty) Text(model.description),
-          LocalWorkflowForm(
-            model: model,
-            onSubmit: (inputs, outputs) =>
-                _controller.generate(model, inputs, outputs),
-          ),
+class LocalCanvasTaskStatus extends ConsumerWidget {
+  const LocalCanvasTaskStatus({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final computer = ref.watch(localGenerationProvider);
+    final l = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (computer.busy) ...[
+          const LinearProgressIndicator(),
+          Text(switch (computer.phase) {
+            LocalPhase.pending => l.comfyWorkflow_queued,
+            LocalPhase.running => l.comfyWorkflow_processing,
+            LocalPhase.saving => l.common_save,
+            LocalPhase.submitting => l.comfyWorkflow_uploadingImage,
+            _ => l.common_loading,
+          }),
         ],
-      ),
+        if (computer.phase == LocalPhase.offline)
+          Text(l.localImage_offline)
+        else if (computer.error case final error?)
+          Text(error),
+        if (computer.hasJob && !computer.busy)
+          Wrap(
+            children: [
+              TextButton(
+                onPressed: computer.resume,
+                child: Text(l.localImage_resume),
+              ),
+              TextButton(
+                onPressed: computer.forget,
+                child: Text(l.localImage_abandon),
+              ),
+            ],
+          ),
+      ],
     );
   }
+}
 
-  Widget _results() {
+class LocalCanvasResults extends ConsumerWidget {
+  const LocalCanvasResults({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final computer = ref.watch(localGenerationProvider);
+    if (computer.results.isEmpty) return const SizedBox.shrink();
     return ElevatedCard(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -321,7 +275,7 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
         spacing: 10,
         children: [
           ParamSectionTitle(context.l10n.img2img_directorResult),
-          for (final entry in _controller.results.entries) ...[
+          for (final entry in computer.results.entries) ...[
             Text(entry.key, style: Theme.of(context).textTheme.labelLarge),
             for (final value in entry.value)
               switch (value) {
@@ -332,7 +286,7 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
                 final LocalVideoOutput video => FilledButton.tonalIcon(
                   icon: const Icon(Icons.download),
                   onPressed: () =>
-                      _controller.saveVideo(video, context.l10n.common_save),
+                      computer.saveVideo(video, context.l10n.common_save),
                   label: Text(video.filename),
                 ),
                 _ => SelectableText(value.toString()),

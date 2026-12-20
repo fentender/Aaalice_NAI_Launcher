@@ -11,6 +11,8 @@
   "localImage_direct": "WebRTC · Direct",
   "localImage_relay": "WebRTC · Relayed",
   "localImage_title": "Local generation",
+  "localImageUnsupportedOperation": "The computer has not published this operation for the selected model.",
+  "localImageQueueUsesNovelAI": "The next queued task uses NovelAI. Switch channels to continue.",
   "localImage_code": "Computer pairing code",
   "localImage_connect": "Connect and load models",
   "localImage_mask": "Mask (white areas are redrawn)",

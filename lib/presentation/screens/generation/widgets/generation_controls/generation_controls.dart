@@ -9,6 +9,7 @@ import 'package:nai_launcher/core/platform/platform_capabilities.dart';
 import 'package:nai_launcher/core/utils/localization_extension.dart';
 import 'package:nai_launcher/presentation/providers/generation/image_generation_selectors.dart';
 import 'package:nai_launcher/presentation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/presentation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/data/services/auth_provider.dart';
 import 'package:nai_launcher/presentation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/presentation/providers/krita/krita_bridge_notifier.dart';
@@ -21,6 +22,7 @@ import 'package:nai_launcher/presentation/widgets/anlas/opus_usage_chip.dart';
 import 'batch_settings_button.dart';
 import 'generate_button.dart';
 import 'random_mode_toggle.dart';
+import '../local_generation_panel.dart';
 
 /// 生成控制按钮
 class GenerationControls extends ConsumerStatefulWidget {
@@ -51,10 +53,13 @@ class _GenerationControlsState extends ConsumerState<GenerationControls> {
       generationParamsNotifierProvider.select((params) => params.nSamples),
     );
     final isLauncherGenerating = batchStatus.isGenerating;
-    final isGenerating = isLauncherGenerating || isKritaGenerating;
+    final computer = ref.watch(localGenerationProvider);
+    final usesComputer = computer.usesComputer;
+    final isGenerating =
+        isLauncherGenerating || isKritaGenerating || computer.busy;
 
     // 生成中常驻显示取消入口（与移动端一致）
-    final showCancel = isLauncherGenerating;
+    final showCancel = isLauncherGenerating || computer.canCancel;
 
     final randomMode = ref.watch(randomPromptModeProvider);
     final showRandomTools = ref.watch(randomPromptToolsVisibilityProvider);
@@ -77,15 +82,18 @@ class _GenerationControlsState extends ConsumerState<GenerationControls> {
             .updateNSamples(value);
       },
     );
-    final leftActions = <Widget>[opusUsage, anlasBalance];
+    final leftActions = <Widget>[
+      if (!usesComputer) ...[opusUsage, anlasBalance],
+      if (usesComputer || computer.hasJob) const LocalCanvasTaskStatus(),
+    ];
     final rightActions = <Widget>[
-      if (compact)
+      if (compact && !usesComputer)
         Visibility.maintain(
           visible: !showCancel,
           child: const BatchSettingsButton(compact: true),
         ),
-      if (!compact) sampleCountInput,
-      if (compact)
+      if (!compact && !usesComputer) sampleCountInput,
+      if (compact && !usesComputer)
         Visibility.maintain(visible: !showCancel, child: sampleCountInput),
       if (showRandomTools)
         RandomModeToggle(enabled: randomMode, compact: compact),
@@ -103,15 +111,19 @@ class _GenerationControlsState extends ConsumerState<GenerationControls> {
           isGenerating: isGenerating,
           showCancel: showCancel,
           batchStatus: batchStatus,
-          cooldownRemainingSeconds: cooldownState.remainingSeconds,
+          cooldownRemainingSeconds: usesComputer
+              ? 0
+              : cooldownState.remainingSeconds,
           onGenerate: () => unawaited(_handleGenerate(context, ref)),
-          onCancel: () =>
-              ref.read(imageGenerationNotifierProvider.notifier).cancel(),
+          onCancel: computer.canCancel
+              ? computer.cancel
+              : () =>
+                    ref.read(imageGenerationNotifierProvider.notifier).cancel(),
           onSkipCurrent: () => ref
               .read(imageGenerationNotifierProvider.notifier)
               .skipCurrentRequest(),
-          showCost: !isUpscaleMode,
-          requiresLogin: !isAuthenticated && !isGenerating,
+          showCost: !isUpscaleMode && !usesComputer,
+          requiresLogin: !isAuthenticated && !isGenerating && !usesComputer,
           compact: compact,
         ),
       ),
@@ -120,6 +132,15 @@ class _GenerationControlsState extends ConsumerState<GenerationControls> {
   }
 
   Future<void> _handleGenerate(BuildContext context, WidgetRef ref) async {
+    final computer = ref.read(localGenerationProvider);
+    if (computer.restoringConnection) {
+      await computer.restore();
+      if (!context.mounted || computer.phase == LocalPhase.failed) return;
+    }
+    if (computer.usesComputer) {
+      await submitComputerGeneration(context, ref);
+      return;
+    }
     if (!ref.read(authNotifierProvider).isAuthenticated) {
       await context.pushNamed('login');
       return;

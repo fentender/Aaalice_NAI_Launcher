@@ -9,10 +9,12 @@ import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/image_save_utils.dart';
 import '../../../core/utils/nai_resolution_adapter.dart';
 import '../../../data/models/gallery/gallery_index_admission.dart';
+import '../../../data/datasources/remote/local_image_api.dart';
 import '../../../data/models/image/image_params.dart';
 import '../../../data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
 import '../../../data/services/gallery/gallery_image_file_deleter.dart';
 import '../../../data/services/image_metadata_service.dart';
+import '../../../data/services/metadata/local_generation_metadata.dart';
 import '../../services/generation_history_storage_service.dart';
 import 'generation_models.dart';
 
@@ -126,6 +128,7 @@ class GenerationResultLifecycleService {
   Future<ExternalImagePreparationResult> prepareExternalImage(
     Uint8List bytes, {
     required ImageParams params,
+    LocalGenerationReceipt? computerReceipt,
     int? width,
     int? height,
     ImageComparisonSource? comparisonSource,
@@ -147,7 +150,9 @@ class GenerationResultLifecycleService {
         actualSeed: metadata?.seed,
       );
     } else {
-      normalized = bytes;
+      normalized = computerReceipt == null
+          ? bytes
+          : LocalGenerationMetadata.embed(bytes, computerReceipt);
     }
     return ExternalImagePreparationResult(
       image: GeneratedImage.create(
@@ -155,6 +160,7 @@ class GenerationResultLifecycleService {
         width: size.$1,
         height: size.$2,
         createdAt: createdAt,
+        computerReceipt: computerReceipt,
         comparisonSource: comparisonSource,
         fixedTagUsageSnapshot: fixedTagUsageSnapshot,
         preserveOriginalBytesOnSave: !embedNaiMetadata,

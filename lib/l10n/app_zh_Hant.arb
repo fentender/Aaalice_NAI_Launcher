@@ -11,6 +11,8 @@
   "localImage_direct": "WebRTC · 直連",
   "localImage_relay": "WebRTC · 中繼",
   "localImage_title": "本機生圖",
+  "localImageUnsupportedOperation": "電腦沒有為目前的模型發佈此操作。",
+  "localImageQueueUsesNovelAI": "下一個佇列任務使用 NovelAI。請手動切換管道後繼續。",
   "localImage_code": "電腦連線碼",
   "localImage_connect": "連線並載入模型",
   "localImage_mask": "遮罩（白色區域重繪）",

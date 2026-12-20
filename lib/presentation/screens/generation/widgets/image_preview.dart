@@ -39,6 +39,7 @@ import '../../../providers/character_position_canvas_provider.dart';
 import '../../../providers/character_prompt_provider.dart';
 import '../../../providers/fixed_tags_provider.dart';
 import '../../../providers/image_generation_provider.dart';
+import '../../../providers/generation/local_generation_controller.dart';
 import '../../../providers/preview_transparency_provider.dart';
 import '../../../providers/reverse_prompt_provider.dart';
 import '../../../providers/tag_library_page_provider.dart';
@@ -670,6 +671,7 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
   }) {
     final imageBytes = image.bytes;
     final canUseAsInput = image.canUseAsGenerationInput;
+    final usesComputer = ref.watch(localGenerationProvider).usesComputer;
     final isFailedSnapshot = image.isFailedStreamSnapshot;
     final transparencyStyle = ref.watch(previewTransparencyNotifierProvider);
     final cardSelection = ref.watch(generationImageCardSelectionProvider);
@@ -746,10 +748,10 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
       onImageToImage: canUseAsInput
           ? () => _sendPreviewImageToImageToImage(context, image)
           : null,
-      onVibeTransfer: canUseAsInput
+      onVibeTransfer: canUseAsInput && !usesComputer
           ? () => unawaited(_sendPreviewImageToVibeTransfer(context, image))
           : null,
-      onPreciseReference: canUseAsInput
+      onPreciseReference: canUseAsInput && !usesComputer
           ? () => unawaited(_sendPreviewImageToPreciseReference(context, image))
           : null,
       onSaveToPreciseRefLibrary: canUseAsInput
@@ -775,14 +777,14 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
               imageBytes,
             )
           : null,
-      onDirectorTools: canUseAsInput
+      onDirectorTools: canUseAsInput && !usesComputer
           ? () => ImageWorkflowLauncher.openDirectorTools(
               context,
               ref,
               imageBytes,
             )
           : null,
-      onEnhance: canUseAsInput
+      onEnhance: canUseAsInput && !usesComputer
           ? () => ImageWorkflowLauncher.openEnhance(ref, imageBytes)
           : null,
       onUpscale: canUseAsInput

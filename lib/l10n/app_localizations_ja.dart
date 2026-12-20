@@ -46,6 +46,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get localImage_title => 'ローカル生成';
 
   @override
+  String get localImageUnsupportedOperation =>
+      '選択中のモデルでは、この操作がパソコンから公開されていません。';
+
+  @override
+  String get localImageQueueUsesNovelAI =>
+      '次のタスクは NovelAI を使用します。続行するにはチャンネルを切り替えてください。';
+
+  @override
   String get localImage_code => 'PC の接続コード';
 
   @override
