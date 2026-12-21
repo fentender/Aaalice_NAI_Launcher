@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/agent/audit/audit.dart';
-import 'package:nai_launcher/core/agent/permissions/permissions.dart';
+import 'package:nai_launcher/shared/core/agent/audit/audit.dart';
+import 'package:nai_launcher/shared/core/agent/permissions/permissions.dart';
 
 void main() {
   group('AgentAuditEvent', () {

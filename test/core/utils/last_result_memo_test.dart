@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/utils/last_result_memo.dart';
+import 'package:nai_launcher/shared/core/utils/last_result_memo.dart';
 
 void main() {
   group('LastResultMemo', () {

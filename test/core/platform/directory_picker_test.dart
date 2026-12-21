@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/platform/directory_picker.dart';
-import 'package:nai_launcher/core/platform/windows_directory_picker.dart';
+import 'package:nai_launcher/shared/core/platform/directory_picker.dart';
+import 'package:nai_launcher/desktop/core/platform/windows_directory_picker.dart';
 
 import '../../helpers/fake_save_file_picker.dart';
 

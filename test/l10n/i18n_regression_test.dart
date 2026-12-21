@@ -3,24 +3,24 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/comfyui/comfyui.dart';
-import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/presentation/providers/bulk_operation_provider.dart';
-import 'package:nai_launcher/presentation/providers/category_operation_error.dart';
-import 'package:nai_launcher/presentation/providers/comfyui/comfyui_provider.dart';
-import 'package:nai_launcher/presentation/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/shared/core/comfyui/comfyui.dart';
+import 'package:nai_launcher/shared/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/presentation/providers/bulk_operation_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/category_operation_error.dart';
+import 'package:nai_launcher/shared/presentation/providers/comfyui/comfyui_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/local_gallery_provider.dart';
 
 void main() {
   group('ARB parity', () {
     late Map<String, dynamic> english;
 
     setUpAll(() {
-      english = _readArb('lib/l10n/app_en.arb');
+      english = _readArb('lib/shared/l10n/app_en.arb');
     });
 
     for (final locale in const ['en', 'ja', 'zh', 'zh_Hant']) {
       test('$locale does not contain duplicate top-level keys', () {
-        final keys = _topLevelKeys('lib/l10n/app_$locale.arb');
+        final keys = _topLevelKeys('lib/shared/l10n/app_$locale.arb');
         final counts = <String, int>{};
         for (final key in keys) {
           counts.update(key, (count) => count + 1, ifAbsent: () => 1);
@@ -36,7 +36,7 @@ void main() {
 
     for (final locale in const ['ja', 'zh', 'zh_Hant']) {
       test('$locale matches the template keys and metadata', () {
-        final localized = _readArb('lib/l10n/app_$locale.arb');
+        final localized = _readArb('lib/shared/l10n/app_$locale.arb');
 
         expect(_messageKeys(localized), _messageKeys(english));
         expect(_metadataKeys(localized), _metadataKeys(english));
@@ -254,7 +254,7 @@ Set<String> _productionLocalizationReferences() {
     r'extension\s+\w+\s+on\s+AppLocalizations\b',
   );
   final generatedLocalization = RegExp(
-    r'(?:^|/)lib/l10n/app_localizations(?:_[a-z]+)?\.dart$',
+    r'(?:^|/)lib/shared/l10n/app_localizations(?:_[a-z]+)?\.dart$',
   );
 
   for (final entity in Directory('lib').listSync(recursive: true)) {

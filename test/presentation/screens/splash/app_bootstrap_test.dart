@@ -4,16 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/core/constants/app_version.dart';
-import 'package:nai_launcher/core/services/data_migration_service.dart';
-import 'package:nai_launcher/core/services/update_check_service.dart';
-import 'package:nai_launcher/core/services/update_installer_service.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/data/models/version/version_info.dart';
-import 'package:nai_launcher/presentation/providers/startup_initialization_provider.dart';
-import 'package:nai_launcher/presentation/providers/update_provider.dart';
-import 'package:nai_launcher/presentation/screens/splash/app_bootstrap.dart';
-import 'package:nai_launcher/presentation/screens/splash/splash_screen.dart';
+import 'package:nai_launcher/shared/core/constants/app_version.dart';
+import 'package:nai_launcher/shared/core/services/data_migration_service.dart';
+import 'package:nai_launcher/shared/core/services/update_check_service.dart';
+import 'package:nai_launcher/shared/core/services/update_installer_service.dart';
+import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/shared/data/models/version/version_info.dart';
+import 'package:nai_launcher/shared/presentation/providers/startup_initialization_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/update_provider.dart';
+import 'package:nai_launcher/shared/presentation/screens/splash/app_bootstrap.dart';
+import 'package:nai_launcher/shared/presentation/screens/splash/splash_screen.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 void main() {

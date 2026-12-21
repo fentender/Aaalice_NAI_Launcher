@@ -2,7 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/watermark/watermark_logo_service.dart';
+import 'package:nai_launcher/shared/core/watermark/watermark_logo_service.dart';
 
 void main() {
   test(

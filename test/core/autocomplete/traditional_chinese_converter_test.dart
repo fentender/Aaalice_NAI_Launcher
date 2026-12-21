@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/autocomplete/traditional_chinese_converter.dart';
+import 'package:nai_launcher/shared/core/autocomplete/traditional_chinese_converter.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

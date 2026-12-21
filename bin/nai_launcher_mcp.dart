@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:nai_launcher/core/mcp/cli/mcp_cli.dart';
+import 'package:nai_launcher/desktop/core/mcp/cli/mcp_cli.dart';
 
 Future<void> main(List<String> args) async {
   exit(

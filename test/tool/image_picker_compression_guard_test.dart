@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 // 直接用 FileType.image 调插件会绕开 pickImageFiles 对压缩的关闭
 void main() {
-  const allowedFile = 'lib/core/platform/image_file_picker.dart';
+  const allowedFile = 'lib/shared/core/platform/image_file_picker.dart';
 
   test('只有共享入口可以直接使用 FileType.image', () {
     final offenders = <String>[];

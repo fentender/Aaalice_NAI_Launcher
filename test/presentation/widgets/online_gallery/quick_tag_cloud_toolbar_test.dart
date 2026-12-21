@@ -4,14 +4,14 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/data/datasources/remote/online_gallery/quick_tag_cloud_gallery_source_adapter.dart';
-import 'package:nai_launcher/data/models/online_gallery/quick_tag_cloud_catalog.dart';
-import 'package:nai_launcher/data/models/online_gallery/quick_tag_cloud_codex.dart';
-import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/presentation/providers/online_gallery_provider.dart';
-import 'package:nai_launcher/presentation/providers/quick_tag_cloud_gallery_provider.dart';
-import 'package:nai_launcher/presentation/widgets/online_gallery/quick_tag_cloud_toolbar.dart';
+import 'package:nai_launcher/shared/data/datasources/remote/online_gallery/quick_tag_cloud_gallery_source_adapter.dart';
+import 'package:nai_launcher/shared/data/models/online_gallery/quick_tag_cloud_catalog.dart';
+import 'package:nai_launcher/shared/data/models/online_gallery/quick_tag_cloud_codex.dart';
+import 'package:nai_launcher/shared/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/shared/presentation/providers/online_gallery_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/quick_tag_cloud_gallery_provider.dart';
+import 'package:nai_launcher/shared/presentation/widgets/online_gallery/quick_tag_cloud_toolbar.dart';
 
 void main() {
   for (final width in [1600.0, 700.0]) {

@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/mcp/mcp_discovery_file.dart';
-import 'package:nai_launcher/core/mcp/mcp_server_constants.dart';
+import 'package:nai_launcher/desktop/core/mcp/mcp_discovery_file.dart';
+import 'package:nai_launcher/desktop/core/mcp/mcp_server_constants.dart';
 
 void main() {
   late Directory tempDir;
@@ -132,7 +132,7 @@ void main() {
 
   test('publishing renames onto the target instead of unlinking it', () {
     final source = File(
-      'lib/core/mcp/mcp_discovery_file.dart',
+      'lib/desktop/core/mcp/mcp_discovery_file.dart',
     ).readAsStringSync();
     final writeStart = source.indexOf(
       'Future<void> write(McpDiscoveryDocument',

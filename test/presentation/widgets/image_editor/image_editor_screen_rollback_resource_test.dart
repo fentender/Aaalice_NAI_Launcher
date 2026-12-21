@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/presentation/widgets/image_editor/document_transaction.dart';
-import 'package:nai_launcher/presentation/widgets/image_editor/image_editor_controller.dart';
+import 'package:nai_launcher/shared/presentation/widgets/image_editor/document_transaction.dart';
+import 'package:nai_launcher/shared/presentation/widgets/image_editor/image_editor_controller.dart';
 
 void main() {
   test(

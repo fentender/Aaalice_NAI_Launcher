@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/presentation/providers/gallery_category_provider.dart';
-import 'package:nai_launcher/presentation/providers/local_gallery_provider.dart';
-import 'package:nai_launcher/presentation/screens/local_gallery/local_gallery_action_coordinator.dart';
-import 'package:nai_launcher/presentation/screens/local_gallery/local_gallery_screen_controller.dart';
+import 'package:nai_launcher/shared/presentation/providers/gallery_category_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/shared/presentation/screens/local_gallery/local_gallery_action_coordinator.dart';
+import 'package:nai_launcher/shared/presentation/screens/local_gallery/local_gallery_screen_controller.dart';
 
 void main() {
   late List<String> calls;

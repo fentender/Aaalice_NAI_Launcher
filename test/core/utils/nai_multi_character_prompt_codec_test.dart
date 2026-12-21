@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/utils/nai_multi_character_prompt_codec.dart';
+import 'package:nai_launcher/shared/core/utils/nai_multi_character_prompt_codec.dart';
 
 void main() {
   group('NaiMultiCharacterPromptCodec', () {

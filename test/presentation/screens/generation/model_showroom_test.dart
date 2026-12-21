@@ -4,16 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
-import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/constants/api_constants.dart';
-import 'package:nai_launcher/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/presentation/services/generation_history_storage_service.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/data/datasources/remote/local_image_api.dart';
-import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/presentation/providers/generation/local_generation_controller.dart';
-import 'package:nai_launcher/presentation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/presentation/screens/generation/model_showroom.dart';
+import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
+import 'package:nai_launcher/shared/core/constants/api_constants.dart';
+import 'package:nai_launcher/shared/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/shared/presentation/services/generation_history_storage_service.dart';
+import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/shared/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/shared/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/presentation/providers/generation/local_generation_controller.dart';
+import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/shared/presentation/screens/generation/model_showroom.dart';
 import '../../../helpers/memory_local_storage.dart';
 
 void main() {

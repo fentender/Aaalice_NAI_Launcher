@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/presentation/widgets/common/compact_icon_button.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/compact_icon_button.dart';
 
 import '../../../helpers/text_layout_expectations.dart';
 

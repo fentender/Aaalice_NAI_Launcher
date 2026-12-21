@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/data/services/auth_provider.dart';
-import 'package:nai_launcher/presentation/router/app_routes.dart';
+import 'package:nai_launcher/shared/data/services/auth_provider.dart';
+import 'package:nai_launcher/shared/presentation/router/app_routes.dart';
 
 void main() {
   group('resolveAuthRedirect', () {

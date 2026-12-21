@@ -38,7 +38,7 @@ SR/VSR 只作为 NR 增强的内部尺寸预处理，不提供独立放大入口
 
 `windows/dlss/ngx_sdk.cmake` 固定 NVIDIA SDK 提交与各文件 SHA-256。首次 Windows 配置需联网下载 SDK，下载或校验失败直接中止。SDK 使用 Release 静态 CRT，worker 单独采用相同 CRT，即使主应用处于 Debug 模式；模型文件不在构建期间下载。
 
-- Dart 回归：`scripts/test_affected.ps1 -Path "lib/data/services/dlss/dlss_worker.dart,lib/data/services/dlss/dlss_float_frame.dart,lib/data/services/dlss/dlss_options.dart"`。
+- Dart 回归：`scripts/test_affected.ps1 -Path "lib/desktop/data/services/dlss/dlss_worker.dart,lib/desktop/data/services/dlss/dlss_float_frame.dart,lib/desktop/data/services/dlss/dlss_options.dart"`。
 - 原生验证需 Windows NVIDIA GPU、已安装且校验通过的运行库，以及完整 Windows 构建；应用设置中的检测会使用同一个 worker 实际执行 NR 并检查输出变化。
 - `tool/dlss/verify_runtime.ps1` 仅诊断第三方原始 CLI 的参数与模型，不验证应用的 FP16 单次 NR 管线。
 - 图像效果验证检查实际尺寸、完整处理协议、脸/手/小物体的原尺寸裁切，以及取消后的原图和任务文件状态。修改原生处理时，对照相同输入与参数的单次 NR 输出，检查颗粒、边缘位移或色块破坏。截图和实验图片放在 `tool/.tmp/`，不提交。

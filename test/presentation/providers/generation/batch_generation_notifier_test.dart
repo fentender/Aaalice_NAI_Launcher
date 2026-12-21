@@ -4,11 +4,11 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/data/datasources/remote/nai_image_generation_api_service.dart';
-import 'package:nai_launcher/data/models/image/image_params.dart';
-import 'package:nai_launcher/data/models/image/image_stream_chunk.dart';
-import 'package:nai_launcher/presentation/providers/generation/batch_generation_notifier.dart';
-import 'package:nai_launcher/presentation/providers/generation/stream_preview_decode.dart';
+import 'package:nai_launcher/shared/data/datasources/remote/nai_image_generation_api_service.dart';
+import 'package:nai_launcher/shared/data/models/image/image_params.dart';
+import 'package:nai_launcher/shared/data/models/image/image_stream_chunk.dart';
+import 'package:nai_launcher/shared/presentation/providers/generation/batch_generation_notifier.dart';
+import 'package:nai_launcher/shared/presentation/providers/generation/stream_preview_decode.dart';
 
 import '../../../helpers/controlled_preview_images.dart';
 

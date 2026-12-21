@@ -6,10 +6,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/core/comfyui/comfyui.dart';
-import 'package:nai_launcher/presentation/providers/comfyui/comfyui_provider.dart';
-import 'package:nai_launcher/presentation/providers/generation/stream_preview_decode.dart';
-import 'package:nai_launcher/presentation/providers/generation/stream_preview_publication.dart';
+import 'package:nai_launcher/shared/core/comfyui/comfyui.dart';
+import 'package:nai_launcher/shared/presentation/providers/comfyui/comfyui_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/generation/stream_preview_decode.dart';
+import 'package:nai_launcher/shared/presentation/providers/generation/stream_preview_publication.dart';
 
 import '../../../helpers/controlled_preview_images.dart';
 

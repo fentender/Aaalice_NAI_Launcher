@@ -4,9 +4,9 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/core/utils/image_share_sanitizer.dart';
-import 'package:nai_launcher/data/services/discord_share_service.dart';
-import 'package:nai_launcher/presentation/providers/discord_share_task_provider.dart';
+import 'package:nai_launcher/shared/core/utils/image_share_sanitizer.dart';
+import 'package:nai_launcher/shared/data/services/discord_share_service.dart';
+import 'package:nai_launcher/shared/presentation/providers/discord_share_task_provider.dart';
 
 class _Service extends Mock implements DiscordShareService {
   final calls = <Set<String>>[];

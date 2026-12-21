@@ -3,11 +3,11 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/data/datasources/remote/nai_image_generation_api_service.dart';
-import 'package:nai_launcher/data/models/image/image_params.dart';
-import 'package:nai_launcher/data/models/image/image_stream_chunk.dart';
-import 'package:nai_launcher/presentation/providers/generation/generation_models.dart';
-import 'package:nai_launcher/presentation/providers/generation/image_generation_service.dart';
+import 'package:nai_launcher/shared/data/datasources/remote/nai_image_generation_api_service.dart';
+import 'package:nai_launcher/shared/data/models/image/image_params.dart';
+import 'package:nai_launcher/shared/data/models/image/image_stream_chunk.dart';
+import 'package:nai_launcher/shared/presentation/providers/generation/generation_models.dart';
+import 'package:nai_launcher/shared/presentation/providers/generation/image_generation_service.dart';
 
 class MockNAIImageGenerationApiService extends Mock
     implements NAIImageGenerationApiService {}

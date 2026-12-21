@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/services/windows_update_script.dart';
+import 'package:nai_launcher/desktop/core/services/windows_update_script.dart';
 import 'package:path/path.dart' as p;
 
 const _windowsCodePages = [936, 950, 932, 949, 1252, 65001];

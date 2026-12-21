@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// 反向依赖会把 core/data 绑死在 UI 的 provider 与 widget 上：单测要拖起整棵
 /// 界面树，换壳层就得改底层。编译器不管方向，只能扫源码守住。
 void main() {
-  test('lib/core 与 lib/data 不得 import presentation', () {
+  test('各平台的 core 与 data 不得 import presentation', () {
     final offenders = <String>[];
 
     for (final file in _layeredSources()) {
@@ -25,7 +25,7 @@ void main() {
       offenders,
       isEmpty,
       reason:
-          'lib/core 与 lib/data 不得依赖 lib/presentation。\n'
+          'core 与 data 不得依赖 presentation。\n'
           '把纯 UI 移到 presentation，或在 core/data 定义窄接口由上层注入：\n'
           '${offenders.join('\n')}',
     );
@@ -35,7 +35,9 @@ void main() {
 final _directive = RegExp(r"^\s*(?:import|export)\s+'([^']+)'");
 
 bool _pointsToPresentation(String owner, String uri) {
-  if (uri.startsWith('package:nai_launcher/presentation/')) return true;
+  if (uri.startsWith('package:nai_launcher/')) {
+    return uri.contains('/presentation/');
+  }
   if (uri.startsWith('dart:') || uri.startsWith('package:')) return false;
 
   final segments = owner.split('/')..removeLast();
@@ -47,12 +49,18 @@ bool _pointsToPresentation(String owner, String uri) {
     }
     segments.add(segment);
   }
-  return segments.join('/').startsWith('lib/presentation/');
+  return segments.contains('presentation');
 }
 
 List<File> _layeredSources() {
   final files = <File>[];
-  for (final root in [Directory('lib/core'), Directory('lib/data')]) {
+  for (final root in [
+    Directory('lib/shared/core'),
+    Directory('lib/shared/data'),
+    Directory('lib/desktop/core'),
+    Directory('lib/desktop/data'),
+    Directory('lib/mobile/core'),
+  ]) {
     expect(root.existsSync(), isTrue, reason: '未找到 ${root.path}，请在项目根运行测试');
     files.addAll(
       root

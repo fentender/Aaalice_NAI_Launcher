@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/autocomplete/local_first_prompt_translation.dart';
-import 'package:nai_launcher/core/autocomplete/tag_translation_lookup.dart';
+import 'package:nai_launcher/shared/core/autocomplete/local_first_prompt_translation.dart';
+import 'package:nai_launcher/shared/core/autocomplete/tag_translation_lookup.dart';
 
 void main() {
   test('只把本地未命中的标签交给 AI 并按原语法合并结果', () async {

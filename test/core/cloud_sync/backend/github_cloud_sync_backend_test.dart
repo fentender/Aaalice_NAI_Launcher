@@ -5,12 +5,12 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/cloud_sync/backend/backend_http.dart';
-import 'package:nai_launcher/core/cloud_sync/backend/cloud_sync_backend.dart';
-import 'package:nai_launcher/core/cloud_sync/backend/github_api_client.dart';
-import 'package:nai_launcher/core/cloud_sync/backend/github_backend_support.dart';
-import 'package:nai_launcher/core/cloud_sync/backend/github_cloud_sync_backend.dart';
-import 'package:nai_launcher/core/cloud_sync/telemetry.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/backend/backend_http.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/backend/cloud_sync_backend.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/backend/github_api_client.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/backend/github_backend_support.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/backend/github_cloud_sync_backend.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/telemetry.dart';
 
 import 'backend_test_support.dart';
 import 'cloud_sync_backend_contract.dart';

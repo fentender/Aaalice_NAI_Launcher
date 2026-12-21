@@ -3,11 +3,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/data/services/replication_queue_enqueue_result.dart';
-import 'package:nai_launcher/data/services/replication_queue_persistence.dart';
-import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/presentation/widgets/queue/enqueue_result_toast.dart';
+import 'package:nai_launcher/shared/data/services/replication_queue_enqueue_result.dart';
+import 'package:nai_launcher/shared/data/services/replication_queue_persistence.dart';
+import 'package:nai_launcher/shared/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/shared/presentation/widgets/queue/enqueue_result_toast.dart';
 
 void main() {
   final failure = ReplicationQueueWriteException(
@@ -108,7 +108,7 @@ void main() {
       final placeholder = RegExp(r'\{(\w+)\}');
       Map<String, Set<String>> placeholdersOf(String language) {
         final arb =
-            jsonDecode(File('lib/l10n/app_$language.arb').readAsStringSync())
+            jsonDecode(File('lib/shared/l10n/app_$language.arb').readAsStringSync())
                 as Map<String, dynamic>;
         return {
           for (final key in keys)

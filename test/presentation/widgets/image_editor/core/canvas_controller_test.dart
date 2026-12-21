@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/presentation/widgets/image_editor/core/canvas_controller.dart';
+import 'package:nai_launcher/shared/presentation/widgets/image_editor/core/canvas_controller.dart';
 
 const _frames = [Rect.fromLTWH(0, 0, 64, 64), Rect.fromLTWH(-64, 32, 256, 192)];
 

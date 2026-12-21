@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/presentation/providers/cost_estimate_provider.dart';
-import 'package:nai_launcher/presentation/widgets/common/anlas_cost_badge.dart';
+import 'package:nai_launcher/shared/presentation/providers/cost_estimate_provider.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/anlas_cost_badge.dart';
 
 void main() {
   group('AnlasCostBadge', () {

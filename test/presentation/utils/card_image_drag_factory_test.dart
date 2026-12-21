@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/utils/image_share_sanitizer.dart';
-import 'package:nai_launcher/presentation/utils/card_image_drag_factory.dart';
-import 'package:nai_launcher/presentation/widgets/common/card_drag_resource.dart';
+import 'package:nai_launcher/shared/core/utils/image_share_sanitizer.dart';
+import 'package:nai_launcher/shared/presentation/utils/card_image_drag_factory.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/card_drag_resource.dart';
 import 'package:path/path.dart' as p;
 
 void main() {

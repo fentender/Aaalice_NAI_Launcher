@@ -4,15 +4,15 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/agent/skill_catalog.dart';
-import 'package:nai_launcher/core/agent/harness/harness_types.dart';
-import 'package:nai_launcher/core/network/web_access/web_access_models.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/core/storage/secure_storage_service.dart';
-import 'package:nai_launcher/data/models/agent/agent_settings.dart';
-import 'package:nai_launcher/presentation/agent_settings/providers/agent_settings_provider.dart';
-import 'package:nai_launcher/data/models/prompt_assistant/prompt_assistant_models.dart';
+import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
+import 'package:nai_launcher/shared/core/agent/skill_catalog.dart';
+import 'package:nai_launcher/shared/core/agent/harness/harness_types.dart';
+import 'package:nai_launcher/shared/core/network/web_access/web_access_models.dart';
+import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/shared/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/shared/data/models/agent/agent_settings.dart';
+import 'package:nai_launcher/shared/presentation/agent_settings/providers/agent_settings_provider.dart';
+import 'package:nai_launcher/shared/data/models/prompt_assistant/prompt_assistant_models.dart';
 
 import '../../../helpers/log_capture.dart';
 

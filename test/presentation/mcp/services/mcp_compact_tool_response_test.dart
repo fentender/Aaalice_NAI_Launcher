@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/presentation/agent_chat/services/defined_agent_tool.dart';
-import 'package:nai_launcher/presentation/mcp/services/mcp_compact_tool_response.dart';
+import 'package:nai_launcher/shared/presentation/agent_chat/services/defined_agent_tool.dart';
+import 'package:nai_launcher/desktop/presentation/mcp/services/mcp_compact_tool_response.dart';
 
 void main() {
   final parameters = {

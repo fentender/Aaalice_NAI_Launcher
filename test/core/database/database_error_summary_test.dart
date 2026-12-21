@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/database/database_error_summary.dart';
+import 'package:nai_launcher/shared/core/database/database_error_summary.dart';
 
 import '../../helpers/database_error_probe.dart';
 

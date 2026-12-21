@@ -1,13 +1,13 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/core/storage/secure_storage_service.dart';
-import 'package:nai_launcher/core/cloud_sync/content_selection.dart';
-import 'package:nai_launcher/presentation/providers/cloud_sync/cloud_sync_application_service.dart';
-import 'package:nai_launcher/presentation/providers/cloud_sync/cloud_sync_connection_store.dart';
-import 'package:nai_launcher/presentation/providers/cloud_sync/cloud_sync_ui_provider.dart';
+import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
+import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/shared/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/content_selection.dart';
+import 'package:nai_launcher/shared/presentation/providers/cloud_sync/cloud_sync_application_service.dart';
+import 'package:nai_launcher/shared/presentation/providers/cloud_sync/cloud_sync_connection_store.dart';
+import 'package:nai_launcher/shared/presentation/providers/cloud_sync/cloud_sync_ui_provider.dart';
 
 void main() {
   test(

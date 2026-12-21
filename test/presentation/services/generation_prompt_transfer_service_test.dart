@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/constants/api_constants.dart';
-import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/data/models/character/character_prompt.dart';
-import 'package:nai_launcher/data/models/image/image_params.dart'
+import 'package:nai_launcher/shared/core/constants/api_constants.dart';
+import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
+import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/shared/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/shared/data/models/image/image_params.dart'
     show ImageParams;
-import 'package:nai_launcher/data/models/online_gallery/ai_tag_generation_info.dart';
-import 'package:nai_launcher/data/models/prompt/random_prompt_result.dart';
-import 'package:nai_launcher/presentation/providers/character_prompt_provider.dart';
-import 'package:nai_launcher/presentation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/presentation/providers/pending_prompt_provider.dart';
-import 'package:nai_launcher/presentation/providers/prompt_config_provider.dart';
-import 'package:nai_launcher/presentation/screens/generation/widgets/prompt_input_controller.dart';
-import 'package:nai_launcher/presentation/screens/generation/widgets/prompt_input_coordinator.dart';
-import 'package:nai_launcher/presentation/services/generation_prompt_transfer_service.dart';
+import 'package:nai_launcher/shared/data/models/online_gallery/ai_tag_generation_info.dart';
+import 'package:nai_launcher/shared/data/models/prompt/random_prompt_result.dart';
+import 'package:nai_launcher/shared/presentation/providers/character_prompt_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/pending_prompt_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/prompt_config_provider.dart';
+import 'package:nai_launcher/shared/presentation/screens/generation/widgets/prompt_input_controller.dart';
+import 'package:nai_launcher/shared/presentation/screens/generation/widgets/prompt_input_coordinator.dart';
+import 'package:nai_launcher/shared/presentation/services/generation_prompt_transfer_service.dart';
 
 void main() {
   for (final enabled in [false, true]) {

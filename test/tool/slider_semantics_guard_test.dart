@@ -59,7 +59,7 @@ void main() {
   });
 }
 
-const _baseComponent = 'lib/presentation/widgets/common/themed_slider.dart';
+const _baseComponent = 'lib/shared/presentation/widgets/common/themed_slider.dart';
 
 final _rawSlider = RegExp(r'(?<![\w$])Slider(?:\.adaptive)?\s*\(');
 

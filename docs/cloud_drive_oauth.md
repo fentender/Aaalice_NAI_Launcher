@@ -93,7 +93,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify_cloud_drive_oauth_c
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify_flutter_sources.ps1
 flutter pub get --enforce-lockfile
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/test_affected.ps1 -Include "test/core/cloud_sync/oauth/cloud_drive_oauth_test.dart,test/core/storage/cloud_drive_oauth_secure_storage_test.dart"
-flutter analyze lib/core/cloud_sync/oauth lib/core/storage/secure_storage_service.dart lib/core/constants/storage_keys.dart
+flutter analyze lib/shared/core/cloud_sync/oauth lib/shared/core/storage/secure_storage_service.dart lib/shared/core/constants/storage_keys.dart
 ```
 
 真机诊断还必须分别检查：Google Android debug/release SHA 是否登记；macOS 构建产物 `Info.plist` 是否出现实际 reversed client ID scheme；OneDrive redirect 是否逐字符匹配 Entra；Windows 浏览器是否回到随机 `127.0.0.1` 端口。

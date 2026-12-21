@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/mcp/cli/mcp_client_config_printer.dart';
-import 'package:nai_launcher/core/mcp/mcp_server_constants.dart';
+import 'package:nai_launcher/desktop/core/mcp/cli/mcp_client_config_printer.dart';
+import 'package:nai_launcher/desktop/core/mcp/mcp_server_constants.dart';
 
 void main() {
   final endpoint = Uri.parse('http://127.0.0.1:20624/mcp');

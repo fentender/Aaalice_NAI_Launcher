@@ -5,12 +5,12 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/data/models/inpaint/inpaint_draft.dart';
-import 'package:nai_launcher/data/models/inpaint/inpaint_draft_status.dart';
-import 'package:nai_launcher/data/services/inpaint_draft_file_repository.dart';
-import 'package:nai_launcher/data/services/inpaint_draft_file_store.dart';
-import 'package:nai_launcher/data/services/inpaint_draft_repository.dart';
-import 'package:nai_launcher/data/services/metadata/hash_calculator.dart';
+import 'package:nai_launcher/shared/data/models/inpaint/inpaint_draft.dart';
+import 'package:nai_launcher/shared/data/models/inpaint/inpaint_draft_status.dart';
+import 'package:nai_launcher/shared/data/services/inpaint_draft_file_repository.dart';
+import 'package:nai_launcher/shared/data/services/inpaint_draft_file_store.dart';
+import 'package:nai_launcher/shared/data/services/inpaint_draft_repository.dart';
+import 'package:nai_launcher/shared/data/services/metadata/hash_calculator.dart';
 import 'package:path/path.dart' as p;
 
 void main() {

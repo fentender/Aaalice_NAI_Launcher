@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/utils/prompt_tag_utils.dart';
+import 'package:nai_launcher/shared/core/utils/prompt_tag_utils.dart';
 
 void main() {
   group('PromptTagUtils.splitTopLevel', () {

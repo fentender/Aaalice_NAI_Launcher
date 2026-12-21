@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/core/utils/app_logger.dart';
-import 'package:nai_launcher/data/models/vibe/vibe_reference.dart';
-import 'package:nai_launcher/data/services/vibe_file_repository.dart';
+import 'package:nai_launcher/shared/core/utils/app_logger.dart';
+import 'package:nai_launcher/shared/data/models/vibe/vibe_reference.dart';
+import 'package:nai_launcher/shared/data/services/vibe_file_repository.dart';
 import 'package:path/path.dart' as p;
 
 import '../../helpers/log_capture.dart';

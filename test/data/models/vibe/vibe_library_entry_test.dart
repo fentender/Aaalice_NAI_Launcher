@@ -2,9 +2,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/constants/api_constants.dart';
-import 'package:nai_launcher/data/models/vibe/vibe_library_entry.dart';
-import 'package:nai_launcher/data/models/vibe/vibe_reference.dart';
+import 'package:nai_launcher/shared/core/constants/api_constants.dart';
+import 'package:nai_launcher/shared/data/models/vibe/vibe_library_entry.dart';
+import 'package:nai_launcher/shared/data/models/vibe/vibe_reference.dart';
 
 void main() {
   test('toDisplayEntry strips heavy payload but preserves UI fields', () {
@@ -254,7 +254,7 @@ void main() {
 
     test('every persisted field is covered', () {
       final source = File(
-        'lib/data/models/vibe/vibe_library_entry.dart',
+        'lib/shared/data/models/vibe/vibe_library_entry.dart',
       ).readAsStringSync();
       final fieldCount = RegExp(r'@HiveField\(').allMatches(source).length;
 

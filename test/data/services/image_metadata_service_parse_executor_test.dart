@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/data/services/image_metadata_service.dart';
-import 'package:nai_launcher/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/shared/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/shared/data/services/image_metadata_service.dart';
+import 'package:nai_launcher/shared/data/services/metadata/unified_metadata_parser.dart';
 
 import '../../helpers/fixed_tag_usage_fixture.dart';
 import '../../helpers/image_metadata_service_sandbox.dart';

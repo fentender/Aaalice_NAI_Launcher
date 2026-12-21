@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/mcp/mcp_cli_path.dart';
+import 'package:nai_launcher/desktop/core/mcp/mcp_cli_path.dart';
 
 void main() {
   test('Windows resolves the proxy beside the executable with .exe', () {

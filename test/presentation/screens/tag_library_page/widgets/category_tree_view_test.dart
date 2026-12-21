@@ -3,13 +3,13 @@ import 'dart:ui';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/data/models/tag_library/tag_library_category.dart';
-import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/presentation/screens/tag_library_page/widgets/category_tree_view.dart';
-import 'package:nai_launcher/presentation/widgets/common/surface_ink_well.dart';
-import 'package:nai_launcher/presentation/widgets/common/themed_divider.dart';
-import 'package:nai_launcher/presentation/widgets/gallery/gallery_sidebar.dart';
+import 'package:nai_launcher/shared/data/models/tag_library/tag_library_category.dart';
+import 'package:nai_launcher/shared/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/shared/presentation/screens/tag_library_page/widgets/category_tree_view.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/surface_ink_well.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/themed_divider.dart';
+import 'package:nai_launcher/shared/presentation/widgets/gallery/gallery_sidebar.dart';
 
 import '../../../../helpers/ink_expectations.dart';
 

@@ -3,14 +3,14 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/presentation/widgets/common/drag_claim_notification.dart';
-import 'package:nai_launcher/presentation/widgets/common/image_card_frame.dart';
-import 'package:nai_launcher/presentation/widgets/common/image_comparison_toolbar.dart';
-import 'package:nai_launcher/presentation/widgets/common/image_comparison_view.dart';
+import 'package:nai_launcher/shared/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/drag_claim_notification.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/image_card_frame.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/image_comparison_toolbar.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/image_comparison_view.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

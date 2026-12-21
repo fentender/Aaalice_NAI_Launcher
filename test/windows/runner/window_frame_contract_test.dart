@@ -6,7 +6,7 @@ void main() {
   test(
     'Windows startup selects hidden caption without removing native frame',
     () {
-      final mainSource = File('lib/main.dart').readAsStringSync();
+      final mainSource = File('lib/desktop/window_startup.dart').readAsStringSync();
       final runnerSource = File(
         'windows/runner/win32_window.cpp',
       ).readAsStringSync();
@@ -59,10 +59,10 @@ void main() {
 
   test('hot reload explicitly resynchronizes child size and DPI metrics', () {
     final bootstrapSource = File(
-      'lib/presentation/screens/splash/app_bootstrap.dart',
+      'lib/shared/presentation/screens/splash/app_bootstrap.dart',
     ).readAsStringSync();
     final platformSource = File(
-      'lib/core/windowing/windows_native_window_state.dart',
+      'lib/desktop/core/windowing/windows_native_window_state.dart',
     ).readAsStringSync();
     final nativeSource = File(
       'windows/runner/flutter_window.cpp',
@@ -106,7 +106,7 @@ void main() {
   );
 
   test('window restore uses native physical work areas and atomic state', () {
-    final dartSource = File('lib/main.dart').readAsStringSync();
+    final dartSource = File('lib/desktop/window_startup.dart').readAsStringSync();
     final nativeSource = File(
       'windows/runner/flutter_window.cpp',
     ).readAsStringSync();
@@ -146,7 +146,7 @@ void main() {
 
   test('shutdown flushes window state before closing Hive', () {
     final source = File(
-      'lib/core/services/desktop_app_shutdown_service.dart',
+      'lib/desktop/core/services/desktop_app_shutdown_service.dart',
     ).readAsStringSync();
 
     expect(
@@ -157,7 +157,7 @@ void main() {
 
   test('Flutter caption closes through prevent-close event, never destroy', () {
     final source = File(
-      'lib/core/windowing/desktop_window_controller.dart',
+      'lib/desktop/core/windowing/desktop_window_controller.dart',
     ).readAsStringSync();
 
     expect(source, contains('Future<void> close() => windowManager.close();'));

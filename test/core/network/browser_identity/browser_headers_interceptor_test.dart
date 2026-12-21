@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/network/browser_identity/browser_headers_interceptor.dart';
-import 'package:nai_launcher/core/network/browser_identity/chrome_identity.dart';
+import 'package:nai_launcher/shared/core/network/browser_identity/browser_headers_interceptor.dart';
+import 'package:nai_launcher/shared/core/network/browser_identity/chrome_identity.dart';
 
 class _RecordingAdapter implements HttpClientAdapter {
   final List<RequestOptions> requests = [];

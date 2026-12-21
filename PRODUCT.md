@@ -60,9 +60,9 @@ NAI Launcher 的核心定位是**本地优先的一体化 NovelAI 创作工作�
 - 三语用户说明与公开承诺：`README.md`、`README.zh-TW.md`、`README.en-US.md`。
 - 产品界面素材：`docs/screenshots/`；只以实际文件和截图内容说明对应场景，截图不保证代表当前代码或全部平台。
 - 产品与平台图标：`assets/icons/`、`windows/runner/resources/app_icon.ico`、`macos/Runner/Assets.xcassets/AppIcon.appiconset/`。
-- 功能与页面边界：`lib/presentation/router/app_routes.dart`、`lib/presentation/router/app_router_config.dart`、`lib/presentation/screens/`。
-- 平台适配依据：`lib/core/platform/platform_capabilities.dart`、`lib/presentation/router/desktop_shell.dart`、`lib/presentation/router/mobile_shell.dart`。
-- 本地化源文案：`lib/l10n/app_en.arb`、`lib/l10n/app_zh.arb`、`lib/l10n/app_zh_Hant.arb`、`lib/l10n/app_ja.arb`。
+- 功能与页面边界：`lib/shared/presentation/router/app_routes.dart`、`lib/shared/presentation/router/app_router_config.dart`、`lib/shared/presentation/screens/`。
+- 平台适配依据：`lib/shared/core/platform/platform_capabilities.dart`、`lib/shared/presentation/router/desktop_shell.dart`、`lib/shared/presentation/router/mobile_shell.dart`。
+- 本地化源文案：`lib/shared/l10n/app_en.arb`、`lib/shared/l10n/app_zh.arb`、`lib/shared/l10n/app_zh_Hant.arb`、`lib/shared/l10n/app_ja.arb`。
 - 产品图标、真实界面截图和开源仓库可作为当前证据；仓库没有可供引用的客户名单、商业客户案例、媒体报道、独立基准或用户评价，未来界面与文案不得虚构这些内容。
 
 ## Product Principles

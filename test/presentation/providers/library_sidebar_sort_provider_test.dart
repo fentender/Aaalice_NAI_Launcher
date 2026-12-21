@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/data/cloud_sync/cloud_sync.dart';
-import 'package:nai_launcher/presentation/providers/library_sidebar_sort_provider.dart';
-import 'package:nai_launcher/presentation/utils/library_sidebar_sort.dart';
+import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/shared/data/cloud_sync/cloud_sync.dart';
+import 'package:nai_launcher/shared/presentation/providers/library_sidebar_sort_provider.dart';
+import 'package:nai_launcher/shared/presentation/utils/library_sidebar_sort.dart';
 
 void main() {
   ProviderContainer containerFor(_Storage storage) {

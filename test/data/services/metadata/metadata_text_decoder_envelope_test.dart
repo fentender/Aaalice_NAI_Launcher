@@ -2,12 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/core/constants/api_constants.dart';
-import 'package:nai_launcher/data/datasources/remote/local_image_api.dart';
-import 'package:nai_launcher/data/services/metadata/comfy_generation_metadata.dart';
-import 'package:nai_launcher/data/services/metadata/local_generation_metadata.dart';
-import 'package:nai_launcher/presentation/providers/generation/generation_models.dart';
-import 'package:nai_launcher/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/shared/core/constants/api_constants.dart';
+import 'package:nai_launcher/shared/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/shared/data/services/metadata/comfy_generation_metadata.dart';
+import 'package:nai_launcher/shared/data/services/metadata/local_generation_metadata.dart';
+import 'package:nai_launcher/shared/presentation/providers/generation/generation_models.dart';
+import 'package:nai_launcher/shared/data/services/metadata/unified_metadata_parser.dart';
 
 const _inner = {'prompt': '1girl, envelope', 'uc': '', 'seed': 9, 'steps': 28};
 const _source = 'NovelAI Diffusion V4.5 4BDE2A90';

@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/data/models/character/character_prompt.dart';
-import 'package:nai_launcher/data/models/fixed_tag/fixed_tag_entry.dart';
-import 'package:nai_launcher/data/models/fixed_tag/fixed_tag_prompt_type.dart';
-import 'package:nai_launcher/presentation/providers/alias_resolver_service.dart';
-import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/presentation/screens/generation/widgets/prompt_input_tooltips.dart';
-import 'package:nai_launcher/presentation/screens/generation/widgets/prompt_tooltip_components.dart';
-import 'package:nai_launcher/presentation/themes/prompt_semantic_colors.dart';
-import 'package:nai_launcher/presentation/widgets/common/rich_tooltip_surface.dart';
-import 'package:nai_launcher/presentation/widgets/common/translated_tag_text.dart';
+import 'package:nai_launcher/shared/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_entry.dart';
+import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_prompt_type.dart';
+import 'package:nai_launcher/shared/presentation/providers/alias_resolver_service.dart';
+import 'package:nai_launcher/shared/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/presentation/screens/generation/widgets/prompt_input_tooltips.dart';
+import 'package:nai_launcher/shared/presentation/screens/generation/widgets/prompt_tooltip_components.dart';
+import 'package:nai_launcher/shared/presentation/themes/prompt_semantic_colors.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/rich_tooltip_surface.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/translated_tag_text.dart';
 
 import '../../../helpers/ink_expectations.dart';
 

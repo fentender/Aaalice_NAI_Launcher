@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/autocomplete/tag_translation_lookup.dart';
-import 'package:nai_launcher/presentation/widgets/common/translated_tag_text.dart';
+import 'package:nai_launcher/shared/core/autocomplete/tag_translation_lookup.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/translated_tag_text.dart';
 
 void main() {
   final lookup = TagTranslationLookup.fromResolver((tags) async {

@@ -4,21 +4,21 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/cloud_sync/backend/cloud_sync_backend.dart';
-import 'package:nai_launcher/core/cloud_sync/cloud_drive_provider.dart';
-import 'package:nai_launcher/core/cloud_sync/coordinator.dart';
-import 'package:nai_launcher/core/cloud_sync/content_selection.dart';
-import 'package:nai_launcher/core/cloud_sync/data_source.dart';
-import 'package:nai_launcher/core/cloud_sync/journal.dart';
-import 'package:nai_launcher/core/cloud_sync/models.dart';
-import 'package:nai_launcher/core/cloud_sync/oauth/cloud_drive_oauth_config.dart';
-import 'package:nai_launcher/core/cloud_sync/oauth/cloud_drive_oauth_models.dart';
-import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/core/storage/secure_storage_service.dart';
-import 'package:nai_launcher/presentation/providers/cloud_sync/cloud_sync_application_service.dart';
-import 'package:nai_launcher/presentation/providers/cloud_sync/cloud_sync_connection_store.dart';
-import 'package:nai_launcher/presentation/providers/cloud_sync/cloud_sync_ui_provider.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/backend/cloud_sync_backend.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/cloud_drive_provider.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/coordinator.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/content_selection.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/data_source.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/journal.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/models.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/oauth/cloud_drive_oauth_config.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/oauth/cloud_drive_oauth_models.dart';
+import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
+import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/shared/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/shared/presentation/providers/cloud_sync/cloud_sync_application_service.dart';
+import 'package:nai_launcher/shared/presentation/providers/cloud_sync/cloud_sync_connection_store.dart';
+import 'package:nai_launcher/shared/presentation/providers/cloud_sync/cloud_sync_ui_provider.dart';
 
 import '../../core/cloud_sync/coordinator_test_backend.dart';
 

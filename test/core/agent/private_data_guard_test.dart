@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/agent/private_data_guard.dart';
+import 'package:nai_launcher/shared/core/agent/private_data_guard.dart';
 
 void main() {
   group('absolutePathStarts', () {

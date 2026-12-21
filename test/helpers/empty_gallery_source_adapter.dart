@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
-import 'package:nai_launcher/data/datasources/remote/online_gallery/gallery_source_adapter.dart';
-import 'package:nai_launcher/data/models/online_gallery/gallery_item.dart';
-import 'package:nai_launcher/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/shared/data/datasources/remote/online_gallery/gallery_source_adapter.dart';
+import 'package:nai_launcher/shared/data/models/online_gallery/gallery_item.dart';
+import 'package:nai_launcher/shared/data/models/online_gallery/gallery_source.dart';
 
 class EmptyGallerySourceAdapter extends GallerySourceAdapter {
   EmptyGallerySourceAdapter(this.sourceId);

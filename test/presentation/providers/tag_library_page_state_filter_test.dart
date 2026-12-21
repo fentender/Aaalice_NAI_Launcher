@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/data/models/tag_library/tag_library_category.dart';
-import 'package:nai_launcher/data/models/tag_library/tag_library_entry.dart';
-import 'package:nai_launcher/presentation/providers/tag_library_page_provider.dart';
+import 'package:nai_launcher/shared/data/models/tag_library/tag_library_category.dart';
+import 'package:nai_launcher/shared/data/models/tag_library/tag_library_entry.dart';
+import 'package:nai_launcher/shared/presentation/providers/tag_library_page_provider.dart';
 
 void main() {
   final categories = [

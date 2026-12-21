@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/database/connection_pool.dart';
-import 'package:nai_launcher/core/database/single_message_transaction.dart';
-import 'package:nai_launcher/core/utils/app_logger.dart';
+import 'package:nai_launcher/shared/core/database/connection_pool.dart';
+import 'package:nai_launcher/shared/core/database/single_message_transaction.dart';
+import 'package:nai_launcher/shared/core/utils/app_logger.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -185,7 +185,7 @@ void main() {
     );
     final offenders = [
       for (final file
-          in Directory('lib/core/database')
+          in Directory('lib/shared/core/database')
               .listSync(recursive: true)
               .whereType<File>()
               .where((file) => file.path.endsWith('.dart'))

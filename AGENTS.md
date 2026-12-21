@@ -16,10 +16,10 @@
 ```text
 Aaalice_NAI_Launcher/
 ├── lib/
-│   ├── core/               # 网络、存储、数据库、缓存、通用服务与基础能力
-│   ├── data/               # API 数据源、业务模型、仓库与领域服务
-│   ├── presentation/       # 页面、组件、Riverpod providers、主题与路由
-│   └── l10n/               # ARB 源文案及 Flutter 生成的本地化代码
+│   ├── main.dart           # 应用启动入口
+│   ├── shared/             # 共用 core、data、presentation、l10n 和按宽度选择的布局
+│   ├── mobile/             # 移动端媒体、安装、分享与返回处理
+│   └── desktop/            # 桌面窗口、托盘、系统集成与桌面专属功能
 ├── bin/                    # 随包发布的纯 Dart CLI（MCP stdio 代理）
 ├── assets/                 # 图片、翻译、数据文件与随包 SQLite 数据库
 ├── fonts/                  # 应用字体
@@ -92,7 +92,7 @@ Windows release 产物位于 `build/windows/x64/runner/Release/`。macOS 使用 
 
 ### Pi Harness 上游对齐
 
-`lib/core/agent/harness/` 及其持久会话协议以 Pi 官方实现为唯一事实来源。排查 Harness 问题时必须先查看本机已安装的 `@earendil-works/pi-agent-core` 源码及 `https://github.com/earendil-works/pi` 对应实现，并以官方行为为准定位和修复；修改 Harness 的类型、记录格式、状态归约、恢复/续跑、队列、回放、错误语义或存储约束时，能够移植的直接等价移植，并同步相关 conformance/regression tests，不得自行发明替代协议、额外 outcome 或自动修复语义。Launcher 特有的 UI 和业务适配放在 Harness 边界之外；若 Pi 尚未实现某项能力，应明确保留边界，不在 Harness 内创建第二套事实来源。
+`lib/shared/core/agent/harness/` 及其持久会话协议以 Pi 官方实现为唯一事实来源。排查 Harness 问题时必须先查看本机已安装的 `@earendil-works/pi-agent-core` 源码及 `https://github.com/earendil-works/pi` 对应实现，并以官方行为为准定位和修复；修改 Harness 的类型、记录格式、状态归约、恢复/续跑、队列、回放、错误语义或存储约束时，能够移植的直接等价移植，并同步相关 conformance/regression tests，不得自行发明替代协议、额外 outcome 或自动修复语义。Launcher 特有的 UI 和业务适配放在 Harness 边界之外；若 Pi 尚未实现某项能力，应明确保留边界，不在 Harness 内创建第二套事实来源。
 
 ### Dart / Flutter 代码组织约定
 
@@ -143,7 +143,7 @@ Material 3 的中性色面必须在 `ThemeComposer` 中补全并作为跨端唯�
 
 ## 在线画廊顶栏布局约束
 
-在线画廊顶栏在能够承载工具栏的桌面/平板宽度按控件职责固定分行，不允许按站点自由重排；紧凑手机端可改用触屏友好的分层筛选面板，但必须保留相同的全局/来源专属职责边界和全部操作能力。实现位于 `lib/presentation/screens/online_gallery/online_gallery_screen.dart`，布局回归测试位于 `test/presentation/screens/online_gallery/online_gallery_source_auth_test.dart`。
+在线画廊顶栏在能够承载工具栏的桌面/平板宽度按控件职责固定分行，不允许按站点自由重排；紧凑手机端可改用触屏友好的分层筛选面板，但必须保留相同的全局/来源专属职责边界和全部操作能力。实现位于 `lib/shared/presentation/screens/online_gallery/online_gallery_screen.dart`，布局回归测试位于 `test/presentation/screens/online_gallery/online_gallery_source_auth_test.dart`。
 
 - 第一行只放且始终保留全站点共用控件：站点选择、搜索/热门/收藏模式、年龄分级、搜索框、黑名单、输出过滤、随机、刷新、多选和账号入口。QuickTagCloud 法典、AI TAG 等来源不得把其中任何控件挪到第二行。
 - 第二行只放当前站点专属筛选与操作，例如法典浏览/更新/最近浏览/法典/分类/筛选/贡献者，以及其他来源自己的榜单周期、日期或来源筛选。

@@ -1,8 +1,8 @@
 import 'dart:typed_data';
-import 'package:nai_launcher/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/presentation/providers/generation/generation_models.dart';
+import 'package:nai_launcher/shared/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/shared/presentation/providers/generation/generation_models.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/presentation/providers/generation/studio_draft.dart';
+import 'package:nai_launcher/shared/presentation/providers/generation/studio_draft.dart';
 
 void main() {
   test('NovelAI 从作品重建单张文本请求，保留分角色正负词与坐标，不携带图片', () {

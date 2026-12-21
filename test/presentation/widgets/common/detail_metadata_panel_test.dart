@@ -6,21 +6,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/core/shortcuts/shortcuts.dart';
-import 'package:nai_launcher/data/datasources/remote/local_image_api.dart';
-import 'package:nai_launcher/data/services/metadata/local_generation_metadata.dart';
-import 'package:nai_launcher/data/services/metadata/unified_metadata_parser.dart';
-import 'package:nai_launcher/data/models/fixed_tag/fixed_tag_entry.dart';
-import 'package:nai_launcher/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/presentation/providers/fixed_tags_provider.dart';
-import 'package:nai_launcher/presentation/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/presentation/widgets/common/image_detail/components/detail_metadata_panel.dart';
-import 'package:nai_launcher/presentation/widgets/common/image_detail/components/prompt_copy_dialog.dart';
-import 'package:nai_launcher/presentation/widgets/common/image_detail/components/prompt_section.dart';
-import 'package:nai_launcher/presentation/widgets/common/image_detail/file_image_detail_data.dart';
-import 'package:nai_launcher/presentation/widgets/common/image_detail/image_detail_data.dart';
-import 'package:nai_launcher/presentation/widgets/shortcuts/shortcuts.dart';
+import 'package:nai_launcher/shared/core/shortcuts/shortcuts.dart';
+import 'package:nai_launcher/shared/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/shared/data/services/metadata/local_generation_metadata.dart';
+import 'package:nai_launcher/shared/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_entry.dart';
+import 'package:nai_launcher/shared/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/shared/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/presentation/providers/fixed_tags_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/shortcuts_provider.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/image_detail/components/detail_metadata_panel.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/image_detail/components/prompt_copy_dialog.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/image_detail/components/prompt_section.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/image_detail/file_image_detail_data.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/image_detail/image_detail_data.dart';
+import 'package:nai_launcher/shared/presentation/widgets/shortcuts/shortcuts.dart';
 
 void main() {
   testWidgets('离线查看电脑图片详情并复制原始正负词', (tester) async {

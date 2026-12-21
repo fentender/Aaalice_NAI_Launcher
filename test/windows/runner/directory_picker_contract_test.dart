@@ -82,7 +82,7 @@ void main() {
 
   test('Dart 侧 Windows 目录选择已移除跨线程 Isolate 与 win32 FFI', () {
     final dartSource = File(
-      'lib/core/platform/windows_directory_picker.dart',
+      'lib/desktop/core/platform/windows_directory_picker.dart',
     ).readAsStringSync();
 
     expect(dartSource, contains("'com.nailauncher/directory_picker'"));

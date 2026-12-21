@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/core/network/js_compatible_json.dart';
+import 'package:nai_launcher/shared/core/network/js_compatible_json.dart';
 
 import '../../../helpers/precise_reference_baseline.dart';
 

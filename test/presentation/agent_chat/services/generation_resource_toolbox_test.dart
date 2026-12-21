@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/agent/resources/agent_chat_resource_reference.dart';
-import 'package:nai_launcher/core/agent/resources/agent_chat_resource_reference_codec.dart';
-import 'package:nai_launcher/presentation/agent_chat/services/generation_image_resource.dart';
-import 'package:nai_launcher/presentation/agent_chat/services/generation_resource_toolbox.dart';
-import 'package:nai_launcher/presentation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/shared/core/agent/resources/agent_chat_resource_reference.dart';
+import 'package:nai_launcher/shared/core/agent/resources/agent_chat_resource_reference_codec.dart';
+import 'package:nai_launcher/shared/presentation/agent_chat/services/generation_image_resource.dart';
+import 'package:nai_launcher/shared/presentation/agent_chat/services/generation_resource_toolbox.dart';
+import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
 
 GeneratedImage _image(
   String id, {

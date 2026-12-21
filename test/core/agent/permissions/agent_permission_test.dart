@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/agent/permissions/permissions.dart';
+import 'package:nai_launcher/shared/core/agent/permissions/permissions.dart';
 
 void main() {
   test('production toolbox names receive semantic permission metadata', () {

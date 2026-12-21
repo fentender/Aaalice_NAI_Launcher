@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/presentation/providers/preview_transparency_provider.dart';
-import 'package:nai_launcher/presentation/widgets/common/transparency_background.dart';
+import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/shared/presentation/providers/preview_transparency_provider.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/transparency_background.dart';
 
 void main() {
   group('PreviewTransparencyNotifier', () {

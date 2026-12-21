@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/agent/agent_profile_service.dart';
-import 'package:nai_launcher/data/models/agent/agent_settings.dart';
-import 'package:nai_launcher/data/models/prompt_assistant/prompt_assistant_models.dart';
+import 'package:nai_launcher/shared/core/agent/agent_profile_service.dart';
+import 'package:nai_launcher/shared/data/models/agent/agent_settings.dart';
+import 'package:nai_launcher/shared/data/models/prompt_assistant/prompt_assistant_models.dart';
 
 void main() {
   const service = AgentProfileService();

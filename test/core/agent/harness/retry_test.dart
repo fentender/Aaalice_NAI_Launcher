@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/agent/agent_types.dart';
-import 'package:nai_launcher/core/agent/harness/llm_helpers.dart';
+import 'package:nai_launcher/shared/core/agent/agent_types.dart';
+import 'package:nai_launcher/shared/core/agent/harness/llm_helpers.dart';
 
 AssistantMessage _message(
   String text, {

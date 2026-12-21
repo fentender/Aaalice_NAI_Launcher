@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/constants/api_constants.dart';
-import 'package:nai_launcher/core/utils/prompt_preset_resolution.dart';
-import 'package:nai_launcher/data/models/prompt/prompt_preset_mode.dart';
+import 'package:nai_launcher/shared/core/constants/api_constants.dart';
+import 'package:nai_launcher/shared/core/utils/prompt_preset_resolution.dart';
+import 'package:nai_launcher/shared/data/models/prompt/prompt_preset_mode.dart';
 
 void main() {
   group('resolvePromptPresetSettings', () {

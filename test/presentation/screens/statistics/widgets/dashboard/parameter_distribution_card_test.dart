@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/data/models/gallery/gallery_dashboard_snapshot.dart';
-import 'package:nai_launcher/data/models/gallery/gallery_parameter.dart';
-import 'package:nai_launcher/data/models/gallery/gallery_statistics.dart';
-import 'package:nai_launcher/data/services/statistics_service.dart';
-import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/presentation/screens/statistics/widgets/cards/chart_card.dart';
-import 'package:nai_launcher/presentation/screens/statistics/widgets/charts/parameter_distribution_bar.dart';
-import 'package:nai_launcher/presentation/screens/statistics/widgets/dashboard/parameter_distribution_card.dart';
-import 'package:nai_launcher/presentation/widgets/common/horizontal_segmented_control.dart';
+import 'package:nai_launcher/shared/data/models/gallery/gallery_dashboard_snapshot.dart';
+import 'package:nai_launcher/shared/data/models/gallery/gallery_parameter.dart';
+import 'package:nai_launcher/shared/data/models/gallery/gallery_statistics.dart';
+import 'package:nai_launcher/shared/data/services/statistics_service.dart';
+import 'package:nai_launcher/shared/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/presentation/screens/statistics/widgets/cards/chart_card.dart';
+import 'package:nai_launcher/shared/presentation/screens/statistics/widgets/charts/parameter_distribution_bar.dart';
+import 'package:nai_launcher/shared/presentation/screens/statistics/widgets/dashboard/parameter_distribution_card.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/horizontal_segmented_control.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../statistics_dashboard_harness.dart';

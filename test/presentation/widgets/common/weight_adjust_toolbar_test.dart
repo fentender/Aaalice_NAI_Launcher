@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/presentation/widgets/common/themed_input.dart';
-import 'package:nai_launcher/presentation/widgets/common/weight_adjust_toolbar.dart';
-import 'package:nai_launcher/presentation/widgets/prompt/unified/unified_prompt_config.dart';
-import 'package:nai_launcher/presentation/widgets/prompt/unified/unified_prompt_input.dart';
+import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/shared/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/themed_input.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/weight_adjust_toolbar.dart';
+import 'package:nai_launcher/shared/presentation/widgets/prompt/unified/unified_prompt_config.dart';
+import 'package:nai_launcher/shared/presentation/widgets/prompt/unified/unified_prompt_input.dart';
 
 const _fieldKey = ValueKey('weight_test_prompt');
 

@@ -3,13 +3,13 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/cloud_sync/oauth/cloud_drive_oauth_client.dart';
-import 'package:nai_launcher/core/cloud_sync/oauth/cloud_drive_oauth_config.dart';
-import 'package:nai_launcher/core/cloud_sync/oauth/cloud_drive_oauth_models.dart';
-import 'package:nai_launcher/core/cloud_sync/oauth/cloud_drive_oauth_token_provider.dart';
-import 'package:nai_launcher/core/cloud_sync/oauth/loopback_oauth_client.dart';
-import 'package:nai_launcher/core/cloud_sync/oauth/oauth_http_transport.dart';
-import 'package:nai_launcher/core/cloud_sync/oauth/oauth_pkce.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/oauth/cloud_drive_oauth_client.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/oauth/cloud_drive_oauth_config.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/oauth/cloud_drive_oauth_models.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/oauth/cloud_drive_oauth_token_provider.dart';
+import 'package:nai_launcher/desktop/core/cloud_sync/oauth/loopback_oauth_client.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/oauth/oauth_http_transport.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/oauth/oauth_pkce.dart';
 
 void main() {
   final now = DateTime.utc(2026, 3, 1, 12);

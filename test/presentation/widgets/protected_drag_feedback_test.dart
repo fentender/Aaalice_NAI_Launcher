@@ -8,17 +8,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/core/utils/drag_drop_utils.dart';
-import 'package:nai_launcher/core/utils/image_share_sanitizer.dart';
-import 'package:nai_launcher/core/database/database_providers.dart';
-import 'package:nai_launcher/presentation/providers/copy_drag_watermark_provider.dart';
-import 'package:nai_launcher/data/models/gallery/local_image_record.dart';
-import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/presentation/providers/share_image_settings_provider.dart';
-import 'package:nai_launcher/presentation/widgets/common/draggable_memory_image.dart';
-import 'package:nai_launcher/presentation/widgets/common/card_drag_source.dart';
-import 'package:nai_launcher/presentation/utils/card_image_drag_factory.dart';
-import 'package:nai_launcher/presentation/widgets/gallery/draggable_image_card.dart';
+import 'package:nai_launcher/shared/core/utils/drag_drop_utils.dart';
+import 'package:nai_launcher/shared/core/utils/image_share_sanitizer.dart';
+import 'package:nai_launcher/shared/core/database/database_providers.dart';
+import 'package:nai_launcher/shared/presentation/providers/copy_drag_watermark_provider.dart';
+import 'package:nai_launcher/shared/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/shared/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/presentation/providers/share_image_settings_provider.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/draggable_memory_image.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/card_drag_source.dart';
+import 'package:nai_launcher/shared/presentation/utils/card_image_drag_factory.dart';
+import 'package:nai_launcher/shared/presentation/widgets/gallery/draggable_image_card.dart';
 import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 
 class _TestShareImageSettingsNotifier extends ShareImageSettingsNotifier {

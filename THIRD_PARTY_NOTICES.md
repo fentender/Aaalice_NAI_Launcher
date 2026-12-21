@@ -186,11 +186,11 @@ THE SOFTWARE.
 ## pi Agent
 
 The Agent loop, state management, harness, compaction, tools, and JSONL session
-code under `lib/core/agent/` contains a Dart adaptation of the `packages/agent`
+code under `lib/shared/core/agent/` contains a Dart adaptation of the `packages/agent`
 and `packages/coding-agent` components from
 [pi](https://github.com/earendil-works/pi), formerly published as
 `badlogic/pi-mono`. Agent model reasoning metadata and provider request mapping
-under `lib/presentation/agent_chat/` and `lib/presentation/prompt_assistant/`
+under `lib/shared/presentation/agent_chat/` and `lib/shared/presentation/prompt_assistant/`
 are adapted from `@earendil-works/pi-ai` 1.6.0. The adaptation was reviewed
 against `@earendil-works/pi-agent-core`, `@earendil-works/pi-coding-agent`, and
 `@earendil-works/pi-ai` 1.6.0 (repository revision

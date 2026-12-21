@@ -2,13 +2,13 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/agent/agent_types.dart';
-import 'package:nai_launcher/core/constants/api_constants.dart';
-import 'package:nai_launcher/core/enums/image_model_mode.dart';
-import 'package:nai_launcher/data/models/image/image_params.dart'
+import 'package:nai_launcher/shared/core/agent/agent_types.dart';
+import 'package:nai_launcher/shared/core/constants/api_constants.dart';
+import 'package:nai_launcher/shared/core/enums/image_model_mode.dart';
+import 'package:nai_launcher/shared/data/models/image/image_params.dart'
     show ImageParams;
-import 'package:nai_launcher/presentation/agent_chat/services/generation_settings_service.dart';
-import 'package:nai_launcher/presentation/providers/generation/generation_params_notifier.dart';
+import 'package:nai_launcher/shared/presentation/agent_chat/services/generation_settings_service.dart';
+import 'package:nai_launcher/shared/presentation/providers/generation/generation_params_notifier.dart';
 
 final _refProvider = Provider<Ref>((ref) => ref);
 

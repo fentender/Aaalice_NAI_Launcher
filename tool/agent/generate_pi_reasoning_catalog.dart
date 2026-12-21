@@ -33,9 +33,9 @@ const _levels = <String>[
   'max',
 ];
 const _reasoningCatalogPath =
-    'lib/presentation/prompt_assistant/models/pi_reasoning_model_catalog.dart';
+    'lib/shared/presentation/prompt_assistant/models/pi_reasoning_model_catalog.dart';
 const _modelProfilesPath =
-    'lib/presentation/prompt_assistant/models/pi_model_profiles.dart';
+    'lib/shared/presentation/prompt_assistant/models/pi_model_profiles.dart';
 
 void main(List<String> arguments) {
   final check = arguments.contains('--check');

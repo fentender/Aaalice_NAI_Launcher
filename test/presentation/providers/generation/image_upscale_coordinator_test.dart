@@ -5,18 +5,18 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/core/comfyui/comfyui_models.dart';
-import 'package:nai_launcher/core/comfyui/seedvr2_support.dart';
-import 'package:nai_launcher/data/models/image/image_params.dart';
-import 'package:nai_launcher/presentation/providers/comfyui/comfyui_provider.dart';
-import 'package:nai_launcher/presentation/providers/generation/image_upscale_coordinator.dart';
-import 'package:nai_launcher/presentation/providers/generation/image_workflow_controller.dart';
-import 'package:nai_launcher/presentation/providers/generation/novel_ai_upscale_task_provider.dart';
-import 'package:nai_launcher/presentation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/presentation/providers/image_save_settings_provider.dart';
+import 'package:nai_launcher/shared/core/comfyui/comfyui_models.dart';
+import 'package:nai_launcher/shared/core/comfyui/seedvr2_support.dart';
+import 'package:nai_launcher/shared/data/models/image/image_params.dart';
+import 'package:nai_launcher/shared/presentation/providers/comfyui/comfyui_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/generation/image_upscale_coordinator.dart';
+import 'package:nai_launcher/shared/presentation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/shared/presentation/providers/generation/novel_ai_upscale_task_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/image_save_settings_provider.dart';
 
 const _coordinatorPath =
-    'lib/presentation/providers/generation/image_upscale_coordinator.dart';
+    'lib/shared/presentation/providers/generation/image_upscale_coordinator.dart';
 
 const _regularModel = '4x-UltraSharp.pth';
 const _legacySeedvr2Model = 'seedvr2_ema_3b_fp8_e4m3fn.safetensors';

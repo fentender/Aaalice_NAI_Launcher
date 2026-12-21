@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/presentation/providers/precise_ref_library_provider.dart';
-import 'package:nai_launcher/presentation/screens/precise_ref_library/widgets/precise_ref_library_sidebar.dart';
+import 'package:nai_launcher/shared/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/presentation/providers/precise_ref_library_provider.dart';
+import 'package:nai_launcher/shared/presentation/screens/precise_ref_library/widgets/precise_ref_library_sidebar.dart';
 
 void main() {
   testWidgets('收藏作为分类内置项并统一使用爱心图标', (tester) async {

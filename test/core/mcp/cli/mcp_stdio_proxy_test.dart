@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/mcp/cli/mcp_stdio_proxy.dart';
+import 'package:nai_launcher/desktop/core/mcp/cli/mcp_stdio_proxy.dart';
 
 import '../../../helpers/unreachable_loopback.dart';
 

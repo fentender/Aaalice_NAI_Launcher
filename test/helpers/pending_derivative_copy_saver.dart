@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:nai_launcher/core/derivatives/derivative_registry.dart';
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/core/save_naming/image_save_naming.dart';
-import 'package:nai_launcher/core/save_naming/save_name_context.dart';
-import 'package:nai_launcher/core/services/system_gallery_publisher.dart';
-import 'package:nai_launcher/data/models/gallery/gallery_index_admission.dart';
-import 'package:nai_launcher/presentation/screens/derivatives/derivative_copy_saver.dart';
+import 'package:nai_launcher/shared/core/derivatives/derivative_registry.dart';
+import 'package:nai_launcher/shared/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/shared/core/save_naming/image_save_naming.dart';
+import 'package:nai_launcher/shared/core/save_naming/save_name_context.dart';
+import 'package:nai_launcher/shared/core/services/system_gallery_publisher.dart';
+import 'package:nai_launcher/shared/data/models/gallery/gallery_index_admission.dart';
+import 'package:nai_launcher/shared/presentation/screens/derivatives/derivative_copy_saver.dart';
 import 'package:path/path.dart' as p;
 
 /// 写入之后的每一步都挂起，直到用例逐一放行；

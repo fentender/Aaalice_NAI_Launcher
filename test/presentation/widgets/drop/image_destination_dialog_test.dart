@@ -4,14 +4,14 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/cache/box_fit_resize_image.dart';
-import 'package:nai_launcher/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/data/models/tag_library/tag_library_entry.dart';
-import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/presentation/providers/queue_execution_provider.dart';
-import 'package:nai_launcher/presentation/providers/replication_queue_provider.dart';
-import 'package:nai_launcher/presentation/providers/tag_library_page_provider.dart';
-import 'package:nai_launcher/presentation/widgets/drop/image_destination_dialog.dart';
+import 'package:nai_launcher/shared/core/cache/box_fit_resize_image.dart';
+import 'package:nai_launcher/shared/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/shared/data/models/tag_library/tag_library_entry.dart';
+import 'package:nai_launcher/shared/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/presentation/providers/queue_execution_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/replication_queue_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/tag_library_page_provider.dart';
+import 'package:nai_launcher/shared/presentation/widgets/drop/image_destination_dialog.dart';
 
 import '../../../helpers/adaptive_panel_expectations.dart';
 

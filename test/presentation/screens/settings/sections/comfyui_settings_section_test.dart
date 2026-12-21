@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/core/comfyui/workflow_template.dart';
-import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/presentation/providers/comfyui/comfyui_provider.dart';
-import 'package:nai_launcher/presentation/providers/generation/image_workflow_controller.dart';
-import 'package:nai_launcher/presentation/screens/settings/sections/comfyui_settings_section.dart';
+import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/shared/core/comfyui/workflow_template.dart';
+import 'package:nai_launcher/shared/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/presentation/providers/comfyui/comfyui_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/shared/presentation/screens/settings/sections/comfyui_settings_section.dart';
 
 void main() {
   testWidgets(

@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
-import 'package:nai_launcher/core/utils/app_logger.dart';
+import 'package:nai_launcher/shared/core/utils/app_logger.dart';
 
 /// 日志文件轮换和清理测试
 ///

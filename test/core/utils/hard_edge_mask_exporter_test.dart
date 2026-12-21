@@ -3,11 +3,11 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/core/utils/hard_edge_mask_exporter.dart';
-import 'package:nai_launcher/presentation/widgets/image_editor/core/history_manager.dart';
-import 'package:nai_launcher/presentation/widgets/image_editor/export/image_exporter_new.dart';
-import 'package:nai_launcher/presentation/widgets/image_editor/layers/layer.dart';
-import 'package:nai_launcher/presentation/widgets/image_editor/layers/layer_manager.dart';
+import 'package:nai_launcher/shared/core/utils/hard_edge_mask_exporter.dart';
+import 'package:nai_launcher/shared/presentation/widgets/image_editor/core/history_manager.dart';
+import 'package:nai_launcher/shared/presentation/widgets/image_editor/export/image_exporter_new.dart';
+import 'package:nai_launcher/shared/presentation/widgets/image_editor/layers/layer.dart';
+import 'package:nai_launcher/shared/presentation/widgets/image_editor/layers/layer_manager.dart';
 
 import '../../helpers/shared_compute_gate.dart';
 

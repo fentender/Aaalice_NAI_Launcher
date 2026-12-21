@@ -6,10 +6,10 @@ void main() {
   test('交互数据在 Splash 准备，维护与大型通用缓存保持延迟', () {
     final startupSource = [
       File(
-        'lib/presentation/providers/startup_initialization_provider.dart',
+        'lib/shared/presentation/providers/startup_initialization_provider.dart',
       ).readAsStringSync(),
       File(
-        'lib/presentation/providers/warmup_provider.dart',
+        'lib/shared/presentation/providers/warmup_provider.dart',
       ).readAsStringSync(),
     ].join('\n');
 
@@ -25,7 +25,7 @@ void main() {
     }
 
     final initializationSource = File(
-      'lib/presentation/providers/startup_initialization_provider.dart',
+      'lib/shared/presentation/providers/startup_initialization_provider.dart',
     ).readAsStringSync();
     final criticalStart = initializationSource.indexOf(
       'initializeCriticalServices: () async',
@@ -78,7 +78,7 @@ void main() {
     );
 
     final imageGenerationSource = File(
-      'lib/presentation/providers/image_generation_provider.dart',
+      'lib/shared/presentation/providers/image_generation_provider.dart',
     ).readAsStringSync();
     expect(mainShellSource, contains('ensureGenerationHistoryRestored()'));
     expect(
@@ -87,14 +87,14 @@ void main() {
     );
 
     final agentNotifierSource = File(
-      'lib/presentation/agent_chat/providers/agent_chat_notifier.dart',
+      'lib/shared/presentation/agent_chat/providers/agent_chat_notifier.dart',
     ).readAsStringSync();
     expect(
       agentNotifierSource,
       contains('AgentChatNotifier(initializeImmediately: false)'),
     );
     final agentPanelSource = File(
-      'lib/presentation/agent_chat/widgets/agent_chat_panel.dart',
+      'lib/shared/presentation/agent_chat/widgets/agent_chat_panel.dart',
     ).readAsStringSync();
     expect(
       agentPanelSource,
@@ -110,13 +110,13 @@ void main() {
     expect(mainSource, contains('TempImageService().cleanupOldTempFiles'));
 
     final cooccurrenceStartupSource = File(
-      'lib/core/autocomplete/cooccurrence_data_pack_provider.dart',
+      'lib/shared/core/autocomplete/cooccurrence_data_pack_provider.dart',
     ).readAsStringSync();
     expect(cooccurrenceStartupSource, contains('FutureProvider<void>'));
     expect(cooccurrenceStartupSource, isNot(contains('scheduleTask<void>')));
 
     final bootstrapSource = File(
-      'lib/presentation/screens/splash/app_bootstrap.dart',
+      'lib/shared/presentation/screens/splash/app_bootstrap.dart',
     ).readAsStringSync();
     expect(bootstrapSource, isNot(contains('Timer(Duration.zero')));
     expect(bootstrapSource, isNot(contains('isPrepared')));

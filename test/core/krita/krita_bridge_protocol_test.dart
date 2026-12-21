@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/krita/krita_bridge_models.dart';
-import 'package:nai_launcher/core/krita/krita_bridge_protocol.dart';
-import 'package:nai_launcher/data/models/image/image_params.dart';
+import 'package:nai_launcher/desktop/core/krita/krita_bridge_models.dart';
+import 'package:nai_launcher/desktop/core/krita/krita_bridge_protocol.dart';
+import 'package:nai_launcher/shared/data/models/image/image_params.dart';
 
 void main() {
   group('KritaBridgeProtocol', () {

@@ -1,10 +1,10 @@
 # 跨平台自适应策略
 
-本文件维护共享自适应实现规则；[覆盖清单](adaptive_ui_inventory.md) 用于确定本次影响范围，[DESIGN.md](../../DESIGN.md) 定义视觉和交互标准。代码入口以 `lib/presentation/adaptive/` 为准，不把历史迁移计划当作现行 API。
+本文件维护共享自适应实现规则；[覆盖清单](adaptive_ui_inventory.md) 用于确定本次影响范围，[DESIGN.md](../../DESIGN.md) 定义视觉和交互标准。代码入口以 `lib/shared/presentation/adaptive/` 为准，不把历史迁移计划当作现行 API。
 
 ## 1. 唯一全局尺寸分类
 
-全局尺寸分类由 `lib/presentation/adaptive/window_size_class.dart` 唯一提供：
+全局尺寸分类由 `lib/shared/presentation/adaptive/window_size_class.dart` 唯一提供：
 
 | 分类 | 可用 pane 宽度 | 结构职责 |
 |---|---:|---|
@@ -78,7 +78,7 @@
 
 ### 模态 Panel 与 Form
 
-统一复用 [AdaptivePresenter](../../lib/presentation/adaptive/adaptive_presenter.dart)，按 API 职责选择容器：
+统一复用 [AdaptivePresenter](../../lib/shared/presentation/adaptive/adaptive_presenter.dart)，按 API 职责选择容器：
 
 | API | Compact | Medium | Expanded / Wide |
 |---|---|---|---|

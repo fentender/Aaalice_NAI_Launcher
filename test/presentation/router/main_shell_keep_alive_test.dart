@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:nai_launcher/core/constants/app_version.dart';
-import 'package:nai_launcher/core/shortcuts/shortcut_config.dart';
-import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/data/services/account_manager_provider.dart';
-import 'package:nai_launcher/data/services/auth_provider.dart';
-import 'package:nai_launcher/presentation/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/presentation/router/app_branch.dart';
-import 'package:nai_launcher/presentation/router/app_shell.dart';
-import 'package:nai_launcher/presentation/router/shell_panels_overlay.dart';
+import 'package:nai_launcher/shared/core/constants/app_version.dart';
+import 'package:nai_launcher/shared/core/shortcuts/shortcut_config.dart';
+import 'package:nai_launcher/shared/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/data/services/account_manager_provider.dart';
+import 'package:nai_launcher/shared/data/services/auth_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/shortcuts_provider.dart';
+import 'package:nai_launcher/shared/presentation/router/app_branch.dart';
+import 'package:nai_launcher/shared/presentation/router/app_shell.dart';
+import 'package:nai_launcher/shared/presentation/router/shell_panels_overlay.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 void main() {

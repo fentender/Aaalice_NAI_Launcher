@@ -6,15 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/core/utils/image_share_sanitizer.dart';
-import 'package:nai_launcher/core/watermark/watermark_render_service.dart';
-import 'package:nai_launcher/data/models/watermark/watermark_settings.dart';
-import 'package:nai_launcher/data/services/metadata/unified_metadata_parser.dart';
-import 'package:nai_launcher/presentation/providers/copy_drag_watermark_provider.dart';
-import 'package:nai_launcher/presentation/providers/share_image_settings_provider.dart';
-import 'package:nai_launcher/presentation/providers/watermark_settings_provider.dart';
+import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
+import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/shared/core/utils/image_share_sanitizer.dart';
+import 'package:nai_launcher/shared/core/watermark/watermark_render_service.dart';
+import 'package:nai_launcher/shared/data/models/watermark/watermark_settings.dart';
+import 'package:nai_launcher/shared/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/shared/presentation/providers/copy_drag_watermark_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/share_image_settings_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/watermark_settings_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

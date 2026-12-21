@@ -6,7 +6,7 @@ void main() {
   test('presentation code does not derive input modality from the OS', () {
     final violations = <String>[];
 
-    for (final file in _dartFilesUnder('lib/presentation')) {
+    for (final file in _dartFilesUnder('lib/shared/presentation')) {
       if (file.path.endsWith(
         'adaptive${Platform.pathSeparator}'
         'interaction_policy.dart',
@@ -32,7 +32,7 @@ void main() {
 
   test('platform capabilities do not expose OS-derived input getters', () {
     final source = File(
-      'lib/core/platform/platform_capabilities.dart',
+      'lib/shared/core/platform/platform_capabilities.dart',
     ).readAsStringSync();
 
     expect(_declaresOsInputGetter(source), isFalse);

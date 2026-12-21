@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/cloud_sync/operation.dart';
-import 'package:nai_launcher/presentation/providers/cloud_sync/cloud_sync_flight_gate.dart';
+import 'package:nai_launcher/shared/core/cloud_sync/operation.dart';
+import 'package:nai_launcher/shared/presentation/providers/cloud_sync/cloud_sync_flight_gate.dart';
 
 void main() {
   test(

@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/data/models/gallery/local_image_record.dart';
-import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/presentation/widgets/gallery/draggable_image_card.dart';
-import 'package:nai_launcher/presentation/widgets/gallery/gallery_grid.dart';
-import 'package:nai_launcher/presentation/widgets/gallery/local_image_card_3d.dart';
+import 'package:nai_launcher/shared/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/shared/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/presentation/widgets/gallery/draggable_image_card.dart';
+import 'package:nai_launcher/shared/presentation/widgets/gallery/gallery_grid.dart';
+import 'package:nai_launcher/shared/presentation/widgets/gallery/local_image_card_3d.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 void main() {

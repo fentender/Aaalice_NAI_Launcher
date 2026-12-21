@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/utils/kaomoji_tags.dart';
-import 'package:nai_launcher/core/utils/nai_prompt_formatter.dart';
-import 'package:nai_launcher/core/utils/novelai_auto_text.dart';
-import 'package:nai_launcher/core/utils/prompt_edit_document.dart';
+import 'package:nai_launcher/shared/core/utils/kaomoji_tags.dart';
+import 'package:nai_launcher/shared/core/utils/nai_prompt_formatter.dart';
+import 'package:nai_launcher/shared/core/utils/novelai_auto_text.dart';
+import 'package:nai_launcher/shared/core/utils/prompt_edit_document.dart';
 
 void main() {
   group('rendered text follows the web quote rule', () {

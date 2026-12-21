@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/core/enums/precise_ref_type.dart';
-import 'package:nai_launcher/data/models/precise_ref/precise_ref_library_entry.dart';
-import 'package:nai_launcher/data/services/precise_ref_library_storage_service.dart';
-import 'package:nai_launcher/presentation/providers/precise_ref_library_provider.dart';
+import 'package:nai_launcher/shared/core/enums/precise_ref_type.dart';
+import 'package:nai_launcher/shared/data/models/precise_ref/precise_ref_library_entry.dart';
+import 'package:nai_launcher/shared/data/services/precise_ref_library_storage_service.dart';
+import 'package:nai_launcher/shared/presentation/providers/precise_ref_library_provider.dart';
 import 'package:path/path.dart' as p;
 
 Uint8List _pngBytes() {

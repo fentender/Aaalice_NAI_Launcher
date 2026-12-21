@@ -5,12 +5,12 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/core/save_naming/image_save_naming.dart';
-import 'package:nai_launcher/core/save_naming/save_name_context.dart';
-import 'package:nai_launcher/core/services/image_save_as_service.dart';
-import 'package:nai_launcher/core/utils/image_save_utils.dart';
-import 'package:nai_launcher/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/shared/core/save_naming/image_save_naming.dart';
+import 'package:nai_launcher/shared/core/save_naming/save_name_context.dart';
+import 'package:nai_launcher/shared/core/services/image_save_as_service.dart';
+import 'package:nai_launcher/shared/core/utils/image_save_utils.dart';
+import 'package:nai_launcher/shared/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/shared/data/services/metadata/unified_metadata_parser.dart';
 import 'package:path/path.dart' as p;
 
 import '../../helpers/fake_save_file_picker.dart';

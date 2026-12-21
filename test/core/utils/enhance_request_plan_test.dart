@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/constants/api_constants.dart';
-import 'package:nai_launcher/core/constants/model_capabilities.dart';
-import 'package:nai_launcher/core/utils/enhance_request_plan.dart';
+import 'package:nai_launcher/shared/core/constants/api_constants.dart';
+import 'package:nai_launcher/shared/core/constants/model_capabilities.dart';
+import 'package:nai_launcher/shared/core/utils/enhance_request_plan.dart';
 
 void main() {
   final v5 = ModelCapabilityRegistry.of(ImageModels.animeDiffusionV5Curated);

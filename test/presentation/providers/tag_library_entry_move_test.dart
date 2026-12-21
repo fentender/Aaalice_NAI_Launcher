@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/data/models/gallery/gallery_tree_drop_slot.dart';
-import 'package:nai_launcher/data/models/tag_library/tag_library_category.dart';
-import 'package:nai_launcher/data/models/tag_library/tag_library_entry.dart';
-import 'package:nai_launcher/presentation/providers/tag_library_page_provider.dart';
+import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/shared/data/models/gallery/gallery_tree_drop_slot.dart';
+import 'package:nai_launcher/shared/data/models/tag_library/tag_library_category.dart';
+import 'package:nai_launcher/shared/data/models/tag_library/tag_library_entry.dart';
+import 'package:nai_launcher/shared/presentation/providers/tag_library_page_provider.dart';
 
 import '../../helpers/memory_local_storage.dart';
 

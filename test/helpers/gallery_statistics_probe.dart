@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/cache/gallery_cache_manager.dart';
+import 'package:nai_launcher/shared/core/cache/gallery_cache_manager.dart';
 
 /// 只有图库图片数非零的统计快照。
 CacheStatistics cacheStatisticsWithImages(int imageCount) => CacheStatistics(

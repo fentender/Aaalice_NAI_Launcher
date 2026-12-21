@@ -15,7 +15,7 @@ $ErrorActionPreference = 'Stop'
 $scriptDir = Split-Path -Parent $PSCommandPath
 $repoRoot = Resolve-Path -LiteralPath (Join-Path $scriptDir '../../../..')
 $sessionPath = Join-Path $repoRoot 'tool/.tmp/android_hot_reload_session.json'
-$packageName = 'com.aaalice.nai_launcher'
+$packageName = 'com.fentender.theworld'
 
 if (Test-Path -LiteralPath $sessionPath -PathType Leaf) {
     $session = Get-Content -LiteralPath $sessionPath -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -121,7 +121,7 @@ if ($HotReload) {
     }
 }
 if ($Foreground) {
-    Invoke-Adb shell am start -n "$packageName/.MainActivity" | Out-Null
+    Invoke-Adb shell am start -n "$packageName/com.aaalice.nai_launcher.MainActivity" | Out-Null
     Start-Sleep -Milliseconds 350
 }
 

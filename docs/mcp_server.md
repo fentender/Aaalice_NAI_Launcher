@@ -287,18 +287,18 @@ MCP `2026-07-28` 修订移除了 `initialize` 握手和 `Mcp-Session-Id`，改�
 
 | 职责 | 文件 |
 | --- | --- |
-| 常量与默认值 | `lib/core/mcp/mcp_server_constants.dart` |
-| 监听、发现文件与会话清扫 | `lib/core/mcp/mcp_server_host.dart` |
-| Streamable HTTP 传输 | `lib/core/mcp/mcp_streamable_http_transport.dart` |
-| 会话注册表 | `lib/core/mcp/mcp_session_registry.dart` |
-| 协议端点与 `instructions` | `lib/core/mcp/mcp_launcher_server.dart` |
-| 鉴权、Origin 与令牌生成 | `lib/core/mcp/mcp_bearer_authenticator.dart`、`lib/core/mcp/mcp_origin_policy.dart`、`lib/core/mcp/mcp_token_generator.dart` |
-| 发现文件读写 | `lib/core/mcp/mcp_discovery_file.dart`、`lib/core/platform/launcher_discovery_directory.dart` |
-| 工具与结果转换 | `lib/core/mcp/mcp_tool_adapter.dart`、`lib/core/mcp/mcp_tool_executor.dart` |
-| CLI 与 stdio 代理 | `bin/nai_launcher_mcp.dart`、`lib/core/mcp/cli/`、`lib/core/mcp/mcp_cli_path.dart` |
-| 外部工具面与排除项 | `lib/presentation/mcp/services/mcp_external_tool_registry_factory.dart` |
-| 执行链、权限与审计 | `lib/presentation/mcp/services/mcp_tool_call_pipeline.dart`、`lib/presentation/mcp/services/mcp_approval_coordinator.dart` |
-| 授权横幅 | `lib/presentation/mcp/widgets/mcp_approval_banner.dart` |
-| 生命周期与设置 | `lib/presentation/mcp/providers/mcp_server_notifier.dart` |
-| 设置面板 | `lib/presentation/screens/settings/sections/mcp_server_settings_section.dart`、`lib/presentation/screens/settings/sections/mcp_server/`、`lib/presentation/screens/settings/sections/integrations_settings_section.dart` |
+| 常量与默认值 | `lib/desktop/core/mcp/mcp_server_constants.dart` |
+| 监听、发现文件与会话清扫 | `lib/desktop/core/mcp/mcp_server_host.dart` |
+| Streamable HTTP 传输 | `lib/desktop/core/mcp/mcp_streamable_http_transport.dart` |
+| 会话注册表 | `lib/desktop/core/mcp/mcp_session_registry.dart` |
+| 协议端点与 `instructions` | `lib/desktop/core/mcp/mcp_launcher_server.dart` |
+| 鉴权、Origin 与令牌生成 | `lib/desktop/core/mcp/mcp_bearer_authenticator.dart`、`lib/desktop/core/mcp/mcp_origin_policy.dart`、`lib/desktop/core/mcp/mcp_token_generator.dart` |
+| 发现文件读写 | `lib/desktop/core/mcp/mcp_discovery_file.dart`、`lib/shared/core/platform/launcher_discovery_directory.dart` |
+| 工具与结果转换 | `lib/desktop/core/mcp/mcp_tool_adapter.dart`、`lib/desktop/core/mcp/mcp_tool_executor.dart` |
+| CLI 与 stdio 代理 | `bin/nai_launcher_mcp.dart`、`lib/desktop/core/mcp/cli/`、`lib/desktop/core/mcp/mcp_cli_path.dart` |
+| 外部工具面与排除项 | `lib/desktop/presentation/mcp/services/mcp_external_tool_registry_factory.dart` |
+| 执行链、权限与审计 | `lib/desktop/presentation/mcp/services/mcp_tool_call_pipeline.dart`、`lib/desktop/presentation/mcp/services/mcp_approval_coordinator.dart` |
+| 授权横幅 | `lib/desktop/presentation/mcp/widgets/mcp_approval_banner.dart` |
+| 生命周期与设置 | `lib/desktop/presentation/mcp/providers/mcp_server_notifier.dart` |
+| 设置面板 | `lib/desktop/presentation/screens/settings/sections/mcp_server_settings_section.dart`、`lib/desktop/presentation/screens/settings/sections/mcp_server/`、`lib/shared/presentation/screens/settings/sections/integrations_settings_section.dart` |
 | CLI 构建 | `scripts/build_mcp_cli.ps1` |

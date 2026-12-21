@@ -1,8 +1,8 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/utils/window_state_persistence.dart';
+import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
+import 'package:nai_launcher/desktop/core/utils/window_state_persistence.dart';
 
 void main() {
   test('persists normal bounds and maximized state atomically', () async {

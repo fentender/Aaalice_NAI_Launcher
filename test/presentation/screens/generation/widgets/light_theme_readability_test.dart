@@ -2,12 +2,12 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/presentation/providers/comfyui/comfyui_provider.dart';
-import 'package:nai_launcher/presentation/providers/generation/image_workflow_controller.dart';
-import 'package:nai_launcher/presentation/providers/reverse_prompt_provider.dart';
-import 'package:nai_launcher/presentation/screens/generation/widgets/img2img_panel.dart';
-import 'package:nai_launcher/presentation/screens/generation/widgets/precise_reference_panel.dart';
-import 'package:nai_launcher/presentation/screens/generation/widgets/reverse_prompt_panel.dart';
+import 'package:nai_launcher/shared/presentation/providers/comfyui/comfyui_provider.dart';
+import 'package:nai_launcher/shared/presentation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/shared/presentation/providers/reverse_prompt_provider.dart';
+import 'package:nai_launcher/shared/presentation/screens/generation/widgets/img2img_panel.dart';
+import 'package:nai_launcher/shared/presentation/screens/generation/widgets/precise_reference_panel.dart';
+import 'package:nai_launcher/shared/presentation/screens/generation/widgets/reverse_prompt_panel.dart';
 
 import '../../../../helpers/light_theme_contrast.dart';
 

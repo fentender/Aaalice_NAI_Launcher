@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/data/models/image/image_params.dart';
-import 'package:nai_launcher/presentation/agent_chat/services/agent_prepared_file_targets.dart';
-import 'package:nai_launcher/presentation/agent_chat/services/generation_preparation_runtime.dart';
-import 'package:nai_launcher/presentation/providers/subscription_billing.dart';
+import 'package:nai_launcher/shared/data/models/image/image_params.dart';
+import 'package:nai_launcher/shared/presentation/agent_chat/services/agent_prepared_file_targets.dart';
+import 'package:nai_launcher/shared/presentation/agent_chat/services/generation_preparation_runtime.dart';
+import 'package:nai_launcher/shared/presentation/providers/subscription_billing.dart';
 
 void main() {
   GenerationPreparation prepare(

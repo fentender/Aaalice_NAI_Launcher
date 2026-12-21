@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/data/models/online_gallery/gallery_item.dart';
-import 'package:nai_launcher/data/models/online_gallery/gallery_source.dart';
-import 'package:nai_launcher/data/services/online_gallery/online_gallery_random_service.dart';
+import 'package:nai_launcher/shared/data/models/online_gallery/gallery_item.dart';
+import 'package:nai_launcher/shared/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/shared/data/services/online_gallery/online_gallery_random_service.dart';
 
 void main() {
   test('accept removes duplicates and preserves the stable seen set', () {

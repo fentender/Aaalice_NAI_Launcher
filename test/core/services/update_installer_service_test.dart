@@ -4,10 +4,10 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/services/app_installation_service.dart';
-import 'package:nai_launcher/core/services/update_installer_service.dart';
-import 'package:nai_launcher/data/models/version/release_asset_info.dart';
-import 'package:nai_launcher/data/models/version/version_info.dart';
+import 'package:nai_launcher/shared/core/services/app_installation_service.dart';
+import 'package:nai_launcher/shared/core/services/update_installer_service.dart';
+import 'package:nai_launcher/shared/data/models/version/release_asset_info.dart';
+import 'package:nai_launcher/shared/data/models/version/version_info.dart';
 import 'package:path/path.dart' as p;
 
 class _SupportedInstallationService extends AppInstallationService {

@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/mcp/cli/mcp_cli.dart';
-import 'package:nai_launcher/core/mcp/mcp_discovery_file.dart';
+import 'package:nai_launcher/desktop/core/mcp/cli/mcp_cli.dart';
+import 'package:nai_launcher/desktop/core/mcp/mcp_discovery_file.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../helpers/unreachable_loopback.dart';

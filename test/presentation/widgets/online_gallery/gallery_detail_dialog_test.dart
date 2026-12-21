@@ -4,17 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/data/models/online_gallery/gallery_item.dart';
-import 'package:nai_launcher/data/models/online_gallery/gallery_prompt_projection.dart';
-import 'package:nai_launcher/data/models/online_gallery/gallery_source.dart';
-import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/presentation/adaptive/adaptive_presenter.dart';
-import 'package:nai_launcher/presentation/widgets/common/surface_ink_well.dart';
-import 'package:nai_launcher/presentation/widgets/online_gallery/gallery_detail_dialog.dart';
-import 'package:nai_launcher/presentation/widgets/online_gallery/gallery_detail_overview_card.dart';
-import 'package:nai_launcher/presentation/widgets/online_gallery/gallery_prompt_copy_dialog.dart';
-import 'package:nai_launcher/presentation/widgets/online_gallery/video_player_widget.dart';
-import 'package:nai_launcher/presentation/widgets/tag_chip.dart';
+import 'package:nai_launcher/shared/data/models/online_gallery/gallery_item.dart';
+import 'package:nai_launcher/shared/data/models/online_gallery/gallery_prompt_projection.dart';
+import 'package:nai_launcher/shared/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/shared/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/presentation/adaptive/adaptive_presenter.dart';
+import 'package:nai_launcher/shared/presentation/widgets/common/surface_ink_well.dart';
+import 'package:nai_launcher/shared/presentation/widgets/online_gallery/gallery_detail_dialog.dart';
+import 'package:nai_launcher/shared/presentation/widgets/online_gallery/gallery_detail_overview_card.dart';
+import 'package:nai_launcher/shared/presentation/widgets/online_gallery/gallery_prompt_copy_dialog.dart';
+import 'package:nai_launcher/shared/presentation/widgets/online_gallery/video_player_widget.dart';
+import 'package:nai_launcher/shared/presentation/widgets/tag_chip.dart';
 
 import '../../../helpers/ink_expectations.dart';
 

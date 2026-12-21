@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/data/models/agent/agent_settings.dart';
-import 'package:nai_launcher/presentation/agent_chat/widgets/agent_chat_reading_preferences.dart';
+import 'package:nai_launcher/shared/data/models/agent/agent_settings.dart';
+import 'package:nai_launcher/shared/presentation/agent_chat/widgets/agent_chat_reading_preferences.dart';
 
 void main() {
   testWidgets('Agent reading scale composes with inherited global scaling', (

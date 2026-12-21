@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/autocomplete/completion_models.dart';
-import 'package:nai_launcher/core/autocomplete/fast_tag_service.dart';
-import 'package:nai_launcher/core/autocomplete/tag_catalog_repository.dart';
-import 'package:nai_launcher/core/autocomplete/tag_translation_lookup.dart';
-import 'package:nai_launcher/core/autocomplete/zh_dictionary_service.dart';
+import 'package:nai_launcher/shared/core/autocomplete/completion_models.dart';
+import 'package:nai_launcher/shared/core/autocomplete/fast_tag_service.dart';
+import 'package:nai_launcher/shared/core/autocomplete/tag_catalog_repository.dart';
+import 'package:nai_launcher/shared/core/autocomplete/tag_translation_lookup.dart';
+import 'package:nai_launcher/shared/core/autocomplete/zh_dictionary_service.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {

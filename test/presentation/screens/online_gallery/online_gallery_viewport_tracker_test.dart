@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/data/models/online_gallery/gallery_item.dart';
-import 'package:nai_launcher/data/models/online_gallery/gallery_source.dart';
-import 'package:nai_launcher/presentation/screens/online_gallery/online_gallery_viewport_tracker.dart';
+import 'package:nai_launcher/shared/data/models/online_gallery/gallery_item.dart';
+import 'package:nai_launcher/shared/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/shared/presentation/screens/online_gallery/online_gallery_viewport_tracker.dart';
 
 GalleryItem _item(int id) => GalleryItem(
   id: id,
