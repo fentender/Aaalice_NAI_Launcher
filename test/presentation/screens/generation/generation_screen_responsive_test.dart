@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -5,7 +6,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
+import 'package:nai_launcher/core/autocomplete/autocomplete_settings.dart'
+    as autocomplete;
+import 'package:nai_launcher/core/autocomplete/tag_translation_lookup.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/core/agent/llm_types.dart';
+import 'package:nai_launcher/presentation/services/generation_history_storage_service.dart';
+import 'package:nai_launcher/presentation/providers/generation/studio_draft.dart';
+import 'package:nai_launcher/presentation/agent_chat/providers/agent_chat_notifier.dart';
+import 'package:nai_launcher/presentation/screens/generation/studio_editor.dart';
 import 'package:nai_launcher/core/platform/platform_capabilities.dart';
 import 'package:nai_launcher/core/shortcuts/shortcut_config.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
@@ -31,6 +40,8 @@ import 'package:nai_launcher/presentation/screens/generation/desktop_layout.dart
 import 'package:nai_launcher/presentation/screens/generation/generation_screen.dart';
 import 'package:nai_launcher/presentation/screens/generation/mobile_layout.dart';
 import 'package:nai_launcher/presentation/screens/generation/mobile_generation_workspace.dart';
+import 'package:nai_launcher/presentation/screens/generation/studio_dock.dart';
+import 'package:nai_launcher/presentation/screens/generation/model_showroom.dart';
 import 'package:nai_launcher/presentation/screens/generation/web_style_layout.dart';
 import 'package:nai_launcher/presentation/screens/generation/widgets/fixed_tags_sidebar.dart';
 import 'package:nai_launcher/presentation/screens/generation/widgets/image_preview.dart';
@@ -64,6 +75,206 @@ void main() {
     PlatformCapabilities.debugOverride = null;
   });
 
+  testWidgets('Studio 中英标签查词不改变锁定、纠错和保存的带权原文', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(340, 780);
+    addTearDown(tester.view.reset);
+    final history = _WorkStorage();
+    final lookup = TagTranslationLookup.fromResolver(
+      (keys) async => {if (keys.contains('red_jacket')) 'red_jacket': '红色夹克'},
+    );
+    addTearDown(lookup.dispose);
+    final container = ProviderContainer(
+      overrides: [
+        tagTranslationLookupProvider.overrideWithValue(lookup),
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        generationHistoryStorageServiceProvider.overrideWithValue(history),
+        localGenerationProvider.overrideWith(_CanvasComputer.new),
+        agentChatNotifierProvider.overrideWith(_ReviewAgent.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    final image = GeneratedImage(
+      id: 'bilingual',
+      width: 1,
+      height: 1,
+      bytes: base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      ),
+    );
+    const longTag =
+        'oversized embroidered double-breasted lightweight denim jacket';
+    final record = StudioDraft(['1.2::red_jacket::', 'red jacket, $longTag']);
+    final draft = record.toggle(record.words.first);
+    final work = StudioWork(image, null, record, draft);
+    await _pumpGeneration(
+      tester,
+      container: container,
+      locale: const Locale('zh'),
+      home: Scaffold(
+        body: Builder(
+          builder: (ctx) => Column(
+            children: [
+              for (final check in [false, true])
+                TextButton(
+                  onPressed: () => Navigator.push(
+                    ctx,
+                    MaterialPageRoute<void>(
+                      builder: (_) => StudioEditor(
+                        work: work,
+                        checking: check,
+                        openChat: () {},
+                      ),
+                    ),
+                  ),
+                  child: Text(check ? 'check' : 'edit'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.text('edit'));
+    expect(find.text('红色夹克'), findsWidgets);
+    await tap(find.text('服装'));
+    expect(find.text('红色夹克'), findsNWidgets(2));
+    expect(find.text('暂无译文'), findsOneWidget);
+    expect(
+      tester.getSize(find.text(longTag)).height,
+      greaterThan(tester.getSize(find.text('red jacket')).height),
+    );
+    await container
+        .read(autocomplete.autocompleteSettingsProvider.notifier)
+        .setShowTranslations(false);
+    await tester.pumpAndSettle();
+    expect(find.text('红色夹克'), findsNothing);
+    await container
+        .read(autocomplete.autocompleteSettingsProvider.notifier)
+        .setShowTranslations(true);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tap(find.text('原文'));
+    expect(find.text('红色夹克'), findsNothing);
+    expect(find.text(record.fields.first), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tap(find.text('check'));
+    expect(find.text('红色夹克'), findsNWidgets(2));
+    await tap(find.byKey(ValueKey('keep-${record.issues.single.id}-0')));
+    await tap(find.text('确认修改草稿'));
+    final result = StudioDraft.decode(history.data[image.id]!);
+    expect(result.fields, [record.fields.first, longTag]);
+    expect(result.locked(result.words.first), isTrue);
+    expect(result.encoded, isNot(contains('红色夹克')));
+  });
+
+  testWidgets('Studio 作品检查按作用域双向纠错，保留锁定标签和全局草稿', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(430, 1050);
+    addTearDown(tester.view.reset);
+    final history = _WorkStorage();
+    final container = ProviderContainer(
+      overrides: [
+        localStorageServiceProvider.overrideWithValue(
+          MemoryLocalStorage()..values[StorageKeys.lastPrompt] = 'denim jacket',
+        ),
+        generationHistoryStorageServiceProvider.overrideWithValue(history),
+        localGenerationProvider.overrideWith(_CanvasComputer.new),
+        agentChatNotifierProvider.overrideWith(_ReviewAgent.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    final image = GeneratedImage(
+      id: 'one',
+      width: 1,
+      height: 1,
+      bytes: base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      ),
+    );
+    final record = StudioDraft([
+      'red jacket, snow',
+      'red_jacket, snow',
+      '1.2::snow, boots::, A traveler walks home.',
+      '',
+    ]);
+    final draft = record.toggle(record.words.first);
+    await _pumpGeneration(
+      tester,
+      container: container,
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => StudioEditor(
+                  work: StudioWork(image, null, record, draft),
+                  checking: true,
+                  openChat: () {},
+                ),
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    final global = container.read(generationParamsNotifierProvider);
+    await tap(find.text('open'));
+    expect(find.text('Both'), findsNWidgets(2));
+    await tap(find.text('Ask AI'));
+    final chat =
+        container.read(agentChatNotifierProvider.notifier) as _ReviewAgent;
+    final request = chat.stateForTest.composerText;
+    expect(request, contains('"locked":true'));
+    expect(request, contains('1.2::snow, boots::'));
+    expect(request, isNot(contains('denim jacket')));
+    final nonce = RegExp(r'([a-f0-9-]+)\|class').firstMatch(request)!.group(1);
+    final char = draft.words.where((w) => w.field == 2).toList();
+    chat.reply(
+      '$nonce|edit|0.0|locked replacement\n$nonce|edit|${char.first.id}|rain\n$nonce|edit|${char[1].id}|shoes\n$nonce|pair|${char.first.id}|${char[1].id}|possible',
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('locked replacement'), findsNothing);
+    expect(find.textContaining('AI suggestion'), findsOneWidget);
+    await tap(find.byKey(ValueKey('edit-${char.first.id}')));
+    expect(
+      tester
+          .widget<InkWell>(find.byKey(const ValueKey('keep-0.0:1.0-2')))
+          .onTap,
+      isNull,
+    );
+    await tap(find.byKey(const ValueKey('keep-0.0:1.0-0')));
+    await tap(find.byKey(const ValueKey('keep-0.12:1.12-2')));
+    expect(history.data, isEmpty);
+    await tap(find.text('Apply to draft'));
+    final saved = StudioDraft.decode(history.data['one']!);
+    expect(saved.fields.map((s) => s.trim()), [
+      'red jacket',
+      'snow',
+      '1.2::rain, boots::, A traveler walks home.',
+      '',
+    ]);
+    expect(saved.locked(saved.words.first), isTrue);
+    expect(container.read(generationParamsNotifierProvider), global);
+    expect(record.fields.first, 'red jacket, snow');
+  });
+
   testWidgets('未登录仍从画布主按钮提交电脑模型和正负提示词', (tester) async {
     PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
       TargetPlatform.android,
@@ -95,7 +306,9 @@ void main() {
     await tester.pump();
     final computer = container.read(localGenerationProvider) as _CanvasComputer;
     expect(find.byType(AnlasBalanceChip), findsNothing);
-    await tester.tap(find.text('Generate').hitTestable());
+    await tester.tap(
+      find.byKey(const ValueKey('studio-generate')).hitTestable(),
+    );
     await tester.pump();
     expect(computer.request?.workflow, 'illustration');
     expect(computer.request?.inputs, {
@@ -105,7 +318,7 @@ void main() {
     expect(computer.request?.outputs, ['result']);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
   });
 
   for (final scale in [1.0, 3.0]) {
@@ -191,12 +404,13 @@ void main() {
               },
             );
           } else {
+            final dock = tester.getRect(find.byType(StudioDock));
             expect(tester.getTopLeft(preview).dy, closeTo(viewport.top, 0.01));
             expect(
               tester.getBottomLeft(preview).dy,
-              closeTo(entry.top - 8, 0.01),
+              closeTo(dock.top - 8, 0.01),
             );
-            expect(entry.bottom, closeTo(viewport.bottom - 12, 0.01));
+            expect(dock.bottom, closeTo(viewport.bottom - 12, 0.01));
             await tester.tap(launcher);
             expect(container.read(promptMaximizeNotifierProvider), isTrue);
             controller.closePromptEditor();
@@ -245,8 +459,7 @@ void main() {
         usesExpandedComposition ? findsNothing : findsOneWidget,
       );
       if (!usesExpandedComposition) {
-        expect(find.text('Canvas'), findsOneWidget);
-        expect(find.byIcon(Icons.brush_outlined), findsOneWidget);
+        expect(find.byType(ModelSwitcher), findsOneWidget);
       }
       flutterErrors.expectNoErrors(reason: 'width=$width');
     }
@@ -783,8 +996,10 @@ void main() {
 
         expect(find.byType(MobileGenerationLayout), findsOneWidget);
         flutterErrors.expectNoErrors(reason: reason);
+        await tester.tap(find.byKey(const ValueKey('studio-tools')));
+        await tester.pumpAndSettle();
         final barRect = tester
-            .getRect(find.byKey(const ValueKey('generation-mobile-bottom-bar')))
+            .getRect(find.byKey(const ValueKey('studio-tools-content')))
             .inflate(0.01);
         final groupRect = tester
             .getRect(
@@ -940,6 +1155,7 @@ Future<void> _scrollBetweenPromptAndPreview(
 
 Future<void> _pumpGeneration(
   WidgetTester tester, {
+  Locale locale = const Locale('en'),
   ProviderContainer? container,
   TextScaler textScaler = TextScaler.noScaling,
   EdgeInsets padding = EdgeInsets.zero,
@@ -949,7 +1165,7 @@ Future<void> _pumpGeneration(
   Widget home = const Scaffold(body: GenerationScreen()),
 }) {
   final app = MaterialApp(
-    locale: const Locale('en'),
+    locale: locale,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     builder: (context, child) => MediaQuery(
@@ -986,8 +1202,43 @@ class _ExpandedFixedTagsLayoutNotifier extends LayoutStateNotifier {
   LayoutState build() => const LayoutState(fixedTagsSidebarExpanded: true);
 }
 
+class _WorkStorage extends GenerationHistoryStorageService {
+  final data = <String, String>{};
+  @override
+  Future<void> saveDraft(String id, String encoded) async {
+    data[id] = encoded;
+  }
+
+  @override
+  Future<String?> readDraft(String id) async => data[id];
+}
+
+class _ReviewAgent extends AgentChatNotifier {
+  @override
+  AgentChatState build() =>
+      const AgentChatState(initialized: true, routeReady: true);
+  @override
+  Future<void> ensureInitialized() async {}
+  AgentChatState get stateForTest => state;
+  void reply(String text) {
+    state = AgentChatState(
+      initialized: true,
+      routeReady: true,
+      messages: [
+        AssistantMessage(
+          content: [AssistantTextContent(text)],
+          stopReason: StopReason.stop,
+        ),
+      ],
+    );
+  }
+}
+
 class _CanvasComputer extends LocalGenerationController {
   _CanvasComputer(super.ref);
+
+  @override
+  String get selection => 'illustrious';
 
   final _model = LocalImageModel.fromJson({
     'id': 'illustration',

@@ -105,10 +105,12 @@ class EditorSessionInitializer {
     ui.Codec? codec;
     ui.Image? decodedImage;
     try {
-      final editorImage = await NaiResolutionAdapter.prepareImageForEditorAsync(
-        initialImage,
-        alignForInpaint: _isInpaintMode,
-      );
+      final editorImage = config.preserveSourceSize
+          ? null
+          : await NaiResolutionAdapter.prepareImageForEditorAsync(
+              initialImage,
+              alignForInpaint: _isInpaintMode,
+            );
       if (!isMounted() || !session.accepts(operationEpoch)) return;
       var workingBytes = editorImage?.bytes ?? initialImage;
       if (editorImage?.resizeMode == NaiEditorResizeMode.medium) {

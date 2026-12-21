@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/autocomplete/autocomplete_providers.dart';
+import '../../../core/autocomplete/autocomplete_settings.dart' as settings;
 import '../../../core/autocomplete/tag_translation_lookup.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/localization_extension.dart';
@@ -848,7 +849,13 @@ class _TagEditorViewState extends ConsumerState<TagEditorView> {
 
   @override
   Widget build(BuildContext context) {
-    _chinese = Localizations.localeOf(context).languageCode == 'zh';
+    _chinese =
+        Localizations.localeOf(context).languageCode == 'zh' &&
+        ref.watch(
+          settings.autocompleteSettingsProvider.select(
+            (s) => s.showTranslations,
+          ),
+        );
     final lookup = _chinese ? ref.watch(tagTranslationLookupProvider) : null;
     if (!identical(lookup, _lookup)) {
       _translations?.dispose();

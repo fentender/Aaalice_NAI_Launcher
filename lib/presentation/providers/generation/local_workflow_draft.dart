@@ -5,6 +5,7 @@ import '../../../data/models/queue/replication_task_snapshot_blobs.dart';
 import '../../../core/storage/replication_queue_blob_store.dart';
 
 typedef LocalWorkflowRequest = ({
+  bool strictMask,
   String workflow,
   Map<String, dynamic> inputs,
   List<String> outputs,
@@ -32,6 +33,7 @@ Map<String, dynamic> encodeComputerQueueSnapshot(
     'computer': {
       'target': target,
       'workflow': request.workflow,
+      if (request.strictMask) 'strictMask': true,
       'inputs': request.inputs.map((id, value) => MapEntry(id, encode(value))),
       'outputs': request.outputs,
       'promptField': canvasBindings?['prompt'],
@@ -58,6 +60,7 @@ Future<LocalWorkflowRequest> decodeComputerQueueSnapshot(
   };
   return (
     workflow: computer['workflow'] as String,
+    strictMask: computer['strictMask'] == true,
     inputs: Map<String, dynamic>.from(
       computer['inputs'] as Map,
     ).map((key, value) => MapEntry(key, decode(value))),
@@ -81,6 +84,7 @@ class LocalWorkflowDraft {
   final LocalImageModel model;
   final List<LocalWorkflowField> fields;
   final Set<String> _outputs;
+  bool strictMask = false;
 
   Iterable<LocalWorkflowField> get editableFields {
     final bound = model.canvas?.bindings.values;
@@ -153,6 +157,7 @@ class LocalWorkflowDraft {
     }
     return (
       workflow: model.id,
+      strictMask: strictMask,
       inputs: Map.unmodifiable(inputs),
       outputs: List.unmodifiable(_outputs),
     );

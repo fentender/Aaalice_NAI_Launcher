@@ -117,7 +117,8 @@ class PreviewNavShortcuts extends ConsumerWidget {
 
 /// 图像预览组件
 class ImagePreviewWidget extends ConsumerStatefulWidget {
-  const ImagePreviewWidget({super.key});
+  const ImagePreviewWidget({super.key, this.immersive = false});
+  final bool immersive;
 
   static EdgeInsets _paddingFor(double width) => EdgeInsets.fromLTRB(
     16,
@@ -216,9 +217,13 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
                     child: LayoutBuilder(
                       builder: (context, constraints) {
                         return Padding(
-                          padding: ImagePreviewWidget._paddingFor(
-                            constraints.maxWidth,
-                          ),
+                          padding:
+                              widget.immersive &&
+                                  panelImages.displayImages.isNotEmpty
+                              ? EdgeInsets.zero
+                              : ImagePreviewWidget._paddingFor(
+                                  constraints.maxWidth,
+                                ),
                           child: Center(
                             child: Consumer(
                               builder: (context, ref, _) => _buildContent(
@@ -307,7 +312,7 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
     }
 
     final behavior = ref.watch(historyClickBehaviorNotifierProvider);
-    if (behavior == HistoryClickBehavior.selectPreview) {
+    if (widget.immersive || behavior == HistoryClickBehavior.selectPreview) {
       final selectedId = ref.watch(generationPreviewSelectionProvider);
       final selectedImage = state.findImageById(selectedId);
       if (selectedImage != null) {
@@ -604,7 +609,9 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final gap = ImagePreviewWidget._infoBarGap(constraints.maxWidth);
-        final availableHeight = constraints.maxHeight.isFinite
+        final availableHeight = widget.immersive
+            ? constraints.maxHeight
+            : constraints.maxHeight.isFinite
             ? max(
                 0.0,
                 constraints.maxHeight - PreviewInfoBar.heightFor(context) - gap,
@@ -622,7 +629,7 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
               : 0,
         );
 
-        return Column(
+        final content = Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -638,16 +645,44 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
                 comparisonFooterHeight: comparisonFooterHeight,
               ),
             ),
-            SizedBox(height: gap),
-            PreviewInfoBar(
-              image: image,
-              cardWidth: cardSize.width,
-              comparisonEnabled: comparisonEnabled,
-              onComparisonChanged: comparisonAvailable
-                  ? (enabled) => _setComparisonEnabled(ref, enabled)
-                  : null,
-            ),
+            if (!widget.immersive) SizedBox(height: gap),
+            if (!widget.immersive)
+              PreviewInfoBar(
+                image: image,
+                cardWidth: cardSize.width,
+                comparisonEnabled: comparisonEnabled,
+                onComparisonChanged: comparisonAvailable
+                    ? (enabled) => _setComparisonEnabled(ref, enabled)
+                    : null,
+              ),
           ],
+        );
+        if (!widget.immersive || comparisonEnabled || selectionActive) {
+          return content;
+        }
+        // 以实际显示的作品为起点，首滑直接进入相邻历史，避免切换到后台的下次生成参数。
+        var distance = 0.0;
+        return GestureDetector(
+          onHorizontalDragStart: (_) => distance = 0,
+          onHorizontalDragUpdate: (event) => distance += event.delta.dx,
+          onHorizontalDragEnd: (event) {
+            if (distance.abs() < 44 &&
+                event.velocity.pixelsPerSecond.dx.abs() < 550) {
+              return;
+            }
+            final images = ref
+                .read(imageGenerationNotifierProvider)
+                .mergedPanelImages;
+            final current = images.indexWhere((entry) => entry.id == image.id);
+            if (current < 0) return;
+            final next = current + (distance < 0 ? 1 : -1);
+            if (next >= 0 && next < images.length) {
+              ref
+                  .read(generationPreviewSelectionProvider.notifier)
+                  .select(images[next].id);
+            }
+          },
+          child: content,
         );
       },
     );

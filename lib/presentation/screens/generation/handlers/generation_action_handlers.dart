@@ -5,6 +5,8 @@ import 'package:nai_launcher/core/platform/platform_capabilities.dart';
 import 'package:nai_launcher/core/utils/localization_extension.dart';
 import '../../../../data/services/auth_provider.dart';
 import '../../../../data/models/queue/replication_task.dart';
+import '../../../../data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
+import '../../../../data/models/image/image_params.dart';
 import '../../../providers/cost_estimate_provider.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../providers/generation/image_workflow_controller.dart';
@@ -108,9 +110,13 @@ Future<void> submitGenerationWithProtection(
   BuildContext context,
   WidgetRef ref, {
   VoidCallback? closePromptEditor,
+  ({ImageParams params, FixedTagUsageSnapshot fixed, VoidCallback onSubmitted})?
+  artwork,
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
-  final request = readGenerationPageRequest(container);
+  final request = artwork == null
+      ? readGenerationPageRequest(container)
+      : (artwork.params, const ImageWorkflowState(), 1);
   var accountChanged = false;
   final account = container.listen(
     authNotifierProvider.select((auth) => auth.accountId),
@@ -133,6 +139,11 @@ Future<void> submitGenerationWithProtection(
     if (!confirmed || !context.mounted || accountChanged) return;
     final (params, workflow, batchSize) = request;
     final generation = ref.read(imageGenerationNotifierProvider.notifier);
+    if (artwork != null) {
+      generation.generateArtwork(params, artwork.fixed);
+      artwork.onSubmitted();
+      return;
+    }
     generation.generate(
       params,
       batchSizeOverride: batchSize,

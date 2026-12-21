@@ -13,6 +13,8 @@ import 'package:uuid/uuid.dart';
 import '../../../core/services/file_export_service.dart';
 import '../../../core/storage/secure_storage_service.dart';
 import '../../../core/utils/decoded_image_size.dart';
+import '../../../core/utils/prompt_edit_document.dart';
+import 'studio_draft.dart';
 import '../../../core/utils/prompt_effective_params.dart';
 import '../../../data/datasources/remote/image_peer.dart';
 import '../../../data/datasources/remote/local_image_api.dart';
@@ -20,6 +22,7 @@ import '../../../data/models/image/image_params.dart';
 import '../image_generation_provider.dart';
 import '../image_save_settings_provider.dart';
 import '../alias_resolver_service.dart';
+import '../character_prompt_provider.dart';
 import '../fixed_tags_provider.dart';
 import '../queue_execution_provider.dart';
 import 'image_workflow_models.dart';
@@ -56,6 +59,8 @@ class LocalGenerationController extends ChangeNotifier {
   final _agentReceipts = <String, LocalGenerationReceipt>{};
   String? _job;
   String? _queueTask;
+  Uint8List? _comparisonSource;
+  LocalImageOrigin? _origin;
   LocalPhase _phase = LocalPhase.idle;
   String? _error;
   List<LocalImageModel> _models = const [];
@@ -68,6 +73,18 @@ class LocalGenerationController extends ChangeNotifier {
   Future<void>? _restoring;
   final _drafts = <LocalImageModel, LocalWorkflowDraft>{};
   final _variantByOperation = <String, String>{};
+  final _samples = <String, Future<Uint8List>>{};
+  final _pins = <String, Set<String>>{};
+  final _characterModels = <String>{};
+
+  Map<String, dynamic>? showcase(String id) => _api?.showcase[id];
+
+  Future<Uint8List> sample(String resource) {
+    if (!_samples.containsKey(resource) && _samples.length >= 36) {
+      _samples.remove(_samples.keys.first);
+    }
+    return _samples.putIfAbsent(resource, () => _api!.resource(resource));
+  }
 
   SecureStorageService get _storage => _ref.read(secureStorageServiceProvider);
   String get address => _address;
@@ -89,6 +106,26 @@ class LocalGenerationController extends ChangeNotifier {
 
   /// 选择保存在本机，切换渠道不会改变原画布的提示词及 NovelAI 参数。
   String? get selection => _selection;
+
+  // 电脑画布只接受整段正负词。角色合并需明确开启，切换配对后不沿用。
+  bool get includeCharacters => _characterModels.contains(selection);
+  Set<String> get pinnedTerms =>
+      Set.unmodifiable(_pins[selection] ?? const <String>{});
+
+  void useCharacters(bool value) {
+    if (value) {
+      _characterModels.add(selection!);
+    } else {
+      _characterModels.remove(selection);
+    }
+    notifyListeners();
+  }
+
+  void toggleTerm(String value) {
+    final terms = _pins.putIfAbsent(selection!, () => <String>{});
+    if (!terms.add(value)) terms.remove(value);
+    notifyListeners();
+  }
 
   Map<String, String> get canvasChoices => {
     for (final model in _models)
@@ -205,6 +242,9 @@ class LocalGenerationController extends ChangeNotifier {
         final record = jsonDecode(pending) as Map<String, dynamic>;
         _job = record['job'] as String?;
         _queueTask = record['queue'] as String?;
+        if (record['origin'] case final Map data) {
+          _origin = LocalImageOrigin.fromJson(data);
+        }
       } else {
         _job = pending;
       }
@@ -232,6 +272,10 @@ class LocalGenerationController extends ChangeNotifier {
     await _run(LocalPhase.connecting, () async {
       final sameComputer = _address == address && _code == code;
       await _connect(address, code);
+      if (!sameComputer) {
+        _pins.clear();
+        _characterModels.clear();
+      }
       if (!sameComputer || _target == null) _target = const Uuid().v4();
       await _saveConnection();
       _setPhase(LocalPhase.idle);
@@ -243,8 +287,14 @@ class LocalGenerationController extends ChangeNotifier {
     jsonEncode({'address': _address, 'code': _code, 'target': _target}),
   );
 
-  Future<void> _savePending() =>
-      _storage.write(_jobKey, jsonEncode({'job': _job, 'queue': _queueTask}));
+  Future<void> _savePending() => _storage.write(
+    _jobKey,
+    jsonEncode({
+      'job': _job,
+      'queue': _queueTask,
+      if (_origin != null) 'origin': _origin!.toJson(),
+    }),
+  );
 
   Future<void> _connect(String address, String code) async {
     final api = LocalImageApi(address, code);
@@ -253,6 +303,7 @@ class LocalGenerationController extends ChangeNotifier {
       _api?.close();
       _agentReceipts.clear();
       _api = api;
+      _samples.clear();
       _address = address;
       _code = code;
       _models = models;
@@ -278,10 +329,45 @@ class LocalGenerationController extends ChangeNotifier {
     if (busy || hasJob) return;
     await _run(LocalPhase.connecting, () async {
       _models = await _manualModels(_api!);
+      _samples.clear();
       _drafts.clear();
       _selection ??= canvasChoices.keys.firstOrNull;
       _setPhase(LocalPhase.idle);
     });
+  }
+
+  ({String positive, String negative}) canvasPrompts(ImageParams params) {
+    final effective = effectivePromptParams(params);
+    final aliases = _ref.read(aliasResolverServiceProvider.notifier);
+    final fixedTags = _ref.read(fixedTagsNotifierProvider);
+    final characters = includeCharacters
+        ? _ref
+              .read(characterPromptNotifierProvider)
+              .characters
+              .where((c) => c.enabled)
+        : null;
+    String expand(List<String> parts) => parts
+        .where((part) => part.trim().isNotEmpty)
+        .map(aliases.resolveAliases)
+        .join(', ');
+    final positive = expand([
+      effective.prompt,
+      ...pinnedTerms.where(
+        (term) =>
+            !effective.prompt.split(',').map((s) => s.trim()).contains(term),
+      ),
+      if (characters != null)
+        for (final c in characters) c.prompt,
+    ]);
+    final negative = expand([
+      effective.negativePrompt,
+      if (characters != null)
+        for (final c in characters) c.negativePrompt,
+    ]);
+    return (
+      positive: fixedTags.applyToPrompt(positive),
+      negative: fixedTags.applyToNegativePrompt(negative),
+    );
   }
 
   LocalWorkflowRequest prepareCanvas(
@@ -294,16 +380,10 @@ class LocalGenerationController extends ChangeNotifier {
     if (workflow.focusedInpaintEnabled || workflow.isOutpaint) {
       throw const FormatException('电脑工作流仅支持整张原图与等尺寸蒙版');
     }
-    final effective = effectivePromptParams(params);
-    final aliases = _ref.read(aliasResolverServiceProvider.notifier);
-    final fixedTags = _ref.read(fixedTagsNotifierProvider);
+    final prompts = canvasPrompts(params);
     return draft.snapshot({
-      'prompt': fixedTags.applyToPrompt(
-        aliases.resolveAliases(effective.prompt),
-      ),
-      'negative_prompt': fixedTags.applyToNegativePrompt(
-        aliases.resolveAliases(effective.negativePrompt),
-      ),
+      'prompt': prompts.positive,
+      'negative_prompt': prompts.negative,
       'image': params.sourceImage,
       'mask': params.maskImage,
     });
@@ -343,21 +423,100 @@ class LocalGenerationController extends ChangeNotifier {
     return prepareCanvas(workflow, params);
   });
 
+  LocalImageModel? versionWorkflow(GeneratedImage image) {
+    final receipt = image.computerReceipt;
+    final canvas = receipt?.canvas;
+    if (!connected || canvas == null) return null;
+    final operation = canvas.operation == 'txt2img' ? 'txt2img' : 'img2img';
+    final matches = _models.where(
+      (m) =>
+          m.canvas?.model == canvas.model && m.canvas?.operation == operation,
+    );
+    return matches.where((m) => m.id == receipt!.workflow).firstOrNull ??
+        matches.firstOrNull;
+  }
+
+  // 作品记录已有展开后的词，不再套用下次生成的固定词、角色和随机规则。
+  Future<void> generateVersion(
+    GeneratedImage image,
+    StudioDraft doc,
+    LocalImageModel model,
+  ) => _submit(
+    () {
+      final draft = LocalWorkflowDraft(model);
+      final receipt = image.computerReceipt!;
+      if (receipt.workflow == model.id) draft.restore(receipt);
+      return draft.snapshot({
+        'prompt': PromptEditDocument.effectiveText(doc.fields[0]),
+        'negative_prompt': PromptEditDocument.effectiveText(doc.fields[1]),
+        'image': image.bytes,
+      });
+    },
+    origin: LocalImageOrigin(
+      image.id,
+      doc.fields[0],
+      doc.fields[1],
+      StudioDraft.partial(image),
+    ),
+  );
+
+  Future<void> renderInpaint(
+    LocalWorkflowDraft draft,
+    GeneratedImage image,
+    Uint8List mask,
+    bool strict,
+    StudioDraft record,
+    String instruction,
+  ) => _submit(
+    () {
+      final request = draft.snapshot({
+        'image': image.bytes,
+        'mask': mask,
+        'prompt': instruction,
+        'negative_prompt': PromptEditDocument.effectiveText(record.fields[1]),
+      });
+      return (
+        workflow: request.workflow,
+        inputs: request.inputs,
+        outputs: request.outputs,
+        strictMask: strict,
+      );
+    },
+    origin: LocalImageOrigin(
+      image.id,
+      record.fields[0],
+      record.fields[1],
+      StudioDraft.partial(image),
+    ),
+  );
+
   Future<void> generateQueued(LocalWorkflowRequest request, String taskId) =>
       _submit(() => request, queueTask: taskId);
 
   Future<void> _submit(
     FutureOr<LocalWorkflowRequest> Function() prepare, {
     String? queueTask,
+    LocalImageOrigin? origin,
   }) async {
     if (busy || hasJob) return;
     await _run(LocalPhase.submitting, () async {
       _results = const {};
       _queueTask = queueTask;
+      _origin = origin;
+      _comparisonSource = null;
       if (queueTask != null) await _savePending();
       final request = await prepare();
+      final canvas = _models
+          .where((m) => m.id == request.workflow)
+          .firstOrNull
+          ?.canvas;
+      if (canvas?.operation == 'inpaint' || canvas?.operation == 'img2img') {
+        _comparisonSource =
+            request.inputs[canvas!.bindings['image']] as Uint8List?;
+      }
       _job = await _api!.submit(
         model: request.workflow,
+        strictMask: request.strictMask,
         mode: 'manual',
         inputs: request.inputs,
         outputs: request.outputs,
@@ -403,7 +562,10 @@ class LocalGenerationController extends ChangeNotifier {
             result['outputs'] as Map<String, dynamic>,
             result['output_names'] as Map<String, dynamic>,
             result.containsKey('workflow')
-                ? LocalGenerationReceipt.fromJson(result)
+                ? LocalGenerationReceipt.fromJson({
+                    ...result,
+                    if (_origin != null) 'studioOrigin': _origin!.toJson(),
+                  })
                 : null,
           );
           await _finish(LocalPhase.done);
@@ -444,6 +606,8 @@ class LocalGenerationController extends ChangeNotifier {
     }
     await _storage.delete(_jobKey);
     _job = null;
+    _origin = null;
+    _comparisonSource = null;
     _queueTask = null;
     _setPhase(phase, error);
   }
@@ -531,7 +695,12 @@ class LocalGenerationController extends ChangeNotifier {
         resources.add(id);
       }
     }
-    final images = await _registerImages(_api!, resources, receipt: receipt);
+    final images = await _registerImages(
+      _api!,
+      resources,
+      receipt: receipt,
+      source: _comparisonSource,
+    );
     if (groups.length == 1 && images.length == groups.values.single.length) {
       return;
     }
@@ -562,6 +731,7 @@ class LocalGenerationController extends ChangeNotifier {
     LocalImageApi api,
     List<String> resources, {
     LocalGenerationReceipt? receipt,
+    Uint8List? source,
   }) async {
     if (resources.isEmpty) return const [];
     // 全部下载成功后再登记，避免网络中断后恢复任务时重复写入前几张。
@@ -569,7 +739,7 @@ class LocalGenerationController extends ChangeNotifier {
     for (final id in resources) {
       downloads.add((await api.resource(id), receipt ?? _agentReceipts[id]));
     }
-    return _registerResults(downloads);
+    return _registerResults(downloads, source: source);
   }
 
   Future<void> useDirectResults(List<Uint8List> images) async {
@@ -577,8 +747,9 @@ class LocalGenerationController extends ChangeNotifier {
   }
 
   Future<List<GeneratedImage>> _registerResults(
-    List<(Uint8List, LocalGenerationReceipt?)> results,
-  ) async {
+    List<(Uint8List, LocalGenerationReceipt?)> results, {
+    Uint8List? source,
+  }) async {
     final downloads = <(Uint8List, int, int, LocalGenerationReceipt?)>[];
     for (final (bytes, receipt) in results) {
       final size = DecodedImageSize.readDeclaredSize(bytes);
@@ -598,6 +769,7 @@ class LocalGenerationController extends ChangeNotifier {
         // 原图登记从编码头读取实际尺寸，不带入画布草稿的生成参数。
         params: ImageParams(width: width, height: height),
         computerReceipt: receipt,
+        comparisonSourceImage: source,
         embedNaiMetadata: false,
         saveToLocal: save,
         replaceCurrentDisplay: images.isEmpty,

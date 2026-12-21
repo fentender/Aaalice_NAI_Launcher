@@ -83,10 +83,32 @@ class LocalCanvasOperation {
   };
 }
 
+/// 仅写入手机的父图记录，不作为工作流输入发送。
+class LocalImageOrigin {
+  const LocalImageOrigin(this.id, this.positive, this.negative, this.partial);
+  final String id, positive, negative;
+  final bool partial;
+  factory LocalImageOrigin.fromJson(Map data) => LocalImageOrigin(
+    data['id'] as String,
+    data['positive'] as String,
+    data['negative'] as String,
+    data['partial'] as bool,
+  );
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'positive': positive,
+    'negative': negative,
+    'partial': partial,
+  };
+}
+
 /// 电脑返回的已执行参数。历史只保存可公开的参数和输出名称。
 class LocalGenerationReceipt {
   LocalGenerationReceipt.fromJson(Map<String, dynamic> json)
-    : workflow = json['workflow'] as String,
+    : origin = json['studioOrigin'] == null
+          ? null
+          : LocalImageOrigin.fromJson(json['studioOrigin'] as Map),
+      workflow = json['workflow'] as String,
       workflowName =
           json['workflow_name'] as String? ?? json['workflow'] as String,
       canvas = json['canvas'] == null
@@ -98,6 +120,7 @@ class LocalGenerationReceipt {
 
   final String workflow;
   final String workflowName;
+  final LocalImageOrigin? origin;
   final LocalCanvasOperation? canvas;
   final int? seed;
   final Map<String, dynamic> inputs;
@@ -106,6 +129,7 @@ class LocalGenerationReceipt {
   Map<String, dynamic> toJson() => {
     'workflow': workflow,
     'workflow_name': workflowName,
+    if (origin != null) 'studioOrigin': origin!.toJson(),
     if (canvas case final operation?) 'canvas': operation.toJson(),
     'seed': seed,
     'inputs': inputs,
@@ -135,6 +159,7 @@ class LocalImageApi {
   }
 
   late final Dio _dio;
+  Map<String, Map<String, dynamic>> showcase = const {};
   bool? get relayed {
     final adapter = _dio.httpClientAdapter;
     return adapter is ImagePeer ? adapter.relayed : null;
@@ -145,6 +170,11 @@ class LocalImageApi {
   Future<List<LocalImageModel>> models() async {
     final response = await _dio.get<Object>('/models');
     if (response.data case {'models': final List models}) {
+      final cards = (response.data as Map)['showcase'] as List? ?? const [];
+      showcase = {
+        for (final card in cards.cast<Map<String, dynamic>>())
+          card['id'] as String: card,
+      };
       return models.map(LocalImageModel.fromJson).toList();
     }
     throw const FormatException('Invalid /models response');
@@ -153,6 +183,7 @@ class LocalImageApi {
   Future<String> submit({
     required String model,
     required String mode,
+    bool strictMask = false,
     required Map<String, dynamic> inputs,
     List<String>? outputs,
   }) async {
@@ -161,6 +192,7 @@ class LocalImageApi {
       data: {
         'model': model,
         'mode': mode,
+        if (strictMask) 'strict_mask': true,
         if (inputs.isNotEmpty)
           'inputs': inputs.map(
             (id, value) => MapEntry(id, _encodeInput(value)),

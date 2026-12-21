@@ -42,6 +42,7 @@ class GenerationHistoryStorageService {
 
   static const _orderKey = 'generation_history_v1_order';
   static const _recordPrefix = 'generation_history_v1_record_';
+  static const _draftPrefix = 'studio_prompt_';
   static const _tag = 'GenerationHistory';
   static const maxEntries = 50;
 
@@ -53,6 +54,17 @@ class GenerationHistoryStorageService {
   final Set<List<String>> _pendingSaveOrders = {};
 
   bool get _canAccessBox => enabled && _boxStorage.isOpen;
+
+  // 作品草稿跟随本地历史清理，不回写生成回执或全局最近提示词。
+  Future<String?> readDraft(String id) => _serialized(() async {
+    if (!_canAccessBox) return null;
+    return await _boxStorage.read('$_draftPrefix$id') as String?;
+  });
+
+  Future<void> saveDraft(String id, String encoded) => _serialized(() async {
+    if (!_canAccessBox) throw StateError('本机作品历史未打开');
+    await _boxStorage.put('$_draftPrefix$id', encoded);
+  });
 
   // Unindexed records can belong to an in-progress save.
   Future<List<GeneratedImage>> load() => _serialized(_load).then((images) {
@@ -168,7 +180,7 @@ class GenerationHistoryStorageService {
       final evictedKeys = previousOrder
           .toSet()
           .difference(retained)
-          .map((id) => '$_recordPrefix$id')
+          .expand((id) => ['$_recordPrefix$id', '$_draftPrefix$id'])
           .toList();
       if (evictedKeys.isNotEmpty) {
         await _boxStorage.deleteAll(evictedKeys);
@@ -182,8 +194,11 @@ class GenerationHistoryStorageService {
     if (!_canAccessBox) return;
     await _boxStorage.put(_orderKey, const <String>[]);
     _knownIds.clear();
-    final recordKeys = _boxStorage.keysWithPrefix(_recordPrefix);
-    if (recordKeys.isNotEmpty) await _boxStorage.deleteAll(recordKeys);
+    final keys = [
+      ..._boxStorage.keysWithPrefix(_recordPrefix),
+      ..._boxStorage.keysWithPrefix(_draftPrefix),
+    ];
+    if (keys.isNotEmpty) await _boxStorage.deleteAll(keys);
   });
 
   /// 用 [remap] 改写已保存记录里的 `filePath`，返回被改写的条数。

@@ -9,6 +9,7 @@ import '../../themes/theme_extension.dart';
 import '../../widgets/common/keyboard_dismiss_region.dart';
 import '../../widgets/raster_cache/raster_cache_boundary.dart';
 import 'mobile_generation_controller.dart';
+import 'studio_dock.dart';
 import 'mobile_generation_gestures.dart';
 import 'mobile_generation_view_data.dart';
 import 'widgets/image_preview.dart';
@@ -150,14 +151,10 @@ class _MobileGenerationWorkspaceState extends State<MobileGenerationWorkspace> {
                             child: _VerticalGenerationPreview(
                               viewportSize: constraints.biggest,
                               showProgress: data.batchStatus.isGenerating,
-                              launcher: MobileCollapsedPromptLauncher(
+                              launcher: StudioDock(
+                                data: data,
                                 key: _collapsedPromptLauncherKey,
-                                prompt: data.promptSummary,
-                                characterCount: data.enabledCharacterCount,
-                                qualityEnabled: data.qualityEnabled,
-                                negativePresetLabel: data.negativePresetLabel,
-                                fixedTagCount: data.fixedTagCount,
-                                onTap: controller.openPromptEditor,
+                                controller: controller,
                               ),
                             ),
                           ),
@@ -213,7 +210,7 @@ class _VerticalGenerationPreview extends StatelessWidget {
           hasScrollBody: false,
           child: SizedBox(
             height: minimumHeight,
-            child: const ImagePreviewWidget(),
+            child: const ImagePreviewWidget(immersive: true),
           ),
         ),
       ],

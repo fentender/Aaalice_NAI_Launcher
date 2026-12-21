@@ -28,6 +28,8 @@ import '../../widgets/queue/enqueue_result_toast.dart';
 import 'handlers/generation_action_handlers.dart';
 import '../../providers/generation/local_generation_controller.dart';
 import 'mobile_generation_view_data.dart';
+import 'studio_editor.dart';
+import '../../providers/generation/studio_draft.dart';
 
 class MobileGenerationController extends ChangeNotifier
     with WidgetsBindingObserver {
@@ -335,10 +337,20 @@ class MobileGenerationController extends ChangeNotifier
   }
 
   Future<void> generate(BuildContext context) async {
+    if (ref.read(studioReviewProvider).preflight) {
+      final confirmed = await confirmStudioPrompt(
+        context,
+        ref,
+        ref.read(generationParamsNotifierProvider),
+      );
+      if (!confirmed || _disposed || !context.mounted) return;
+    }
     final computer = ref.read(localGenerationProvider);
     if (computer.restoringConnection) {
       await computer.restore();
-      if (_disposed || !context.mounted || computer.phase == LocalPhase.failed) {
+      if (_disposed ||
+          !context.mounted ||
+          computer.phase == LocalPhase.failed) {
         return;
       }
     }

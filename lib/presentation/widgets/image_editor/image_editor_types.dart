@@ -43,6 +43,7 @@ class ImageEditorSessionConfig {
     this.initialFocusedInpaintEnabled = false,
     this.focusedInpaintCostConfig,
     this.showMaskExport = true,
+    this.preserveSourceSize = false,
     this.supportsFocusOutpaint = false,
     this.existingFrameRect,
     this.mode = ImageEditorMode.edit,
@@ -65,6 +66,7 @@ class ImageEditorSessionConfig {
       initialFocusedInpaintEnabled = false,
       focusedInpaintCostConfig = null,
       showMaskExport = true,
+      preserveSourceSize = false,
       supportsFocusOutpaint = false,
       existingFrameRect = null,
       mode = ImageEditorMode.edit,
@@ -80,6 +82,9 @@ class ImageEditorSessionConfig {
   final bool initialFocusedInpaintEnabled;
   final ImageEditorFocusedInpaintCostConfig? focusedInpaintCostConfig;
   final bool showMaskExport;
+
+  /// 严格局部合成必须以原图像素为坐标系，不能在打开时对齐到生成模型的网格。
+  final bool preserveSourceSize;
 
   /// 调用方能处理 [ImageEditorResult.focusOutpaint]：不裁切时交出整张画布并只送取景框
   final bool supportsFocusOutpaint;

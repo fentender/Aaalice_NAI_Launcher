@@ -14,6 +14,12 @@ import '../../widgets/common/themed_button.dart';
 import '../../widgets/common/themed_scaffold.dart';
 import '../../widgets/raster_cache/raster_cache_boundary.dart';
 import 'mobile_generation_controller.dart';
+import 'model_showroom.dart';
+import 'widgets/preview_info_bar.dart';
+import '../../providers/image_generation_provider.dart';
+import '../../providers/generation/preview_selection_provider.dart';
+import '../../providers/generation/generation_view_state_provider.dart';
+import 'studio_button.dart';
 import 'mobile_generation_gestures.dart';
 import 'mobile_generation_view_data.dart';
 import 'widgets/history_panel.dart';
@@ -40,6 +46,7 @@ class MobileGenerationChrome extends ConsumerWidget {
   PreferredSizeWidget? _buildAppBar(BuildContext context) {
     if (controller.agentFullScreen) return null;
     return AppBar(
+      titleSpacing: 12,
       automaticallyImplyLeading: false,
       leading: data.isPromptMaximized
           ? IconButton(
@@ -58,29 +65,68 @@ class MobileGenerationChrome extends ConsumerWidget {
                 label: context.l10n.promptToken_prompt,
               ),
             )
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.brush_outlined,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Flexible(child: Text(context.l10n.nav_canvas)),
-              ],
-            ),
+          : ModelSwitcher(openChat: controller.openAgentChat),
       actions: data.isPromptMaximized
           ? null
           : [
-              const LocalGenerationButton(),
+              MenuAnchor(
+                key: const ValueKey('studio-tools'),
+                menuChildren: [
+                  const LocalGenerationButton(),
+                  Consumer(
+                    builder: (context, ref, _) {
+                      final images = ref.watch(
+                        imageGenerationNotifierProvider.select(
+                          (s) => s.panelImages,
+                        ),
+                      );
+                      final image =
+                          images.findImageById(
+                            ref.watch(generationPreviewSelectionProvider),
+                          ) ??
+                          images.displayImages.singleOrNull;
+                      if (image == null) return const SizedBox.shrink();
+                      return SizedBox(
+                        width:
+                            MediaQuery.sizeOf(context).width.clamp(0.0, 360.0) -
+                            32,
+                        child: PreviewInfoBar(
+                          image: image,
+                          comparisonEnabled: ref.watch(
+                            generationComparisonEnabledProvider,
+                          ),
+                          onComparisonChanged: image.canCompareWithSource
+                              ? (value) => ref
+                                    .read(
+                                      generationComparisonEnabledProvider
+                                          .notifier,
+                                    )
+                                    .setEnabled(value)
+                              : null,
+                        ),
+                      );
+                    },
+                  ),
+                  Consumer(
+                    builder: (context, ref, _) => _tools(
+                      context,
+                      ref.watch(localGenerationProvider).usesComputer,
+                    ),
+                  ),
+                ],
+                builder: (context, menu, _) => IconButton(
+                  icon: const Icon(Icons.more_horiz),
+                  onPressed: menu.open,
+                ),
+              ),
               IconButton(
                 key: const ValueKey('generation-parameters-drawer-action'),
                 icon: const Icon(Icons.tune_rounded),
                 onPressed: controller.openParameterDrawer,
                 tooltip: context.l10n.generation_paramsSettings,
               ),
-              AgentChatEntryButton(onPressed: controller.openAgentChat),
+              if (MediaQuery.orientationOf(context) == Orientation.landscape)
+                AgentChatEntryButton(onPressed: controller.openAgentChat),
               IconButton(
                 key: const ValueKey('generation-history-drawer-action'),
                 icon: const Icon(Icons.history_rounded),
@@ -155,11 +201,71 @@ class MobileGenerationChrome extends ConsumerWidget {
     );
   }
 
+  Widget _tools(BuildContext context, bool usesComputer) => Padding(
+    key: const ValueKey('studio-tools-content'),
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    child: Wrap(
+      key: const ValueKey('generation-mobile-status-row'),
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        if (!usesComputer)
+          const Wrap(
+            key: ValueKey('generation-mobile-balance-group'),
+            spacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              OpusUsageChip(compact: true),
+              AnlasBalanceChip(compact: true),
+            ],
+          ),
+        Row(
+          key: const ValueKey('generation-mobile-queue-actions'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (data.showRandomTools)
+              SizedBox.square(
+                dimension: 44,
+                child: RandomModeToggle(
+                  enabled: data.randomModeEnabled,
+                  compact: true,
+                ),
+              ),
+            IconButton(
+              key: const ValueKey('generation-add-current-to-queue'),
+              style: IconButton.styleFrom(
+                minimumSize: const Size.square(44),
+                padding: EdgeInsets.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.standard,
+              ),
+              onPressed: () => controller.addCurrentPromptToQueue(context),
+              icon: const Icon(Icons.playlist_add_rounded),
+              tooltip: context.l10n.queue_addCurrentTask,
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
   Widget? _buildBottomBar(BuildContext context, WidgetRef ref) {
     if (data.keyboardVisible || controller.agentFullScreen) return null;
     final theme = Theme.of(context);
     final computer = ref.watch(localGenerationProvider);
     final usesComputer = computer.usesComputer;
+    if (!data.isPromptMaximized &&
+        MediaQuery.orientationOf(context) == Orientation.portrait &&
+        !data.isGenerating &&
+        !data.batchStatus.isPreparing &&
+        !computer.busy &&
+        !computer.hasJob &&
+        computer.error == null &&
+        computer.phase != LocalPhase.offline) {
+      return null;
+    }
     return SafeArea(
       top: false,
       child: RasterCacheBoundary(
@@ -174,52 +280,7 @@ class MobileGenerationChrome extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Wrap(
-                key: const ValueKey('generation-mobile-status-row'),
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  if (!usesComputer)
-                    const Wrap(
-                      key: ValueKey('generation-mobile-balance-group'),
-                      spacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        OpusUsageChip(compact: true),
-                        AnlasBalanceChip(compact: true),
-                      ],
-                    ),
-                  Row(
-                    key: const ValueKey('generation-mobile-queue-actions'),
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (data.showRandomTools)
-                        SizedBox.square(
-                          dimension: 44,
-                          child: RandomModeToggle(
-                            enabled: data.randomModeEnabled,
-                            compact: true,
-                          ),
-                        ),
-                      IconButton(
-                        key: const ValueKey('generation-add-current-to-queue'),
-                        style: IconButton.styleFrom(
-                          minimumSize: const Size.square(44),
-                          padding: EdgeInsets.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          visualDensity: VisualDensity.standard,
-                        ),
-                        onPressed: () =>
-                            controller.addCurrentPromptToQueue(context),
-                        icon: const Icon(Icons.playlist_add_rounded),
-                        tooltip: context.l10n.queue_addCurrentTask,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+              if (data.isPromptMaximized) _tools(context, usesComputer),
               if (usesComputer || computer.hasJob)
                 const LocalCanvasTaskStatus(),
               const SizedBox(height: 2),
@@ -248,13 +309,33 @@ class MobileGenerationChrome extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ThemedScaffold(
-      scaffoldKey: controller.scaffoldKey,
-      drawer: _buildParameterDrawer(context),
-      endDrawer: _buildHistoryDrawer(context),
-      appBar: _buildAppBar(context),
-      body: body,
-      bottomNavigationBar: _buildBottomBar(context, ref),
+    final theme = ThemeData.dark(useMaterial3: true);
+    final palette =
+        ColorScheme.fromSeed(
+          seedColor: const Color(0xffefbd72),
+          brightness: Brightness.dark,
+        ).copyWith(
+          primary: const Color(0xffffda97),
+          surface: const Color(0xff191a1e),
+          onSurface: const Color(0xfff9f3e9),
+        );
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: palette,
+        scaffoldBackgroundColor: palette.surface,
+        appBarTheme: AppBarTheme(
+          backgroundColor: palette.surface,
+          foregroundColor: palette.onSurface,
+        ),
+      ),
+      child: ThemedScaffold(
+        scaffoldKey: controller.scaffoldKey,
+        drawer: _buildParameterDrawer(context),
+        endDrawer: _buildHistoryDrawer(context),
+        appBar: _buildAppBar(context),
+        body: body,
+        bottomNavigationBar: _buildBottomBar(context, ref),
+      ),
     );
   }
 }
@@ -339,7 +420,8 @@ class _MobileGenerateButton extends StatelessWidget {
           ? Duration.zero
           : const Duration(milliseconds: 160),
       curve: Curves.easeOut,
-      child: ThemedButton(
+      child: StudioButton(
+        finish: _showCancelAction ? StudioFinish.soft : StudioFinish.gold,
         onPressed: _showCancelAction
             ? onCancel
             : requiresLogin
@@ -347,63 +429,63 @@ class _MobileGenerateButton extends StatelessWidget {
             : isGenerating || cooldownRemainingSeconds > 0
             ? null
             : onGenerate,
-        isLoading: isLoading,
-        label: IndexedStack(
-          index: _showCancelAction ? 1 : 0,
-          alignment: Alignment.center,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (!isLoading) ...[
-                  Icon(
-                    requiresLogin
-                        ? Icons.login_rounded
-                        : cooldownRemainingSeconds > 0
-                        ? Icons.hourglass_bottom_outlined
-                        : Icons.auto_awesome,
+        child: isLoading
+            ? const GenerateButtonSpinner()
+            : IndexedStack(
+                index: _showCancelAction ? 1 : 0,
+                alignment: Alignment.center,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (!isLoading) ...[
+                        Icon(
+                          requiresLogin
+                              ? Icons.login_rounded
+                              : cooldownRemainingSeconds > 0
+                              ? Icons.hourglass_bottom_outlined
+                              : Icons.auto_fix_high_rounded,
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Flexible(
+                        child: Text(
+                          showCancel
+                              ? context.l10n.generation_generate
+                              : requiresLogin
+                              ? context.l10n.auth_login
+                              : isGenerating
+                              ? context.l10n.generation_generating
+                              : cooldownRemainingSeconds > 0
+                              ? context.l10n.generation_cooldownRemaining(
+                                  cooldownRemainingSeconds,
+                                )
+                              : context.l10n.generation_generate,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      if (showCost && !requiresLogin)
+                        AnlasCostBadge(isGenerating: isLoading),
+                    ],
                   ),
-                  const SizedBox(width: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (_isPreparing)
+                        const GenerateButtonSpinner()
+                      else
+                        const Icon(Icons.stop_circle_outlined),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          context.l10n.common_cancel,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
-                Flexible(
-                  child: Text(
-                    showCancel
-                        ? context.l10n.generation_generate
-                        : requiresLogin
-                        ? context.l10n.auth_login
-                        : isGenerating
-                        ? context.l10n.generation_generating
-                        : cooldownRemainingSeconds > 0
-                        ? context.l10n.generation_cooldownRemaining(
-                            cooldownRemainingSeconds,
-                          )
-                        : context.l10n.generation_generate,
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                if (showCost && !requiresLogin)
-                  AnlasCostBadge(isGenerating: isLoading),
-              ],
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (_isPreparing)
-                  const GenerateButtonSpinner()
-                else
-                  const Icon(Icons.stop_circle_outlined),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    context.l10n.common_cancel,
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        style: ThemedButtonStyle.filled,
+              ),
       ),
     );
     if (!_canSkipCurrentBatch) return primaryButton;

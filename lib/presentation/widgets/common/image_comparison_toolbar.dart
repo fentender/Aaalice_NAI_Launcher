@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../core/utils/localization_extension.dart';
+import '../../adaptive/interaction_policy.dart';
 import '../../themes/core/layered_surface_style.dart';
 import 'themed_switch.dart';
 
@@ -68,6 +69,35 @@ class ImageComparisonToolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final touch = context.interactionPolicy.usesTouchActionMenu;
+    final directions = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        textDirection: TextDirection.ltr,
+        children: [
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '← ${context.l10n.studio_after}',
+                style: theme.textTheme.labelMedium,
+              ),
+            ),
+          ),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${context.l10n.editor_original} →',
+                style: theme.textTheme.labelMedium,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (touch && !showZoom) return directions;
     final fit = (scale - 1).abs() < 0.001;
     final style = TextButton.styleFrom(
       foregroundColor: theme.colorScheme.onSurfaceVariant,
@@ -203,14 +233,19 @@ class ImageComparisonToolbar extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       zoom,
-                      Align(alignment: Alignment.centerRight, child: follow),
+                      if (touch)
+                        directions
+                      else
+                        Align(alignment: Alignment.centerRight, child: follow),
                     ],
                   );
                 }
                 return Row(
                   children: [
                     if (showZoom) Expanded(child: zoom),
-                    if (showZoom)
+                    if (touch)
+                      Expanded(child: directions)
+                    else if (showZoom)
                       follow
                     else
                       Expanded(

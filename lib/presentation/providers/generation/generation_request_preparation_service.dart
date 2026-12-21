@@ -131,6 +131,21 @@ class GenerationRequestPreparationService {
       }
     }
 
+    effective = expandPrompt(effective);
+    effective = await dependencies.vibes.prepare(
+      effectivePromptParams(effective),
+    );
+    return GenerationPreparationResult(
+      params: effective,
+      randomModeActive: promptPreparation.randomModeActive,
+      focusedSnapshot: dependencies.focused.read(),
+      fixedTagUsageSnapshot: promptPreparation.fixedTagUsageSnapshot,
+    );
+  }
+
+  /// 预览与生成共用文本展开。此处不抽取随机词、不编码或传输参考图。
+  ImageParams expandPrompt(ImageParams effective) {
+    final promptPreparation = dependencies.prompt;
     final resolvedPrompt = CharacterPromptBlockParser.parse(
       PromptEditDocument.effectiveText(
         promptPreparation.resolveAliases(effective.prompt),
@@ -163,15 +178,7 @@ class GenerationRequestPreparationService {
         useCoords: characters.useCoords,
       );
     }
-    effective = await dependencies.vibes.prepare(
-      effectivePromptParams(effective),
-    );
-    return GenerationPreparationResult(
-      params: effective,
-      randomModeActive: promptPreparation.randomModeActive,
-      focusedSnapshot: dependencies.focused.read(),
-      fixedTagUsageSnapshot: promptPreparation.fixedTagUsageSnapshot,
-    );
+    return effective;
   }
 
   Future<ImageParams> prepareSubsequentBatch(ImageParams currentParams) async {

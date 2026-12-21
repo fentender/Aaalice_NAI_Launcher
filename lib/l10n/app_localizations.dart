@@ -101,6 +101,564 @@ abstract class AppLocalizations {
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
   ];
 
+  /// No description provided for @studio_parent.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent artwork'**
+  String get studio_parent;
+
+  /// No description provided for @studio_patch.
+  ///
+  /// In en, this message translates to:
+  /// **'Local instruction'**
+  String get studio_patch;
+
+  /// No description provided for @studio_inherited.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft combines prior prompts and the local instruction'**
+  String get studio_inherited;
+
+  /// No description provided for @studio_localPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Save just the local edit settings'**
+  String get studio_localPreset;
+
+  /// No description provided for @studio_originalSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep original dimensions for PC inpainting. Use the advanced editor for cropping, resizing or layer edits.'**
+  String get studio_originalSize;
+
+  /// No description provided for @studio_cloudText.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the prompts and settings below to NovelAI for one new image. May cost Anlas. No images are sent.'**
+  String get studio_cloudText;
+
+  /// No description provided for @studio_update.
+  ///
+  /// In en, this message translates to:
+  /// **'Update draft'**
+  String get studio_update;
+
+  /// No description provided for @studio_readonly.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked or read-only tags must stay'**
+  String get studio_readonly;
+
+  /// No description provided for @studio_choose.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the tag to keep. Unselected pairs stay intact.'**
+  String get studio_choose;
+
+  /// No description provided for @studio_work.
+  ///
+  /// In en, this message translates to:
+  /// **'Artwork draft'**
+  String get studio_work;
+
+  /// No description provided for @studio_save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save edits'**
+  String get studio_save;
+
+  /// No description provided for @studio_version.
+  ///
+  /// In en, this message translates to:
+  /// **'New version'**
+  String get studio_version;
+
+  /// No description provided for @studio_partial.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a partial prompt was recorded'**
+  String get studio_partial;
+
+  /// No description provided for @studio_tabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups,Tags,Text'**
+  String get studio_tabs;
+
+  /// No description provided for @studio_other.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get studio_other;
+
+  /// No description provided for @studio_auto.
+  ///
+  /// In en, this message translates to:
+  /// **'AI grouping'**
+  String get studio_auto;
+
+  /// No description provided for @studio_localOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat unavailable. Local editing and checks still work.'**
+  String get studio_localOnly;
+
+  /// No description provided for @studio_discard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard unsaved changes?'**
+  String get studio_discard;
+
+  /// No description provided for @studio_whole.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get studio_whole;
+
+  /// No description provided for @studio_keep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep left,Both,Keep right'**
+  String get studio_keep;
+
+  /// No description provided for @studio_issues.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflict,Duplicate,AI suggestion'**
+  String get studio_issues;
+
+  /// No description provided for @studio_protected.
+  ///
+  /// In en, this message translates to:
+  /// **'Contains locked or read-only content'**
+  String get studio_protected;
+
+  /// No description provided for @studio_incompatible.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflicting decisions for the same tag'**
+  String get studio_incompatible;
+
+  /// No description provided for @studio_resolve.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to draft'**
+  String get studio_resolve;
+
+  /// No description provided for @studio_unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Original workflow unavailable. You can still save.'**
+  String get studio_unavailable;
+
+  /// No description provided for @studio_composer.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish your unsent message first'**
+  String get studio_composer;
+
+  /// No description provided for @studio_global.
+  ///
+  /// In en, this message translates to:
+  /// **'Next run'**
+  String get studio_global;
+
+  /// No description provided for @studio_localGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Local groups'**
+  String get studio_localGroups;
+
+  /// No description provided for @studio_missing.
+  ///
+  /// In en, this message translates to:
+  /// **'No recorded prompt'**
+  String get studio_missing;
+
+  /// No description provided for @studio_reviewLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local check'**
+  String get studio_reviewLocal;
+
+  /// No description provided for @studio_applyAI.
+  ///
+  /// In en, this message translates to:
+  /// **'Use AI groups'**
+  String get studio_applyAI;
+
+  /// No description provided for @studio_draftOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Saves this artwork’s draft only. Original, next run and presets stay intact.'**
+  String get studio_draftOnly;
+
+  /// No description provided for @studio_checkNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep one to avoid cancellation'**
+  String get studio_checkNote;
+
+  /// No description provided for @studio_repeatNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep one to avoid repetition'**
+  String get studio_repeatNote;
+
+  /// No description provided for @studio_conflicts.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflicting terms'**
+  String get studio_conflicts;
+
+  /// No description provided for @studio_noConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'No identical terms across prompts'**
+  String get studio_noConflict;
+
+  /// No description provided for @studio_raw.
+  ///
+  /// In en, this message translates to:
+  /// **'Original text'**
+  String get studio_raw;
+
+  /// No description provided for @studio_locked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get studio_locked;
+
+  /// No description provided for @studio_before.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get studio_before;
+
+  /// No description provided for @studio_modified.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get studio_modified;
+
+  /// No description provided for @studio_keepPositive.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep positive and remove from negative text'**
+  String get studio_keepPositive;
+
+  /// No description provided for @studio_corrected.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft updated. Review before generating.'**
+  String get studio_corrected;
+
+  /// No description provided for @studio_expanded.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset or library expansion'**
+  String get studio_expanded;
+
+  /// No description provided for @studio_exact.
+  ///
+  /// In en, this message translates to:
+  /// **'Only exact terms within one scope are compared. Use AI to review meaning and model fit.'**
+  String get studio_exact;
+
+  /// No description provided for @studio_impact.
+  ///
+  /// In en, this message translates to:
+  /// **'This term appears on both sides and may weaken the effect.'**
+  String get studio_impact;
+
+  /// No description provided for @studio_suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestions'**
+  String get studio_suggestions;
+
+  /// No description provided for @studio_random.
+  ///
+  /// In en, this message translates to:
+  /// **'Random mode picks new terms at generation time. This is the current draft.'**
+  String get studio_random;
+
+  /// No description provided for @studio_restricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensitive · hidden by default'**
+  String get studio_restricted;
+
+  /// No description provided for @studio_advice.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare these models by supported operations and measured sample times. Recommend one for my goal. Mark missing information as unknown. Do not generate images.'**
+  String get studio_advice;
+
+  /// No description provided for @studio_load.
+  ///
+  /// In en, this message translates to:
+  /// **'Model load time'**
+  String get studio_load;
+
+  /// No description provided for @studio_pcScope.
+  ///
+  /// In en, this message translates to:
+  /// **'This session · current PC model only'**
+  String get studio_pcScope;
+
+  /// No description provided for @studio_includeCharacters.
+  ///
+  /// In en, this message translates to:
+  /// **'Include enabled character prompts and negatives'**
+  String get studio_includeCharacters;
+
+  /// No description provided for @studio_pin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to model'**
+  String get studio_pin;
+
+  /// No description provided for @studio_general.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get studio_general;
+
+  /// No description provided for @studio_examples.
+  ///
+  /// In en, this message translates to:
+  /// **'Samples'**
+  String get studio_examples;
+
+  /// No description provided for @studio_next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get studio_next;
+
+  /// No description provided for @studio_after.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited'**
+  String get studio_after;
+
+  /// No description provided for @studio_connected.
+  ///
+  /// In en, this message translates to:
+  /// **'PC connected'**
+  String get studio_connected;
+
+  /// No description provided for @studio_offline.
+  ///
+  /// In en, this message translates to:
+  /// **'PC disconnected'**
+  String get studio_offline;
+
+  /// No description provided for @studio_action.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply changes'**
+  String get studio_action;
+
+  /// No description provided for @studio_maskHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paint a mask or fill the selection first'**
+  String get studio_maskHint;
+
+  /// No description provided for @studio_instruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt for this edit only'**
+  String get studio_instruction;
+
+  /// No description provided for @studio_record.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded settings'**
+  String get studio_record;
+
+  /// No description provided for @studio_inferred.
+  ///
+  /// In en, this message translates to:
+  /// **'Inferred · Review first'**
+  String get studio_inferred;
+
+  /// No description provided for @studio_preflight.
+  ///
+  /// In en, this message translates to:
+  /// **'Check before generating'**
+  String get studio_preflight;
+
+  /// No description provided for @studio_ask.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask AI'**
+  String get studio_ask;
+
+  /// No description provided for @studio_mask.
+  ///
+  /// In en, this message translates to:
+  /// **'Inpaint'**
+  String get studio_mask;
+
+  /// No description provided for @studio_character.
+  ///
+  /// In en, this message translates to:
+  /// **'Character'**
+  String get studio_character;
+
+  /// No description provided for @studio_rating.
+  ///
+  /// In en, this message translates to:
+  /// **'Device only'**
+  String get studio_rating;
+
+  /// No description provided for @studio_reviewOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest edits only. Do not generate or change presets.'**
+  String get studio_reviewOnly;
+
+  /// No description provided for @studio_labels.
+  ///
+  /// In en, this message translates to:
+  /// **'Text to image,Image to image,Inpaint,Upscale,Portrait,Nature,City,Anime,Photography,Art,s'**
+  String get studio_labels;
+
+  /// No description provided for @studio_duration.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample total (submission to completion, incl. wait)'**
+  String get studio_duration;
+
+  /// No description provided for @studio_models.
+  ///
+  /// In en, this message translates to:
+  /// **'Model gallery'**
+  String get studio_models;
+
+  /// No description provided for @studio_assistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe your changes…'**
+  String get studio_assistant;
+
+  /// No description provided for @studio_confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Review and send'**
+  String get studio_confirm;
+
+  /// No description provided for @studio_elements.
+  ///
+  /// In en, this message translates to:
+  /// **'Creative controls'**
+  String get studio_elements;
+
+  /// No description provided for @studio_groups.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance,Outfit,Scene,Pose,Style,Composition'**
+  String get studio_groups;
+
+  /// No description provided for @studio_check.
+  ///
+  /// In en, this message translates to:
+  /// **'AI review'**
+  String get studio_check;
+
+  /// No description provided for @studio_strict.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict mask'**
+  String get studio_strict;
+
+  /// No description provided for @studio_blend.
+  ///
+  /// In en, this message translates to:
+  /// **'Natural blend'**
+  String get studio_blend;
+
+  /// No description provided for @studio_unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get studio_unknown;
+
+  /// No description provided for @studio_recent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get studio_recent;
+
+  /// No description provided for @studio_compare.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare'**
+  String get studio_compare;
+
+  /// No description provided for @studio_art.
+  ///
+  /// In en, this message translates to:
+  /// **'My work'**
+  String get studio_art;
+
+  /// No description provided for @studio_scope.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft only · Presets unchanged'**
+  String get studio_scope;
+
+  /// No description provided for @studio_append.
+  ///
+  /// In en, this message translates to:
+  /// **'Append'**
+  String get studio_append;
+
+  /// No description provided for @studio_replace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get studio_replace;
+
+  /// No description provided for @studio_ref.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get studio_ref;
+
+  /// No description provided for @studio_favorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get studio_favorite;
+
+  /// No description provided for @studio_time.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured total'**
+  String get studio_time;
+
+  /// No description provided for @studio_sample.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get studio_sample;
+
+  /// No description provided for @studio_local.
+  ///
+  /// In en, this message translates to:
+  /// **'Inpaint'**
+  String get studio_local;
+
+  /// No description provided for @studio_review.
+  ///
+  /// In en, this message translates to:
+  /// **'Review only. Do not edit or generate. Check expanded positive and negative terms, sources, locks, semantics and model fit. Separate conflicts, warnings and suggested changes.'**
+  String get studio_review;
+
   /// No description provided for @localImage_offline.
   ///
   /// In en, this message translates to:

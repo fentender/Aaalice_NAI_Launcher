@@ -9,6 +9,302 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get studio_parent => 'Parent artwork';
+
+  @override
+  String get studio_patch => 'Local instruction';
+
+  @override
+  String get studio_inherited =>
+      'Draft combines prior prompts and the local instruction';
+
+  @override
+  String get studio_localPreset => 'Save just the local edit settings';
+
+  @override
+  String get studio_originalSize =>
+      'Keep original dimensions for PC inpainting. Use the advanced editor for cropping, resizing or layer edits.';
+
+  @override
+  String get studio_cloudText =>
+      'Send the prompts and settings below to NovelAI for one new image. May cost Anlas. No images are sent.';
+
+  @override
+  String get studio_update => 'Update draft';
+
+  @override
+  String get studio_readonly => 'Locked or read-only tags must stay';
+
+  @override
+  String get studio_choose =>
+      'Tap the tag to keep. Unselected pairs stay intact.';
+
+  @override
+  String get studio_work => 'Artwork draft';
+
+  @override
+  String get studio_save => 'Save edits';
+
+  @override
+  String get studio_version => 'New version';
+
+  @override
+  String get studio_partial => 'Only a partial prompt was recorded';
+
+  @override
+  String get studio_tabs => 'Groups,Tags,Text';
+
+  @override
+  String get studio_other => 'Other';
+
+  @override
+  String get studio_auto => 'AI grouping';
+
+  @override
+  String get studio_localOnly =>
+      'Chat unavailable. Local editing and checks still work.';
+
+  @override
+  String get studio_discard => 'Discard unsaved changes?';
+
+  @override
+  String get studio_whole => 'Image';
+
+  @override
+  String get studio_keep => 'Keep left,Both,Keep right';
+
+  @override
+  String get studio_issues => 'Conflict,Duplicate,AI suggestion';
+
+  @override
+  String get studio_protected => 'Contains locked or read-only content';
+
+  @override
+  String get studio_incompatible => 'Conflicting decisions for the same tag';
+
+  @override
+  String get studio_resolve => 'Apply to draft';
+
+  @override
+  String get studio_unavailable =>
+      'Original workflow unavailable. You can still save.';
+
+  @override
+  String get studio_composer => 'Finish your unsent message first';
+
+  @override
+  String get studio_global => 'Next run';
+
+  @override
+  String get studio_localGroups => 'Local groups';
+
+  @override
+  String get studio_missing => 'No recorded prompt';
+
+  @override
+  String get studio_reviewLocal => 'Local check';
+
+  @override
+  String get studio_applyAI => 'Use AI groups';
+
+  @override
+  String get studio_draftOnly =>
+      'Saves this artwork’s draft only. Original, next run and presets stay intact.';
+
+  @override
+  String get studio_checkNote => 'Keep one to avoid cancellation';
+
+  @override
+  String get studio_repeatNote => 'Keep one to avoid repetition';
+
+  @override
+  String get studio_conflicts => 'Conflicting terms';
+
+  @override
+  String get studio_noConflict => 'No identical terms across prompts';
+
+  @override
+  String get studio_raw => 'Original text';
+
+  @override
+  String get studio_locked => 'Locked';
+
+  @override
+  String get studio_before => 'Before';
+
+  @override
+  String get studio_modified => 'After';
+
+  @override
+  String get studio_keepPositive =>
+      'Keep positive and remove from negative text';
+
+  @override
+  String get studio_corrected => 'Draft updated. Review before generating.';
+
+  @override
+  String get studio_expanded => 'Preset or library expansion';
+
+  @override
+  String get studio_exact =>
+      'Only exact terms within one scope are compared. Use AI to review meaning and model fit.';
+
+  @override
+  String get studio_impact =>
+      'This term appears on both sides and may weaken the effect.';
+
+  @override
+  String get studio_suggestions => 'Suggestions';
+
+  @override
+  String get studio_random =>
+      'Random mode picks new terms at generation time. This is the current draft.';
+
+  @override
+  String get studio_restricted => 'Sensitive · hidden by default';
+
+  @override
+  String get studio_advice =>
+      'Compare these models by supported operations and measured sample times. Recommend one for my goal. Mark missing information as unknown. Do not generate images.';
+
+  @override
+  String get studio_load => 'Model load time';
+
+  @override
+  String get studio_pcScope => 'This session · current PC model only';
+
+  @override
+  String get studio_includeCharacters =>
+      'Include enabled character prompts and negatives';
+
+  @override
+  String get studio_pin => 'Pin to model';
+
+  @override
+  String get studio_general => 'General';
+
+  @override
+  String get studio_examples => 'Samples';
+
+  @override
+  String get studio_next => 'Next';
+
+  @override
+  String get studio_after => 'Edited';
+
+  @override
+  String get studio_connected => 'PC connected';
+
+  @override
+  String get studio_offline => 'PC disconnected';
+
+  @override
+  String get studio_action => 'Apply changes';
+
+  @override
+  String get studio_maskHint => 'Paint a mask or fill the selection first';
+
+  @override
+  String get studio_instruction => 'Prompt for this edit only';
+
+  @override
+  String get studio_record => 'Recorded settings';
+
+  @override
+  String get studio_inferred => 'Inferred · Review first';
+
+  @override
+  String get studio_preflight => 'Check before generating';
+
+  @override
+  String get studio_ask => 'Ask AI';
+
+  @override
+  String get studio_mask => 'Inpaint';
+
+  @override
+  String get studio_character => 'Character';
+
+  @override
+  String get studio_rating => 'Device only';
+
+  @override
+  String get studio_reviewOnly =>
+      'Suggest edits only. Do not generate or change presets.';
+
+  @override
+  String get studio_labels =>
+      'Text to image,Image to image,Inpaint,Upscale,Portrait,Nature,City,Anime,Photography,Art,s';
+
+  @override
+  String get studio_duration =>
+      'Sample total (submission to completion, incl. wait)';
+
+  @override
+  String get studio_models => 'Model gallery';
+
+  @override
+  String get studio_assistant => 'Describe your changes…';
+
+  @override
+  String get studio_confirm => 'Review and send';
+
+  @override
+  String get studio_elements => 'Creative controls';
+
+  @override
+  String get studio_groups => 'Appearance,Outfit,Scene,Pose,Style,Composition';
+
+  @override
+  String get studio_check => 'AI review';
+
+  @override
+  String get studio_strict => 'Strict mask';
+
+  @override
+  String get studio_blend => 'Natural blend';
+
+  @override
+  String get studio_unknown => 'Unknown';
+
+  @override
+  String get studio_recent => 'Recent';
+
+  @override
+  String get studio_compare => 'Compare';
+
+  @override
+  String get studio_art => 'My work';
+
+  @override
+  String get studio_scope => 'Draft only · Presets unchanged';
+
+  @override
+  String get studio_append => 'Append';
+
+  @override
+  String get studio_replace => 'Replace';
+
+  @override
+  String get studio_ref => 'Reference';
+
+  @override
+  String get studio_favorite => 'Favorites';
+
+  @override
+  String get studio_time => 'Measured total';
+
+  @override
+  String get studio_sample => 'Theme';
+
+  @override
+  String get studio_local => 'Inpaint';
+
+  @override
+  String get studio_review =>
+      'Review only. Do not edit or generate. Check expanded positive and negative terms, sources, locks, semantics and model fit. Separate conflicts, warnings and suggested changes.';
+
+  @override
   String get localImage_offline =>
       'PC offline. Start TheWorld on your PC and try again.';
 

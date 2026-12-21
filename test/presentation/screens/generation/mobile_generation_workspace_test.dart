@@ -19,6 +19,7 @@ import 'package:nai_launcher/presentation/providers/shortcuts_provider.dart';
 import 'package:nai_launcher/presentation/screens/generation/mobile_generation_controller.dart';
 import 'package:nai_launcher/presentation/screens/generation/mobile_generation_view_data.dart';
 import 'package:nai_launcher/presentation/screens/generation/mobile_generation_workspace.dart';
+import 'package:nai_launcher/presentation/screens/generation/studio_dock.dart';
 import 'package:nai_launcher/presentation/screens/generation/widgets/image_preview.dart';
 import 'package:nai_launcher/presentation/screens/generation/widgets/preview_info_bar.dart';
 import 'package:nai_launcher/presentation/screens/generation/widgets/prompt_input.dart';
@@ -41,7 +42,7 @@ void main() {
       addTearDown(prompt.dispose);
       addTearDown(maximized.dispose);
       final preview = find.byType(ImagePreviewWidget, skipOffstage: false);
-      final launcher = find.byType(MobileCollapsedPromptLauncher);
+      final launcher = find.byType(StudioDock);
       final progress = find.byType(
         MobileGenerationProgressBar,
         skipOffstage: false,
@@ -196,7 +197,7 @@ void main() {
       } else {
         maximized.value = false;
         await tester.pump();
-        expect(find.byType(MobileCollapsedPromptLauncher), findsOneWidget);
+        expect(find.byType(StudioDock), findsOneWidget);
         expect(find.byType(PromptAssistantOverlay), findsNothing);
         expect(
           find.byKey(

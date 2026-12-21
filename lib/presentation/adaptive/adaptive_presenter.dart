@@ -118,9 +118,7 @@ class AdaptivePresenter {
       builder: (sheetContext) {
         final viewInset = _activeRouteViewInsetBottom(sheetContext);
         return AnimatedPadding(
-          duration: MediaQuery.disableAnimationsOf(sheetContext)
-              ? Duration.zero
-              : motion.fastDuration,
+          duration: _keyboardInsetDuration(sheetContext, motion),
           curve: motion.standardCurve,
           padding: EdgeInsets.only(bottom: viewInset),
           child: expand
@@ -265,9 +263,7 @@ class AdaptivePresenter {
         ).colorScheme.scrim.withValues(alpha: 0.4),
         sheetAnimationStyle: sheetAnimationStyle,
         builder: (sheetContext) => AnimatedPadding(
-          duration: MediaQuery.disableAnimationsOf(sheetContext)
-              ? Duration.zero
-              : motion.fastDuration,
+          duration: _keyboardInsetDuration(sheetContext, motion),
           curve: motion.standardCurve,
           padding: EdgeInsets.only(
             bottom: _activeRouteViewInsetBottom(sheetContext),
@@ -433,9 +429,7 @@ class _CenteredFormPanelState extends State<_CenteredFormPanel> {
     final motion = Theme.of(context).appTheme;
     final size = MediaQuery.sizeOf(context);
     return AnimatedPadding(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : motion.fastDuration,
+      duration: _keyboardInsetDuration(context, motion),
       curve: motion.standardCurve,
       padding: EdgeInsets.only(bottom: _activeRouteViewInsetBottom(context)),
       child: SafeArea(
@@ -503,6 +497,19 @@ class _PanelHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+Duration _keyboardInsetDuration(
+  BuildContext context,
+  AppThemeExtension motion,
+) {
+  // Android 已逐帧报告键盘高度。与 EditableText 同帧调整视口，避免光标滚动
+  // 和选择菜单定位完成后，面板仍在缩小。
+  if (Theme.of(context).platform == TargetPlatform.android ||
+      MediaQuery.disableAnimationsOf(context)) {
+    return Duration.zero;
+  }
+  return motion.fastDuration;
 }
 
 double _activeRouteViewInsetBottom(BuildContext context) {

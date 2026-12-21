@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/utils/localization_extension.dart';
 import '../../../adaptive/adaptive_presenter.dart';
 import '../core/editor_state.dart';
+import 'inpaint_shortcuts.dart';
+import 'inpaint_action_panel.dart';
 import '../frame/editor_frame_controller.dart';
 import '../tools/tool_base.dart';
 import '../widgets/panels/editor_compression_controls.dart';
@@ -88,8 +90,12 @@ class WorkspaceMobileLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compactActions = availableWidth < 520;
+    final panel = InpaintActionPanel.of(context);
     return Scaffold(
+      backgroundColor: isInpaintMode ? const Color(0xff16171b) : null,
       appBar: AppBar(
+        centerTitle: isInpaintMode ? true : null,
+        backgroundColor: isInpaintMode ? const Color(0xff191a1e) : null,
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           if (!compactActions)
@@ -152,25 +158,49 @@ class WorkspaceMobileLayout extends StatelessWidget {
             children: [
               // 画布区域
               Expanded(child: buildCanvasArea()),
-
-              // 横屏短窗口保留画布主区域，设置面板仍可独立滚动。
-              _MobileToolSettingsPanel(
-                state: state,
-                maxHeight: constraints.maxHeight < 420 ? 96 : 150,
-              ),
-
-              // 底部工具栏
-              MobileToolbar(
-                state: state,
-                onClear: isInpaintMode ? onResetInpaintMask : null,
-                onLayersPressed: onShowLayerSheet,
-              ),
+              if (panel == null &&
+                  isInpaintMode &&
+                  constraints.maxHeight >= 420)
+                InpaintShortcuts(state: state),
+              if (panel != null)
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: constraints.maxHeight * .74,
+                  ),
+                  child: SingleChildScrollView(
+                    child: ListenableBuilder(
+                      listenable: frameController,
+                      builder: (_, _) => InpaintControls(
+                        state: state,
+                        panel: panel,
+                        professional: _tools(constraints.maxHeight),
+                        export: canExportAndClose() ? onExportAndClose : null,
+                      ),
+                    ),
+                  ),
+                ),
+              if (panel == null) _tools(constraints.maxHeight),
             ],
           ),
         ),
       ),
     );
   }
+
+  Widget _tools(double height) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _MobileToolSettingsPanel(
+        state: state,
+        maxHeight: height < 420 ? 96 : 150,
+      ),
+      MobileToolbar(
+        state: state,
+        onClear: isInpaintMode ? onResetInpaintMask : null,
+        onLayersPressed: onShowLayerSheet,
+      ),
+    ],
+  );
 }
 
 /// 移动端工具设置：使用 toolChangeNotifier 实现细粒度监听。

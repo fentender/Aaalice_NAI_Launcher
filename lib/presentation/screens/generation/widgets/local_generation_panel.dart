@@ -190,21 +190,24 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
               child: Text(l.localImage_connect),
             ),
           ] else ...[
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                _controller.paired ? l.localImage_pc : _controller.address,
+            Material(
+              type: MaterialType.transparency,
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  _controller.paired ? l.localImage_pc : _controller.address,
+                ),
+                subtitle: _controller.paired
+                    ? Text(switch (_controller.relayed) {
+                        true => l.localImage_relay,
+                        false => l.localImage_direct,
+                        null => l.localImage_paired,
+                      })
+                    : null,
+                leading: const Icon(Icons.computer),
+                trailing: const Icon(Icons.edit_outlined),
+                onTap: () => setState(() => _editing = true),
               ),
-              subtitle: _controller.paired
-                  ? Text(switch (_controller.relayed) {
-                      true => l.localImage_relay,
-                      false => l.localImage_direct,
-                      null => l.localImage_paired,
-                    })
-                  : null,
-              leading: const Icon(Icons.computer),
-              trailing: const Icon(Icons.edit_outlined),
-              onTap: () => setState(() => _editing = true),
             ),
             if (_controller.models.isEmpty) Text(l.localImage_empty),
             TextButton.icon(

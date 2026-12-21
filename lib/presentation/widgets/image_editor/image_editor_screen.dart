@@ -22,6 +22,7 @@ class ImageEditorScreen extends StatefulWidget {
     this.initialFocusedInpaintEnabled = false,
     this.focusedInpaintCostConfig,
     this.showMaskExport = true,
+    this.preserveSourceSize = false,
     this.supportsFocusOutpaint = false,
     this.existingFrameRect,
     this.mode = ImageEditorMode.edit,
@@ -48,6 +49,7 @@ class ImageEditorScreen extends StatefulWidget {
       initialFocusedInpaintEnabled: config.initialFocusedInpaintEnabled,
       focusedInpaintCostConfig: config.focusedInpaintCostConfig,
       showMaskExport: config.showMaskExport,
+      preserveSourceSize: config.preserveSourceSize,
       supportsFocusOutpaint: config.supportsFocusOutpaint,
       existingFrameRect: config.existingFrameRect,
       mode: config.mode,
@@ -68,6 +70,7 @@ class ImageEditorScreen extends StatefulWidget {
   final bool initialFocusedInpaintEnabled;
   final ImageEditorFocusedInpaintCostConfig? focusedInpaintCostConfig;
   final bool showMaskExport;
+  final bool preserveSourceSize;
   final bool supportsFocusOutpaint;
   final Rect? existingFrameRect;
   final ImageEditorMode mode;
@@ -92,6 +95,7 @@ class ImageEditorScreen extends StatefulWidget {
     initialFocusedInpaintEnabled: initialFocusedInpaintEnabled,
     focusedInpaintCostConfig: focusedInpaintCostConfig,
     showMaskExport: showMaskExport,
+    preserveSourceSize: preserveSourceSize,
     supportsFocusOutpaint: supportsFocusOutpaint,
     existingFrameRect: existingFrameRect,
     mode: mode,

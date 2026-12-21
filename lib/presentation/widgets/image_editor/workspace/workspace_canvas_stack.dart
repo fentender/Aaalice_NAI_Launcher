@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'inpaint_action_panel.dart';
 
 import '../../../../core/utils/inpaint_outpaint_utils.dart';
 import '../canvas/editor_canvas.dart';
@@ -160,7 +161,7 @@ class WorkspaceCanvasStack extends StatelessWidget {
               ),
             ),
           ),
-        if (isInpaintMode)
+        if (isInpaintMode && InpaintActionPanel.of(context) == null)
           Positioned(
             top: 16,
             left: 16,

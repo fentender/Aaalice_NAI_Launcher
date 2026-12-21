@@ -48,6 +48,7 @@ void main() {
     final encoded = encodeComputerQueueSnapshot(
       (
         workflow: 'retouch',
+        strictMask: true,
         inputs: {
           'text_1': '原提示词',
           'seed': 41,
@@ -73,6 +74,7 @@ void main() {
     final request = await decodeComputerQueueSnapshot(edited, store);
     expect((edited['computer'] as Map)['target'], 'computer-1');
     expect(request.workflow, 'retouch');
+    expect(request.strictMask, isTrue);
     expect(request.outputs, ['result']);
     expect(request.inputs, {
       'text_1': '新提示词',

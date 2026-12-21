@@ -103,6 +103,18 @@ class MobileShell extends ConsumerWidget {
           : SafeArea(
               top: false,
               child: NavigationBar(
+                indicatorColor:
+                    navigationShell.currentIndex ==
+                            AppBranch.generation.index &&
+                        activePanel == null
+                    ? const Color(0xff614722)
+                    : null,
+                backgroundColor:
+                    navigationShell.currentIndex ==
+                            AppBranch.generation.index &&
+                        activePanel == null
+                    ? const Color(0xff191a1e)
+                    : null,
                 height: _navigationBarHeight(context),
                 selectedIndex: activePanel != null
                     ? mobileMoreNavigationIndex
@@ -114,7 +126,10 @@ class MobileShell extends ConsumerWidget {
                 destinations: [
                   NavigationDestination(
                     icon: const Icon(Icons.auto_awesome_outlined),
-                    selectedIcon: const Icon(Icons.auto_awesome),
+                    selectedIcon: const Icon(
+                      Icons.auto_awesome,
+                      color: Color(0xffffda97),
+                    ),
                     label: context.l10n.nav_generate,
                   ),
                   NavigationDestination(

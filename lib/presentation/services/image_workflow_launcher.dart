@@ -214,7 +214,6 @@ class ImageWorkflowLauncher {
         )
       : null;
 
-  @visibleForTesting
   static void applyInpaintEditorResult(
     ImageWorkflowController workflowNotifier,
     ImageEditorResult result,

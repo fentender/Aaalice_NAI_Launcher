@@ -18,6 +18,7 @@ import '../../core/utils/image_share_sanitizer.dart';
 import '../../core/utils/focused_inpaint_input_exception.dart';
 import '../../core/utils/nai_resolution_adapter.dart';
 import '../../core/utils/prompt_preset_resolution.dart';
+import '../../core/utils/prompt_effective_params.dart';
 import '../../data/datasources/remote/nai_image_generation_api_service.dart';
 import '../../data/models/character/character_prompt.dart' as ui_character;
 import '../../data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
@@ -314,6 +315,34 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
     bool preserveCharacterSnapshot = false,
     GenerationFocusedSnapshot? focusedOverride,
     bool bypassRandomPrompt = false,
+  }) => _generate(
+    params,
+    batchSizeOverride: batchSizeOverride,
+    preserveCharacterSnapshot: preserveCharacterSnapshot,
+    focusedOverride: focusedOverride,
+    bypassRandomPrompt: bypassRandomPrompt,
+  );
+
+  /// 作品重新生成使用审核过的一份文本快照，仍经过鉴权、尺寸检查、冷却和同一任务生命周期。
+  Future<GenerationOutcome> generateArtwork(
+    ImageParams params,
+    FixedTagUsageSnapshot fixed,
+  ) => _generate(
+    params,
+    batchSizeOverride: 1,
+    preserveCharacterSnapshot: true,
+    focusedOverride: const ImageWorkflowState().focusedSnapshot,
+    bypassRandomPrompt: true,
+    artworkTags: fixed,
+  );
+
+  Future<GenerationOutcome> _generate(
+    ImageParams params, {
+    required int? batchSizeOverride,
+    required bool preserveCharacterSnapshot,
+    required GenerationFocusedSnapshot? focusedOverride,
+    required bool bypassRandomPrompt,
+    FixedTagUsageSnapshot? artworkTags,
   }) async {
     if (_isDisposed) return const GenerationDisposed();
     if (state.isBusy) return const GenerationBusy();
@@ -356,6 +385,7 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
         request.params,
         invocation: invocation,
         batchSizeOverride: batchSizeOverride,
+        artworkTags: artworkTags,
         preparation: _preparationService(
           preserveCharacterSnapshot: preserveCharacterSnapshot,
           focused: request.focused,
@@ -492,10 +522,18 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
     required _GenerationInvocation invocation,
     required int? batchSizeOverride,
     required GenerationRequestPreparationService preparation,
+    required FixedTagUsageSnapshot? artworkTags,
   }) async {
     final GenerationPreparationResult prepared;
     try {
-      prepared = await preparation.prepareInitial(effectiveParams);
+      prepared = artworkTags == null
+          ? await preparation.prepareInitial(effectiveParams)
+          : GenerationPreparationResult(
+              params: effectivePromptParams(effectiveParams),
+              randomModeActive: false,
+              focusedSnapshot: const ImageWorkflowState().focusedSnapshot,
+              fixedTagUsageSnapshot: artworkTags,
+            );
     } on UnsupportedRandomPromptModelException catch (error, stackTrace) {
       AppLogger.e(
         'Generation preparation rejected an unsupported random model',
@@ -583,6 +621,16 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
       currentImage: 0,
       totalImages: 0,
       clearStreamPreview: true,
+    );
+  }
+
+  ImageParams previewPrompt(ImageParams params) {
+    final service = _preparationService(
+      focused: ref.read(imageWorkflowControllerProvider).focusedSnapshot,
+      bypassRandomPrompt: true,
+    );
+    return effectivePromptParams(
+      service.expandPrompt(effectivePromptParams(params)),
     );
   }
 

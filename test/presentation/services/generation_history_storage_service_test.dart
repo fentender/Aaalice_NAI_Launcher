@@ -376,6 +376,24 @@ void main() {
     },
   );
 
+  test('作品草稿独立于原图，随删除和清空历史移除', () async {
+    final service = GenerationHistoryStorageService();
+    await service.persistImages(
+      changedImages: [image('one'), image('two')],
+      order: const ['one', 'two'],
+    );
+    await service.saveDraft('one', 'first');
+    await service.saveDraft('two', 'second');
+    final restored = GenerationHistoryStorageService();
+    expect((await restored.load()).map((entry) => entry.id), ['one', 'two']);
+    expect(await restored.readDraft('one'), 'first');
+    await restored.persistImages(changedImages: [], order: const ['two']);
+    expect(await restored.readDraft('one'), isNull);
+    expect(await restored.readDraft('two'), 'second');
+    await restored.clear();
+    expect(await restored.readDraft('two'), isNull);
+  });
+
   test('disabled storage remains a no-op', () async {
     final service = GenerationHistoryStorageService(enabled: false);
 

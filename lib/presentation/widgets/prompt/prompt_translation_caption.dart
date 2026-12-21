@@ -53,7 +53,11 @@ class PromptTranslationLabel extends StatelessWidget {
     super.key,
     required this.value,
     required this.onRetry,
+    this.compact = false,
+    this.decoration,
   });
+  final bool compact;
+  final TextDecoration? decoration;
   final PromptTranslation? value;
   final VoidCallback onRetry;
   @override
@@ -67,7 +71,10 @@ class PromptTranslationLabel extends StatelessWidget {
     };
     final label = Text(
       text,
+      maxLines: compact ? 1 : null,
+      overflow: compact ? TextOverflow.ellipsis : null,
       style: Theme.of(context).textTheme.bodySmall?.copyWith(
+        decoration: decoration,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
         fontWeight: FontWeight.w400,
       ),

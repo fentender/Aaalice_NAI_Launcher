@@ -9,6 +9,288 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get studio_parent => '元作品';
+
+  @override
+  String get studio_patch => '部分編集の指示';
+
+  @override
+  String get studio_inherited => '元の記録と部分指示を含みます';
+
+  @override
+  String get studio_localPreset => '部分編集の設定だけ保存';
+
+  @override
+  String get studio_originalSize => '元のサイズを維持してください。レイヤーやサイズ変更は詳細編集から行えます。';
+
+  @override
+  String get studio_cloudText =>
+      '以下のプロンプトと設定を NovelAI に送信します。1 枚生成し、Anlas がかかる場合があります。画像は送信しません。';
+
+  @override
+  String get studio_update => '下書きを更新';
+
+  @override
+  String get studio_readonly => 'ロック・読み取り専用のタグは削除できません';
+
+  @override
+  String get studio_choose => '残すタグを選択。未選択の組は変更しません';
+
+  @override
+  String get studio_work => '作品の下書き';
+
+  @override
+  String get studio_save => '変更を保存';
+
+  @override
+  String get studio_version => '新版を生成';
+
+  @override
+  String get studio_partial => '部分指示のみ。元のプロンプトは不明です';
+
+  @override
+  String get studio_tabs => '分類,タグ,原文';
+
+  @override
+  String get studio_other => 'その他・未分類';
+
+  @override
+  String get studio_auto => 'AI 自動分類';
+
+  @override
+  String get studio_localOnly => 'チャット未設定。ローカル編集・確認は可能です';
+
+  @override
+  String get studio_discard => '未保存の変更を破棄しますか？';
+
+  @override
+  String get studio_whole => '全体';
+
+  @override
+  String get studio_keep => '左を残す,両方残す,右を残す';
+
+  @override
+  String get studio_issues => '競合,重複,AI の指摘';
+
+  @override
+  String get studio_protected => 'ロックまたは読み取り専用の内容です';
+
+  @override
+  String get studio_incompatible => '同じタグの選択が矛盾しています';
+
+  @override
+  String get studio_resolve => '下書きに適用';
+
+  @override
+  String get studio_unavailable => '元のモデルは利用不可。下書きは保存できます';
+
+  @override
+  String get studio_composer => '未送信のメッセージがあります';
+
+  @override
+  String get studio_global => '次の生成';
+
+  @override
+  String get studio_localGroups => 'ローカル分類';
+
+  @override
+  String get studio_missing => '記録なし';
+
+  @override
+  String get studio_reviewLocal => 'ローカル確認';
+
+  @override
+  String get studio_applyAI => 'AI 分類を適用';
+
+  @override
+  String get studio_draftOnly => 'この作品だけに保存。元画像・次の生成・プリセットは変更しません';
+
+  @override
+  String get studio_checkNote => '相殺を避けるには片方を選択';
+
+  @override
+  String get studio_repeatNote => '重複を避けるには片方を選択';
+
+  @override
+  String get studio_conflicts => '正負の重複';
+
+  @override
+  String get studio_noConflict => '正負に同じ語はありません';
+
+  @override
+  String get studio_raw => '原文';
+
+  @override
+  String get studio_locked => 'ロック中';
+
+  @override
+  String get studio_before => '変更前';
+
+  @override
+  String get studio_modified => '変更後';
+
+  @override
+  String get studio_keepPositive => '正側を残して負側の原文から削除';
+
+  @override
+  String get studio_corrected => '下書きを更新しました。確認してから生成してください。';
+
+  @override
+  String get studio_expanded => 'プリセットまたは辞書から展開';
+
+  @override
+  String get studio_exact => '同じ範囲の完全一致のみ比較します。意味とモデル適合性は AI で確認できます。';
+
+  @override
+  String get studio_impact => '両方にある語の効果が弱まる場合があります。';
+
+  @override
+  String get studio_suggestions => '変更案';
+
+  @override
+  String get studio_random => 'ランダムモードでは生成時に再抽選します。現在の下書きを表示しています。';
+
+  @override
+  String get studio_restricted => 'センシティブ・初期非表示';
+
+  @override
+  String get studio_advice =>
+      '以下のモデルの機能と実測時間を比較して推薦してください。不明な項目は不明と記し、生成は実行しないでください。';
+
+  @override
+  String get studio_load => 'モデル読み込み時間';
+
+  @override
+  String get studio_pcScope => 'このセッション・選択中の PC モデルのみ';
+
+  @override
+  String get studio_includeCharacters => '有効なキャラの正負プロンプトを追加';
+
+  @override
+  String get studio_pin => 'モデルに固定';
+
+  @override
+  String get studio_general => '一般';
+
+  @override
+  String get studio_examples => 'サンプル';
+
+  @override
+  String get studio_next => '次回';
+
+  @override
+  String get studio_after => '編集後';
+
+  @override
+  String get studio_connected => 'PC 接続済み';
+
+  @override
+  String get studio_offline => 'PC 未接続';
+
+  @override
+  String get studio_action => '変更を適用';
+
+  @override
+  String get studio_maskHint => '先にマスクを描画または選択範囲を塗りつぶしてください';
+
+  @override
+  String get studio_instruction => '今回の部分編集のプロンプト';
+
+  @override
+  String get studio_record => '作品の記録';
+
+  @override
+  String get studio_inferred => '推定・要確認';
+
+  @override
+  String get studio_preflight => '生成前に確認';
+
+  @override
+  String get studio_ask => 'AI に相談';
+
+  @override
+  String get studio_mask => '部分';
+
+  @override
+  String get studio_character => 'キャラ';
+
+  @override
+  String get studio_rating => '端末のみ';
+
+  @override
+  String get studio_reviewOnly => '提案のみ。生成やプリセット変更は禁止。';
+
+  @override
+  String get studio_labels => 'テキスト生成,画像変換,部分編集,拡大,人物,自然,都市,アニメ,写真,アート,秒';
+
+  @override
+  String get studio_duration => '合計時間（送信から完了まで、待機含む）';
+
+  @override
+  String get studio_models => 'モデル一覧';
+
+  @override
+  String get studio_assistant => 'AI に変更を伝える…';
+
+  @override
+  String get studio_confirm => '確認して送信';
+
+  @override
+  String get studio_elements => '創作要素';
+
+  @override
+  String get studio_groups => '外見,衣装,背景,ポーズ,画風,構図';
+
+  @override
+  String get studio_check => 'AI チェック';
+
+  @override
+  String get studio_strict => '選択範囲のみ';
+
+  @override
+  String get studio_blend => '自然に合成';
+
+  @override
+  String get studio_unknown => '不明';
+
+  @override
+  String get studio_recent => '最近';
+
+  @override
+  String get studio_compare => '比較';
+
+  @override
+  String get studio_art => '自分の作品';
+
+  @override
+  String get studio_scope => '今回の下書きのみ';
+
+  @override
+  String get studio_append => '追加';
+
+  @override
+  String get studio_replace => '置換';
+
+  @override
+  String get studio_ref => '参照画像';
+
+  @override
+  String get studio_favorite => 'お気に入り';
+
+  @override
+  String get studio_time => '実測合計';
+
+  @override
+  String get studio_sample => 'テーマ';
+
+  @override
+  String get studio_local => '部分編集';
+
+  @override
+  String get studio_review =>
+      '確認のみ。生成や変更は禁止。正負の語句、出典、ロック、意味とモデル適合を確認し、矛盾、注意、改善案を分けてください。';
+
+  @override
   String get localImage_offline =>
       'PC がオフラインです。PC で TheWorld を起動してから再試行してください。';
 

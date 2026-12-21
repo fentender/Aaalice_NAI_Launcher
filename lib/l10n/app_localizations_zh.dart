@@ -9,6 +9,288 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get studio_parent => '上张作品';
+
+  @override
+  String get studio_patch => '本次局部指令';
+
+  @override
+  String get studio_inherited => '草稿含上张作品和局部指令，请核对';
+
+  @override
+  String get studio_localPreset => '仅将本次重绘参数存为预设';
+
+  @override
+  String get studio_originalSize => '电脑重绘需保持原尺寸。改图层、裁剪或压缩请用专业编辑。';
+
+  @override
+  String get studio_cloudText =>
+      '向 NovelAI 发送下列提示词和参数，生成一张新图，可能消耗 Anlas。不会发送原图或参考图。';
+
+  @override
+  String get studio_update => '更新作品草稿';
+
+  @override
+  String get studio_readonly => '锁定或只读的词必须保留';
+
+  @override
+  String get studio_choose => '点选要保留的词，未选择的组不变';
+
+  @override
+  String get studio_work => '作品草稿';
+
+  @override
+  String get studio_save => '保存修改';
+
+  @override
+  String get studio_version => '生成新版本';
+
+  @override
+  String get studio_partial => '仅有局部指令，原图完整提示词未知';
+
+  @override
+  String get studio_tabs => '分类,标签,原文';
+
+  @override
+  String get studio_other => '其他与未识别';
+
+  @override
+  String get studio_auto => 'AI 自动分类';
+
+  @override
+  String get studio_localOnly => '未配置聊天模型，可继续本地编辑和检查';
+
+  @override
+  String get studio_discard => '放弃未保存的修改？';
+
+  @override
+  String get studio_whole => '全图';
+
+  @override
+  String get studio_keep => '保留左侧,都保留,保留右侧';
+
+  @override
+  String get studio_issues => '明确冲突,重复标签,AI 疑似';
+
+  @override
+  String get studio_protected => '含锁定或只读内容，无法这样修改';
+
+  @override
+  String get studio_incompatible => '多组选项对同一个词的处理不一致，请重新选择';
+
+  @override
+  String get studio_resolve => '确认修改草稿';
+
+  @override
+  String get studio_unavailable => '原模型工作流不可用，仍可保存草稿';
+
+  @override
+  String get studio_composer => '已有未发送的消息，请先处理';
+
+  @override
+  String get studio_global => '下次生成';
+
+  @override
+  String get studio_localGroups => '本地归类';
+
+  @override
+  String get studio_missing => '无提示词记录';
+
+  @override
+  String get studio_reviewLocal => '本地检查';
+
+  @override
+  String get studio_applyAI => '采用 AI 分类';
+
+  @override
+  String get studio_draftOnly => '只保存到这张作品，不改原图、下次生成或预设';
+
+  @override
+  String get studio_checkNote => '建议只保留一侧，避免相互抵消';
+
+  @override
+  String get studio_repeatNote => '建议保留一处，避免重复强调';
+
+  @override
+  String get studio_conflicts => '正负同词冲突';
+
+  @override
+  String get studio_noConflict => '未发现正负同词';
+
+  @override
+  String get studio_raw => '原文';
+
+  @override
+  String get studio_locked => '锁定';
+
+  @override
+  String get studio_before => '修改前';
+
+  @override
+  String get studio_modified => '修改后';
+
+  @override
+  String get studio_keepPositive => '保留正向，从负向原文移除';
+
+  @override
+  String get studio_corrected => '已更新草稿，请核对后再生成';
+
+  @override
+  String get studio_expanded => '预设或词库展开';
+
+  @override
+  String get studio_exact => '仅比对同一范围内的完整词。语义与模型适配可另做 AI 检查。';
+
+  @override
+  String get studio_impact => '正向和负向同时包含该词，可能削弱效果。';
+
+  @override
+  String get studio_suggestions => '建议修改';
+
+  @override
+  String get studio_random => '随机模式会在生成时重新抽词。以下为当前草稿。';
+
+  @override
+  String get studio_restricted => '敏感 · 默认隐藏';
+
+  @override
+  String get studio_advice =>
+      '请根据以下模型的已知能力和实测样片耗时，按我的创作目标比较并推荐。缺失信息请标为未知，不要调用生成工具。';
+
+  @override
+  String get studio_load => '模型加载耗时';
+
+  @override
+  String get studio_pcScope => '本次会话 · 仅当前电脑模型';
+
+  @override
+  String get studio_includeCharacters => '带入已启用角色的正负词';
+
+  @override
+  String get studio_pin => '固定到本模型';
+
+  @override
+  String get studio_general => '常规';
+
+  @override
+  String get studio_examples => '样片';
+
+  @override
+  String get studio_next => '下次';
+
+  @override
+  String get studio_after => '修改后';
+
+  @override
+  String get studio_connected => '电脑已连接';
+
+  @override
+  String get studio_offline => '电脑未连接';
+
+  @override
+  String get studio_action => '应用修改';
+
+  @override
+  String get studio_maskHint => '请先绘制蒙版，或把选区填入蒙版';
+
+  @override
+  String get studio_instruction => '局部提示词，仅用于本次重绘';
+
+  @override
+  String get studio_record => '作品记录';
+
+  @override
+  String get studio_inferred => '推断 · 请核对';
+
+  @override
+  String get studio_preflight => '生成前提醒';
+
+  @override
+  String get studio_ask => '询问 AI';
+
+  @override
+  String get studio_mask => '局部';
+
+  @override
+  String get studio_character => '角色';
+
+  @override
+  String get studio_rating => '仅本机';
+
+  @override
+  String get studio_reviewOnly => '请只建议如何修改，不要生成或修改原始预设。';
+
+  @override
+  String get studio_labels => '文生图,图生图,局部重绘,放大,人像,自然,城市,动漫,摄影,艺术,秒';
+
+  @override
+  String get studio_duration => '样片总耗时（提交至完成，含等待）';
+
+  @override
+  String get studio_models => '模型展厅';
+
+  @override
+  String get studio_assistant => '告诉 AI 想怎么改…';
+
+  @override
+  String get studio_confirm => '查看并发送';
+
+  @override
+  String get studio_elements => '创作要素';
+
+  @override
+  String get studio_groups => '角色外观,服装,场景,动作表情,风格,构图';
+
+  @override
+  String get studio_check => 'AI 检查';
+
+  @override
+  String get studio_strict => '严格局部';
+
+  @override
+  String get studio_blend => '自然融合';
+
+  @override
+  String get studio_unknown => '未知';
+
+  @override
+  String get studio_recent => '最近';
+
+  @override
+  String get studio_compare => '对比';
+
+  @override
+  String get studio_art => '个人作品';
+
+  @override
+  String get studio_scope => '仅本次草稿 · 不修改预设';
+
+  @override
+  String get studio_append => '追加';
+
+  @override
+  String get studio_replace => '替换';
+
+  @override
+  String get studio_ref => '参考图';
+
+  @override
+  String get studio_favorite => '收藏';
+
+  @override
+  String get studio_time => '实测总耗时';
+
+  @override
+  String get studio_sample => '标准主题';
+
+  @override
+  String get studio_local => '局部编辑';
+
+  @override
+  String get studio_review =>
+      '只检查，不调用生成或修改工具。按来源核对已展开的正负提示词、锁定项、语义冲突和模型适配，分列冲突、提醒、优化和逐项修改建议。';
+
+  @override
   String get localImage_offline => '电脑未上线，请启动电脑上的 TheWorld 服务后重试。';
 
   @override
@@ -16007,6 +16289,286 @@ class AppLocalizationsZh extends AppLocalizations {
 /// The translations for Chinese, using the Han script (`zh_Hant`).
 class AppLocalizationsZhHant extends AppLocalizationsZh {
   AppLocalizationsZhHant() : super('zh_Hant');
+
+  @override
+  String get studio_parent => '上張作品';
+
+  @override
+  String get studio_patch => '本次局部指令';
+
+  @override
+  String get studio_inherited => '草稿含上張作品和局部指令，請核對';
+
+  @override
+  String get studio_localPreset => '僅將本次重繪參數存為預設';
+
+  @override
+  String get studio_originalSize => '電腦重繪需保持原尺寸。改圖層、裁剪或壓縮請用專業編輯。';
+
+  @override
+  String get studio_cloudText =>
+      '向 NovelAI 傳送以下提示詞和參數，生成一張新圖，可能消耗 Anlas。不會傳送原圖或參考圖。';
+
+  @override
+  String get studio_update => '更新作品草稿';
+
+  @override
+  String get studio_readonly => '鎖定或唯讀的詞必須保留';
+
+  @override
+  String get studio_choose => '點選要保留的詞，未選擇的組不變';
+
+  @override
+  String get studio_work => '作品草稿';
+
+  @override
+  String get studio_save => '儲存修改';
+
+  @override
+  String get studio_version => '生成新版本';
+
+  @override
+  String get studio_partial => '僅有局部指令，原圖完整提示詞未知';
+
+  @override
+  String get studio_tabs => '分類,標籤,原文';
+
+  @override
+  String get studio_other => '其他與未辨識';
+
+  @override
+  String get studio_auto => 'AI 自動分類';
+
+  @override
+  String get studio_localOnly => '未設定聊天模型，可繼續本機編輯與檢查';
+
+  @override
+  String get studio_discard => '放棄未儲存的修改？';
+
+  @override
+  String get studio_whole => '全圖';
+
+  @override
+  String get studio_keep => '保留左側,都保留,保留右側';
+
+  @override
+  String get studio_issues => '明確衝突,重複標籤,AI 疑似';
+
+  @override
+  String get studio_protected => '含鎖定或唯讀內容，無法這樣修改';
+
+  @override
+  String get studio_incompatible => '多組選項對同一個詞的處理不一致，請重新選擇';
+
+  @override
+  String get studio_resolve => '確認修改草稿';
+
+  @override
+  String get studio_unavailable => '原模型工作流不可用，仍可儲存草稿';
+
+  @override
+  String get studio_composer => '已有未傳送的訊息，請先處理';
+
+  @override
+  String get studio_global => '下次生成';
+
+  @override
+  String get studio_localGroups => '本機歸類';
+
+  @override
+  String get studio_missing => '無提示詞記錄';
+
+  @override
+  String get studio_reviewLocal => '本機檢查';
+
+  @override
+  String get studio_applyAI => '採用 AI 分類';
+
+  @override
+  String get studio_draftOnly => '只儲存到這張作品，不改原圖、下次生成或預設';
+
+  @override
+  String get studio_checkNote => '建議只保留一側，避免相互抵銷';
+
+  @override
+  String get studio_repeatNote => '建議保留一處，避免重複強調';
+
+  @override
+  String get studio_conflicts => '正負同詞衝突';
+
+  @override
+  String get studio_noConflict => '未發現正負同詞';
+
+  @override
+  String get studio_raw => '原文';
+
+  @override
+  String get studio_locked => '鎖定';
+
+  @override
+  String get studio_before => '修改前';
+
+  @override
+  String get studio_modified => '修改後';
+
+  @override
+  String get studio_keepPositive => '保留正向，從負向原文移除';
+
+  @override
+  String get studio_corrected => '已更新草稿，請核對後再生成';
+
+  @override
+  String get studio_expanded => '預設或詞庫展開';
+
+  @override
+  String get studio_exact => '僅比對相同範圍的完整詞。語意與模型適配可另做 AI 檢查。';
+
+  @override
+  String get studio_impact => '正負向同時包含該詞，可能削弱效果。';
+
+  @override
+  String get studio_suggestions => '建議修改';
+
+  @override
+  String get studio_random => '隨機模式會在生成時重新抽詞。以下是目前的草稿。';
+
+  @override
+  String get studio_restricted => '敏感 · 預設隱藏';
+
+  @override
+  String get studio_advice => '請根據以下模型的已知能力與實測樣片耗時，比較並推薦。缺失資訊請標為未知，不要呼叫生成工具。';
+
+  @override
+  String get studio_load => '模型載入耗時';
+
+  @override
+  String get studio_pcScope => '本次會話 · 僅目前電腦模型';
+
+  @override
+  String get studio_includeCharacters => '帶入已啟用角色的正負詞';
+
+  @override
+  String get studio_pin => '固定至此模型';
+
+  @override
+  String get studio_general => '一般';
+
+  @override
+  String get studio_examples => '樣片';
+
+  @override
+  String get studio_next => '下次';
+
+  @override
+  String get studio_after => '修改後';
+
+  @override
+  String get studio_connected => '電腦已連線';
+
+  @override
+  String get studio_offline => '電腦未連線';
+
+  @override
+  String get studio_action => '套用修改';
+
+  @override
+  String get studio_maskHint => '請先繪製蒙版，或把選區填入蒙版';
+
+  @override
+  String get studio_instruction => '局部提示詞，僅用於本次重繪';
+
+  @override
+  String get studio_record => '作品記錄';
+
+  @override
+  String get studio_inferred => '推斷 · 請核對';
+
+  @override
+  String get studio_preflight => '生成前提醒';
+
+  @override
+  String get studio_ask => '詢問 AI';
+
+  @override
+  String get studio_mask => '局部';
+
+  @override
+  String get studio_character => '角色';
+
+  @override
+  String get studio_rating => '僅本機';
+
+  @override
+  String get studio_reviewOnly => '請只建議如何修改，不要生成或修改原始預設。';
+
+  @override
+  String get studio_labels => '文生圖,圖生圖,局部重繪,放大,人像,自然,城市,動漫,攝影,藝術,秒';
+
+  @override
+  String get studio_duration => '樣片總耗時（提交至完成，含等待）';
+
+  @override
+  String get studio_models => '模型展廳';
+
+  @override
+  String get studio_assistant => '告訴 AI 想怎麼改…';
+
+  @override
+  String get studio_confirm => '查看並傳送';
+
+  @override
+  String get studio_elements => '創作要素';
+
+  @override
+  String get studio_groups => '角色外觀,服裝,場景,動作表情,風格,構圖';
+
+  @override
+  String get studio_check => 'AI 檢查';
+
+  @override
+  String get studio_strict => '嚴格局部';
+
+  @override
+  String get studio_blend => '自然融合';
+
+  @override
+  String get studio_unknown => '未知';
+
+  @override
+  String get studio_recent => '最近';
+
+  @override
+  String get studio_compare => '對比';
+
+  @override
+  String get studio_art => '個人作品';
+
+  @override
+  String get studio_scope => '僅本次草稿 · 不修改預設';
+
+  @override
+  String get studio_append => '追加';
+
+  @override
+  String get studio_replace => '替換';
+
+  @override
+  String get studio_ref => '參考圖';
+
+  @override
+  String get studio_favorite => '收藏';
+
+  @override
+  String get studio_time => '實測總耗時';
+
+  @override
+  String get studio_sample => '標準主題';
+
+  @override
+  String get studio_local => '局部編輯';
+
+  @override
+  String get studio_review => '只檢查，不呼叫生成或修改工具。依來源檢查正負詞、鎖定項、語意與模型適配，分列衝突、提醒與建議。';
 
   @override
   String get localImage_offline => '電腦尚未上線，請啟動電腦上的 TheWorld 服務後重試。';

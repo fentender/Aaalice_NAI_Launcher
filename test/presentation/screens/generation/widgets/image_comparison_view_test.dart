@@ -253,12 +253,33 @@ void main() {
         expect(viewport.contains(rect.topLeft), isTrue);
         expect(viewport.contains(rect.bottomRight), isTrue);
         expect(rect.height, greaterThanOrEqualTo(44));
-        await tester.tap(toggle);
+        await tester.tap(toggle, kind: PointerDeviceKind.mouse);
         await tester.pump();
         expect(tester.takeException(), isNull);
       }
     },
   );
+
+  testWidgets('窄屏手指拖动后显示完整的左右方向，鼠标移入恢复跟随开关', (tester) async {
+    await _pumpComparison(tester, width: 144, height: 300);
+    final handle = find.byKey(
+      const ValueKey('generation-comparison-divider-handle'),
+    );
+    await tester.drag(handle, const Offset(-32, 0));
+    await tester.pumpAndSettle();
+    final toggle = find.byKey(const ValueKey('comparison-follow-mouse'));
+    expect(toggle, findsNothing);
+    final left = tester.getRect(find.text('← 修改后'));
+    final right = tester.getRect(find.text('原图 →'));
+    expect(left.right, lessThanOrEqualTo(right.left));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(handle));
+    await tester.pump();
+    expect(toggle, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('drag and keyboard move the comparison divider', (tester) async {
     await _pumpComparison(tester, width: 400, height: 300);
