@@ -10,6 +10,7 @@ import '../../providers/character_prompt_provider.dart';
 import '../../providers/generation/preview_selection_provider.dart';
 import '../../providers/generation/studio_draft.dart';
 import '../../providers/generation/local_generation_controller.dart';
+import '../../providers/generation/local_workflow_draft.dart';
 import '../../providers/generation/image_workflow_controller.dart';
 import '../../providers/image_generation_provider.dart';
 import '../../providers/local_gallery_provider.dart';
@@ -187,6 +188,142 @@ class _StudioDockState extends ConsumerState<StudioDock> {
     if (mounted && message != null) await review(image, message);
   }
 
+  Future<void> reference(GeneratedImage? image) async {
+    final pc = ref.read(localGenerationProvider);
+    final source = ref.read(generationParamsNotifierProvider).sourceImage;
+    final unsupported =
+        pc.usesComputer &&
+        pc.canvasDraft('img2img')?.model.canvas?.operation != 'img2img';
+    if (source == null && !unsupported) {
+      if (image == null) {
+        controller.openParameterDrawer();
+      } else {
+        ImageWorkflowLauncher.openImageToImage(ref, image.bytes);
+      }
+      return;
+    }
+
+    final l = context.l10n;
+    final alternatives = {
+      for (final m in pc.models)
+        if (m.canvas?.operation == 'img2img') m.canvas!.name,
+    };
+    final remove = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.studio_ref),
+        content: unsupported
+            ? Text(
+                [
+                  pc.connected
+                      ? l.localImageUnsupportedOperation
+                      : l.localImage_offline,
+                  if (alternatives.isNotEmpty)
+                    '${l.img2img_title} · ${alternatives.join('、')}',
+                ].join('\n'),
+              )
+            : null,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.common_cancel),
+          ),
+          if (source != null)
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l.img2img_removeImage),
+            ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.generation_paramsSettings),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || remove == null) return;
+    if (remove) {
+      ref.read(imageWorkflowControllerProvider.notifier).clearSourceImage();
+    } else {
+      controller.openParameterDrawer();
+    }
+  }
+
+  Widget ratio(LocalWorkflowDraft? draft) {
+    final l = context.l10n;
+    final pc = ref.watch(localGenerationProvider);
+    final p = ref.watch(generationParamsNotifierProvider);
+    final workflow = ref.watch(imageWorkflowControllerProvider);
+    LocalWorkflowField? dimension(String id) => draft?.editableFields
+        .where((f) => f.id == id && f.type == 'integer' && f.count == 1)
+        .firstOrNull;
+    int? pixels(LocalWorkflowField? field) =>
+        int.tryParse((field?.valueAt(0) ?? field?.defaultAt(0)).toString());
+    final w = dimension('width');
+    final h = dimension('height');
+    final adjustable = pc.usesComputer
+        ? w != null && h != null && !draft!.strictMask
+        : !workflow.isUpscale &&
+              !workflow.isEnhance &&
+              !workflow.focusedInpaintEnabled;
+    // 电脑接收原始字节，不能用 NovelAI 导入时适配到网格的请求尺寸。
+    final original =
+        p.sourceImage != null &&
+        !adjustable &&
+        (pc.usesComputer ||
+            workflow.isUpscale ||
+            workflow.focusedInpaintEnabled);
+    final (width, height) = original
+        ? (workflow.sourceImageWidth, workflow.sourceImageHeight)
+        : pc.usesComputer
+        ? (pixels(w), pixels(h))
+        : (p.width, p.height);
+    final divisor = width != null && height != null && width > 0 && height > 0
+        ? width.gcd(height)
+        : null;
+    final value = divisor == null
+        ? '—'
+        : '${width! ~/ divisor}:${height! ~/ divisor}';
+    final label = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          '${original ? l.editor_original : l.studio_next} $value${adjustable ? ' ▾' : ''}',
+        ),
+      ),
+    );
+    if (!adjustable) {
+      if (original && pc.usesComputer && draft == null) {
+        return TextButton.icon(
+          style: TextButton.styleFrom(padding: EdgeInsets.zero),
+          onPressed: () => reference(null),
+          icon: const Icon(Icons.warning_amber, size: 16),
+          label: label,
+        );
+      }
+      return label;
+    }
+    return PopupMenuButton<(int, int)>(
+      onSelected: (size) {
+        if (pc.usesComputer) {
+          setState(() {
+            w!.setValue(0, size.$1);
+            h!.setValue(0, size.$2);
+          });
+        } else {
+          ref
+              .read(generationParamsNotifierProvider.notifier)
+              .updateSize(size.$1, size.$2, persist: false);
+        }
+      },
+      itemBuilder: (_) => [
+        for (final size in const [(832, 1216), (1024, 1024), (1216, 832)])
+          PopupMenuItem(value: size, child: Text('${size.$1} × ${size.$2}')),
+      ],
+      child: label,
+    );
+  }
+
   Widget shortcut(
     String label,
     IconData icon,
@@ -238,18 +375,6 @@ class _StudioDockState extends ConsumerState<StudioDock> {
     final draft = pc.usesComputer
         ? pc.canvasDraft(pc.canvasOperation(workflow, p))
         : null;
-    final w = draft?.editableFields
-        .where((f) => f.id == 'width' && f.type == 'integer')
-        .firstOrNull;
-    final h = draft?.editableFields
-        .where((f) => f.id == 'height' && f.type == 'integer')
-        .firstOrNull;
-    final width = pc.usesComputer
-        ? w?.valueAt(0) ?? w?.definition['default']
-        : p.width;
-    final height = pc.usesComputer
-        ? h?.valueAt(0) ?? h?.definition['default']
-        : p.height;
     final ime =
         widget.data.keyboardVisible || View.of(context).viewInsets.bottom > 0;
 
@@ -323,6 +448,9 @@ class _StudioDockState extends ConsumerState<StudioDock> {
                     children: [
                       Expanded(
                         child: TextButton.icon(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                          ),
                           onPressed: characters,
                           icon: character?.thumbnailPath == null
                               ? const Icon(Icons.person_outline)
@@ -344,12 +472,10 @@ class _StudioDockState extends ConsumerState<StudioDock> {
                       ),
                       Expanded(
                         child: TextButton.icon(
-                          onPressed: source != null || image == null
-                              ? controller.openParameterDrawer
-                              : () => ImageWorkflowLauncher.openImageToImage(
-                                  ref,
-                                  image.bytes,
-                                ),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                          ),
+                          onPressed: () => reference(image),
                           icon: source == null
                               ? const Icon(Icons.add_photo_alternate_outlined)
                               : ClipRRect(
@@ -362,70 +488,42 @@ class _StudioDockState extends ConsumerState<StudioDock> {
                                     fit: BoxFit.cover,
                                   ),
                                 ),
-                          label: Text(
-                            l.studio_ref,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(l.studio_ref, maxLines: 1),
                           ),
                         ),
                       ),
                       if (workflow.isInpaint &&
                           draft?.model.canvas?.operation == 'inpaint')
-                        TextButton(
-                          onPressed: () => setState(
-                            () => draft.strictMask = !draft.strictMask,
-                          ),
-                          child: Text(
-                            draft!.strictMask
-                                ? l.studio_strict
-                                : l.studio_blend,
-                          ),
-                        ),
-                      if (width is int &&
-                          height is int &&
-                          width > 0 &&
-                          height > 0)
-                        PopupMenuButton<(int, int)>(
-                          onSelected: (size) {
-                            if (pc.usesComputer) {
-                              setState(() {
-                                w!.setValue(0, size.$1);
-                                h!.setValue(0, size.$2);
-                              });
-                            } else {
-                              ref
-                                  .read(
-                                    generationParamsNotifierProvider.notifier,
-                                  )
-                                  .updateSize(size.$1, size.$2, persist: false);
-                            }
-                          },
-                          itemBuilder: (_) => [
-                            for (final size in const [
-                              (832, 1216),
-                              (1024, 1024),
-                              (1216, 832),
-                            ])
-                              PopupMenuItem(
-                                value: size,
-                                child: Text('${size.$1} × ${size.$2}'),
+                        Flexible(
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
                               ),
-                          ],
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 13,
-                              horizontal: 4,
                             ),
-                            child: Text(
-                              '${l.studio_next} ${width ~/ width.gcd(height)}:${height ~/ width.gcd(height)} ▾',
+                            onPressed: () => setState(
+                              () => draft.strictMask = !draft.strictMask,
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                draft!.strictMask
+                                    ? l.studio_strict
+                                    : l.studio_blend,
+                              ),
                             ),
                           ),
                         ),
+                      Expanded(child: ratio(draft)),
                     ],
                   ),
                 ),
               ],
               Row(
+                // 键盘开合会增减快捷行和行内按钮，两级都需要保持编辑器身份。
+                key: const ValueKey('studio-composer'),
                 children: [
                   AgentChatEntryButton(onPressed: controller.openAgentChat),
                   if (short)
@@ -438,6 +536,7 @@ class _StudioDockState extends ConsumerState<StudioDock> {
                       icon: const Icon(Icons.notes),
                     ),
                   Expanded(
+                    key: const ValueKey('studio-instruction'),
                     child: ConstrainedBox(
                       constraints: BoxConstraints(maxHeight: short ? 48 : 108),
                       child: TextField(

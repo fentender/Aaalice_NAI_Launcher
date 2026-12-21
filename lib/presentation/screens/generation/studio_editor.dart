@@ -1,8 +1,16 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/autocomplete/fast_tag_service_provider.dart';
+import '../../../core/autocomplete/tag_translation_lookup.dart';
+import '../../widgets/prompt/prompt_translation_caption.dart';
+import '../../widgets/prompt/prompt_translation_controller.dart';
+import '../../prompt_assistant/providers/prompt_assistant_config_provider.dart';
+import '../../prompt_assistant/services/prompt_assistant_service.dart';
+import '../../providers/generation/studio_catalog.dart';
+import '../../providers/generation/studio_selection.dart';
+import '../../providers/tag_library_page_provider.dart';
 import '../../../core/storage/secure_storage_service.dart';
 import '../../../core/utils/localization_extension.dart';
 import '../../../data/models/image/image_params.dart';
@@ -29,6 +37,7 @@ import '../../widgets/prompt/tag_editor_session.dart';
 import '../../widgets/prompt/tag_editor_view.dart';
 
 part 'studio_detail.dart';
+part 'studio_picker.dart';
 part 'studio_check.dart';
 
 class _PromptPreview {
@@ -253,6 +262,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   late StudioDraft original = widget.initial ?? widget.work.draft;
   late StudioDraft doc = original;
   final choices = <String, int>{};
+  final pendingRecent = <String>[];
   final instruction = TextEditingController();
   final scroll = ScrollController();
   int tab = 0, field = 0;
@@ -416,6 +426,10 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
           .read(generationHistoryStorageServiceProvider)
           .saveDraft(work.image.id, doc.encoded);
       if (!mounted) return;
+      if (detail && pendingRecent.isNotEmpty) {
+        await resources.remember(pendingRecent);
+        if (!mounted) return;
+      }
       original = doc;
       if (detail) {
         Navigator.pop(context, doc);

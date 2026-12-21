@@ -54,8 +54,8 @@ extension _StudioDetail on _StudioEditorState {
               ),
               const Spacer(),
               IconButton(
-                tooltip: l.tagLibrary_addToLibrary,
-                onPressed: () => library(index),
+                tooltip: l.studioPicker_mine,
+                onPressed: () => pickTags(index, mine: true),
                 icon: const Icon(
                   Icons.bookmarks_outlined,
                   size: 20,
@@ -70,8 +70,9 @@ extension _StudioDetail on _StudioEditorState {
             children: [
               for (final w in selected.where((w) => w.field == index)) chip(w),
               ActionChip(
+                key: ValueKey('studio-add-$index'),
                 shape: const StadiumBorder(),
-                onPressed: () => editWord(index),
+                onPressed: () => pickTags(index),
                 avatar: const Icon(Icons.add, size: 16, color: _gold),
                 backgroundColor: _surface,
                 side: const BorderSide(color: Color(0xff6f5636)),
@@ -146,9 +147,9 @@ extension _StudioDetail on _StudioEditorState {
     ),
   );
 
-  Future<void> editWord(int index, [StudioWord? word]) async {
+  Future<void> editWord(int index, StudioWord word) async {
     final l = context.l10n;
-    final label = word?.label ?? '';
+    final label = word.label;
     final pc = ref.read(localGenerationProvider);
     final value = await showModalBottomSheet<String>(
       context: context,
@@ -158,206 +159,169 @@ extension _StudioDetail on _StudioEditorState {
       builder: (ctx) => _EditLabel(
         initial: label,
         title: '${groups[widget.group!]}  ·  ${side(index)}',
-        locked: word != null && isProtected(word),
-        actions: word == null
-            ? []
-            : [
-                if (!work.fixed(word) && word.span.complete)
-                  IconButton(
-                    tooltip: l.studio_locked,
-                    icon: Icon(
-                      doc.locked(word) ? Icons.lock : Icons.lock_open,
-                      color: _gold,
+        locked: isProtected(word),
+        actions: [
+          if (!work.fixed(word) && word.span.complete)
+            IconButton(
+              tooltip: l.studio_locked,
+              icon: Icon(
+                doc.locked(word) ? Icons.lock : Icons.lock_open,
+                color: _gold,
+              ),
+              onPressed: () {
+                Navigator.pop(ctx);
+                update(doc.toggle(word));
+              },
+            ),
+          if (!isProtected(word)) ...[
+            for (final step in [-0.1, 0.1])
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  update(
+                    _editTags(
+                      doc,
+                      index,
+                      [word],
+                      (editor) =>
+                          TagEditorCommands(editor).adjustWeight(step: step),
+                      group: widget.group,
                     ),
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      update(doc.toggle(word));
-                    },
+                  );
+                },
+                child: Text(step < 0 ? '−0.1' : '+0.1'),
+              ),
+            IconButton(
+              tooltip: word.span.disabled
+                  ? l.tagMode_enable
+                  : l.tagMode_disable,
+              icon: Icon(
+                word.span.disabled
+                    ? Icons.visibility_off
+                    : Icons.visibility_outlined,
+              ),
+              onPressed: () {
+                Navigator.pop(ctx);
+                update(
+                  _editTags(
+                    doc,
+                    index,
+                    [word],
+                    (editor) => editor.toggleEnabled(editor.selected.toList()),
+                    group: widget.group,
                   ),
-                if (!isProtected(word)) ...[
-                  for (final step in [-0.1, 0.1])
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        update(
-                          _editTags(
-                            doc,
-                            index,
-                            [word],
-                            (editor) => TagEditorCommands(
-                              editor,
-                            ).adjustWeight(step: step),
-                            group: widget.group,
-                          ),
-                        );
-                      },
-                      child: Text(step < 0 ? '−0.1' : '+0.1'),
-                    ),
-                  IconButton(
-                    tooltip: word.span.disabled
-                        ? l.tagMode_enable
-                        : l.tagMode_disable,
-                    icon: Icon(
-                      word.span.disabled
-                          ? Icons.visibility_off
-                          : Icons.visibility_outlined,
-                    ),
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      update(
-                        _editTags(
-                          doc,
-                          index,
-                          [word],
-                          (editor) =>
-                              editor.toggleEnabled(editor.selected.toList()),
-                          group: widget.group,
-                        ),
-                      );
-                    },
-                  ),
-                  IconButton(
-                    tooltip: l.common_delete,
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      update(
-                        _editTags(doc, index, [
-                          word,
-                        ], (editor) => editor.deleteSelected()),
-                      );
-                    },
-                  ),
-                ],
-                IconButton(
-                  tooltip: l.tagLibrary_addToLibrary,
-                  icon: const Icon(Icons.bookmark_add_outlined),
-                  onPressed: () => AddToLibraryDialog.show(
-                    ctx,
-                    name: label,
-                    content: word.span.raw,
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => library(index, save: word.span.raw),
-                  child: Text(l.studio_rating),
-                ),
-                if (index.isEven &&
-                    pc.usesComputer &&
-                    pc.selection == work.image.computerReceipt?.canvas?.model)
-                  IconButton(
-                    tooltip: '${l.studio_pin} · ${l.studio_global}',
-                    icon: Icon(
-                      pc.pinnedTerms.contains(word.span.raw)
-                          ? Icons.push_pin
-                          : Icons.push_pin_outlined,
-                    ),
-                    onPressed: () {
-                      pc.toggleTerm(word.span.raw);
-                      Navigator.pop(ctx);
-                    },
-                  ),
-              ],
+                );
+              },
+            ),
+            IconButton(
+              tooltip: l.common_delete,
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () {
+                Navigator.pop(ctx);
+                update(
+                  _editTags(doc, index, [
+                    word,
+                  ], (editor) => editor.deleteSelected()),
+                );
+              },
+            ),
+          ],
+          IconButton(
+            tooltip: l.tagLibrary_addToLibrary,
+            icon: const Icon(Icons.bookmark_add_outlined),
+            onPressed: () => AddToLibraryDialog.show(
+              ctx,
+              name: label,
+              content: word.span.raw,
+            ),
+          ),
+          TextButton(
+            onPressed: () => rateWord(word.span.raw),
+            child: Text(l.studio_rating),
+          ),
+          if (index.isEven &&
+              pc.usesComputer &&
+              pc.selection == work.image.computerReceipt?.canvas?.model)
+            IconButton(
+              tooltip: '${l.studio_pin} · ${l.studio_global}',
+              icon: Icon(
+                pc.pinnedTerms.contains(word.span.raw)
+                    ? Icons.push_pin
+                    : Icons.push_pin_outlined,
+              ),
+              onPressed: () {
+                pc.toggleTerm(word.span.raw);
+                Navigator.pop(ctx);
+              },
+            ),
+        ],
       ),
     );
     if (!mounted || value == null || value == label) return;
-    if (word != null) {
-      replaceWord(word, value);
-    } else {
-      appendWord(index, value);
-    }
+    replaceWord(word, value);
   }
 
-  void appendWord(int index, String value) => update(
-    _editTags(
-      doc,
-      index,
-      [],
-      (editor) => editor.insert(value),
-      group: widget.group,
-    ),
-  );
+  StudioResources get resources =>
+      StudioResources(ref.read(secureStorageServiceProvider), widget.group!);
 
-  Future<void> library(int index, {String? save}) async {
-    const key = 'studio.localResources';
-    final storage = ref.read(secureStorageServiceProvider);
-    final raw = await storage.read(key);
-    if (!mounted) return;
-    final data = raw == null
-        ? <String, dynamic>{}
-        : jsonDecode(raw) as Map<String, dynamic>;
-    final group = widget.group!;
+  Future<void> rateWord(String raw) async {
     final l = context.l10n;
-    List<String> terms(String name) =>
-        (data[name] as List? ?? const []).cast<String>();
-    if (save != null) {
-      final restricted = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => SimpleDialog(
-          title: Text(l.studio_rating),
-          children: [
-            for (final r in [false, true])
-              SimpleDialogOption(
-                onPressed: () => Navigator.pop(ctx, r),
-                child: Text(r ? l.studio_restricted : l.studio_general),
-              ),
-          ],
-        ),
-      );
-      if (restricted == null) return;
-      for (final k in ['$group', 'restricted.$group']) {
-        data[k] = [
-          if (k.startsWith('restricted.') == restricted) save,
-          ...terms(k).where((v) => v != save),
-        ];
-      }
-      await storage.write(key, jsonEncode(data));
-      return;
-    }
-    var reveal = false;
-    final value = await showModalBottomSheet<String>(
+    final limited = await showDialog<bool>(
       context: context,
-      backgroundColor: _surface,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, refresh) {
-          final available = [
-            ...terms('$group'),
-            if (reveal) ...terms('restricted.$group'),
-          ];
-          return SafeArea(
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.search),
-                  title: Text(l.studio_expanded),
-                  onTap: () async {
-                    final found = await searchStudioLibrary(ctx, ref);
-                    if (ctx.mounted && found != null) Navigator.pop(ctx, found);
-                  },
-                ),
-                SwitchListTile(
-                  value: reveal,
-                  title: Text(l.studio_restricted),
-                  onChanged: (v) => refresh(() => reveal = v),
-                ),
-                if (available.isNotEmpty)
-                  IconButton(
-                    icon: const Icon(Icons.casino_outlined),
-                    onPressed: () => Navigator.pop(
-                      ctx,
-                      available[Random().nextInt(available.length)],
-                    ),
-                  ),
-                for (final v in available)
-                  ListTile(title: Text(v), onTap: () => Navigator.pop(ctx, v)),
-              ],
+      builder: (ctx) => SimpleDialog(
+        title: Text(l.studio_rating),
+        children: [
+          for (final restricted in [false, true])
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, restricted),
+              child: Text(restricted ? l.studio_restricted : l.studio_general),
             ),
-          );
-        },
+        ],
       ),
     );
-    if (mounted && value != null) appendWord(index, value);
+    if (mounted && limited != null) await resources.rate(raw, limited);
+  }
+
+  Future<void> pickTags(int index, {bool mine = false}) async {
+    final group = widget.group!;
+    final pc = ref.read(localGenerationProvider);
+    final pinned =
+        index.isEven &&
+            pc.usesComputer &&
+            pc.selection == work.image.computerReceipt?.canvas?.model
+        ? pc.pinnedTerms.map(PromptAudit.normalize).toSet()
+        : const <String>{};
+    final selection = StudioSelection(
+      doc,
+      index,
+      group,
+      (w) => isProtected(w) || pinned.contains(w.normalized),
+    );
+    final confirmed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _StudioPicker(
+          selection: selection,
+          resources: resources,
+          category: groups[group],
+          scope: scope(index),
+          side: side(index),
+          mine: mine,
+        ),
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    if (selection.current.any((word) => !word.span.complete)) {
+      AppToast.warning(context, context.l10n.studioPicker_invalid);
+      return;
+    }
+    final next = _editTags(doc, index, selection.deletions, (editor) {
+      if (editor.selected.isNotEmpty) editor.deleteSelected();
+      editor.insert(selection.insertion);
+    }, group: group);
+    if (update(next)) {
+      pendingRecent.insertAll(0, selection.picks.values);
+    }
   }
 }
 

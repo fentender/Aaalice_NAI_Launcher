@@ -9,6 +9,146 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get studioPicker_browse => 'Browse';
+
+  @override
+  String get studioPicker_mine => 'My library';
+
+  @override
+  String get studioPicker_ai => 'AI picks';
+
+  @override
+  String get studioPicker_recent => 'Recent';
+
+  @override
+  String get studioPicker_hint => 'Search Chinese or English, or type tags';
+
+  @override
+  String get studioPicker_custom => 'Add custom tags';
+
+  @override
+  String get studioPicker_selected => 'Selected';
+
+  @override
+  String get studioPicker_replace => 'Replace group';
+
+  @override
+  String get studioPicker_remove => 'Only these tags will be removed';
+
+  @override
+  String get studioPicker_empty => 'No tags';
+
+  @override
+  String get studioPicker_preset => 'Save preset';
+
+  @override
+  String get studioPicker_request => 'Suggest for this category';
+
+  @override
+  String get studioPicker_current => 'In draft';
+
+  @override
+  String get studioPicker_show => 'Show restricted tags';
+
+  @override
+  String get studioPicker_failed => 'Loading failed';
+
+  @override
+  String get studioPicker_invalid => 'Check tag groups and weights';
+
+  @override
+  String get studioPicker_conflict => 'Check overlapping tags in this group';
+
+  @override
+  String get studioPicker_goal => 'Describe the result (optional)';
+
+  @override
+  String get studioPicker_offline => 'AI is not configured or unavailable';
+
+  @override
+  String get studioPicker_sections =>
+      'Hair,Color,Eyes,Features|Outfits,Tops,Bottoms,Shoes & socks,Accessories|Nature,Town,Indoors,Sky & time,Backdrop|Pose,Hands,Gaze,Expression,Activity|Medium,Lighting,Palette,Effects|Framing,Angle,Focus,Layout';
+
+  @override
+  String get showroom_details => 'Model details';
+
+  @override
+  String get showroom_mine => 'My work';
+
+  @override
+  String get showroom_scope =>
+      'Only finished images with matching model records in this device’s canvas history. Tap to return to the canvas.';
+
+  @override
+  String get showroom_family => 'Base model';
+
+  @override
+  String get showroom_use => 'Best for';
+
+  @override
+  String get showroom_style => 'Style';
+
+  @override
+  String get showroom_source => 'Source';
+
+  @override
+  String get showroom_choose => 'Use model';
+
+  @override
+  String get showroom_using => 'Selected';
+
+  @override
+  String get showroom_defaults => 'Workflow defaults';
+
+  @override
+  String get showroom_noSamples => 'No published samples yet';
+
+  @override
+  String get showroom_noTheme => 'No sample for this theme';
+
+  @override
+  String get showroom_empty => 'No matching models';
+
+  @override
+  String get showroom_cloud => 'Cloud generation';
+
+  @override
+  String get showroom_cloudInfo =>
+      'Uses the NovelAI model in canvas settings. PC samples and timings do not apply.';
+
+  @override
+  String get showroom_lora => 'LoRA compatibility';
+
+  @override
+  String get showroom_loraHint =>
+      'Check the required base and version. No tested compatibility list is available.';
+
+  @override
+  String get showroom_noLoader =>
+      'This workflow exposes no LoRA loading controls.';
+
+  @override
+  String get showroom_time => 'Measured';
+
+  @override
+  String get showroom_unmeasured => 'Not measured';
+
+  @override
+  String get showroom_noSplit => 'Not timed separately';
+
+  @override
+  String get showroom_compact => 'Toggle compact layout';
+
+  @override
+  String get showroom_all => 'All';
+
+  @override
+  String get showroom_search => 'Search models, bases or styles';
+
+  @override
+  String get showroom_other => 'Other workflows';
+
+  @override
   String get studio_parent => 'Parent artwork';
 
   @override
@@ -184,9 +324,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studio_general => 'General';
 
   @override
-  String get studio_examples => 'Samples';
-
-  @override
   String get studio_next => 'Next';
 
   @override
@@ -272,9 +409,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get studio_compare => 'Compare';
-
-  @override
-  String get studio_art => 'My work';
 
   @override
   String get studio_scope => 'Draft only · Presets unchanged';

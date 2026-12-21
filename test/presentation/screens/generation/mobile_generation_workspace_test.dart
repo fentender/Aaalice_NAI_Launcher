@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,11 +9,14 @@ import 'package:nai_launcher/core/services/prompt_token_counter_service.dart';
 import 'package:nai_launcher/core/shortcuts/shortcut_config.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/data/datasources/remote/local_image_api.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/presentation/prompt_assistant/providers/prompt_assistant_history_provider.dart';
 import 'package:nai_launcher/presentation/prompt_assistant/services/prompt_assistant_service.dart';
 import 'package:nai_launcher/presentation/prompt_assistant/widgets/prompt_assistant_overlay.dart';
 import 'package:nai_launcher/presentation/providers/character_prompt_provider.dart';
+import 'package:nai_launcher/presentation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/presentation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/presentation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/presentation/providers/prompt_token_counter_provider.dart';
 import 'package:nai_launcher/presentation/providers/queue_execution_provider.dart';
@@ -122,6 +127,104 @@ void main() {
     expect(TickerMode.valuesOf(tester.element(input)).enabled, isFalse);
     expect(tester.state(input), same(inputState));
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('画布输入框在键盘反复开合时保持焦点和中文编辑状态', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(660, 900);
+    addTearDown(tester.view.reset);
+    final prompt = PromptInputController(prompt: '', negativePrompt: '');
+    final maximized = ValueNotifier(false);
+    addTearDown(prompt.dispose);
+    addTearDown(maximized.dispose);
+    await tester.pumpWidget(_workspace(prompt: prompt, maximized: maximized));
+    final field = find.descendant(
+      of: find.byType(StudioDock),
+      matching: find.byType(EditableText),
+    );
+    await tester.tap(field);
+    await tester.pump();
+    final editor = tester.state<EditableTextState>(field);
+    const value = TextEditingValue(
+      text: '浅蓝色',
+      selection: TextSelection.collapsed(offset: 3),
+      composing: TextRange(start: 0, end: 3),
+    );
+    tester.testTextInput.updateEditingValue(value);
+    for (final inset in [400.0, 0.0, 400.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: inset);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('studio-generate')),
+        inset > 0 ? findsNothing : findsOneWidget,
+      );
+      expect(tester.state<EditableTextState>(field), same(editor));
+      expect(editor.widget.focusNode.hasFocus, isTrue);
+      expect(editor.widget.controller.text, value.text);
+      if (inset == 0) await tester.tap(field);
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('参考图仅用于支持的电脑模型，移除后恢复文生图尺寸', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 740));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final prompt = PromptInputController(prompt: 'lake', negativePrompt: '');
+    final maximized = ValueNotifier(false);
+    addTearDown(prompt.dispose);
+    addTearDown(maximized.dispose);
+    await tester.pumpWidget(
+      _workspace(prompt: prompt, maximized: maximized, computer: true),
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(StudioDock)),
+    );
+    final pc = container.read(localGenerationProvider);
+    final image = GeneratedImage(
+      id: 'square',
+      width: 1,
+      height: 1,
+      bytes: base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      ),
+    );
+    container
+        .read(imageGenerationNotifierProvider.notifier)
+        .updateDisplayImages([image]);
+    await tester.pump();
+    Future<void> tap(String text) async {
+      await tester.tap(find.text(text));
+      await tester.pumpAndSettle();
+    }
+
+    await tap('参考图');
+    expect(
+      container.read(generationParamsNotifierProvider).sourceImage,
+      isNull,
+    );
+    expect(find.textContaining('Illustrious'), findsOneWidget);
+    await tap('取消');
+    await pc.selectCanvas('illustrious');
+    await tester.pump();
+    await tap('下次 1:1 ▾');
+    await tap('832 × 1216');
+    await tap('参考图');
+    expect(find.text('原图 1:1'), findsOneWidget);
+    final request = pc.prepareCanvas(
+      container.read(imageWorkflowControllerProvider),
+      container.read(generationParamsNotifierProvider),
+    );
+    expect(request.inputs['image'], same(image.bytes));
+    expect(request.inputs.containsKey('width'), isFalse);
+    await tap('参考图');
+    await tap('移除图片');
+    expect(find.textContaining('下次 13:19'), findsOneWidget);
+    final restored = pc.prepareCanvas(
+      container.read(imageWorkflowControllerProvider),
+      container.read(generationParamsNotifierProvider),
+    );
+    expect(restored.inputs, {'width': 832, 'height': 1216});
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -293,6 +396,7 @@ Widget _workspace({
   required ValueNotifier<bool> maximized,
   PromptAssistantService? service,
   bool generating = false,
+  bool computer = false,
 }) {
   final controller = _WorkspaceController();
   final promptKey = GlobalKey();
@@ -302,6 +406,8 @@ Widget _workspace({
   return ProviderScope(
     overrides: [
       localStorageServiceProvider.overrideWithValue(storage),
+      if (computer)
+        localGenerationProvider.overrideWith(_ReferenceComputer.new),
       characterPromptNotifierProvider.overrideWith(_EmptyCharacters.new),
       imageGenerationNotifierProvider.overrideWith(_IdleGeneration.new),
       queueExecutionNotifierProvider.overrideWith(_IdleQueue.new),
@@ -397,6 +503,65 @@ class _WorkspaceController extends Mock implements MobileGenerationController {
 
   @override
   final embeddedPromptKey = GlobalKey();
+}
+
+class _ReferenceComputer extends LocalGenerationController {
+  _ReferenceComputer(super.ref);
+
+  @override
+  String selection = 'dasiwa-moss-twilightkiss';
+  @override
+  bool get usesComputer => true;
+  @override
+  bool get connected => true;
+
+  @override
+  final models = [
+    for (final (model, op) in [
+      ('dasiwa-moss-twilightkiss', 'txt2img'),
+      ('illustrious', 'txt2img'),
+      ('illustrious', 'img2img'),
+    ])
+      LocalImageModel.fromJson({
+        'id': '$model-$op',
+        'name': model,
+        'description': '',
+        'canvas': {
+          'model': model,
+          'name': model == 'illustrious' ? 'Illustrious' : model,
+          'operation': op,
+          'bindings': {if (op == 'img2img') 'image': 'image'},
+        },
+        'inputs': [
+          if (op == 'img2img')
+            {'id': 'image', 'name': 'Image', 'type': 'image', 'required': true}
+          else
+            for (final id in ['width', 'height'])
+              {
+                'id': id,
+                'name': id,
+                'type': 'integer',
+                'default': 1024,
+                'required': false,
+              },
+        ],
+        'outputs': [
+          {'id': 'result', 'name': 'Image', 'type': 'image', 'default': true},
+        ],
+      }),
+  ];
+
+  @override
+  Future<void> selectCanvas(String value) async {
+    selection = value;
+    notifyListeners();
+  }
+
+  @override
+  List<LocalImageModel> canvasWorkflows(String operation) => [
+    for (final m in models)
+      if (m.canvas!.model == selection && m.canvas!.operation == operation) m,
+  ];
 }
 
 class _IdleGeneration extends ImageGenerationNotifier {

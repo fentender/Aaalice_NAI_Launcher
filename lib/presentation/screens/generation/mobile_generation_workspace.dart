@@ -85,8 +85,11 @@ class _MobileGenerationWorkspaceState extends State<MobileGenerationWorkspace> {
                         context,
                       ).scale(1);
                       final minimumHorizontalWidth = 640 * textScale;
+                      // 竖屏弹出键盘只会压缩可用高度，不能因此切掉正在编辑的画布。
                       final useHorizontalLayout =
                           constraints.maxWidth >= minimumHorizontalWidth &&
+                          MediaQuery.orientationOf(context) ==
+                              Orientation.landscape &&
                           constraints.maxHeight >=
                               MobileGenerationWorkspace
                                   ._minimumHorizontalWorkspaceHeight &&

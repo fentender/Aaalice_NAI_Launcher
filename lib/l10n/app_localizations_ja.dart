@@ -9,6 +9,143 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get studioPicker_browse => 'カテゴリ';
+
+  @override
+  String get studioPicker_mine => 'マイ辞書';
+
+  @override
+  String get studioPicker_ai => 'AI おすすめ';
+
+  @override
+  String get studioPicker_recent => '最近使った項目';
+
+  @override
+  String get studioPicker_hint => '中英検索・タグ入力';
+
+  @override
+  String get studioPicker_custom => 'タグを追加';
+
+  @override
+  String get studioPicker_selected => '選択済み';
+
+  @override
+  String get studioPicker_replace => 'この組を置換';
+
+  @override
+  String get studioPicker_remove => '削除するタグ';
+
+  @override
+  String get studioPicker_empty => 'タグなし';
+
+  @override
+  String get studioPicker_preset => 'プリセット保存';
+
+  @override
+  String get studioPicker_request => 'このカテゴリで提案';
+
+  @override
+  String get studioPicker_current => '追加済み';
+
+  @override
+  String get studioPicker_show => '制限タグを表示';
+
+  @override
+  String get studioPicker_failed => '読み込み失敗';
+
+  @override
+  String get studioPicker_invalid => 'タグの形式を確認してください';
+
+  @override
+  String get studioPicker_conflict => '重複するタグを確認してください';
+
+  @override
+  String get studioPicker_goal => '希望する効果（任意）';
+
+  @override
+  String get studioPicker_offline => 'AI が未設定または利用不可';
+
+  @override
+  String get studioPicker_sections =>
+      '髪型,髪色,目,特徴|セット,トップス,ボトムス,靴と靴下,小物|自然,街並み,屋内,天気・時間,背景|姿勢,手の動き,視線,表情,動作|画材,光,色調,効果|画角,視点,焦点,配置';
+
+  @override
+  String get showroom_details => 'モデル詳細';
+
+  @override
+  String get showroom_mine => '自分の作品';
+
+  @override
+  String get showroom_scope => '端末のキャンバス履歴でモデルを確認できる完成画像のみ。タップでキャンバスへ戻ります。';
+
+  @override
+  String get showroom_family => 'ベースモデル';
+
+  @override
+  String get showroom_use => '用途';
+
+  @override
+  String get showroom_style => '作風';
+
+  @override
+  String get showroom_source => '出典';
+
+  @override
+  String get showroom_choose => 'モデルを使う';
+
+  @override
+  String get showroom_using => '選択中';
+
+  @override
+  String get showroom_defaults => 'ワークフローの初期値';
+
+  @override
+  String get showroom_noSamples => '公開サンプルなし';
+
+  @override
+  String get showroom_noTheme => 'このテーマのサンプルなし';
+
+  @override
+  String get showroom_empty => '該当するモデルはありません';
+
+  @override
+  String get showroom_cloud => 'クラウド生成';
+
+  @override
+  String get showroom_cloudInfo =>
+      'キャンバスで設定した NovelAI モデルを使用します。PC のサンプルと実測時間は対象外です。';
+
+  @override
+  String get showroom_lora => 'LoRA 対応';
+
+  @override
+  String get showroom_loraHint => 'LoRA の指定ベースとバージョンを確認してください。検証済みの一覧はありません。';
+
+  @override
+  String get showroom_noLoader => 'このワークフローには LoRA 読み込み設定がありません。';
+
+  @override
+  String get showroom_time => '実測';
+
+  @override
+  String get showroom_unmeasured => '未計測';
+
+  @override
+  String get showroom_noSplit => '個別の計測なし';
+
+  @override
+  String get showroom_compact => 'コンパクト表示の切り替え';
+
+  @override
+  String get showroom_all => 'すべて';
+
+  @override
+  String get showroom_search => 'モデル、ベース、作風で検索';
+
+  @override
+  String get showroom_other => 'その他のワークフロー';
+
+  @override
   String get studio_parent => '元作品';
 
   @override
@@ -173,9 +310,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get studio_general => '一般';
 
   @override
-  String get studio_examples => 'サンプル';
-
-  @override
   String get studio_next => '次回';
 
   @override
@@ -258,9 +392,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get studio_compare => '比較';
-
-  @override
-  String get studio_art => '自分の作品';
 
   @override
   String get studio_scope => '今回の下書きのみ';

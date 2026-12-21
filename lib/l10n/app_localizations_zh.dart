@@ -9,6 +9,142 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get studioPicker_browse => '分类库';
+
+  @override
+  String get studioPicker_mine => '我的词库';
+
+  @override
+  String get studioPicker_ai => 'AI 推荐';
+
+  @override
+  String get studioPicker_recent => '最近使用';
+
+  @override
+  String get studioPicker_hint => '搜中文或英文，或输入自定义标签';
+
+  @override
+  String get studioPicker_custom => '添加自定义标签';
+
+  @override
+  String get studioPicker_selected => '已选';
+
+  @override
+  String get studioPicker_replace => '替换本组';
+
+  @override
+  String get studioPicker_remove => '仅移除以下标签';
+
+  @override
+  String get studioPicker_empty => '暂无标签';
+
+  @override
+  String get studioPicker_preset => '收藏为预设';
+
+  @override
+  String get studioPicker_request => '获取本类推荐';
+
+  @override
+  String get studioPicker_current => '已有';
+
+  @override
+  String get studioPicker_show => '显示受限词';
+
+  @override
+  String get studioPicker_failed => '加载失败';
+
+  @override
+  String get studioPicker_invalid => '请检查标签分组和权重格式';
+
+  @override
+  String get studioPicker_conflict => '组合内有重复词，请调整后再选';
+
+  @override
+  String get studioPicker_goal => '描述想要的效果（可选）';
+
+  @override
+  String get studioPicker_offline => 'AI 服务未配置或不可用';
+
+  @override
+  String get studioPicker_sections =>
+      '发型,发色,眼睛,特征|套装,上装,下装,鞋袜,配饰|自然,城镇,室内,天气时段,背景|姿势,手部动作,视线,表情,活动|画法,光影,色调,特效|景别,视角,焦点,布局';
+
+  @override
+  String get showroom_details => '模型详情';
+
+  @override
+  String get showroom_mine => '我的作品';
+
+  @override
+  String get showroom_scope => '仅展示本机画布历史中能确认模型的成图。点图回到画布。';
+
+  @override
+  String get showroom_family => '底模';
+
+  @override
+  String get showroom_use => '用途';
+
+  @override
+  String get showroom_style => '画风';
+
+  @override
+  String get showroom_source => '依据';
+
+  @override
+  String get showroom_choose => '使用模型';
+
+  @override
+  String get showroom_using => '当前模型';
+
+  @override
+  String get showroom_defaults => '工作流默认参数';
+
+  @override
+  String get showroom_noSamples => '电脑尚未发布样片';
+
+  @override
+  String get showroom_noTheme => '这个主题还没有样片';
+
+  @override
+  String get showroom_empty => '没有符合条件的模型';
+
+  @override
+  String get showroom_cloud => '云端生成';
+
+  @override
+  String get showroom_cloudInfo => '使用画布设置中的 NovelAI 模型。电脑样片与实测耗时不适用于云端。';
+
+  @override
+  String get showroom_lora => 'LoRA 适配';
+
+  @override
+  String get showroom_loraHint => '请核对 LoRA 指定的底模及版本。此工作流未提供已验证的适配清单。';
+
+  @override
+  String get showroom_noLoader => '当前工作流没有开放 LoRA 加载参数。';
+
+  @override
+  String get showroom_time => '实测';
+
+  @override
+  String get showroom_unmeasured => '未实测';
+
+  @override
+  String get showroom_noSplit => '未单独计时';
+
+  @override
+  String get showroom_compact => '切换紧凑布局';
+
+  @override
+  String get showroom_all => '全部';
+
+  @override
+  String get showroom_search => '搜索模型、底模或画风';
+
+  @override
+  String get showroom_other => '其他工作流';
+
+  @override
   String get studio_parent => '上张作品';
 
   @override
@@ -173,9 +309,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get studio_general => '常规';
 
   @override
-  String get studio_examples => '样片';
-
-  @override
   String get studio_next => '下次';
 
   @override
@@ -258,9 +391,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get studio_compare => '对比';
-
-  @override
-  String get studio_art => '个人作品';
 
   @override
   String get studio_scope => '仅本次草稿 · 不修改预设';
@@ -16291,6 +16421,142 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   AppLocalizationsZhHant() : super('zh_Hant');
 
   @override
+  String get studioPicker_browse => '分類庫';
+
+  @override
+  String get studioPicker_mine => '我的詞庫';
+
+  @override
+  String get studioPicker_ai => 'AI 推薦';
+
+  @override
+  String get studioPicker_recent => '最近使用';
+
+  @override
+  String get studioPicker_hint => '搜尋中文或英文，或輸入自訂標籤';
+
+  @override
+  String get studioPicker_custom => '加入自訂標籤';
+
+  @override
+  String get studioPicker_selected => '已選';
+
+  @override
+  String get studioPicker_replace => '替換本組';
+
+  @override
+  String get studioPicker_remove => '僅移除以下標籤';
+
+  @override
+  String get studioPicker_empty => '暫無標籤';
+
+  @override
+  String get studioPicker_preset => '收藏為預設';
+
+  @override
+  String get studioPicker_request => '取得本類推薦';
+
+  @override
+  String get studioPicker_current => '已有';
+
+  @override
+  String get studioPicker_show => '顯示受限詞';
+
+  @override
+  String get studioPicker_failed => '載入失敗';
+
+  @override
+  String get studioPicker_invalid => '請檢查標籤分組和權重格式';
+
+  @override
+  String get studioPicker_conflict => '組合內有重複詞，請調整後再選';
+
+  @override
+  String get studioPicker_goal => '描述想要的效果（選填）';
+
+  @override
+  String get studioPicker_offline => 'AI 服務未設定或無法使用';
+
+  @override
+  String get studioPicker_sections =>
+      '髮型,髮色,眼睛,特徵|套裝,上裝,下裝,鞋襪,配飾|自然,城鎮,室內,天氣時段,背景|姿勢,手部動作,視線,表情,活動|畫法,光影,色調,特效|景別,視角,焦點,佈局';
+
+  @override
+  String get showroom_details => '模型詳情';
+
+  @override
+  String get showroom_mine => '我的作品';
+
+  @override
+  String get showroom_scope => '只顯示本機畫布歷史中能確認模型的成圖。點圖返回畫布。';
+
+  @override
+  String get showroom_family => '底模';
+
+  @override
+  String get showroom_use => '用途';
+
+  @override
+  String get showroom_style => '畫風';
+
+  @override
+  String get showroom_source => '依據';
+
+  @override
+  String get showroom_choose => '使用模型';
+
+  @override
+  String get showroom_using => '目前模型';
+
+  @override
+  String get showroom_defaults => '工作流程預設參數';
+
+  @override
+  String get showroom_noSamples => '電腦尚未發佈樣片';
+
+  @override
+  String get showroom_noTheme => '這個主題尚無樣片';
+
+  @override
+  String get showroom_empty => '沒有符合條件的模型';
+
+  @override
+  String get showroom_cloud => '雲端生成';
+
+  @override
+  String get showroom_cloudInfo => '使用畫布設定中的 NovelAI 模型。電腦樣片與實測耗時不適用於雲端。';
+
+  @override
+  String get showroom_lora => 'LoRA 適配';
+
+  @override
+  String get showroom_loraHint => '請核對 LoRA 指定的底模及版本。此工作流程未提供已驗證的適配清單。';
+
+  @override
+  String get showroom_noLoader => '目前工作流程沒有開放 LoRA 載入參數。';
+
+  @override
+  String get showroom_time => '實測';
+
+  @override
+  String get showroom_unmeasured => '未實測';
+
+  @override
+  String get showroom_noSplit => '未單獨計時';
+
+  @override
+  String get showroom_compact => '切換精簡版面';
+
+  @override
+  String get showroom_all => '全部';
+
+  @override
+  String get showroom_search => '搜尋模型、底模或畫風';
+
+  @override
+  String get showroom_other => '其他工作流程';
+
+  @override
   String get studio_parent => '上張作品';
 
   @override
@@ -16454,9 +16720,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get studio_general => '一般';
 
   @override
-  String get studio_examples => '樣片';
-
-  @override
   String get studio_next => '下次';
 
   @override
@@ -16539,9 +16802,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get studio_compare => '對比';
-
-  @override
-  String get studio_art => '個人作品';
 
   @override
   String get studio_scope => '僅本次草稿 · 不修改預設';

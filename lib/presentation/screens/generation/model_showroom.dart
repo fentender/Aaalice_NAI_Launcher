@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/utils/localization_extension.dart';
+import '../../../data/datasources/remote/local_image_api.dart';
 import '../../providers/generation/local_generation_controller.dart';
 import '../../providers/image_generation_provider.dart';
 import '../../providers/generation/preview_selection_provider.dart';
 import 'widgets/local_generation_panel.dart';
 import 'studio_button.dart';
 import '../../agent_chat/providers/agent_chat_notifier.dart';
+
+part 'showroom_detail.dart';
 
 class ModelSwitcher extends ConsumerWidget {
   const ModelSwitcher({super.key, required this.openChat});
@@ -51,7 +54,9 @@ class ModelSwitcher extends ConsumerWidget {
               children: [
                 Text(
                   pc.usesComputer
-                      ? pc.canvasChoices[selected] ?? selected
+                      ? pc.showcase(selected)?['profile']?['name'] as String? ??
+                            pc.canvasChoices[selected] ??
+                            selected
                       : 'NovelAI',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -112,6 +117,25 @@ class _Sample extends ConsumerWidget {
   );
 }
 
+const _gold = Color(0xffffd697);
+const _muted = Color(0xffc4beb5);
+const _panel = Color(0xff222327);
+const _black = Color(0xff131417);
+
+/// 电脑记录只按回执中的画布身份归属。缺少来源的导入图不归入云端。
+bool showroomMatches(GeneratedImage image, String id, String cloudModel) {
+  if (image.kind != GeneratedImageKind.completed) return false;
+  final receipt = image.computerReceipt;
+  if (receipt != null) {
+    final canvas = receipt.canvas;
+    return canvas == null ? id == '#${receipt.workflow}' : canvas.model == id;
+  }
+  final metadata = image.metadata;
+  return id.isEmpty &&
+      metadata?.software == 'NovelAI' &&
+      metadata?.importableModel == cloudModel;
+}
+
 class _Showroom extends ConsumerStatefulWidget {
   const _Showroom();
   @override
@@ -120,6 +144,7 @@ class _Showroom extends ConsumerStatefulWidget {
 
 class _ShowroomState extends ConsumerState<_Showroom> {
   String label(String id) {
+    if (id == '3d') return '3D';
     const keys = [
       'txt2img',
       'img2img',
@@ -138,6 +163,9 @@ class _ShowroomState extends ConsumerState<_Showroom> {
   }
 
   final compared = <String>{};
+  final search = TextEditingController();
+  String baseFilter = '', useFilter = '';
+  bool other = false;
   String query = '', filter = '', theme = '', category = '';
   bool compact = false;
   SharedPreferences? prefs;
@@ -153,6 +181,12 @@ class _ShowroomState extends ConsumerState<_Showroom> {
         recent = value.getStringList('studio.recent') ?? [];
       });
     });
+  }
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
   }
 
   Future<void> choose(String id) async {
@@ -178,6 +212,12 @@ class _ShowroomState extends ConsumerState<_Showroom> {
       l.studio_duration,
       for (final id in models.keys) ...[
         models[id]!,
+        if (profile(id).isNotEmpty)
+          [
+            family(profile(id)),
+            profile(id)['style'],
+            profile(id)['usage'],
+          ].join(' · '),
         (pc.showcase(id)?['operations'] as List?)
                 ?.cast<String>()
                 .map(label)
@@ -190,11 +230,151 @@ class _ShowroomState extends ConsumerState<_Showroom> {
     Navigator.pop(context, lines.join('\n'));
   }
 
+  Future<void> refine(Iterable<String> ids) async {
+    final l = context.l10n;
+    final families = {
+      for (final id in ids)
+        if (profile(id)['family'] case final String text) text,
+    };
+    final usages = {
+      for (final id in ids)
+        if (profile(id)['usage'] case final String text) text,
+    };
+    final styles = {
+      for (final id in ids)
+        for (final s in samples(id))
+          if (s['category'] case final String text) text,
+    };
+    final hasOther = ids.any((id) => id.startsWith('#'));
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _panel,
+      showDragHandle: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, redraw) {
+          Widget group(
+            String title,
+            Iterable<String> values,
+            String selected,
+            ValueChanged<String> change, {
+            bool translate = false,
+          }) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              section(title),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  for (final v in values)
+                    ChoiceChip(
+                      label: Text(translate ? label(v) : v),
+                      showCheckmark: false,
+                      labelStyle: TextStyle(
+                        color: selected == v ? _black : _muted,
+                      ),
+                      selectedColor: _gold,
+                      selected: selected == v,
+                      onSelected: (on) {
+                        setState(() => change(on ? v : ''));
+                        redraw(() {});
+                      },
+                    ),
+                ],
+              ),
+            ],
+          );
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (families.isNotEmpty)
+                    group(
+                      l.showroom_family,
+                      families,
+                      baseFilter,
+                      (v) => baseFilter = v,
+                    ),
+                  if (styles.isNotEmpty)
+                    group(
+                      l.showroom_style,
+                      styles,
+                      category,
+                      (v) => category = v,
+                      translate: true,
+                    ),
+                  if (usages.isNotEmpty)
+                    group(
+                      l.showroom_use,
+                      usages,
+                      useFilter,
+                      (v) => useFilter = v,
+                    ),
+                  if (hasOther)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      activeThumbColor: _gold,
+                      title: Text(l.showroom_other),
+                      value: other,
+                      onChanged: (v) {
+                        setState(() => other = v);
+                        redraw(() {});
+                      },
+                    ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      TextButton(
+                        onPressed: () {
+                          setState(() {
+                            baseFilter = category = useFilter = '';
+                            other = false;
+                          });
+                          redraw(() {});
+                        },
+                        child: Text(l.showroom_all),
+                      ),
+                      const Spacer(),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _gold,
+                          foregroundColor: _black,
+                        ),
+                        onPressed: () => Navigator.pop(sheet),
+                        child: Text(
+                          MaterialLocalizations.of(sheet).okButtonLabel,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final pc = ref.watch(localGenerationProvider);
-    final all = {'': 'NovelAI', ...pc.canvasChoices};
+    final all = {
+      '': 'NovelAI',
+      for (final e in pc.canvasChoices.entries)
+        e.key: profile(e.key)['name'] as String? ?? e.value,
+    };
+    final history = ref
+        .watch(imageGenerationNotifierProvider)
+        .mergedPanelImages;
+    final cloudModel = ref.watch(
+      generationParamsNotifierProvider.select((p) => p.model),
+    );
     final ids =
         (switch (filter) {
               'fav' => favorites,
@@ -205,20 +385,32 @@ class _ShowroomState extends ConsumerState<_Showroom> {
             .where(
               (id) =>
                   all.containsKey(id) &&
-                  all[id]!.toLowerCase().contains(query) &&
+                  (filter.isNotEmpty ||
+                      query.isNotEmpty ||
+                      id.startsWith('#') == other) &&
+                  (baseFilter.isEmpty || profile(id)['family'] == baseFilter) &&
+                  (useFilter.isEmpty || profile(id)['usage'] == useFilter) &&
+                  [all[id], ...profile(id).values]
+                      .whereType<String>()
+                      .join(' ')
+                      .toLowerCase()
+                      .contains(query) &&
                   (category.isEmpty ||
                       samples(id).any((e) => e['category'] == category)),
             )
             .toList();
-    final categories = {
-      for (final id in all.keys)
-        for (final item in samples(id))
-          if (item['category'] != null) item['category'] as String,
-    };
+    final active = [
+      baseFilter,
+      useFilter,
+      if (category.isNotEmpty) label(category),
+      if (other) l.showroom_other,
+    ].where((s) => s.isNotEmpty);
     return Scaffold(
-      backgroundColor: const Color(0xff17181c),
+      backgroundColor: _black,
       appBar: AppBar(
-        title: Text(l.studio_models),
+        titleSpacing: 0,
+        backgroundColor: _black,
+        title: FittedBox(fit: BoxFit.scaleDown, child: Text(l.studio_models)),
         actions: [
           const LocalGenerationButton(),
           IconButton(
@@ -228,6 +420,7 @@ class _ShowroomState extends ConsumerState<_Showroom> {
             icon: const Icon(Icons.refresh),
           ),
           IconButton(
+            tooltip: l.showroom_compact,
             onPressed: () => setState(() => compact = !compact),
             icon: Icon(compact ? Icons.view_agenda_outlined : Icons.view_list),
           ),
@@ -238,45 +431,101 @@ class _ShowroomState extends ConsumerState<_Showroom> {
           padding: const EdgeInsets.all(14),
           children: [
             TextField(
+              controller: search,
               onChanged: (s) => setState(() => query = s.trim().toLowerCase()),
               decoration: InputDecoration(
+                filled: true,
+                fillColor: _panel,
+                isDense: true,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
                 prefixIcon: const Icon(Icons.search),
-                hintText: MaterialLocalizations.of(context).searchFieldLabel,
+                suffixIcon: query.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () {
+                          search.clear();
+                          setState(() => query = '');
+                        },
+                      ),
+                hintText: l.showroom_search,
               ),
             ),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
+            if (active.isNotEmpty)
+              Wrap(
+                spacing: 6,
                 children: [
-                  for (final e in {
-                    'fav': l.studio_favorite,
-                    'recent': l.studio_recent,
-                    'compare': '${l.studio_compare} · ${compared.length}',
-                  }.entries)
-                    FilterChip(
-                      label: Text(e.value),
-                      selected: filter == e.key,
-                      onSelected: (on) =>
-                          setState(() => filter = on ? e.key : ''),
-                    ),
-                  for (final c in categories)
-                    FilterChip(
-                      label: Text(label(c)),
-                      selected: category == c,
-                      onSelected: (on) =>
-                          setState(() => category = on ? c : ''),
+                  for (final value in active)
+                    InputChip(
+                      label: Text(value),
+                      onDeleted: () => setState(() {
+                        if (value == baseFilter) {
+                          baseFilter = '';
+                        } else if (value == useFilter) {
+                          useFilter = '';
+                        } else if (value == l.showroom_other) {
+                          other = false;
+                        } else {
+                          category = '';
+                        }
+                      }),
                     ),
                 ],
               ),
+            Row(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final e in {
+                          'fav': l.studio_favorite,
+                          'recent': l.studio_recent,
+                          'compare': '${l.studio_compare} · ${compared.length}',
+                        }.entries)
+                          FilterChip(
+                            showCheckmark: false,
+                            selectedColor: _gold,
+                            labelStyle: TextStyle(
+                              color: filter == e.key ? _black : _muted,
+                            ),
+                            label: Text(e.value),
+                            selected: filter == e.key,
+                            onSelected: (on) =>
+                                setState(() => filter = on ? e.key : ''),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (pc.connected)
+                  IconButton(
+                    tooltip: l.showroom_family,
+                    icon: Icon(
+                      Icons.tune,
+                      color: active.isNotEmpty ? _gold : _muted,
+                    ),
+                    onPressed: () => refine(all.keys),
+                  ),
+              ],
             ),
-            if (!compact || filter == 'compare')
+            if ((!compact || filter == 'compare') && pc.connected && !other)
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    for (final t in {'portrait', 'landscape', 'city'})
+                    for (final t in {'', 'portrait', 'landscape', 'city'})
                       ChoiceChip(
-                        label: Text(label(t)),
+                        showCheckmark: false,
+                        selectedColor: const Color(0xff513c25),
+                        labelStyle: TextStyle(
+                          color: theme == t ? _gold : _muted,
+                        ),
+                        label: Text(t.isEmpty ? l.showroom_all : label(t)),
                         selected: theme == t,
                         onSelected: (on) => setState(() => theme = on ? t : ''),
                       ),
@@ -294,13 +543,16 @@ class _ShowroomState extends ConsumerState<_Showroom> {
             if (ids.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(24),
-                child: Center(child: Text(l.studio_unknown)),
+                child: Center(child: Text(l.showroom_empty)),
               ),
             for (final id in ids)
               card(
                 pc,
                 id,
                 all[id]!,
+                works: history
+                    .where((e) => showroomMatches(e, id, cloudModel))
+                    .toList(),
                 comparing: filter == 'compare' && ids.length >= 2,
               ),
           ],
@@ -374,147 +626,252 @@ class _ShowroomState extends ConsumerState<_Showroom> {
     );
   }
 
+  List<LocalImageModel> workflows(String id) => ref
+      .read(localGenerationProvider)
+      .models
+      .where((e) => e.canvas?.model == id || '#${e.id}' == id)
+      .toList();
+
+  Map profile(String id) =>
+      ref.read(localGenerationProvider).showcase(id)?['profile'] as Map? ??
+      const {};
+  String family(Map info) =>
+      [info['family'], info['series']].whereType<String>().join(' · ');
+
   Widget card(
     LocalGenerationController pc,
     String id,
     String name, {
     required bool comparing,
+    required List<GeneratedImage> works,
   }) {
     final l = context.l10n;
-    final items = samples(
-      id,
-    ).where((s) => theme.isEmpty || s['theme'] == theme).toList();
-    final ms = items.firstOrNull?['elapsed_ms'];
-    final ops =
-        (pc.showcase(id)?['operations'] as List?)
-            ?.cast<String>()
-            .map(label)
-            .join(' · ') ??
-        '';
+    final info = profile(id);
+    final values = samples(id);
+    final items = values
+        .where((s) => theme.isEmpty || s['theme'] == theme)
+        .toList();
+    final ms = items.firstOrNull?['elapsed_ms'] as num?;
+    final operations =
+        (pc.showcase(id)?['operations'] as List?)?.cast<String>() ?? const [];
+    final ops = operations.isNotEmpty
+        ? operations.map(label).join(' · ')
+        : id.startsWith('#')
+        ? l.showroom_other
+        : '';
     final selected = (pc.selection ?? '') == id;
-    return Card(
-      color: selected ? const Color(0xff453625) : const Color(0xff242529),
+    final canChoose = prefs != null && !pc.busy && !pc.hasJob;
+    final isCloud = id.isEmpty;
+    final fav = favorites.contains(id);
+    final base = family(info);
+    final caption = [
+      info['style'],
+      info['usage'],
+    ].whereType<String>().toSet().join(' · ');
+    final wide = !compact && !comparing;
+    final clock = ms == null
+        ? l.showroom_unmeasured
+        : '${l.showroom_time} ${duration(ms)}';
+    return Container(
+      key: ValueKey('model-$id'),
       margin: const EdgeInsets.only(top: 12),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          if (!compact && items.isNotEmpty && !comparing)
-            AspectRatio(
-              aspectRatio: 1.65,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(flex: 2, child: preview(items.first)),
-                  if (items.length > 1)
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final s in items.skip(1).take(2))
-                            Expanded(child: preview(s)),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ListTile(
-            onTap: prefs == null || pc.busy ? null : () => choose(id),
-            title: Text('${selected ? "✓ " : ""}$name'),
-            subtitle: Text(
-              [
-                if (ops.isNotEmpty) ops,
-                '${l.studio_time} · ${duration(ms as num?)}',
-              ].join('\n'),
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  tooltip: l.studio_compare,
-                  isSelected: compared.contains(id),
-                  onPressed: () => setState(() {
-                    if (!compared.add(id)) compared.remove(id);
-                  }),
-                  icon: const Icon(Icons.compare),
-                  selectedIcon: const Icon(Icons.check_box),
-                ),
-                IconButton(
-                  tooltip: l.studio_favorite,
-                  onPressed: prefs == null
-                      ? null
-                      : () {
-                          setState(() {
-                            if (!favorites.remove(id)) favorites.add(id);
-                          });
-                          prefs!.setStringList('studio.favorites', favorites);
-                        },
-                  icon: Icon(
-                    favorites.contains(id)
-                        ? Icons.favorite
-                        : Icons.favorite_outline,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (!compact)
-            ExpansionTile(
-              title: Text('${l.studio_examples} · ${l.studio_art}'),
-              children: [
-                if (items.isNotEmpty) Text(l.studio_duration),
-                for (final item in items)
-                  ListTile(
-                    leading: SizedBox.square(
-                      dimension: 44,
-                      child: preview(item),
-                    ),
-                    title: Text(evidence(item)),
-                    subtitle: Text(
-                      item['scope'] == 'general'
-                          ? l.studio_general
-                          : l.studio_unknown,
-                    ),
-                  ),
-                TextButton.icon(
-                  onPressed: () => ask({id: name}, pc),
-                  icon: const Icon(Icons.auto_awesome),
-                  label: Text(l.studio_ask),
-                ),
-                for (final m in pc.models.where(
-                  (e) => e.canvas?.model == id || '#${e.id}' == id,
-                ))
-                  ListTile(title: Text(m.name), subtitle: Text(m.description)),
-                Wrap(
+      decoration: BoxDecoration(
+        color: _panel,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: selected ? _gold : Colors.white10),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (wide && items.isNotEmpty) ...[
+              AspectRatio(
+                aspectRatio: items.length == 1 ? 1.45 : 1.6,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final image
-                        in ref
-                            .watch(imageGenerationNotifierProvider)
-                            .mergedPanelImages
-                            .where(
-                              (e) =>
-                                  id.isNotEmpty &&
-                                  e.computerReceipt?.canvas?.model == id,
-                            ))
-                      InkWell(
-                        onTap: () {
-                          ref
-                              .read(generationPreviewSelectionProvider.notifier)
-                              .select(image.id);
-                          Navigator.pop(context);
-                        },
-                        child: Image.memory(
-                          image.bytes,
-                          width: 86,
-                          height: 86,
-                          cacheWidth: 172,
+                    Expanded(flex: 2, child: preview(items.first)),
+                    if (items.length > 1)
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final s in items.skip(1).take(2))
+                              Expanded(child: preview(s)),
+                          ],
                         ),
                       ),
                   ],
                 ),
+              ),
+              const SizedBox(height: 6),
+            ],
+            Row(
+              children: [
+                if (isCloud)
+                  const Padding(
+                    padding: EdgeInsets.only(right: 8),
+                    child: Icon(Icons.cloud_outlined, color: _gold, size: 22),
+                  ),
+                if (compact && items.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: SizedBox.square(
+                      dimension: 46,
+                      child: preview(items.first),
+                    ),
+                  ),
+                Expanded(
+                  child: Text(
+                    name,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 17,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: l.studio_compare,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => setState(() {
+                    if (!compared.add(id)) compared.remove(id);
+                  }),
+                  icon: Icon(
+                    compared.contains(id)
+                        ? Icons.check_box
+                        : Icons.compare_outlined,
+                    size: 21,
+                    color: compared.contains(id) ? _gold : _muted,
+                  ),
+                ),
+                IconButton(
+                  tooltip: l.studio_favorite,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: prefs == null
+                      ? null
+                      : () async {
+                          setState(() {
+                            if (!favorites.remove(id)) favorites.insert(0, id);
+                          });
+                          await prefs!.setStringList(
+                            'studio.favorites',
+                            favorites,
+                          );
+                        },
+                  icon: Icon(
+                    fav ? Icons.favorite : Icons.favorite_border,
+                    size: 21,
+                    color: fav ? _gold : _muted,
+                  ),
+                ),
               ],
             ),
-        ],
+            if (!isCloud) ...[
+              if (base.isNotEmpty)
+                Text(
+                  '${l.showroom_family}  $base',
+                  style: const TextStyle(
+                    color: _gold,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              if (wide && caption.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    caption,
+                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                  ),
+                ),
+              if (items.isEmpty && !id.startsWith('#'))
+                Padding(
+                  padding: const EdgeInsets.only(top: 5),
+                  child: Text(
+                    values.isEmpty ? l.showroom_noSamples : l.showroom_noTheme,
+                    style: const TextStyle(color: _muted, fontSize: 13),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.only(top: 6, bottom: 4),
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  children: [
+                    if (ops.isNotEmpty)
+                      Text(
+                        ops,
+                        style: const TextStyle(color: _muted, fontSize: 12),
+                      ),
+                    if (!id.startsWith('#'))
+                      Text(
+                        '◷  $clock',
+                        style: const TextStyle(color: _muted, fontSize: 12),
+                      ),
+                  ],
+                ),
+              ),
+            ] else
+              Text(
+                l.showroom_cloud,
+                style: const TextStyle(color: _muted, fontSize: 12),
+              ),
+            const SizedBox(height: 6),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                  ),
+                  onPressed: () => openDetails(id, name, pc),
+                  child: Text(
+                    l.showroom_details,
+                    style: const TextStyle(color: _gold),
+                  ),
+                ),
+                if (works.isNotEmpty)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                    ),
+                    onPressed: () => openWorks(name, works),
+                    child: Text(
+                      l.showroom_mine,
+                      style: const TextStyle(color: _gold),
+                    ),
+                  ),
+                if (selected)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text(
+                      '✓  ${l.showroom_using}',
+                      style: const TextStyle(
+                        color: _gold,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  )
+                else
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _gold,
+                      disabledBackgroundColor: _black,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                    ),
+                    onPressed: canChoose ? () => choose(id) : null,
+                    child: Text(
+                      l.showroom_choose,
+                      style: TextStyle(color: canChoose ? _black : _muted),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

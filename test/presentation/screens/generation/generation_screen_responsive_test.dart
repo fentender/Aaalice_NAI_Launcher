@@ -5,6 +5,10 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:nai_launcher/core/autocomplete/fast_tag_service_provider.dart';
+import 'package:nai_launcher/core/autocomplete/tag_catalog_repository.dart';
+import 'package:nai_launcher/presentation/providers/generation/studio_catalog.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:nai_launcher/core/autocomplete/autocomplete_settings.dart'
     as autocomplete;
@@ -73,6 +77,121 @@ void main() {
 
   tearDown(() {
     PlatformCapabilities.debugOverride = null;
+  });
+
+  testWidgets('Studio 分类选词只改当前角色负面，取消不写入，替换保护分组、锁定和原文', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.reset);
+    FlutterSecureStorage.setMockInitialValues({
+      'studio.localResources': jsonEncode({
+        'restricted.3': ['lying'],
+        'recent.3': ['lying'],
+      }),
+    });
+    final history = _WorkStorage();
+    final lookup = TagTranslationLookup.fromResolver((_) async => {});
+    addTearDown(lookup.dispose);
+    final container = ProviderContainer(
+      overrides: [
+        tagTranslationLookupProvider.overrideWithValue(lookup),
+        tagCatalogRepositoryProvider.overrideWithValue(_EmptyCatalog()),
+        studioCatalogProvider(3).overrideWith(
+          (_) async => [
+            for (final s in studioSections[3]) s.terms.keys.toList(),
+          ],
+        ),
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        generationHistoryStorageServiceProvider.overrideWithValue(history),
+        localGenerationProvider.overrideWith(_CanvasComputer.new),
+        agentChatNotifierProvider.overrideWith(_ReviewAgent.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    final image = GeneratedImage(
+      id: 'picker',
+      width: 1,
+      height: 1,
+      bytes: base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      ),
+    );
+    final record = StudioDraft([
+      'sitting',
+      'walking',
+      'waving',
+      'sitting, standing, 1.2::smile, blush::, she is sitting here',
+    ]);
+    final draft = record.toggle(
+      record.words.singleWhere((w) => w.label == 'standing'),
+    );
+    final work = StudioWork(image, null, record, draft);
+    await _pumpGeneration(
+      tester,
+      container: container,
+      locale: const Locale('zh'),
+      home: StudioEditor(work: work, openChat: () {}),
+    );
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpAndSettle();
+    await tap(find.text('动作表情'));
+    await tap(find.text('角色 1'));
+    final add = find.byKey(const ValueKey('studio-add-3'));
+    await tap(add);
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(find.text('躺姿'), findsNothing);
+    await tap(find.text('最近使用'));
+    expect(find.text('lying'), findsNothing);
+    await tap(find.byTooltip('显示受限词'));
+    await tap(find.text('躺姿'));
+    await tap(find.byTooltip('显示受限词'));
+    expect(find.text('躺姿'), findsNothing);
+    expect(find.text('确定 · 追加 (0)'), findsOneWidget);
+    await tap(find.text('分类库'));
+    final input = find.byType(TextField);
+    await tester.enterText(input, '挥手');
+    await tester.pumpAndSettle();
+    expect(find.text('waving'), findsOneWidget);
+    await tester.enterText(input, 'looking_at_viewer');
+    await tester.pumpAndSettle();
+    expect(find.text('看向观众'), findsOneWidget);
+    await tester.enterText(input, '');
+    await tester.pumpAndSettle();
+    await tap(find.text('跪姿'));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('kneeling'), findsNothing);
+    await tap(add);
+    await tap(find.text('手部动作'));
+    await tap(find.text('挥手'));
+    await tap(find.text('确定 · 追加 (1)'));
+    expect(history.data, isEmpty);
+    expect(find.text('waving'), findsWidgets);
+    await tap(add);
+    await tap(find.text('替换本组'));
+    await tap(find.text('跪姿'));
+    await tap(find.text('确定 · 替换 (1)'));
+    expect(history.data, isEmpty);
+    await tap(find.text('更新作品草稿'));
+    final saved = StudioDraft.decode(history.data[image.id]!);
+    expect(saved.fields, [
+      'sitting',
+      'walking',
+      'waving',
+      'standing, 1.2::smile, blush::, she is sitting here, kneeling',
+    ]);
+    expect(saved.locks, draft.locks);
+    await tap(find.text('动作表情'));
+    await tap(find.byKey(const ValueKey('studio-add-0')));
+    await tap(find.text('最近使用'));
+    expect(find.text('kneeling'), findsOneWidget);
+    expect(find.text('lying'), findsNothing);
   });
 
   testWidgets('Studio 中英标签查词不改变锁定、纠错和保存的带权原文', (tester) async {
@@ -1200,6 +1319,13 @@ Future<void> _pumpGeneration(
 class _ExpandedFixedTagsLayoutNotifier extends LayoutStateNotifier {
   @override
   LayoutState build() => const LayoutState(fixedTagsSidebarExpanded: true);
+}
+
+class _EmptyCatalog extends TagCatalogRepository {
+  @override
+  Future<Map<String, TagCatalogRecord>> recordsByCanonicalTag(
+    Iterable<String> canonicalTags,
+  ) async => {};
 }
 
 class _WorkStorage extends GenerationHistoryStorageService {

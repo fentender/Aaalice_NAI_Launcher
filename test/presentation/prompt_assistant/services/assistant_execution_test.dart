@@ -141,6 +141,33 @@ void main() {
     },
   );
 
+  test('作品推荐只发送当前分类和作用域，过滤非标签结果', () async {
+    api.waitForCount = 1;
+    api.started = Completer<void>();
+    final result = service.suggestStudioTags(
+      sessionId: 'studio',
+      category: '动作表情',
+      scope: '角色 1',
+      side: '负面',
+      current: ['sitting'],
+      goal: '避免遮挡',
+    );
+    await api.started!.future;
+    final request = api.requests.single;
+    final text = (request.userParts.single as PromptAssistantTextPart).text;
+    expect(jsonDecode(text), {
+      'category': '动作表情',
+      'scope': '角色 1',
+      'side': '负面',
+      'current': ['sitting'],
+      'goal': '避免遮挡',
+    });
+    api.replies.single.complete(
+      '["standing", "1.3::bad::", "a,b", "looking away"]',
+    );
+    expect(await result, ['standing', 'looking away']);
+  });
+
   test(
     'all missing tags are batched concurrently and rendered in original order',
     () async {

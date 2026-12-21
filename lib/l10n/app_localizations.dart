@@ -101,6 +101,276 @@ abstract class AppLocalizations {
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
   ];
 
+  /// No description provided for @studioPicker_browse.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse'**
+  String get studioPicker_browse;
+
+  /// No description provided for @studioPicker_mine.
+  ///
+  /// In en, this message translates to:
+  /// **'My library'**
+  String get studioPicker_mine;
+
+  /// No description provided for @studioPicker_ai.
+  ///
+  /// In en, this message translates to:
+  /// **'AI picks'**
+  String get studioPicker_ai;
+
+  /// No description provided for @studioPicker_recent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get studioPicker_recent;
+
+  /// No description provided for @studioPicker_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Chinese or English, or type tags'**
+  String get studioPicker_hint;
+
+  /// No description provided for @studioPicker_custom.
+  ///
+  /// In en, this message translates to:
+  /// **'Add custom tags'**
+  String get studioPicker_custom;
+
+  /// No description provided for @studioPicker_selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get studioPicker_selected;
+
+  /// No description provided for @studioPicker_replace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace group'**
+  String get studioPicker_replace;
+
+  /// No description provided for @studioPicker_remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Only these tags will be removed'**
+  String get studioPicker_remove;
+
+  /// No description provided for @studioPicker_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No tags'**
+  String get studioPicker_empty;
+
+  /// No description provided for @studioPicker_preset.
+  ///
+  /// In en, this message translates to:
+  /// **'Save preset'**
+  String get studioPicker_preset;
+
+  /// No description provided for @studioPicker_request.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest for this category'**
+  String get studioPicker_request;
+
+  /// No description provided for @studioPicker_current.
+  ///
+  /// In en, this message translates to:
+  /// **'In draft'**
+  String get studioPicker_current;
+
+  /// No description provided for @studioPicker_show.
+  ///
+  /// In en, this message translates to:
+  /// **'Show restricted tags'**
+  String get studioPicker_show;
+
+  /// No description provided for @studioPicker_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading failed'**
+  String get studioPicker_failed;
+
+  /// No description provided for @studioPicker_invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check tag groups and weights'**
+  String get studioPicker_invalid;
+
+  /// No description provided for @studioPicker_conflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Check overlapping tags in this group'**
+  String get studioPicker_conflict;
+
+  /// No description provided for @studioPicker_goal.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the result (optional)'**
+  String get studioPicker_goal;
+
+  /// No description provided for @studioPicker_offline.
+  ///
+  /// In en, this message translates to:
+  /// **'AI is not configured or unavailable'**
+  String get studioPicker_offline;
+
+  /// No description provided for @studioPicker_sections.
+  ///
+  /// In en, this message translates to:
+  /// **'Hair,Color,Eyes,Features|Outfits,Tops,Bottoms,Shoes & socks,Accessories|Nature,Town,Indoors,Sky & time,Backdrop|Pose,Hands,Gaze,Expression,Activity|Medium,Lighting,Palette,Effects|Framing,Angle,Focus,Layout'**
+  String get studioPicker_sections;
+
+  /// No description provided for @showroom_details.
+  ///
+  /// In en, this message translates to:
+  /// **'Model details'**
+  String get showroom_details;
+
+  /// No description provided for @showroom_mine.
+  ///
+  /// In en, this message translates to:
+  /// **'My work'**
+  String get showroom_mine;
+
+  /// No description provided for @showroom_scope.
+  ///
+  /// In en, this message translates to:
+  /// **'Only finished images with matching model records in this device’s canvas history. Tap to return to the canvas.'**
+  String get showroom_scope;
+
+  /// No description provided for @showroom_family.
+  ///
+  /// In en, this message translates to:
+  /// **'Base model'**
+  String get showroom_family;
+
+  /// No description provided for @showroom_use.
+  ///
+  /// In en, this message translates to:
+  /// **'Best for'**
+  String get showroom_use;
+
+  /// No description provided for @showroom_style.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get showroom_style;
+
+  /// No description provided for @showroom_source.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get showroom_source;
+
+  /// No description provided for @showroom_choose.
+  ///
+  /// In en, this message translates to:
+  /// **'Use model'**
+  String get showroom_choose;
+
+  /// No description provided for @showroom_using.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get showroom_using;
+
+  /// No description provided for @showroom_defaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Workflow defaults'**
+  String get showroom_defaults;
+
+  /// No description provided for @showroom_noSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'No published samples yet'**
+  String get showroom_noSamples;
+
+  /// No description provided for @showroom_noTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'No sample for this theme'**
+  String get showroom_noTheme;
+
+  /// No description provided for @showroom_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching models'**
+  String get showroom_empty;
+
+  /// No description provided for @showroom_cloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud generation'**
+  String get showroom_cloud;
+
+  /// No description provided for @showroom_cloudInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the NovelAI model in canvas settings. PC samples and timings do not apply.'**
+  String get showroom_cloudInfo;
+
+  /// No description provided for @showroom_lora.
+  ///
+  /// In en, this message translates to:
+  /// **'LoRA compatibility'**
+  String get showroom_lora;
+
+  /// No description provided for @showroom_loraHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the required base and version. No tested compatibility list is available.'**
+  String get showroom_loraHint;
+
+  /// No description provided for @showroom_noLoader.
+  ///
+  /// In en, this message translates to:
+  /// **'This workflow exposes no LoRA loading controls.'**
+  String get showroom_noLoader;
+
+  /// No description provided for @showroom_time.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured'**
+  String get showroom_time;
+
+  /// No description provided for @showroom_unmeasured.
+  ///
+  /// In en, this message translates to:
+  /// **'Not measured'**
+  String get showroom_unmeasured;
+
+  /// No description provided for @showroom_noSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Not timed separately'**
+  String get showroom_noSplit;
+
+  /// No description provided for @showroom_compact.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle compact layout'**
+  String get showroom_compact;
+
+  /// No description provided for @showroom_all.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get showroom_all;
+
+  /// No description provided for @showroom_search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search models, bases or styles'**
+  String get showroom_search;
+
+  /// No description provided for @showroom_other.
+  ///
+  /// In en, this message translates to:
+  /// **'Other workflows'**
+  String get showroom_other;
+
   /// No description provided for @studio_parent.
   ///
   /// In en, this message translates to:
@@ -425,12 +695,6 @@ abstract class AppLocalizations {
   /// **'General'**
   String get studio_general;
 
-  /// No description provided for @studio_examples.
-  ///
-  /// In en, this message translates to:
-  /// **'Samples'**
-  String get studio_examples;
-
   /// No description provided for @studio_next.
   ///
   /// In en, this message translates to:
@@ -598,12 +862,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Compare'**
   String get studio_compare;
-
-  /// No description provided for @studio_art.
-  ///
-  /// In en, this message translates to:
-  /// **'My work'**
-  String get studio_art;
 
   /// No description provided for @studio_scope.
   ///
