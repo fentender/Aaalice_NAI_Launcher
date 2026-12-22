@@ -11,6 +11,7 @@ enum ImageCardActionId {
   checkPrompt,
   save,
   saveAs,
+  saveAsScheme,
   copy,
   copyPrompt,
   copyPath,
@@ -117,6 +118,7 @@ class ImageCardAction {
         ImageCardActionId.select => ImageCardActionGroup.view,
         ImageCardActionId.save ||
         ImageCardActionId.saveAs ||
+        ImageCardActionId.saveAsScheme ||
         ImageCardActionId.saveToLibrary ||
         ImageCardActionId.saveToPreciseRefLibrary ||
         ImageCardActionId.favorite ||

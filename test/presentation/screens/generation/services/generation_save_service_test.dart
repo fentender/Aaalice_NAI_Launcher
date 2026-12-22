@@ -125,7 +125,7 @@ void main() {
             report([alreadySaved, newlySaved(failed)]),
           ),
         ),
-        ['已保存到应用图库，但无法导出到系统相册：Bad state: media store'],
+        ['图片已保存到应用图库，未能导出到系统相册'],
       );
     });
 
@@ -189,7 +189,7 @@ void main() {
             newlySaved(failed),
           ),
         ),
-        ['已保存到应用图库，但无法导出到系统相册：Bad state: media store'],
+        ['图片已保存到应用图库，未能导出到系统相册'],
       );
     });
   });

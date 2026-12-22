@@ -46,6 +46,7 @@ import 'generation/generation_error_classifier.dart';
 import 'generation/generation_models.dart';
 import 'generation/generation_outcome.dart';
 import 'generation/generation_params_notifier.dart';
+import 'generation/resolved_canvas_prompt_provider.dart';
 import 'generation/generation_request_preparation_service.dart';
 import 'generation/generation_request_resolution.dart';
 import 'generation/generation_result_lifecycle_service.dart';
@@ -415,6 +416,8 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
           preserveCharacterSnapshot: preserveCharacterSnapshot,
           focused: request.focused,
           bypassRandomPrompt: bypassRandomPrompt,
+          preserveCanvasText: _isResolvedCanvasText(request.params) &&
+              (bypassRandomPrompt || !ref.read(randomPromptModeProvider)),
         ),
       );
       if (outcome is GenerationRunEnded) runOutcome = outcome;
@@ -664,17 +667,22 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
       model: params.model,
       focused: ref.read(imageWorkflowControllerProvider).focusedSnapshot,
       bypassRandomPrompt: true,
+      preserveCanvasText: _isResolvedCanvasText(params),
     );
     return effectivePromptParams(
       service.expandPrompt(effectivePromptParams(params)),
     );
   }
 
+  bool _isResolvedCanvasText(ImageParams params) =>
+      ref.read(resolvedCanvasPromptProvider) == ResolvedCanvasPrompt.textOf(params);
+
   GenerationRequestPreparationService _preparationService({
     required String model,
     bool preserveCharacterSnapshot = false,
     required GenerationFocusedSnapshot focused,
     bool bypassRandomPrompt = false,
+    bool preserveCanvasText = false,
   }) {
     final aliases = ref.read(aliasResolverServiceProvider.notifier);
     final fixedTags = CanvasPresets(
@@ -689,17 +697,19 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
               !bypassRandomPrompt && ref.read(randomPromptModeProvider),
           generateAndApplyRandomPrompt: (model) =>
               generateAndApplyRandomPrompt(model: model),
-          resolveAliases: aliases.resolveAliases,
-          applyFixedPositiveTags: (text) => fixedTags.expand(text, 0),
-          applyFixedNegativeTags: (text) => fixedTags.expand(text, 1),
-          fixedTagUsageSnapshot: FixedTagUsageSnapshot.capture(
-            fixedTags.entries,
-          ),
+          resolveAliases: preserveCanvasText ? (text) => text : aliases.resolveAliases,
+          applyFixedPositiveTags: (text) => preserveCanvasText ? text : fixedTags.expand(text, 0),
+          applyFixedNegativeTags: (text) => preserveCanvasText ? text : fixedTags.expand(text, 1),
+          fixedTagUsageSnapshot: preserveCanvasText
+              ? const FixedTagUsageSnapshot()
+              : FixedTagUsageSnapshot.capture(fixedTags.entries),
         ),
         characters: GenerationCharacterPreparation(
           read: (_) {
             final config = ref.read(characterPromptNotifierProvider);
-            final characters = _convertCharactersToApiFormat(config);
+            final characters = _convertCharactersToApiFormat(
+              config, resolveAliases: !preserveCanvasText,
+            );
             return CharacterPreparationSnapshot(
               characters: characters,
               useCoords: characters.isNotEmpty && !config.globalAiChoice,
@@ -824,6 +834,7 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
             .map(
               (entry) => GeneratedImage.create(
                 entry.$2,
+                batchId: invocation.batchId,
                 postprocessError: postprocessErrors[entry.$1],
                 width: params.width,
                 height: params.height,
@@ -1304,6 +1315,7 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
     Uint8List? source,
   }) async {
     if (entries.isEmpty) return const [];
+    final batch = batchId ?? const Uuid().v4();
     final autoSave = ref.read(imageSaveSettingsNotifierProvider).autoSave;
     await ensureGenerationHistoryRestored();
     final epoch = _lifecycleEpoch;
@@ -1336,6 +1348,7 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
       final prepared = await lifecycle.prepareExternalImage(
         bytes,
         id: id,
+        batchId: batch,
         params: ImageParams(width: width, height: height),
         width: width,
         height: height,
@@ -1635,10 +1648,12 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
   }
 
   List<CharacterPrompt> _convertCharactersToApiFormat(
-    ui_character.CharacterPromptConfig config,
+    ui_character.CharacterPromptConfig config, {
+    bool resolveAliases = true,
+  }
   ) {
     return CharacterConversionService(
-      aliasResolver: ref
+      aliasResolver: !resolveAliases ? (prompt) => prompt : ref
           .read(aliasResolverServiceProvider.notifier)
           .resolveAliases,
     ).convert(config).characters;
@@ -1749,6 +1764,7 @@ class _GenerationInvocation {
   final bool artwork;
 
   final GenerationTask task;
+  final String batchId = const Uuid().v4();
   final images = <GeneratedImage>[];
 
   final int epoch;

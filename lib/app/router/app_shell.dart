@@ -22,8 +22,10 @@ import '../../mobile/presentation/widgets/drop/incoming_image_share_handler.dart
 import '../../features/settings/widgets/shortcuts/editable_text_focus.dart';
 import '../../features/settings/widgets/shortcuts/shortcut_aware_widget.dart';
 import '../../features/settings/widgets/shortcuts/shortcut_help_dialog.dart';
+import '../../mobile/presentation/router/android_root_back_guard.dart';
 import '../../shared/router/app_branch.dart';
 import '../../shared/router/app_routes.dart';
+import '../../shared/widgets/common/app_toast.dart';
 import 'desktop_shell.dart';
 import 'mobile_shell.dart';
 import 'shell_panels_overlay.dart';
@@ -352,21 +354,31 @@ class _MainShellState extends ConsumerState<MainShell> {
                   .clamp(0.0, double.infinity)
                   .toDouble();
           final sizeClass = WindowSizeClass.fromWidth(safeUsableWidth);
-          if (sizeClass.isExpandedOrWider) {
-            return DesktopShell(
-              library: _library,
-              navigationShell: widget.navigationShell,
-              content: shortcutEnabledContent,
-              panelOverlayKey: _panelOverlayKey,
-            );
-          }
-
-          return MobileShell(
-            library: _library,
-            navigationShell: widget.navigationShell,
-            branchCanHandlePop: _branchCanHandlePop[currentIndex] ?? false,
-            content: shortcutEnabledContent,
-            panelOverlayKey: _panelOverlayKey,
+          final branchCanHandlePop = _branchCanHandlePop[currentIndex] ?? false;
+          return AndroidRootBackGuard(
+            enabled:
+                PlatformCapabilities.current.isAndroid &&
+                !shellPanelOpen &&
+                !branchCanHandlePop &&
+                mediaQuery.viewInsets.bottom == 0 &&
+                ModalRoute.isCurrentOf(context) != false,
+            resetKey: currentIndex,
+            onExitHint: () =>
+                AppToast.info(context, context.l10n.router_backAgainToExit),
+            child: sizeClass.isExpandedOrWider
+                ? DesktopShell(
+                    library: _library,
+                    navigationShell: widget.navigationShell,
+                    content: shortcutEnabledContent,
+                    panelOverlayKey: _panelOverlayKey,
+                  )
+                : MobileShell(
+                    library: _library,
+                    navigationShell: widget.navigationShell,
+                    branchCanHandlePop: branchCanHandlePop,
+                    content: shortcutEnabledContent,
+                    panelOverlayKey: _panelOverlayKey,
+                  ),
           );
         },
       ),

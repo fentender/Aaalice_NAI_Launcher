@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import '../../core/storage/secure_storage_service.dart';
+import '../prompt/utils/alias_parser.dart';
 import '../prompt/utils/prompt_edit_document.dart';
+import '../prompt/utils/sd_to_nai_converter.dart';
 import 'studio_draft.dart';
 
 /// 保持一组内的语法原样。多个普通标签可拆开去重，带权重的组合不可拆开。
@@ -17,6 +19,31 @@ class StudioSelection {
   late final current = source.words.where((w) => w.field == field).toList();
   late final existing = current.map((w) => w.normalized).toSet();
   final removable = <StudioWord>[];
+
+  static final _tagSeparators = RegExp(r'[，|\r\n]');
+
+  /// 单标签入口接受带权单词，整段宏和多词权重组由原文编辑器处理。
+  static bool isSingleTag(String raw) {
+    final value = raw.trim();
+    if (_tagSeparators.hasMatch(value) || AliasParser.parse(value).isNotEmpty) {
+      return false;
+    }
+    final syntax = SdToNaiConverter.hasSDWeightSyntax(value)
+        ? SdToNaiConverter.convert(value)
+        : value;
+    final span = PromptEditDocument.parse(syntax).singleOrNull;
+    if (span == null || span.raw != syntax || !span.complete) return false;
+    final leaf = span.leaves.singleOrNull;
+    return leaf != null && !leaf.disabled && leaf.label.trim().isNotEmpty;
+  }
+
+  static List<String> individualTags(String source) => [
+    for (final span in PromptEditDocument.parse(source))
+      if (!span.raw.contains(',') &&
+          !span.raw.contains('|') &&
+          isSingleTag(span.raw))
+        span.raw,
+  ];
 
   void identifyEditable(Set<String> catalog) {
     removable.clear();

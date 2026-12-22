@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
 import '../../../core/utils/app_logger.dart';
+import '../../../features/artwork/studio_selection.dart';
 import '../../../features/prompt/data/models/prompt/tag_category.dart';
 import '../../../features/prompt/data/models/prompt/weighted_tag.dart';
 import '../../adaptive/adaptive_presenter.dart';
@@ -22,6 +23,7 @@ class AddToLibraryDialog extends ConsumerStatefulWidget {
 
   /// 来源标签（可选，用于分类）
   final String? sourceTag;
+  final bool onlySingleTags;
 
   /// 由自适应展示层持有的滚动控制器。
   final ScrollController? scrollController;
@@ -31,6 +33,7 @@ class AddToLibraryDialog extends ConsumerStatefulWidget {
     required this.content,
     this.defaultName,
     this.sourceTag,
+    this.onlySingleTags = false,
     this.scrollController,
   });
 
@@ -40,6 +43,7 @@ class AddToLibraryDialog extends ConsumerStatefulWidget {
     required String content,
     String? defaultName,
     String? sourceTag,
+    bool onlySingleTags = false,
   }) async {
     final result = await AdaptivePresenter.showForm<bool>(
       context: context,
@@ -65,6 +69,7 @@ class AddToLibraryDialog extends ConsumerStatefulWidget {
         content: content,
         defaultName: defaultName,
         sourceTag: sourceTag,
+        onlySingleTags: onlySingleTags,
         scrollController: scrollController,
       ),
     );
@@ -158,12 +163,13 @@ class _AddToLibraryDialogState extends ConsumerState<AddToLibraryDialog> {
         throw Exception(context.l10n.toast_libraryNotLoaded);
       }
 
-      // 解析内容（支持逗号分隔的多个标签）
-      final tagNames = content
-          .split(',')
-          .map((s) => s.trim())
-          .where((s) => s.isNotEmpty)
-          .toList();
+      final tagNames = widget.onlySingleTags
+          ? StudioSelection.individualTags(content)
+          : content
+                .split(',')
+                .map((s) => s.trim())
+                .where((s) => s.isNotEmpty)
+                .toList();
 
       if (tagNames.isEmpty) {
         throw Exception(context.l10n.toast_noValidTagContent);

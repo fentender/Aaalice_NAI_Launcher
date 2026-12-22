@@ -12,12 +12,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../cache/local_gallery_thumbnail_provider.dart';
 import '../../mosaic/mosaic_derivative_registry.dart';
 import '../../../../core/storage/local_storage_service.dart';
+import '../../../../core/platform/platform_capabilities.dart';
 import '../../../../shared/adaptive/interaction_policy.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../core/utils/image_share_sanitizer.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../settings/watermark/watermark_derivative_registry.dart';
 import '../../data/models/gallery/local_image_record.dart';
+import '../../data/models/gallery/nai_image_metadata.dart';
+import '../../utils/local_gallery_metadata_resolver.dart';
 import '../../../settings/providers/mosaic_settings_provider.dart';
 import '../../../settings/providers/share_image_settings_provider.dart';
 import '../../../generation/providers/copy_drag_watermark_provider.dart';
@@ -27,6 +30,7 @@ import '../../../../shared/widgets/common/app_toast.dart';
 import '../../../../shared/widgets/common/card_action_buttons.dart';
 import '../../../../shared/widgets/common/image_card_action.dart';
 import '../../../../shared/widgets/common/image_card_action_region.dart';
+import '../../../../shared/widgets/common/image_card_context_menu.dart';
 import 'local_image_context_menu.dart';
 import 'local_image_hover_preview.dart';
 
@@ -38,6 +42,7 @@ class LocalImageCard3D extends ConsumerStatefulWidget {
   final VoidCallback? onTap;
   final VoidCallback? onDoubleTap;
   final VoidCallback? onLongPress;
+  final List<ImageCardAction> leadingMenuActions;
   final void Function(TapUpDetails)? onSecondaryTapUp;
   final bool isSelected;
   final bool showFavoriteIndicator;
@@ -60,6 +65,7 @@ class LocalImageCard3D extends ConsumerStatefulWidget {
     this.onTap,
     this.onDoubleTap,
     this.onLongPress,
+    this.leadingMenuActions = const [],
     this.onSecondaryTapUp,
     this.isSelected = false,
     this.showFavoriteIndicator = true,
@@ -231,11 +237,23 @@ class _LocalImageCard3DState extends ConsumerState<LocalImageCard3D> {
   }
 
   @override
-  Widget build(BuildContext context) => ImageCardActionRegion(
-    resourceId: widget.record.path,
-    actions: _buildActions(),
-    builder: _buildCard,
-  );
+  Widget build(BuildContext context) {
+    final watermark = ref.watch(
+      watermarkSettingsProvider.select((s) => s.configuration.enabled),
+    );
+    final mosaic = ref.watch(
+      mosaicSettingsProvider.select((s) => s.configuration.enabled),
+    );
+    return ImageCardActionRegion(
+      resourceId: widget.record.path,
+      actions: _buildActions(
+        widget.record.metadata,
+        watermarkEnabled: watermark,
+        mosaicEnabled: mosaic,
+      ),
+      builder: _buildCard,
+    );
+  }
 
   Widget _buildCard(BuildContext context, List<ImageCardAction> actions) {
     final theme = Theme.of(context);
@@ -245,6 +263,8 @@ class _LocalImageCard3DState extends ConsumerState<LocalImageCard3D> {
     final isTouch = interactionPolicy.usesTouchActionMenu;
     final selectionMode =
         CardSelectionScope.maybeOf(context)?.selection.isActive ?? false;
+    final opensMenuOnLongPress = isTouch &&
+        !selectionMode && widget.leadingMenuActions.isNotEmpty;
     final aspectRatio = widget.width / cardHeight;
     final buttonDirection = aspectRatio > 1.3 ? Axis.horizontal : Axis.vertical;
     final interactive = widget.onTap != null;
@@ -254,7 +274,10 @@ class _LocalImageCard3DState extends ConsumerState<LocalImageCard3D> {
       onTap: widget.onTap == null ? null : _handleCardTap,
       onTapCancel: _handleCardTapCancel,
       onDoubleTap: widget.onDoubleTap,
-      onLongPress: widget.onLongPress,
+      onLongPress: opensMenuOnLongPress ? null : widget.onLongPress,
+      onLongPressStart: opensMenuOnLongPress
+          ? (details) => unawaited(_openTouchMenu(context, details.globalPosition))
+          : null,
       onSecondaryTapUp: widget.onSendAction == null
           ? widget.onSecondaryTapUp
           : null,
@@ -277,6 +300,7 @@ class _LocalImageCard3DState extends ConsumerState<LocalImageCard3D> {
                 right: 4,
                 left: buttonDirection == Axis.horizontal && !isTouch ? 4 : null,
                 child: _buildActionButtons(
+                  context,
                   actions,
                   buttonDirection,
                   cardHeight,
@@ -449,16 +473,13 @@ class _LocalImageCard3DState extends ConsumerState<LocalImageCard3D> {
     );
   }
 
-  List<ImageCardAction> _buildActions() {
+  List<ImageCardAction> _buildActions(
+    NaiImageMetadata? metadata, {
+    required bool watermarkEnabled,
+    required bool mosaicEnabled,
+  }) {
     final l10n = context.l10n;
-    final watermarkEnabled = ref.watch(
-      watermarkSettingsProvider.select((s) => s.configuration.enabled),
-    );
-    final mosaicEnabled = ref.watch(
-      mosaicSettingsProvider.select((s) => s.configuration.enabled),
-    );
     final storage = ref.read(localStorageServiceProvider);
-    final metadata = widget.record.metadata;
     return [
       if (widget.onDoubleTap != null || widget.onTap != null)
         ImageCardAction(
@@ -468,6 +489,7 @@ class _LocalImageCard3DState extends ConsumerState<LocalImageCard3D> {
           invoke: widget.onDoubleTap ?? widget.onTap!,
           showOnHover: false,
         ),
+      ...widget.leadingMenuActions,
       if (widget.onFavoriteToggle != null)
         ImageCardAction(
           id: ImageCardActionId.favorite,
@@ -492,7 +514,9 @@ class _LocalImageCard3DState extends ConsumerState<LocalImageCard3D> {
           context,
           onAction: widget.onSendAction!,
           hasImportableMetadata: metadata?.hasData == true,
-          hasPrompt: true,
+          hasPrompt: !PlatformCapabilities.current.isMobile ||
+              hasGalleryPositivePrompt(metadata),
+          hasSchemePrompt: hasGallerySchemePrompt(metadata),
           hasSeed: metadata?.seed != null,
           isKritaConnected: widget.isKritaConnected,
           inAlbum: widget.inAlbum,
@@ -512,18 +536,36 @@ class _LocalImageCard3DState extends ConsumerState<LocalImageCard3D> {
           (a) =>
               widget.enableAddToAgent || a.id != ImageCardActionId.addToAgent,
         ),
-      if (widget.onLongPress != null)
-        ImageCardAction(
-          id: ImageCardActionId.select,
-          icon: Icons.check_circle_outline,
-          label: l10n.common_multiSelect,
-          invoke: widget.onLongPress!,
-          showOnHover: false,
-        ),
     ];
   }
 
+  Future<void> _openTouchMenu(BuildContext menuContext, Offset position) async {
+    final scope = ImageCardActionPresentationScope.maybeOf(menuContext);
+    final record = widget.record;
+    final metadata = widget.onSendAction == null
+        ? record.metadata
+        : await resolveLocalGalleryMetadata(record);
+    if (!mounted || !menuContext.mounted || widget.record.path != record.path) {
+      return;
+    }
+    final actions = _buildActions(
+      metadata,
+      watermarkEnabled: ref.read(watermarkSettingsProvider).configuration.enabled,
+      mosaicEnabled: ref.read(mosaicSettingsProvider).configuration.enabled,
+    );
+    final runner = scope?.menuRunner ?? scope?.runner;
+    await ImageCardContextMenu.show(
+      context: menuContext,
+      position: position,
+      actions: scope?.menuActions ??
+          (runner == null ? actions : actions.map((action) => action.bind(runner)).toList()),
+      title: scope?.menuTitle,
+      listenable: runner,
+    );
+  }
+
   Widget _buildActionButtons(
+    BuildContext context,
     List<ImageCardAction> actions,
     Axis direction,
     double cardHeight,
@@ -539,6 +581,7 @@ class _LocalImageCard3DState extends ConsumerState<LocalImageCard3D> {
       visible: _isHovered || _isFocused,
       direction: direction,
       buttons: actions,
+      onOpenTouchMenu: () => unawaited(_openTouchMenu(context, Offset.zero)),
       groupMenus: {
         ImageCardActionGroup.use: (
           icon: Icons.send,

@@ -347,6 +347,7 @@ class _DictionaryTermsState extends ConsumerState<DictionaryTerms> {
   }
 
   bool _matches(String raw, String caption) =>
+      StudioSelection.isSingleTag(raw) &&
       !StudioSelection.keys(raw).any(hidden.contains) &&
       PromptAudit.normalize('$raw $caption').contains(query);
 

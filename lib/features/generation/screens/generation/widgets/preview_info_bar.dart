@@ -83,9 +83,14 @@ class PreviewInfoBar extends ConsumerWidget {
     if (availableWidth < minimumInfoWidth) {
       return HorizontalActionStrip(child: info);
     }
+    final barWidth = math.min(
+      availableWidth,
+      math.max(preferredWidth, minimumInfoWidth),
+    );
     return ConstrainedBox(
       constraints: BoxConstraints(
-        maxWidth: math.max(preferredWidth, minimumInfoWidth),
+        minWidth: cardWidth == null ? 0 : barWidth,
+        maxWidth: barWidth,
       ),
       child: compactInfo ? info : HorizontalActionStrip(child: info),
     );
@@ -332,6 +337,9 @@ class _TransparencyBackgroundButtonState
   final OverlayPortalController _controller = OverlayPortalController();
   final LayerLink _link = LayerLink();
   bool _alignPanelToLeft = false;
+  bool _openPanelBelow = false;
+  double _panelMaxHeight = double.infinity;
+  static const double _panelGap = 5;
 
   void _close() {
     if (_controller.isShowing) _controller.hide();
@@ -351,6 +359,10 @@ class _TransparencyBackgroundButtonState
             targetOrigin.dx + _TransparencyBackgroundPanel.width <=
             overlayBox.size.width;
         _alignPanelToLeft = fitsOnRight;
+        final above = targetOrigin.dy;
+        final below = overlayBox.size.height - above - targetBox.size.height;
+        _openPanelBelow = below > above;
+        _panelMaxHeight = math.max(0, math.max(above, below) - _panelGap);
       }
     }
 
@@ -379,14 +391,21 @@ class _TransparencyBackgroundButtonState
               ),
               CompositedTransformFollower(
                 link: _link,
-                targetAnchor: _alignPanelToLeft
-                    ? Alignment.topLeft
-                    : Alignment.topRight,
-                followerAnchor: _alignPanelToLeft
-                    ? Alignment.bottomLeft
-                    : Alignment.bottomRight,
-                offset: const Offset(0, -5),
-                child: const _TransparencyBackgroundPanel(),
+                targetAnchor: Alignment(
+                  _alignPanelToLeft ? -1 : 1,
+                  _openPanelBelow ? 1 : -1,
+                ),
+                followerAnchor: Alignment(
+                  _alignPanelToLeft ? -1 : 1,
+                  _openPanelBelow ? -1 : 1,
+                ),
+                offset: Offset(0, _openPanelBelow ? _panelGap : -_panelGap),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: _panelMaxHeight),
+                  child: const SingleChildScrollView(
+                    child: _TransparencyBackgroundPanel(),
+                  ),
+                ),
               ),
             ],
           );

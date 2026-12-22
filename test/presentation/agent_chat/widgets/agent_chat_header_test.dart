@@ -46,9 +46,10 @@ void main() {
           expect(header, findsOneWidget);
           expect(find.byType(WorkspacePanelHeader), findsOneWidget);
           expect(tester.getSize(header).height, 56);
-          expect(find.text('通用对话'), findsOneWidget);
-          expect(find.text('历史'), findsOneWidget);
-          expect(find.byTooltip('当前会话'), findsOneWidget);
+          expect(find.text('AI 助手'), findsOneWidget);
+          expect(find.text('通用对话'), findsNothing);
+          expect(find.byKey(const ValueKey('agent-chat-target')), findsNothing);
+          expect(find.byTooltip('历史对话'), findsOneWidget);
           expect(find.text('提示词助手'), findsNothing);
           expect(
             find.byKey(const ValueKey('agent-chat-mobile-settings')),
@@ -57,7 +58,6 @@ void main() {
 
           for (final key in [
             mobile ? 'agent-chat-mobile-close' : 'agent-chat-collapse',
-            'agent-chat-target',
             'agent-chat-session-selector',
             mobile ? 'agent-chat-mobile-new-session' : 'agent-chat-new-session',
             mobile
@@ -83,6 +83,9 @@ void main() {
             find.byKey(const ValueKey('agent-chat-session-selector')),
           );
           expect(collapseRect.right, lessThan(selectorRect.left));
+          if (mobile) {
+            expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+          }
           expect(tester.takeException(), isNull);
         }
       }

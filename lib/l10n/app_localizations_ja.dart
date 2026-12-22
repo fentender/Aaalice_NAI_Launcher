@@ -9,6 +9,125 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get scheme_randomConfirm =>
+      'ランダム生成モードではプロンプトが置き換わります。ランダム生成をオフにしてキャンバスを開きますか？';
+
+  @override
+  String scheme_selectedCount(int count) {
+    return '$count 件選択';
+  }
+
+  @override
+  String get scheme_prompts => 'プロンプト';
+
+  @override
+  String get scheme_title => 'レシピ';
+
+  @override
+  String get scheme_search => '名前やプロンプトを検索';
+
+  @override
+  String get scheme_notes => 'メモ';
+
+  @override
+  String get scheme_params => '設定';
+
+  @override
+  String get scheme_en => '英語';
+
+  @override
+  String get scheme_zh => '中国語';
+
+  @override
+  String get scheme_cover => '表紙';
+
+  @override
+  String get scheme_setCover => '表紙に設定';
+
+  @override
+  String get scheme_copy => 'コピーを保存';
+
+  @override
+  String get scheme_save => 'レシピに保存';
+
+  @override
+  String get scheme_createSettings => '作成設定';
+
+  @override
+  String get scheme_carry => '生成設定を引き継ぐ';
+
+  @override
+  String get scheme_seed => '元のシードを使用';
+
+  @override
+  String get scheme_enter => 'キャンバスを開く';
+
+  @override
+  String get scheme_examples => '作例';
+
+  @override
+  String get scheme_saveParams => '生成設定を保存';
+
+  @override
+  String get scheme_duplicate => '同じプロンプトがあります';
+
+  @override
+  String get scheme_append => '作例を追加';
+
+  @override
+  String get scheme_keep => '元の設定を保持';
+
+  @override
+  String get scheme_saveNew => '新規レシピに保存';
+
+  @override
+  String get scheme_new => '新規レシピ';
+
+  @override
+  String get scheme_categories => '分類を管理';
+
+  @override
+  String get scheme_unavailable =>
+      '元のモデルまたはワークフローを利用できません。生成設定をオフにするとプロンプトを使用できます。';
+
+  @override
+  String get scheme_incompatible => '現在のワークフローはこの正・負またはキャラクタープロンプトに対応していません。';
+
+  @override
+  String get scheme_busy => '現在の生成が終了してからキャンバスを開いてください。';
+
+  @override
+  String get scheme_all => 'すべて';
+
+  @override
+  String get scheme_addImage => '画像を追加';
+
+  @override
+  String get scheme_delete => 'レシピを削除しますか？';
+
+  @override
+  String get scheme_saved => 'レシピを保存しました';
+
+  @override
+  String get scheme_noPrompt => '保存できる生成プロンプトがありません';
+
+  @override
+  String get scheme_size => 'サイズ';
+
+  @override
+  String get scheme_model => 'モデル';
+
+  @override
+  String get scheme_create => '作成';
+
+  @override
+  String get scheme_removeImage => '現在の画像を取り除く';
+
+  @override
+  String get scheme_unsupported =>
+      '保存した設定は現在の経路またはワークフローに対応していません。設定をオフにすると続行できます。';
+
+  @override
   String get studioPicker_mine => 'マイ辞書';
 
   @override
@@ -140,9 +259,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get dictionary_fromWork => '編集中の作品から選択';
 
   @override
-  String get dictionary_manual => '手入力';
-
-  @override
   String get dictionary_cover => 'カバー';
 
   @override
@@ -182,10 +298,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get studio_redraw => '再描画';
 
   @override
-  String get studio_icon => 'アイコン';
+  String get studio_category => 'カテゴリを編集';
 
   @override
-  String get studio_category => 'カテゴリを編集';
+  String get studioPreset_noPersonalIcons => 'マイアイコンはまだありません';
 
   @override
   String get studio_categories => 'カテゴリタグ';
@@ -336,9 +452,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get showroom_mine => '自分の作品';
-
-  @override
-  String get showroom_scope => '端末のキャンバス履歴でモデルを確認できる完成画像のみ。タップでキャンバスへ戻ります。';
 
   @override
   String get showroom_family => 'ベースモデル';
@@ -496,9 +609,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get studio_inherited => '元の記録と部分指示を含みます';
 
   @override
-  String get studio_localPreset => '部分編集の設定だけ保存';
-
-  @override
   String get studio_originalSize => '元のサイズを維持してください。レイヤーやサイズ変更は詳細編集から行えます。';
 
   @override
@@ -630,9 +740,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get workspace_history => '会話履歴';
 
   @override
-  String get workspace_newChat => '新しい会話';
-
-  @override
   String get workspace_saveMask => '選択範囲のみ保存';
 
   @override
@@ -655,9 +762,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get workspace_branch => '現在の分岐';
-
-  @override
-  String get workspace_general => '一般チャット';
 
   @override
   String get workspace_create => '創作';
@@ -687,9 +791,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get creation_referenceShort => '参照';
-
-  @override
-  String get creation_currentCanvas => '現在の創作';
 
   @override
   String get creation_chatHint => '何を描くか、どう変えるか…';
@@ -752,9 +853,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get studio_partial => '部分指示のみ。元のプロンプトは不明です';
 
   @override
-  String get studio_tabs => '分類,タグ,原文';
-
-  @override
   String get studio_other => 'その他・未分類';
 
   @override
@@ -780,9 +878,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get studio_composer => '未送信のメッセージがあります';
-
-  @override
-  String get studio_missing => '記録なし';
 
   @override
   String get studio_draftOnly => 'この作品だけに保存。元画像・次の生成・プリセットは変更しません';
@@ -915,9 +1010,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get studio_recent => '最近';
-
-  @override
-  String get studio_append => '追加';
 
   @override
   String get studio_replace => '置換';
@@ -1336,9 +1428,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get nav_statistics => '統計';
-
-  @override
-  String get nav_randomConfig => 'ランダム構成';
 
   @override
   String get nav_dictionary => '辞書';
@@ -2154,11 +2243,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get generation_gestureOpenAgent => '上にスワイプして AI アシスタントを開く';
 
   @override
-  String generation_promptOverviewCharacters(Object count) {
-    return '$count 文字';
-  }
-
-  @override
   String get generation_generate => '生成';
 
   @override
@@ -2890,6 +2974,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get generation_sampler => 'サンプラー';
+
+  @override
+  String get canvasStatus_sampling => 'サンプリング中';
 
   @override
   String generation_steps(Object steps) {
@@ -4656,12 +4743,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get gallery_metaSmea => 'SMEA';
 
   @override
-  String get gallery_promptCopied => 'プロンプトがコピーされました';
-
-  @override
-  String get gallery_seedCopied => 'シードがコピーされました';
-
-  @override
   String get gallery_sendToKritaAction => 'Krita に送信';
 
   @override
@@ -5536,12 +5617,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get onlineGallery_downloadAllMedia => '作品の全画像をダウンロード';
 
   @override
-  String get onlineGallery_copyAllTags => 'すべての TAG をコピー';
-
-  @override
-  String get onlineGallery_customCopyTags => 'カスタムコピー';
-
-  @override
   String get promptCopy_exportTitle => 'TAG のカスタムコピー';
 
   @override
@@ -5707,12 +5782,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get qualityTags_label => '品質';
-
-  @override
-  String get qualityTags_positive => '品質 (プロンプト)';
-
-  @override
-  String get qualityTags_negative => '品質 (除外したい要素)';
 
   @override
   String get qualityTags_disabled => '品質タグが無効です\nクリックして有効にします';
@@ -12440,9 +12509,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get detail_noContent => '(コンテンツなし)';
 
   @override
-  String get detail_savePreset => 'プリセットの保存';
-
-  @override
   String detail_copyLabel(Object label) {
     return '$label をコピーします';
   }
@@ -14518,9 +14584,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String image_savedAppOnly(Object error) {
-    return 'アプリ内ギャラリーには保存しましたが、システムギャラリーに書き出せませんでした: $error';
-  }
+  String get image_savedAppOnly => '画像をアプリ内ギャラリーに保存しました。システムギャラリーには書き出せませんでした。';
 
   @override
   String get image_savedToAppGallery => 'アプリ内ギャラリーに保存しました';

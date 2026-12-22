@@ -71,6 +71,27 @@ void main() {
   });
 
   group('order against the other PNG sources', () {
+    test('a parameters text chunk keeps its negative prompt ahead of eXIf', () {
+      final bytes = withPngExif(
+        UnifiedMetadataParser.embedTextChunkOnly(
+          _plainPng(),
+          'parameters',
+          jsonEncode({
+            'prompt': 'mountains',
+            'negative_prompt': 'blur',
+            'seed': 42,
+          }),
+        ),
+        _naiExifTiff(_exifPrompt),
+      );
+
+      final result = UnifiedMetadataParser.parseFromImage(bytes);
+      expect(result.sourceFormat, 'NovelAI');
+      expect(result.metadata?.prompt, 'mountains');
+      expect(result.metadata?.negativePrompt, 'blur');
+      expect(result.metadata?.seed, 42);
+    });
+
     test('text chunks with generation data win over eXIf', () {
       final bytes = withPngExif(
         UnifiedMetadataParser.embedTextChunkOnly(

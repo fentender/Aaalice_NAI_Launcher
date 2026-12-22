@@ -433,7 +433,6 @@ class _LocalGalleryShell extends ConsumerWidget {
       columns: viewModel.columns,
       itemWidth: viewModel.itemWidth,
       groupedGridViewKey: groupedGridViewKey,
-      onReuseMetadata: actions.importImageMetadata,
       onDelete: actions.confirmDeleteImage,
       onSendAction: (record, action, {onSent}) => actions.routeImageAction(
         LocalGalleryImageAction(record: record, action: action),

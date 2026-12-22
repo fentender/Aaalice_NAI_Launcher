@@ -28,6 +28,7 @@ import 'computer_job.dart';
 import 'computer_delivery.dart';
 import 'local_workflow_draft.dart';
 import 'creation_parameters.dart';
+import 'resolved_canvas_prompt_provider.dart';
 
 // 面板关闭后仍由同一控制器收取图片，避免重新打开时再次提交。
 final localGenerationProvider =
@@ -256,6 +257,88 @@ class LocalGenerationController extends ChangeNotifier {
   bool hasReceiptWorkflow(LocalGenerationReceipt receipt) =>
       models.any((model) => model.id == receipt.workflow);
 
+  bool acceptsSchemePrompt(String? workflow, {
+    required bool needsNegative,
+    required bool needsCharacters,
+  }) {
+    final model = workflow == null
+        ? canvasDraft('txt2img')?.model
+        : models.where((model) => model.id == workflow).firstOrNull;
+    final canvas = model?.canvas;
+    return canvas?.operation == 'txt2img' &&
+        canvas!.bindings.containsKey('prompt') &&
+        (!needsNegative || canvas.bindings.containsKey('negative_prompt')) &&
+        (!needsCharacters || includesCharactersFor(canvas.model));
+  }
+
+  LocalWorkflowParameters? get canvasTextParameters {
+    final draft = canvasDraft('txt2img');
+    if (draft == null || draft.model.canvas == null) return null;
+    final model = draft.model;
+    final values = draft.parameters.values;
+    final seeds = draft.parameters.fields.entries.where(
+      (entry) => entry.value['random_seed'] == true || entry.key == 'seed',
+    );
+    final seed = values[seeds.singleOrNull?.key];
+    return (
+      id: model.id,
+      name: model.canvas!.name,
+      values: Map.unmodifiable(values),
+      outputs: [
+        for (final output in model.outputs)
+          if (draft.includesOutput(output['id'] as String))
+            output['id'] as String,
+      ],
+      seed: seed is int && seed >= 0 ? seed : null,
+    );
+  }
+
+  /// 从方案恢复当前可编辑的文生图参数，媒体输入仍由画布单独管理。
+  Future<void> restoreSchemeParameters(
+    LocalWorkflowParameters snapshot, {
+    required int? seed,
+  }) async {
+    if (busy || hasJob) throw const FormatException('电脑任务仍在进行');
+    final model = models.firstWhere((model) => model.id == snapshot.id);
+    final canvas = model.canvas!;
+    final draft = LocalWorkflowDraft(model);
+    final parameters = draft.parameters;
+    final seedFields = parameters.fields.entries
+        .where(
+          (entry) => entry.value['random_seed'] == true || entry.key == 'seed',
+        )
+        .map((entry) => entry.key)
+        .toList();
+    if (seed != null && seedFields.length != 1) {
+      throw const FormatException('seed');
+    }
+    final values = <String, Object>{
+      for (final entry in snapshot.values.entries)
+        if (parameters.fields.containsKey(entry.key) &&
+            !seedFields.contains(entry.key) &&
+            entry.key != 'batch_size' &&
+            entry.value != null)
+          entry.key: entry.value as Object,
+      for (final field in seedFields) field: seed ?? -1,
+    };
+    final next = parameters.change(values);
+    draft.applyParameters(next);
+    final outputs = snapshot.outputs.toSet();
+    if (outputs.isEmpty ||
+        !outputs.every(
+          (id) => model.outputs.any((output) => output['id'] == id),
+        )) {
+      throw const FormatException('outputs');
+    }
+    for (final output in model.outputs) {
+      final id = output['id'] as String;
+      draft.selectOutput(id, outputs.contains(id));
+    }
+    _drafts[model] = draft;
+    _variantByOperation[canvas.operation] = model.id;
+    await selectCanvas(canvas.model);
+  }
+
   Future<void> restoreReceipt(LocalGenerationReceipt receipt) async {
     if (busy || hasJob) throw const FormatException('电脑任务仍在进行');
     if (_api == null) await restore();
@@ -302,6 +385,8 @@ class LocalGenerationController extends ChangeNotifier {
 
   Future<void> restore() => _restoring ??= _restore().whenComplete(() {
     _restoring = null;
+    // 未配对也会完成恢复，此时没有连接阶段来通知画布结束加载。
+    if (_ref.mounted) notifyListeners();
   });
 
   Future<void> _restore() async {
@@ -362,9 +447,10 @@ class LocalGenerationController extends ChangeNotifier {
   ({String positive, String negative}) canvasPrompts(
     ImageParams params, {
     LocalImageModel? workflow,
+    bool withCharacters = true,
   }) {
     final effective = effectivePromptParams(params);
-    final aliases = _ref.read(aliasResolverServiceProvider.notifier);
+    final resolved = _ref.read(resolvedCanvasPromptProvider) == ResolvedCanvasPrompt.textOf(params);
     final current =
         workflow ??
         canvasDraft(
@@ -375,19 +461,20 @@ class LocalGenerationController extends ChangeNotifier {
       _ref.read(fixedTagsNotifierProvider).entries,
       studioModel(current?.canvas?.model, workflow: current?.id),
     );
-    final characters = includeCharacters
+    final characters = withCharacters && includeCharacters
         ? _ref
               .read(characterPromptNotifierProvider)
               .characters
               .where((c) => c.enabled)
         : null;
+    final aliases = _ref.read(aliasResolverServiceProvider.notifier);
     String expand(List<String> parts) => parts
         .where((part) => part.trim().isNotEmpty)
-        .map(aliases.resolveAliases)
+        .map((part) => resolved ? part : aliases.resolveAliases(part))
         .join(', ');
     final positive = expand([
       effective.prompt,
-      ...pinnedTerms.where(
+      if (!resolved) ...pinnedTerms.where(
         (term) =>
             !effective.prompt.split(',').map((s) => s.trim()).contains(term),
       ),
@@ -400,8 +487,8 @@ class LocalGenerationController extends ChangeNotifier {
         for (final c in characters) c.negativePrompt,
     ]);
     return (
-      positive: fixedTags.expand(positive, 0),
-      negative: fixedTags.expand(negative, 1),
+      positive: resolved ? positive : fixedTags.expand(positive, 0),
+      negative: resolved ? negative : fixedTags.expand(negative, 1),
     );
   }
 

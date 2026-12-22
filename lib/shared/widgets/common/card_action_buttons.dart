@@ -75,6 +75,7 @@ class CardActionButtons extends StatelessWidget {
   final Axis touchDirection;
   final Key? menuKey;
   final double pointerExtent;
+  final VoidCallback? onOpenTouchMenu;
   final Map<ImageCardActionGroup, ({IconData icon, String label})> groupMenus;
 
   const CardActionButtons({
@@ -87,6 +88,7 @@ class CardActionButtons extends StatelessWidget {
     this.touchDirection = Axis.vertical,
     this.menuKey,
     this.pointerExtent = 32,
+    this.onOpenTouchMenu,
     this.groupMenus = const {},
   });
 
@@ -108,7 +110,7 @@ class CardActionButtons extends StatelessWidget {
         tooltip:
             AppLocalizations.of(context)?.common_moreActions ??
             MaterialLocalizations.of(context).showMenuTooltip,
-        onPressed: () => _showTouchActions(context, loadingLabel),
+        onPressed: onOpenTouchMenu ?? () => _showTouchActions(context, loadingLabel),
         constraints: BoxConstraints.tightFor(width: extent, height: extent),
         style: ImageOverlayControlStyle.iconButton(context, extent: extent),
         icon: const Icon(Icons.more_vert_rounded),
@@ -271,10 +273,12 @@ class ImageCardOverlayActionButton extends StatelessWidget {
     super.key,
     required this.config,
     required this.extent,
+    this.iconSize = 16,
   });
 
   final ImageCardAction config;
   final double extent;
+  final double iconSize;
 
   @override
   Widget build(BuildContext context) {
@@ -308,14 +312,14 @@ class ImageCardOverlayActionButton extends StatelessWidget {
           ),
           icon: config.isLoading
               ? SizedBox.square(
-                  dimension: 16,
+                  dimension: iconSize,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
                     value: reducedMotion ? 0.72 : null,
                     color: foreground ?? ImageOverlayControlStyle.foreground,
                   ),
                 )
-              : Icon(config.icon, size: 16),
+              : Icon(config.icon, size: iconSize),
         ),
       ),
     );

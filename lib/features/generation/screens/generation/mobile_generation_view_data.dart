@@ -28,10 +28,6 @@ class MobileGenerationViewData {
   final bool showRandomTools;
   final bool isUpscaleMode;
 
-  bool showTaskBar(LocalGenerationController computer) =>
-      isGenerating ||
-      batchStatus.isPreparing ||
-      computer.busy ||
-      computer.trackingAgent ||
-      computer.hasJob;
+  bool isExecuting(LocalGenerationController computer) =>
+      isGenerating || batchStatus.isPreparing || computer.busy;
 }

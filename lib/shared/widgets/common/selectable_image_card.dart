@@ -50,6 +50,7 @@ class SelectableImageCard extends ConsumerStatefulWidget {
     this.allowRepeatedModifierTaps = false,
     this.enableContextMenu = true,
     this.menuAnchor,
+    this.menuActions = const [],
     this.enableHoverScale = true,
     this.enableGlossEffect = false,
     this.hoverEffectsEnabled = true,
@@ -116,6 +117,7 @@ class SelectableImageCard extends ConsumerStatefulWidget {
   final bool allowRepeatedModifierTaps;
   final bool enableContextMenu;
   final ImageCardMenuAnchor? menuAnchor;
+  final List<ImageCardAction> menuActions;
   final bool enableHoverScale;
   final bool enableGlossEffect;
   final bool hoverEffectsEnabled;
@@ -311,7 +313,7 @@ class _SelectableImageCardState extends ConsumerState<SelectableImageCard>
       resourceId: widget.imageIdentity is String
           ? widget.imageIdentity as String
           : null,
-      actions: actions,
+      actions: [...actions, ...widget.menuActions],
       enabled: false,
       builder: (context, boundActions) => ImageCardSurface(
         key: widget.menuAnchor?._key,

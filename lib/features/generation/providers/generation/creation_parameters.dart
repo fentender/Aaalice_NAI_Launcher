@@ -27,6 +27,10 @@ class CreationParameters {
   final bool novel;
   final bool fixedSize;
 
+  bool get hasPrecisionFields =>
+      !fixedSize ||
+      fields.keys.any((id) => !dimensions.contains(id) && id != 'batch_size');
+
   factory CreationParameters.local(
     LocalImageModel model,
     Map<String, Object> current, {

@@ -2,16 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/platform/platform_capabilities.dart';
 import '../../shared/themes/creation_theme.dart';
 import '../../shared/utils/localization_extension.dart';
 import '../../desktop/presentation/mcp/widgets/mcp_approval_banner.dart';
 import '../../shared/providers/mobile_shell_overlay_provider.dart';
 import '../../features/queue/providers/replication_queue_provider.dart';
 import '../../features/settings/providers/update_provider.dart';
-import '../../shared/widgets/common/app_toast.dart';
+import '../../features/settings/screens/settings/settings_screen.dart';
 import '../../features/settings/widgets/common/update_notice_banner.dart';
-import '../../mobile/presentation/router/android_root_back_guard.dart';
 import '../../shared/router/app_branch.dart';
 import 'global_status_banners.dart';
 import 'mobile_more_panel.dart';
@@ -50,11 +48,19 @@ class MobileShell extends ConsumerWidget {
       replicationQueueNotifierProvider.select((state) => state.count),
     );
     final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final coveredByRootRoute = ModalRoute.isCurrentOf(context) == false;
     final shellOverlayActive = ref.watch(
       mobileShellOverlayNotifierProvider.select(
         (overlays) => overlays.isNotEmpty,
       ),
     );
+    // 根路由上的模态层与当前分支内的页面、抽屉共用底栏可见规则。
+    final hideNavigation =
+        keyboardVisible ||
+        coveredByRootRoute ||
+        branchCanHandlePop ||
+        shellOverlayActive ||
+        activePanel != null;
 
     void closePanel() {
       ref.read(shellPanelProvider.notifier).close();
@@ -93,7 +99,7 @@ class MobileShell extends ConsumerWidget {
                 onQueueStarted: () =>
                     navigationShell.goBranch(AppBranch.generation.index),
                 onOpenAgentSettings: () =>
-                    navigationShell.goBranch(AppBranch.settings.index),
+                    SettingsScreen.openAgentSection(context),
               ),
               const McpApprovalOverlay(
                 key: ValueKey('mobile-approval-overlay-layer'),
@@ -102,7 +108,7 @@ class MobileShell extends ConsumerWidget {
           ),
         ),
       ),
-      bottomNavigationBar: keyboardVisible || shellOverlayActive
+      bottomNavigationBar: hideNavigation
           ? null
           : SafeArea(
               top: false,
@@ -130,11 +136,9 @@ class MobileShell extends ConsumerWidget {
                     indicatorColor: palette.primaryContainer,
                     backgroundColor: palette.surface,
                     height: _navigationBarHeight(context),
-                    selectedIndex: activePanel != null
-                        ? mobileMoreNavigationIndex
-                        : mobileNavigationIndexForBranch(
-                            navigationShell.currentIndex,
-                          ),
+                    selectedIndex: mobileNavigationIndexForBranch(
+                      navigationShell.currentIndex,
+                    ),
                     onDestinationSelected: (index) =>
                         _onNavigate(context, index, ref),
                     destinations: [
@@ -154,9 +158,9 @@ class MobileShell extends ConsumerWidget {
                         label: context.l10n.creation_library,
                       ),
                       NavigationDestination(
-                        icon: const Icon(Icons.library_books_outlined),
-                        selectedIcon: const Icon(Icons.library_books),
-                        label: context.l10n.nav_dictionary,
+                        icon: const Icon(Icons.menu_book_outlined),
+                        selectedIcon: const Icon(Icons.menu_book),
+                        label: context.l10n.scheme_prompts,
                       ),
                       NavigationDestination(
                         icon: Badge(
@@ -195,16 +199,7 @@ class MobileShell extends ConsumerWidget {
     return ShellPanelDismissScope(
       activePanel: activePanel,
       onClose: closePanel,
-      child: AndroidRootBackGuard(
-        enabled:
-            PlatformCapabilities.current.isAndroid &&
-            activePanel == null &&
-            !branchCanHandlePop,
-        resetKey: navigationShell.currentIndex,
-        onExitHint: () =>
-            AppToast.info(context, context.l10n.router_backAgainToExit),
-        child: scaffold,
-      ),
+      child: scaffold,
     );
   }
 

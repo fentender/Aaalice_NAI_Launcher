@@ -22,6 +22,7 @@ enum LocalImageContextAction {
   createWatermark,
   createMosaic,
   importMetadata,
+  saveAsScheme,
   copyPrompt,
   copySeed,
   saveToSystemGallery,
@@ -59,6 +60,7 @@ class LocalImageContextMenu {
       ImageCardActionId.createWatermark,
     LocalImageContextAction.createMosaic => ImageCardActionId.createMosaic,
     LocalImageContextAction.importMetadata => ImageCardActionId.importMetadata,
+    LocalImageContextAction.saveAsScheme => ImageCardActionId.saveAsScheme,
     LocalImageContextAction.copyPrompt => ImageCardActionId.copyPrompt,
     LocalImageContextAction.copySeed => ImageCardActionId.copySeed,
     LocalImageContextAction.saveToSystemGallery => ImageCardActionId.save,
@@ -71,6 +73,7 @@ class LocalImageContextMenu {
     required Offset position,
     required bool hasImportableMetadata,
     required bool hasPrompt,
+    bool? hasSchemePrompt,
     required bool hasSeed,
     required bool isKritaConnected,
     bool inAlbum = false,
@@ -90,6 +93,7 @@ class LocalImageContextMenu {
         },
         hasImportableMetadata: hasImportableMetadata,
         hasPrompt: hasPrompt,
+        hasSchemePrompt: hasSchemePrompt,
         hasSeed: hasSeed,
         isKritaConnected: isKritaConnected,
         inAlbum: inAlbum,
@@ -107,6 +111,7 @@ class LocalImageContextMenu {
     required Future<void> Function(LocalImageContextAction) onAction,
     required bool hasImportableMetadata,
     required bool hasPrompt,
+    bool? hasSchemePrompt,
     required bool hasSeed,
     required bool isKritaConnected,
     bool inAlbum = false,
@@ -116,12 +121,27 @@ class LocalImageContextMenu {
     bool isMosaicDerivative = false,
   }) {
     final action = _factory(context, onAction);
+    final platform = PlatformCapabilities.current;
     return [
+      if ((hasSchemePrompt ?? hasPrompt) && platform.isMobile)
+        action(
+          value: LocalImageContextAction.saveAsScheme,
+          icon: Icons.bookmark_border,
+          label: context.l10n.scheme_save,
+        ),
       ...buildSendActions(
         context,
         onAction: onAction,
         isKritaConnected: isKritaConnected,
-      ),
+      ).where((action) => switch (action.id) {
+        ImageCardActionId.sendToKrita => platform.supportsKritaBridge,
+        ImageCardActionId.sendToGeneration => !platform.isMobile || hasImportableMetadata,
+        ImageCardActionId.imageToImage ||
+        ImageCardActionId.vibeTransfer ||
+        ImageCardActionId.preciseReference ||
+        ImageCardActionId.saveToPreciseRefLibrary => !platform.isMobile,
+        _ => true,
+      }),
       action(
         value: LocalImageContextAction.addToAgent,
         icon: Icons.auto_awesome_outlined,
@@ -171,7 +191,7 @@ class LocalImageContextMenu {
           icon: Icons.text_snippet_outlined,
           label: context.l10n.localGallery_copyPrompt,
         ),
-      if (hasSeed)
+      if (hasSeed && !platform.isMobile)
         action(
           value: LocalImageContextAction.copySeed,
           icon: Icons.tag,

@@ -12,12 +12,14 @@ import '../../../../../shared/themes/creation_theme.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../../shared/widgets/common/themed_slider.dart';
 import '../../../../../shared/widgets/common/horizontal_action_strip.dart';
+import '../../../data/models/image/image_params.dart';
 import '../../../providers/generation/creation_parameters.dart';
 import '../../../providers/generation/image_workflow_controller.dart';
 import '../../../providers/generation/local_generation_controller.dart';
 import '../../../providers/generation/preview_selection_provider.dart';
 import '../../../providers/image_generation_provider.dart';
 
+import 'creation_action_row.dart';
 import 'parameter_menu.dart';
 
 part 'creation_precision.dart';
@@ -27,42 +29,147 @@ Future<CreationParameters?> editPrecision(
   CreationParameters parameters, {
   int? previousSeed,
   bool customSize = false,
-}) => AdaptivePresenter.showPanel<CreationParameters>(
-  context: context,
-  showHeader: false,
-  dialogWidth: 480,
-  builder: (context, scroll) => Theme(
-    data: CreationTheme.of(context),
-    child: AdaptivePanelHeaderScope(
-      header: Builder(
-        builder: (context) => ColoredBox(
-          color: Theme.of(context).colorScheme.surface,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(start: 20, end: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.l10n.creation_precision,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-                const CloseButton(),
-              ],
+  bool side = false,
+}) {
+  if (side) {
+    final theme = CreationTheme.of(context);
+    return showGeneralDialog<CreationParameters>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      transitionDuration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 240),
+      pageBuilder: (routeContext, _, _) => Theme(
+        data: theme,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Drawer(
+            width: precisionPanelWidth(routeContext),
+            child: PrecisionPanel(
+              parameters: parameters,
+              previousSeed: previousSeed,
+              customSize: customSize,
+              close: () => Navigator.pop(routeContext),
+              confirm: (value) => Navigator.pop(routeContext, value),
             ),
           ),
         ),
       ),
-      child: _Precision(
-        key: const ValueKey('creation-precision-dialog'),
-        parameters: parameters,
-        previousSeed: previousSeed,
-        customSize: customSize,
-        scrollController: scroll,
+      transitionBuilder: (context, animation, _, child) => SlideTransition(
+        position: Tween(
+          begin: const Offset(-1, 0),
+          end: Offset.zero,
+        ).chain(CurveTween(curve: Curves.easeOutCubic)).animate(animation),
+        transformHitTests: false,
+        child: child,
+      ),
+    );
+  }
+  return AdaptivePresenter.showPanel<CreationParameters>(
+    context: context,
+    showHeader: false,
+    dialogWidth: 480,
+    builder: (context, scroll) => Theme(
+      data: CreationTheme.of(context),
+      child: AdaptivePanelHeaderScope(
+        header: Builder(
+          builder: (context) => ColoredBox(
+            color: Theme.of(context).colorScheme.surface,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(start: 20, end: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.l10n.creation_precision,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                  const CloseButton(),
+                ],
+              ),
+            ),
+          ),
+        ),
+        child: _Precision(
+          key: const ValueKey('creation-precision-dialog'),
+          parameters: parameters,
+          previousSeed: previousSeed,
+          customSize: customSize,
+          scrollController: scroll,
+          onConfirm: (value) => Navigator.pop(context, value),
+        ),
       ),
     ),
-  ),
-);
+  );
+}
+
+double precisionPanelWidth(BuildContext context) =>
+    (MediaQuery.sizeOf(context).width * .9).clamp(0.0, 520.0).toDouble();
+
+double precisionDrawerDragWidth(BuildContext context) =>
+    MediaQuery.systemGestureInsetsOf(context).left + 20;
+
+class PrecisionPanel extends StatelessWidget {
+  const PrecisionPanel({
+    super.key,
+    required this.parameters,
+    required this.close,
+    required this.confirm,
+    this.previousSeed,
+    this.customSize = false,
+  });
+
+  final CreationParameters? parameters;
+  final VoidCallback close;
+  final ValueChanged<CreationParameters> confirm;
+  final int? previousSeed;
+  final bool customSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l = context.l10n;
+    final p = parameters?.hasPrecisionFields == true ? parameters : null;
+    final header = ColoredBox(
+      color: DrawerTheme.of(context).backgroundColor ?? theme.colorScheme.surface,
+      child: ListTile(
+        contentPadding: const EdgeInsetsDirectional.only(start: 8, end: 16),
+        leading: BackButton(onPressed: close),
+        title: Text(l.creation_precision, style: theme.textTheme.titleLarge),
+      ),
+    );
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: p == null
+            ? ListView(
+                children: [
+                  header,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    child: Text(l.localImageUnsupportedOperation),
+                  ),
+                ],
+              )
+            : AdaptivePanelHeaderScope(
+                header: header,
+                child: _Precision(
+                  key: const ValueKey('creation-precision-dialog'),
+                  parameters: p,
+                  previousSeed: previousSeed,
+                  customSize: customSize,
+                  onConfirm: confirm,
+                  onCancel: close,
+                ),
+              ),
+      ),
+    );
+  }
+}
 
 class CreationInput extends StatelessWidget {
   const CreationInput({
@@ -70,12 +177,14 @@ class CreationInput extends StatelessWidget {
     required this.controller,
     required this.hint,
     required this.send,
+    this.openAssistant,
     this.singleLinePreview = false,
   });
   final bool singleLinePreview;
   final TextEditingController controller;
   final String hint;
   final VoidCallback send;
+  final VoidCallback? openAssistant;
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -102,15 +211,18 @@ class CreationInput extends StatelessWidget {
           hintMaxLines: 1,
           hintStyle: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
           isDense: true,
+          prefixIcon: openAssistant == null
+              ? null
+              : IconButton(
+                  tooltip: context.l10n.studio_assistant,
+                  onPressed: openAssistant,
+                  icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                ),
           suffixIcon: IconButton(
             key: const ValueKey('creation-send'),
             tooltip: context.l10n.agentChat_send,
             onPressed: send,
-            icon: Icon(
-              Icons.arrow_upward_rounded,
-              color: colors.onSurface,
-              size: 19,
-            ),
+            icon: Icon(Icons.north_east, color: colors.onSurface, size: 19),
           ),
         ),
       ),
@@ -118,32 +230,55 @@ class CreationInput extends StatelessWidget {
   }
 }
 
-enum _CanvasControl { strip, count, precision }
+enum _CanvasControl { strip, action, precision }
 
 class CanvasParameters extends ConsumerWidget {
   const CanvasParameters({
     super.key,
     this.reference,
     this.onEditPrompt,
-    this.splitControls = false,
-  }) : menu = null,
+    required this.openPrecision,
+  }) : action = null,
+       busy = false,
+       closePrecision = null,
        _control = _CanvasControl.strip;
-  const CanvasParameters.count({super.key})
-    : splitControls = true,
-      menu = null,
-      reference = null,
-      onEditPrompt = null,
-      _control = _CanvasControl.count;
-  const CanvasParameters.settings(this.menu, {super.key})
-    : splitControls = true,
+  const CanvasParameters.action({
+    super.key,
+    required this.action,
+    required this.busy,
+  }) : openPrecision = null,
+       closePrecision = null,
+       reference = null,
+       onEditPrompt = null,
+       _control = _CanvasControl.action;
+  const CanvasParameters.precision({super.key, required this.closePrecision})
+    : openPrecision = null,
+      busy = false,
+      action = null,
       reference = null,
       onEditPrompt = null,
       _control = _CanvasControl.precision;
   final _CanvasControl _control;
-  final bool splitControls;
-  final Widget Function(Widget? precision)? menu;
+  final Widget? action;
+  final bool busy;
   final Widget? reference;
   final VoidCallback? onEditPrompt;
+  final VoidCallback? openPrecision;
+  final VoidCallback? closePrecision;
+
+  static CreationParameters? availableParameters(
+    LocalGenerationController computer,
+    ImageWorkflowState workflow,
+    ImageParams params,
+  ) {
+    if (workflow.isUpscale ||
+        workflow.isEnhance ||
+        computer.usesComputer &&
+            (!computer.connected || computer.phase == LocalPhase.offline)) {
+      return null;
+    }
+    return computer.canvasParameters(workflow, params);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -153,72 +288,7 @@ class CanvasParameters extends ConsumerWidget {
     ref.watch(imagesPerRequestProvider);
     final operation = pc.canvasOperation(workflow, p);
     final draft = pc.usesComputer ? pc.canvasDraft(operation) : null;
-    final prompt = onEditPrompt == null
-        ? null
-        : ParameterAction(
-            key: const ValueKey('generation-collapsed-prompt-launcher'),
-            open: onEditPrompt,
-            child: ParameterButton(
-              toggle: onEditPrompt,
-              label: context.l10n.promptToken_prompt,
-              icon: const Icon(Icons.sell_outlined, size: 19),
-              indicator: null,
-              emphasized: true,
-            ),
-          );
-    final offline =
-        splitControls &&
-        pc.usesComputer &&
-        workflow.mode == ImageWorkflowMode.base &&
-        (!pc.connected || pc.phase == LocalPhase.offline);
-    if (workflow.isUpscale ||
-        workflow.isEnhance ||
-        pc.usesComputer && draft?.model.canvas == null) {
-      if (_control == _CanvasControl.precision) {
-        return menu!(offline ? _precision(context, null) : null);
-      }
-      if (_control == _CanvasControl.count) {
-        return offline
-            ? _countButton(context.l10n.creation_countShort)
-            : const SizedBox.shrink();
-      }
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (pc.usesComputer &&
-              draft == null &&
-              pc.connected &&
-              pc.phase != LocalPhase.offline &&
-              pc.error == null)
-            Text(context.l10n.localImageUnsupportedOperation),
-          if (prompt != null || reference != null)
-            _ParameterStrip(
-              canvas: splitControls,
-              children: [
-                ?prompt,
-                if (offline) ...[
-                  ParameterButton(
-                    key: const ValueKey('creation-mode'),
-                    toggle: null,
-                    label: context.l10n.generation_modelMode,
-                    icon: const Icon(Icons.diamond_outlined, size: 20),
-                    indicator: null,
-                  ),
-                  ParameterButton(
-                    key: const ValueKey('creation-ratio'),
-                    toggle: null,
-                    label: context.l10n.creation_ratioShort,
-                    icon: const Icon(Icons.aspect_ratio_rounded, size: 20),
-                    indicator: null,
-                  ),
-                ],
-                ?reference,
-              ],
-            ),
-        ],
-      );
-    }
-    final parameters = pc.canvasParameters(workflow, p)!;
+    final parameters = availableParameters(pc, workflow, p);
     final images = ref.watch(
       imageGenerationNotifierProvider.select((v) => v.panelImages),
     );
@@ -233,7 +303,8 @@ class CanvasParameters extends ConsumerWidget {
         return;
       }
       final current = pc.canvasParameters(workflow, p);
-      if (current == null ||
+      if (parameters == null ||
+          current == null ||
           current.mode != parameters.mode ||
           current.fixedSize != parameters.fixedSize ||
           !mapEquals(current.values, parameters.values) ||
@@ -245,24 +316,36 @@ class CanvasParameters extends ConsumerWidget {
 
     final previousSeed = image?.computerReceipt?.seed ?? image?.metadata?.seed;
     switch (_control) {
-      case _CanvasControl.count:
-        return _CanvasCount(parameters: parameters, change: change);
+      case _CanvasControl.action:
+        return CreationActionRow(
+          parameters: parameters,
+          onChanged: change,
+          busy: busy,
+          child: action!,
+        );
       case _CanvasControl.precision:
-        return menu!(
-          _precision(context, () async {
-            final value = await editPrecision(
-              context,
-              parameters,
-              previousSeed: previousSeed,
-            );
-            if (value != null) change(value);
-          }),
+        return PrecisionPanel(
+          // 切换工作流后重新载入参数，不沿用上次打开的表单。
+          key: ValueKey((operation, draft)),
+          parameters: parameters,
+          previousSeed: previousSeed,
+          close: closePrecision!,
+          confirm: (value) {
+            change(value);
+            closePrecision!();
+          },
         );
       case _CanvasControl.strip:
         return CreationControls(
           parameters: parameters,
-          canvas: splitControls,
-          prompt: prompt,
+          canvas: onEditPrompt != null,
+          prompt: onEditPrompt == null
+              ? null
+              : CreationPromptShortcut(
+                  key: const ValueKey('generation-collapsed-prompt-launcher'),
+                  onPressed: onEditPrompt,
+                ),
+          openPrecision: parameters == null ? null : openPrecision,
           reference: reference,
           previousSeed: previousSeed,
           sourceSize: (workflow.sourceImageWidth, workflow.sourceImageHeight),
@@ -270,119 +353,24 @@ class CanvasParameters extends ConsumerWidget {
         );
     }
   }
-
-  Widget _precision(BuildContext context, VoidCallback? open) => MenuItemButton(
-    key: const ValueKey('creation-precision'),
-    leadingIcon: const Icon(Icons.tune),
-    onPressed: open,
-    child: Text(context.l10n.creation_precision),
-  );
 }
 
-Widget _countButton(
-  String label, {
-  VoidCallback? open,
-  VoidCallback? lock,
-  String? lockedLabel,
-}) {
-  final ink = const Color(0xff24170b).withValues(alpha: open == null ? .55 : 1);
-  return InkWell(
-    key: const ValueKey('creation-count'),
-    onTap: open,
-    onLongPress: lock,
-    child: Container(
-      height: 48,
-      width: 92,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: const BoxDecoration(
-        border: Border(right: BorderSide(color: Colors.black26)),
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          children: [
-            Text(
-              label,
-              style: TextStyle(color: ink, fontWeight: FontWeight.w600),
-            ),
-            Icon(
-              lockedLabel != null ? Icons.lock_outline : Icons.expand_more,
-              color: ink,
-              size: 18,
-              semanticLabel: lockedLabel,
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
+class CreationPromptShortcut extends StatelessWidget {
+  const CreationPromptShortcut({super.key, required this.onPressed});
 
-class _CanvasCount extends StatelessWidget {
-  const _CanvasCount({required this.parameters, required this.change});
-  final CreationParameters parameters;
-  final ValueChanged<CreationParameters> change;
+  final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    final count = parameters.values['batch_size'];
-    if (count is! int) return const SizedBox.shrink();
-    final options = [
-      for (final n in {1, 2, 3, 4, count})
-        if (parameters.valid('batch_size', n)) n,
-    ];
-    if (options.length < 2) return const SizedBox.shrink();
-    final locked = parameters.locks.contains('batch_size');
-    final l = context.l10n;
-    return ParameterMenu(
-      width: options.length * 72,
-      button: (toggle) => _countButton(
-        l.onlineGallery_imageCount(count),
-        open: toggle,
-        lock: () => change(parameters.toggle('batch_size')),
-        lockedLabel: locked ? l.studio_locked : null,
-      ),
-      content: (close) => Row(
-        children: [
-          for (final n in options)
-            Expanded(
-              child: Semantics(
-                selected: n == count,
-                child: TextButton(
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    minimumSize: const Size(48, 48),
-                    backgroundColor: n == count
-                        ? Theme.of(context).colorScheme.surfaceContainerHighest
-                        : null,
-                  ),
-                  onPressed: () {
-                    close();
-                    if (n != count) {
-                      change(parameters.change({'batch_size': n}));
-                    }
-                  },
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      children: [
-                        Text(l.onlineGallery_imageCount(n)),
-                        if (n == count)
-                          Icon(
-                            Icons.check,
-                            size: 16,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ParameterAction(
+    open: onPressed,
+    child: ParameterButton(
+      toggle: onPressed,
+      label: context.l10n.promptToken_prompt,
+      icon: const Icon(Icons.sell_outlined, size: 19),
+      indicator: null,
+      emphasized: true,
+    ),
+  );
 }
 
 class CreationControls extends StatelessWidget {
@@ -395,19 +383,53 @@ class CreationControls extends StatelessWidget {
     this.sourceSize,
     this.prompt,
     this.reference,
+    this.openPrecision,
   });
-  final CreationParameters parameters;
+  final CreationParameters? parameters;
   final bool canvas;
   final ValueChanged<CreationParameters> onChanged;
   final int? previousSeed;
   final (int?, int?)? sourceSize;
   final Widget? prompt;
   final Widget? reference;
+  final VoidCallback? openPrecision;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final p = parameters;
+    final modePlaceholder = ParameterButton(
+      key: const ValueKey('creation-mode'),
+      toggle: null,
+      label: l.generation_modelMode,
+      icon: const Icon(Icons.diamond_outlined, size: 20),
+      indicator: null,
+    );
+    final ratioPlaceholder = ParameterButton(
+      key: const ValueKey('creation-ratio'),
+      toggle: null,
+      label: l.creation_ratioShort,
+      icon: const Icon(Icons.aspect_ratio_rounded, size: 20),
+      indicator: null,
+    );
+    Widget precisionShortcut(VoidCallback? onPressed) => CreationShortcut(
+      key: const ValueKey('creation-precision'),
+      onPressed: onPressed,
+      label: l.creation_precision,
+      icon: const Icon(Icons.tune, size: 20),
+    );
+    if (p == null) {
+      return _ParameterStrip(
+        canvas: canvas,
+        children: [
+          ?prompt,
+          modePlaceholder,
+          ratioPlaceholder,
+          ?reference,
+          precisionShortcut(null),
+        ],
+      );
+    }
     final width = p.fixedSize ? sourceSize?.$1 ?? p.width : p.width;
     final height = p.fixedSize ? sourceSize?.$2 ?? p.height : p.height;
     final originalRatio = p.fixedSize
@@ -422,6 +444,7 @@ class CreationControls extends StatelessWidget {
         p,
         previousSeed: previousSeed,
         customSize: customSize,
+        side: canvas,
       );
       if (result != null && context.mounted) onChanged(result);
     }
@@ -464,7 +487,9 @@ class CreationControls extends StatelessWidget {
             locked: p.locks.contains('mode'),
             onLongPress: () => onChanged(p.toggle('mode')),
             changed: (id) => onChanged(p.change(const {}, tier: id)),
-          ),
+          )
+        else if (canvas)
+          modePlaceholder,
         if (p.fixedSize && originalRatio != null)
           ParameterChoice<String>(
             key: const ValueKey('creation-ratio'),
@@ -487,7 +512,9 @@ class CreationControls extends StatelessWidget {
             parameters: p,
             change: onChanged,
             custom: () => precision(customSize: true),
-          ),
+          )
+        else if (canvas)
+          ratioPlaceholder,
         if (!canvas && count is int && counts.isNotEmpty)
           ParameterChoice<int>(
             key: const ValueKey('creation-count'),
@@ -503,13 +530,7 @@ class CreationControls extends StatelessWidget {
             changed: (n) => onChanged(p.change({'batch_size': n})),
           ),
         ?reference,
-        if (!canvas)
-          CreationShortcut(
-            key: const ValueKey('creation-precision'),
-            onPressed: precision,
-            label: l.creation_precision,
-            icon: const Icon(Icons.tune, size: 20),
-          ),
+        precisionShortcut(p.hasPrecisionFields ? openPrecision ?? precision : null),
       ],
     );
   }

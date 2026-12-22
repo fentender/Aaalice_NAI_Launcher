@@ -31,7 +31,6 @@ import 'mobile_generation_view_data.dart';
 import '../../../artwork/screens/generation/studio_editor.dart';
 import '../../../artwork/studio_draft.dart';
 import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
-import '../../../agent/agent_chat/providers/agent_chat_notifier.dart';
 
 class MobileGenerationController extends ChangeNotifier
     with WidgetsBindingObserver {
@@ -72,8 +71,8 @@ class MobileGenerationController extends ChangeNotifier
 
   bool agentFullScreen = false;
   bool agentHalfScreen = false;
+  bool _returnToAgentSheet = false;
   bool get agentOpen => agentFullScreen || agentHalfScreen;
-  String? _canvasSession;
   bool agentHasOpened = false;
   bool showGestureHint = false;
   bool keyboardVisible = false;
@@ -117,22 +116,28 @@ class MobileGenerationController extends ChangeNotifier
     );
   }
 
-  Future<void> openCanvasAssistant() async {
-    final session = ref.read(agentChatNotifierProvider).activeSessionId;
-    if (session != _canvasSession && !await activateChat(ref, newImageTarget)) {
+  Future<void> openCanvasAssistant() =>
+      _openAssistant(newImageTarget, fullScreen: false);
+
+  Future<void> openGeneralAssistant() => _openAssistant(null, fullScreen: true);
+
+  Future<void> openAgentChat() =>
+      _openAssistant(newImageTarget, fullScreen: true);
+
+  Future<void> _openAssistant(String? target, {required bool fullScreen}) async {
+    if (agentOpen || !await activateChat(ref, target) || _disposed) {
       return;
     }
-    if (_disposed || agentOpen || ref.read(promptMaximizeNotifierProvider)) {
-      return;
-    }
-    _showAgent(fullScreen: false);
+    _showAgent(fullScreen: fullScreen);
   }
 
-  void openAgentChat() => _showAgent(fullScreen: true);
+  void expandAgentChat() {
+    _returnToAgentSheet = true;
+    _showAgent(fullScreen: true);
+  }
 
   void _showAgent({required bool fullScreen}) {
     FocusManager.instance.primaryFocus?.unfocus();
-    _setOverlay(MobileShellOverlay.promptEditor, false);
     _setOverlay(MobileShellOverlay.agentChat, true);
     agentHasOpened = true;
     agentFullScreen = fullScreen;
@@ -143,21 +148,25 @@ class MobileGenerationController extends ChangeNotifier
   void closeAgentChat() {
     FocusManager.instance.primaryFocus?.unfocus();
     _setOverlay(MobileShellOverlay.agentChat, false);
-    _canvasSession = ref.read(agentChatNotifierProvider).activeSessionId;
+    _returnToAgentSheet = false;
     agentFullScreen = false;
     agentHalfScreen = false;
     notifyListeners();
   }
 
   bool canPopRoute(MobileGenerationViewData data) =>
+      !data.keyboardVisible &&
       !data.isFixedTagsOverlayVisible &&
       !agentOpen &&
       !data.isPromptMaximized &&
+      !_hasOpenDrawer &&
       !data.isSelectionMode;
 
   /// 按层级由上到下逐层退出，每次返回只退一层。
   void handleBack(MobileGenerationViewData data) {
-    if (data.isFixedTagsOverlayVisible) {
+    if (data.keyboardVisible) {
+      FocusManager.instance.primaryFocus?.unfocus();
+    } else if (data.isFixedTagsOverlayVisible) {
       unawaited(
         ref
             .read(layoutStateNotifierProvider.notifier)
@@ -168,27 +177,25 @@ class MobileGenerationController extends ChangeNotifier
     } else if (data.isPromptMaximized) {
       closePromptEditor();
     } else if (scaffoldKey.currentState?.isDrawerOpen ?? false) {
-      // 拦截返回时抽屉自己的历史项不会被弹出，参数抽屉盖住预览，须先由这里关闭
+      // 页面拦截返回时，Scaffold 的抽屉历史项需要通过关闭操作移除。
       closeParameterDrawer();
     } else if (data.isSelectionMode) {
+      // 历史抽屉内可批选。先退出批选，再关闭抽屉。
       ref.read(generationImageCardSelectionProvider.notifier).exit();
+    } else if (scaffoldKey.currentState?.isEndDrawerOpen ?? false) {
+      closeHistoryDrawer();
     }
   }
 
   void handleAgentBack() {
-    if (agentFocusScope.hasFocus && !agentFocusScope.hasPrimaryFocus) {
+    if (keyboardVisible) {
       agentFocusScope.unfocus();
-      return;
+    } else if (_returnToAgentSheet) {
+      _returnToAgentSheet = false;
+      _showAgent(fullScreen: false);
+    } else {
+      closeAgentChat();
     }
-    closeAgentChat();
-  }
-
-  void openAgentSettings(BuildContext context) {
-    closeAgentChat();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_disposed || !context.mounted) return;
-      context.goNamed('settings', queryParameters: const {'section': 'agent'});
-    });
   }
 
   void openParameterDrawer() {
@@ -204,18 +211,23 @@ class MobileGenerationController extends ChangeNotifier
   void closeParameterDrawer() => scaffoldKey.currentState?.closeDrawer();
   void closeHistoryDrawer() => scaffoldKey.currentState?.closeEndDrawer();
 
+  void handleDrawerChanged(bool _) => notifyListeners();
+
+  bool get _hasOpenDrawer {
+    final scaffold = scaffoldKey.currentState;
+    return scaffold?.isDrawerOpen == true || scaffold?.isEndDrawerOpen == true;
+  }
+
   bool _canStartWorkspaceShortcut(
     BuildContext context,
     PointerDownEvent event,
   ) {
-    final scaffold = scaffoldKey.currentState;
     return !keyboardVisible &&
         !agentOpen &&
         !ref.read(promptMaximizeNotifierProvider) &&
         ref.read(mobileShellOverlayNotifierProvider).isEmpty &&
         (ModalRoute.of(context)?.isCurrent ?? true) &&
-        scaffold?.isDrawerOpen != true &&
-        scaffold?.isEndDrawerOpen != true;
+        !_hasOpenDrawer;
   }
 
   void handleWorkspacePointerDown(
@@ -289,7 +301,7 @@ class MobileGenerationController extends ChangeNotifier
     if (!committed) return;
     completeGestureHint();
     if (delta.dy.isNegative) {
-      openAgentChat();
+      unawaited(openAgentChat());
     } else {
       openPromptEditor();
     }

@@ -10,13 +10,16 @@ import 'creation_actions.dart';
 import 'reference_images.dart';
 import '../../../../core/platform/platform_capabilities.dart';
 import '../../../../core/utils/decoded_image_size.dart';
+import '../../../../core/utils/app_logger.dart';
 import 'studio_inpaint.dart';
 import 'image_operation.dart';
 import 'version_browser.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../prompt/autocomplete/fast_tag_service_provider.dart';
+import '../../../prompt/autocomplete/completion_models.dart';
 import '../../../prompt/autocomplete/tag_translation_lookup.dart';
+import '../../../prompt/prompt_assistant/services/prompt_assistant_service.dart';
 import '../../../prompt/widgets/prompt/prompt_translation_caption.dart';
 import '../../../prompt/widgets/prompt/prompt_translation_controller.dart';
 import '../../studio_library.dart';
@@ -37,6 +40,9 @@ import 'studio_labels.dart';
 import '../../studio_catalog.dart';
 import '../../studio_selection.dart';
 import '../../../prompt/providers/tag_library_page_provider.dart';
+import '../../../prompt/schemes/prompt_scheme_sheet.dart';
+import '../../../prompt/schemes/prompt_scheme_source.dart';
+import '../../../gallery/data/models/gallery/nai_image_metadata.dart';
 import '../../../../core/storage/secure_storage_service.dart';
 import '../../../../shared/themes/creation_theme.dart';
 import '../../../../shared/themes/core/input_surface_style.dart';
@@ -63,14 +69,18 @@ import '../../../model_catalog/screens/model_candidates.dart';
 import '../../../model_catalog/screens/model_showroom.dart';
 import '../../../agent/agent_chat/providers/agent_chat_notifier.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
+import '../../../generation/providers/generation/resolved_canvas_prompt_provider.dart';
 import '../../../generation/providers/generation/creation_parameters.dart';
 import '../../../generation/screens/generation/widgets/creation_controls.dart';
+import '../../../generation/screens/generation/widgets/creation_action_row.dart';
+import '../../../generation/screens/generation/widgets/local_generation_panel.dart';
 import '../../../generation/screens/generation/widgets/parameter_menu.dart';
 import '../../../agent/agent_chat/services/creation_command.dart';
 import '../../../agent/agent_chat/widgets/creation_status.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
 import '../../../character/widgets/character/add_to_library_dialog.dart';
-import '../../../../shared/widgets/common/save_as_preset_dialog.dart';
+import 'studio_canvas_task_status.dart';
+import 'studio_canvas_layout.dart';
 import '../../../../shared/widgets/common/themed_slider.dart';
 import 'artwork_viewport.dart';
 import '../../../prompt/widgets/prompt/prompt_weight_editing.dart';
@@ -254,31 +264,59 @@ class StudioEditor extends ConsumerStatefulWidget {
   const StudioEditor({
     super.key,
     required this.work,
-    required this.openChat,
+    required VoidCallback openChat,
     this.checking = false,
     this.group,
     this.initial,
     this.reviewResult,
     this.promptOnly = false,
-  }) : canvas = null;
+  }) : _openChat = openChat,
+       canvas = null,
+       presetSource = null,
+       allowedSide = null,
+       initialField = 0;
   const StudioEditor.canvas({
     super.key,
-    required this.openChat,
+    required VoidCallback openChat,
     required this.canvas,
-  }) : work = null,
+  }) : _openChat = openChat,
+       work = null,
        checking = false,
        group = null,
        initial = null,
        reviewResult = null,
+       presetSource = null,
+       allowedSide = null,
+       initialField = 0,
        promptOnly = true;
+
+  const StudioEditor.preset({
+    super.key,
+    required PresetContext source,
+    required StudioDraft this.initial,
+    this.allowedSide,
+    this.group,
+    this.initialField = 0,
+  }) : presetSource = source,
+       canvas = null,
+       work = null,
+       _openChat = null,
+       checking = false,
+       reviewResult = null,
+       promptOnly = true;
+
   final CanvasPrompts? canvas;
   final StudioWork? work;
-  final VoidCallback openChat;
+  final VoidCallback? _openChat;
+  VoidCallback get openChat => _openChat!;
   final bool checking;
   final int? group;
   final StudioDraft? initial;
   final StudioAdvice? reviewResult;
   final bool promptOnly;
+  final PresetContext? presetSource;
+  final int? allowedSide;
+  final int initialField;
   @override
   ConsumerState<StudioEditor> createState() => _StudioEditorState();
 }
@@ -286,7 +324,8 @@ class StudioEditor extends ConsumerStatefulWidget {
 class _StudioEditorState extends ConsumerState<StudioEditor> {
   late StudioWork? _work = widget.work;
   StudioWork get work => _work!;
-  bool get isCanvas => _work == null;
+  bool get isPreset => widget.presetSource != null;
+  bool get isCanvas => _work == null && !isPreset;
   String get reviewTarget => _work?.image.id ?? newImageTarget;
   String get reviewModel => modelKey ?? _work?.model ?? '';
   final canvasState = _CanvasPromptState();
@@ -308,11 +347,14 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   double? _wordEditViewport;
   StudioDraft? beforeRandom, afterRandom;
   StudioLibrary? get library => doc.library as StudioLibrary?;
-  String? get modelId => isCanvas
-      ? ref.read(generationParamsNotifierProvider).model
-      : binding?.model ?? work.metadata?.importableModel;
+  String? get modelId {
+    if (isPreset) return widget.presetSource!.model;
+    if (isCanvas) return ref.read(generationParamsNotifierProvider).model;
+    return binding?.model ?? work.metadata?.importableModel;
+  }
   int checkTab = 0;
   final _panelKey = GlobalKey();
+  final _studioScaffoldKey = GlobalKey<ScaffoldState>();
   BuildContext get panelContext => _panelKey.currentContext!;
   String? get modelKey {
     if (isCanvas) {
@@ -348,7 +390,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   Future<bool>? writing;
   bool failed = false;
   CreationEdit edit = CreationEdit.prompt;
-  bool get mainEditor => !checking && !detail;
+  bool get mainEditor => !isPreset && !checking && !detail;
   AppLifecycleListener? lifecycle;
   bool get moved {
     final saved = _work?.progress;
@@ -360,6 +402,12 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   @override
   void initState() {
     super.initState();
+    if (isPreset) {
+      field = widget.allowedSide ?? widget.initialField;
+      expanded = true;
+      unawaited(loadLibrary(doc.libraryId));
+      return;
+    }
     if (widget.canvas != null) {
       expanded = true;
       return;
@@ -384,8 +432,8 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
       final progress = work.progress!;
       // 旧草稿可能停在角色字段。仅恢复正负方向，角色内容仍由草稿持有。
       field = progress.field % 2;
-      tab = progress.tab;
-      expanded = tab != 0;
+      tab = progress.tab == 2 ? 2 : 0;
+      expanded = progress.tab != 0;
       attachEditor();
     }
     if (mainEditor && (expanded || doc.libraryId != null)) {
@@ -418,6 +466,8 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   final scroll = ScrollController();
   int tab = 0, field = 0;
   bool saving = false;
+  GenerationTask? versionTask;
+  String? failedVersionId;
   bool generatingVersion = false;
   TagEditorSession? session;
   // 生成页复用页面持有的输入状态，作品由编辑器持有。
@@ -460,9 +510,11 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   String side(int index) => index.isEven
       ? context.l10n.studio_positive
       : context.l10n.studio_negative;
-  bool fixed(StudioWord word) => isCanvas
-      ? canvasTerms(word.field).contains(word.normalized)
-      : work.fixed(word);
+  bool fixed(StudioWord word) {
+    if (isPreset) return false;
+    if (isCanvas) return canvasTerms(word.field).contains(word.normalized);
+    return work.fixed(word);
+  }
 
   bool isProtected(StudioWord w) =>
       doc.locked(w) || fixed(w) || !w.span.complete;
@@ -618,7 +670,13 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   }
 
   Future<void> back(bool didPop, Object? result) async {
-    if (didPop || saving) return;
+    if (didPop) return;
+    final scaffold = _studioScaffoldKey.currentState;
+    if (scaffold?.isDrawerOpen == true) {
+      scaffold!.closeDrawer();
+      return;
+    }
+    if (saving) return;
     // 编辑器拦截系统返回时，先让当前路由的参数菜单收起。
     if (ModalRoute.of(context)!.willHandlePopInternally) {
       Navigator.pop(context);
@@ -710,7 +768,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         commandId++;
         commandStatus = null;
         candidates = null;
-        tab = next.progress?.tab ?? 0;
+        tab = next.progress?.tab == 2 ? 2 : 0;
         field = (next.progress?.field ?? 0) % 2;
         instruction.value =
             _versionDrafts.remove(next.image.id) ?? TextEditingValue.empty;
@@ -877,7 +935,10 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
       );
       if (!mounted || proceed != true) return;
     }
-    setState(() => saving = true);
+    setState(() {
+      saving = true;
+      if (generate) failedVersionId = null;
+    });
     try {
       if (!mainEditor && !await persist(confirm: true)) return;
       if (!mounted) return;
@@ -891,6 +952,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         return;
       }
       if (generate) {
+        final sourceId = work.image.id;
         final outcome = await version.submit(
           ProviderScope.containerOf(context, listen: false),
           confirmCost: (params) => confirmGenerationCost(context, ref, (
@@ -907,7 +969,13 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
               });
             }
           },
+          onTask: (task) {
+            if (mounted) setState(() => versionTask = task);
+          },
         );
+        if (mounted && outcome is GenerationRunFailed) {
+          failedVersionId = sourceId;
+        }
         if (mounted &&
             !outcome.enteredGeneration &&
             outcome is! GenerationCancelledBeforeStart) {
@@ -921,8 +989,19 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         setState(() {
           if (!generatingVersion) saving = false;
           generatingVersion = false;
+          versionTask = null;
         });
       }
+    }
+  }
+
+  Future<void> openArtworkAssistant() async {
+    if (!flush()) return;
+    final imageId = work.image.id;
+    if (await activateChat(ref, artworkTarget(imageId)) &&
+        mounted &&
+        work.image.id == imageId) {
+      widget.openChat();
     }
   }
 
@@ -996,16 +1075,24 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     final next = await Navigator.push<StudioDraft>(
       context,
       MaterialPageRoute(
-        builder: (_) => StudioEditor(
-          work: _work,
-          initial: doc,
-          group: i,
-          openChat: widget.openChat,
-        ),
+        builder: (_) => isPreset
+            ? StudioEditor.preset(
+                source: widget.presetSource!,
+                initial: doc,
+                group: i,
+                allowedSide: widget.allowedSide,
+                initialField: field,
+              )
+            : StudioEditor(
+                work: _work,
+                initial: doc,
+                group: i,
+                openChat: widget.openChat,
+              ),
       ),
     );
     if (mounted && next != null) {
-      if (isCanvas) {
+      if (isCanvas || isPreset) {
         update(next);
         return;
       }
@@ -1017,8 +1104,64 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     }
   }
 
+  Future<void> appendPresetTerms() async {
+    if (!flush()) return;
+    final source = widget.presetSource!;
+    final before = doc;
+    final side = widget.allowedSide;
+    final picker = source.pickTerms;
+    final added = picker == null
+        ? await source.chooseWorkTerms(panelContext, side)
+        : await picker(panelContext, field);
+    if (!mounted || added == null || doc != before) return;
+    final values = side == null
+        ? added
+        : [
+            for (final i in [0, 1])
+              i == side
+                  ? [
+                      for (final (index, raw) in added.indexed)
+                        if (index.isEven == i.isEven && raw.isNotEmpty) raw,
+                    ].join(', ')
+                  : '',
+          ];
+    final merged = mergeStudioPresetFields(before.fields, values);
+    var next = before.copy(
+      fields: [
+        ...before.fields,
+        for (var i = before.fields.length; i < merged.length; i++) '',
+      ],
+    );
+    for (final (i, raw) in merged.indexed) {
+      final edited = next.editField(i, raw);
+      if (edited == null) {
+        update(null);
+        return;
+      }
+      next = edited;
+    }
+    update(next);
+  }
+
   void record() {
     final l = context.l10n;
+    final selected = work;
+    final image = selected.image;
+    final name = versionsStore.find(image.id)?.name ?? '';
+    final canSaveScheme = selected.record.fields.any(
+      (field) => field.trim().isNotEmpty,
+    );
+    final receipt = image.computerReceipt;
+    final metadata = selected.metadata;
+    final hasRecord = receipt != null || metadata?.hasData == true || canSaveScheme;
+    final params = [
+      if ((receipt?.seed ?? metadata?.seed) case final seed?)
+        '${l.generation_seed} · $seed',
+      if (metadata?.steps case final steps?)
+        '${l.generation_stepsLabel} · $steps',
+      if (metadata?.sampler case final sampler? when sampler.isNotEmpty)
+        '${l.generation_sampler} · $sampler',
+    ];
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: _surface,
@@ -1033,23 +1176,19 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
               style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
             ),
             Text(
-              '${work.model.isEmpty ? l.studio_unknown : work.model} · ${work.image.width} × ${work.image.height}',
+              [
+                if (selected.model.isNotEmpty) selected.model,
+                '${image.width} × ${image.height}',
+              ].join(' · '),
             ),
-            Text(
-              '${l.generation_seed} · ${work.image.computerReceipt?.seed ?? work.metadata?.seed ?? l.studio_unknown}',
-            ),
-            Text(
-              '${l.generation_stepsLabel} · ${work.metadata?.steps ?? l.studio_unknown}',
-            ),
-            Text(
-              '${l.generation_sampler} · ${work.metadata?.sampler ?? l.studio_unknown}',
-            ),
-            if (work.image.computerReceipt case final receipt?)
+            if (!hasRecord) Text(l.detail_noMetadata),
+            for (final value in params) Text(value),
+            if (receipt != null)
               for (final entry in receipt.inputs.entries)
                 if (receipt.canvas?.bindings.values.contains(entry.key) != true)
                   SelectableText('${entry.key} · ${entry.value}'),
-            if (StudioDraft.partial(work.image)) Text(l.studio_partial),
-            if (work.parent case final parent?) ...[
+            if (StudioDraft.partial(selected.image)) Text(l.studio_partial),
+            if (selected.parent case final parent?) ...[
               const SizedBox(height: 16),
               Text(
                 l.studio_parent,
@@ -1059,7 +1198,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
               if (parent.negative.isNotEmpty)
                 SelectableText('${side(1)} · ${parent.negative}'),
             ],
-            if (work.localEdit)
+            if (selected.localEdit)
               Padding(
                 padding: const EdgeInsets.only(top: 16),
                 child: Text(
@@ -1068,24 +1207,31 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
                 ),
               ),
             for (final e
-                in (work.localEdit ? work.instruction : work.record).fields
+                in (selected.localEdit ? selected.instruction : selected.record)
+                    .fields
                     .asMap()
-                    .entries) ...[
-              const SizedBox(height: 14),
-              Text(
-                work.localEdit
-                    ? side(e.key)
-                    : '${scope(e.key)} · ${side(e.key)}',
-                style: const TextStyle(color: _muted),
-              ),
-              SelectableText(e.value.isEmpty ? l.studio_missing : e.value),
-            ],
-            if (work.metadata case final meta?)
-              TextButton(
-                onPressed: () => SaveAsPresetDialog.show(ctx, metadata: meta),
-                child: Text(
-                  work.localEdit ? l.studio_localPreset : l.detail_savePreset,
+                    .entries)
+              if (e.value.trim().isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Text(
+                  selected.localEdit
+                      ? side(e.key)
+                      : '${scope(e.key)} · ${side(e.key)}',
+                  style: const TextStyle(color: _muted),
                 ),
+                SelectableText(e.value),
+              ],
+            if (canSaveScheme)
+              TextButton(
+                onPressed: () => saveResultAsScheme(
+                  ctx,
+                  image,
+                  batch: ref
+                      .read(imageGenerationNotifierProvider)
+                      .batchFor(image),
+                  name: name,
+                ),
+                child: Text(l.scheme_save),
               ),
           ],
         ),
@@ -1211,9 +1357,14 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     singleLinePreview: singleLinePreview,
     controller: instruction,
     hint: context.l10n.studio_assistant,
+    openAssistant: mainEditor ? openArtworkAssistant : null,
     send: () {
       final text = instruction.text;
-      if (text.trim().isNotEmpty) ask(text, command: true);
+      if (text.trim().isNotEmpty) {
+        ask(text, command: true);
+      } else if (mainEditor) {
+        openArtworkAssistant();
+      }
     },
   );
 
@@ -1228,109 +1379,164 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     ],
   );
 
+  Widget artworkCanvas(ColorScheme colors, bool keyboard) => StudioCanvasLayout(
+    minimumPreviewHeight: (context, width) =>
+        112 + MediaQuery.textScalerOf(context).scale(44),
+    preview: Column(
+      children: [
+        Expanded(child: hero(double.infinity, colors)),
+        versionActions(),
+      ],
+    ),
+    composer: Material(
+      key: const ValueKey('studio-composer'),
+      color: controlSurfaceColor(colors),
+      borderRadius: BorderRadius.circular(18),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (failed) saveRetry(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+            child: parameterControls(),
+          ),
+          if (candidates?.current() == true) candidates!,
+          actions(colors, compact: true, singleLinePreview: !keyboard),
+        ],
+      ),
+    ),
+  );
+
+  Widget saveRetry() => TextButton.icon(
+    key: const ValueKey('creation-retry'),
+    icon: const Icon(Icons.refresh),
+    onPressed: saving
+        ? null
+        : () async {
+            focus.unfocus();
+            if (flush()) await persist(confirm: true);
+          },
+    label: Text(context.l10n.creation_failed),
+  );
+
   Widget actions(
     ColorScheme colors, {
     bool compact = false,
     bool singleLinePreview = false,
   }) {
     final l = context.l10n;
+    if (!mainEditor) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (detail && dirty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  l.studio_draftOnly,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            StudioButton(
+              finish: StudioFinish.soft,
+              onPressed: saving || !dirty ? null : save,
+              child: Text(checking ? l.studio_resolve : l.studio_update),
+            ),
+          ],
+        ),
+      );
+    }
+
     final pc = ref.watch(localGenerationProvider);
     final generating = ref.watch(
       imageGenerationNotifierProvider.select((s) => s.isBusy),
     );
-    final ready =
-        !generatingVersion && work.version(doc, pc).available(pc, generating);
+    final version = work.version(doc, pc);
+    final task = versionTask;
+    final project = versionsStore.find(work.image.id)?.token;
+    final ownsComputerTask = pc.creationTask != null &&
+        (pc.creationTask == task?.creation || pc.creationTask == project);
+    final retrieving = ownsComputerTask && pc.busy;
+    final recoveryPending = ownsComputerTask && pc.hasJob && !pc.busy;
+    final active = generatingVersion || task != null || saving || retrieving;
+    final cancel = task?.canCancel == true
+        ? task!.cancel
+        : retrieving && pc.canCancel
+        ? pc.cancel
+        : null;
+    final ready = !active && version.available(pc, generating);
+    final usesComputer =
+        version.workflow != null ||
+        (version.base == null && work.image.computerReceipt != null);
+    final savingDraft = task == null && (saving || writing != null);
+    final otherTaskActive = !active && (generating || pc.busy);
+    final noModelRecord =
+        version.workflow == null &&
+        version.base == null &&
+        binding == null &&
+        work.model.isEmpty &&
+        work.image.computerReceipt == null;
+    final versionFailed = failedVersionId == work.image.id;
+    final status = otherTaskActive
+        ? l.generation_generating
+        : versionFailed
+        ? l.generation_generationFailed
+        : noModelRecord
+        ? l.creation_noSource
+        : !ready && !active
+        ? l.studio_unavailable
+        : null;
+    final saved =
+        !failed &&
+        !versionFailed &&
+        !otherTaskActive &&
+        work.progress != null &&
+        !dirty;
     return Padding(
       padding: compact
-          ? const EdgeInsets.fromLTRB(6, 0, 6, 6)
+          ? const EdgeInsets.fromLTRB(8, 4, 8, 8)
           : const EdgeInsets.fromLTRB(14, 8, 14, 10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (mainEditor && !ready && !expanded)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                generatingVersion || generating || pc.busy || pc.hasJob
-                    ? l.generation_generating
-                    : work.model.isEmpty && work.image.computerReceipt == null
-                    ? l.creation_noSource
-                    : l.studio_unavailable,
-                style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
-              ),
-            ),
-          if (detail && dirty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text(
-                l.studio_draftOnly,
-                style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
-              ),
-            ),
-          if (mainEditor && commandStatus != null)
+          if (commandStatus != null)
             CreationStatus(
               message: commandStatus!,
               target: artworkTarget(work.image.id),
               open: widget.openChat,
             ),
-          if (mainEditor) assistant(singleLinePreview: singleLinePreview),
-          if (mainEditor) const SizedBox(height: 4),
-          Row(
-            children: [
-              if (mainEditor)
-                Expanded(
-                  flex: 5,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: CanvasAssistant(
-                      target: artworkTarget(work.image.id),
-                      title:
-                          ref
-                              .read(artworkRepositoryProvider)
-                              .store
-                              .find(work.image.id)
-                              ?.name ??
-                          l.workspace_current,
-                      open: widget.openChat,
-                    ),
-                  ),
-                ),
-              Expanded(
-                flex: 6,
-                child: StudioButton(
-                  finish: checking || detail
-                      ? StudioFinish.soft
-                      : StudioFinish.gold,
-                  onPressed: saving || (checking || detail ? !dirty : !ready)
-                      ? null
-                      : () => save(generate: !checking && !detail),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        checking || detail ? Icons.check : Icons.auto_awesome,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            checking
-                                ? l.studio_resolve
-                                : detail
-                                ? l.studio_update
-                                : l.generation_generate,
-                            maxLines: 1,
-                            style: const TextStyle(fontSize: 15),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+          assistant(singleLinePreview: singleLinePreview),
+          const SizedBox(height: 8),
+          CreationActionRow(
+            parameters: canvasParameters(version),
+            onChanged: editCanvasParameters(version),
+            busy: active || recoveryPending,
+            child: recoveryPending
+                ? const LocalCanvasRecoveryActions(compact: true)
+                : CreationSubmitButton(
+              key: const ValueKey('studio-generate'),
+              onPressed: cancel ?? (ready ? () => save(generate: true) : null),
+              icon: cancel == null
+                  ? Icons.auto_awesome
+                  : Icons.stop_circle_outlined,
+              label: cancel == null ? l.generation_generate : l.common_cancel,
+              busy: active,
+            ),
+          ),
+          CanvasTaskStatus(
+            busy: active || savingDraft,
+            busyMessage: savingDraft ? l.common_saving : null,
+            trackLauncher: task?.channel == GenerationChannel.novelAI,
+            computer: ownsComputerTask || usesComputer && !pc.connected
+                ? pc : null,
+            idleMessage: status,
+            idleConfirmation: saved ? l.creation_saved : null,
           ),
         ],
       ),
@@ -1358,11 +1564,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   Widget build(BuildContext context) {
     if (widget.canvas case final canvas?) return buildCanvas(canvas);
     listenToLibrary();
-    ref.watch(agentChatNotifierProvider.select((v) => v.messages));
     final l = context.l10n;
-    final project = isCanvas
-        ? null
-        : ref.read(artworkRepositoryProvider).store.find(work.image.id);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     if (widget.promptOnly || (isCanvas && detail)) {
       final theme = CreationTheme.of(context);
@@ -1376,13 +1578,15 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         child: Scaffold(
           appBar: AppBar(
             toolbarHeight: max(kToolbarHeight, applySize.height + 16),
-            title: Text(l.promptToken_prompt),
+            title: Text(
+              isPreset && detail ? groupName(widget.group!) : l.promptToken_prompt,
+            ),
             actions: [
               TextButton(
                 onPressed: () {
                   if (flush()) Navigator.pop(context, doc);
                 },
-                child: Text(l.common_apply),
+                child: Text(isPreset ? l.editor_done : l.common_apply),
               ),
             ],
           ),
@@ -1400,6 +1604,10 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         ),
       );
     }
+    ref.watch(agentChatNotifierProvider.select((v) => v.messages));
+    final project = isCanvas
+        ? null
+        : ref.read(artworkRepositoryProvider).store.find(work.image.id);
     if (checking && widget.initial != null) {
       return StudioTranslations(
         labels: doc.words.map((w) => w.label).toList(),
@@ -1408,6 +1616,11 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     }
     final studio = CreationTheme.of(context);
     final colors = studio.colorScheme;
+    final showPrecisionDrawer = mainEditor && !expanded;
+    final precise = showPrecisionDrawer &&
+        canvasParameters(work.version(doc, ref.watch(localGenerationProvider)))
+                ?.hasPrecisionFields ==
+            true;
     return PopScope(
       canPop:
           !saving &&
@@ -1422,6 +1635,10 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
             key: _panelKey,
             child: ScaffoldMessenger(
               child: Scaffold(
+                key: _studioScaffoldKey,
+                drawer: showPrecisionDrawer ? canvasPrecisionDrawer() : null,
+                drawerEnableOpenDragGesture: precise && !keyboard,
+                drawerEdgeDragWidth: precisionDrawerDragWidth(context),
                 bottomNavigationBar: keyboard || mainEditor
                     ? null
                     : SafeArea(
@@ -1429,6 +1646,12 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
                         child: SingleChildScrollView(child: actions(colors)),
                       ),
                 appBar: AppBar(
+                  bottom: mainEditor && !expanded && !keyboard
+                      ? PreferredSize(
+                          preferredSize: const Size.fromHeight(44),
+                          child: canvasModel(),
+                        )
+                      : null,
                   centerTitle: true,
                   leading: BackButton(
                     onPressed: () => Navigator.maybePop(context),
@@ -1465,11 +1688,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
                           checking ? l.studio_check : groupName(widget.group!),
                         ),
                   actions: [
-                    if (mainEditor)
-                      GeneralAssistant(
-                        open: widget.openChat,
-                        artwork: artworkTarget(work.image.id),
-                      ),
+                    if (mainEditor) GeneralAssistant(open: widget.openChat),
                     if (!mainEditor)
                       IconButton(
                         tooltip: l.studio_record,
@@ -1526,168 +1745,89 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
                 ),
                 body: SafeArea(
                   top: false,
-                  child: LayoutBuilder(
-                    builder: (context, box) {
-                      final largeText =
-                          MediaQuery.textScalerOf(context).scale(1) >= 2;
-                      final compact =
-                          mainEditor &&
-                          !expanded &&
-                          !keyboard &&
-                          box.maxHeight > 360;
-                      // 两行草稿和一行操作加上输入框内边距及操作区间隔，超出常规预算时优先留图。
-                      const composerFraction = .36;
-                      final groupColor = controlSurfaceColor(colors);
-                      const corner = Radius.circular(18);
-                      const groupTop = BorderRadius.vertical(top: corner);
-                      const groupBottom = BorderRadius.vertical(bottom: corner);
-                      final text = Theme.of(context).textTheme.bodyLarge!;
-                      final lineHeight =
-                          MediaQuery.textScalerOf(
-                            context,
-                          ).scale(text.fontSize!) *
-                          (text.height ?? 1.5);
-                      final previewDraft =
-                          compact &&
-                          largeText &&
-                          references.isNotEmpty &&
-                          3 * lineHeight + 24 + 18 + 4 >
-                              box.maxHeight * composerFraction;
-                      return Column(
-                        children: [
-                          if (mainEditor && failed)
-                            TextButton.icon(
-                              key: const ValueKey('creation-retry'),
-                              icon: const Icon(Icons.refresh),
-                              onPressed: saving
-                                  ? null
-                                  : () async {
-                                      focus.unfocus();
-                                      if (flush()) await persist(confirm: true);
-                                    },
-                              label: Text(l.creation_failed),
-                            )
-                          else if (mainEditor &&
-                              work.progress != null &&
-                              !expanded &&
-                              !dirty &&
-                              !keyboard)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Text(
-                                l.creation_saved,
-                                style: TextStyle(
-                                  color: colors.onSurfaceVariant,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                          if (compact ||
-                              (!keyboard &&
-                                  box.maxHeight > 360 &&
-                                  !largeText)) ...[
-                            if (compact)
-                              Expanded(child: hero(double.infinity, colors))
-                            else
-                              hero(
-                                box.maxHeight * (checking ? .18 : .24),
-                                colors,
-                              ),
-                            if (mainEditor && !expanded) versionActions(),
-                            if (work.localEdit ||
-                                (work.progress == null &&
-                                    work.record.fields.every(
-                                      (s) => s.trim().isEmpty,
-                                    )))
-                              Padding(
-                                padding: const EdgeInsets.only(top: 5),
-                                child: Text(
-                                  StudioDraft.partial(work.image)
-                                      ? l.studio_partial
-                                      : work.localEdit
-                                      ? l.studio_inherited
-                                      : l.creation_originalMissing,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: colors.onSurfaceVariant,
+                  child: mainEditor && !expanded
+                      ? artworkCanvas(colors, keyboard)
+                      : LayoutBuilder(
+                          builder: (context, box) {
+                            final largeText =
+                                MediaQuery.textScalerOf(context).scale(1) >= 2;
+                            const composerFraction = .36;
+                            final groupColor = controlSurfaceColor(colors);
+                            return Column(
+                              children: [
+                                if (mainEditor && failed) saveRetry(),
+                                if (!keyboard &&
+                                    box.maxHeight > 360 &&
+                                    !largeText) ...[
+                                  hero(
+                                    box.maxHeight * (checking ? .18 : .24),
+                                    colors,
+                                  ),
+                                  if (work.localEdit ||
+                                      (work.progress == null &&
+                                          work.record.fields.every(
+                                            (s) => s.trim().isEmpty,
+                                          )))
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 5),
+                                      child: Text(
+                                        StudioDraft.partial(work.image)
+                                            ? l.studio_partial
+                                            : work.localEdit
+                                            ? l.studio_inherited
+                                            : l.creation_originalMissing,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: colors.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                                if (detail && tab == 0) assistant(),
+                                Expanded(
+                                  key: const ValueKey('studio-work-body'),
+                                  child: StudioTranslations(
+                                    labels: checking || tab != 2
+                                        ? [
+                                            ...doc.words.map((w) => w.label),
+                                            ...advice.edits.values,
+                                          ]
+                                        : const [],
+                                    editorLanguage: mainEditor,
+                                    offerDictionary:
+                                        mainEditor && expanded && tab != 2,
+                                    child: checking
+                                        ? checkPanel()
+                                        : detail
+                                        ? detailPanel()
+                                        : overview(keyboard, colors),
                                   ),
                                 ),
-                              ),
-                          ],
-                          if (detail && tab == 0) assistant(),
-                          if (compact)
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  maxHeight: box.maxHeight * .4,
-                                ),
-                                child: Material(
-                                  color: groupColor,
-                                  borderRadius: groupTop,
-                                  child: overview(false, colors),
-                                ),
-                              ),
-                            )
-                          else
-                            Expanded(
-                              key: const ValueKey('studio-work-body'),
-                              child: StudioTranslations(
-                                labels: checking || tab != 2
-                                    ? [
-                                        ...doc.words.map((w) => w.label),
-                                        ...advice.edits.values,
-                                      ]
-                                    : const [],
-                                editorLanguage: mainEditor,
-                                offerDictionary:
-                                    mainEditor && expanded && tab != 2,
-                                child: checking
-                                    ? checkPanel()
-                                    : detail
-                                    ? detailPanel()
-                                    : overview(keyboard, colors),
-                              ),
-                            ),
-                          if (mainEditor && editingWord != null)
-                            wordEditDock(box.maxHeight)
-                          else if (mainEditor && (!keyboard || !focus.hasFocus))
-                            Padding(
-                              key: const ValueKey('studio-composer'),
-                              padding: compact
-                                  ? const EdgeInsets.fromLTRB(12, 0, 12, 12)
-                                  : EdgeInsets.zero,
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  maxHeight:
-                                      box.maxHeight *
-                                      (keyboard && !expanded && largeText
-                                          ? 1
-                                          : keyboard
-                                          ? .55
-                                          : compact && largeText
-                                          ? .46
-                                          : composerFraction),
-                                ),
-                                child: Material(
-                                  color: groupColor,
-                                  borderRadius: compact
-                                      ? groupBottom
-                                      : groupTop,
-                                  child: SingleChildScrollView(
-                                    child: actions(
-                                      colors,
-                                      compact: compact,
-                                      singleLinePreview: previewDraft,
+                                if (mainEditor && editingWord != null)
+                                  wordEditDock(box.maxHeight)
+                                else if (mainEditor &&
+                                    (!keyboard || !focus.hasFocus))
+                                  ConstrainedBox(
+                                    key: const ValueKey('studio-composer'),
+                                    constraints: BoxConstraints(
+                                      maxHeight:
+                                          box.maxHeight *
+                                          (keyboard ? .55 : composerFraction),
+                                    ),
+                                    child: Material(
+                                      color: groupColor,
+                                      borderRadius: const BorderRadius.vertical(
+                                        top: Radius.circular(18),
+                                      ),
+                                      child: SingleChildScrollView(
+                                        child: actions(colors),
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
+                              ],
+                            );
+                          },
+                        ),
                 ),
               ),
             ),

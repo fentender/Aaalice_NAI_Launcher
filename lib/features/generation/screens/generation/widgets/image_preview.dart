@@ -61,6 +61,7 @@ import '../../../widgets/image_editor/image_editor_screen.dart';
 import '../../../../prompt/utils/fixed_tag_metadata_matcher.dart';
 import '../../../utils/generation_error_l10n.dart';
 import '../../../../gallery/utils/image_detail_opener.dart';
+import '../../../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../../../desktop/presentation/utils/krita_send_helper.dart';
 import '../../../utils/precise_ref_library_import_helper.dart';
 import '../../../../prompt/screens/tag_library_page/widgets/entry_add_dialog.dart';
@@ -1397,6 +1398,16 @@ void showCanvasImageDetails(
     showMetadataPanel: true,
     showThumbnails: allImages.length > 1,
     callbacks: ImageDetailCallbacks(
+      onSaveScheme: (panel, detail) {
+        final selected = sequence.firstWhere(
+          (image) => image.id == detail.identifier,
+        );
+        return saveResultAsScheme(
+          panel,
+          selected,
+          batch: state.batchFor(selected),
+        );
+      },
       onSave: (image) async {
         if (!image.showSaveButton) return;
         await GenerationSaveService.saveImageFromDetail(context, ref, image);

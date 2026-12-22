@@ -8,6 +8,7 @@ import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/widgets/common/image_detail/image_detail_viewer.dart';
 import '../../../../shared/widgets/common/image_viewport_surface.dart';
 import '../../../gallery/data/services/image_metadata_service.dart';
+import '../../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../../generation/screens/generation/services/generation_detail_data.dart';
 import '../../../generation/screens/generation/services/generation_save_service.dart';
@@ -148,7 +149,18 @@ class _ComparisonState extends ConsumerState<_Comparison> {
     );
     switch (action) {
       case _ResultAction.details:
-        await ImageDetailViewer.showSingle(context, image: image);
+        final selected = widget.result;
+        final batch = ref
+            .read(imageGenerationNotifierProvider)
+            .batchFor(selected);
+        await ImageDetailViewer.showSingle(
+          context,
+          image: image,
+          callbacks: ImageDetailCallbacks(
+            onSaveScheme: (panel, _) =>
+                saveResultAsScheme(panel, selected, batch: batch),
+          ),
+        );
       case _ResultAction.share:
         await ImageDetailViewer.share(context, ref, image);
     }

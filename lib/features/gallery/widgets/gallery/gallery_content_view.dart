@@ -13,6 +13,7 @@ import '../../services/local_gallery_deletion.dart';
 import '../../../../shared/providers/selection_mode_provider.dart';
 import '../../../../shared/widgets/grouped_grid_view.dart';
 import '../../utils/image_detail_opener.dart';
+import '../../utils/local_gallery_metadata_resolver.dart';
 import 'local_image_card_3d.dart';
 import '../../../../shared/widgets/common/image_detail/image_detail_viewer.dart';
 import '../../../../shared/widgets/common/image_detail/image_detail_data.dart';
@@ -53,7 +54,8 @@ class GenericGalleryContentView<T> extends ConsumerStatefulWidget {
   final void Function(T item, Offset position)? onContextMenu;
   final void Function(T item)? onFavoriteToggle;
   final void Function(T item)? onSelectionToggle;
-  final void Function(T item)? onEnterSelection;
+  final void Function(T item)? onBrowseLongPress;
+  final List<ImageCardAction> Function(T item)? leadingMenuActions;
   final VoidCallback? onClearFilters;
   final GlobalKey<GroupedGridViewState>? groupedGridViewKey;
   final Gallery3DViewConfig<T>? view3DConfig;
@@ -83,7 +85,8 @@ class GenericGalleryContentView<T> extends ConsumerStatefulWidget {
     this.onContextMenu,
     this.onFavoriteToggle,
     this.onSelectionToggle,
-    this.onEnterSelection,
+    this.onBrowseLongPress,
+    this.leadingMenuActions,
     this.onClearFilters,
     this.groupedGridViewKey,
     this.view3DConfig,
@@ -261,13 +264,18 @@ class _GenericGalleryContentViewState<T>
           onTap: () {
             if (selectionState.isActive) {
               widget.onSelectionToggle?.call(record as T);
+            } else if (widget.view3DConfig case final config?) {
+              final records = state.groupedImages;
+              config.showDetailViewer(records.cast<T>(), records.indexOf(record));
             }
           },
           onLongPress: () {
             if (!selectionState.isActive) {
-              widget.onEnterSelection?.call(record as T);
+              widget.onBrowseLongPress?.call(record as T);
             }
           },
+          leadingMenuActions:
+              widget.leadingMenuActions?.call(record as T) ?? const [],
           onSecondaryTapUp: widget.onContextMenu != null
               ? (details) =>
                     widget.onContextMenu!(record as T, details.globalPosition)
@@ -355,11 +363,14 @@ class _GenericGalleryContentViewState<T>
             },
       onLongPress: (record, index) {
         if (!selectionState.isActive) {
-          widget.onEnterSelection?.call(state.currentImages[index]);
+          widget.onBrowseLongPress?.call(state.currentImages[index]);
         } else {
           widget.onLongPress?.call(state.currentImages[index], index);
         }
       },
+      leadingMenuActions: widget.leadingMenuActions == null
+          ? null
+          : (_, index) => widget.leadingMenuActions!(state.currentImages[index]),
       onSecondaryTapUp: (record, index, details) {
         widget.onContextMenu?.call(
           state.currentImages[index],
@@ -425,7 +436,15 @@ class _LocalSelectionStateAdapter implements SelectionState {
   Set<String> get selectedIds => _state.selectedIds;
 }
 
-// 大图查看器里的右键菜单：这些操作会离开画廊页
+const _hiddenInViewer = {
+  ImageCardActionId.classify,
+  ImageCardActionId.delete,
+  ImageCardActionId.addToAlbum,
+  ImageCardActionId.copySeed,
+  ImageCardActionId.copyPrompt,
+  ImageCardActionId.saveAsScheme,
+};
+
 const _leavesGallery = {
   LocalImageContextAction.sendToTextToImage,
   LocalImageContextAction.importMetadata,
@@ -436,14 +455,10 @@ const _leavesGallery = {
   LocalImageContextAction.upscale,
 };
 
-// 这些操作会移动或删除文件，查看器里的图片列表不会跟着更新，所以右键菜单不提供
-const _hiddenInViewer = {ImageCardActionId.classify, ImageCardActionId.delete};
-
 /// 本地画廊内容视图
 class LocalGalleryContentView extends ConsumerWidget {
   final int columns;
   final double itemWidth;
-  final void Function(LocalImageRecord record)? onReuseMetadata;
   final Future<GalleryImageDeleteResult> Function(LocalImageRecord record)?
   onDelete;
   final void Function(LocalImageRecord record, Offset position)? onContextMenu;
@@ -460,7 +475,6 @@ class LocalGalleryContentView extends ConsumerWidget {
     super.key,
     required this.columns,
     required this.itemWidth,
-    this.onReuseMetadata,
     this.onDelete,
     this.onContextMenu,
     this.onSendAction,
@@ -552,11 +566,13 @@ class LocalGalleryContentView extends ConsumerWidget {
           load: loadAdjacentPage,
         ),
         callbacks: ImageDetailCallbacks(
-          bottomActions: (data, close) => MaterialActions(
-            key: ValueKey(data.identifier),
-            local: (data as LocalImageDetailData).record,
-            closeViewer: close,
-          ),
+          imageFirst: true,
+          onSaveScheme: send == null
+              ? null
+              : (_, data) => send(
+                  (data as LocalImageDetailData).record,
+                  LocalImageContextAction.saveAsScheme,
+                ),
           onDelete: onDelete == null
               ? null
               : (data) async {
@@ -572,53 +588,49 @@ class LocalGalleryContentView extends ConsumerWidget {
                   (data as LocalImageDetailData).record,
                   LocalImageContextAction.addToAlbum,
                 ),
-          contextMenuActions: send == null
-              ? null
-              : (menuContext, data) {
-                  final record = (data as LocalImageDetailData).record;
-                  final metadata = record.metadata;
-                  return LocalImageContextMenu.buildActions(
-                        menuContext,
-                        onAction: (action) async {
-                          // 这些操作会离开画廊（跳到生成页），先关掉查看器
-                          if (_leavesGallery.contains(action) &&
-                              menuContext.mounted) {
-                            Navigator.of(menuContext).pop();
-                          }
-                          await send(record, action);
-                        },
-                        hasImportableMetadata: metadata?.hasData == true,
-                        hasPrompt: metadata?.prompt.isNotEmpty == true,
-                        hasSeed: metadata?.seed != null,
-                        isKritaConnected: isKritaConnected,
-                      )
-                      .where((action) => !_hiddenInViewer.contains(action.id))
-                      .toList();
-                },
-          onReuseMetadata: onReuseMetadata != null
-              ? (data) async =>
-                    onReuseMetadata?.call((data as LocalImageDetailData).record)
-              : null,
+          contextMenuActions: (menuContext, data) async {
+            final record = (data as LocalImageDetailData).record;
+            final metadata = await resolveLocalGalleryMetadata(record);
+            if (!menuContext.mounted) return const [];
+            return [
+              ...creationMaterialActions(menuContext, ref, local: record),
+              if (send != null)
+                ...LocalImageContextMenu.buildActions(
+                  menuContext,
+                  onAction: (action) async {
+                    if (_leavesGallery.contains(action) &&
+                        menuContext.mounted) {
+                      Navigator.of(menuContext).pop();
+                    }
+                    await send(record, action);
+                  },
+                  hasImportableMetadata: metadata?.hasData == true,
+                  hasPrompt: hasGalleryPositivePrompt(metadata),
+                  hasSchemePrompt: hasGallerySchemePrompt(metadata),
+                  hasSeed: metadata?.seed != null,
+                  isKritaConnected: isKritaConnected,
+                ).where((action) => !_hiddenInViewer.contains(action.id)),
+            ];
+          },
           onFavoriteToggle: (data) => container
               .read(localGalleryNotifierProvider.notifier)
               .toggleFavorite((data as LocalImageDetailData).record.path),
-          onSendToImg2Img: send == null
-              ? null
-              : (data, closeViewer) => send(
-                  (data as LocalImageDetailData).record,
-                  LocalImageContextAction.sendToImg2Img,
-                  onSent: closeViewer,
-                ),
-          onSendToReversePrompt: send == null
-              ? null
-              : (data, closeViewer) => send(
-                  (data as LocalImageDetailData).record,
-                  LocalImageContextAction.sendToReversePrompt,
-                  onSent: closeViewer,
-                ),
         ),
       );
     }
+
+    final selection = ref.read(localGallerySelectionNotifierProvider.notifier);
+    List<ImageCardAction> browseMenuActions(LocalImageRecord record) => [
+      ...creationMaterialActions(context, ref, local: record),
+      if (!selectionState.isActive)
+        ImageCardAction(
+          id: ImageCardActionId.select,
+          icon: Icons.checklist,
+          label: context.l10n.common_multiSelect,
+          invoke: () => selection.enterAndSelect(record.path),
+          showOnHover: false,
+        ),
+    ];
 
     return GenericGalleryContentView<LocalImageRecord>(
       columns: columns,
@@ -629,9 +641,8 @@ class LocalGalleryContentView extends ConsumerWidget {
       onSelectionToggle: (record) => ref
           .read(localGallerySelectionNotifierProvider.notifier)
           .toggle(record.path),
-      onEnterSelection: (record) => ref
-          .read(localGallerySelectionNotifierProvider.notifier)
-          .enterAndSelect(record.path),
+      leadingMenuActions: browseMenuActions,
+      onBrowseLongPress: (record) => selection.enterAndSelect(record.path),
       onFavoriteToggle: (record) => ref
           .read(localGalleryNotifierProvider.notifier)
           .toggleFavorite(record.path),

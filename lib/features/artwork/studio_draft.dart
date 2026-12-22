@@ -57,8 +57,8 @@ class StudioDraft {
       image.computerReceipt?.canvas?.operation == 'inpaint' &&
       (image.computerReceipt?.origin?.partial ?? true);
 
-  factory StudioDraft.record(GeneratedImage image, NaiImageMetadata? record) {
-    final receipt = image.computerReceipt;
+  factory StudioDraft.record(GeneratedImage? image, NaiImageMetadata? record) {
+    final receipt = image?.computerReceipt;
     final bindings = receipt?.canvas?.bindings;
     final origin = receipt?.origin;
     final positive =

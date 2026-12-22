@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../shared/themes/core/layered_surface_style.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
 import '../../studio_presets.dart';
@@ -177,6 +178,75 @@ Future<PresetCategory?> editCategory(
   ),
 );
 
+enum _CategoryAction { edit, up, down, delete }
+
+class PresetCategoryMenu extends ConsumerWidget {
+  const PresetCategoryMenu({
+    super.key,
+    required this.category,
+    required this.draw,
+    required this.canMoveUp,
+    required this.canMoveDown,
+  });
+
+  final PresetCategory category;
+  final DrawIcon draw;
+  final bool canMoveUp, canMoveDown;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    return PopupMenuButton<_CategoryAction>(
+      tooltip: l.common_moreActions,
+      onSelected: (action) async {
+        final store = ref.read(studioShelfProvider.notifier);
+        switch (action) {
+          case _CategoryAction.edit:
+            await editCategory(context, draw, initial: category);
+          case _CategoryAction.delete:
+            if (await confirmCreationAction(context, l.common_confirmDelete) &&
+                context.mounted) {
+              await saveCreation(
+                context,
+                () => store.change((s) => s.withoutCategory(category.id)),
+              );
+            }
+          case _CategoryAction.up:
+          case _CategoryAction.down:
+            await saveCreation(
+              context,
+              () => store.change((s) {
+                final list = [...s.categories];
+                final from = list.indexWhere((c) => c.id == category.id);
+                final to = from + (action == _CategoryAction.up ? -1 : 1);
+                if (from < 0 || to < 0 || to >= list.length) return s;
+                list.insert(to, list.removeAt(from));
+                return s.copy(categories: list);
+              }),
+            );
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(value: _CategoryAction.edit, child: Text(l.common_edit)),
+        if (canMoveUp)
+          PopupMenuItem(
+            value: _CategoryAction.up,
+            child: Text(l.tagMode_movePrevious),
+          ),
+        if (canMoveDown)
+          PopupMenuItem(
+            value: _CategoryAction.down,
+            child: Text(l.tagMode_moveNext),
+          ),
+        PopupMenuItem(
+          value: _CategoryAction.delete,
+          child: Text(l.common_delete),
+        ),
+      ],
+    );
+  }
+}
+
 class _CategoryEdit extends ConsumerStatefulWidget {
   const _CategoryEdit(this.initial, this.draw, this.scroll);
   final PresetCategory? initial;
@@ -194,6 +264,7 @@ class _CategoryEditState extends ConsumerState<_CategoryEdit> {
   int tab = 0, section = 0;
   String? preview;
   bool busy = false;
+  bool saving = false;
   @override
   void dispose() {
     name.dispose();
@@ -225,6 +296,7 @@ class _CategoryEditState extends ConsumerState<_CategoryEdit> {
   }
 
   Future<void> save() async {
+    setState(() => saving = true);
     final item = widget.initial == null
         ? PresetCategory.create(name.text.trim(), icon)
         : PresetCategory(widget.initial!.id, name.text.trim(), icon);
@@ -234,7 +306,12 @@ class _CategoryEditState extends ConsumerState<_CategoryEdit> {
           .read(studioShelfProvider.notifier)
           .change((s) => s.putCategory(item)),
     );
-    if (saved && mounted) Navigator.pop(context, item);
+    if (!mounted) return;
+    if (saved) {
+      Navigator.pop(context, item);
+    } else {
+      setState(() => saving = false);
+    }
   }
 
   @override
@@ -250,21 +327,15 @@ class _CategoryEditState extends ConsumerState<_CategoryEdit> {
       shrinkWrap: true,
       padding: const EdgeInsets.all(16),
       children: [
-        Row(
-          children: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(l.common_cancel),
-            ),
-            Expanded(
-              child: Text(l.studio_category, textAlign: TextAlign.center),
-            ),
-            TextButton(
-              onPressed: name.text.trim().isEmpty || busy ? null : save,
-              child: Text(l.common_save),
-            ),
-          ],
+        PresetFormHeader(
+          title: widget.initial == null
+              ? l.tagLibrary_newCategory
+              : l.studio_category,
+          action: l.common_save,
+          onCancel: saving ? null : () => Navigator.pop(context),
+          onAction: name.text.trim().isEmpty || busy || saving ? null : save,
         ),
+        const SizedBox(height: 12),
         Row(
           children: [
             Container(
@@ -272,7 +343,7 @@ class _CategoryEditState extends ConsumerState<_CategoryEdit> {
               height: 64,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                border: Border.all(color: colors.outlineVariant),
+                color: controlSurfaceColor(colors),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: categoryIcon(context, icon, size: 38),
@@ -282,6 +353,7 @@ class _CategoryEditState extends ConsumerState<_CategoryEdit> {
               child: TextField(
                 controller: name,
                 onChanged: (_) => setState(() {}),
+                readOnly: saving,
                 decoration: InputDecoration(
                   labelText: l.tagLibrary_categoryNameHint,
                 ),
@@ -289,8 +361,7 @@ class _CategoryEditState extends ConsumerState<_CategoryEdit> {
             ),
           ],
         ),
-        const SizedBox(height: 20),
-        Text(l.studio_icon),
+        const SizedBox(height: 12),
         StudioPromptTabs(
           labels: l.studio_iconTabs.split(','),
           active: tab,
@@ -304,8 +375,8 @@ class _CategoryEditState extends ConsumerState<_CategoryEdit> {
             alignment: Alignment.centerRight,
             child: FilledButton.icon(
               icon: const Icon(Icons.auto_awesome),
-              onPressed: busy ? null : draw,
-              label: Text(l.studio_draw),
+              onPressed: busy || saving ? null : draw,
+              label: Text(preview == null ? l.studio_draw : l.studio_redraw),
             ),
           ),
           if (busy) const LinearProgressIndicator(),
@@ -314,25 +385,20 @@ class _CategoryEditState extends ConsumerState<_CategoryEdit> {
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(vertical: 16),
               decoration: BoxDecoration(
-                border: Border.all(color: colors.outlineVariant),
+                color: sectionSurfaceColor(colors),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: categoryIcon(context, preview!, size: 96),
             ),
-            Wrap(
-              alignment: WrapAlignment.spaceAround,
-              children: [
-                TextButton(
-                  onPressed: busy ? null : draw,
-                  child: Text(l.studio_redraw),
-                ),
-                TextButton(
-                  onPressed: busy
-                      ? null
-                      : () => setState(() => icon = preview!),
-                  child: Text(l.showroom_choose),
-                ),
-              ],
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(
+                onPressed: busy || saving || icon == preview
+                    ? null
+                    : () => setState(() => icon = preview!),
+                icon: const Icon(Icons.check),
+                label: Text(l.showroom_choose),
+              ),
             ),
           ],
         ] else ...[
@@ -342,38 +408,101 @@ class _CategoryEditState extends ConsumerState<_CategoryEdit> {
               active: section,
               choose: (i) => setState(() => section = i),
             ),
-          LayoutBuilder(
-            builder: (ctx, box) => Wrap(
-              children: [
-                for (final value in choices)
-                  SizedBox(
-                    width: box.maxWidth / 5,
-                    child: IconButton(
-                      isSelected: value == icon,
-                      onPressed: () => setState(() => icon = value),
-                      style: value == icon
-                          ? IconButton.styleFrom(
-                              backgroundColor: colors.primaryContainer,
-                              foregroundColor: colors.onPrimaryContainer,
-                            )
-                          : null,
-                      icon: Builder(
-                        builder: (context) => categoryIcon(context, value),
-                      ),
+          Container(
+            constraints: const BoxConstraints(minHeight: 144),
+            alignment: choices.isEmpty ? Alignment.center : Alignment.topCenter,
+            margin: const EdgeInsets.only(top: 8),
+            decoration: BoxDecoration(
+              color: sectionSurfaceColor(colors),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: choices.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 8,
+                      children: [
+                        Icon(
+                          Icons.draw_outlined,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        Text(
+                          l.studioPreset_noPersonalIcons,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: colors.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  )
+                : LayoutBuilder(
+                    builder: (ctx, box) => Wrap(
+                      children: [
+                        for (final value in choices)
+                          SizedBox(
+                            width: box.maxWidth / 5,
+                            child: IconButton(
+                              isSelected: value == icon,
+                              onPressed: saving
+                                  ? null
+                                  : () => setState(() => icon = value),
+                              style: value == icon
+                                  ? IconButton.styleFrom(
+                                      backgroundColor: colors.primaryContainer,
+                                      foregroundColor:
+                                          colors.onPrimaryContainer,
+                                    )
+                                  : null,
+                              icon: Builder(
+                                builder: (context) =>
+                                    categoryIcon(context, value),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-              ],
-            ),
           ),
         ],
-        const Divider(),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(l.settings_saveNamingPreview),
-            Chip(avatar: categoryIcon(context, icon), label: Text(name.text)),
-          ],
+      ],
+    );
+  }
+}
+
+class PresetFormHeader extends StatelessWidget {
+  const PresetFormHeader({
+    super.key,
+    required this.title,
+    required this.action,
+    required this.onCancel,
+    required this.onAction,
+  });
+
+  final String title, action;
+  final VoidCallback? onCancel, onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      spacing: 10,
+      children: [
+        IconButton.filledTonal(
+          tooltip: context.l10n.common_cancel,
+          onPressed: onCancel,
+          icon: const Icon(Icons.close),
+        ),
+        Expanded(child: Text(title, style: theme.textTheme.titleLarge)),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 112),
+          child: FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(48, 44),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+            ),
+            onPressed: onAction,
+            child: Text(action, textAlign: TextAlign.center),
+          ),
         ),
       ],
     );

@@ -4,10 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:nai_launcher/shared/router/app_routes.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import 'agent_chat_session_picker.dart';
-import '../../../generation/screens/generation/widgets/parameter_menu.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/adaptive/interaction_policy.dart';
 import '../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
+import '../../../settings/screens/settings/settings_screen.dart';
 import '../../../../shared/widgets/common/workspace_panel_header.dart';
 import 'agent_chat_panel_view_data.dart';
 
@@ -25,49 +25,7 @@ class AgentChatHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final fullScreenLayout = viewData.fullScreen;
-    if (viewData.onExpand case final expand?) {
-      final sheetHeader = Column(
-        key: const ValueKey('generation-agent-sheet'),
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 2),
-            child: Container(
-              width: 34,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.outline,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ),
-          Row(
-            key: const ValueKey('agent-chat-mobile-header'),
-            children: [
-              const SizedBox(width: 12),
-              const Icon(Icons.auto_awesome_outlined, size: 18),
-              Expanded(child: _targetSelector(context)),
-              _HeaderIconButton(
-                key: const ValueKey('agent-chat-mobile-new-session'),
-                icon: Icons.add,
-                tooltip: l10n.agentChat_newChat,
-                onPressed: viewData.sessionActionsEnabled
-                    ? commands.newSession
-                    : null,
-              ),
-              _HeaderIconButton(
-                key: const ValueKey('generation-agent-expand'),
-                icon: Icons.open_in_full_rounded,
-                tooltip: l10n.promptAssistant_expandAssistant,
-                onPressed: expand,
-              ),
-              _moreMenu(context, l10n),
-            ],
-          ),
-        ],
-      );
-      return viewData.headerWrapper?.call(sheetHeader) ?? sheetHeader;
-    }
+    final expand = viewData.onExpand;
     final collapseButton = _HeaderIconButton(
       key: ValueKey(
         fullScreenLayout
@@ -91,13 +49,13 @@ class AgentChatHeader extends StatelessWidget {
     final windowAction = _windowAction(l10n);
     final windowActionInline =
         windowAction != null && _fitsInlineWindowAction(context);
-    // 短面板尽量让目标和历史同行。窄停靠栏先保证两个入口的点击区。
     final extent = context.interactionPolicy.minimumControlExtent;
-    final titleWidth =
-        viewData.width -
-        WorkspacePanelHeader.chromeWidth(hasLeading: true) -
-        extent * (windowActionInline ? 4 : 3);
-    final inlineSelectors = viewData.compactHeight && titleWidth >= 72 + 48;
+    final historyInline =
+        viewData.width >=
+        WorkspacePanelHeader.chromeWidth(hasLeading: true) +
+            extent * (expand != null || windowActionInline ? 5 : 4) +
+            48;
+    final historyBelow = !historyInline && !fullScreenLayout;
     final header = WorkspacePanelHeader(
       key: ValueKey(
         fullScreenLayout
@@ -110,15 +68,21 @@ class AgentChatHeader extends StatelessWidget {
           ? TextFieldTapRegion(child: collapseButton)
           : collapseButton,
       icon: Icons.auto_awesome_rounded,
-      title: inlineSelectors
-          ? Row(
-              children: [
-                Expanded(child: _targetSelector(context)),
-                SizedBox(width: 48, child: _sessionSelector(context)),
-              ],
-            )
-          : Text(l10n.creation_ai, overflow: TextOverflow.ellipsis),
+      title: Text(
+        l10n.creation_ai,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       actions: [
+        if (historyInline)
+          SizedBox(width: extent, child: _sessionSelector(context)),
+        if (expand != null)
+          _HeaderIconButton(
+            key: const ValueKey('generation-agent-expand'),
+            icon: Icons.open_in_full_rounded,
+            tooltip: l10n.promptAssistant_expandAssistant,
+            onPressed: expand,
+          ),
         if (windowActionInline)
           _HeaderIconButton(
             key: ValueKey('agent-chat-${windowAction.id}'),
@@ -141,27 +105,37 @@ class AgentChatHeader extends StatelessWidget {
         _moreMenu(
           context,
           l10n,
+          historyInMenu: !historyInline && !historyBelow,
           overflowWindowAction: windowActionInline ? null : windowAction,
         ),
       ],
     );
-    final wrapped = viewData.headerWrapper?.call(header) ?? header;
-    if (inlineSelectors) return wrapped;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        wrapped,
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
+    final chrome = historyBelow
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [header, _sessionSelector(context)],
+          )
+        : expand == null
+        ? header
+        : Column(
+            key: const ValueKey('generation-agent-sheet'),
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(child: _targetSelector(context)),
-              Flexible(child: _sessionSelector(context)),
+              Padding(
+                padding: const EdgeInsets.only(top: 8, bottom: 2),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.outline,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: const SizedBox(width: 34, height: 4),
+                ),
+              ),
+              header,
             ],
-          ),
-        ),
-      ],
-    );
+          );
+    return viewData.headerWrapper?.call(chrome) ?? chrome;
   }
 
   _WindowAction? _windowAction(AppLocalizations l10n) {
@@ -197,6 +171,7 @@ class AgentChatHeader extends StatelessWidget {
   Widget _moreMenu(
     BuildContext context,
     AppLocalizations l10n, {
+    required bool historyInMenu,
     _WindowAction? overflowWindowAction,
   }) {
     final hasActiveSession = viewData.state.sessions.any(
@@ -259,7 +234,7 @@ class AgentChatHeader extends StatelessWidget {
         }
       },
       itemBuilder: (_) => [
-        if (viewData.onExpand != null && viewData.sessionActionsEnabled)
+        if (historyInMenu && viewData.sessionActionsEnabled)
           _menuItem('history', Icons.history, l10n.workspace_history),
         if (hasActiveSession && viewData.sessionActionsEnabled) ...[
           _menuItem('rename', Icons.edit_outlined, l10n.common_rename),
@@ -308,47 +283,11 @@ class AgentChatHeader extends StatelessWidget {
       callback();
       return;
     }
+    if (viewData.fullScreen) {
+      SettingsScreen.openAgentSection(context);
+      return;
+    }
     context.go('${AppRoutes.settings}?section=agent');
-  }
-
-  Widget _targetSelector(BuildContext context) {
-    final label =
-        viewData.targets[viewData.target] ?? context.l10n.workspace_general;
-    return ParameterMenu(
-      key: const ValueKey('agent-chat-target'),
-      button: (toggle) => TextButton(
-        onPressed: viewData.sessionActionsEnabled ? toggle : null,
-        style: TextButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          alignment: Alignment.centerLeft,
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [Text(label), const Icon(Icons.expand_more, size: 18)],
-          ),
-        ),
-      ),
-      content: (close) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final option in viewData.targets.entries)
-            ListTile(
-              title: Text(option.value),
-              selected: option.key == viewData.target,
-              trailing: option.key == viewData.target
-                  ? const Icon(Icons.check)
-                  : null,
-              onTap: () {
-                close();
-                viewData.switchTarget?.call(option.key);
-              },
-            ),
-        ],
-      ),
-    );
   }
 
   AgentChatSessionPicker _sessionSelector(BuildContext context) {

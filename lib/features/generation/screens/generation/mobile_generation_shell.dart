@@ -91,10 +91,10 @@ class MobileGenerationShell extends StatelessWidget {
                               ),
                               fullScreen: true,
                               generationCanvas: true,
-                              onExpand: half ? controller.openAgentChat : null,
+                              onExpand: half
+                                  ? controller.expandAgentChat
+                                  : null,
                               onClose: controller.handleAgentBack,
-                              onOpenSettings: () =>
-                                  controller.openAgentSettings(context),
                               headerWrapper: (child) =>
                                   MobileVerticalCloseGesture(
                                     key: const ValueKey(
@@ -103,7 +103,7 @@ class MobileGenerationShell extends StatelessWidget {
                                     closeDirection: AxisDirection.down,
                                     onClose: controller.closeAgentChat,
                                     onExpand: half
-                                        ? controller.openAgentChat
+                                        ? controller.expandAgentChat
                                         : null,
                                     child: child,
                                   ),

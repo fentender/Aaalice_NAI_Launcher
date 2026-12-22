@@ -38,6 +38,7 @@ import 'package:nai_launcher/features/gallery/providers/generation/generated_ima
 import 'package:nai_launcher/features/artwork/screens/generation/studio_button.dart';
 import 'package:nai_launcher/features/generation/providers/generation/image_card_selection_provider.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/history_panel.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/creation_action_row.dart';
 import 'package:nai_launcher/features/artwork/studio_draft.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/studio_editor.dart';
@@ -190,7 +191,9 @@ void main() {
       tester.getTopLeft(count).dy,
       greaterThan(tester.getBottomLeft(mode).dy),
     );
-    expect(find.byKey(const ValueKey('creation-precision')), findsNothing);
+    final precision = find.byKey(const ValueKey('creation-precision'));
+    expect(precision.hitTestable(), findsOneWidget);
+    expect(tester.getCenter(precision).dy, closeTo(tester.getCenter(mode).dy, 1));
     expect(find.text('入库'), findsNothing);
     Future<void> choose(Finder button, String value) async {
       await tap(button);
@@ -213,7 +216,12 @@ void main() {
     await tap(find.textContaining('3:4 '));
     Future<void> setCount(int n) async {
       await tap(count);
-      await tap(find.text('$n 张').last);
+      await tap(
+        find.descendant(
+          of: find.byType(CreationActionRow),
+          matching: find.text('$n'),
+        ),
+      );
     }
 
     await setCount(2);
@@ -248,7 +256,7 @@ void main() {
       container.read(imageWorkflowControllerProvider),
       container.read(generationParamsNotifierProvider),
     );
-    expect(find.text('2 张'), findsOneWidget);
+    expect(find.descendant(of: count, matching: find.text('2')), findsOneWidget);
     expect(find.text('生成'), findsOneWidget);
     await choose(ratio, '9:16 ');
     expect(queued().inputs['height'], 1536);
@@ -259,8 +267,7 @@ void main() {
     expect(find.textContaining('4:3 ').hitTestable(), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tap(find.byKey(const ValueKey('studio-tools')));
-    await tap(find.byKey(const ValueKey('creation-precision')));
+    await tap(precision);
     final widthField = find.byKey(const ValueKey('creation-field-width'));
     final selectedSize = find.byKey(const ValueKey('creation-size-1008x1344'));
     bool isSelectedSize() =>
@@ -398,8 +405,8 @@ void main() {
     await tester.pumpAndSettle();
     await tap(find.text('确定'));
     expect(work.version(work.draft, pc).parameters!.adjusted, isTrue);
-    await choose(count, '×2');
-    await tester.longPress(find.text('×2'));
+    await setCount(2);
+    await tester.longPress(count);
     await tester.pumpAndSettle();
     final store = history.creations;
     await store.append(
@@ -600,20 +607,29 @@ void main() {
     expect(history.data, isEmpty);
     await tester.tap(find.byKey(const ValueKey('studio-prompts')));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('原文'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('原文'));
-    await tester.pumpAndSettle();
+    await _openOriginalText(tester, '原文');
     history.box.fail = true;
-    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
-    await tester.enterText(
-      find.descendant(
-        of: find.byKey(const ValueKey('studio-work-body')),
-        matching: find.byType(TextField),
-      ),
-      'snow, cat',
+    final editor = find.descendant(
+      of: find.byKey(const ValueKey('studio-work-body')),
+      matching: find.byType(EditableText),
     );
+    await tester.scrollUntilVisible(
+      editor,
+      120,
+      scrollable: _studioScroll(
+        find.byKey(const ValueKey('studio-work-body')),
+        Axis.vertical,
+      ).first,
+    );
+    await tester.showKeyboard(editor);
+    final editingState = tester.state<EditableTextState>(editor);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
     await tester.pump();
+    expect(tester.state<EditableTextState>(editor), same(editingState));
+    expect(tester.widget<EditableText>(editor).focusNode.hasFocus, isTrue);
+    tester.testTextInput.enterText('snow, cat');
+    await tester.pump();
+    expect(tester.widget<EditableText>(editor).controller.text, 'snow, cat');
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump();
     final retry = find.byKey(const ValueKey('creation-retry'));
@@ -631,10 +647,13 @@ void main() {
     expect(find.text('负向').hitTestable(), findsOneWidget);
     await tester.tap(find.text('负向'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(BackButton));
+    final back = find.byType(BackButton);
+    expect(back.hitTestable(), findsOneWidget);
+    await tester.tap(back);
     await tester.pumpAndSettle();
     expect(find.text('已自动保存'), findsOneWidget);
-    await tester.tap(find.byType(BackButton));
+    expect(back.hitTestable(), findsOneWidget);
+    await tester.tap(back);
     await tester.pumpAndSettle();
     expect(history.creations.find('B')!.pending, isTrue);
     expect(history.data.keys, ['A']);
@@ -652,10 +671,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('studio-prompts')));
       await tester.pumpAndSettle();
     }
-    await tester.ensureVisible(find.text('原文'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('原文'));
-    await tester.pumpAndSettle();
+    await _openOriginalText(tester, '原文');
     await tester.ensureVisible(find.text('正向'));
     await tester.pumpAndSettle();
     expect(find.text('正向').hitTestable(), findsOneWidget);
@@ -736,6 +752,7 @@ void main() {
     await tester.pumpAndSettle();
     await tap(find.byKey(const ValueKey('studio-prompts')));
     await tap(find.text('分类'));
+    await tap(find.byKey(const ValueKey('studio-chinese')));
     // 旧作品保存的是角色负向位置，重开只选通用负向，保留两个角色字段。
     expect(find.text('standing'), findsOneWidget);
     expect(find.text('walking'), findsNothing);
@@ -757,7 +774,7 @@ void main() {
     await tap(find.text('躺姿'));
     await tap(find.byTooltip('显示受限词'));
     expect(find.text('躺姿'), findsNothing);
-    expect(find.text('确定 (0)'), findsOneWidget);
+    expect(find.text('确定'), findsOneWidget);
     await tap(find.text('分类'));
     final input = find.byType(TextField);
     await tester.enterText(input, '挥手');
@@ -775,13 +792,12 @@ void main() {
     await tap(add);
     await tap(find.text('手部动作'));
     await tap(find.text('挥手'));
-    await tap(find.text('确定 (1)'));
+    await tap(find.text('确定'));
     expect(history.data, isEmpty);
     expect(find.text('waving'), findsWidgets);
-    await tap(add);
-    await tap(find.text('替换本组'));
+    await tap(find.byTooltip('替换本组').last);
     await tap(find.text('跪姿'));
-    await tap(find.text('确定 (1)'));
+    await tap(find.text('确定'));
     expect(history.data, isEmpty);
     await tap(find.text('更新作品草稿'));
     final saved = StudioDraft.decode(history.data[image.id]!);
@@ -869,7 +885,9 @@ void main() {
     await tap(find.text('edit'));
     await tap(find.byKey(const ValueKey('studio-prompts')));
     await tap(find.text('分类'));
-    expect(find.text('红色夹克'), findsWidgets);
+    await tester.ensureVisible(find.text('服装'));
+    await tester.pumpAndSettle();
+    expect(find.text('红色夹克 1.2'), findsOneWidget);
     await tap(find.text('服装'));
     expect(find.text('红色夹克'), findsNWidgets(2));
     expect(find.text('暂无译文'), findsOneWidget);
@@ -1255,6 +1273,7 @@ void main() {
           overrides: [
             _testLibrary,
             localStorageServiceProvider.overrideWithValue(storage),
+            agentChatNotifierProvider.overrideWith(_ReviewAgent.new),
             shortcutConfigNotifierProvider.overrideWith(
               _FakeShortcutConfigNotifier.new,
             ),
@@ -1328,8 +1347,10 @@ void main() {
             controller.closePromptEditor();
             await tester.pumpAndSettle();
             await tester.dragFrom(start, const Offset(0, -120));
+            await tester.pumpAndSettle();
             expect(controller.agentFullScreen, isTrue);
             controller.closeAgentChat();
+            await tester.pumpAndSettle();
             await tester.dragFrom(start, const Offset(0, 120));
           }
           expect(container.read(promptMaximizeNotifierProvider), isTrue);
@@ -1741,7 +1762,7 @@ void main() {
       find.byKey(const ValueKey('generation-collapsed-prompt-launcher')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Text'));
+    await tester.tap(find.text('Original text'));
     await tester.pumpAndSettle();
     final panel = find.byKey(const ValueKey('generation-studio-panel'));
     final mobileEditor = find.descendant(
@@ -1842,21 +1863,15 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
-      final raw = find.text('Text');
-      await tester.ensureVisible(raw);
-      await tester.pumpAndSettle();
-      await tester.tap(raw);
-      await tester.pumpAndSettle();
+      await _openOriginalText(tester, 'Original text');
       final promptInput = find.descendant(
         of: find.byKey(const ValueKey('generation-studio-panel')),
         matching: find.byType(EditableText),
       );
-      final studioScroll = find
-          .descendant(
-            of: find.byKey(const ValueKey('generation-studio-panel')),
-            matching: find.byType(Scrollable),
-          )
-          .first;
+      final studioScroll = _studioScroll(
+        find.byKey(const ValueKey('generation-studio-panel')),
+        Axis.vertical,
+      ).first;
       await tester.scrollUntilVisible(
         promptInput,
         180,
@@ -2544,6 +2559,40 @@ class _PromptStateTestStorage extends LocalStorageService {
   Future<void> setPromptMaximized(bool maximized) async {
     _maximized = maximized;
   }
+}
+
+Finder _studioScroll(Finder scope, Axis axis) => find.descendant(
+  of: scope,
+  matching: find.byWidgetPredicate(
+    (widget) => widget is Scrollable &&
+        axisDirectionToAxis(widget.axisDirection) == axis,
+  ),
+);
+
+Future<void> _openOriginalText(WidgetTester tester, String label) async {
+  final modes = find.byKey(const ValueKey('studio-prompt-modes'));
+  final raw = find.descendant(of: modes, matching: find.text(label));
+  final action = find.ancestor(of: raw, matching: find.byType(InkWell)).first;
+  await tester.ensureVisible(modes);
+  await tester.pumpAndSettle();
+  final horizontal = _studioScroll(modes, Axis.horizontal);
+  final position = tester.state<ScrollableState>(horizontal).position;
+  while (action.hitTestable().evaluate().isEmpty &&
+      position.pixels < position.maxScrollExtent) {
+    final viewport = tester.getRect(horizontal);
+    final before = position.pixels;
+    await tester.dragFrom(
+      viewport.centerRight - const Offset(24, 0),
+      Offset(-viewport.width * .65, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(position.pixels, greaterThan(before));
+  }
+  expect(action.hitTestable(), findsOneWidget);
+  await tester.tap(action.hitTestable());
+  await tester.pumpAndSettle();
+  final updatedModes = tester.widget<StudioPromptModes>(modes);
+  expect(updatedModes.labels[updatedModes.active], label);
 }
 
 Future<void> _openMobilePromptEditor(WidgetTester tester) async {

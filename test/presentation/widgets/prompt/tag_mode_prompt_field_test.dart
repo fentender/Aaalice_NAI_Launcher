@@ -775,11 +775,17 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('tag-mode-button')));
       await tester.pumpAndSettle();
       expect(find.byType(SnackBar), findsOneWidget);
+      final hint = tester.widget<SnackBar>(find.byType(SnackBar));
+      expect(hint.showCloseIcon, isTrue);
+      expect(hint.action, isNotNull);
       expect(dictionary.initializations, 1);
       source.text = 'another';
       await tester.pumpAndSettle();
       expect(dictionary.initializations, 1);
       expect(find.byType(TagEditorCapsule), findsOneWidget);
+      await tester.pump(hint.duration);
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

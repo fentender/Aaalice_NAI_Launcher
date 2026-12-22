@@ -41,12 +41,15 @@ class ReferenceButton extends StatelessWidget {
     required this.onPressed,
   });
   final int count;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) => CreationShortcut(
     label: [context.l10n.studio_ref, if (count > 0) count].join(' '),
-    shortLabel: context.l10n.creation_referenceShort,
+    shortLabel: [
+      context.l10n.creation_referenceShort,
+      if (count > 0) count,
+    ].join(' '),
     icon: const Icon(Icons.photo_library_outlined, size: 18),
     onPressed: onPressed,
   );

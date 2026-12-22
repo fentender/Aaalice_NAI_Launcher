@@ -10,6 +10,7 @@ import '../../features/generation/screens/generation/widgets/local_generation_pa
 import '../../features/settings/data/models/auth/saved_account.dart';
 import '../../shared/adaptive/adaptive_presenter.dart';
 import '../../features/agent/agent_chat/providers/agent_chat_notifier.dart';
+import '../../features/agent/agent_chat/widgets/workspace_assistant.dart';
 import '../../features/settings/data/services/account_manager_provider.dart';
 import '../../features/settings/data/services/auth_provider.dart';
 import '../../features/queue/providers/replication_queue_provider.dart';
@@ -143,8 +144,14 @@ Future<void> showMobileMorePanel({
                     label: panelContext.l10n.creation_ai,
                     selected: activePanel == ShellPanel.agent,
                     showBadge: agentRunning,
-                    onTap: () {
+                    onTap: () async {
+                      final panel = ModalRoute.of(panelContext);
                       Navigator.of(panelContext).pop();
+                      if (panel != null) await panel.completed;
+                      if (!context.mounted || !await activateChat(ref, null)) {
+                        return;
+                      }
+                      if (!context.mounted) return;
                       ref
                           .read(shellPanelProvider.notifier)
                           .open(ShellPanel.agent);

@@ -1,4 +1,31 @@
 part of 'model_showroom.dart';
+class _BrowseDisplay extends StatelessWidget {
+  const _BrowseDisplay(this.images);
+  final List<Widget> images;
+
+  @override
+  Widget build(BuildContext context) {
+    if (images.length < 2) return _DisplayLayout(images);
+    return AspectRatio(
+      aspectRatio: 340 / 182,
+      child: PageView.builder(
+        scrollBehavior: ScrollConfiguration.of(context).copyWith(
+          dragDevices: {
+            PointerDeviceKind.touch,
+            PointerDeviceKind.mouse,
+            PointerDeviceKind.stylus,
+            PointerDeviceKind.trackpad,
+          },
+        ),
+        itemCount: images.length,
+        itemBuilder: (context, index) => _DisplayLayout([
+          for (var slot = 0; slot < math.min(3, images.length); slot++)
+            images[(index + slot) % images.length],
+        ]),
+      ),
+    );
+  }
+}
 
 class _DisplayLayout extends StatelessWidget {
   const _DisplayLayout(this.images);

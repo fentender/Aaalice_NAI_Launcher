@@ -7,13 +7,11 @@ class _StudioPicker extends ConsumerStatefulWidget {
     required this.category,
     required this.side,
     required this.mine,
-    required this.savePreset,
   });
   final StudioSelection selection;
   final StudioResources resources;
   final String category, side;
   final bool mine;
-  final Future<void> Function(List<String>) savePreset;
   @override
   ConsumerState<_StudioPicker> createState() => _StudioPickerState();
 }
@@ -33,10 +31,16 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
   int? section = 0;
   bool reveal = false, ready = false, failed = false;
   List<List<String>> sections = [];
+  late final recent =
+      resources.recent.where(StudioSelection.isSingleTag).toList();
+  late final saved = resources.saved.where(StudioSelection.isSingleTag).toList();
+  late final restricted =
+      resources.restricted.where(StudioSelection.isSingleTag).toList();
   late final translations = PromptTranslationController(
     ref.read(tagTranslationLookupProvider),
   );
   Set<String> hidden = {};
+  final hiddenCandidates = <String, bool>{};
 
   @override
   void initState() {
@@ -48,18 +52,25 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
     final catalog = ref.read(tagCatalogRepositoryProvider);
     try {
       await resources.load();
-      final lists = [for (final g in groups) g.terms];
-      final records = await catalog.recordsByCanonicalTag(
-        selection.current.map((w) => w.normalized.replaceAll(' ', '_')),
-      );
+      final lists = [
+        for (final g in groups)
+          g.terms.where(StudioSelection.isSingleTag).toList(),
+      ];
+      final records = selection.replace
+          ? await catalog.recordsByCanonicalTag(
+              selection.current.map((w) => w.normalized.replaceAll(' ', '_')),
+            )
+          : null;
       if (!mounted) return;
       hidden = resources.hidden;
-      selection.identifyEditable(
-        {
-          ...lists.expand((l) => l).map(PromptAudit.normalize),
-          ...records.keys.map(PromptAudit.normalize),
-        }..removeAll(hidden),
-      );
+      if (records != null) {
+        selection.identifyEditable(
+          {
+            ...lists.expand((l) => l).map(PromptAudit.normalize),
+            ...records.keys.map(PromptAudit.normalize),
+          }..removeAll(hidden),
+        );
+      }
       setState(() {
         sections = lists;
         ready = true;
@@ -75,9 +86,9 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
     translations.update(
       [
         ...sections.expand((l) => l),
-        ...resources.recent,
-        ...resources.saved,
-        ...resources.restricted,
+        ...recent,
+        ...saved,
+        ...restricted,
       ].where((v) => !studioGlossary.containsKey(PromptAudit.normalize(v))),
       immediate: true,
     );
@@ -97,11 +108,18 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
   bool visible(String raw) =>
       reveal ||
       hidden.isEmpty ||
-      !StudioSelection.keys(raw).any(hidden.contains);
+      !hiddenCandidates.putIfAbsent(
+        raw,
+        () => StudioSelection.keys(raw).any(hidden.contains),
+      );
 
   void toggle(String raw) {
     FocusScope.of(context).unfocus();
     final l = context.l10n;
+    if (!StudioSelection.isSingleTag(raw)) {
+      AppToast.warning(context, l.studioPicker_invalid);
+      return;
+    }
     if (!visible(raw)) {
       AppToast.warning(context, l.studio_restricted);
       return;
@@ -130,7 +148,11 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
         foregroundColor: colors.onSurface,
         titleSpacing: 0,
         title: Text(
-          '${widget.category} · ${widget.side}',
+          selection.replace
+              ? '${l.studioPicker_replace} · ${widget.category} · ${widget.side}'
+              : '${widget.category} · ${widget.side}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 16),
         ),
         actions: [
@@ -210,21 +232,26 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.add),
                   title: Text(l.studioPicker_custom),
-                  subtitle: Text(input.text),
+                  subtitle: Text(
+                    input.text,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   onTap: () => toggle(input.text.trim()),
                 ),
-              if (source == _Source.browse && query.isEmpty) ...[
+              if (source == _Source.browse &&
+                  query.isEmpty &&
+                  names.length > 1) ...[
                 const SizedBox(height: 10),
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      if (names.length > 1)
-                        tab(
-                          l.showroom_all,
-                          section == null,
-                          () => setState(() => section = null),
-                        ),
+                      tab(
+                        l.showroom_all,
+                        section == null,
+                        () => setState(() => section = null),
+                      ),
                       for (var i = 0; i < names.length; i++)
                         tab(
                           names[i],
@@ -309,7 +336,7 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
   Map<String, String> candidates(String query) {
     final entries = <String, String>{};
     void add(String raw, [String? name]) {
-      if (raw.isEmpty || !visible(raw)) return;
+      if (!visible(raw)) return;
       final caption = name ?? translation(raw) ?? '';
       if (query.isNotEmpty &&
           !PromptAudit.normalize('$caption $raw').contains(query)) {
@@ -329,16 +356,19 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
         }
       case _Source.favorites:
       case _Source.mine:
-        resources.saved.forEach(add);
-        if (reveal) resources.restricted.forEach(add);
+        saved.forEach(add);
+        if (reveal) restricted.forEach(add);
         final library = ref.watch(
           tagLibraryPageNotifierProvider.select((s) => s.entries),
         );
         for (final e in library) {
-          if (e.isFavorite || source == _Source.mine) add(e.content, e.name);
+          if ((e.isFavorite || source == _Source.mine) &&
+              StudioSelection.isSingleTag(e.content)) {
+            add(e.content, e.name);
+          }
         }
       case _Source.recent:
-        resources.recent.forEach(add);
+        recent.forEach(add);
     }
     return entries;
   }
@@ -385,13 +415,19 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
     final fixed = keys.isNotEmpty && retained.containsAll(keys);
     final colors = Theme.of(context).colorScheme;
     final color = fixed ? colors.onSurfaceVariant : colors.onSurface;
+    final lookup = translations.values[e.key];
+    final showLookupStatus =
+        e.value.isEmpty &&
+        !RegExp(r'[\u3400-\u9fff]').hasMatch(e.key) &&
+        lookup?.status != PromptTranslationStatus.missing;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
-      side: BorderSide(color: active ? colors.primary : colors.outlineVariant),
     );
     return Material(
       shape: shape,
-      color: active ? colors.surfaceContainerHighest : colors.surfaceContainer,
+      color: active
+          ? colors.primary.withValues(alpha: .12)
+          : colors.surfaceContainerHighest,
       child: InkWell(
         customBorder: shape,
         onTap: fixed ? null : () => toggle(e.key),
@@ -402,28 +438,31 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
             children: [
               Expanded(
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       e.value.isEmpty ? e.key : e.value,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14,
                         color: color,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    if (e.value.isNotEmpty ||
-                        !RegExp(r'[\u3400-\u9fff]').hasMatch(e.key))
+                    if (e.value.isNotEmpty || showLookupStatus)
                       const SizedBox(height: 3),
-                    if (e.value.isEmpty &&
-                        !RegExp(r'[\u3400-\u9fff]').hasMatch(e.key))
+                    if (showLookupStatus)
                       PromptTranslationLabel(
-                        value: translations.values[e.key],
+                        value: lookup,
                         onRetry: translations.retry,
                       )
                     else if (e.value.isNotEmpty)
                       Text(
                         e.key,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 12, color: _muted),
                       ),
                   ],
@@ -452,6 +491,7 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
     final values = selection.picks.values;
     final enabled =
         values.isNotEmpty &&
+        (!selection.replace || selection.removable.isNotEmpty) &&
         (selection.insertion.isNotEmpty || selection.deletions.isNotEmpty);
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
@@ -468,12 +508,6 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 children: [
-                  Center(
-                    child: Text(
-                      '${l.studioPicker_selected} ${values.length}  ',
-                      style: const TextStyle(color: _muted),
-                    ),
-                  ),
                   for (final v in values)
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
@@ -485,49 +519,7 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
                 ],
               ),
             ),
-          SizedBox(
-            width: double.infinity,
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Wrap(
-                  spacing: 6,
-                  children: [
-                    tab(
-                      l.studio_append,
-                      !selection.replace,
-                      () => setState(() {
-                        selection.replace = false;
-                        selection.picks.removeWhere(
-                          (_, v) => selection.existing.contains(
-                            PromptAudit.normalize(v),
-                          ),
-                        );
-                      }),
-                    ),
-                    if (selection.removable.isNotEmpty)
-                      tab(
-                        l.studioPicker_replace,
-                        selection.replace,
-                        () => setState(() => selection.replace = true),
-                      ),
-                  ],
-                ),
-                TextButton.icon(
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 5),
-                  ),
-                  label: Text(l.studioPicker_preset),
-                  onPressed: values.isEmpty
-                      ? null
-                      : () => widget.savePreset(values.toList()),
-                  icon: const Icon(Icons.bookmark_add_outlined, size: 18),
-                ),
-              ],
-            ),
-          ),
-          if (selection.replace)
+          if (selection.deletions.isNotEmpty)
             Align(
               alignment: Alignment.centerLeft,
               child: ConstrainedBox(
@@ -545,7 +537,7 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
             width: double.infinity,
             child: StudioButton(
               onPressed: enabled ? () => Navigator.pop(context, true) : null,
-              child: Text('${l.common_confirm} (${values.length})'),
+              child: Text(l.common_confirm),
             ),
           ),
         ],

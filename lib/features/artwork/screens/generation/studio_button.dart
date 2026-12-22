@@ -178,8 +178,7 @@ class StudioPromptModes extends StatelessWidget {
 
   static const _icons = [
     Icons.grid_view_outlined,
-    Icons.sell_outlined,
-    Icons.title_outlined,
+    Icons.description_outlined,
   ];
   static const _inset = 2.0;
   static const _iconSize = 19.0;

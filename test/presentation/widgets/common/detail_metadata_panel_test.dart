@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/features/settings/shortcuts/shortcuts.dart';
+import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/shared/widgets/common/add_to_library_dialog.dart';
 import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
 import 'package:nai_launcher/features/gallery/data/services/metadata/local_generation_metadata.dart';
 import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
@@ -16,7 +18,6 @@ import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/prompt/providers/fixed_tags_provider.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
 import 'package:nai_launcher/shared/widgets/common/image_detail/components/detail_metadata_panel.dart';
-import 'package:nai_launcher/features/prompt/widgets/common/image_detail/components/prompt_copy_dialog.dart';
 import 'package:nai_launcher/features/prompt/widgets/common/image_detail/components/prompt_section.dart';
 import 'package:nai_launcher/shared/widgets/common/image_detail/file_image_detail_data.dart';
 import 'package:nai_launcher/shared/widgets/common/image_detail/image_detail_data.dart';
@@ -67,11 +68,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('离线工作流'), findsOneWidget);
     expect(find.text('karras'), findsOneWidget);
-    final button = find.text('复制全部 TAG');
-    await tester.ensureVisible(button);
-    await tester.tap(button);
-    await tester.pump();
-    expect(copied, startsWith('positive: forest\nnegative: rain'));
+    await _tapPromptCopy(tester);
+    expect(copied, 'forest');
+    await _tapPromptCopy(tester, negative: true);
+    expect(copied, 'rain');
     await tester.pump(const Duration(seconds: 3));
   });
 
@@ -182,7 +182,7 @@ void main() {
   );
 
   testWidgets(
-    'legacy metadata matches current fixed library and opens copy categories',
+    'legacy metadata keeps fixed and character tags visible',
     (tester) async {
       final image = img.Image(width: 1, height: 1);
       final detail = GeneratedImageDetailData(
@@ -227,7 +227,10 @@ void main() {
       final mainSection = sections.first;
       expect(mainSection.fixedTags, contains('private prefix'));
       expect(mainSection.characterTags, contains('rabbit girl'));
-      expect(mainSection.onCopy, isNotNull);
+      expect(
+        mainSection.content,
+        'private prefix, 1girl, blue hair | rabbit girl',
+      );
       expect(sections.last.isNegative, isTrue);
       expect(find.byIcon(Icons.library_add), findsNWidgets(2));
       expect(find.byType(AnimatedCrossFade), findsNothing);
@@ -239,29 +242,22 @@ void main() {
         findsNWidgets(2),
       );
 
-      final copyFuture = mainSection.onCopy!();
-      await tester.pumpAndSettle();
-
-      expect(find.byType(PromptCopyDialog), findsOneWidget);
-      final categoryTiles = tester
-          .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
-          .toList();
-      expect(categoryTiles, hasLength(4));
-      expect(categoryTiles.last.onChanged, isNotNull);
-      await tester.tap(find.text('取消'));
-      await tester.pumpAndSettle();
-      await copyFuture;
     },
   );
 
-  testWidgets('copy all TAGs writes the complete local prompt export', (
+  testWidgets('positive and negative copy preserve weights and character separators', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(360, 800);
+    tester.view.physicalSize = const Size(320, 800);
     tester.view.devicePixelRatio = 1;
+    PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
+      TargetPlatform.android,
+    );
+    addTearDown(() => PlatformCapabilities.debugOverride = null);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     String? clipboardText;
+    ImageDetailData? schemeImage;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (call) async {
@@ -281,8 +277,9 @@ void main() {
     final detail = GeneratedImageDetailData(
       imageBytes: Uint8List.fromList(img.encodePng(image)),
       metadata: const NaiImageMetadata(
-        prompt: '{{1girl}}, blue hair',
+        prompt: '{{1girl}}, blue hair, 1.2::smile, blush::',
         negativePrompt: '[lowres]',
+        seed: 7,
         characterInfos: [
           CharacterPromptInfo(prompt: 'red hair', negativePrompt: 'bad hands'),
         ],
@@ -296,7 +293,15 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            body: DetailMetadataPanel(currentImage: detail, expandedWidth: 360),
+            body: LayoutBuilder(
+              builder: (context, constraints) => DetailMetadataPanel(
+                currentImage: detail,
+                expandedWidth: constraints.maxWidth,
+                onSaveScheme: (_, selected) async {
+                  schemeImage = selected;
+                },
+              ),
+            ),
           ),
         ),
       ),
@@ -304,19 +309,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    final copyAll = find.text('复制全部 TAG');
-    await tester.ensureVisible(copyAll);
-    await tester.tap(copyAll);
-    await tester.pump();
+    await _tapPromptCopy(tester);
+    expect(clipboardText, '{{1girl}}, blue hair, 1.2::smile, blush:: | red hair');
+    expect(find.text('正向'), findsOneWidget);
+    await _tapPromptCopy(tester, negative: true);
+    expect(clipboardText, '[lowres] | bad hands');
+    expect(find.text('负向'), findsOneWidget);
 
-    expect(
-      clipboardText,
-      startsWith(
-        'positive: {{1girl}}, blue hair | red hair\n'
-        'negative: [lowres] | bad hands',
-      ),
+    final l10n = lookupAppLocalizations(const Locale('zh'));
+    expect(find.text('复制全部 TAG'), findsNothing);
+    expect(find.text(l10n.detail_copyLabel('Seed')), findsNothing);
+    expect(find.text('保存预设'), findsNothing);
+    final saveScheme = find.text(l10n.scheme_save).hitTestable();
+    expect(saveScheme, findsOneWidget);
+    await tester.tap(saveScheme);
+    await tester.pump();
+    expect(schemeImage, same(detail));
+    final positive = find.byWidgetPredicate(
+      (widget) => widget is PromptSection && !widget.isNegative,
     );
-    expect(clipboardText, isNot('{}'));
+    final add = find.descendant(
+      of: positive,
+      matching: find.byTooltip(l10n.tagLibrary_addToLibrary),
+    );
+    await tester.ensureVisible(add);
+    expect(add.hitTestable(), findsOneWidget);
+    await tester.tap(add.hitTestable());
+    await tester.pumpAndSettle();
+    final dialog = tester.widget<AddToLibraryDialog>(find.byType(AddToLibraryDialog));
+    expect(dialog.onlySingleTags, isTrue);
+    expect(dialog.content, '{{1girl}}, blue hair, red hair');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 3));
   });
 
@@ -649,6 +673,29 @@ void main() {
     expect(find.text(l10n.detail_noMetadata), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+Future<void> _tapPromptCopy(
+  WidgetTester tester, {
+  bool negative = false,
+}) async {
+  final l10n = lookupAppLocalizations(const Locale('zh'));
+  final label = negative
+      ? l10n.prompt_negativePrompt
+      : l10n.prompt_positivePrompt;
+  final button = find.byTooltip(l10n.detail_copyLabel(label));
+  await tester.scrollUntilVisible(
+    button,
+    120,
+    scrollable: find
+        .descendant(
+          of: find.byType(CustomScrollView),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tester.tap(button);
+  await tester.pump();
 }
 
 final _onePixelPng = Uint8List.fromList(

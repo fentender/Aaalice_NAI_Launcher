@@ -1,4 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:mocktail/mocktail.dart';
+import 'package:nai_launcher/features/gallery/database/datasources/gallery_data_source.dart';
+import 'package:nai_launcher/shared/database/database_manager.dart';
+import 'package:nai_launcher/shared/database/database_providers.dart';
 import 'package:nai_launcher/features/agent/agent/permissions/permissions.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/canvas_command.dart';
 import 'package:image/image.dart' as img;
@@ -460,12 +466,35 @@ void main() {
     tester.view.physicalSize = const Size(320, 690);
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
+    final directory = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('showroom_personal_cover_'),
+    ))!;
+    addTearDown(() => directory.delete(recursive: true));
+    final storage = LocalStorageService();
+    final previousSavePath = storage.getImageSavePath();
+    await storage.setImageSavePath(directory.path);
+    addTearDown(
+      () => previousSavePath == null
+          ? storage.deleteSetting(StorageKeys.imageSavePath)
+          : storage.setImageSavePath(previousSavePath),
+    );
+    final database = _MockShowroomDatabase();
+    final gallery = _MockShowroomGallery();
+    when(() => database.galleryDataSource).thenReturn(gallery);
+    when(() => gallery.advancedSearch(
+      hasGeneration: true,
+      model: 'illustrious',
+      limit: -1,
+    )).thenAnswer((_) async => []);
+    when(() => gallery.getMetadataByImageIds([])).thenAnswer((_) async => {});
+    when(() => gallery.getImagesByIds([])).thenAnswer((_) async => []);
     final container = ProviderContainer(
       overrides: [
         localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
         generationHistoryStorageServiceProvider.overrideWithValue(
           _WorkStorage(),
         ),
+        databaseManagerProvider.overrideWith((_) async => database),
         localGenerationProvider.overrideWith(_ShowroomComputer.new),
         imageGenerationNotifierProvider.overrideWith(_History.new),
       ],
@@ -558,22 +587,75 @@ void main() {
     expect(use.center.dy, greaterThan(heart.bottom));
     expect(use.left, greaterThan(duration.right));
     await tap(find.byTooltip('我的作品'));
-    await tap(find.byTooltip('设为个人封面'));
+    const coverKey = 'studio.cover.illustrious';
+    final prefs = await SharedPreferences.getInstance();
+    GeneratedImage work() => container
+        .read(imageGenerationNotifierProvider)
+        .findImageById('personal')!;
+    final unsaved = work();
+    expect(unsaved.filePath, isNull);
+    expect(prefs.getString(coverKey), isNull);
+    final coverButton = find.byTooltip('设为个人封面');
+    Future<String> setCover() async {
+      expect(coverButton.hitTestable(), findsOneWidget);
+      final path = await tester.runAsync(() async {
+        await tester.tap(coverButton);
+        return Stream<String?>.periodic(
+          const Duration(milliseconds: 10),
+          (_) => prefs.getString(coverKey),
+        ).take(500).firstWhere((path) => path != null);
+      });
+      await tester.pumpAndSettle();
+      return path!;
+    }
+
+    final savedPath = await setCover();
+    expect(work(), isNot(same(unsaved)));
+    expect(work().filePath, savedPath);
+    expect(unsaved.filePath, isNull);
+    expect(File(savedPath).existsSync(), isTrue);
+    await tap(find.byTooltip('恢复公共封面'));
+    expect(prefs.getString(coverKey), isNull);
+    expect(await setCover(), savedPath);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byTooltip('个人封面'), findsOneWidget);
     expect(find.text('约 4 秒'), findsOneWidget);
     await tap(find.byTooltip('我的作品'));
     await tap(find.byTooltip('恢复公共封面'));
+    expect(prefs.getString(coverKey), isNull);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byTooltip('个人封面'), findsNothing);
-    await tap(find.byType(ShowroomSample).at(1));
+    Finder visibleSample(String resource) => find.byWidgetPredicate(
+      (widget) => widget is ShowroomSample && widget.resource == resource,
+    ).hitTestable();
+    final deck = find.byType(PageView);
+    await tester.ensureVisible(deck);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(visibleSample('portrait-thumb')).width,
+      greaterThan(tester.getSize(visibleSample('landscape-thumb')).width),
+    );
+    await tester.drag(deck, const Offset(-230, 0));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(visibleSample('landscape-thumb')).width,
+      greaterThan(tester.getSize(visibleSample('portrait-thumb')).width),
+    );
+    await tap(visibleSample('landscape-thumb'));
+    final sampleViewer = find.byType(SampleViewer);
+    expect(tester.widget<SampleViewer>(sampleViewer).resources, [
+      'portrait',
+      'landscape',
+      'city',
+    ]);
     expect(find.text('2 / 3'), findsOneWidget);
-    await tester.drag(find.byType(PageView), const Offset(-260, 0));
+    final viewerPages = find.descendant(of: sampleViewer, matching: deck);
+    await tester.drag(viewerPages, const Offset(-260, 0));
     await tester.pumpAndSettle();
     expect(find.text('3 / 3'), findsOneWidget);
-    await tester.drag(find.byType(PageView), const Offset(0, 360));
+    await tester.drag(viewerPages, const Offset(0, 360));
     await tester.pumpAndSettle();
     expect(find.byType(SampleViewer), findsNothing);
     await tap(find.text('分类'));
@@ -631,15 +713,21 @@ class _WorkBox extends GenerationHistoryBoxStorage {
   Future<Object?> read(String key) async => values[key];
 }
 
+final _showroomPng = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+);
+
+class _MockShowroomDatabase extends Mock implements DatabaseManager {}
+
+class _MockShowroomGallery extends Mock implements GalleryDataSource {}
+
 class _History extends ImageGenerationNotifier {
   @override
   ImageGenerationState build() => ImageGenerationState(
     history: [
       GeneratedImage(
         id: 'personal',
-        bytes: base64Decode(
-          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4//8/AwAI/AL+KDvEEAAAAABJRU5ErkJggg==',
-        ),
+        bytes: _showroomPng,
         width: 1,
         height: 1,
         computerReceipt: LocalGenerationReceipt.fromJson({
@@ -695,9 +783,7 @@ class _ShowroomComputer extends LocalGenerationController {
   }
 
   @override
-  Future<Uint8List> sample(String resource) async => base64Decode(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4//8/AwAI/AL+KDvEEAAAAABJRU5ErkJggg==',
-  );
+  Future<Uint8List> sample(String resource) async => _showroomPng;
   String? chosen;
   @override
   String get selection => chosen ?? '';

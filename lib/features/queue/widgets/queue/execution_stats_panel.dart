@@ -97,29 +97,22 @@ class _ExecutionStatsPanelState extends ConsumerState<ExecutionStatsPanel>
             context,
             label: l10n.queue_totalTasks,
             value: total.toString(),
-            icon: Icons.format_list_numbered_rounded,
-            color: theme.colorScheme.primary,
           ),
           _buildStatCard(
             context,
             label: l10n.queue_completedTasks,
             value: completed.toString(),
-            icon: Icons.check_circle_outline_rounded,
-            color: Colors.green,
           ),
           _buildStatCard(
             context,
             label: l10n.queue_failedTasks,
             value: failed.toString(),
-            icon: Icons.error_outline_rounded,
-            color: failed > 0 ? Colors.red : theme.disabledColor,
+            hasError: failed > 0,
           ),
           _buildStatCard(
             context,
             label: l10n.queue_remainingTasks,
             value: remaining.toString(),
-            icon: Icons.pending_outlined,
-            color: theme.colorScheme.secondary,
           ),
         ];
 
@@ -291,16 +284,17 @@ class _ExecutionStatsPanelState extends ConsumerState<ExecutionStatsPanel>
     BuildContext context, {
     required String label,
     required String value,
-    required IconData icon,
-    required Color color,
+    bool hasError = false,
   }) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final valueColor = hasError ? colorScheme.error : colorScheme.onSurface;
     final usesLargeText = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.3;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.06),
+        color: valueColor.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
@@ -311,7 +305,7 @@ class _ExecutionStatsPanelState extends ConsumerState<ExecutionStatsPanel>
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: color,
+              color: valueColor,
               height: 1.1,
             ),
           ),
@@ -320,7 +314,8 @@ class _ExecutionStatsPanelState extends ConsumerState<ExecutionStatsPanel>
             label,
             textAlign: TextAlign.center,
             style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.outline,
+              color: colorScheme.onSurface,
+              fontWeight: FontWeight.w500,
             ),
             maxLines: usesLargeText ? 2 : 1,
             overflow: TextOverflow.ellipsis,

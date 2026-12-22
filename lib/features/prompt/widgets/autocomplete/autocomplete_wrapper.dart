@@ -437,6 +437,8 @@ class _AutocompleteWrapperState extends ConsumerState<AutocompleteWrapper> {
       if (!mounted) return;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
+          persist: false,
+          showCloseIcon: true,
           content: Text(context.l10n.autocomplete_zhInstallPrompt),
           action: SnackBarAction(
             label: context.l10n.autocomplete_install,

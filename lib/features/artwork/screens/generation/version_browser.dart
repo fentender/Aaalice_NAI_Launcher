@@ -4,6 +4,8 @@ import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/widgets/common/image_viewport_surface.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../../generation/screens/generation/services/generation_save_service.dart';
+import '../../../prompt/schemes/prompt_scheme_sheet.dart';
+import '../../../../core/platform/platform_capabilities.dart';
 import '../../artwork_repository.dart';
 import '../../creation_store.dart';
 import 'artwork_viewport.dart';
@@ -212,6 +214,21 @@ class _VersionBrowserState extends ConsumerState<VersionBrowser> {
                 Wrap(
                   alignment: WrapAlignment.spaceEvenly,
                   children: [
+                    if (PlatformCapabilities.current.isMobile &&
+                        image != null &&
+                        (image.metadata?.hasData == true ||
+                            image.computerReceipt != null))
+                      TextButton(
+                        onPressed: () => saveResultAsScheme(
+                          context,
+                          image,
+                          batch: ref
+                              .read(imageGenerationNotifierProvider)
+                              .batchFor(image),
+                          name: name,
+                        ),
+                        child: Text(l.scheme_save),
+                      ),
                     TextButton(
                       onPressed: other == null || image == null
                           ? null

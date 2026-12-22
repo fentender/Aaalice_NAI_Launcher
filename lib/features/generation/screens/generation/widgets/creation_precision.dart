@@ -32,12 +32,16 @@ class _Precision extends StatefulWidget {
   const _Precision({
     super.key,
     required this.parameters,
-    required this.scrollController,
+    this.scrollController,
     required this.customSize,
+    required this.onConfirm,
+    this.onCancel,
     this.previousSeed,
   });
 
-  final ScrollController scrollController;
+  final ScrollController? scrollController;
+  final ValueChanged<CreationParameters> onConfirm;
+  final VoidCallback? onCancel;
   final bool customSize;
   final CreationParameters parameters;
   final int? previousSeed;
@@ -48,6 +52,7 @@ class _Precision extends StatefulWidget {
 
 class _PrecisionState extends State<_Precision> {
   late CreationParameters draft = widget.parameters;
+  late final ValueChanged<CreationParameters> apply;
   final edits = <String, TextEditingController>{};
   final form = GlobalKey<FormState>();
   final customFields = GlobalKey();
@@ -57,6 +62,14 @@ class _PrecisionState extends State<_Precision> {
   String? focusedField;
   ColorScheme get colors => Theme.of(context).colorScheme;
   bool get canResize => !draft.fixedSize && !draft.locks.contains('ratio');
+
+  @override
+  void initState() {
+    super.initState();
+    // 确认时沿用打开面板时的目标，避免切换工作流后把旧表单写入新目标。
+    apply = widget.onConfirm;
+  }
+
   @override
   void dispose() {
     for (final controller in edits.values) {
@@ -119,7 +132,7 @@ class _PrecisionState extends State<_Precision> {
             read(id) != draft.values[id])
           id: read(id)!,
     };
-    Navigator.pop(context, draft.change(changes));
+    apply(draft.change(changes));
   }
 
   Widget field(String id) {
@@ -189,7 +202,14 @@ class _PrecisionState extends State<_Precision> {
           onChanged: locked ? null : set,
           selectedItemBuilder: (_) => [
             for (final v in f['choices'] as List)
-              Align(alignment: Alignment.centerRight, child: Text(v as String)),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  v as String,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
           ],
           items: [
             for (final v in f['choices'] as List)
@@ -626,10 +646,9 @@ class _PrecisionState extends State<_Precision> {
               Expanded(
                 child: Text(
                   name,
-                  style: TextStyle(
-                    fontSize: 15,
-                    color: colors.onSurface,
-                    fontWeight: FontWeight.w600,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -637,7 +656,7 @@ class _PrecisionState extends State<_Precision> {
             ],
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 10),
         ...children,
       ],
     ),
@@ -694,6 +713,7 @@ class _PrecisionState extends State<_Precision> {
             ),
           ],
           footer: AdaptiveFormFooter(
+            onCancel: widget.onCancel,
             primary: FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: colors.primary,

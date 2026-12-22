@@ -256,22 +256,50 @@ class LocalCanvasTaskStatus extends ConsumerWidget {
         else if (computer.error case final error?)
           Text(error),
         if (computer.hasJob && !computer.busy)
-          Wrap(
-            children: [
-              TextButton(
-                onPressed: () => ref
-                    .read(queueExecutionNotifierProvider.notifier)
-                    .resumeComputer(),
-                child: Text(l.localImage_resume),
-              ),
-              TextButton(
-                onPressed: () => ref
-                    .read(queueExecutionNotifierProvider.notifier)
-                    .resumeComputer(forget: true),
-                child: Text(l.localImage_abandon),
-              ),
-            ],
+          const LocalCanvasRecoveryActions(),
+      ],
+    );
+  }
+}
+
+class LocalCanvasRecoveryActions extends ConsumerWidget {
+  const LocalCanvasRecoveryActions({super.key, this.compact = false});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    Future<void> resume({bool forget = false}) => ref
+        .read(queueExecutionNotifierProvider.notifier)
+        .resumeComputer(forget: forget);
+    if (compact) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          IconButton(
+            onPressed: resume,
+            tooltip: l.localImage_resume,
+            icon: const Icon(Icons.download_outlined),
           ),
+          IconButton(
+            onPressed: () => resume(forget: true),
+            tooltip: l.localImage_abandon,
+            icon: const Icon(Icons.close_rounded),
+          ),
+        ],
+      );
+    }
+    return Wrap(
+      children: [
+        TextButton(
+          onPressed: resume,
+          child: Text(l.localImage_resume),
+        ),
+        TextButton(
+          onPressed: () => resume(forget: true),
+          child: Text(l.localImage_abandon),
+        ),
       ],
     );
   }

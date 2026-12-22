@@ -7,6 +7,10 @@ import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_re
 import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
 import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
 import 'package:nai_launcher/features/gallery/utils/local_gallery_metadata_resolver.dart';
+import 'package:nai_launcher/features/generation/providers/generation/generation_models.dart';
+import 'package:nai_launcher/features/prompt/schemes/prompt_scheme_source.dart';
+import 'package:nai_launcher/features/prompt/schemes/prompt_scheme_store.dart';
+import 'package:nai_launcher/shared/widgets/common/image_detail/image_detail_data.dart';
 
 void main() {
   test('reads embedded metadata when the gallery record has none', () async {
@@ -21,21 +25,12 @@ void main() {
 
     final image = img.Image(width: 2, height: 2);
     img.fill(image, color: img.ColorRgb8(12, 34, 56));
-    var bytes = Uint8List.fromList(img.encodePng(image));
-    bytes = UnifiedMetadataParser.embedTextChunkOnly(
-      bytes,
-      'Comment',
-      '{"prompt":"fresh prompt","uc":"bad hands","seed":123,"width":2,"height":2}',
-    );
-    bytes = UnifiedMetadataParser.embedTextChunkOnly(
-      bytes,
-      'Description',
-      'fresh prompt',
-    );
-    bytes = UnifiedMetadataParser.embedTextChunkOnly(
-      bytes,
-      'Software',
-      'NovelAI',
+    const parameters =
+        '{"prompt":"fresh prompt","negative_prompt":"blur","seed":123,"width":2,"height":2}';
+    final bytes = UnifiedMetadataParser.embedTextChunkOnly(
+      Uint8List.fromList(img.encodePng(image)),
+      'parameters',
+      parameters,
     );
 
     final file = File('${tempDir.path}/with_metadata.png');
@@ -51,7 +46,37 @@ void main() {
 
     expect(metadata, isNotNull);
     expect(metadata!.prompt, 'fresh prompt');
+    expect(metadata.negativePrompt, 'blur');
     expect(metadata.seed, 123);
+
+    final indexed = LocalImageRecord(
+      path: record.path,
+      size: record.size,
+      modifiedAt: record.modifiedAt,
+      metadata: const NaiImageMetadata(
+        prompt: 'fresh prompt',
+        seed: 123,
+        rawJson: parameters,
+      ),
+    );
+    final detail = LocalImageDetailData(indexed);
+    expect(detail.metadata?.negativePrompt, 'blur');
+    expect((await detail.getMetadataAsync())?.negativePrompt, 'blur');
+
+    final result = GeneratedImage.create(
+      bytes,
+      width: 2,
+      height: 2,
+      metadata: await resolveLocalGalleryMetadata(indexed),
+    );
+    final source = (await PromptSchemeSource.fromResult(result))!;
+    final saved = source.create(
+      id: 'fixture',
+      name: 'Fixture',
+      categories: const {},
+      includeParameters: true,
+    );
+    expect(PromptScheme.fromJson(saved.toJson()).draft.fields[1], 'blur');
   });
 
   test('prefers freshly parsed metadata over the indexed snapshot', () async {

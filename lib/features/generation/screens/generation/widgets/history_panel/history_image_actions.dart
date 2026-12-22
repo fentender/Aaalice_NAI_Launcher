@@ -11,12 +11,42 @@ import '../../../../utils/vibe_file_parser.dart';
 import '../../../../../gallery/data/services/image_metadata_service.dart';
 import '../../../../../prompt/providers/alias_resolver_service.dart';
 import '../../../../providers/image_generation_provider.dart';
+import '../../../../providers/generation/local_generation_controller.dart';
+import '../../../../../model_catalog/screens/model_showroom.dart';
+import '../../../../../model_catalog/model_selection.dart';
+import '../../../../../../shared/widgets/common/image_card_action.dart';
 import '../../../../../prompt/providers/reverse_prompt_provider.dart';
 import '../../../../../prompt/providers/tag_library_page_provider.dart';
 import '../../../../services/image_workflow_launcher.dart';
 import '../../../../../../shared/widgets/common/app_toast.dart';
 import '../../../../../../shared/widgets/common/themed_confirm_dialog.dart';
 import '../../../../../prompt/screens/tag_library_page/widgets/entry_add_dialog.dart';
+
+ImageCardAction? historyModelDisplayAction(
+  BuildContext context,
+  LocalGenerationController computer,
+  GeneratedImage image,
+) {
+  final target = displayTarget(computer, image);
+  if (target == null) return null;
+  return ImageCardAction(
+    id: ImageCardActionId.setModelDisplay,
+    icon: Icons.dashboard_customize_outlined,
+    label: context.l10n.showroom_setDisplay,
+    showOnHover: false,
+    invoke: () async {
+      final current = displayTarget(computer, image);
+      if (current == null) {
+        await ModelChange.unavailable(
+          context,
+          context.l10n.showroom_displayChanged,
+        );
+        return;
+      }
+      await editModelDisplay(context, current, image: image);
+    },
+  );
+}
 
 String historyImageFileName(GeneratedImage image) {
   final filePath = image.filePath;

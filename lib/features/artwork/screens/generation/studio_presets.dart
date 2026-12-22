@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
 
 import '../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../shared/themes/core/layered_surface_style.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/widgets/common/themed_input_dialog.dart';
 import '../../studio_draft.dart';
 import '../../studio_presets.dart';
 import '../../studio_selection.dart';
@@ -14,6 +14,7 @@ import '../../../prompt/utils/prompt_edit_document.dart';
 import 'creation_actions.dart';
 import 'material_picker.dart';
 import 'studio_button.dart';
+import 'studio_editor.dart' show StudioEditor;
 import 'studio_icons.dart';
 
 /// 桌面弹窗挂到顶层导航器，显式带入当前作品的标题、按钮和强调色。
@@ -81,15 +82,16 @@ class PresetContext {
     this.doc,
     this.image,
     this.scope,
-    this.group,
     this.draw,
     this.hidden, {
     this.pickTerms,
+    this.model,
   });
   final PresetTermPicker? pickTerms;
+  final String? model;
   final StudioDraft doc;
   final Uint8List? image;
-  final PresetLabel scope, group;
+  final PresetLabel scope;
   final DrawIcon draw;
   final Set<String> hidden;
 
@@ -209,11 +211,17 @@ class _LibraryState extends ConsumerState<_Library> {
     final l = context.l10n;
     final shelf = ref.watch(studioShelfProvider);
     final all = shelf.available(ref.watch(fixedTagsNotifierProvider).entries);
+    final activeFilter = {
+      for (final category in shelf.categories)
+        if (filter.contains(category.id)) category.id,
+    };
     final entries = all.where((p) {
       if (tab == 1 && !shelf.recent.contains(p.id) || tab == 2 && !p.favorite) {
         return false;
       }
-      if (filter.isNotEmpty && !p.categories.any(filter.contains)) return false;
+      if (activeFilter.isNotEmpty && !p.categories.any(activeFilter.contains)) {
+        return false;
+      }
       if (p.fields
           .expand(StudioSelection.keys)
           .any(widget.data.hidden.contains)) {
@@ -277,23 +285,25 @@ class _LibraryState extends ConsumerState<_Library> {
                       choose: (i) => setState(() => tab = i),
                     ),
                   ),
-                  TextButton(
-                    onPressed: () async {
-                      final next = await chooseCategories(
-                        context,
-                        widget.data.draw,
-                        filter,
-                      );
-                      if (mounted && next != null) {
-                        setState(() {
-                          filter
-                            ..clear()
-                            ..addAll(next);
-                        });
-                      }
-                    },
-                    child: Text(l.common_filter),
-                  ),
+                  if (shelf.categories.isNotEmpty)
+                    TextButton(
+                      onPressed: () async {
+                        final next = await chooseCategories(
+                          context,
+                          ref,
+                          widget.data.draw,
+                          filter,
+                        );
+                        if (mounted && next != null) {
+                          setState(() {
+                            filter
+                              ..clear()
+                              ..addAll(next);
+                          });
+                        }
+                      },
+                      child: Text(l.common_filter),
+                    ),
                 ],
               ),
               SingleChildScrollView(
@@ -379,7 +389,7 @@ class _LibraryState extends ConsumerState<_Library> {
                 itemBuilder: (_) => [
                   for (final (i, label) in [
                     l.common_edit,
-                    l.common_copy,
+                    l.studio_saveAs,
                     p.favorite ? l.common_unfavorite : l.common_favorite,
                     l.common_delete,
                   ].indexed)
@@ -442,10 +452,11 @@ class _EditState extends ConsumerState<_Edit> {
               value.isEmpty ? '' : widget.preset.fixed!.content,
           ],
     library: widget.data.doc.library,
+    libraryId: widget.data.doc.libraryId,
+    groupKeys: widget.data.doc.groupKeys,
   );
   late var categories = {...widget.preset.categories};
   late Uint8List? cover = widget.preset.cover;
-  int side = 0;
   bool busy = false;
   @override
   void dispose() {
@@ -454,28 +465,16 @@ class _EditState extends ConsumerState<_Edit> {
   }
 
   Future<void> chooseCover() async {
-    final l = context.l10n;
-    final fromWork = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        children: [
-          if (widget.data.image != null)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(l.studio_work),
-            ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l.common_select),
-          ),
-        ],
-      ),
+    final materials = await pickCreationMaterials(
+      context,
+      source: MaterialSource.library,
     );
-    if (fromWork == null || !mounted) return;
-    final bytes = fromWork
-        ? widget.data.image
-        : (await pickCreationMaterials(context))?.firstOrNull?.bytes;
-    if (bytes == null || !mounted) return;
+    final material = materials?.firstOrNull;
+    if (!mounted || material == null) return;
+    setCover(material.bytes);
+  }
+
+  void setCover(Uint8List bytes) {
     final image = img.decodeImage(bytes);
     if (image == null) throw const FormatException('Invalid cover');
     setState(
@@ -486,71 +485,48 @@ class _EditState extends ConsumerState<_Edit> {
     );
   }
 
-  Future<void> select() async {
-    final fixedSide = widget.preset.fixed == null
-        ? null
-        : widget.preset.fields.indexWhere((s) => s.isNotEmpty);
-    final picker = widget.data.pickTerms;
-    final result = picker == null
-        ? await widget.data.chooseWorkTerms(context, fixedSide)
-        : await picker(context, fixedSide ?? side);
-    if (!mounted || result == null) return;
-    final fixed = widget.preset.fixed;
-    final fields = fixed == null
-        ? result
-        : [
-            for (final (i, s) in widget.preset.fields.indexed)
-              if (s.isEmpty)
-                ''
-              else
-                [
-                  for (final (j, value) in result.indexed)
-                    if (j % 2 == i && value.isNotEmpty) value,
-                ].join(', '),
-          ];
-    setState(
-      () => terms = terms.copy(
-        fields: mergeStudioPresetFields(terms.fields, fields),
-      ),
-    );
+  Future<void> editTerms() async {
+    final data = widget.data;
+    final preset = widget.preset;
+    final theme = Theme.of(context);
+    final next = await Navigator.of(context, rootNavigator: true)
+        .push<StudioDraft>(
+          MaterialPageRoute(
+            builder: (_) => Theme(
+              data: theme,
+              child: StudioEditor.preset(
+                source: data,
+                initial: terms,
+                allowedSide: preset.fixed == null
+                    ? null
+                    : preset.fields.indexWhere((raw) => raw.isNotEmpty),
+              ),
+            ),
+          ),
+        );
+    if (mounted && next != null) setState(() => terms = next);
   }
 
   Future<void> _chooseCategories() async {
-    final next = await chooseCategories(context, widget.data.draw, categories);
+    final next = await chooseCategories(
+      context,
+      ref,
+      widget.data.draw,
+      categories,
+    );
     if (mounted && next != null) setState(() => categories = next);
-  }
-
-  Future<void> editRaw(StudioWord word) async {
-    final l = context.l10n;
-    final value = await ThemedInputDialog.show(
-      context: context,
-      title: '${l.common_edit} · ${l.tagMode_weight}',
-      initialValue: word.span.raw,
-      validator: (value) {
-        final parsed = PromptEditDocument.parse(value);
-        return parsed.length == 1 && parsed.single.complete
-            ? null
-            : l.tagMode_invalidSyntax;
-      },
-    );
-    if (!mounted || value == null || !terms.words.contains(word)) return;
-    final next = terms.editField(
-      word.field,
-      terms.fields[word.field].replaceRange(
-        word.span.start,
-        word.span.end,
-        value.trim(),
-      ),
-    );
-    if (next != null) setState(() => terms = next);
   }
 
   Future<void> save() async {
     setState(() => busy = true);
+    final currentCategories = ref.read(studioShelfProvider).categories;
     final preset = widget.preset.copy(
       name: name.text.trim(),
       fields: terms.fields,
-      categories: categories,
+      categories: {
+        for (final c in currentCategories)
+          if (categories.contains(c.id)) c.id,
+      },
       cover: cover,
     );
     final saved = await saveStudioPreset(ref, preset);
@@ -566,245 +542,152 @@ class _EditState extends ConsumerState<_Edit> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final shelf = ref.watch(studioShelfProvider);
-    final mobileLibrary = widget.data.pickTerms != null;
-    return ListView(
-      controller: widget.scroll,
-      padding: const EdgeInsets.all(12),
+    final isNew =
+        widget.preset.fixed == null &&
+        !shelf.presets.containsKey(widget.preset.id);
+    return Column(
       children: [
-        _Header(
-          mobileLibrary &&
-                  widget.preset.fixed == null &&
-                  !shelf.presets.containsKey(widget.preset.id)
-              ? l.config_newPreset
-              : l.studio_editPreset,
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l.common_cancel),
-          ),
-          TextButton(
-            style: mobileLibrary
-                ? TextButton.styleFrom(
-                    foregroundColor: Theme.of(context).colorScheme.primary,
-                  )
-                : null,
-            onPressed: busy || name.text.trim().isEmpty || terms.words.isEmpty
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+          child: PresetFormHeader(
+            title: isNew ? l.config_newPreset : l.studio_editPreset,
+            action: l.common_save,
+            onCancel: busy ? null : () => Navigator.pop(context),
+            onAction: busy || name.text.trim().isEmpty || terms.words.isEmpty
                 ? null
                 : save,
-            child: Text(l.common_save),
           ),
         ),
-        if (mobileLibrary)
-          TextField(
-            key: const ValueKey('dictionary-preset-name'),
-            controller: name,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(hintText: l.preset_presetName),
-          )
-        else
-          SizedBox(
-            height: 144,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                presetCover(widget.preset.copy(cover: cover)),
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: ColoredBox(
-                    color: Colors.black54,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: name,
-                            onChanged: (_) => setState(() {}),
-                            style: const TextStyle(color: Colors.white),
-                            decoration: InputDecoration(
-                              filled: false,
-                              border: InputBorder.none,
-                              suffixIcon: const Icon(
-                                Icons.edit_outlined,
-                                color: Colors.white,
-                                size: 18,
-                              ),
-                              hintText: l.preset_presetName,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: chooseCover,
-                          tooltip: l.common_select,
-                          icon: const Icon(
-                            Icons.photo_outlined,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        const SizedBox(height: 16),
-        if (!mobileLibrary) Text(l.studio_categories),
-        Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (mobileLibrary)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: 3),
-                child: Text(
-                  l.studio_categories,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-              ),
-            for (final c in shelf.categories)
-              if (categories.contains(c.id))
-                if (mobileLibrary)
-                  Chip(
-                    avatar: categoryIcon(context, c.icon, size: 16),
-                    label: Text(c.name),
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    side: BorderSide(
-                      color: Theme.of(context).colorScheme.outlineVariant,
-                    ),
-                    backgroundColor: Theme.of(
-                      context,
-                    ).colorScheme.surfaceContainerHighest,
-                  )
-                else
-                  InputChip(
-                    avatar: categoryIcon(context, c.icon),
-                    label: Text(c.name),
-                    onDeleted: () => setState(() => categories.remove(c.id)),
-                  ),
-            if (mobileLibrary)
-              IconButton.outlined(
-                tooltip: l.common_category,
-                onPressed: _chooseCategories,
-                icon: const Icon(Icons.add),
-              )
-            else
-              TextButton.icon(
-                icon: const Icon(Icons.add),
-                label: Text(l.common_category),
-                onPressed: _chooseCategories,
-              ),
-          ],
-        ),
-        if (mobileLibrary)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(l.dictionary_cover),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 6,
-              children: [
-                if (cover != null)
-                  presetCover(widget.preset.copy(cover: cover), size: 32),
-                Text(l.tagLibrary_selectImage),
-                const Icon(Icons.chevron_right),
-              ],
-            ),
-            onTap: chooseCover,
-          ),
-        const Divider(),
-        Row(
-          children: [
-            Expanded(child: Text(l.promptToken_prompt)),
-            TextButton.icon(
-              style: mobileLibrary
-                  ? TextButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.primary,
-                    )
-                  : null,
-              onPressed: select,
-              icon: const Icon(Icons.add),
-              label: Text(l.common_add),
-            ),
-          ],
-        ),
-        if (mobileLibrary)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: DictionaryPromptSides(
-              side: side,
-              changed: (i) => setState(() => side = i),
-            ),
-          )
-        else
-          StudioPromptTabs(
-            labels: [l.studio_positive, l.studio_negative],
-            active: side,
-            choose: (i) => setState(() => side = i),
-          ),
-        if (mobileLibrary)
-          Wrap(
-            spacing: 6,
-            runSpacing: 4,
+        Flexible(
+          child: ListView(
+            controller: widget.scroll,
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
             children: [
-              for (final w in terms.words.where((w) => w.field % 2 == side))
-                InputChip(
-                  label: Text(w.display),
-                  onPressed: () => editRaw(w),
-                  onDeleted: () => setState(() {
-                    terms = terms.copy(fields: terms.project((v) => v != w));
-                  }),
-                ),
+              coverPicker(),
+              const SizedBox(height: 16),
+              TextField(
+                key: const ValueKey('dictionary-preset-name'),
+                controller: name,
+                readOnly: busy,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(labelText: l.preset_presetName),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(l.studio_categories),
+                  for (final c in shelf.categories)
+                    if (categories.contains(c.id))
+                      Chip(
+                        avatar: categoryIcon(context, c.icon, size: 16),
+                        label: Text(c.name),
+                        side: BorderSide.none,
+                      ),
+                  IconButton.filledTonal(
+                    tooltip: l.studio_categories,
+                    onPressed: busy ? null : _chooseCategories,
+                    icon: const Icon(Icons.add),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              promptEntry(),
             ],
-          )
-        else
-          for (final w in terms.words.where((w) => w.field % 2 == side))
-            Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(widget.data.group(terms.group(w))),
-                      if (terms.fields.length > 2)
-                        Text(
-                          widget.data.scope(w.field),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(flex: 7, child: Text(w.display)),
-                IconButton(
-                  tooltip: l.vibe_remove,
-                  onPressed: () => setState(
-                    () => terms = StudioDraft(
-                      terms.project((v) => v != w),
-                      library: terms.library,
-                    ),
-                  ),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-        if (widget.preset.fixed != null ||
-            shelf.presets.containsKey(widget.preset.id)) ...[
-          const Divider(),
-          TextButton(
-            onPressed: () async {
-              await widget.data.delete(ref, widget.preset);
-              if (context.mounted &&
-                  !ref
-                      .read(studioShelfProvider)
-                      .presets
-                      .containsKey(widget.preset.id)) {
-                Navigator.pop(context);
-              }
-            },
-            child: Text(l.config_deletePreset),
           ),
-        ],
+        ),
       ],
+    );
+  }
+
+  Widget coverPicker() {
+    final l = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+    final workImage = widget.data.image;
+    return Material(
+      color: sectionSurfaceColor(colors),
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        alignment: AlignmentDirectional.bottomEnd,
+        children: [
+          Semantics(
+            button: true,
+            label: l.tagLibrary_selectImage,
+            child: InkWell(
+              key: const ValueKey('studio-preset-cover-picker'),
+              onTap: busy ? null : chooseCover,
+              child: SizedBox(
+                width: double.infinity,
+                height: 184,
+                child: cover == null
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 8,
+                          children: [
+                            Icon(
+                              Icons.add_photo_alternate_outlined,
+                              size: 28,
+                              color: colors.onSurfaceVariant,
+                            ),
+                            Text(l.dictionary_cover),
+                          ],
+                        ),
+                      )
+                    : presetCover(widget.preset.copy(cover: cover)),
+              ),
+            ),
+          ),
+          if (cover != null || workImage != null)
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 4,
+                children: [
+                  if (workImage != null)
+                    IconButton.filledTonal(
+                      tooltip: l.dictionary_fromWork,
+                      onPressed: busy ? null : () => setCover(workImage),
+                      icon: const Icon(Icons.image_outlined),
+                    ),
+                  if (cover != null)
+                    IconButton.filledTonal(
+                      tooltip: l.tagLibrary_selectImage,
+                      onPressed: busy ? null : chooseCover,
+                      icon: const Icon(Icons.add_photo_alternate_outlined),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget promptEntry() {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    return Material(
+      color: sectionSurfaceColor(theme.colorScheme),
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        leading: const Icon(Icons.sell_outlined),
+        title: Text(l.promptToken_prompt),
+        trailing: const Icon(Icons.edit_outlined),
+        onTap: busy ? null : editTerms,
+        subtitle: terms.words.isEmpty
+            ? null
+            : Text(
+                terms.fields.where((raw) => raw.trim().isNotEmpty).join(' · '),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+      ),
     );
   }
 }
@@ -958,9 +841,14 @@ class _ChooseState extends State<_Choose> {
 
 Future<Set<String>?> chooseCategories(
   BuildContext context,
+  WidgetRef ref,
   DrawIcon draw,
   Set<String> initial,
-) {
+) async {
+  if (ref.read(studioShelfProvider).categories.isEmpty) {
+    final created = await editCategory(context, draw);
+    return created == null ? null : {created.id};
+  }
   final selected = {...initial};
   return showStudioForm<Set<String>>(
     context: context,
@@ -973,74 +861,49 @@ Future<Set<String>?> chooseCategories(
             shrinkWrap: true,
             controller: scroll,
             children: [
-              _Header(
-                l.studio_categories,
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: Text(l.common_cancel),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, selected),
-                  child: Text(l.editor_done),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
+                child: PresetFormHeader(
+                  title: l.studio_categories,
+                  action: l.editor_done,
+                  onCancel: () => Navigator.pop(ctx),
+                  onAction: () => Navigator.pop(ctx, {
+                    for (final c in list)
+                      if (selected.contains(c.id)) c.id,
+                  }),
                 ),
               ),
               for (final (i, c) in list.indexed)
                 ListTile(
-                  leading: categoryIcon(ctx, c.icon),
-                  title: Text(c.name),
+                  leading: Icon(
+                    selected.contains(c.id)
+                        ? Icons.check_box
+                        : Icons.check_box_outline_blank,
+                  ),
+                  title: Row(
+                    spacing: 8,
+                    children: [
+                      categoryIcon(ctx, c.icon, size: 18),
+                      Expanded(child: Text(c.name)),
+                    ],
+                  ),
                   selected: selected.contains(c.id),
+                  selectedTileColor: Theme.of(ctx).colorScheme.primaryContainer,
+                  selectedColor: Theme.of(ctx).colorScheme.onPrimaryContainer,
                   onTap: () => refresh(() {
                     if (!selected.add(c.id)) selected.remove(c.id);
                   }),
-                  trailing: PopupMenuButton<String>(
-                    onSelected: (action) async {
-                      final store = ref.read(studioShelfProvider.notifier);
-                      if (action == 'edit') {
-                        await editCategory(ctx, draw, initial: c);
-                        return;
-                      }
-                      if (action == 'delete' &&
-                          await confirmCreationAction(
-                            ctx,
-                            l.common_confirmDelete,
-                          )) {
-                        await store.change((s) => s.withoutCategory(c.id));
-                        selected.remove(c.id);
-                      }
-                      if (action == 'up' || action == 'down') {
-                        final target = i + (action == 'up' ? -1 : 1);
-                        await store.change(
-                          (s) => s.copy(
-                            categories: [...list]
-                              ..removeAt(i)
-                              ..insert(target, c),
-                          ),
-                        );
-                      }
-                    },
-                    itemBuilder: (_) => [
-                      PopupMenuItem(value: 'edit', child: Text(l.common_edit)),
-                      if (i > 0)
-                        PopupMenuItem(
-                          value: 'up',
-                          child: Text(l.tagMode_movePrevious),
-                        ),
-                      if (i + 1 < list.length)
-                        PopupMenuItem(
-                          value: 'down',
-                          child: Text(l.tagMode_moveNext),
-                        ),
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: Text(l.common_delete),
-                      ),
-                    ],
+                  trailing: PresetCategoryMenu(
+                    category: c,
+                    draw: draw,
+                    canMoveUp: i > 0,
+                    canMoveDown: i + 1 < list.length,
                   ),
                 ),
-              TextButton.icon(
-                icon: const Icon(Icons.add),
-                label: Text(l.common_category),
-                onPressed: () async {
+              ListTile(
+                leading: const Icon(Icons.add),
+                title: Text(l.tagLibrary_newCategory),
+                onTap: () async {
                   final next = await editCategory(ctx, draw);
                   if (next != null && ctx.mounted) {
                     refresh(() => selected.add(next.id));

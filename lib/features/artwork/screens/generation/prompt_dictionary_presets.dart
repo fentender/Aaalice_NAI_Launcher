@@ -12,7 +12,6 @@ import '../../../agent/agent_chat/widgets/creation_status.dart';
 import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../../prompt/providers/fixed_tags_provider.dart';
-import '../../../prompt/utils/prompt_edit_document.dart';
 import '../../artwork_repository.dart';
 import '../../studio_draft.dart';
 import '../../studio_presets.dart';
@@ -27,6 +26,7 @@ PresetContext dictionaryPresetContext(
   WidgetRef ref, {
   StudioWork? work,
   Set<String> hidden = const {},
+  String? model,
 }) {
   final l = ref.context.l10n;
   return PresetContext(
@@ -34,14 +34,17 @@ PresetContext dictionaryPresetContext(
     work?.image.bytes,
     (index) =>
         index < 2 ? l.studio_whole : '${l.studio_character} ${index ~/ 2}',
-    (_) => l.studio_else,
     (description, last) => _drawIcon(ref, description, last),
     hidden,
-    pickTerms: (ctx, side) => _pickTerms(ctx, ref, side, work, hidden),
+    pickTerms: (ctx, field) => _pickTerms(ctx, ref, field, work, hidden),
+    model:
+        model ??
+        work?.metadata?.importableModel ??
+        ref.read(generationParamsNotifierProvider).model,
   );
 }
 
-Future<void> editDictionaryPreset(
+Future<StudioPreset?> editDictionaryPreset(
   WidgetRef ref, {
   StudioPreset? preset,
   List<String> seed = const [],
@@ -56,31 +59,31 @@ Future<void> editDictionaryPreset(
             .firstOrNull
       : null;
   final repository = image == null ? null : ref.read(artworkRepositoryProvider);
-  if (!await saveCreation(ctx, resources.load) || !ctx.mounted) return;
+  if (!await saveCreation(ctx, resources.load) || !ctx.mounted) return null;
   StudioWork? work;
   if (image != null) {
     await saveCreation(ctx, () async {
       work = await repository!.load(image);
     });
   }
-  if (!ctx.mounted) return;
+  if (!ctx.mounted) return null;
   final data = dictionaryPresetContext(
     ref,
     work: work,
     hidden: resources.hidden,
   );
-  await data.edit(
+  return data.edit(
     ctx,
     preset ?? StudioPreset.create('', [seed.join(', '), '']),
   );
 }
 
-enum _TermSource { library, favorite, work, manual }
+enum _TermSource { library, favorite, work }
 
 Future<List<String>?> _pickTerms(
   BuildContext context,
   WidgetRef ref,
-  int side,
+  int field,
   StudioWork? work,
   Set<String> hidden,
 ) async {
@@ -105,7 +108,6 @@ Future<List<String>?> _pickTerms(
             l.dictionary_fromFavorites,
           ),
           (_TermSource.work, Icons.image_outlined, l.dictionary_fromWork),
-          (_TermSource.manual, Icons.edit_outlined, l.dictionary_manual),
         ])
           ListTile(
             leading: Icon(icon),
@@ -125,69 +127,15 @@ Future<List<String>?> _pickTerms(
       hidden: hidden,
     ).chooseWorkTerms(context, null);
   }
-  List<String>? terms;
-  if (source == _TermSource.manual) {
-    final text = await showStudioForm<String>(
-      context: context,
-      builder: (_, scroll) => _ManualTerms(scroll),
-    );
-    if (text == null) return null;
-    terms = [text];
-  } else {
-    terms = await Navigator.of(context, rootNavigator: true).push(
-      dictionaryRoute<List<String>>(
-        context,
-        DictionaryTerms(favorites: source == _TermSource.favorite),
-      ),
-    );
-  }
+  final terms = await Navigator.of(context, rootNavigator: true).push(
+    dictionaryRoute<List<String>>(
+      context,
+      DictionaryTerms(favorites: source == _TermSource.favorite),
+    ),
+  );
   if (terms == null || terms.isEmpty) return null;
   final raw = terms.join(', ');
-  return [side == 0 ? raw : '', side == 1 ? raw : ''];
-}
-
-class _ManualTerms extends StatefulWidget {
-  const _ManualTerms(this.scroll);
-  final ScrollController scroll;
-  @override
-  State<_ManualTerms> createState() => _ManualTermsState();
-}
-
-class _ManualTermsState extends State<_ManualTerms> {
-  String value = '';
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final words = PromptEditDocument.parse(value);
-    final valid = words.isNotEmpty && words.every((w) => w.complete);
-    return ListView(
-      controller: widget.scroll,
-      shrinkWrap: true,
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text(
-          l.dictionary_manual,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        TextField(
-          autofocus: true,
-          minLines: 2,
-          maxLines: 5,
-          onChanged: (text) => setState(() => value = text),
-          decoration: InputDecoration(
-            hintText: l.promptToken_prompt,
-            errorText: value.trim().isNotEmpty && !valid
-                ? l.tagMode_invalidSyntax
-                : null,
-          ),
-        ),
-        FilledButton(
-          onPressed: valid ? () => Navigator.pop(context, value.trim()) : null,
-          child: Text(l.common_add),
-        ),
-      ],
-    );
-  }
+  return List.filled(field ~/ 2 * 2 + 2, '')..[field] = raw;
 }
 
 class DictionaryPresetActions extends ConsumerWidget {
@@ -312,24 +260,11 @@ class _AddToPresetState extends ConsumerState<_AddToPreset> {
       controller: widget.scroll,
       padding: const EdgeInsets.all(12),
       children: [
-        Row(
-          children: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(l.common_cancel),
-            ),
-            Expanded(
-              child: Text(
-                l.dictionary_addToPreset,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            TextButton(
-              onPressed: target == null || busy ? null : () => save(target),
-              child: Text(l.common_add),
-            ),
-          ],
+        PresetFormHeader(
+          title: l.dictionary_addToPreset,
+          action: l.common_add,
+          onCancel: busy ? null : () => Navigator.pop(context),
+          onAction: target == null || busy ? null : () => save(target),
         ),
         ListTile(
           leading: const Icon(Icons.label_outline),
@@ -367,7 +302,17 @@ class _AddToPresetState extends ConsumerState<_AddToPreset> {
             onTap: () => setState(() => selected = p.id),
           ),
         TextButton.icon(
-          onPressed: () => editDictionaryPreset(ref, seed: widget.words),
+          onPressed: busy
+              ? null
+              : () async {
+                  final saved = await editDictionaryPreset(
+                    ref,
+                    seed: widget.words,
+                  );
+                  if (context.mounted && saved != null) {
+                    Navigator.pop(context);
+                  }
+                },
           icon: const Icon(Icons.add),
           label: Text(l.config_newPreset),
         ),
@@ -376,99 +321,56 @@ class _AddToPresetState extends ConsumerState<_AddToPreset> {
   }
 }
 
-Future<void> manageDictionaryPresetCategories(
-  WidgetRef ref,
-) => showStudioForm<void>(
-  context: ref.context,
-  expandCompact: true,
-  builder: (_, scroll) => Consumer(
-    builder: (ctx, panelRef, _) {
-      final l = ctx.l10n;
-      final categories = panelRef.watch(studioShelfProvider).categories;
-      final store = panelRef.read(studioShelfProvider.notifier);
-      Future<String?> draw(String description, String? last) =>
-          _drawIcon(panelRef, description, last);
-      return ListView(
-        controller: scroll,
-        padding: const EdgeInsets.all(14),
-        children: [
-          Row(
+Future<void> manageDictionaryPresetCategories(WidgetRef ref) =>
+    showStudioForm<void>(
+      context: ref.context,
+      expandCompact: true,
+      builder: (_, scroll) => Consumer(
+        builder: (ctx, panelRef, _) {
+          final l = ctx.l10n;
+          final categories = panelRef.watch(studioShelfProvider).categories;
+          Future<String?> draw(String description, String? last) =>
+              _drawIcon(panelRef, description, last);
+          return ListView(
+            controller: scroll,
+            padding: const EdgeInsets.all(14),
             children: [
-              IconButton(
-                onPressed: () => Navigator.pop(ctx),
-                icon: const Icon(Icons.arrow_back),
-              ),
-              Expanded(
-                child: Text(
-                  l.dictionary_presetCategories,
-                  style: Theme.of(ctx).textTheme.titleMedium,
-                ),
-              ),
-              IconButton(
-                tooltip: l.tagLibrary_newCategory,
-                onPressed: () => editCategory(ctx, draw),
-                icon: const Icon(Icons.add),
-              ),
-            ],
-          ),
-          for (final (i, category) in categories.indexed)
-            ListTile(
-              leading: categoryIcon(ctx, category.icon),
-              title: Text(category.name),
-              onTap: () => editCategory(ctx, draw, initial: category),
-              trailing: PopupMenuButton<int>(
-                onSelected: (action) async {
-                  if (action == 0) {
-                    await editCategory(ctx, draw, initial: category);
-                  }
-                  if (action == 3 &&
-                      ctx.mounted &&
-                      await confirmCreationAction(
-                        ctx,
-                        l.common_confirmDelete,
-                      ) &&
-                      ctx.mounted) {
-                    await saveCreation(
-                      ctx,
-                      () => store.change((s) => s.withoutCategory(category.id)),
-                    );
-                  }
-                  if ((action == 1 || action == 2) && ctx.mounted) {
-                    await saveCreation(
-                      ctx,
-                      () => store.change((s) {
-                        final list = [...s.categories];
-                        final current = list.indexWhere(
-                          (c) => c.id == category.id,
-                        );
-                        final next = current + (action == 1 ? -1 : 1);
-                        if (current < 0 || next < 0 || next >= list.length) {
-                          return s;
-                        }
-                        list.insert(next, list.removeAt(current));
-                        return s.copy(categories: list);
-                      }),
-                    );
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(value: 0, child: Text(l.common_edit)),
-                  if (i > 0)
-                    PopupMenuItem(
-                      value: 1,
-                      child: Text(l.tagMode_movePrevious),
+              Row(
+                children: [
+                  IconButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    icon: const Icon(Icons.arrow_back),
+                  ),
+                  Expanded(
+                    child: Text(
+                      l.dictionary_presetCategories,
+                      style: Theme.of(ctx).textTheme.titleMedium,
                     ),
-                  if (i + 1 < categories.length)
-                    PopupMenuItem(value: 2, child: Text(l.tagMode_moveNext)),
-                  PopupMenuItem(value: 3, child: Text(l.common_delete)),
+                  ),
+                  IconButton(
+                    tooltip: l.tagLibrary_newCategory,
+                    onPressed: () => editCategory(ctx, draw),
+                    icon: const Icon(Icons.add),
+                  ),
                 ],
               ),
-            ),
-        ],
-      );
-    },
-  ),
-);
+              for (final (i, category) in categories.indexed)
+                ListTile(
+                  leading: categoryIcon(ctx, category.icon),
+                  title: Text(category.name),
+                  onTap: () => editCategory(ctx, draw, initial: category),
+                  trailing: PresetCategoryMenu(
+                    category: category,
+                    draw: draw,
+                    canMoveUp: i > 0,
+                    canMoveDown: i + 1 < categories.length,
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
 
 Future<String?> _drawIcon(
   WidgetRef ref,

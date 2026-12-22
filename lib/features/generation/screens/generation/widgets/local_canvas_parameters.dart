@@ -44,7 +44,9 @@ class _DesktopCanvasParametersState
     ref,
     input,
     (message) => setState(() => status = message),
-    fallback: (_) => chat(),
+    fallback: (_) async {
+      if (await activateChat(ref, newImageTarget) && mounted) chat();
+    },
   );
 
   @override
@@ -66,7 +68,11 @@ class _DesktopCanvasParametersState
       children: [
         Row(
           children: [
-            Expanded(child: ModelSwitcher(openChat: chat)),
+            Expanded(
+              child: ModelSwitcher(openChat: () async {
+                if (await activateChat(ref, null) && context.mounted) chat();
+              }),
+            ),
             const GeneralAssistant(),
           ],
         ),
@@ -101,7 +107,6 @@ class _DesktopCanvasParametersState
             alignment: Alignment.centerLeft,
             child: CanvasAssistant(
               target: newImageTarget,
-              title: context.l10n.nav_generate,
               open: chat,
             ),
           ),

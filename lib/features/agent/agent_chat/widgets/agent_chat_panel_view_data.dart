@@ -29,8 +29,6 @@ class AgentChatPanelViewData {
     this.onDock,
     this.currentCanvasReference,
     this.target,
-    this.targets = const {},
-    this.switchTarget,
   });
 
   final AgentChatState state;
@@ -56,8 +54,6 @@ class AgentChatPanelViewData {
   final VoidCallback? onDock;
   final AgentChatResourceReference? currentCanvasReference;
   final String? target;
-  final Map<String?, String> targets;
-  final ValueChanged<String?>? switchTarget;
 
   bool get floating => onDock != null;
   // 手动压缩不进入运行状态，但同样需要停止入口。

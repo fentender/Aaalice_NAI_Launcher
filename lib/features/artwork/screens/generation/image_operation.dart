@@ -468,7 +468,7 @@ class _ImageOperationState extends ConsumerState<_ImageOperation> {
         centerTitle: true,
         title: Text(enhance ? l.workspace_enhance : l.workspace_upscale),
         actions: [
-          GeneralAssistant(artwork: target),
+          const GeneralAssistant(),
           PopupMenuButton<void>(
             icon: const Icon(Icons.more_horiz),
             itemBuilder: (_) => [
@@ -541,11 +541,7 @@ class _ImageOperationState extends ConsumerState<_ImageOperation> {
                               alignment: Alignment.centerLeft,
                               child: CanvasAssistant(
                                 target: target,
-                                title: enhance
-                                    ? l.workspace_enhance
-                                    : l.workspace_upscale,
-                                open: () => openCanvasChat(context),
-                                onTarget: () =>
+                                open: () =>
                                     setState(() => expanded = !expanded),
                               ),
                             ),

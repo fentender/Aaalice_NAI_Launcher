@@ -23,6 +23,7 @@ StudioDraft? _mergeDraw(
             w.span.complete &&
             w.wrapper.isEmpty &&
             !w.span.disabled &&
+            w.span.raw == w.label &&
             source.locate(w.normalized) != source.other,
       )
       .toSet();
@@ -189,9 +190,9 @@ extension _StudioPanel on _StudioEditorState {
       doc,
       _work?.image.bytes,
       scope,
-      groupName,
       drawIcon,
       resources.hidden,
+      model: modelId,
     );
   }
 
@@ -593,7 +594,13 @@ extension _StudioPanel on _StudioEditorState {
 
   Widget overview(bool keyboard, ColorScheme colors) {
     final l = context.l10n;
-    final attached = expanded ? attachedPresets(ref) : const <StudioPreset>[];
+    final attached = expanded && !isPreset
+        ? attachedPresets(ref)
+        : const <StudioPreset>[];
+    final showHeader = !keyboard || !focus.hasFocus;
+    final horizontal = expanded
+        ? (isCanvas ? 11.0 : 15.0)
+        : (keyboard ? 8.0 : 6.0);
     final header = <Widget>[
       if (!expanded && !keyboard && !widget.promptOnly)
         GestureDetector(
@@ -620,8 +627,7 @@ extension _StudioPanel on _StudioEditorState {
       if (!expanded && !keyboard) parameterControls(),
       if (candidates?.current() == true) candidates!,
       if (expanded) ...[
-        if (!keyboard || !focus.hasFocus) ...[
-          promptTitle(colors, attached),
+        if (showHeader) ...[
           if (attached.isNotEmpty) ...[
             const SizedBox(height: 8),
             presetStrip(colors, attached),
@@ -629,12 +635,22 @@ extension _StudioPanel on _StudioEditorState {
           const SizedBox(height: 14),
           StudioPromptModes(
             key: const ValueKey('studio-prompt-modes'),
-            labels: l.studio_tabs.split(','),
-            active: tab,
-            onChanged: (index) => select(index, field),
+            labels: [l.common_category, l.studio_raw],
+            active: tab == 2 ? 1 : 0,
+            onChanged: (index) => select(index == 1 ? 2 : 0, field),
           ),
           const SizedBox(height: 12),
           functions(),
+          if (PlatformCapabilities.current.isMobile &&
+              (!widget.promptOnly || widget.canvas != null))
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: savePromptScheme,
+                icon: const Icon(Icons.bookmark_border, size: 18),
+                label: Text(l.scheme_save),
+              ),
+            ),
           const SizedBox(height: 8),
           if (loadingLibrary) const LinearProgressIndicator(),
           if (libraryFailed)
@@ -646,28 +662,29 @@ extension _StudioPanel on _StudioEditorState {
         directions(colors, showLanguage: !keyboard || !focus.hasFocus),
         if (tab == 2) ...[
           rawEditor(),
-          rawUsage(),
-        ] else if (tab == 1)
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final word in doc.words.where((w) => w.field == field))
-                chip(word),
-              addButton(),
-            ],
-          ),
+          if (!isPreset) rawUsage(),
+        ],
       ],
     ];
-    return ListView(
+    final body = ListView(
       controller: scroll,
       shrinkWrap: !expanded,
-      padding: EdgeInsets.symmetric(
-        horizontal: expanded ? (isCanvas ? 11 : 15) : (keyboard ? 8 : 6),
-      ),
+      padding: EdgeInsets.symmetric(horizontal: horizontal),
       children: [
         ...header,
         if (expanded && tab == 0 && library != null) ...categories(colors),
+      ],
+    );
+    if (isPreset || !expanded) return body;
+    return Column(
+      children: [
+        if (showHeader)
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: horizontal),
+            child: promptTitle(colors, attached),
+          ),
+        // 键盘收放时保留滚动列表和原文输入的编辑状态。
+        Expanded(key: const ValueKey('studio-overview-scroll'), child: body),
       ],
     );
   }
@@ -682,7 +699,7 @@ extension _StudioPanel on _StudioEditorState {
             }
           },
     icon: const Icon(Icons.add),
-    label: Text(context.l10n.common_add),
+    label: Text(context.l10n.tag_addTag),
   );
 
   Future<int?> chooseGroup(int index) => showModalBottomSheet<int>(
@@ -722,20 +739,17 @@ extension _StudioPanel on _StudioEditorState {
             if (!widget.promptOnly || isCanvas)
               Row(
                 children: [
-                  BackButton(
-                    key: canvas == null
-                        ? null
-                        : const ValueKey('generation-prompt-editor-close'),
-                    onPressed: () {
-                      if (editingWord != null) {
-                        cancelWordEdit();
-                      } else if (canvas != null) {
-                        if (flush()) canvas.close();
-                      } else {
-                        expandEditor(false);
-                      }
-                    },
-                  ),
+                  if (canvas != null)
+                    BackButton(
+                      key: const ValueKey('generation-prompt-editor-close'),
+                      onPressed: () {
+                        if (editingWord != null) {
+                          cancelWordEdit();
+                        } else if (flush()) {
+                          canvas.close();
+                        }
+                      },
+                    ),
                   if (canvas != null)
                     canvas.wrapTitle(title)
                   else
@@ -984,15 +998,20 @@ extension _StudioPanel on _StudioEditorState {
             21 +
             padding.horizontal +
             47;
-        final checkWidth =
-            singleLineTextWidth(ctx, l.studio_check, checkLabel) +
-            20 +
-            padding.horizontal +
-            2;
+        final checkWidth = isPreset
+            ? 0.0
+            : singleLineTextWidth(ctx, l.studio_check, checkLabel) +
+                  20 +
+                  padding.horizontal +
+                  2;
         final extra = max(
           0.0,
-          (box.maxWidth - libraryWidth - shuffleWidth - checkWidth - gap * 2) /
-              3,
+          (box.maxWidth -
+                  libraryWidth -
+                  shuffleWidth -
+                  checkWidth -
+                  (isPreset ? gap : gap * 2)) /
+              (isPreset ? 2 : 3),
         );
         final height = max(
           44.0,
@@ -1069,22 +1088,23 @@ extension _StudioPanel on _StudioEditorState {
                   ),
                 ),
               ),
-              SizedBox(
-                width: checkWidth + extra,
-                height: height,
-                child: TextButton(
-                  onPressed: openCheck,
-                  style: filled,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    spacing: 4,
-                    children: [
-                      const Icon(Icons.auto_awesome, size: 16),
-                      Text(l.studio_check, style: checkLabel),
-                    ],
+              if (!isPreset)
+                SizedBox(
+                  width: checkWidth + extra,
+                  height: height,
+                  child: TextButton(
+                    onPressed: openCheck,
+                    style: filled,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: 4,
+                      children: [
+                        const Icon(Icons.auto_awesome, size: 16),
+                        Text(l.studio_check, style: checkLabel),
+                      ],
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
           box.maxWidth,
@@ -1135,9 +1155,24 @@ extension _StudioPanel on _StudioEditorState {
 
   Widget directions(ColorScheme colors, {required bool showLanguage}) {
     final l = context.l10n;
+    final first = isPreset ? field ~/ 2 * 2 : 0;
+    final allowed = widget.allowedSide;
+    final preset = widget.presetSource;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
+        if (isPreset && doc.fields.length > 2)
+          DropdownButton<int>(
+            value: first,
+            isExpanded: true,
+            onChanged: (value) {
+              if (value != null) select(tab, value + field % 2);
+            },
+            items: [
+              for (var i = 0; i < doc.fields.length; i += 2)
+                DropdownMenuItem(value: i, child: Text(scope(i))),
+            ],
+          ),
         LayoutBuilder(
           builder: (_, box) => _promptBar(
             Row(
@@ -1146,8 +1181,8 @@ extension _StudioPanel on _StudioEditorState {
               children: [
                 Row(
                   children: [
-                    _directionTab(colors, 0),
-                    _directionTab(colors, 1),
+                    if (allowed != 1) _directionTab(colors, first),
+                    if (allowed != 0) _directionTab(colors, first + 1),
                   ],
                 ),
                 if (showLanguage) _languageSwitch(colors),
@@ -1157,18 +1192,33 @@ extension _StudioPanel on _StudioEditorState {
           ),
         ),
         Divider(height: 10, color: colors.onSurface.withValues(alpha: .19)),
-        if (tab == 1)
+        if (tab == 0)
           Wrap(
             alignment: WrapAlignment.end,
             children: [
-              TextButton(
-                onPressed: () => refresh(() {
-                  multi = !multi;
-                  selectedWords.clear();
-                }),
-                child: Text(multi ? l.common_cancel : l.common_multiSelect),
-              ),
-              if (multi && selectedWords.isNotEmpty)
+              addButton(),
+              if (preset != null &&
+                  (preset.pickTerms != null || preset.doc.words.isNotEmpty))
+                TextButton.icon(
+                  onPressed: appendPresetTerms,
+                  icon: const Icon(Icons.playlist_add, size: 18),
+                  label: Text(
+                    preset.pickTerms == null
+                        ? l.dictionary_fromWork
+                        : l.studio_selectTerms,
+                  ),
+                ),
+              if (!isPreset && doc.words.any((word) => word.field == field))
+                TextButton.icon(
+                  onPressed: () => refresh(() {
+                    editingWord = null;
+                    multi = !multi;
+                    selectedWords.clear();
+                  }),
+                  icon: Icon(multi ? Icons.close : Icons.checklist, size: 18),
+                  label: Text(multi ? l.common_cancel : l.common_multiSelect),
+                ),
+              if (!isPreset && multi && selectedWords.isNotEmpty)
                 TextButton(
                   onPressed: () => saveWords(
                     doc.words.where((w) => selectedWords.contains(w.id)),
@@ -1264,12 +1314,9 @@ extension _StudioPanel on _StudioEditorState {
     for (final word in doc.words) {
       if (word.field == field) groups[doc.group(word)]!.add(word);
     }
-    // 同一批内保持当前词库顺序，空分类仍可直接添加和随机。
-    for (final filled in [true, false]) {
-      for (final group in groups.entries) {
-        if (group.value.isNotEmpty == filled) {
-          yield groupRow(group.key, group.value, colors);
-        }
+    for (final group in groups.entries) {
+      if (group.value.isNotEmpty) {
+        yield groupRow(group.key, group.value, colors);
       }
     }
   }
@@ -1277,8 +1324,7 @@ extension _StudioPanel on _StudioEditorState {
   Widget groupRow(int index, List<StudioWord> words, ColorScheme colors) {
     final l = context.l10n;
     final locked = doc.groupLocked(field, index);
-    final enabled = library!.groups.elementAtOrNull(index)?.enabled == true;
-    void toggle() => update(doc.toggleGroup(field, index));
+    final canDraw = library!.canDrawGroup(doc, field, index);
     final actionStyle = IconButton.styleFrom(
       minimumSize: const Size(44, 44),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1292,7 +1338,6 @@ extension _StudioPanel on _StudioEditorState {
             Expanded(
               child: InkWell(
                 onTap: () => openGroup(index),
-                onLongPress: toggle,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 44),
                   child: Row(
@@ -1301,10 +1346,8 @@ extension _StudioPanel on _StudioEditorState {
                         child: Text(
                           groupName(index),
                           style: TextStyle(
-                            fontSize: words.isEmpty ? 14 : 16,
-                            color: words.isEmpty
-                                ? colors.onSurfaceVariant
-                                : colors.onSurface,
+                            fontSize: 16,
+                            color: colors.onSurface,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -1324,21 +1367,21 @@ extension _StudioPanel on _StudioEditorState {
             ),
             IconButton(
               style: actionStyle,
-              tooltip: locked
-                  ? l.creation_unlock
-                  : enabled
-                  ? l.onlineGallery_random
-                  : l.studio_locked,
-              onPressed: locked || !enabled ? toggle : () => randomize(index),
+              tooltip: locked ? l.creation_unlock : l.studio_locked,
+              onPressed: () => update(doc.toggleGroup(field, index)),
               icon: Icon(
-                locked
-                    ? Icons.lock_outline
-                    : enabled
-                    ? Icons.casino_outlined
-                    : Icons.lock_open,
+                locked ? Icons.lock_outline : Icons.lock_open,
                 size: 20,
                 color: locked ? colors.primary : colors.onSurfaceVariant,
               ),
+            ),
+            IconButton(
+              style: actionStyle,
+              tooltip: l.onlineGallery_random,
+              onPressed: canDraw && !loadingLibrary && !libraryFailed
+                  ? () => randomize(index)
+                  : null,
+              icon: const Icon(Icons.casino_outlined, size: 20),
             ),
             IconButton(
               key: ValueKey('studio-category-add-$index'),
@@ -1349,14 +1392,13 @@ extension _StudioPanel on _StudioEditorState {
             ),
           ],
         ),
-        if (words.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Wrap(
-              spacing: 6,
-              children: [for (final word in words) categoryWord(word, colors)],
-            ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Wrap(
+            spacing: 6,
+            children: [for (final word in words) categoryWord(word, colors)],
           ),
+        ),
         Divider(color: colors.onSurface.withValues(alpha: .1), height: 1),
       ],
     );
@@ -1368,6 +1410,7 @@ extension _StudioPanel on _StudioEditorState {
     final sources = wordOrigins(word);
     final changed = sources.any((s) => s.changed);
     final active = doc.active(word);
+    final selected = selectedWords.contains(word.id);
     final corners = BorderRadius.circular(9);
     final accent = colors.primary;
     void detail() => editWord(word.field, word);
@@ -1376,15 +1419,19 @@ extension _StudioPanel on _StudioEditorState {
       InkWell(
         key: ValueKey('studio-category-word-${word.id}'),
         borderRadius: corners,
-        onTap: locked ? detail : () => startWordEdit(word),
-        onLongPress: detail,
+        onTap: multi
+            ? () => selectWord(word)
+            : locked
+            ? detail
+            : () => startWordEdit(word),
+        onLongPress: multi ? null : detail,
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 5),
           padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
           constraints: const BoxConstraints(minWidth: 44, minHeight: 34),
           decoration: BoxDecoration(
             borderRadius: corners,
-            color: editing
+            color: editing || selected
                 ? accent.withValues(alpha: .16)
                 : changed && active
                 ? accent.withValues(alpha: .08)

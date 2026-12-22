@@ -138,6 +138,14 @@ class StudioLibrary implements StudioGroups {
   @override
   int locate(String normalized) => _index[normalized] ?? other;
 
+  bool canDrawGroup(StudioDraft doc, int field, int group) {
+    final source = groups.elementAtOrNull(group);
+    return source != null &&
+        source.enabled &&
+        !doc.groupLocked(field, group) &&
+        source.sections.any((section) => section.terms.isNotEmpty);
+  }
+
   Future<List<String>> draw(
     StudioDraft doc,
     int field, {
@@ -145,10 +153,8 @@ class StudioLibrary implements StudioGroups {
     required Set<String> hidden,
   }) async {
     final selected = {
-      for (final (i, g) in groups.indexed)
-        if ((group == null || group == i) &&
-            g.enabled &&
-            !doc.groupLocked(field, i))
+      for (var i = 0; i < groups.length; i++)
+        if ((group == null || group == i) && canDrawGroup(doc, field, i))
           i,
     };
     if (selected.isEmpty) return [];

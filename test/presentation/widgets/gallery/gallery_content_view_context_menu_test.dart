@@ -11,10 +11,12 @@ import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.d
 import 'package:nai_launcher/features/gallery/services/local_gallery_deletion.dart';
 import 'package:nai_launcher/shared/widgets/common/card_action_buttons.dart';
 import 'package:nai_launcher/shared/widgets/common/image_detail/components/detail_thumbnail_bar.dart';
-import 'package:nai_launcher/shared/widgets/common/image_detail/components/detail_top_bar.dart';
+import 'package:nai_launcher/shared/widgets/common/image_detail/image_detail_viewer.dart';
 import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_content_view.dart';
 import 'package:nai_launcher/features/gallery/widgets/gallery/local_image_card_3d.dart';
 import 'package:nai_launcher/features/gallery/widgets/gallery/local_image_context_menu.dart';
+
+import '../../../helpers/real_async_pump.dart';
 
 void main() {
   setUp(() {
@@ -32,7 +34,7 @@ void main() {
       PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
         TargetPlatform.android,
       );
-      await tester.binding.setSurfaceSize(const Size(1600, 800));
+      await tester.binding.setSurfaceSize(const Size(390, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final l10n = lookupAppLocalizations(const Locale('en'));
       final records = [
@@ -58,6 +60,10 @@ void main() {
             locale: const Locale('en'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
+            builder: (_, child) => InteractionPolicyScope(
+              initialPolicy: InteractionPolicy.touchFirst,
+              child: child!,
+            ),
             home: Consumer(
               builder: (context, ref, _) {
                 final page = ref.watch(localGalleryNotifierProvider);
@@ -93,7 +99,7 @@ void main() {
                       return outcome;
                     },
                     onSendAction: (record, action, {onSent}) async {
-                      expect(onSent, isNotNull);
+                      expect(onSent, isNull);
                       sends.add((record.path, action));
                     },
                   ),
@@ -104,16 +110,29 @@ void main() {
         ),
       );
       final originalGrid = tester.element(find.byType(LocalGalleryContentView));
-      final grid = tester.widget<GenericGalleryContentView<LocalImageRecord>>(
-        find.byType(GenericGalleryContentView<LocalImageRecord>),
-      );
-      grid.view3DConfig!.showDetailViewer(grid.state.currentImages, 0);
+      final card = find.byType(LocalImageCard3D).hitTestable();
+      expect(card, findsOneWidget);
+      expect(tester.widget<LocalImageCard3D>(card).dragWrapper, isNull);
+      await tester.tap(card);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
+      final viewer = find.byType(ImageDetailViewer);
+      expect(viewer, findsOneWidget);
+      final more = find.descendant(
+        of: viewer,
+        matching: find.byTooltip(l10n.common_moreActions),
+      );
       Future<void> invokeDelete() async {
-        tester.widget<DetailTopBar>(find.byType(DetailTopBar)).onDelete!();
+        final menu = await _openTouchMenu(tester, more);
+        final delete = find.text(l10n.common_delete);
+        await tester.scrollUntilVisible(
+          delete,
+          210,
+          scrollable: menu,
+        );
+        await _tapTouchMenuItem(tester, delete);
         await tester.pump();
-        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
       }
 
       for (final keep in [
@@ -122,7 +141,8 @@ void main() {
       ]) {
         outcome = keep;
         await invokeDelete();
-        expect(find.text('1 / 1'), findsOneWidget);
+        expect(find.byType(ImageDetailViewer), findsOneWidget);
+        expect(targets.last, records.last.path);
         expect(find.byType(DetailThumbnailBar), findsNothing);
       }
       outcome = GalleryImageDeleteResult.alreadyMissing;
@@ -131,7 +151,7 @@ void main() {
         if (firstRead == '读取异常') {
           expect(find.textContaining('page unavailable'), findsOneWidget);
         }
-        expect(find.byType(DetailTopBar), findsNothing);
+        expect(more, findsNothing);
         expect(targets, List.filled(3, records.last.path));
         await tester.tap(find.text('Retry'));
         await tester.pump();
@@ -139,7 +159,6 @@ void main() {
         expect(notifier.readPages, [0]);
         expect(targets, List.filled(3, records.last.path));
       }
-      expect(find.text('50 / 50'), findsOneWidget);
       final bar = tester.widget<DetailThumbnailBar>(
         find.byType(DetailThumbnailBar),
       );
@@ -150,18 +169,12 @@ void main() {
       expect(bar.currentIndex, 49);
       expect(originalGrid.mounted, isFalse);
       await tester.pump();
-      for (final label in [
-        l10n.detail_sendToImg2Img,
-        l10n.detail_sendToReversePrompt,
-      ]) {
-        final button = find.byTooltip(label).hitTestable();
-        expect(button, findsOneWidget);
-        await tester.tap(button);
-      }
+      final album = find.byTooltip(l10n.localGallery_addToAlbum).hitTestable();
+      expect(album, findsOneWidget);
+      await tester.tap(album);
       await tester.pump();
       expect(sends, [
-        (records[49].path, LocalImageContextAction.sendToImg2Img),
-        (records[49].path, LocalImageContextAction.sendToReversePrompt),
+        (records[49].path, LocalImageContextAction.addToAlbum),
       ]);
       outcome = GalleryImageDeleteResult.deleted;
       newPage = [];
@@ -370,6 +383,8 @@ void main() {
     PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
       TargetPlatform.android,
     );
+    await tester.binding.setSurfaceSize(const Size(390, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     final record = LocalImageRecord(
       path: 'G:/gallery/touch-actions.png',
       size: 42,
@@ -407,22 +422,22 @@ void main() {
 
     expect(find.byTooltip('More actions'), findsOneWidget);
     expect(find.byTooltip('Copy Prompt'), findsNothing);
-    await tester.tap(find.byTooltip('More actions'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Copy Prompt'), findsOneWidget);
+    final menu = await _openTouchMenu(tester, find.byTooltip('More actions'));
+    expect(find.text('Copy Image'), findsOneWidget);
+    expect(find.text('Copy Prompt'), findsNothing);
+    expect(find.text('Send to Text to Image'), findsNothing);
     await tester.scrollUntilVisible(
       find.text('Delete'),
       180,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: menu,
     );
     expect(find.text('Delete'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Favorite'),
       -120,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: menu,
     );
-    await tester.tap(find.text('Favorite'));
+    await _tapTouchMenuItem(tester, find.text('Favorite'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(favoriteCount, 1);
@@ -434,12 +449,15 @@ void main() {
       PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
         TargetPlatform.android,
       );
+      await tester.binding.setSurfaceSize(const Size(390, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       final record = LocalImageRecord(
         path: 'G:/gallery/in-album-${grouped ? 'grouped' : 'grid'}.png',
         size: 42,
         modifiedAt: DateTime(2026, 11, 3),
       );
-      Future<void> openMenu({required bool inAlbum}) async {
+      final actions = <(LocalImageRecord, LocalImageContextAction)>[];
+      Future<Finder> openMenu({required bool inAlbum}) async {
         await tester.pumpWidget(
           ProviderScope(
             child: InteractionPolicyScope(
@@ -459,7 +477,9 @@ void main() {
                         state: _GroupedGalleryState(record, grouped: grouped),
                         selectionState: const _InactiveSelectionState(),
                         idExtractor: (item) => item.path,
-                        onSendAction: (_, __) async {},
+                        onSendAction: (image, action) async {
+                          actions.add((image, action));
+                        },
                         inAlbum: inAlbum,
                       ),
                     ),
@@ -471,27 +491,30 @@ void main() {
         );
         await tester.pump();
         await _observeTouch(tester);
-        await tester.tap(find.byTooltip('More actions'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        return _openTouchMenu(tester, find.byTooltip('More actions'));
       }
 
-      // 菜单是可滚动列表，滚到「删除」所在的末尾，管理组的项都已构建
-      Future<void> scrollToEnd() => tester.scrollUntilVisible(
-        find.text('Delete'),
+      final remove = find.text('Remove from Album');
+      final albumMenu = await openMenu(inAlbum: true);
+      await tester.scrollUntilVisible(
+        remove,
         180,
-        scrollable: find.byType(Scrollable).last,
+        scrollable: albumMenu,
       );
-
-      await openMenu(inAlbum: true);
-      await scrollToEnd();
-      expect(find.text('Remove from Album'), findsOneWidget);
+      await _tapTouchMenuItem(tester, remove);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(actions, [(record, LocalImageContextAction.removeFromAlbum)]);
 
       await tester.pumpWidget(const SizedBox());
-      await openMenu(inAlbum: false);
-      await scrollToEnd();
+      final gridMenu = await openMenu(inAlbum: false);
+      await tester.scrollUntilVisible(
+        find.text('Delete'),
+        180,
+        scrollable: gridMenu,
+      );
       expect(find.text('Add to Album'), findsOneWidget);
-      expect(find.text('Remove from Album'), findsNothing);
+      expect(remove, findsNothing);
     });
   }
 
@@ -571,6 +594,29 @@ void main() {
     await mouse.removePointer();
     await tester.pump();
   });
+}
+
+Future<Finder> _openTouchMenu(WidgetTester tester, Finder trigger) async {
+  await tester.tap(trigger.hitTestable());
+  final menu = find.descendant(
+    of: find.byType(DraggableScrollableSheet),
+    matching: find.byType(Scrollable),
+  );
+  await pumpUntilRealAsync(
+    tester,
+    () => menu.evaluate().length == 1,
+    reason: '等待元数据读取完成并打开操作菜单',
+  );
+  await tester.pump(const Duration(milliseconds: 350));
+  return menu;
+}
+
+Future<void> _tapTouchMenuItem(WidgetTester tester, Finder item) async {
+  // 让 800 高视口内的底板结束吸附。底层图片加载动画可能继续运行。
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 350));
+  await tester.ensureVisible(item);
+  await tester.tap(item.hitTestable());
 }
 
 Future<void> _observeTouch(WidgetTester tester) async {

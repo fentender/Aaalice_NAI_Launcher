@@ -237,11 +237,16 @@ User instructions.
     await container
         .read(agentSettingsProvider.notifier)
         .setSkillEnabled('user-only', true);
-    await _waitForSkill(container, provider, 'user-only');
+    final preview = await container
+        .read(provider.notifier)
+        .buildSystemPromptPreview();
     expect(
       container.read(provider).skills.map((skill) => skill.name),
       contains('user-only'),
     );
+    expect(preview, contains('<name>workspace-only</name>'));
+    expect(preview, contains('<name>user-only</name>'));
+    expect(preview, isNot(contains('<name>app-only</name>')));
   });
 
   test(

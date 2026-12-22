@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
-
+import '../../gallery/providers/gallery_album_provider.dart';
+import '../../gallery/widgets/gallery/album_select_dialog.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/gestures.dart' show DragStartBehavior;
+import 'package:flutter/gestures.dart' show DragStartBehavior, PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,6 +18,17 @@ import '../../../shared/adaptive/adaptive_form_footer.dart';
 import '../../../shared/adaptive/adaptive_presenter.dart';
 import '../../../shared/adaptive/content_sized_adaptive_form.dart';
 import '../../../shared/themes/core/layered_surface_style.dart';
+import '../../../shared/database/database_providers.dart';
+import '../../../shared/widgets/common/app_toast.dart';
+import '../../../shared/widgets/common/image_detail/file_image_detail_data.dart';
+import '../../../shared/widgets/common/image_detail/image_detail_viewer.dart';
+import '../../gallery/data/models/gallery/nai_image_metadata.dart';
+import '../../gallery/data/services/gallery/gallery_path_utils.dart';
+import '../../gallery/data/services/image_metadata_service.dart';
+import '../../gallery/data/services/metadata/local_generation_metadata.dart';
+import '../../gallery/database/datasources/gallery_records.dart';
+import '../../generation/screens/generation/services/generated_image_file_link.dart';
+import '../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../shared/themes/creation_theme.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../../../shared/widgets/common/image_viewport_surface.dart';
@@ -172,14 +185,16 @@ bool showroomMatches(GeneratedImage image, String id, String cloudModel) {
   if (image.kind != GeneratedImageKind.completed) return false;
   final receipt = image.computerReceipt;
   if (receipt != null) {
-    final canvas = receipt.canvas;
-    return canvas == null ? id == '#${receipt.workflow}' : canvas.model == id;
+    return _receiptModelId(receipt) == id;
   }
   final metadata = image.metadata;
   return id.isEmpty &&
       metadata?.software == 'NovelAI' &&
       metadata?.importableModel == cloudModel;
 }
+
+String _receiptModelId(LocalGenerationReceipt receipt) =>
+    receipt.canvas?.model ?? '#${receipt.workflow}';
 
 typedef ApplyModel =
     Future<bool> Function(
@@ -706,8 +721,7 @@ class _ShowroomState extends ConsumerState<_Showroom> {
     final shortcuts = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (works.isNotEmpty)
-          IconButton(
+        IconButton(
             tooltip: l.showroom_mine,
             iconSize: 22,
             icon: Icon(
@@ -790,7 +804,7 @@ class _ShowroomState extends ConsumerState<_Showroom> {
             spacing: 5,
             children: [
               besideAction(
-                kMinInteractiveDimension * (works.isEmpty ? 1 : 2),
+                kMinInteractiveDimension * 2,
                 Text(
                   m.name,
                   maxLines: compact
@@ -851,14 +865,26 @@ class _ShowroomState extends ConsumerState<_Showroom> {
         ),
       ),
     );
-    final cover = personalCover(m, works);
-    final thumbnails = <Widget>[
-      if (cover != null && theme.isEmpty) personalImage(m, works, cover),
+    final cover = personalCover(m);
+    final recentCover = cover == null
+        ? null
+        : works
+              .where((work) => work.id == cover || work.filePath == cover)
+              .firstOrNull;
+    final published = <Widget>[
       if (theme.isEmpty && m.hasFeatured)
         ...featuredImages(m)
       else
         for (final s in m.samples)
           if (theme.isEmpty || s['theme'] == theme) preview(m, s),
+    ];
+    final thumbnails = [
+      if (theme.isEmpty && recentCover != null)
+        personalImage(m, works, MemoryImage(recentCover.bytes))
+      else if (theme.isEmpty && cover != null &&
+          File(cover).isAbsolute && File(cover).existsSync())
+        personalImage(m, works, FileImage(File(cover))),
+      ...published,
     ];
     return Container(
       key: ValueKey(m.id),
@@ -875,7 +901,7 @@ class _ShowroomState extends ConsumerState<_Showroom> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!compact && thumbnails.isNotEmpty) _DisplayLayout(thumbnails),
+          if (!compact && thumbnails.isNotEmpty) _BrowseDisplay(thumbnails),
           if (!compact &&
               thumbnails.isEmpty &&
               m.id.isNotEmpty &&

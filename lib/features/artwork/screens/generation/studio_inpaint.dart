@@ -428,7 +428,6 @@ class _RetouchState extends ConsumerState<_Retouch> {
                     alignment: Alignment.centerLeft,
                     child: CanvasAssistant(
                       target: artworkTarget(image.id),
-                      title: l.img2img_inpaint,
                       open: chat,
                     ),
                   ),
@@ -459,7 +458,7 @@ class _RetouchState extends ConsumerState<_Retouch> {
   @override
   Widget build(BuildContext context) => InpaintActionPanel(
     actions: actions,
-    assistant: GeneralAssistant(artwork: artworkTarget(image.id)),
+    assistant: const GeneralAssistant(),
     accept: accept,
     prepareSave: () => render = false,
     selectionChanged: selectionChanged,

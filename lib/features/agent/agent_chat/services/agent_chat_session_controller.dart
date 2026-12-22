@@ -861,7 +861,11 @@ class AgentChatSessionController {
     await _draftController.refreshPendingResourceAvailability();
   }
 
-  Future<void> deleteSession(String sessionId) {
+  Future<void> deleteSession(
+    String sessionId, {
+    bool Function(String id)? canActivate,
+    void Function(String id)? onCreated,
+  }) {
     if (sessionId.isEmpty) return Future.value();
     final deletesActive = sessionId == _readState().activeSessionId;
     return _runTransition(() async {
@@ -872,12 +876,16 @@ class AgentChatSessionController {
         return;
       }
       final remaining = (await listSessions())
-          .where((item) => item.id != sessionId)
-          .toList();
-      if (remaining.isNotEmpty) {
-        await activateSession(remaining.first.id);
+          .where(
+            (item) =>
+                item.id != sessionId && (canActivate?.call(item.id) ?? true),
+          )
+          .firstOrNull;
+      if (remaining != null) {
+        await activateSession(remaining.id);
       } else {
         await _createAndActivateSession();
+        onCreated?.call(_readState().activeSessionId);
       }
     }, loadsContent: deletesActive);
   }

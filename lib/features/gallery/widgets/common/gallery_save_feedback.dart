@@ -20,7 +20,7 @@ void showGallerySaveFeedback(
       AppToast.success(context, l10n.image_savedToAppGallery);
     case SystemGalleryUnsupported():
       AppToast.success(context, appGalleryMessage);
-    case SystemGalleryPublishFailed(:final error):
-      AppToast.warning(context, l10n.image_savedAppOnly(error.toString()));
+    case SystemGalleryPublishFailed():
+      AppToast.warning(context, l10n.image_savedAppOnly);
   }
 }

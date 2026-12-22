@@ -248,6 +248,7 @@ class GenerationHistoryStorageService {
       'width': image.width,
       'height': image.height,
       'createdAt': image.createdAt.toIso8601String(),
+      if (image.batchId case final batch?) 'batchId': batch,
       'kind': image.kind.name,
       'metadata': image.metadata == null
           ? null
@@ -292,6 +293,7 @@ class GenerationHistoryStorageService {
       width: width,
       height: height,
       createdAt: createdAt,
+      batchId: raw['batchId'] as String?,
       kind: kind,
       metadata: _decodeOptionalJson(raw, 'metadata', NaiImageMetadata.fromJson),
       computerReceipt: _decodeOptionalJson(

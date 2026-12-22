@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
@@ -11,6 +12,7 @@ import 'package:nai_launcher/features/artwork/studio_library.dart';
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/generation/providers/generation/image_card_selection_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/shared/providers/layout_state_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/prompt_maximize_provider.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
@@ -39,6 +41,7 @@ void main() {
   });
 
   setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
     PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
       TargetPlatform.android,
     );
@@ -116,14 +119,12 @@ void main() {
     final container = await _pumpGeneration(tester, const Size(360, 760));
     container.read(generationImageCardSelectionProvider.notifier).enter();
     await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('studio-tools')));
-    await tester.pumpAndSettle();
     final precision = find.byKey(const ValueKey('creation-precision'));
     await tester.ensureVisible(precision);
     await tester.pumpAndSettle();
     await tester.tap(precision);
     await tester.pumpAndSettle();
-    final drawer = find.byKey(const ValueKey('creation-precision-dialog'));
+    final drawer = find.byKey(const ValueKey('generation-parameters-drawer'));
     expect(drawer, findsOneWidget);
 
     expect(await _systemBack(tester), isTrue);
@@ -230,7 +231,10 @@ Future<ProviderContainer> _pumpGeneration(
       ),
     ),
   );
-  await tester.pump(const Duration(milliseconds: 100));
+  await tester.pumpAndSettle();
+  final computer = container.read(localGenerationProvider);
+  expect(computer.restoringConnection, isFalse);
+  expect(computer.phase, LocalPhase.idle);
   return container;
 }
 

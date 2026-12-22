@@ -10,6 +10,15 @@ typedef LocalWorkflowRequest = ({
   List<String> outputs,
 });
 
+/// 文生图的可复用参数快照。回执和未提交的画布都可提供这一组值。
+typedef LocalWorkflowParameters = ({
+  String id,
+  String name,
+  Map<String, Object?> values,
+  List<String> outputs,
+  int? seed,
+});
+
 /// 保留在画布上编辑的工作流字段，收起参数面板不会丢失草稿。
 class LocalWorkflowDraft {
   LocalWorkflowDraft(this.model)

@@ -22,6 +22,9 @@ class DetailImagePage extends StatefulWidget {
   /// 在图片上点鼠标右键（放大后同样有效）；参数是屏幕上的位置
   final void Function(Offset globalPosition)? onSecondaryTap;
 
+  /// 未缩放的成图尺寸，用于将查看器操作放在图角。
+  final ValueChanged<Size>? onImageSizeChanged;
+
   const DetailImagePage({
     super.key,
     required this.data,
@@ -29,6 +32,7 @@ class DetailImagePage extends StatefulWidget {
     this.onDelete,
     this.transformationController,
     this.onSecondaryTap,
+    this.onImageSizeChanged,
   });
 
   @override
@@ -48,6 +52,8 @@ class _DetailImagePageState extends State<DetailImagePage>
 
   /// 加载状态
   bool _isLoading = true;
+  final _imageBox = GlobalKey();
+  Size? _reportedSize;
 
   static const double _minScale = 0.5;
   static const double _maxScale = 4.0;
@@ -169,6 +175,22 @@ class _DetailImagePageState extends State<DetailImagePage>
     }
   }
 
+  void _reportImageSize() {
+    if (widget.onImageSizeChanged == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final box = _imageBox.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null ||
+          !box.hasSize ||
+          box.size.isEmpty ||
+          box.size == _reportedSize) {
+        return;
+      }
+      _reportedSize = box.size;
+      widget.onImageSizeChanged?.call(box.size);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     Widget imageWidget = Image(
@@ -178,12 +200,14 @@ class _DetailImagePageState extends State<DetailImagePage>
         // 同步加载完成（缓存命中）
         if (wasSynchronouslyLoaded) {
           _markLoadingComplete();
+          _reportImageSize();
           return child;
         }
 
         // 异步加载完成
         if (frame != null) {
           _markLoadingComplete();
+          _reportImageSize();
         }
 
         // 渐进式淡入动画
@@ -255,7 +279,20 @@ class _DetailImagePageState extends State<DetailImagePage>
               transformationController: _transformController,
               minScale: _minScale,
               maxScale: _maxScale,
-              child: Center(child: imageWidget),
+              child: Center(
+                child: widget.onImageSizeChanged == null
+                    ? imageWidget
+                    : NotificationListener<SizeChangedLayoutNotification>(
+                        onNotification: (_) {
+                          _reportImageSize();
+                          return true;
+                        },
+                        child: SizeChangedLayoutNotifier(
+                          key: _imageBox,
+                          child: imageWidget,
+                        ),
+                      ),
+              ),
             ),
           ),
         ),

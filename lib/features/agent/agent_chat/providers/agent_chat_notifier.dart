@@ -64,6 +64,7 @@ import '../../../queue/agent_chat/services/queue_toolbox.dart';
 import '../services/agent_tool_permission_controller.dart';
 import '../services/agent_tool_registry_builder.dart';
 import '../services/agent_user_question_controller.dart';
+import 'agent_chat_session_view.dart';
 import 'agent_chat_state.dart';
 
 export 'agent_chat_state.dart';
@@ -405,8 +406,6 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
   CreationCommand? _creationCommand;
   // 目标映射只在本次运行有效。会话与未发消息仍由原会话控制器保存。
   final _sessionTargets = <String, String?>{};
-  String? _offeredArtwork;
-  String? get offeredArtwork => _offeredArtwork;
   bool _changingTarget = false;
 
   List<AgentTool> _buildTools({required bool fullAccess}) {
@@ -1151,20 +1150,11 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
 
   String? get activeTarget => _sessionTargets[state.activeSessionId];
 
-  /// 只有作品入口显式提供当前版本。通用页和新图页不沿用上次作品。
-  Future<bool> enterTarget(
-    String? target, {
-    String? artwork,
-    bool fresh = false,
-  }) async {
-    if (!await activateTarget(target, fresh: fresh) || !ref.mounted) {
-      return false;
-    }
-    if (_offeredArtwork != artwork) {
-      _offeredArtwork = artwork;
-      state = state.copyWith();
-    }
-    return true;
+  List<AgentChatSessionSummary> get sessionsForActiveTarget {
+    final target = activeTarget;
+    return state.sessions
+        .where((session) => _sessionTargets[session.id] == target)
+        .toList(growable: false);
   }
 
   bool viewingTarget(String? target) =>
@@ -1264,10 +1254,19 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     return _sessionController.loadEarlierHistory();
   }
 
-  /// 删除指定会话；删除当前会话时自动切到最近剩余会话（无则新建）。
+  /// 删除当前会话后，打开同一目标的最近会话，没有则在该目标下新建。
   Future<void> deleteSession(String sessionId) async {
     await ensureInitialized();
-    await _sessionController.deleteSession(sessionId);
+    final target = activeTarget;
+    await _sessionController.deleteSession(
+      sessionId,
+      canActivate: (id) => _sessionTargets[id] == target,
+      onCreated: (id) => _sessionTargets[id] = target,
+    );
+    if (sessionId != state.activeSessionId &&
+        !state.sessions.any((session) => session.id == sessionId)) {
+      _sessionTargets.remove(sessionId);
+    }
     _refreshRoute();
   }
 

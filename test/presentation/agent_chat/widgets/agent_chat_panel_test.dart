@@ -18,7 +18,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart' as md;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:nai_launcher/features/agent/agent/agent_types.dart';
 import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_session_picker.dart';
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
@@ -1335,11 +1337,7 @@ void main() {
       );
       await tester.pump();
 
-      final composer = find.byKey(const ValueKey('studio-composer'));
-      final entry = find.descendant(
-        of: composer,
-        matching: find.byKey(const ValueKey('canvas-instruction')),
-      );
+      final entry = find.byKey(const ValueKey('canvas-instruction'));
       expect(entry.hitTestable(), findsOneWidget);
       expect(tester.getSize(entry).shortestSide, greaterThanOrEqualTo(44));
       expect(find.byKey(const ValueKey('canvas-agent-menu')), findsNothing);
@@ -1377,11 +1375,7 @@ void main() {
       await tester.runAsync(() async {
         await tester.tap(entry);
         final chat = container.read(agentChatNotifierProvider.notifier);
-        for (var attempt = 0; attempt < 200; attempt++) {
-          if (chat.activeTarget == 'generation') return;
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-        }
-        fail('Generation session was not activated');
+        await _waitForGenerationTarget(chat);
       });
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 240));
@@ -1389,6 +1383,7 @@ void main() {
         find.byKey(const ValueKey('generation-agent-sheet')),
         findsOneWidget,
       );
+      expect(find.byKey(const ValueKey('agent-chat-mobile-close')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('generation-agent-expand')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 240));
@@ -1415,6 +1410,14 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pump();
 
+      expect(find.byKey(const ValueKey('generation-agent-sheet')), findsOneWidget);
+      expect(
+        container.read(mobileShellOverlayNotifierProvider),
+        contains(MobileShellOverlay.agentChat),
+      );
+      await tester.tap(find.byKey(const ValueKey('agent-chat-mobile-close')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 240));
       expect(entry, findsOneWidget);
       expect(container.read(mobileShellOverlayNotifierProvider), isEmpty);
 
@@ -1452,11 +1455,16 @@ void main() {
       expect(entry, findsOneWidget);
       expect(hapticCount, 1);
 
-      await tester.timedDrag(
-        verticalShortcuts,
-        const Offset(0, -48),
-        const Duration(milliseconds: 40),
-      );
+      final chat = container.read(agentChatNotifierProvider.notifier);
+      await tester.runAsync(() async {
+        expect(await chat.activateTarget(null), isTrue);
+        await tester.timedDrag(
+          verticalShortcuts,
+          const Offset(0, -48),
+          const Duration(milliseconds: 40),
+        );
+        await _waitForGenerationTarget(chat);
+      });
       await tester.pump();
       expect(fullScreen, findsOneWidget);
       expect(hapticCount, 2);
@@ -1483,7 +1491,12 @@ void main() {
       await tester.enterText(chatInput, '保留的会话草稿');
       final inputFocus = tester.widget<TextField>(chatInput).focusNode!;
       expect(inputFocus.hasFocus, isTrue);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 210);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pump();
       await tester.binding.handlePopRoute();
+      await tester.pump();
+      tester.view.resetViewInsets();
       await tester.pump();
       expect(inputFocus.hasFocus, isFalse);
       expect(
@@ -1494,7 +1507,11 @@ void main() {
       await tester.tap(chatInput);
       await tester.pump();
       expect(inputFocus.hasFocus, isTrue);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 210);
+      await tester.pump();
       await tester.tap(find.byKey(const ValueKey('agent-chat-mobile-close')));
+      await tester.pump();
+      tester.view.resetViewInsets();
       await tester.pump();
       expect(inputFocus.hasFocus, isFalse);
       expect(
@@ -1643,33 +1660,29 @@ void main() {
   testWidgets(
     'mobile shortcuts respect keyboard, reduce motion, landscape and text scale',
     (tester) async {
-      final tempDir = Directory.systemTemp.createTempSync(
-        'generation_gesture_accessibility_test_',
-      );
+      FlutterSecureStorage.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({});
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(800, 500);
+      addTearDown(tester.view.reset);
       final storage = _MemoryLocalStorage();
       await storage.setSetting(
         StorageKeys.mobileGenerationGestureHintCompleted,
         true,
       );
+      final chat = _ReadyGestureChat();
       final container = ProviderContainer(
         overrides: [
           localStorageServiceProvider.overrideWithValue(storage),
-          agentChatNotifierProvider.overrideWith(() {
-            return _TestAgentChatNotifier(
-              supportDir: tempDir,
-              workspaceDir: tempDir,
-            );
-          }),
+          authNotifierProvider.overrideWith(_NoAuth.new),
+          agentChatNotifierProvider.overrideWith(() => chat),
+          studioLibraryProvider.overrideWith(
+            (ref, target) async =>
+                StudioLibrary(StudioLibrary.template, const []),
+          ),
         ],
       );
-      addTearDown(() {
-        container.dispose();
-        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
-      });
-      await tester.runAsync(() async {
-        container.read(agentChatNotifierProvider);
-        await _waitForInitialized(container);
-      });
+      addTearDown(container.dispose);
 
       Widget app({required double keyboardInset}) {
         return UncontrolledProviderScope(
@@ -1701,10 +1714,16 @@ void main() {
       addTearDown(() => tester.view.resetViewInsets());
       await tester.pumpWidget(app(keyboardInset: 280));
       await tester.pump();
-      final hintOpacity = tester.widget<AnimatedOpacity>(
-        find.byKey(const ValueKey('generation-gesture-hint')),
+      const hintKey = ValueKey('generation-gesture-hint');
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is AnimatedOpacity &&
+              widget.key == hintKey &&
+              widget.opacity > 0,
+        ),
+        findsNothing,
       );
-      expect(hintOpacity.opacity, 0);
       final shortcuts = find.byKey(
         const ValueKey('generation-vertical-shortcuts'),
       );
@@ -1718,10 +1737,14 @@ void main() {
         find.byKey(const ValueKey('generation-agent-fullscreen')),
         findsNothing,
       );
+      expect(chat.activeTarget, isNull);
 
       tester.view.viewInsets = const FakeViewPadding();
       await tester.pumpWidget(app(keyboardInset: 0));
       await tester.pump();
+      final hint = tester.widget<AnimatedOpacity>(find.byKey(hintKey));
+      expect(hint.opacity, 0);
+      expect(hint.duration, Duration.zero);
       final motionWidgets = tester.widgetList<AnimatedSlide>(
         find.byType(AnimatedSlide),
       );
@@ -1731,12 +1754,14 @@ void main() {
         isTrue,
       );
 
-      await tester.timedDrag(
-        shortcuts,
+      final gestureArea = tester.getRect(shortcuts);
+      await tester.timedDragFrom(
+        Offset(gestureArea.center.dx, gestureArea.top + gestureArea.height / 3),
         const Offset(0, -120),
         const Duration(milliseconds: 400),
       );
       await tester.pump();
+      expect(chat.activeTarget, 'generation');
       expect(
         find.byKey(const ValueKey('generation-agent-fullscreen')),
         findsOneWidget,
@@ -1902,6 +1927,33 @@ Future<void> _waitForAgentSettingsInitialized(
     await Future<void>.delayed(const Duration(milliseconds: 10));
   }
   fail('AgentSettingsNotifier did not initialize');
+}
+
+Future<void> _waitForGenerationTarget(AgentChatNotifier chat) async {
+  for (var attempt = 0; attempt < 200; attempt++) {
+    if (chat.activeTarget == 'generation') return;
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+  fail('Generation session was not activated');
+}
+
+class _ReadyGestureChat extends AgentChatNotifier {
+  String? _target;
+
+  @override
+  AgentChatState build() => const AgentChatState(initialized: true);
+
+  @override
+  String? get activeTarget => _target;
+
+  @override
+  Future<void> ensureInitialized() async {}
+
+  @override
+  Future<bool> activateTarget(String? target, {bool fresh = false}) async {
+    _target = target;
+    return true;
+  }
 }
 
 class _NoAuth extends AuthNotifier {

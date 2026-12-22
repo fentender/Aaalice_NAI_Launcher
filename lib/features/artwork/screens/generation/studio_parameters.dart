@@ -111,219 +111,141 @@ extension _StudioParameters on _StudioEditorState {
     return persist();
   }
 
-  Widget parameterHeader(
-    String name, {
-    VoidCallback? lock,
-    bool locked = false,
-  }) => LayoutBuilder(
-    builder: (context, constraints) {
-      final theme = Theme.of(context);
-      final colors = theme.colorScheme;
-      final accent = colors.primary;
-      final label = context.l10n.studio_editPrompt;
-      final labelStyle = theme.textTheme.labelLarge!.copyWith(
-        fontSize: 13,
-        height: 1.12,
-        fontWeight: FontWeight.w600,
-      );
-      final textWidth = singleLineTextWidth(context, label, labelStyle);
-      const tagSize = 15.0;
-      const arrowSize = 16.0;
-      const padding = 9.0;
-      const gap = 5.0;
-      final buttonWidth = textWidth + tagSize + arrowSize + 2 * padding + gap;
-      const thumbnail = 32.0;
-      const spacing = 6.0;
-      const chevron = 18.0;
-      const lockSize = 15.0;
-      final modelIcons =
-          thumbnail + spacing + chevron + (locked ? lockSize : 0);
-      final modelText = singleLineTextWidth(context, name);
-      final narrow =
-          buttonWidth +
-              modelIcons +
-              modelText.clamp(0, kMinInteractiveDimension) >
-          constraints.maxWidth;
-      final model = InkWell(
-        key: const ValueKey('studio-model'),
-        onTap: browseModels,
-        onLongPress: lock,
-        child: SizedBox(
-          height: kMinInteractiveDimension,
-          width: narrow ? kMinInteractiveDimension : null,
-          child: Row(
-            children: [
-              ModelThumbnail(id: work.selected ?? '', size: thumbnail),
-              if (!narrow) ...[
-                const SizedBox(width: spacing),
-                Flexible(
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-              if (locked) const Icon(Icons.lock_outline, size: lockSize),
-              if (!narrow || !locked)
-                Icon(Icons.chevron_right, size: narrow ? 16 : chevron),
-            ],
-          ),
-        ),
-      );
-      final editPrompt = OutlinedButton(
-        key: const ValueKey('studio-prompts'),
-        onPressed: () => expandEditor(true),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: colors.onSurface,
-          backgroundColor: accent.withValues(alpha: .09),
-          side: BorderSide(color: accent.withValues(alpha: .4)),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(11),
-          ),
-          minimumSize: const Size(0, 38),
-          tapTargetSize: MaterialTapTargetSize.padded,
-          padding: EdgeInsets.symmetric(
-            horizontal: narrow ? 3 : padding,
-            vertical: 2,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.sell_outlined, size: tagSize, color: accent),
-            SizedBox(width: narrow ? 2 : gap),
-            Text(label, style: labelStyle),
-            Icon(Icons.expand_less, size: arrowSize, color: accent),
-          ],
-        ),
-      );
-      if (!narrow) {
-        return Row(
-          children: [
-            Expanded(child: model),
-            editPrompt,
-          ],
-        );
-      }
+  CreationParameters? canvasParameters(ArtworkVersion version) {
+    final base = version.parameters;
+    final saved = parameterEdits[version.parameterKey];
+    return base == null || saved == null ? base : base.restore(saved);
+  }
 
-      return _narrowHeader(name, model, editPrompt, lock, constraints.maxWidth);
-    },
-  );
-
-  Widget _narrowHeader(
-    String name,
-    Widget model,
-    Widget editPrompt,
-    VoidCallback? lock,
-    double availableWidth,
+  ValueChanged<CreationParameters> editCanvasParameters(
+    ArtworkVersion version,
   ) {
-    // 极窄大字时固定模型缩略图，右边初始显示编辑入口，横滑可读完整模型名。
-    return Row(
-      children: [
-        Semantics(label: name, button: true, child: model),
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            reverse: true,
-            child: Row(
-              children: [
-                ExcludeSemantics(
-                  child: InkWell(
-                    onTap: browseModels,
-                    onLongPress: lock,
-                    child: Container(
-                      alignment: Alignment.center,
-                      height: kMinInteractiveDimension,
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Text(name),
-                    ),
-                  ),
-                ),
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minWidth: max(0, availableWidth - kMinInteractiveDimension),
-                  ),
-                  child: editPrompt,
-                ),
-              ],
+    final target = work;
+    final edits = parameterEdits;
+    final key = version.parameterKey;
+    return (next) {
+      if (!mounted ||
+          target != work ||
+          edits != parameterEdits ||
+          work.version(doc, ref.read(localGenerationProvider)).parameterKey !=
+              key) {
+        return;
+      }
+      unawaited(changeParameters(key, next));
+    };
+  }
+
+  Widget canvasModel() {
+    final pc = ref.watch(localGenerationProvider);
+    final version = work.version(doc, pc);
+    final parameters = canvasParameters(version);
+    final name =
+        version.workflow?.canvas?.name ??
+        version.base?.model ??
+        binding?.model ??
+        (work.model.isEmpty ? context.l10n.generation_model : work.model);
+    final locked = parameters?.locks.contains('model') ?? false;
+    return InkWell(
+      key: const ValueKey('studio-model'),
+      onTap: browseModels,
+      onLongPress: parameters == null
+          ? null
+          : () => editCanvasParameters(version)(parameters.toggle('model')),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Row(
+          children: [
+            ModelThumbnail(id: work.selected ?? '', size: 32),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
             ),
-          ),
+            if (locked) const Icon(Icons.lock_outline, size: 16),
+            const Icon(Icons.chevron_right, size: 20),
+          ],
         ),
-      ],
+      ),
+    );
+  }
+
+  Widget canvasPrecisionDrawer() {
+    final pc = ref.watch(localGenerationProvider);
+    final version = work.version(doc, pc);
+    final scaffold = _studioScaffoldKey;
+    final apply = editCanvasParameters(version);
+    return Drawer(
+      width: precisionPanelWidth(context),
+      child: PrecisionPanel(
+        key: ValueKey((work.image.id, version.parameterKey)),
+        parameters: canvasParameters(version),
+        previousSeed: work.image.computerReceipt?.seed ?? work.metadata?.seed,
+        close: () => scaffold.currentState!.closeDrawer(),
+        confirm: (parameters) {
+          apply(parameters);
+          scaffold.currentState!.closeDrawer();
+        },
+      ),
     );
   }
 
   Widget parameterControls() {
     final computer = ref.watch(localGenerationProvider);
     final version = work.version(doc, computer);
-    final base = version.parameters;
-    final name =
-        version.workflow?.canvas?.name ??
-        version.base?.model ??
-        binding?.model ??
-        (work.model.isEmpty ? context.l10n.generation_model : work.model);
+    final p = canvasParameters(version);
     final singleReference = mask == null && references.length == 1;
     final referenceSize = singleReference
         ? DecodedImageSize.readDeclaredSize(references.single)
         : null;
-    final strip = mask == null && references.isNotEmpty
-        ? ReferenceStrip(
-            images: references,
-            sourceSize: referenceSize,
-            onRemove: (i) => action(_EditAction.removeReference, index: i),
-            onReplace: (i) => action(_EditAction.reference, index: i),
+    final capacity = mask == null
+        ? referenceLimit(
+            computer,
+            work.selected,
+            version.base,
+            preferred:
+                binding?.workflow ?? work.image.computerReceipt?.workflow,
           )
-        : null;
-    if (base == null) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [parameterHeader(name), ?strip],
-      );
-    }
-    final key = version.parameterKey;
-    final saved = parameterEdits[key];
-    final p = saved == null ? base : base.restore(saved);
-    final l = context.l10n;
-    final target = work;
-    final current = parameterEdits;
-    void apply(CreationParameters next) {
-      if (!mounted ||
-          target != work ||
-          current != parameterEdits ||
-          work.version(doc, computer).parameterKey != key) {
-        return;
-      }
-      unawaited(changeParameters(key, next));
-    }
-
+        : 0;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        parameterHeader(
-          name,
-          lock: () => apply(p.toggle('model')),
-          locked: p.locks.contains('model'),
-        ),
-        ?strip,
         CreationControls(
           parameters: p,
+          canvas: true,
+          prompt: CreationPromptShortcut(
+            key: const ValueKey('studio-prompts'),
+            onPressed: () => expandEditor(true),
+          ),
+          openPrecision: () => _studioScaffoldKey.currentState!.openDrawer(),
           sourceSize: singleReference
               ? referenceSize
               : (work.image.width, work.image.height),
           previousSeed: work.image.computerReceipt?.seed ?? work.metadata?.seed,
-          onChanged: apply,
+          onChanged: editCanvasParameters(version),
           reference: mask == null
               ? ReferenceButton(
                   count: references.length,
-                  onPressed: () => action(_EditAction.reference),
+                  onPressed: capacity > 0 && references.length <= capacity
+                      ? () => action(_EditAction.reference)
+                      : null,
                 )
               : CreationShortcut(
-                  label: l.studio_local,
+                  label: context.l10n.studio_local,
                   icon: const Icon(Icons.gesture),
                   onPressed: () => action(_EditAction.mask),
                 ),
         ),
+        if (mask == null && references.isNotEmpty)
+          ReferenceStrip(
+            images: references,
+            sourceSize: referenceSize,
+            onRemove: (i) => action(_EditAction.removeReference, index: i),
+            onReplace: (i) => action(_EditAction.reference, index: i),
+          ),
       ],
     );
   }

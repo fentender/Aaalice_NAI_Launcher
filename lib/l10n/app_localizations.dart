@@ -101,6 +101,234 @@ abstract class AppLocalizations {
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
   ];
 
+  /// No description provided for @scheme_randomConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Random prompt mode will replace these prompts. Turn it off and open the canvas?'**
+  String get scheme_randomConfirm;
+
+  /// No description provided for @scheme_selectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String scheme_selectedCount(int count);
+
+  /// No description provided for @scheme_prompts.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompts'**
+  String get scheme_prompts;
+
+  /// No description provided for @scheme_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Schemes'**
+  String get scheme_title;
+
+  /// No description provided for @scheme_search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search name or prompt'**
+  String get scheme_search;
+
+  /// No description provided for @scheme_notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get scheme_notes;
+
+  /// No description provided for @scheme_params.
+  ///
+  /// In en, this message translates to:
+  /// **'Parameters'**
+  String get scheme_params;
+
+  /// No description provided for @scheme_en.
+  ///
+  /// In en, this message translates to:
+  /// **'EN'**
+  String get scheme_en;
+
+  /// No description provided for @scheme_zh.
+  ///
+  /// In en, this message translates to:
+  /// **'中文'**
+  String get scheme_zh;
+
+  /// No description provided for @scheme_cover.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover'**
+  String get scheme_cover;
+
+  /// No description provided for @scheme_setCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Set as cover'**
+  String get scheme_setCover;
+
+  /// No description provided for @scheme_copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy'**
+  String get scheme_copy;
+
+  /// No description provided for @scheme_save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as scheme'**
+  String get scheme_save;
+
+  /// No description provided for @scheme_createSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Create settings'**
+  String get scheme_createSettings;
+
+  /// No description provided for @scheme_carry.
+  ///
+  /// In en, this message translates to:
+  /// **'Use generation settings'**
+  String get scheme_carry;
+
+  /// No description provided for @scheme_seed.
+  ///
+  /// In en, this message translates to:
+  /// **'Use original seed'**
+  String get scheme_seed;
+
+  /// No description provided for @scheme_enter.
+  ///
+  /// In en, this message translates to:
+  /// **'Open canvas'**
+  String get scheme_enter;
+
+  /// No description provided for @scheme_examples.
+  ///
+  /// In en, this message translates to:
+  /// **'Example images'**
+  String get scheme_examples;
+
+  /// No description provided for @scheme_saveParams.
+  ///
+  /// In en, this message translates to:
+  /// **'Save generation settings'**
+  String get scheme_saveParams;
+
+  /// No description provided for @scheme_duplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Matching prompts'**
+  String get scheme_duplicate;
+
+  /// No description provided for @scheme_append.
+  ///
+  /// In en, this message translates to:
+  /// **'Add example images'**
+  String get scheme_append;
+
+  /// No description provided for @scheme_keep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep existing settings'**
+  String get scheme_keep;
+
+  /// No description provided for @scheme_saveNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as new scheme'**
+  String get scheme_saveNew;
+
+  /// No description provided for @scheme_new.
+  ///
+  /// In en, this message translates to:
+  /// **'New scheme'**
+  String get scheme_new;
+
+  /// No description provided for @scheme_categories.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage categories'**
+  String get scheme_categories;
+
+  /// No description provided for @scheme_unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The original model or workflow is unavailable. Turn off generation settings to use the prompts.'**
+  String get scheme_unavailable;
+
+  /// No description provided for @scheme_incompatible.
+  ///
+  /// In en, this message translates to:
+  /// **'The current workflow cannot accept these positive, negative or character prompts.'**
+  String get scheme_incompatible;
+
+  /// No description provided for @scheme_busy.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for the current generation before opening the canvas.'**
+  String get scheme_busy;
+
+  /// No description provided for @scheme_all.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get scheme_all;
+
+  /// No description provided for @scheme_addImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add image'**
+  String get scheme_addImage;
+
+  /// No description provided for @scheme_delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete scheme?'**
+  String get scheme_delete;
+
+  /// No description provided for @scheme_saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheme saved'**
+  String get scheme_saved;
+
+  /// No description provided for @scheme_noPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'No recorded prompts to save'**
+  String get scheme_noPrompt;
+
+  /// No description provided for @scheme_size.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get scheme_size;
+
+  /// No description provided for @scheme_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get scheme_model;
+
+  /// No description provided for @scheme_create.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get scheme_create;
+
+  /// No description provided for @scheme_removeImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove current image'**
+  String get scheme_removeImage;
+
+  /// No description provided for @scheme_unsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved settings are incompatible with the current channel or workflow. Turn them off to continue.'**
+  String get scheme_unsupported;
+
   /// No description provided for @studioPicker_mine.
   ///
   /// In en, this message translates to:
@@ -347,12 +575,6 @@ abstract class AppLocalizations {
   /// **'Choose from current work'**
   String get dictionary_fromWork;
 
-  /// No description provided for @dictionary_manual.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter manually'**
-  String get dictionary_manual;
-
   /// No description provided for @dictionary_cover.
   ///
   /// In en, this message translates to:
@@ -431,17 +653,17 @@ abstract class AppLocalizations {
   /// **'Redraw'**
   String get studio_redraw;
 
-  /// No description provided for @studio_icon.
-  ///
-  /// In en, this message translates to:
-  /// **'Icon'**
-  String get studio_icon;
-
   /// No description provided for @studio_category.
   ///
   /// In en, this message translates to:
   /// **'Edit category'**
   String get studio_category;
+
+  /// No description provided for @studioPreset_noPersonalIcons.
+  ///
+  /// In en, this message translates to:
+  /// **'No personal icons yet'**
+  String get studioPreset_noPersonalIcons;
 
   /// No description provided for @studio_categories.
   ///
@@ -743,12 +965,6 @@ abstract class AppLocalizations {
   /// **'My work'**
   String get showroom_mine;
 
-  /// No description provided for @showroom_scope.
-  ///
-  /// In en, this message translates to:
-  /// **'Only finished images with matching model records in this device’s canvas history. Tap to return to the canvas.'**
-  String get showroom_scope;
-
   /// No description provided for @showroom_family.
   ///
   /// In en, this message translates to:
@@ -1037,12 +1253,6 @@ abstract class AppLocalizations {
   /// **'Draft combines prior prompts and the local instruction'**
   String get studio_inherited;
 
-  /// No description provided for @studio_localPreset.
-  ///
-  /// In en, this message translates to:
-  /// **'Save just the local edit settings'**
-  String get studio_localPreset;
-
   /// No description provided for @studio_originalSize.
   ///
   /// In en, this message translates to:
@@ -1301,12 +1511,6 @@ abstract class AppLocalizations {
   /// **'Chat history'**
   String get workspace_history;
 
-  /// No description provided for @workspace_newChat.
-  ///
-  /// In en, this message translates to:
-  /// **'New chat'**
-  String get workspace_newChat;
-
   /// No description provided for @workspace_saveMask.
   ///
   /// In en, this message translates to:
@@ -1354,12 +1558,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Current branch'**
   String get workspace_branch;
-
-  /// No description provided for @workspace_general.
-  ///
-  /// In en, this message translates to:
-  /// **'General chat'**
-  String get workspace_general;
 
   /// No description provided for @workspace_create.
   ///
@@ -1414,12 +1612,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ref'**
   String get creation_referenceShort;
-
-  /// No description provided for @creation_currentCanvas.
-  ///
-  /// In en, this message translates to:
-  /// **'Current creation'**
-  String get creation_currentCanvas;
 
   /// No description provided for @creation_chatHint.
   ///
@@ -1541,12 +1733,6 @@ abstract class AppLocalizations {
   /// **'Only a partial prompt was recorded'**
   String get studio_partial;
 
-  /// No description provided for @studio_tabs.
-  ///
-  /// In en, this message translates to:
-  /// **'Groups,Tags,Text'**
-  String get studio_tabs;
-
   /// No description provided for @studio_other.
   ///
   /// In en, this message translates to:
@@ -1600,12 +1786,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Finish your unsent message first'**
   String get studio_composer;
-
-  /// No description provided for @studio_missing.
-  ///
-  /// In en, this message translates to:
-  /// **'No recorded prompt'**
-  String get studio_missing;
 
   /// No description provided for @studio_draftOnly.
   ///
@@ -1870,12 +2050,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recent'**
   String get studio_recent;
-
-  /// No description provided for @studio_append.
-  ///
-  /// In en, this message translates to:
-  /// **'Append'**
-  String get studio_append;
 
   /// No description provided for @studio_replace.
   ///
@@ -2662,12 +2836,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Statistics'**
   String get nav_statistics;
-
-  /// No description provided for @nav_randomConfig.
-  ///
-  /// In en, this message translates to:
-  /// **'Random Config'**
-  String get nav_randomConfig;
 
   /// No description provided for @nav_dictionary.
   ///
@@ -4163,12 +4331,6 @@ abstract class AppLocalizations {
   /// **'Swipe up to open AI assistant'**
   String get generation_gestureOpenAgent;
 
-  /// No description provided for @generation_promptOverviewCharacters.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} chars'**
-  String generation_promptOverviewCharacters(Object count);
-
   /// No description provided for @generation_generate.
   ///
   /// In en, this message translates to:
@@ -5471,6 +5633,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sampler'**
   String get generation_sampler;
+
+  /// No description provided for @canvasStatus_sampling.
+  ///
+  /// In en, this message translates to:
+  /// **'Sampling'**
+  String get canvasStatus_sampling;
 
   /// No description provided for @generation_steps.
   ///
@@ -8627,18 +8795,6 @@ abstract class AppLocalizations {
   /// **'SMEA'**
   String get gallery_metaSmea;
 
-  /// No description provided for @gallery_promptCopied.
-  ///
-  /// In en, this message translates to:
-  /// **'Prompt copied'**
-  String get gallery_promptCopied;
-
-  /// No description provided for @gallery_seedCopied.
-  ///
-  /// In en, this message translates to:
-  /// **'Seed copied'**
-  String get gallery_seedCopied;
-
   /// No description provided for @gallery_sendToKritaAction.
   ///
   /// In en, this message translates to:
@@ -10138,18 +10294,6 @@ abstract class AppLocalizations {
   /// **'Download all images in this work'**
   String get onlineGallery_downloadAllMedia;
 
-  /// No description provided for @onlineGallery_copyAllTags.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy all TAGs'**
-  String get onlineGallery_copyAllTags;
-
-  /// No description provided for @onlineGallery_customCopyTags.
-  ///
-  /// In en, this message translates to:
-  /// **'Custom copy'**
-  String get onlineGallery_customCopyTags;
-
   /// No description provided for @promptCopy_exportTitle.
   ///
   /// In en, this message translates to:
@@ -10467,18 +10611,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Quality'**
   String get qualityTags_label;
-
-  /// No description provided for @qualityTags_positive.
-  ///
-  /// In en, this message translates to:
-  /// **'Quality (Prompt)'**
-  String get qualityTags_positive;
-
-  /// No description provided for @qualityTags_negative.
-  ///
-  /// In en, this message translates to:
-  /// **'Quality (Undesired Content)'**
-  String get qualityTags_negative;
 
   /// No description provided for @qualityTags_disabled.
   ///
@@ -22366,12 +22498,6 @@ abstract class AppLocalizations {
   /// **'(No content)'**
   String get detail_noContent;
 
-  /// No description provided for @detail_savePreset.
-  ///
-  /// In en, this message translates to:
-  /// **'Save Preset'**
-  String get detail_savePreset;
-
   /// No description provided for @detail_copyLabel.
   ///
   /// In en, this message translates to:
@@ -25967,8 +26093,8 @@ abstract class AppLocalizations {
   /// No description provided for @image_savedAppOnly.
   ///
   /// In en, this message translates to:
-  /// **'Saved to the app gallery, but could not export to your photo gallery: {error}'**
-  String image_savedAppOnly(Object error);
+  /// **'Image saved to the app gallery. Could not export to the system photo gallery.'**
+  String get image_savedAppOnly;
 
   /// No description provided for @image_savedToAppGallery.
   ///

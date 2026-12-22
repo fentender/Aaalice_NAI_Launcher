@@ -14,6 +14,9 @@ import '../../../prompt/data/models/prompt/random_preset.dart';
 import '../../../prompt/providers/fixed_tags_provider.dart';
 import '../../../prompt/providers/random_preset_provider.dart';
 import '../../../prompt/providers/tag_library_page_provider.dart';
+import '../../../prompt/schemes/prompt_scheme_detail.dart';
+import '../../../prompt/schemes/prompt_scheme_list.dart';
+import '../../../prompt/schemes/prompt_scheme_store.dart';
 import '../../../prompt/screens/tag_library_page/tag_library_page_screen.dart';
 import '../../../prompt/widgets/prompt/diy/dialogs/preset_import_dialog.dart';
 import '../../../prompt/widgets/prompt/new_preset_dialog.dart';
@@ -26,7 +29,6 @@ import 'creation_actions.dart';
 import 'prompt_dictionary_manage.dart';
 import 'prompt_dictionary_presets.dart';
 import 'prompt_dictionary_sources.dart';
-import 'studio_button.dart';
 import 'studio_icons.dart';
 import 'studio_presets.dart';
 
@@ -67,7 +69,7 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
     });
   }
 
-  String get query => PromptAudit.normalize(search[tab].text);
+  String get query => PromptAudit.normalize(search[tab - 1].text);
   bool matches(String text) => PromptAudit.normalize(text).contains(query);
 
   @override
@@ -131,33 +133,30 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final state = ref.watch(randomPresetNotifierProvider);
-    final shelf = ref.watch(studioShelfProvider);
-    final tags = ref.watch(tagLibraryPageNotifierProvider);
-    final presets = shelf.available(
-      ref.watch(fixedTagsNotifierProvider).entries,
-    );
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          l.nav_dictionary,
-          style: const TextStyle(fontWeight: FontWeight.w700),
+          l.scheme_prompts,
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 22),
         ),
         actions: [
           const GeneralAssistant(),
           if (tab == 0)
+            IconButton(
+              tooltip: l.scheme_new,
+              onPressed: () => newPromptScheme(context),
+              icon: const Icon(Icons.add),
+            )
+          else if (tab == 2)
             _addLibrary()
           else if (tab == 1)
-            TextButton.icon(
+            IconButton(
               key: const ValueKey('dictionary-new-preset'),
+              tooltip: l.config_newPreset,
               onPressed: () => editDictionaryPreset(ref),
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.primary,
-              ),
               icon: const Icon(Icons.add),
-              label: Text(l.config_newPreset),
             ),
-          if (tab != 0) const SizedBox(width: 4),
+          const SizedBox(width: 10),
         ],
       ),
       body: SafeArea(
@@ -169,49 +168,60 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
               child: Column(
                 spacing: 10,
                 children: [
-                  StudioPromptModes(
+                  SchemeSegments(
                     key: const ValueKey('dictionary-tabs'),
                     labels: [
-                      l.nav_dictionary,
+                      l.scheme_title,
                       l.studio_preset,
+                      l.nav_dictionary,
                       l.common_favorite,
                     ],
-                    icons: const [
-                      Icons.menu_book_outlined,
-                      Icons.layers_outlined,
-                      Icons.favorite_border,
-                    ],
-                    active: tab,
+                    selected: tab,
                     onChanged: (index) {
                       FocusScope.of(context).unfocus();
                       setState(() => tab = index);
-                      if (index == 2) _loadFavorites();
+                      if (index == 3) _loadFavorites();
                     },
                   ),
-                  DictionarySearch(
-                    key: ValueKey('dictionary-search-$tab'),
-                    controller: search[tab],
-                    hint: [
-                      l.dictionary_searchLibraries,
-                      l.dictionary_searchPresets,
-                      l.dictionary_searchFavorites,
-                    ][tab],
-                    onChanged: (_) => setState(() {}),
-                  ),
+                  if (tab != 0)
+                    DictionarySearch(
+                      key: ValueKey('dictionary-search-$tab'),
+                      controller: search[tab - 1],
+                      hint: [
+                        l.dictionary_searchPresets,
+                        l.dictionary_searchLibraries,
+                        l.dictionary_searchFavorites,
+                      ][tab - 1],
+                      onChanged: (_) => setState(() {}),
+                    ),
                 ],
               ),
             ),
             Expanded(
-              child: switch (tab) {
-                0 => _libraries(state),
-                1 => _presets(presets, shelf),
-                _ => _favorites(presets, shelf, tags),
-              },
+              child: IndexedStack(
+                index: tab == 0 ? 0 : 1,
+                sizing: StackFit.expand,
+                children: [
+                  const PromptSchemeList(),
+                  if (tab == 0) const SizedBox.shrink() else _dictionaryTab(),
+                ],
+              ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  Widget _dictionaryTab() {
+    if (tab == 2) return _libraries(ref.watch(randomPresetNotifierProvider));
+    final shelf = ref.watch(studioShelfProvider);
+    final presets = shelf.available(
+      ref.watch(fixedTagsNotifierProvider).entries,
+    );
+    return tab == 1
+        ? _presets(presets, shelf)
+        : _favorites(presets, shelf, ref.watch(tagLibraryPageNotifierProvider));
   }
 
   Widget _addLibrary() {
@@ -518,27 +528,34 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
             }.entries
             .where(
               (e) =>
+                  StudioSelection.isSingleTag(e.key) &&
                   !StudioSelection.keys(e.key).any(hidden.contains) &&
                   matches('${e.value} ${e.key}'),
             )
             .toList();
     final selection = entries.where((e) => picked.contains(e.key)).toList();
+    final favorites = list.where((p) => p.favorite && _matchesPreset(p));
+    final schemes = ref.watch(promptSchemeShelfProvider).schemes.where(
+      (scheme) =>
+          scheme.favorite && [scheme.name, ...scheme.draft.fields].any(matches),
+    );
     return ListView(
       key: const PageStorageKey('dictionary-favorites-list'),
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
       children: [
-        Row(
-          children: [
-            Expanded(child: _heading(l.tagLibrary_tags)),
-            TextButton(
-              onPressed: () => setState(() {
-                multi = !multi;
-                picked.clear();
-              }),
-              child: Text(multi ? l.common_cancel : l.common_multiSelect),
-            ),
-          ],
-        ),
+        if (entries.isNotEmpty)
+          Row(
+            children: [
+              Expanded(child: _heading(l.tagLibrary_tags)),
+              TextButton(
+                onPressed: () => setState(() {
+                  multi = !multi;
+                  picked.clear();
+                }),
+                child: Text(multi ? l.common_cancel : l.common_multiSelect),
+              ),
+            ],
+          ),
         Wrap(
           spacing: 6,
           runSpacing: 6,
@@ -561,10 +578,16 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
         ),
         if (selection.isNotEmpty)
           DictionaryPresetActions(terms: selection.map((e) => e.key).toList()),
-        const Divider(),
-        _heading(l.studio_preset),
-        for (final p in list)
-          if (p.favorite && _matchesPreset(p)) _presetTile(p, shelf),
+        if (favorites.isNotEmpty) ...[
+          if (entries.isNotEmpty) const Divider(),
+          _heading(l.studio_preset),
+          for (final preset in favorites) _presetTile(preset, shelf),
+        ],
+        if (schemes.isNotEmpty) ...[
+          if (entries.isNotEmpty || favorites.isNotEmpty) const Divider(),
+          _heading(l.scheme_title),
+          for (final scheme in schemes) PromptSchemeRow(scheme),
+        ],
       ],
     );
   }
@@ -613,7 +636,7 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
                                 spacing: 4,
                                 children: [
                                   categoryIcon(context, c.icon, size: 15),
-                                  Text(c.name),
+                                  Flexible(child: Text(c.name)),
                                 ],
                               ),
                         ],
@@ -662,7 +685,7 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
                   ),
                   PopupMenuItem(
                     value: _PresetMenu.duplicate,
-                    child: Text(l.common_copy),
+                    child: Text(l.studio_saveAs),
                   ),
                   PopupMenuItem(
                     value: _PresetMenu.delete,

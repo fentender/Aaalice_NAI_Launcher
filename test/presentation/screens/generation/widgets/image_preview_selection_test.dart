@@ -21,6 +21,7 @@ import 'package:nai_launcher/shared/widgets/common/image_card_batch_scope.dart';
 import 'package:nai_launcher/shared/widgets/common/image_comparison_toolbar.dart';
 import 'package:nai_launcher/shared/widgets/common/image_comparison_view.dart';
 import 'package:nai_launcher/shared/widgets/common/transparency_background.dart';
+import 'package:nai_launcher/features/settings/providers/preview_transparency_provider.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/image_preview.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/preview_info_bar.dart';
 import 'package:nai_launcher/shared/widgets/common/image_detail/image_detail_viewer.dart';
@@ -691,8 +692,9 @@ void main() {
           expect(tester.takeException(), isNull);
           final card = tester.getRect(find.byType(SelectableImageCard));
           final bar = tester.getRect(find.byType(PreviewInfoBar));
-          final toggle = find.byKey(
-            const ValueKey('generation_preview_transparent_background_toggle'),
+          final transparency = find.descendant(
+            of: find.byType(PreviewInfoBar),
+            matching: find.byType(TransparencyBackgroundIcon),
           );
           expect(bar.left, closeTo(card.left, 0.01));
           expect(bar.right, lessThanOrEqualTo(360 - 16));
@@ -701,17 +703,26 @@ void main() {
             expect(bar.width, closeTo(card.width, 0.01));
           } else {
             expect(bar.width, greaterThan(card.width));
-            expect(toggle.hitTestable(), findsOneWidget);
-            await tester.tap(toggle);
+            expect(transparency.hitTestable(), findsOneWidget);
+            await tester.tap(transparency);
+            await tester.pumpAndSettle();
+            final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
+            expect(
+              find.text(l10n.generation_transparencyBackgroundTitle),
+              findsOneWidget,
+            );
+            final checker = find.byTooltip(l10n.generation_transparencyCheckerDark);
+            expect(checker.hitTestable(), findsOneWidget);
+            await tester.tap(checker);
             await tester.pumpAndSettle();
             expect(
-              container
-                  .read(generationParamsNotifierProvider)
-                  .transparentBackground,
-              isTrue,
+              container.read(previewTransparencyNotifierProvider),
+              TransparencyBackgrounds.checkerDark,
             );
+            await tester.tapAt(const Offset(350, 10));
+            await tester.pumpAndSettle();
             expect(
-              find.byType(TransparencyBackgroundIcon).hitTestable(),
+              transparency.hitTestable(),
               findsOneWidget,
             );
             expect(tester.takeException(), isNull);

@@ -8,25 +8,30 @@ import '../../../../shared/widgets/common/card_action_buttons.dart';
 import '../../../generation/providers/generation/generation_view_state_provider.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
 import '../../../generation/screens/generation/widgets/creation_controls.dart';
+import '../../../generation/screens/generation/widgets/creation_action_row.dart';
+import '../../../generation/screens/generation/widgets/computer_progress.dart';
+import '../../../generation/screens/generation/widgets/local_generation_panel.dart';
 import '../../../../shared/widgets/common/image_card_action.dart';
 import '../../../../shared/widgets/common/image_card_context_menu.dart';
 import '../../../../shared/widgets/common/selectable_image_card.dart';
 import '../../../model_catalog/model_selection.dart';
+import '../../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../model_catalog/screens/model_showroom.dart';
 import 'reference_images.dart';
 import '../../../generation/providers/generation/image_workflow_controller.dart';
+import '../../../generation/data/models/image/image_params.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import 'creation_actions.dart';
 import '../../../generation/services/image_workflow_launcher.dart';
 import '../../../generation/screens/generation/mobile_generation_controller.dart';
 import '../../../generation/screens/generation/services/generation_save_service.dart';
 import 'creation_home.dart';
+import 'studio_canvas_task_status.dart';
 import 'studio_inpaint.dart';
-import 'studio_button.dart';
 import '../../../generation/screens/generation/mobile_generation_view_data.dart';
 import '../../../generation/widgets/common/anlas_cost_badge.dart';
 
-class StudioDock extends ConsumerStatefulWidget {
+class StudioDock extends ConsumerWidget {
   const StudioDock({
     super.key,
     required this.controller,
@@ -36,167 +41,178 @@ class StudioDock extends ConsumerStatefulWidget {
   final VoidCallback onShuffle;
   final MobileGenerationViewData data;
   final MobileGenerationController controller;
-  @override
-  ConsumerState<StudioDock> createState() => _StudioDockState();
-}
-
-class _StudioDockState extends ConsumerState<StudioDock> {
-  MobileGenerationController get controller => widget.controller;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final pc = ref.watch(localGenerationProvider);
     final colors = Theme.of(context).colorScheme;
-    final ime =
-        widget.data.keyboardVisible || View.of(context).viewInsets.bottom > 0;
-    final login = !pc.usesComputer && widget.data.requiresLogin;
-    final idle = !widget.data.showTaskBar(pc);
-    final offline = pc.phase == LocalPhase.offline || !pc.connected;
-    final issue = offline ? l.localImage_offline : pc.error;
-    final showIssue =
-        idle &&
-        pc.usesComputer &&
-        issue != null &&
-        (!offline ||
-            ref.watch(
-              imageGenerationNotifierProvider.select(
-                (state) =>
-                    state.hasImages || state.status == GenerationStatus.error,
-              ),
-            ));
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (!ime && showIssue)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Text(
-              issue,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall,
+    final executing = data.isExecuting(pc);
+    final controlsLocked = executing || pc.hasJob;
+    return Material(
+      key: const ValueKey('studio-composer'),
+      color: Theme.of(context).colorScheme.surfaceContainer,
+      borderRadius: BorderRadius.circular(18),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CanvasContext(
+              openParameters: controller.openParameterDrawer,
+              onEditPrompt: controller.openPromptEditor,
             ),
-          ),
-        Material(
-          key: const ValueKey('studio-composer'),
-          color: Theme.of(context).colorScheme.surfaceContainer,
-          borderRadius: BorderRadius.circular(18),
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CanvasContext(
-                  splitControls: true,
-                  openParameters: controller.openParameterDrawer,
-                  onEditPrompt: controller.openPromptEditor,
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Material(
-                    color: inputSurfaceFillColor(colors),
-                    borderRadius: BorderRadius.circular(14),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      key: const ValueKey('canvas-instruction'),
-                      onTap: controller.openCanvasAssistant,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 48),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Row(
-                            children: [
-                              const AgentChatEntryButton.indicator(),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  l.creation_chatHint,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Icon(
-                                Icons.north_east,
-                                size: 18,
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Material(
+                color: inputSurfaceFillColor(colors),
+                borderRadius: BorderRadius.circular(14),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  key: const ValueKey('canvas-instruction'),
+                  onTap: controller.openCanvasAssistant,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Row(
+                        children: [
+                          const AgentChatEntryButton.indicator(),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              l.creation_chatHint,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14,
                                 color: colors.onSurfaceVariant,
                               ),
-                            ],
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.north_east,
+                            size: 18,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
-                Row(
-                  children: [
-                    SizedBox.square(
-                      dimension: 48,
-                      child: IconButton.outlined(
-                        key: const ValueKey('canvas-shuffle'),
-                        tooltip: l.studio_shuffle,
-                        onPressed: idle ? widget.onShuffle : null,
-                        style: IconButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          side: BorderSide(color: colors.outlineVariant),
-                        ),
-                        icon: const Icon(Icons.casino_outlined),
+              ),
+            ),
+            Row(
+              children: [
+                SizedBox.square(
+                  dimension: 48,
+                  child: IconButton.filledTonal(
+                    key: const ValueKey('canvas-shuffle'),
+                    tooltip: l.studio_shuffle,
+                    onPressed: controlsLocked ? null : onShuffle,
+                    style: IconButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    if (idle)
-                      Expanded(
-                        child: StudioButton(
-                          leading: const CanvasParameters.count(),
-                          onPressed:
-                              !pc.usesComputer &&
-                                  widget.data.cooldownRemainingSeconds > 0
-                              ? null
-                              : () => controller.generate(context),
-                          child: Tooltip(
-                            key: const ValueKey('studio-generate'),
-                            message: login
-                                ? l.auth_login
-                                : l.generation_generate,
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    login ? Icons.login : Icons.auto_awesome,
-                                    size: 18,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    login
-                                        ? l.auth_login
-                                        : l.generation_generate,
-                                    style: const TextStyle(fontSize: 15),
-                                  ),
-                                  if (!pc.usesComputer &&
-                                      !login &&
-                                      !widget.data.isUpscaleMode)
-                                    const AnlasCostBadge(isGenerating: false),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+                    icon: const Icon(Icons.casino_outlined),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: CanvasParameters.action(
+                    busy: controlsLocked,
+                    action: _CanvasSubmit(controller: controller, data: data),
+                  ),
                 ),
               ],
             ),
-          ),
+            CanvasTaskStatus(
+              busy: executing,
+              computer: pc,
+              waitingForConnection: pc.restoringConnection,
+              busyMessage: data.batchStatus.isPreparing ? l.common_loading : null,
+              idleMessage: data.cooldownRemainingSeconds > 0 && !pc.usesComputer
+                  ? l.generation_cooldownRemaining(
+                      data.cooldownRemainingSeconds,
+                    )
+                  : null,
+            ),
+            if (pc.trackingAgent) const AgentComputerProgress(),
+          ],
         ),
-      ],
+      ),
+    );
+  }
+}
+
+class _CanvasSubmit extends ConsumerWidget {
+  const _CanvasSubmit({required this.controller, required this.data});
+
+  final MobileGenerationController controller;
+  final MobileGenerationViewData data;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pc = ref.watch(localGenerationProvider);
+    if (pc.hasJob && !pc.busy) {
+      return const LocalCanvasRecoveryActions(compact: true);
+    }
+    final workflow = ref.watch(imageWorkflowControllerProvider);
+    final params = ref.watch(generationParamsNotifierProvider);
+    final l = context.l10n;
+    final canCancel =
+        pc.canCancel ||
+        data.isLauncherGenerating ||
+        data.batchStatus.isPreparing;
+    final active = data.isExecuting(pc);
+    final login = !pc.usesComputer && data.requiresLogin;
+    final hasWorkflow =
+        pc.connected &&
+        pc.canvasDraft(pc.canvasOperation(workflow, params)) != null;
+    final canGenerate =
+        !active &&
+        !pc.hasJob &&
+        !pc.restoringConnection &&
+        (pc.usesComputer
+            ? hasWorkflow
+            : login || data.cooldownRemainingSeconds == 0);
+    final batch = data.batchStatus;
+    final showCost = !pc.usesComputer && !login && !data.isUpscaleMode;
+    return CreationSubmitButton(
+      key: const ValueKey('studio-generate'),
+      onPressed: canCancel
+          ? pc.canCancel
+                ? pc.cancel
+                : controller.cancelGeneration
+          : canGenerate
+          ? () => controller.generate(context)
+          : null,
+      icon: canCancel
+          ? Icons.stop_circle_outlined
+          : login
+          ? Icons.login
+          : Icons.auto_awesome,
+      label: canCancel
+          ? l.common_cancel
+          : login
+          ? l.auth_login
+          : l.generation_generate,
+      busy: active || pc.restoringConnection,
+      reserveAccessory: showCost,
+      accessory:
+          canCancel &&
+              batch.currentImage > 0 &&
+              batch.totalImages > batch.currentImage
+          ? IconButton(
+              tooltip: l.generation_skipCurrentBatch,
+              onPressed: controller.skipCurrentRequest,
+              icon: const Icon(Icons.skip_next),
+            )
+          : !active && showCost
+          ? const AnlasCostBadge(isGenerating: false)
+          : null,
     );
   }
 }
@@ -240,6 +256,17 @@ class _CanvasImageActionsState extends ConsumerState<CanvasImageActions> {
     final image = widget.image;
     final comparing = ref.read(generationComparisonEnabledProvider);
     final actions = [
+      if (image.canSave)
+        ImageCardAction(
+          id: ImageCardActionId.saveAsScheme,
+          icon: Icons.bookmark_border,
+          label: l.scheme_save,
+          invoke: () => saveResultAsScheme(
+            context,
+            image,
+            batch: ref.read(imageGenerationNotifierProvider).batchFor(image),
+          ),
+        ),
       ImageCardAction(
         id: ImageCardActionId.viewDetail,
         icon: Icons.info_outline,
@@ -309,7 +336,11 @@ class _CanvasImageActionsState extends ConsumerState<CanvasImageActions> {
     final saved = image.filePath != null;
     Widget button(ImageCardAction action) {
       if (widget.overlay) {
-        return ImageCardOverlayActionButton(config: action, extent: 48);
+        return ImageCardOverlayActionButton(
+          config: action,
+          extent: 48,
+          iconSize: 24,
+        );
       }
       return Expanded(
         child: TextButton(
@@ -339,9 +370,8 @@ class _CanvasImageActionsState extends ConsumerState<CanvasImageActions> {
             ImageCardAction(
               key: const ValueKey('creation-image-save'),
               id: ImageCardActionId.save,
-              icon: saved
-                  ? Icons.check_circle_outline
-                  : Icons.add_to_photos_outlined,
+              icon: saved ? Icons.inventory_2 : Icons.inventory_2_outlined,
+              iconColor: saved ? const Color(0xffffda97) : null,
               label: saved
                   ? l.onlineGallery_savedLocally
                   : l.creation_saveImage,
@@ -379,33 +409,36 @@ class CanvasContext extends ConsumerStatefulWidget {
   const CanvasContext({
     super.key,
     required this.openParameters,
-    this.splitControls = false,
     this.onEditPrompt,
   });
   final VoidCallback? onEditPrompt;
   final VoidCallback openParameters;
-  final bool splitControls;
   @override
   ConsumerState<CanvasContext> createState() => _CanvasContextState();
 }
 
 class _CanvasContextState extends ConsumerState<CanvasContext> {
+  int referenceCapacity(
+    LocalGenerationController pc,
+    ImageWorkflowState workflow,
+    ImageParams params,
+  ) => workflow.mode == ImageWorkflowMode.base
+      ? referenceLimit(
+          pc,
+          pc.usesComputer ? pc.selection : '',
+          params,
+          preferred: pc.usesComputer
+              ? pc.canvasDraft('img2img')?.model.id
+              : null,
+        )
+      : 0;
+
   Future<void> reference() async {
     final pc = ref.read(localGenerationProvider);
     final params = ref.read(generationParamsNotifierProvider);
     final workflow = ref.read(imageWorkflowControllerProvider);
     final model = pc.selection;
-    int capacity() => workflow.mode == ImageWorkflowMode.base
-        ? referenceLimit(
-            pc,
-            pc.usesComputer ? model : '',
-            params,
-            preferred: pc.usesComputer
-                ? pc.canvasDraft('img2img')?.model.id
-                : null,
-          )
-        : 0;
-    final limit = capacity();
+    final limit = referenceCapacity(pc, workflow, params);
     if (limit > 0) {
       final result = await pickReferences(
         ref,
@@ -416,7 +449,7 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
             model == pc.selection &&
             ref.read(generationParamsNotifierProvider) == params &&
             ref.read(imageWorkflowControllerProvider) == workflow &&
-            capacity() == limit,
+            referenceCapacity(pc, workflow, params) == limit,
       );
       if (result != null && mounted) {
         ImageWorkflowLauncher.openImageToImage(ref, result.single);
@@ -425,36 +458,23 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
     }
 
     final l = context.l10n;
-    final alternatives = {
-      for (final m in pc.models)
-        if (m.canvas?.operation == 'img2img') m.canvas!.name,
-    };
-    final settings = await showDialog<bool>(
+    await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l.studio_ref),
         content: Text(
-          [
-            !pc.usesComputer || pc.connected
-                ? l.localImageUnsupportedOperation
-                : l.localImage_offline,
-            if (alternatives.isNotEmpty)
-              '${l.img2img_title} · ${alternatives.join('、')}',
-          ].join('\n'),
+          pc.usesComputer && !pc.connected
+              ? l.localImage_offline
+              : l.localImageUnsupportedOperation,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text(l.common_cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l.generation_paramsSettings),
+            child: Text(l.common_close),
           ),
         ],
       ),
     );
-    if (mounted && settings == true) widget.openParameters();
   }
 
   @override
@@ -473,6 +493,18 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        CanvasParameters(
+          openPrecision: widget.onEditPrompt == null
+              ? null
+              : widget.openParameters,
+          onEditPrompt: widget.onEditPrompt,
+          reference: ReferenceButton(
+            count: source == null ? 0 : 1,
+            onPressed: referenceCapacity(pc, workflow, p) > 0
+                ? reference
+                : null,
+          ),
+        ),
         if (source != null)
           ReferenceStrip(
             images: [source],
@@ -482,14 +514,6 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
                 .read(imageWorkflowControllerProvider.notifier)
                 .clearSourceImage(),
           ),
-        CanvasParameters(
-          splitControls: widget.splitControls,
-          onEditPrompt: widget.onEditPrompt,
-          reference: ReferenceButton(
-            count: source == null ? 0 : 1,
-            onPressed: reference,
-          ),
-        ),
 
         if (workflow.isInpaint && draft?.model.canvas?.operation == 'inpaint')
           TextButton(

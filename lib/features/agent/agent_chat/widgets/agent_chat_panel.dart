@@ -163,9 +163,6 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
     final webAccess = ref.watch(webAccessConfigProvider);
     final chat = ref.read(agentChatNotifierProvider.notifier);
     final target = chat.activeTarget;
-    final artwork = target?.startsWith('artwork:') == true
-        ? target
-        : chat.offeredArtwork;
     final selectedId = target == newImageTarget
         ? ref.watch(generationPreviewSelectionProvider)
         : null;
@@ -206,7 +203,7 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
       builder: (context, constraints) {
         final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
         final viewData = AgentChatPanelViewData(
-          state: state,
+          state: state.copyWith(sessions: chat.sessionsForActiveTarget),
           config: config,
           agentSettings: agentSettings,
           webAccess: webAccess,
@@ -222,14 +219,6 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
           onDock: widget.onDock,
           currentCanvasReference: currentCanvasReference,
           target: target,
-          targets: {
-            null: context.l10n.workspace_general,
-            newImageTarget: widget.generationCanvas
-                ? context.l10n.creation_currentCanvas
-                : context.l10n.nav_generate,
-            if (artwork != null) artwork: context.l10n.workspace_current,
-          },
-          switchTarget: (next) => chat.activateTarget(next),
         );
         final useStackedLayout =
             widget.fullScreen ||

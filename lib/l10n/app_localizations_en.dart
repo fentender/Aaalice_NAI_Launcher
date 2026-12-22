@@ -9,6 +9,127 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get scheme_randomConfirm =>
+      'Random prompt mode will replace these prompts. Turn it off and open the canvas?';
+
+  @override
+  String scheme_selectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get scheme_prompts => 'Prompts';
+
+  @override
+  String get scheme_title => 'Schemes';
+
+  @override
+  String get scheme_search => 'Search name or prompt';
+
+  @override
+  String get scheme_notes => 'Notes';
+
+  @override
+  String get scheme_params => 'Parameters';
+
+  @override
+  String get scheme_en => 'EN';
+
+  @override
+  String get scheme_zh => '中文';
+
+  @override
+  String get scheme_cover => 'Cover';
+
+  @override
+  String get scheme_setCover => 'Set as cover';
+
+  @override
+  String get scheme_copy => 'Save a copy';
+
+  @override
+  String get scheme_save => 'Save as scheme';
+
+  @override
+  String get scheme_createSettings => 'Create settings';
+
+  @override
+  String get scheme_carry => 'Use generation settings';
+
+  @override
+  String get scheme_seed => 'Use original seed';
+
+  @override
+  String get scheme_enter => 'Open canvas';
+
+  @override
+  String get scheme_examples => 'Example images';
+
+  @override
+  String get scheme_saveParams => 'Save generation settings';
+
+  @override
+  String get scheme_duplicate => 'Matching prompts';
+
+  @override
+  String get scheme_append => 'Add example images';
+
+  @override
+  String get scheme_keep => 'Keep existing settings';
+
+  @override
+  String get scheme_saveNew => 'Save as new scheme';
+
+  @override
+  String get scheme_new => 'New scheme';
+
+  @override
+  String get scheme_categories => 'Manage categories';
+
+  @override
+  String get scheme_unavailable =>
+      'The original model or workflow is unavailable. Turn off generation settings to use the prompts.';
+
+  @override
+  String get scheme_incompatible =>
+      'The current workflow cannot accept these positive, negative or character prompts.';
+
+  @override
+  String get scheme_busy =>
+      'Wait for the current generation before opening the canvas.';
+
+  @override
+  String get scheme_all => 'All';
+
+  @override
+  String get scheme_addImage => 'Add image';
+
+  @override
+  String get scheme_delete => 'Delete scheme?';
+
+  @override
+  String get scheme_saved => 'Scheme saved';
+
+  @override
+  String get scheme_noPrompt => 'No recorded prompts to save';
+
+  @override
+  String get scheme_size => 'Size';
+
+  @override
+  String get scheme_model => 'Model';
+
+  @override
+  String get scheme_create => 'Create';
+
+  @override
+  String get scheme_removeImage => 'Remove current image';
+
+  @override
+  String get scheme_unsupported =>
+      'The saved settings are incompatible with the current channel or workflow. Turn them off to continue.';
+
+  @override
   String get studioPicker_mine => 'My library';
 
   @override
@@ -140,9 +261,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dictionary_fromWork => 'Choose from current work';
 
   @override
-  String get dictionary_manual => 'Enter manually';
-
-  @override
   String get dictionary_cover => 'Cover';
 
   @override
@@ -182,10 +300,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studio_redraw => 'Redraw';
 
   @override
-  String get studio_icon => 'Icon';
+  String get studio_category => 'Edit category';
 
   @override
-  String get studio_category => 'Edit category';
+  String get studioPreset_noPersonalIcons => 'No personal icons yet';
 
   @override
   String get studio_categories => 'Categories';
@@ -336,10 +454,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showroom_mine => 'My work';
-
-  @override
-  String get showroom_scope =>
-      'Only finished images with matching model records in this device’s canvas history. Tap to return to the canvas.';
 
   @override
   String get showroom_family => 'Base model';
@@ -503,9 +617,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Draft combines prior prompts and the local instruction';
 
   @override
-  String get studio_localPreset => 'Save just the local edit settings';
-
-  @override
   String get studio_originalSize =>
       'Keep original dimensions for PC inpainting. Use the advanced editor for cropping, resizing or layer edits.';
 
@@ -641,9 +752,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workspace_history => 'Chat history';
 
   @override
-  String get workspace_newChat => 'New chat';
-
-  @override
   String get workspace_saveMask => 'Save selection only';
 
   @override
@@ -666,9 +774,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workspace_branch => 'Current branch';
-
-  @override
-  String get workspace_general => 'General chat';
 
   @override
   String get workspace_create => 'Create';
@@ -698,9 +803,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creation_referenceShort => 'Ref';
-
-  @override
-  String get creation_currentCanvas => 'Current creation';
 
   @override
   String get creation_chatHint => 'What would you like to draw or change?';
@@ -763,9 +865,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studio_partial => 'Only a partial prompt was recorded';
 
   @override
-  String get studio_tabs => 'Groups,Tags,Text';
-
-  @override
   String get studio_other => 'Other';
 
   @override
@@ -792,9 +891,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get studio_composer => 'Finish your unsent message first';
-
-  @override
-  String get studio_missing => 'No recorded prompt';
 
   @override
   String get studio_draftOnly =>
@@ -935,9 +1031,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get studio_recent => 'Recent';
-
-  @override
-  String get studio_append => 'Append';
 
   @override
   String get studio_replace => 'Replace';
@@ -1366,9 +1459,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nav_statistics => 'Statistics';
-
-  @override
-  String get nav_randomConfig => 'Random Config';
 
   @override
   String get nav_dictionary => 'Dictionary';
@@ -2208,11 +2298,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get generation_gestureOpenAgent => 'Swipe up to open AI assistant';
 
   @override
-  String generation_promptOverviewCharacters(Object count) {
-    return '$count chars';
-  }
-
-  @override
   String get generation_generate => 'Generate';
 
   @override
@@ -2962,6 +3047,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get generation_sampler => 'Sampler';
+
+  @override
+  String get canvasStatus_sampling => 'Sampling';
 
   @override
   String generation_steps(Object steps) {
@@ -4771,12 +4859,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gallery_metaSmea => 'SMEA';
 
   @override
-  String get gallery_promptCopied => 'Prompt copied';
-
-  @override
-  String get gallery_seedCopied => 'Seed copied';
-
-  @override
   String get gallery_sendToKritaAction => 'Send to Krita';
 
   @override
@@ -5678,12 +5760,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Download all images in this work';
 
   @override
-  String get onlineGallery_copyAllTags => 'Copy all TAGs';
-
-  @override
-  String get onlineGallery_customCopyTags => 'Custom copy';
-
-  @override
   String get promptCopy_exportTitle => 'Custom TAG copy';
 
   @override
@@ -5855,12 +5931,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qualityTags_label => 'Quality';
-
-  @override
-  String get qualityTags_positive => 'Quality (Prompt)';
-
-  @override
-  String get qualityTags_negative => 'Quality (Undesired Content)';
 
   @override
   String get qualityTags_disabled => 'Quality tags disabled\nClick to enable';
@@ -12756,9 +12826,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detail_noContent => '(No content)';
 
   @override
-  String get detail_savePreset => 'Save Preset';
-
-  @override
   String detail_copyLabel(Object label) {
     return 'Copy $label';
   }
@@ -14909,9 +14976,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String image_savedAppOnly(Object error) {
-    return 'Saved to the app gallery, but could not export to your photo gallery: $error';
-  }
+  String get image_savedAppOnly =>
+      'Image saved to the app gallery. Could not export to the system photo gallery.';
 
   @override
   String get image_savedToAppGallery => 'Saved to the app gallery';

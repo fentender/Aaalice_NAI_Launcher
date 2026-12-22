@@ -30,6 +30,7 @@ import '../../data/services/metadata/local_generation_metadata.dart';
 import '../../providers/bulk_operation_provider.dart';
 import '../../../agent/agent_chat/providers/agent_chat_notifier.dart';
 import '../../../prompt/providers/fixed_tags_provider.dart';
+import '../../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../providers/gallery_album_provider.dart';
 import '../../providers/gallery_category_provider.dart';
 import '../../../generation/providers/image_generation_provider.dart';
@@ -487,7 +488,7 @@ class LocalGalleryActionCoordinator {
     LocalImageRecord record,
     Offset position,
   ) async {
-    final metadata = record.metadata;
+    final metadata = await resolveLocalGalleryMetadata(record);
     final computerReceipt = await _computerReceipt(record);
     if (!_mounted()) return;
     final action = await LocalImageContextMenu.show(
@@ -495,7 +496,8 @@ class LocalGalleryActionCoordinator {
       position: position,
       hasImportableMetadata:
           computerReceipt != null || metadata?.hasData == true,
-      hasPrompt: metadata?.prompt.isNotEmpty == true,
+      hasPrompt: hasGalleryPositivePrompt(metadata),
+      hasSchemePrompt: hasGallerySchemePrompt(metadata),
       hasSeed: metadata?.seed != null,
       isKritaConnected:
           PlatformCapabilities.current.supportsKritaBridge &&
@@ -542,6 +544,8 @@ class LocalGalleryActionCoordinator {
       case LocalImageContextAction.sendToTextToImage:
       case LocalImageContextAction.importMetadata:
         await importImageMetadata(record);
+      case LocalImageContextAction.saveAsScheme:
+        await _saveAsScheme(record);
       case LocalImageContextAction.sendToImg2Img:
         await _sendToImg2Img(record, onSent);
       case LocalImageContextAction.sendToReversePrompt:
@@ -796,6 +800,26 @@ class LocalGalleryActionCoordinator {
     }
   }
 
+  Future<void> _saveAsScheme(LocalImageRecord record) async {
+    final bytes = await _readExistingImage(record);
+    if (bytes == null || !_mounted()) return;
+    final receipt = await _computerReceipt(record);
+    final metadata = await resolveLocalGalleryMetadata(record);
+    if (!_mounted()) return;
+    final image = GeneratedImage.create(
+      bytes,
+      width: metadata?.width ?? 0,
+      height: metadata?.height ?? 0,
+      metadata: metadata,
+      computerReceipt: receipt,
+    ).copyWithFilePath(record.path);
+    await saveResultAsScheme(
+      _context(),
+      image,
+      name: path.basenameWithoutExtension(record.path),
+    );
+  }
+
   Future<void> importImageMetadata(LocalImageRecord record) async {
     try {
       final receipt = await _computerReceipt(record);
@@ -940,7 +964,7 @@ class LocalGalleryActionCoordinator {
     final promptMetadata =
         await resolveLocalGalleryMetadata(record) ?? metadata;
     if (!_mounted()) return;
-    if (promptMetadata?.fullPrompt.isNotEmpty != true) {
+    if (!hasGalleryPositivePrompt(promptMetadata)) {
       AppToast.info(_context(), _context().l10n.toast_imageHasNoMetadata);
       return;
     }

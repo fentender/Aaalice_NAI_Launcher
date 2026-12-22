@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../platform/platform_capabilities.dart';
+import '../utils/app_logger.dart';
 import '../../mobile/core/services/android_media_store_service.dart';
 
 /// Mirrors images already saved to the app gallery into the system gallery,
@@ -45,6 +46,7 @@ class SystemGalleryPublisher {
       await write();
       return const SystemGalleryPublished();
     } on Object catch (error, stackTrace) {
+      AppLogger.e('导出到系统相册失败', error, stackTrace, 'SystemGalleryPublisher');
       return SystemGalleryPublishFailed(error, stackTrace);
     }
   }

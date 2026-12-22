@@ -7,6 +7,7 @@ import 'package:nai_launcher/features/generation/screens/generation/generation_s
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
@@ -39,7 +40,7 @@ import '../../../helpers/memory_local_storage.dart';
 
 void main() {
   for (final scale in [1.0, 3.0]) {
-    testWidgets('竖排在 ${scale}x 按实际概览和进度高度决定何时滚动', (tester) async {
+    testWidgets('竖排在 ${scale}x 按操作区高度分配空间，取消留在生成原位', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -52,6 +53,8 @@ void main() {
       addTearDown(maximized.dispose);
       final preview = find.byType(ImagePreviewWidget, skipOffstage: false);
       final launcher = find.byType(StudioDock);
+      final submit = find.byKey(const ValueKey('studio-generate'));
+      final idleRects = <double, Rect>{};
       final progress = find.byType(
         MobileGenerationProgressBar,
         skipOffstage: false,
@@ -73,10 +76,8 @@ void main() {
             96 + 24 + PreviewInfoBar.heightFor(tester.element(preview)),
           ),
         );
-        final footerHeight =
-            tester.getSize(launcher).height +
-            20 +
-            (generating ? tester.getSize(progress).height : 0);
+        final footerHeight = tester.getSize(launcher).height + 20;
+        expect(progress, generating ? findsOneWidget : findsNothing);
         for (final spare in [4.0, -4.0]) {
           final height = minimum + footerHeight + spare;
           await tester.binding.setSurfaceSize(Size(360, height));
@@ -87,14 +88,21 @@ void main() {
           );
           expect(tester.getBottomLeft(launcher).dy, closeTo(height - 12, 0.01));
           if (generating) {
+            expect(tester.getRect(submit), idleRects[spare]);
+            expect(
+              find.descendant(of: submit, matching: find.text('取消')),
+              findsOneWidget,
+            );
             expect(
               tester.getTopLeft(progress).dy,
-              closeTo(tester.getBottomLeft(preview).dy, 0.01),
+              greaterThanOrEqualTo(tester.getBottomLeft(submit).dy),
             );
             expect(
               tester.getBottomLeft(progress).dy,
-              closeTo(tester.getTopLeft(launcher).dy - 8, 0.01),
+              lessThanOrEqualTo(tester.getBottomLeft(launcher).dy),
             );
+          } else {
+            idleRects[spare] = tester.getRect(submit);
           }
           expect(tester.takeException(), isNull);
         }
@@ -142,6 +150,7 @@ void main() {
   });
 
   testWidgets('画布输入框在键盘反复开合时保持焦点和中文编辑状态', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(660, 900);
     addTearDown(tester.view.reset);
@@ -171,6 +180,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    final pc = ProviderScope.containerOf(
+      tester.element(find.byType(GenerationScreen)),
+    ).read(localGenerationProvider);
+    expect(pc.restoringConnection, isFalse);
+    expect(find.byType(MobileGenerationProgressBar), findsNothing);
     await tester.tap(find.byKey(const ValueKey('canvas-instruction')));
     await tester.pumpAndSettle();
     final field = find.descendant(
@@ -249,13 +263,15 @@ void main() {
       expect(find.textContaining(value), findsNothing);
     }
 
-    await tap('参考图');
+    final unsupported = find.descendant(
+      of: find.byTooltip('参考图'),
+      matching: find.byType(TextButton),
+    );
+    expect(tester.widget<TextButton>(unsupported).onPressed, isNull);
     expect(
       container.read(generationParamsNotifierProvider).sourceImage,
       isNull,
     );
-    expect(find.textContaining('Illustrious'), findsOneWidget);
-    await tap('取消');
     await pc.selectCanvas('illustrious');
     await tester.pump();
     await checkSize('1024×1024');
@@ -447,8 +463,8 @@ Widget _workspace({
               isSelectionMode: false,
               isFixedTagsOverlayVisible: false,
               keyboardVisible: false,
-              isGenerating: false,
-              isLauncherGenerating: false,
+              isGenerating: generating,
+              isLauncherGenerating: generating,
               requiresLogin: false,
               showRandomTools: false,
               isUpscaleMode: false,

@@ -179,12 +179,9 @@ class GenerationSaveService {
     GenerationResultFile file,
   ) {
     if (file case GenerationResultNewlySaved(
-      systemGalleryOutcome: SystemGalleryPublishFailed(:final error),
+      systemGalleryOutcome: SystemGalleryPublishFailed(),
     )) {
-      AppToast.warning(
-        context,
-        context.l10n.image_savedAppOnly(error.toString()),
-      );
+      AppToast.warning(context, context.l10n.image_savedAppOnly);
     }
   }
 

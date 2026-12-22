@@ -115,7 +115,6 @@ class AgentChatEntryButton extends ConsumerWidget {
                     : icon,
                 const SizedBox(width: 6),
                 Text(l10n.creation_ai),
-                const Icon(Icons.keyboard_arrow_down, size: 16),
               ],
             ),
           ),

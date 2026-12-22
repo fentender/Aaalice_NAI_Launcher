@@ -22,6 +22,8 @@ import 'package:nai_launcher/shared/widgets/common/image_card_hover_motion.dart'
 import 'package:nai_launcher/features/gallery/widgets/gallery/local_image_card_3d.dart';
 import 'package:nai_launcher/features/gallery/widgets/gallery/local_image_context_menu.dart';
 
+import '../../../helpers/real_async_pump.dart';
+
 void main() {
   late Directory hiveDirectory;
   late LocalStorageService storage;
@@ -158,7 +160,11 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('横向窄卡片保留全部悬浮操作', (tester) async {
+  testWidgets('Windows 横向窄卡片保留包括 DLSS 的悬浮操作', (tester) async {
+    PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
+      TargetPlatform.windows,
+    );
+    addTearDown(() => PlatformCapabilities.debugOverride = null);
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
@@ -211,7 +217,20 @@ void main() {
         tester.getRect(actionsFinder.at(index)),
     ];
 
-    expect(actionRects, hasLength(6));
+    expect(
+      tester.widgetList<IconButton>(actionsFinder).map((button) {
+        return (button.icon as Icon).icon;
+      }),
+      unorderedEquals([
+        Icons.favorite_border,
+        Icons.copy,
+        Icons.auto_awesome,
+        Icons.auto_awesome_outlined,
+        Icons.text_snippet_outlined,
+        Icons.send,
+        Icons.delete_outline,
+      ]),
+    );
     for (final rect in actionRects) {
       expect(cardRect.contains(rect.topLeft), isTrue);
       expect(cardRect.contains(rect.bottomRight), isTrue);
@@ -223,7 +242,11 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('纵向卡片将六个悬浮操作排成完整两列', (tester) async {
+  testWidgets('Linux 纵向卡片将桌面悬浮操作排成完整两列', (tester) async {
+    PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
+      TargetPlatform.linux,
+    );
+    addTearDown(() => PlatformCapabilities.debugOverride = null);
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
@@ -275,7 +298,19 @@ void main() {
       for (var index = 0; index < actionsFinder.evaluate().length; index++)
         tester.getRect(actionsFinder.at(index)),
     ];
-    expect(actionRects, hasLength(6));
+    expect(
+      tester.widgetList<IconButton>(actionsFinder).map((button) {
+        return (button.icon as Icon).icon;
+      }),
+      unorderedEquals([
+        Icons.favorite_border,
+        Icons.copy,
+        Icons.auto_awesome_outlined,
+        Icons.text_snippet_outlined,
+        Icons.send,
+        Icons.delete_outline,
+      ]),
+    );
     expect(actionRects.map((rect) => rect.left.round()).toSet(), hasLength(2));
     expect(actionRects.map((rect) => rect.top.round()).toSet(), hasLength(3));
     expect(actionRects[3].left - actionRects[0].right, 4);
@@ -295,6 +330,8 @@ void main() {
   });
 
   testWidgets('Android 触屏菜单提供水印操作', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     final tempDirectory = (await tester.runAsync(
       () => Directory.systemTemp.createTemp('nai_local_card_watermark_'),
     ))!;
@@ -353,14 +390,12 @@ void main() {
     );
     await tester.pump();
     await _observeTouch(tester);
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump();
+    final menu = await _openTouchMenu(tester);
 
     await tester.scrollUntilVisible(
       find.text('Create watermarked copy…'),
       160,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: menu,
     );
     await tester.tap(find.text('Create watermarked copy…'));
     await tester.pump();
@@ -451,6 +486,8 @@ void main() {
   });
 
   testWidgets('Android 卡片更多操作可点击移动到分类', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     final tempDirectory = (await tester.runAsync(
       () => Directory.systemTemp.createTemp('nai_local_card_menu_'),
     ))!;
@@ -501,19 +538,32 @@ void main() {
     await tester.pump();
     await _observeTouch(tester);
 
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
+    final menu = await _openTouchMenu(tester);
     await tester.scrollUntilVisible(
       find.text('移动到分类'),
       200,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: menu,
     );
     await tester.tap(find.text('移动到分类'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(selected, LocalImageContextAction.moveToCategory);
   });
+}
+
+Future<Finder> _openTouchMenu(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.more_vert_rounded).hitTestable());
+  final menu = find.descendant(
+    of: find.byType(DraggableScrollableSheet),
+    matching: find.byType(Scrollable),
+  );
+  await pumpUntilRealAsync(
+    tester,
+    () => menu.evaluate().length == 1,
+    reason: '等待原图元数据读取完成并打开操作菜单',
+  );
+  await tester.pump(const Duration(milliseconds: 350));
+  return menu;
 }
 
 Future<void> _observeTouch(WidgetTester tester) async {

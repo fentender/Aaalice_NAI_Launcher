@@ -9,6 +9,122 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get scheme_randomConfirm => '抽卡模式会替换这套提示词。关闭抽卡模式并进入画布？';
+
+  @override
+  String scheme_selectedCount(int count) {
+    return '已选 $count';
+  }
+
+  @override
+  String get scheme_prompts => '提示词';
+
+  @override
+  String get scheme_title => '方案';
+
+  @override
+  String get scheme_search => '搜索名称或提示词';
+
+  @override
+  String get scheme_notes => '备注';
+
+  @override
+  String get scheme_params => '参数';
+
+  @override
+  String get scheme_en => '英文';
+
+  @override
+  String get scheme_zh => '中文';
+
+  @override
+  String get scheme_cover => '封面';
+
+  @override
+  String get scheme_setCover => '设为封面';
+
+  @override
+  String get scheme_copy => '另存副本';
+
+  @override
+  String get scheme_save => '保存为方案';
+
+  @override
+  String get scheme_createSettings => '创作设置';
+
+  @override
+  String get scheme_carry => '带入生成参数';
+
+  @override
+  String get scheme_seed => '沿用种子';
+
+  @override
+  String get scheme_enter => '进入画布';
+
+  @override
+  String get scheme_examples => '效果图';
+
+  @override
+  String get scheme_saveParams => '保存生成参数';
+
+  @override
+  String get scheme_duplicate => '已有相同提示词';
+
+  @override
+  String get scheme_append => '追加效果图';
+
+  @override
+  String get scheme_keep => '保留原方案参数';
+
+  @override
+  String get scheme_saveNew => '另存新方案';
+
+  @override
+  String get scheme_new => '新建方案';
+
+  @override
+  String get scheme_categories => '管理分类';
+
+  @override
+  String get scheme_unavailable => '原模型或工作流不可用。关闭生成参数后可带入提示词。';
+
+  @override
+  String get scheme_incompatible => '当前工作流无法接收这套正负向或角色提示词。';
+
+  @override
+  String get scheme_busy => '当前有生成任务，请完成后再进入画布。';
+
+  @override
+  String get scheme_all => '全部';
+
+  @override
+  String get scheme_addImage => '添加图片';
+
+  @override
+  String get scheme_delete => '删除方案？';
+
+  @override
+  String get scheme_saved => '方案已保存';
+
+  @override
+  String get scheme_noPrompt => '没有可保存的生成提示词';
+
+  @override
+  String get scheme_size => '尺寸';
+
+  @override
+  String get scheme_model => '模型';
+
+  @override
+  String get scheme_create => '创作';
+
+  @override
+  String get scheme_removeImage => '移除当前图';
+
+  @override
+  String get scheme_unsupported => '原参数与当前渠道或工作流不兼容。关闭生成参数后可继续。';
+
+  @override
   String get studioPicker_mine => '我的词库';
 
   @override
@@ -140,9 +256,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dictionary_fromWork => '从当前作品选择';
 
   @override
-  String get dictionary_manual => '手动输入';
-
-  @override
   String get dictionary_cover => '封面';
 
   @override
@@ -182,10 +295,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get studio_redraw => '重新绘制';
 
   @override
-  String get studio_icon => '图标';
+  String get studio_category => '编辑分类';
 
   @override
-  String get studio_category => '编辑分类';
+  String get studioPreset_noPersonalIcons => '暂无个人图标';
 
   @override
   String get studio_categories => '分类标签';
@@ -336,9 +449,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get showroom_mine => '我的作品';
-
-  @override
-  String get showroom_scope => '仅展示本机画布历史中能确认模型的成图。点图回到画布。';
 
   @override
   String get showroom_family => '底模';
@@ -495,9 +605,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get studio_inherited => '草稿含上张作品和局部指令，请核对';
 
   @override
-  String get studio_localPreset => '仅将本次重绘参数存为预设';
-
-  @override
   String get studio_originalSize => '电脑重绘需保持原尺寸。改图层、裁剪或压缩请用专业编辑。';
 
   @override
@@ -628,9 +735,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspace_history => '历史对话';
 
   @override
-  String get workspace_newChat => '新建对话';
-
-  @override
   String get workspace_saveMask => '仅保存选区';
 
   @override
@@ -653,9 +757,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get workspace_branch => '当前分支';
-
-  @override
-  String get workspace_general => '通用对话';
 
   @override
   String get workspace_create => '创作';
@@ -685,9 +786,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get creation_referenceShort => '参考';
-
-  @override
-  String get creation_currentCanvas => '当前创作';
 
   @override
   String get creation_chatHint => '想画什么，或者想怎么改？';
@@ -750,9 +848,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get studio_partial => '仅有局部指令，原图完整提示词未知';
 
   @override
-  String get studio_tabs => '分类,标签,原文';
-
-  @override
   String get studio_other => '其他与未识别';
 
   @override
@@ -778,9 +873,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get studio_composer => '已有未发送的消息，请先处理';
-
-  @override
-  String get studio_missing => '无提示词记录';
 
   @override
   String get studio_draftOnly => '只保存到这张作品，不改原图、下次生成或预设';
@@ -913,9 +1005,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get studio_recent => '最近';
-
-  @override
-  String get studio_append => '追加';
 
   @override
   String get studio_replace => '替换';
@@ -1327,9 +1416,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get nav_statistics => '统计';
-
-  @override
-  String get nav_randomConfig => '随机配置';
 
   @override
   String get nav_dictionary => '词库';
@@ -2127,11 +2213,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get generation_gestureOpenAgent => '上滑打开 AI 助手';
 
   @override
-  String generation_promptOverviewCharacters(Object count) {
-    return '$count 字';
-  }
-
-  @override
   String get generation_generate => '生成';
 
   @override
@@ -2860,6 +2941,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get generation_sampler => '采样器';
+
+  @override
+  String get canvasStatus_sampling => '采样中';
 
   @override
   String generation_steps(Object steps) {
@@ -4601,12 +4685,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get gallery_metaSmea => 'SMEA';
 
   @override
-  String get gallery_promptCopied => '已复制提示词';
-
-  @override
-  String get gallery_seedCopied => '已复制 Seed';
-
-  @override
   String get gallery_sendToKritaAction => '发送到 Krita';
 
   @override
@@ -5447,12 +5525,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onlineGallery_downloadAllMedia => '下载作品全部图片';
 
   @override
-  String get onlineGallery_copyAllTags => '复制全部 TAG';
-
-  @override
-  String get onlineGallery_customCopyTags => '自定义复制';
-
-  @override
   String get promptCopy_exportTitle => '自定义复制 TAG';
 
   @override
@@ -5617,12 +5689,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get qualityTags_label => '质量词';
-
-  @override
-  String get qualityTags_positive => '质量词（正面）';
-
-  @override
-  String get qualityTags_negative => '质量词（负面）';
 
   @override
   String get qualityTags_disabled => '质量标签已关闭\n点击开启';
@@ -12243,9 +12309,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get detail_noContent => '(无内容)';
 
   @override
-  String get detail_savePreset => '保存预设';
-
-  @override
   String detail_copyLabel(Object label) {
     return '复制$label';
   }
@@ -14280,9 +14343,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String image_savedAppOnly(Object error) {
-    return '已保存到应用图库，但无法导出到系统相册：$error';
-  }
+  String get image_savedAppOnly => '图片已保存到应用图库，未能导出到系统相册';
 
   @override
   String get image_savedToAppGallery => '已保存到应用图库';
@@ -16451,6 +16512,122 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   AppLocalizationsZhHant() : super('zh_Hant');
 
   @override
+  String get scheme_randomConfirm => '抽卡模式會替換這組提示詞。關閉抽卡模式並進入畫布？';
+
+  @override
+  String scheme_selectedCount(int count) {
+    return '已選 $count';
+  }
+
+  @override
+  String get scheme_prompts => '提示詞';
+
+  @override
+  String get scheme_title => '方案';
+
+  @override
+  String get scheme_search => '搜尋名稱或提示詞';
+
+  @override
+  String get scheme_notes => '備註';
+
+  @override
+  String get scheme_params => '參數';
+
+  @override
+  String get scheme_en => '英文';
+
+  @override
+  String get scheme_zh => '中文';
+
+  @override
+  String get scheme_cover => '封面';
+
+  @override
+  String get scheme_setCover => '設為封面';
+
+  @override
+  String get scheme_copy => '另存副本';
+
+  @override
+  String get scheme_save => '儲存為方案';
+
+  @override
+  String get scheme_createSettings => '創作設定';
+
+  @override
+  String get scheme_carry => '帶入生成參數';
+
+  @override
+  String get scheme_seed => '沿用種子';
+
+  @override
+  String get scheme_enter => '進入畫布';
+
+  @override
+  String get scheme_examples => '效果圖';
+
+  @override
+  String get scheme_saveParams => '儲存生成參數';
+
+  @override
+  String get scheme_duplicate => '已有相同提示詞';
+
+  @override
+  String get scheme_append => '追加效果圖';
+
+  @override
+  String get scheme_keep => '保留原方案參數';
+
+  @override
+  String get scheme_saveNew => '另存新方案';
+
+  @override
+  String get scheme_new => '新增方案';
+
+  @override
+  String get scheme_categories => '管理分類';
+
+  @override
+  String get scheme_unavailable => '原模型或工作流程無法使用。關閉生成參數後可帶入提示詞。';
+
+  @override
+  String get scheme_incompatible => '目前的工作流程無法接收這組正負向或角色提示詞。';
+
+  @override
+  String get scheme_busy => '目前有生成任務，請完成後再進入畫布。';
+
+  @override
+  String get scheme_all => '全部';
+
+  @override
+  String get scheme_addImage => '新增圖片';
+
+  @override
+  String get scheme_delete => '刪除方案？';
+
+  @override
+  String get scheme_saved => '方案已儲存';
+
+  @override
+  String get scheme_noPrompt => '沒有可儲存的生成提示詞';
+
+  @override
+  String get scheme_size => '尺寸';
+
+  @override
+  String get scheme_model => '模型';
+
+  @override
+  String get scheme_create => '創作';
+
+  @override
+  String get scheme_removeImage => '移除目前圖片';
+
+  @override
+  String get scheme_unsupported => '原參數與目前管道或工作流程不相容。關閉生成參數後可繼續。';
+
+  @override
   String get studioPicker_mine => '我的詞庫';
 
   @override
@@ -16582,9 +16759,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get dictionary_fromWork => '從目前作品選擇';
 
   @override
-  String get dictionary_manual => '手動輸入';
-
-  @override
   String get dictionary_cover => '封面';
 
   @override
@@ -16624,10 +16798,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get studio_redraw => '重新繪製';
 
   @override
-  String get studio_icon => '圖示';
+  String get studio_category => '編輯分類';
 
   @override
-  String get studio_category => '編輯分類';
+  String get studioPreset_noPersonalIcons => '暫無個人圖示';
 
   @override
   String get studio_categories => '分類標籤';
@@ -16778,9 +16952,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get showroom_mine => '我的作品';
-
-  @override
-  String get showroom_scope => '只顯示本機畫布歷史中能確認模型的成圖。點圖返回畫布。';
 
   @override
   String get showroom_family => '底模';
@@ -16937,9 +17108,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get studio_inherited => '草稿含上張作品和局部指令，請核對';
 
   @override
-  String get studio_localPreset => '僅將本次重繪參數存為預設';
-
-  @override
   String get studio_originalSize => '電腦重繪需保持原尺寸。改圖層、裁剪或壓縮請用專業編輯。';
 
   @override
@@ -17070,9 +17238,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get workspace_history => '歷史對話';
 
   @override
-  String get workspace_newChat => '新增對話';
-
-  @override
   String get workspace_saveMask => '僅儲存選區';
 
   @override
@@ -17095,9 +17260,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get workspace_branch => '目前分支';
-
-  @override
-  String get workspace_general => '一般對話';
 
   @override
   String get workspace_create => '創作';
@@ -17127,9 +17289,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get creation_referenceShort => '參考';
-
-  @override
-  String get creation_currentCanvas => '目前創作';
 
   @override
   String get creation_chatHint => '想畫什麼，或是想怎麼改？';
@@ -17192,9 +17351,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get studio_partial => '僅有局部指令，原圖完整提示詞未知';
 
   @override
-  String get studio_tabs => '分類,標籤,原文';
-
-  @override
   String get studio_other => '其他與未辨識';
 
   @override
@@ -17220,9 +17376,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get studio_composer => '已有未傳送的訊息，請先處理';
-
-  @override
-  String get studio_missing => '無提示詞記錄';
 
   @override
   String get studio_draftOnly => '只儲存到這張作品，不改原圖、下次生成或預設';
@@ -17355,9 +17508,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get studio_recent => '最近';
-
-  @override
-  String get studio_append => '追加';
 
   @override
   String get studio_replace => '替換';
@@ -17768,9 +17918,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get nav_statistics => '統計';
-
-  @override
-  String get nav_randomConfig => '隨機配置';
 
   @override
   String get nav_dictionary => '詞庫';
@@ -18569,11 +18716,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get generation_gestureOpenAgent => '上滑開啟 AI 助手';
 
   @override
-  String generation_promptOverviewCharacters(Object count) {
-    return '$count 字';
-  }
-
-  @override
   String get generation_generate => '生成';
 
   @override
@@ -19302,6 +19444,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get generation_sampler => '取樣器';
+
+  @override
+  String get canvasStatus_sampling => '取樣中';
 
   @override
   String generation_steps(Object steps) {
@@ -21043,12 +21188,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get gallery_metaSmea => 'SMEA';
 
   @override
-  String get gallery_promptCopied => '已複製提示詞';
-
-  @override
-  String get gallery_seedCopied => '已複製 Seed';
-
-  @override
   String get gallery_sendToKritaAction => '傳送到 Krita';
 
   @override
@@ -21889,12 +22028,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get onlineGallery_downloadAllMedia => '下載作品全部圖片';
 
   @override
-  String get onlineGallery_copyAllTags => '複製全部 TAG';
-
-  @override
-  String get onlineGallery_customCopyTags => '自訂複製';
-
-  @override
   String get promptCopy_exportTitle => '自訂複製 TAG';
 
   @override
@@ -22059,12 +22192,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get qualityTags_label => '質量詞';
-
-  @override
-  String get qualityTags_positive => '質量詞（正面）';
-
-  @override
-  String get qualityTags_negative => '質量詞（負面）';
 
   @override
   String get qualityTags_disabled => '質量標籤已關閉\n點選開啟';
@@ -28685,9 +28812,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get detail_noContent => '(無內容)';
 
   @override
-  String get detail_savePreset => '儲存預設';
-
-  @override
   String detail_copyLabel(Object label) {
     return '複製$label';
   }
@@ -30722,9 +30846,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String image_savedAppOnly(Object error) {
-    return '已儲存到應用程式圖庫，但無法匯出到系統相簿：$error';
-  }
+  String get image_savedAppOnly => '圖片已儲存到應用程式圖庫，未能匯出到系統相簿';
 
   @override
   String get image_savedToAppGallery => '已儲存到應用程式圖庫';

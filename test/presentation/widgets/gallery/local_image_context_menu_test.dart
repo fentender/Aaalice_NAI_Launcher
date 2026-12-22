@@ -39,6 +39,8 @@ void main() {
               LocalImageContextAction.createWatermark,
               LocalImageContextAction.createMosaic,
               LocalImageContextAction.saveToSystemGallery,
+              // 保存为方案只在移动端的生成记录菜单中提供。
+              LocalImageContextAction.saveAsScheme,
               // 只在相簿里浏览时才有
               LocalImageContextAction.removeFromAlbum,
             }.contains(action),
@@ -131,6 +133,12 @@ void main() {
     await tester.pumpWidget(const _MenuHarness(touch: true));
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Save as scheme'),
+      140,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Save as scheme').hitTestable(), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Save to photo gallery'),
       250,

@@ -16,6 +16,7 @@ import '../../../../../../shared/widgets/common/image_detail/components/selectio
 /// 支持展开/折叠、复制、添加到词库等功能
 class PromptSection extends StatefulWidget {
   final String title;
+  final String? displayTitle;
   final IconData icon;
   final String content;
   final List<String>? tags;
@@ -36,6 +37,7 @@ class PromptSection extends StatefulWidget {
   const PromptSection({
     super.key,
     required this.title,
+    this.displayTitle,
     required this.icon,
     required this.content,
     this.tags,
@@ -161,7 +163,8 @@ class _PromptSectionState extends State<PromptSection> {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        widget.title,
+                        widget.displayTitle ?? widget.title,
+                        semanticsLabel: widget.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(

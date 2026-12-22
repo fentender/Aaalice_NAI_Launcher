@@ -72,17 +72,18 @@ class ImageDetailCallbacks {
   final Future<void> Function(ImageDetailData image)? onAddToAlbum;
 
   /// 在图片上点右键时，除收藏、复制图像外要显示的菜单项；提供后右键才有菜单
-  final List<ImageCardAction> Function(
+  final FutureOr<List<ImageCardAction>> Function(
     BuildContext context,
     ImageDetailData image,
   )?
   contextMenuActions;
 
-  final Widget Function(ImageDetailData image, VoidCallback closeViewer)?
-  bottomActions;
+  final bool imageFirst;
+  final Future<void> Function(BuildContext, ImageDetailData)? onSaveScheme;
 
   const ImageDetailCallbacks({
-    this.bottomActions,
+    this.imageFirst = false,
+    this.onSaveScheme,
     this.onFavoriteToggle,
     this.onReuseMetadata,
     this.onSave,
@@ -210,7 +211,7 @@ class ImageDetailViewer extends ConsumerStatefulWidget {
             prefetchWaitLimit: prefetchWaitLimit,
             pageNavigator: pageNavigator,
           );
-          final content = callbacks?.bottomActions == null
+          final content = callbacks?.imageFirst != true
               ? viewer
               : Theme(data: CreationTheme.of(context), child: viewer);
           if (isWindows) {
@@ -303,8 +304,8 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
   // 锁定缩放后所有图共用这一个控制器，切图时缩放比例不变
   bool _zoomLocked = false;
   final _sharedZoomController = TransformationController();
-  // 始终显示控制栏（不自动收起）
-  final bool _showControls = true;
+  bool _immersive = false;
+  final _imageSizes = <String, Size>{};
   bool _thumbnailsCollapsed = false;
   final _focusNode = FocusNode();
   final Map<String, TransformationController> _transformationControllers = {};
@@ -466,12 +467,14 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
   }
 
   // 只在提供了 contextMenuActions 时才会被调用
-  Future<void> _showImageContextMenu(Offset position) {
+  Future<void> _showImageContextMenu(Offset position) async {
     final image = _currentImage;
+    final additional = await widget.callbacks!.contextMenuActions!(context, image);
+    if (!mounted || _currentImage.identifier != image.identifier) return;
     final l10n = context.l10n;
     final actions = <ImageCardAction>[
-      if (widget.callbacks?.onFavoriteToggle != null &&
-          image.showFavoriteButton)
+      if (widget.callbacks?.imageFirst != true &&
+          widget.callbacks?.onFavoriteToggle != null && image.showFavoriteButton)
         ImageCardAction(
           id: ImageCardActionId.favorite,
           icon: image.isFavorite ? Icons.favorite : Icons.favorite_border,
@@ -501,7 +504,15 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
           label: l10n.shortcut_action_copy_image,
           invoke: () => _copyImageToClipboard(context),
         ),
-      ...widget.callbacks!.contextMenuActions!(context, image),
+      ...additional,
+      if (widget.callbacks?.imageFirst == true && widget.callbacks?.onDelete != null)
+        ImageCardAction(
+          id: ImageCardActionId.delete,
+          icon: Icons.delete_outline,
+          label: l10n.common_delete,
+          isDanger: true,
+          invoke: () => _deleteImage(image),
+        ),
     ];
     return ImageCardContextMenu.show(
       context: context,
@@ -645,10 +656,11 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
     _currentTransformController.value = Matrix4.identity();
   }
 
-  /// 切换全屏
   void _toggleFullscreen() {
-    // 使用窗口管理器切换全屏
-    // 由于查看器是弹窗形式，关闭查看器即可
+    if (widget.callbacks?.imageFirst == true) {
+      setState(() => _immersive = !_immersive);
+      return;
+    }
     _requestClose('toggle-fullscreen');
   }
 
@@ -685,6 +697,7 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
   }
 
   Future<void> _showMetadataPanel() {
+    final image = _currentImage;
     return AdaptivePresenter.showPanel<void>(
       context: context,
       title: context.l10n.detail_imageDetails,
@@ -693,7 +706,8 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
       maxChildSize: 0.96,
       builder: (panelContext, _) => LayoutBuilder(
         builder: (context, constraints) => DetailMetadataPanel(
-          currentImage: _currentImage,
+          currentImage: image,
+          onSaveScheme: widget.callbacks?.onSaveScheme,
           expandedWidth: constraints.maxWidth,
           collapsible: false,
         ),
@@ -820,16 +834,6 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
         child: Focus(
           focusNode: _focusNode,
           child: Scaffold(
-            bottomNavigationBar:
-                pageError != null || widget.callbacks?.bottomActions == null
-                ? null
-                : SafeArea(
-                    top: false,
-                    child: widget.callbacks!.bottomActions!(
-                      _currentImage,
-                      _closeAfterSend,
-                    ),
-                  ),
             appBar: pageError == null
                 ? null
                 : AppBar(
@@ -844,39 +848,9 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
               builder: (context, constraints) {
                 if (pageError != null) return _buildPageError(pageError);
                 final showSideMetadata = constraints.maxWidth >= 1100;
-                final current = _currentImage;
-                if (!showSideMetadata &&
-                    widget.showMetadataPanel &&
-                    widget.callbacks?.bottomActions != null &&
-                    current is LocalImageDetailData) {
-                  return Column(
-                    children: [
-                      Expanded(
-                        child: LayoutBuilder(
-                          builder: (_, area) => _buildMainContent(
-                            showMetadataAction: false,
-                            summaryBelow: true,
-                            availableHeight: area.maxHeight,
-                          ),
-                        ),
-                      ),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxHeight: constraints.maxHeight * .4,
-                        ),
-                        child: SingleChildScrollView(
-                          key: ValueKey(current.identifier),
-                          child: _LocalImageSummary(
-                            image: current,
-                            callbacks: widget.callbacks!,
-                            showDetails: _showMetadataPanel,
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                }
-                if (!showSideMetadata || !widget.showMetadataPanel) {
+                if (!showSideMetadata ||
+                    !widget.showMetadataPanel ||
+                    widget.callbacks?.imageFirst == true) {
                   return _buildMainContent(
                     showMetadataAction: widget.showMetadataPanel,
                     availableHeight: constraints.maxHeight,
@@ -912,6 +886,7 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
                       maximumWidth: maximumPanelWidth,
                       child: DetailMetadataPanel(
                         currentImage: _currentImage,
+                        onSaveScheme: widget.callbacks?.onSaveScheme,
                         initialExpanded: true,
                         collapsible: false,
                         fillAvailableWidth: true,
@@ -925,15 +900,22 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
         ),
       ),
     );
-    return AbsorbPointer(absorbing: _deleting, child: viewer);
+    return PopScope<void>(
+      canPop: !_immersive,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _immersive) _toggleFullscreen();
+      },
+      child: AbsorbPointer(absorbing: _deleting, child: viewer),
+    );
   }
 
   Widget _buildMainContent({
     required bool showMetadataAction,
-    bool summaryBelow = false,
     required double availableHeight,
   }) {
-    final showThumbnails = widget.showThumbnails && _images.length > 1;
+    final imageFirst = widget.callbacks?.imageFirst == true;
+    final showThumbnails =
+        !_immersive && widget.showThumbnails && _images.length > 1;
     final current = _currentImage;
     const navButtonExtent = 56.0;
     final navClearance =
@@ -968,6 +950,9 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
               onDelete: widget.callbacks?.onDelete == null
                   ? null
                   : () => _deleteImage(data),
+              onImageSizeChanged: imageFirst
+                  ? (size) => setState(() => _imageSizes[data.identifier] = size)
+                  : null,
               onSecondaryTap: widget.callbacks?.contextMenuActions == null
                   ? null
                   : (position) => unawaited(_showImageContextMenu(position)),
@@ -976,68 +961,72 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
         ),
 
         // 顶部控制栏
-        AnimatedPositioned(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 200),
-          top: _showControls ? 0 : -100,
-          left: 0,
-          right: 0,
-          child: DetailTopBar(
-            summaryBelow: summaryBelow,
-            currentIndex: _currentIndex,
-            totalImages: _images.length,
-            currentImage: _currentImage,
-            onDelete: widget.callbacks?.onDelete == null
-                ? null
-                : () => _deleteImage(current),
-            onClose: () => _requestClose('top-bar-close'),
-            onShowMetadata: showMetadataAction ? _showMetadataPanel : null,
-            onReuseMetadata: widget.callbacks?.onReuseMetadata != null
-                ? () => _handleReuseMetadata(context)
-                : null,
-            onFavoriteToggle: widget.callbacks?.onFavoriteToggle != null
-                ? () => widget.callbacks!.onFavoriteToggle!(_currentImage)
-                : null,
-            onSave: widget.callbacks?.onSave != null
-                ? () => widget.callbacks!.onSave!(_currentImage)
-                : null,
-            onSaveAs: widget.callbacks?.onSaveAs != null
-                ? () => widget.callbacks!.onSaveAs!(_currentImage)
-                : null,
-            onCopyImage: _currentImage.showCopyButton
-                ? () => _copyImageToClipboard(context)
-                : null,
-            onShare: PlatformCapabilities.current.supportsNativeShare
-                ? () => ImageDetailViewer.share(context, ref, _currentImage)
-                : null,
-            onWatermark: () => _openWatermarkEditor(context),
-            onMosaic: () => _openMosaicEditor(context),
-            onSendToImg2Img: widget.callbacks?.onSendToImg2Img != null
-                ? () => widget.callbacks!.onSendToImg2Img!(
-                    current,
-                    _closeAfterSend,
-                  )
-                : null,
-            onSendToReversePrompt:
-                widget.callbacks?.onSendToReversePrompt != null
-                ? () => widget.callbacks!.onSendToReversePrompt!(
-                    current,
-                    _closeAfterSend,
-                  )
-                : null,
-            onAddToAlbum: widget.callbacks?.onAddToAlbum != null
-                ? () => widget.callbacks!.onAddToAlbum!(_currentImage)
-                : null,
-            zoomLocked: _zoomLocked,
-            onToggleZoomLock: _images.length > 1 || widget.pageNavigator != null
-                ? _toggleZoomLock
-                : null,
+        if (imageFirst && !_immersive)
+          Positioned.fill(child: _buildImageFirstControls(showThumbnails)),
+        if (!imageFirst)
+          AnimatedPositioned(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
+            top: 0,
+            left: 0,
+            right: 0,
+            child: DetailTopBar(
+              currentIndex: _currentIndex,
+              totalImages: _images.length,
+              currentImage: _currentImage,
+              onDelete: widget.callbacks?.onDelete == null
+                  ? null
+                  : () => _deleteImage(current),
+              onClose: () => _requestClose('top-bar-close'),
+              onShowMetadata: showMetadataAction ? _showMetadataPanel : null,
+              onReuseMetadata: widget.callbacks?.onReuseMetadata != null
+                  ? () => _handleReuseMetadata(context)
+                  : null,
+              onFavoriteToggle: widget.callbacks?.onFavoriteToggle != null
+                  ? () => widget.callbacks!.onFavoriteToggle!(_currentImage)
+                  : null,
+              onSave: widget.callbacks?.onSave != null
+                  ? () => widget.callbacks!.onSave!(_currentImage)
+                  : null,
+              onSaveAs: widget.callbacks?.onSaveAs != null
+                  ? () => widget.callbacks!.onSaveAs!(_currentImage)
+                  : null,
+              onCopyImage: _currentImage.showCopyButton
+                  ? () => _copyImageToClipboard(context)
+                  : null,
+              onShare: PlatformCapabilities.current.supportsNativeShare
+                  ? () => ImageDetailViewer.share(context, ref, _currentImage)
+                  : null,
+              onWatermark: () => _openWatermarkEditor(context),
+              onMosaic: () => _openMosaicEditor(context),
+              onSendToImg2Img: widget.callbacks?.onSendToImg2Img != null
+                  ? () => widget.callbacks!.onSendToImg2Img!(
+                      current,
+                      _closeAfterSend,
+                    )
+                  : null,
+              onSendToReversePrompt:
+                  widget.callbacks?.onSendToReversePrompt != null
+                  ? () => widget.callbacks!.onSendToReversePrompt!(
+                      current,
+                      _closeAfterSend,
+                    )
+                  : null,
+              onAddToAlbum: widget.callbacks?.onAddToAlbum != null
+                  ? () => widget.callbacks!.onAddToAlbum!(_currentImage)
+                  : null,
+              zoomLocked: _zoomLocked,
+              onToggleZoomLock:
+                  _images.length > 1 || widget.pageNavigator != null
+                  ? _toggleZoomLock
+                  : null,
+            ),
           ),
-        ),
 
         // 左右导航按钮
-        if (_showControls &&
+        if (!_immersive &&
+            !imageFirst &&
             (_images.length > 1 || widget.pageNavigator != null)) ...[
           if (_currentIndex > 0 || widget.pageNavigator?.hasMore(false) == true)
             Positioned(
@@ -1083,9 +1072,173 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
                   _scrollToThumbnail(_currentIndex, animate: false),
             ),
           ),
+        if (_immersive)
+          PositionedDirectional(
+            top: MediaQuery.paddingOf(context).top + 8,
+            end: 12,
+            child: _imageControl(
+              Icons.fullscreen_exit,
+              context.l10n.shortcut_action_toggle_fullscreen,
+              _toggleFullscreen,
+            ),
+          ),
       ],
     );
   }
+
+  Widget _buildImageFirstControls(bool showThumbnails) {
+    final l = context.l10n;
+    final image = _currentImage;
+    final callbacks = widget.callbacks!;
+    final favorite =
+        ref.watch(
+          localGalleryNotifierProvider.select(
+            (state) => state.currentImages
+                .where((record) => record.path == image.identifier)
+                .firstOrNull
+                ?.isFavorite,
+          ),
+        ) ??
+        image.isFavorite;
+    return Stack(
+      children: [
+        PositionedDirectional(
+          top: MediaQuery.paddingOf(context).top + 8,
+          start: 12,
+          child: _imageControl(
+            Icons.arrow_back,
+            MaterialLocalizations.of(context).backButtonTooltip,
+            () => _requestClose('top-bar-close'),
+          ),
+        ),
+        if (callbacks.contextMenuActions != null)
+          PositionedDirectional(
+            top: MediaQuery.paddingOf(context).top + 8,
+            end: 12,
+            child: Builder(
+              builder: (buttonContext) =>
+                  _imageControl(Icons.more_vert, l.common_moreActions, () {
+                    final box = buttonContext.findRenderObject()! as RenderBox;
+                    unawaited(
+                      _showImageContextMenu(
+                        box.localToGlobal(box.size.bottomRight(Offset.zero)),
+                      ),
+                    );
+                  }),
+            ),
+          ),
+        Positioned.fill(
+          child: LayoutBuilder(
+            builder: (context, area) {
+              final actions = <Widget>[
+                _imageControl(
+                  Icons.info_outline,
+                  l.detail_imageDetails,
+                  _showMetadataPanel,
+                ),
+                if (callbacks.onFavoriteToggle != null)
+                  _imageControl(
+                    favorite ? Icons.favorite : Icons.favorite_border,
+                    favorite ? l.common_unfavorite : l.common_favorite,
+                    _toggleFavorite,
+                    color: favorite
+                        ? Theme.of(context).colorScheme.primary
+                        : null,
+                  ),
+                if (callbacks.onAddToAlbum case final add?)
+                  _imageControl(
+                    Icons.photo_album_outlined,
+                    l.localGallery_addToAlbum,
+                    () => add(image),
+                  ),
+                if (PlatformCapabilities.current.supportsNativeShare)
+                  _imageControl(
+                    Icons.share_outlined,
+                    l.common_share,
+                    () => ImageDetailViewer.share(context, ref, image),
+                  ),
+                _imageControl(
+                  Icons.fullscreen,
+                  l.shortcut_action_fullscreen_preview,
+                  _toggleFullscreen,
+                ),
+              ];
+              const extent = kMinInteractiveDimension;
+              const gap = 2.0;
+              const edge = 8.0;
+              final padding = MediaQuery.paddingOf(context);
+              final width = area.maxWidth;
+              final height = area.maxHeight;
+              final top = padding.top + extent + 2 * edge;
+              final bottom =
+                  edge +
+                  (showThumbnails
+                      ? DetailThumbnailBarOverlay.controlsClearance(
+                          context,
+                          collapsed: _thumbnailsCollapsed,
+                        )
+                      : padding.bottom);
+              final verticalExtent =
+                  extent * actions.length + gap * (actions.length - 1);
+              final vertical =
+                  height >= width && height - top - bottom >= verticalExtent;
+              final size = _imageSizes[image.identifier] ?? area.biggest;
+              final actionHeight = vertical ? verticalExtent : extent;
+              final actionWidth = vertical ? extent : verticalExtent;
+              final bottomInset = (height - size.height) / 2 + edge;
+              final sideInset = (width - size.width) / 2 + edge;
+              final end = sideInset
+                  .clamp(
+                    padding.right + edge,
+                    math.max(
+                      padding.right + edge,
+                      width - actionWidth - padding.left - edge,
+                    ),
+                  )
+                  .toDouble();
+              return Stack(
+                children: [
+                  PositionedDirectional(
+                    end: end,
+                    bottom: bottomInset
+                        .clamp(
+                          bottom,
+                          math.max(bottom, height - top - actionHeight),
+                        )
+                        .toDouble(),
+                    child: Flex(
+                      direction: vertical ? Axis.vertical : Axis.horizontal,
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: gap,
+                      children: [
+                        for (final action in actions)
+                          SizedBox.square(dimension: extent, child: action),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _imageControl(
+    IconData icon,
+    String label,
+    VoidCallback run, {
+    Color? color,
+  }) => IconButton.filled(
+    tooltip: label,
+    onPressed: run,
+    style: IconButton.styleFrom(
+      backgroundColor: Colors.black54,
+      foregroundColor: color ?? Colors.white,
+    ),
+    icon: Icon(icon),
+  );
 
   /// 复制图像到剪贴板
   Future<void> _copyImageToClipboard(BuildContext context) async {
@@ -1185,104 +1338,6 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
     _thumbnailController.dispose();
     _focusNode.dispose();
     super.dispose();
-  }
-}
-
-class _LocalImageSummary extends ConsumerWidget {
-  const _LocalImageSummary({
-    required this.image,
-    required this.callbacks,
-    required this.showDetails,
-  });
-
-  final LocalImageDetailData image;
-  final ImageDetailCallbacks callbacks;
-  final VoidCallback showDetails;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n;
-    final metadata = image.metadata;
-    final model = metadata?.effectiveModel ?? metadata?.source;
-    final hasSize = metadata?.width != null && metadata?.height != null;
-    final favorite =
-        ref.watch(
-          localGalleryNotifierProvider.select(
-            (gallery) => gallery.currentImages
-                .where((record) => record.path == image.identifier)
-                .firstOrNull
-                ?.isFavorite,
-          ),
-        ) ??
-        image.isFavorite;
-    Widget action(IconData icon, String label, VoidCallback run) => Expanded(
-      child: TextButton.icon(
-        onPressed: run,
-        style: TextButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-        ),
-        icon: Icon(icon, size: 18),
-        label: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
-      ),
-    );
-    return Material(
-      color: Theme.of(context).colorScheme.surface,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              if (callbacks.onFavoriteToggle case final toggle?)
-                action(
-                  favorite ? Icons.favorite : Icons.favorite_border,
-                  favorite ? l.common_unfavorite : l.common_favorite,
-                  () => toggle(image),
-                ),
-              if (callbacks.onAddToAlbum case final add?)
-                action(
-                  Icons.photo_album_outlined,
-                  l.localGallery_albumSectionTitle,
-                  () => add(image),
-                ),
-              if (PlatformCapabilities.current.supportsNativeShare)
-                action(
-                  Icons.share_outlined,
-                  l.common_share,
-                  () => ImageDetailViewer.share(context, ref, image),
-                ),
-            ],
-          ),
-          ListTile(
-            title: Text(
-              model == null || model.isEmpty ? l.detail_imageDetails : model,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: hasSize
-                ? Text('${metadata!.width}×${metadata.height}')
-                : null,
-            trailing: const Icon(Icons.keyboard_arrow_down),
-            onTap: showDetails,
-          ),
-          if (metadata != null &&
-              (metadata.fullPrompt.isNotEmpty ||
-                  metadata.displayNegativePrompt.isNotEmpty))
-            ListTile(
-              title: Text(l.promptToken_prompt),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => AdaptivePresenter.showPanel<void>(
-                context: context,
-                title: l.promptToken_prompt,
-                builder: (_, controller) => ListView(
-                  controller: controller,
-                  padding: const EdgeInsets.all(16),
-                  children: [DetailPromptSections(metadata: metadata)],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
   }
 }
 

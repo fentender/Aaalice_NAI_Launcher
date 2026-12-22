@@ -181,6 +181,31 @@ void main() {
     );
   });
 
+  test(
+    'parameters JSON accepts a string negative_prompt only when uc is absent',
+    () {
+      for (final (fields, expected) in <(Map<String, Object?>, String)>[
+        ({'negative_prompt': 'blur'}, 'blur'),
+        ({'uc': 'bad hands', 'negative_prompt': 'blur'}, 'bad hands'),
+        ({'uc': '', 'negative_prompt': 'blur'}, ''),
+        ({'uc': null, 'negative_prompt': 'blur'}, ''),
+        ({'uc': 7, 'negative_prompt': 'blur'}, ''),
+        ({'negative_prompt': ['blur']}, ''),
+      ]) {
+        final result = UnifiedMetadataParser.parseFromTextData({
+          'parameters': jsonEncode({
+            'prompt': 'mountains',
+            'seed': 42,
+            ...fields,
+          }),
+        });
+        expect(result.sourceFormat, 'NovelAI');
+        expect(result.metadata?.seed, 42);
+        expect(result.metadata?.negativePrompt, expected, reason: '$fields');
+      }
+    },
+  );
+
   group('NovelAI envelope attribution', () {
     test('envelope Software and Source win over side-channel fields', () {
       for (final comment in <Object>[jsonEncode(_inner), _inner]) {

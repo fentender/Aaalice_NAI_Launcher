@@ -130,6 +130,7 @@ class GenerationResultLifecycleService {
     Uint8List bytes, {
     required ImageParams params,
     String? id,
+    String? batchId,
     LocalGenerationReceipt? computerReceipt,
     int? width,
     int? height,
@@ -160,6 +161,7 @@ class GenerationResultLifecycleService {
       image: GeneratedImage.create(
         normalized,
         id: id,
+        batchId: batchId,
         width: size.$1,
         height: size.$2,
         createdAt: createdAt,

@@ -21,7 +21,6 @@ class MobileGenerationGestures extends StatelessWidget {
     this.pointerExclusionKeys = const [],
     required this.pointerActive,
     required this.dragOffset,
-    required this.showHint,
     required this.child,
   });
 
@@ -35,7 +34,6 @@ class MobileGenerationGestures extends StatelessWidget {
   final List<GlobalKey> pointerExclusionKeys;
   final bool pointerActive;
   final double dragOffset;
-  final bool showHint;
   final Widget child;
 
   bool _isInsidePointerExclusion(Offset globalPosition) {
@@ -76,16 +74,7 @@ class MobileGenerationGestures extends StatelessWidget {
               disableAnimations ? 0 : dragOffset,
               0,
             ),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                child,
-                MobileGenerationGestureFeedback(
-                  dragOffset: dragOffset,
-                  showHint: showHint,
-                ),
-              ],
-            ),
+            child: child,
           ),
         ),
       ),
@@ -140,13 +129,14 @@ class MobileGenerationGestureFeedback extends StatelessWidget {
             ),
           ),
           Align(
-            alignment: const Alignment(0, 0.72),
+            alignment: Alignment.topCenter,
             child: AnimatedOpacity(
               key: const ValueKey('generation-gesture-hint'),
               opacity: showHint && dragOffset == 0 ? 1 : 0,
               duration: duration,
               curve: appTheme.standardCurve,
               child: Container(
+                margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                 constraints: const BoxConstraints(maxWidth: 320),
                 padding: const EdgeInsets.symmetric(
                   horizontal: DesignTokens.spacingSm,

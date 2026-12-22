@@ -91,6 +91,7 @@ class GeneratedImage {
   final DateTime createdAt;
   final int width;
   final int height;
+  final String? batchId;
   final GeneratedImageKind kind;
   final NaiImageMetadata? metadata;
   final LocalGenerationReceipt? computerReceipt;
@@ -118,6 +119,7 @@ class GeneratedImage {
     required this.width,
     required this.height,
     DateTime? createdAt,
+    this.batchId,
     this.kind = GeneratedImageKind.completed,
     NaiImageMetadata? metadata,
     this.computerReceipt,
@@ -142,6 +144,7 @@ class GeneratedImage {
     required int width,
     required int height,
     String? id,
+    String? batchId,
     DateTime? createdAt,
     GeneratedImageKind kind = GeneratedImageKind.completed,
     NaiImageMetadata? metadata,
@@ -155,6 +158,7 @@ class GeneratedImage {
     final encodedSize = NaiResolutionAdapter.readImageSize(bytes);
     return GeneratedImage(
       id: id ?? const Uuid().v4(),
+      batchId: batchId,
       bytes: bytes,
       createdAt: createdAt,
       width: encodedSize?.$1 ?? width,
@@ -174,6 +178,7 @@ class GeneratedImage {
   GeneratedImage copyWithFilePath(String path) {
     return GeneratedImage(
       id: id,
+      batchId: batchId,
       bytes: bytes,
       width: width,
       height: height,
@@ -382,6 +387,18 @@ class ImageGenerationState {
   bool get isBusy => isSubmitting || isGenerating;
 
   bool get hasImages => displayImages.isNotEmpty;
+
+  List<GeneratedImage> batchFor(GeneratedImage selected) {
+    final batch = selected.batchId;
+    if (batch == null) return [selected];
+    final byId = <String, GeneratedImage>{
+      for (final image in [...history, ...currentImages, ...displayImages])
+        if (image.batchId == batch && image.canSave) image.id: image,
+      selected.id: selected,
+    };
+    return byId.values.toList()
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+  }
 
   /// 是否有流式预览图像
   bool get hasStreamPreview =>

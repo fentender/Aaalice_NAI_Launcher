@@ -265,10 +265,12 @@ abstract class NaiImageMetadata with _$NaiImageMetadata {
         base.model == null ||
         (sourceResolvedModel == null && base.model == base.sourceDefaultModel);
     final raw = base.rawJson;
-    if (raw == null ||
-        raw.isEmpty ||
-        !(_rawJsonMayContainUpgrade(raw) ||
-            (modelMayBeFallback && _rawJsonMayNameModel(raw)))) {
+    if (raw == null || raw.isEmpty) return base;
+    final mayRecoverNegativePrompt =
+        base.negativePrompt.isEmpty && _rawJsonMayNameNegativePrompt(raw);
+    if (!mayRecoverNegativePrompt &&
+        !_rawJsonMayContainUpgrade(raw) &&
+        !(modelMayBeFallback && _rawJsonMayNameModel(raw))) {
       return base;
     }
 
@@ -283,6 +285,9 @@ abstract class NaiImageMetadata with _$NaiImageMetadata {
         prompt: _adoptsReparsedPrompt(base, reparsed)
             ? reparsed.prompt
             : base.prompt,
+        negativePrompt: mayRecoverNegativePrompt
+            ? reparsed.negativePrompt
+            : base.negativePrompt,
         model: modelMayBeFallback ? reparsed.model ?? base.model : base.model,
         characterPrompts: base.characterPrompts.isEmpty
             ? reparsed.characterPrompts
@@ -528,6 +533,9 @@ bool _rawJsonMayContainUpgrade(String raw) {
 // 旧版本缓存只从 Source 取 model，Comment 里记录的 model 要重解析才能补上；信封里的 Comment 是转义过的字符串
 bool _rawJsonMayNameModel(String raw) =>
     raw.contains('"model"') || raw.contains(r'\"model\"');
+
+bool _rawJsonMayNameNegativePrompt(String raw) =>
+    raw.contains('"negative_prompt"') || raw.contains(r'\"negative_prompt\"');
 
 NaiImageMetadata? _decodeRawMetadata(
   String raw, {

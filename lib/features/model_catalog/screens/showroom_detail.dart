@@ -4,19 +4,13 @@ extension _ModelPages on _ShowroomState {
   String coverKey(ShowroomModel m, String? cloud) =>
       'studio.cover.${m.id.isEmpty ? 'novel.${cloud ?? widget.cloudModel}' : m.id}';
 
-  GeneratedImage? personalCover(
-    ShowroomModel m,
-    List<GeneratedImage> works, {
-    String? cloud,
-  }) {
-    final id = prefs?.getString(coverKey(m, cloud));
-    return id == null ? null : works.where((w) => w.id == id).firstOrNull;
-  }
+  String? personalCover(ShowroomModel m, {String? cloud}) =>
+      prefs?.getString(coverKey(m, cloud));
 
   Widget personalImage(
     ShowroomModel m,
     List<GeneratedImage> works,
-    GeneratedImage image,
+    ImageProvider image,
   ) => InkWell(
     onTap: () => openWorks(m, works),
     child: Stack(
@@ -25,10 +19,9 @@ extension _ModelPages on _ShowroomState {
         ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: ImageViewportSurface(
-            child: Image.memory(
-              image.bytes,
+            child: Image(
+              image: ResizeImage(image, width: 720),
               fit: BoxFit.cover,
-              cacheWidth: 720,
             ),
           ),
         ),
@@ -48,92 +41,212 @@ extension _ModelPages on _ShowroomState {
     ),
   );
 
+  Future<List<GalleryImageRecord>> _archivedWorks(
+    ShowroomModel model,
+    String cloud,
+    List<GeneratedImage> recent,
+  ) async {
+    if (model.id.startsWith('#')) return const [];
+    final database = await ref.read(databaseManagerProvider.future);
+    final gallery = database.galleryDataSource!;
+    final isCloud = model.id.isEmpty;
+    final ids = await gallery.advancedSearch(
+      hasGeneration: true,
+      model: isCloud ? null : model.id,
+      limit: -1,
+    );
+    final metadata = await gallery.getMetadataByImageIds(ids);
+    final paths = {
+      for (final item in recent)
+        if (item.filePath case final path?) galleryFilePathKey(path),
+    };
+    bool matches(GalleryMetadataRecord? record) {
+      if (record == null) return false;
+      if (!isCloud) {
+        return record.software == 'ComfyUI' && record.model == model.id;
+      }
+      return record.software == 'NovelAI' &&
+          NaiImageMetadata(
+            model: record.model,
+            source: record.source,
+            software: record.software,
+          ).importableModel == cloud;
+    }
+
+    final records = await gallery.getImagesByIds([
+      for (final id in ids)
+        if (matches(metadata[id])) id,
+    ]);
+    final archived = <GalleryImageRecord>[];
+    for (final record in records) {
+      if (paths.contains(galleryFilePathKey(record.filePath))) continue;
+      if (isCloud || await _hasModelReceipt(record.filePath, model.id)) {
+        archived.add(record);
+      }
+    }
+    return archived;
+  }
+
+  Future<bool> _hasModelReceipt(String path, String modelId) async {
+    try {
+      final receipt = LocalGenerationMetadata.read(
+        await File(path).readAsBytes(),
+      );
+      return receipt != null && _receiptModelId(receipt) == modelId;
+    } on FileSystemException {
+      // 文件可能在图库查询之后被移动或移除。
+      return false;
+    } on FormatException {
+      // 损坏的回执无法确认作品所属的电脑模型。
+      return false;
+    }
+  }
+
+  Future<GeneratedImage?> _readArchivedWork(
+    BuildContext page,
+    GalleryImageRecord entry,
+  ) async {
+    try {
+      final bytes = await File(entry.filePath).readAsBytes();
+      final receipt = LocalGenerationMetadata.read(bytes);
+      final metadata = await ImageMetadataService.instance.getMetadataFromBytes(
+        bytes,
+      );
+      final size = await DecodedImageSize.tryRead(bytes);
+      if (size == null) throw const FormatException('Invalid image');
+      return GeneratedImage(
+        id: 'gallery-${entry.id}',
+        bytes: bytes,
+        width: size.$1,
+        height: size.$2,
+        createdAt: entry.createdAt,
+        filePath: entry.filePath,
+        metadata: metadata,
+        computerReceipt: receipt,
+      );
+    } on FileSystemException {
+      if (page.mounted) {
+        AppToast.error(page, page.l10n.imagePicker_fileDataUnavailable);
+      }
+    } on FormatException {
+      if (page.mounted) {
+        AppToast.error(page, page.l10n.imagePicker_fileDataUnavailable);
+      }
+    }
+    return null;
+  }
+
+  Future<String?> _savedWorkPath(
+    BuildContext page,
+    GeneratedImage? image,
+    String? path,
+  ) async {
+    if (path != null) return path;
+    final l = page.l10n;
+    try {
+      final linked = await GeneratedImageFileLink.ensureSaved(ref, image!, l);
+      return linked.path;
+    } on FileSystemException catch (error) {
+      if (page.mounted) AppToast.error(page, l.image_saveFailed('$error'));
+    } on StateError catch (error) {
+      if (page.mounted) AppToast.error(page, l.image_saveFailed('$error'));
+    }
+    return null;
+  }
+
+  Future<void> _addWorkToAlbum(
+    BuildContext page,
+    GeneratedImage? image,
+    String? path,
+  ) async {
+    final album = await AlbumSelectDialog.show(page);
+    if (album == null || !mounted || !page.mounted) return;
+    final saved = await _savedWorkPath(page, image, path);
+    if (saved == null || !mounted || !page.mounted) return;
+    final count = await ref
+        .read(galleryAlbumNotifierProvider.notifier)
+        .addImagesByPaths(album.albumId, [saved]);
+    if (!page.mounted) return;
+    final l = page.l10n;
+    if (count > 0) {
+      AppToast.success(
+        page,
+        l.localGallery_addedToAlbumWithName(count, album.albumName),
+      );
+    } else {
+      AppToast.info(page, l.localGallery_albumAddFailed);
+    }
+  }
+
   Future<void> openWorks(
     ShowroomModel m,
     List<GeneratedImage> works, {
     String? cloud,
   }) async {
     final l = context.l10n;
+    final archive = _archivedWorks(m, cloud ?? widget.cloudModel, works);
+    final key = coverKey(m, cloud);
     final id = await Navigator.push<String>(
       context,
       _showroomRoute(
         builder: (page) => Scaffold(
           appBar: AppBar(title: Text(l.showroom_mine)),
           body: SafeArea(
-            child: StatefulBuilder(
-              builder: (page, refresh) {
-                final cover = personalCover(m, works, cloud: cloud);
-                return CustomScrollView(
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: ListTile(
-                        title: Text(m.name),
-                        subtitle: Text(l.showroom_scope),
-                      ),
-                    ),
-                    SliverPadding(
-                      padding: const EdgeInsets.all(12),
-                      sliver: SliverGrid.builder(
-                        gridDelegate:
-                            const SliverGridDelegateWithMaxCrossAxisExtent(
-                              maxCrossAxisExtent: 210,
-                              crossAxisSpacing: 8,
-                              mainAxisSpacing: 8,
+            child: FutureBuilder(
+              future: archive,
+              builder: (page, snapshot) => StatefulBuilder(
+                builder: (page, refresh) {
+                  final cover = personalCover(m, cloud: cloud);
+                  final saved = snapshot.data ?? const <GalleryImageRecord>[];
+                  return CustomScrollView(
+                    slivers: [
+                      SliverToBoxAdapter(child: ListTile(title: Text(m.name))),
+                      if (snapshot.hasError)
+                        SliverToBoxAdapter(
+                          child: ListTile(
+                            title: Text(
+                              l.localGallery_loadFailed('${snapshot.error}'),
                             ),
-                        itemCount: works.length,
-                        itemBuilder: (_, i) {
-                          final image = works[i];
-                          final selected = cover == image;
-                          return Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              InkWell(
-                                onTap: () => Navigator.pop(page, image.id),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(14),
-                                  child: ImageViewportSurface(
-                                    child: Image.memory(
-                                      image.bytes,
-                                      cacheWidth: 420,
-                                      fit: BoxFit.cover,
-                                    ),
-                                  ),
-                                ),
+                          ),
+                        )
+                      else if (snapshot.connectionState != ConnectionState.done)
+                        const SliverToBoxAdapter(
+                          child: LinearProgressIndicator(),
+                        )
+                      else if (works.isEmpty && saved.isEmpty)
+                        SliverToBoxAdapter(
+                          child: ListTile(
+                            title: Text(l.localGallery_emptyScopeTitle),
+                          ),
+                        ),
+                      SliverPadding(
+                        padding: const EdgeInsets.all(12),
+                        sliver: SliverGrid.builder(
+                          gridDelegate:
+                              const SliverGridDelegateWithMaxCrossAxisExtent(
+                                maxCrossAxisExtent: 210,
+                                crossAxisSpacing: 8,
+                                mainAxisSpacing: 8,
                               ),
-                              Positioned(
-                                top: 4,
-                                right: 4,
-                                child: IconButton.filled(
-                                  tooltip: selected
-                                      ? l.showroom_restore
-                                      : l.showroom_cover,
-                                  style: IconButton.styleFrom(
-                                    backgroundColor: Colors.black54,
-                                    foregroundColor:
-                                        ImageViewportSurface.foreground,
-                                  ),
-                                  icon: Icon(
-                                    selected
-                                        ? Icons.restore_rounded
-                                        : Icons.wallpaper_rounded,
-                                  ),
-                                  onPressed: () async {
-                                    await changeCover(
-                                      coverKey(m, cloud),
-                                      selected ? null : image.id,
-                                    );
-                                    if (page.mounted) refresh(() {});
-                                  },
-                                ),
-                              ),
-                            ],
-                          );
-                        },
+                          itemCount: works.length + saved.length,
+                          itemBuilder: (_, index) => _workTile(
+                            page,
+                            m,
+                            works,
+                            image: works.elementAtOrNull(index),
+                            entry: index < works.length
+                                ? null
+                                : saved[index - works.length],
+                            cover: cover,
+                            coverKey: key,
+                            refresh: () => refresh(() {}),
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
-                );
-              },
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -144,6 +257,140 @@ extension _ModelPages on _ShowroomState {
     // 创作版从根导航进入，选中作品时一并退出已保存的编辑页和创作首页。
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
+
+  Widget _workTile(
+    BuildContext page,
+    ShowroomModel m,
+    List<GeneratedImage> works, {
+    required GeneratedImage? image,
+    required GalleryImageRecord? entry,
+    required String? cover,
+    required String coverKey,
+    required VoidCallback refresh,
+  }) {
+    final l = page.l10n;
+    final path = image == null
+        ? entry!.filePath
+        : ref.read(imageGenerationNotifierProvider).findImageById(image.id)
+                ?.filePath ??
+            image.filePath;
+    final selected = cover != null && (cover == image?.id || cover == path);
+    Future<GeneratedImage?> load() async =>
+        image ?? await _readArchivedWork(page, entry!);
+    final pc = ref.read(localGenerationProvider);
+    final canManageDisplay =
+        m.editable &&
+        pc.connected &&
+        (image == null || displayTarget(pc, image) != null);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        InkWell(
+          onTap: () async {
+            if (image != null) {
+              Navigator.pop(page, image.id);
+              return;
+            }
+            final archived = await load();
+            if (archived == null || !page.mounted) return;
+            await ImageDetailViewer.showSingle(
+              page,
+              image: FileImageDetailData(
+                filePath: entry!.filePath,
+                cachedBytes: archived.bytes,
+                initialMetadata: archived.metadata,
+              ),
+              callbacks: ImageDetailCallbacks(
+                onSaveScheme: (panel, _) => saveResultAsScheme(panel, archived),
+              ),
+            );
+          },
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: ImageViewportSurface(
+              child: image != null
+                  ? Image.memory(
+                      image.bytes,
+                      cacheWidth: 420,
+                      fit: BoxFit.cover,
+                    )
+                  : Image.file(
+                      File(path!),
+                      cacheWidth: 420,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          const Icon(Icons.broken_image_outlined),
+                    ),
+            ),
+          ),
+        ),
+        PositionedDirectional(
+          top: 4,
+          start: 4,
+          child: _workAction(
+            Icons.photo_album_outlined,
+            l.localGallery_addToAlbum,
+            () => _addWorkToAlbum(page, image, path),
+          ),
+        ),
+        PositionedDirectional(
+          top: 4,
+          end: 4,
+          child: _workAction(
+            selected ? Icons.restore_rounded : Icons.wallpaper_rounded,
+            selected ? l.showroom_restore : l.showroom_cover,
+            prefs == null
+                ? null
+                : () async {
+                    final saved = selected
+                        ? null
+                        : await _savedWorkPath(page, image, path);
+                    if (!mounted ||
+                        !page.mounted ||
+                        (!selected && saved == null)) {
+                      return;
+                    }
+                    await changeCover(coverKey, saved);
+                    if (page.mounted) refresh();
+                  },
+          ),
+        ),
+        if (canManageDisplay)
+          PositionedDirectional(
+            bottom: 4,
+            end: 4,
+            child: _workAction(
+              Icons.dashboard_customize_outlined,
+              l.showroom_setDisplay,
+              () async {
+                final work = await load();
+                if (work == null || !mounted || !page.mounted) return;
+                final model = displayTarget(
+                  ref.read(localGenerationProvider),
+                  work,
+                );
+                if (model == null) {
+                  AppToast.warning(page, l.localImageUnsupportedOperation);
+                  return;
+                }
+                await editModelDisplay(page, model, image: work, works: works);
+              },
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _workAction(IconData icon, String tooltip, VoidCallback? onPressed) =>
+      IconButton.filled(
+        tooltip: tooltip,
+        style: IconButton.styleFrom(
+          backgroundColor: Colors.black54,
+          foregroundColor: ImageViewportSurface.foreground,
+        ),
+        icon: Icon(icon),
+        onPressed: onPressed,
+      );
 
   List<Widget> featuredImages(ShowroomModel m) {
     final display = m.display;
@@ -364,8 +611,7 @@ extension _ModelPages on _ShowroomState {
                                 );
                               },
                             ),
-                          if (matching.isNotEmpty)
-                            ListTile(
+                          ListTile(
                               contentPadding: EdgeInsets.zero,
                               leading: const Icon(Icons.photo_library_outlined),
                               title: Text(l.showroom_mine),

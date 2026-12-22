@@ -11,6 +11,7 @@ import '../../../../../core/utils/image_share_sanitizer.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../providers/copy_drag_watermark_provider.dart';
 import '../../../providers/generation/generation_params_selectors.dart';
+import '../../../providers/generation/local_generation_controller.dart';
 import '../../../providers/generation/image_card_selection_provider.dart';
 import '../../../providers/generation/preview_selection_provider.dart';
 import '../../../../settings/providers/history_click_behavior_provider.dart';
@@ -23,6 +24,7 @@ import '../../../services/image_workflow_launcher.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/image_operation.dart';
 import '../../../../artwork/screens/generation/studio_inpaint.dart';
 import '../../../../artwork/screens/generation/material_actions.dart';
+import '../../../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../../gallery/utils/image_detail_opener.dart';
 import '../../../../../desktop/presentation/utils/krita_send_helper.dart';
 import '../../../utils/precise_ref_library_import_helper.dart';
@@ -611,20 +613,17 @@ class _HistoryPanelState extends ConsumerState<HistoryPanel> {
       showMetadataPanel: true,
       showThumbnails: detailImages.length > 1,
       callbacks: ImageDetailCallbacks(
-        bottomActions: (data, close) => MaterialActions(
-          key: ValueKey(data.identifier),
-          generated: sequence.firstWhere(
-            (image) => image.id == data.identifier,
-          ),
-          closeViewer: close,
-        ),
+        onSaveScheme: (panel, detail) {
+          final selected = sequence.firstWhere((image) => image.id == detail.identifier);
+          return saveResultAsScheme(panel, selected, batch: state.batchFor(selected));
+        },
         onSave: (detail) async {
           if (!detail.showSaveButton) return;
           await GenerationSaveService.saveImageFromDetail(context, ref, detail);
         },
         onSaveAs: (detail) =>
             GenerationSaveService.saveImageAsFromDetail(context, ref, detail),
-        contextMenuActions: (_, detail) {
+        contextMenuActions: (viewer, detail) {
           final matches = sequence.where((i) => i.id == detail.identifier);
           if (matches.isEmpty) return const [];
           final image = matches.first;
@@ -635,7 +634,10 @@ class _HistoryPanelState extends ConsumerState<HistoryPanel> {
             String label,
             VoidCallback run,
           ) => ImageCardAction(id: id, icon: icon, label: label, invoke: run);
+          final display = historyModelDisplayAction(viewer, ref.read(localGenerationProvider), image);
           return [
+            ...creationMaterialActions(viewer, ref, generated: image),
+            if (display != null) display,
             if (image.canUseAsGenerationInput) ...[
               action(
                 ImageCardActionId.reversePrompt,

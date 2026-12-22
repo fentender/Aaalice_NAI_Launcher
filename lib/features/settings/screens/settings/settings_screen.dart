@@ -52,6 +52,14 @@ class SettingsScreen extends ConsumerStatefulWidget {
   final SettingsSection initialSection;
   final bool initiallyShowDlss;
 
+  static Future<void> openAgentSection(BuildContext context) =>
+      Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              const SettingsScreen(initialSection: SettingsSection.agent),
+        ),
+      );
+
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }

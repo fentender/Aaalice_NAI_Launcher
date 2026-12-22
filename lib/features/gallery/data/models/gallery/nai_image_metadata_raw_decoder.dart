@@ -108,15 +108,11 @@ class NaiImageMetadataRawDecoder {
       );
     }
 
-    String negativePrompt = '';
-    try {
-      negativePrompt = commentData['uc'] as String? ?? '';
-    } catch (e) {
-      PortableLogger.d(
-        'Failed to parse negative prompt field: ${metadataErrorSummary(e)}',
-        'NaiImageMetadata',
-      );
-    }
+    // parameters JSON 也使用 negative_prompt，已有 uc 时以它为准。
+    final rawNegativePrompt = commentData.containsKey('uc')
+        ? commentData['uc']
+        : commentData['negative_prompt'];
+    final negativePrompt = rawNegativePrompt is String ? rawNegativePrompt : '';
 
     final resolvedModel =
         modelIdFromSource(source) ??

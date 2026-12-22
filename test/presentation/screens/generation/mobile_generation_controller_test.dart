@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
+import 'package:nai_launcher/features/agent/agent_chat/widgets/workspace_assistant.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_generation_snapshot.dart';
@@ -77,10 +79,12 @@ void main() {
         final storage = _MemoryLocalStorageService({
           StorageKeys.mobileGenerationGestureHintCompleted: true,
         });
+        final chat = _DeferredGestureChat();
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
               localStorageServiceProvider.overrideWith((ref) => storage),
+              agentChatNotifierProvider.overrideWith(() => chat),
             ],
             child: MaterialApp(
               locale: const Locale('zh'),
@@ -105,6 +109,10 @@ void main() {
         await gesture.up();
         await tester.pump();
 
+        expect(state.controller.agentFullScreen, isFalse);
+        expect(chat.targets, childClaimsDrag ? isEmpty : [newImageTarget]);
+        chat.activation.complete();
+        await tester.pump();
         expect(state.controller.agentFullScreen, !childClaimsDrag);
         expect(state.controller.workspaceDragFeedback, 0);
       },
@@ -369,6 +377,21 @@ void main() {
   });
 }
 
+class _DeferredGestureChat extends AgentChatNotifier {
+  final targets = <String?>[];
+  final activation = Completer<void>();
+
+  @override
+  AgentChatState build() => const AgentChatState(initialized: true);
+
+  @override
+  Future<bool> activateTarget(String? target, {bool fresh = false}) async {
+    targets.add(target);
+    await activation.future;
+    return true;
+  }
+}
+
 class _WorkspaceGestureHarness extends ConsumerStatefulWidget {
   const _WorkspaceGestureHarness({required this.childClaimsDrag});
 
@@ -411,7 +434,6 @@ class _WorkspaceGestureHarnessState
               controller.handleWorkspaceDragClaimNotification,
           pointerActive: controller.workspacePointerActive,
           dragOffset: controller.workspaceDragFeedback,
-          showHint: false,
           child: Builder(
             builder: (context) => GestureDetector(
               key: const ValueKey('drag-consumer'),

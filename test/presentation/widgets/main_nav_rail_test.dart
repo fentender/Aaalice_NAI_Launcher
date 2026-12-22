@@ -12,6 +12,7 @@ import 'package:nai_launcher/features/settings/data/services/auth_provider.dart'
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:nai_launcher/features/settings/providers/theme_provider.dart';
+import 'package:nai_launcher/shared/router/app_branch.dart';
 import 'package:nai_launcher/shared/widgets/navigation/main_nav_rail.dart';
 import 'package:nai_launcher/features/settings/widgets/settings/account_profile_sheet.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -177,12 +178,13 @@ void main() {
     expect(find.byKey(const Key('main-nav-primary-scroll')), findsOneWidget);
     expect(find.byIcon(Icons.settings), findsOneWidget);
     expect(find.byIcon(Icons.keyboard_double_arrow_right), findsOneWidget);
+    expect(find.byKey(const Key('nav-branch-5')), findsNothing);
     expect(
-      tester.getCenter(find.byKey(const Key('nav-branch-6'))).dy,
-      lessThan(tester.getCenter(find.byKey(const Key('nav-branch-5'))).dy),
+      tester.getCenter(find.byKey(const Key('nav-branch-4'))).dy,
+      lessThan(tester.getCenter(find.byKey(const Key('nav-branch-6'))).dy),
     );
     expect(
-      tester.getCenter(find.byKey(const Key('nav-branch-5'))).dy,
+      tester.getCenter(find.byKey(const Key('nav-branch-6'))).dy,
       lessThan(tester.getCenter(find.byKey(const Key('nav-branch-7'))).dy),
     );
     expect(
@@ -234,6 +236,11 @@ void main() {
     expect(find.text('收起侧边栏'), findsOneWidget);
     expect(find.text('v${AppVersion.versionName}'), findsOneWidget);
     expect(find.byIcon(Icons.keyboard_double_arrow_left), findsOneWidget);
+
+    final dictionary = find.byKey(const Key('nav-branch-6'));
+    await tester.ensureVisible(dictionary);
+    await tester.tap(dictionary);
+    verify(() => navigationShell.goBranch(AppBranch.tagLibrary.index)).called(1);
 
     await tester.tap(find.byKey(const Key('main-nav-toggle')));
     await tester.pumpAndSettle();

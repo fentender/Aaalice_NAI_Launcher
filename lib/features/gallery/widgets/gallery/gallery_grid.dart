@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../../../../core/platform/platform_capabilities.dart';
+import '../../../../shared/adaptive/interaction_policy.dart';
 import '../../../../shared/utils/localization_extension.dart';
+import '../../../../shared/widgets/common/image_card_action.dart';
 import '../../data/models/gallery/local_image_record.dart';
 import 'draggable_image_card.dart';
 import 'local_image_card_3d.dart';
@@ -37,6 +40,8 @@ class GalleryGrid extends StatelessWidget {
   final void Function(LocalImageRecord record, int index)? onTap;
   final void Function(LocalImageRecord record, int index)? onDoubleTap;
   final void Function(LocalImageRecord record, int index)? onLongPress;
+  final List<ImageCardAction> Function(LocalImageRecord record, int index)?
+  leadingMenuActions;
   final void Function(LocalImageRecord record, int index, TapUpDetails details)?
   onSecondaryTapUp;
   final void Function(LocalImageRecord record, int index)? onFavoriteToggle;
@@ -63,6 +68,7 @@ class GalleryGrid extends StatelessWidget {
     this.onTap,
     this.onDoubleTap,
     this.onLongPress,
+    this.leadingMenuActions,
     this.onSecondaryTapUp,
     this.onFavoriteToggle,
     this.onSendAction,
@@ -91,6 +97,10 @@ class GalleryGrid extends StatelessWidget {
       );
     }
 
+    // 纯触屏没有卡片拖拽手势，避免构建时提前启动原生拖拽。
+    final enableNativeDrag = enableDrag &&
+        (PlatformCapabilities.current.supportsExternalFileDrop ||
+            context.interactionPolicy.precisePointerAvailable);
     const itemWidth = ResponsiveLayout.fixedCardWidth;
     const itemHeight = ResponsiveLayout.fixedCardHeight;
 
@@ -128,6 +138,7 @@ class GalleryGrid extends StatelessWidget {
             index,
             width: actualItemWidth,
             height: actualItemHeight,
+            enableNativeDrag: enableNativeDrag,
           ),
         );
       },
@@ -139,6 +150,7 @@ class GalleryGrid extends StatelessWidget {
     int index, {
     required double width,
     required double height,
+    required bool enableNativeDrag,
   }) {
     return LocalImageCard3D(
       key: ValueKey(record.path),
@@ -151,6 +163,7 @@ class GalleryGrid extends StatelessWidget {
           ? null
           : () => onDoubleTap!(record, index),
       onLongPress: () => onLongPress?.call(record, index),
+      leadingMenuActions: leadingMenuActions?.call(record, index) ?? const [],
       onSecondaryTapUp: (details) =>
           onSecondaryTapUp?.call(record, index, details),
       onFavoriteToggle: onFavoriteToggle != null
@@ -164,7 +177,7 @@ class GalleryGrid extends StatelessWidget {
       inAlbum: inAlbum,
       // 使用 dragWrapper 将拖拽功能注入到卡片内部
       // 解决 GestureDetector 与拖拽手势的冲突问题
-      dragWrapper: enableDrag
+      dragWrapper: enableNativeDrag
           ? DraggableImageCard.createDragWrapper(record: record)
           : null,
     );

@@ -1,7 +1,21 @@
 import '../../../core/utils/app_logger.dart';
+import '../../artwork/studio_draft.dart';
+import '../../prompt/schemes/prompt_scheme_source.dart';
 import '../data/models/gallery/local_image_record.dart';
 import '../data/models/gallery/nai_image_metadata.dart';
+import '../data/models/gallery/nai_prompt_export_codec.dart';
 import '../data/services/image_metadata_service.dart';
+
+bool hasGalleryPositivePrompt(NaiImageMetadata? metadata) {
+  if (metadata == null) return false;
+  return metadata.prompt.trim().isNotEmpty ||
+      Iterable<int>.generate(NaiPromptExportCodec.characterCount(metadata)).any(
+        (index) => NaiPromptExportCodec.characterPositive(metadata, index).isNotEmpty,
+      );
+}
+
+bool hasGallerySchemePrompt(NaiImageMetadata? metadata) =>
+    metadata != null && hasSchemePrompt(StudioDraft.record(null, metadata));
 
 typedef LocalGalleryMetadataLoader =
     Future<NaiImageMetadata?> Function(String path);

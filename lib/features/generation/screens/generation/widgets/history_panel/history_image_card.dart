@@ -8,11 +8,13 @@ import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../data/models/image/image_stream_chunk.dart';
 import '../../../../../settings/providers/history_click_behavior_provider.dart';
 import '../../../../providers/image_generation_provider.dart';
+import '../../../../providers/generation/local_generation_controller.dart';
 import '../../../../../../shared/widgets/common/image_card_action.dart';
 import '../../../../../../shared/widgets/common/selectable_image_card.dart';
 import 'history_panel_layout.dart';
+import 'history_image_actions.dart';
 
-class HistoryImageCard extends StatelessWidget {
+class HistoryImageCard extends ConsumerWidget {
   const HistoryImageCard({
     super.key,
     required this.image,
@@ -89,7 +91,12 @@ class HistoryImageCard extends StatelessWidget {
   final void Function(Uint8List bytes, String? prompt) onSaveToLibrary;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final display = historyModelDisplayAction(
+      context,
+      ref.watch(localGenerationProvider),
+      image,
+    );
     final isFailedSnapshot = image.isFailedStreamSnapshot;
     return SelectableImageCard(
       key: ValueKey(image.id),
@@ -127,6 +134,7 @@ class HistoryImageCard extends StatelessWidget {
       onLongPress: image.canBulkSelect ? onLongPress : onDoubleTap,
       onFullscreen: onFullscreen,
       enableContextMenu: true,
+      menuActions: [if (display != null) display],
       hoverEffectsEnabled: hoverEffectsEnabled,
       shareWarmupEnabled: false,
       onReversePrompt: image.canUseAsGenerationInput ? onReversePrompt : null,

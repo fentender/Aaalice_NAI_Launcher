@@ -189,6 +189,7 @@ void main() {
           _TestAccountManagerNotifier.new,
         ),
         authNotifierProvider.overrideWith(_ErrorAuthNotifier.new),
+        agentChatNotifierProvider.overrideWith(_ShellNavigationChat.new),
         shortcutConfigNotifierProvider.overrideWith(
           _TestShortcutConfigNotifier.new,
         ),
@@ -287,6 +288,7 @@ void main() {
     );
     await tester.tap(moreDestination);
     await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsNothing);
     final discord = find.byKey(const ValueKey('mobile-more-discord'));
     await tester.scrollUntilVisible(
       discord,
@@ -300,6 +302,7 @@ void main() {
     router.pop();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('mobile-more-discord')), findsNothing);
+    expect(find.byType(NavigationBar), findsOneWidget);
 
     final shellOverlay = find.byType(ShellPanelsOverlay);
     expect(shellOverlay, findsOneWidget);
@@ -317,23 +320,24 @@ void main() {
     );
     expect(queuePointerGate.ignoring, isFalse);
     expect(queueOpacity.opacity, 1);
-    expect(
-      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-      4,
-    );
+    expect(find.byType(NavigationBar), findsNothing);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(container.read(shellPanelProvider), isNull);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      0,
+    );
 
     await tester.tap(moreDestination);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('mobile-more-agent')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('mobile-more-agent')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
 
     expect(container.read(shellPanelProvider), ShellPanel.agent);
+    expect(find.byType(NavigationBar), findsNothing);
     expect(
       find.byKey(const ValueKey('agent-drawer-chat-panel')),
       findsOneWidget,
@@ -353,13 +357,16 @@ void main() {
     final galleryDestination = find.byWidgetPredicate(
       (widget) => widget is NavigationDestination && widget.label == '素材库',
     );
+    expect(galleryDestination, findsNothing);
+    await tester.tap(find.byKey(const ValueKey('agent-chat-mobile-close')));
+    await tester.pumpAndSettle();
+    expect(container.read(shellPanelProvider), isNull);
+    expect(galleryDestination, findsOneWidget);
     await tester.tap(galleryDestination);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(container.read(shellPanelProvider), ShellPanel.agent);
+    await tester.pumpAndSettle();
     expect(
-      find.byKey(const ValueKey('agent-drawer-chat-panel')),
-      findsOneWidget,
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      2,
     );
     expect(tester.takeException(), isNull);
 
@@ -371,6 +378,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(container.read(shellPanelProvider), ShellPanel.queue);
+    expect(find.byType(NavigationBar), findsNothing);
     expect(_panelPointerGate(tester, shellOverlay).ignoring, isFalse);
     expect(find.byKey(const ValueKey('queue-shell-panel')), findsOneWidget);
     expect(find.byKey(const ValueKey('agent-shell-panel')), findsNothing);
@@ -380,13 +388,21 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(container.read(shellPanelProvider), isNull);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      2,
+    );
 
     await tester.tap(moreDestination);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byKey(const ValueKey('mobile-more-agent')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(
+      (container.read(agentChatNotifierProvider.notifier) as _ShellNavigationChat)
+          .openedTargets,
+      [null, null],
+    );
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -775,6 +791,22 @@ IgnorePointer _panelPointerGate(WidgetTester tester, Finder overlay) {
   return tester.widget<IgnorePointer>(
     find.descendant(of: overlay, matching: find.byType(IgnorePointer)).first,
   );
+}
+
+class _ShellNavigationChat extends AgentChatNotifier {
+  final openedTargets = <String?>[];
+
+  @override
+  AgentChatState build() => const AgentChatState(initialized: true);
+
+  @override
+  Future<void> ensureInitialized() async {}
+
+  @override
+  Future<bool> activateTarget(String? target, {bool fresh = false}) async {
+    openedTargets.add(target);
+    return true;
+  }
 }
 
 class _TestAccountManagerNotifier extends AccountManagerNotifier {

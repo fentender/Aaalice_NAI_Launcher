@@ -37,6 +37,17 @@ class DetailThumbnailBarOverlay extends StatefulWidget {
         (_DetailThumbnailBarOverlayState._stripHeight + buttonExtent) / 2;
   }
 
+  static double controlsClearance(
+    BuildContext context, {
+    required bool collapsed,
+  }) {
+    final padding = MediaQuery.paddingOf(context).bottom;
+    return collapsed
+        ? padding + _DetailThumbnailBarOverlayState._buttonMargin +
+              context.interactionPolicy.minimumControlExtent
+        : padding + _DetailThumbnailBarOverlayState._stripHeight;
+  }
+
   @override
   State<DetailThumbnailBarOverlay> createState() =>
       _DetailThumbnailBarOverlayState();

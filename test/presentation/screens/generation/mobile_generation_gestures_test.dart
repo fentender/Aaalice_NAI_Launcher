@@ -26,7 +26,6 @@ void main() {
             pointerExclusionKeys: [launcherKey],
             pointerActive: false,
             dragOffset: 0,
-            showHint: false,
             child: Column(
               children: [
                 const Expanded(

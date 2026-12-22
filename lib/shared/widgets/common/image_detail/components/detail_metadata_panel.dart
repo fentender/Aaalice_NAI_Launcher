@@ -1,30 +1,30 @@
 import 'dart:async';
 import 'dart:io';
-
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../../../core/utils/app_logger.dart';
+import '../../../../../core/platform/platform_capabilities.dart';
+import '../../../../../features/artwork/studio_selection.dart';
+import '../../../../../features/character/utils/nai_multi_character_prompt_codec.dart';
+import '../../../../../features/gallery/data/models/gallery/nai_prompt_export_codec.dart';
 import '../../../../utils/localization_extension.dart';
 import '../../../../../features/prompt/utils/nai_prompt_parser.dart';
 import '../../../../../features/generation/utils/nai_resolution_adapter.dart';
 import '../../../../../features/gallery/data/models/gallery/nai_image_metadata.dart';
-import '../../../../../features/gallery/data/models/gallery/nai_prompt_export_codec.dart';
+import '../../../../../features/artwork/studio_draft.dart';
+import '../../../../../features/prompt/schemes/prompt_scheme_sheet.dart';
+import '../../../../../features/prompt/schemes/prompt_scheme_source.dart';
 import '../../../../../features/generation/data/models/vibe/vibe_reference.dart';
-import '../../../../adaptive/interaction_policy.dart';
 import '../../../../../features/prompt/providers/fixed_tags_provider.dart';
 import '../../../../../features/prompt/utils/fixed_tag_metadata_matcher.dart';
 import '../../add_to_library_dialog.dart';
-import '../../app_toast.dart';
-import '../../../../../features/prompt/widgets/common/prompt_copy_split_button.dart';
-import '../../save_as_preset_dialog.dart';
 import '../../../../../features/generation/widgets/common/save_vibe_dialog.dart';
 import '../../themed_divider.dart';
 import '../../model_family_icon.dart';
 import '../image_detail_data.dart';
-import '../../../../../features/prompt/widgets/common/image_detail/components/prompt_copy_dialog.dart';
 import '../../../../../features/prompt/widgets/common/image_detail/components/prompt_section.dart';
 import 'selection_copy_shortcuts.dart';
 import 'vibe_section.dart';
@@ -52,6 +52,8 @@ class DetailMetadataPanel extends ConsumerStatefulWidget {
   /// 宽度由外层分栏约束直接驱动，不在面板内部执行宽度补间。
   final bool fillAvailableWidth;
 
+  final Future<void> Function(BuildContext, ImageDetailData)? onSaveScheme;
+
   const DetailMetadataPanel({
     super.key,
     this.currentImage,
@@ -60,6 +62,7 @@ class DetailMetadataPanel extends ConsumerStatefulWidget {
     this.collapsedWidth = 40,
     this.collapsible = true,
     this.fillAvailableWidth = false,
+    this.onSaveScheme,
   }) : assert(!fillAvailableWidth || !collapsible);
 
   @override
@@ -296,6 +299,10 @@ class _DetailMetadataPanelState extends ConsumerState<DetailMetadataPanel> {
         ? metadata
         : null;
     final colorScheme = theme.colorScheme;
+    final image = widget.currentImage;
+    final draft = displayedMetadata == null
+        ? null
+        : StudioDraft.record(null, displayedMetadata);
 
     return Column(
       children: [
@@ -313,14 +320,41 @@ class _DetailMetadataPanelState extends ConsumerState<DetailMetadataPanel> {
                 )
               : _buildImageDetails(theme, displayedMetadata),
         ),
-        // 只在有元数据时显示操作按钮
-        if (displayedMetadata != null)
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const ThemedDivider(height: 1),
-              _ActionButtons(metadata: displayedMetadata),
-            ],
+        if (image != null &&
+            displayedMetadata != null &&
+            draft != null &&
+            draft.fields.any((field) => field.trim().isNotEmpty))
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.tonalIcon(
+                icon: const Icon(Icons.bookmark_add_outlined),
+                label: Text(l10n.scheme_save),
+                onPressed: () async {
+                  final save = widget.onSaveScheme;
+                  if (save != null) {
+                    await save(context, image);
+                    return;
+                  }
+                  await saveAsScheme(
+                    context,
+                    PromptSchemeSource(
+                      draft: draft,
+                      record: displayedMetadata,
+                      characters: displayedMetadata.characterInfos,
+                      useCoords: displayedMetadata.characterUseCoords ?? false,
+                      images: [
+                        (
+                          filePath: image.fileInfo?.path,
+                          readBytes: image.getImageBytes,
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
           ),
       ],
     );
@@ -664,11 +698,18 @@ class DetailPromptSections extends ConsumerWidget {
       ...resolvedMetadata.fixedNegativePrefixTags,
       ...resolvedMetadata.fixedNegativeSuffixTags,
     ];
-    final characterTags = resolvedMetadata.characterInfos
-        .expand((character) => _extractTags(character.prompt))
-        .toList();
-    final characterNegativeTags = resolvedMetadata.characterInfos
-        .expand((character) => _extractTags(character.negativePrompt ?? ''))
+    final characterCount = NaiPromptExportCodec.characterCount(resolvedMetadata);
+    final characterPrompts = [
+      for (var index = 0; index < characterCount; index++)
+        NaiPromptExportCodec.characterPositive(resolvedMetadata, index),
+    ];
+    final characterNegatives = [
+      for (var index = 0; index < characterCount; index++)
+        NaiPromptExportCodec.characterNegative(resolvedMetadata, index),
+    ];
+    final characterTags = characterPrompts.expand(_extractTags).toList();
+    final characterNegativeTags = characterNegatives
+        .expand(_extractTags)
         .toList();
     final mainPositiveTags = _extractTags(resolvedMetadata.prompt);
     final mainNegativeTags = _extractTags(
@@ -705,38 +746,61 @@ class DetailPromptSections extends ConsumerWidget {
       )
         index,
     };
-    final positivePrompt = positiveTags.join(', ');
-    final negativePrompt = negativeTags.join(', ');
+    final mobile = PlatformCapabilities.current.isMobile;
+    final compact = mobile && MediaQuery.sizeOf(context).width < 360;
+    final positiveForLibrary = mobile
+        ? [resolvedMetadata.prompt, ...characterPrompts]
+              .expand(StudioSelection.individualTags)
+              .join(', ')
+        : positiveTags.join(', ');
+    final negativeForLibrary = mobile
+        ? [resolvedMetadata.displayNegativePrompt, ...characterNegatives]
+              .expand(StudioSelection.individualTags)
+              .join(', ')
+        : negativeTags.join(', ');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         PromptSection(
           title: context.l10n.prompt_positivePrompt,
+          displayTitle: compact ? context.l10n.studio_positive : null,
           icon: Icons.add_circle_outline,
-          content: positivePrompt,
+          content: NaiMultiCharacterPromptCodec.encodeInline(
+            basePrompt: resolvedMetadata.prompt,
+            characterPrompts: characterPrompts,
+          ),
           tags: positiveTags,
           initiallyExpanded: true,
-          showAddToLibrary: positivePrompt.isNotEmpty,
-          onAddToLibrary: () =>
-              _showAddToLibraryDialog(context, positivePrompt),
-          onCopy: () => _copyPositivePrompt(context, resolvedMetadata),
+          showAddToLibrary: positiveForLibrary.isNotEmpty,
+          onAddToLibrary: () => _showAddToLibraryDialog(
+            context,
+            positiveForLibrary,
+            onlySingleTags: mobile,
+          ),
           fixedTags: fixedTags,
           characterTags: characterTags,
           fixedTagIndexes: fixedPositiveIndexes,
           characterTagIndexes: characterPositiveIndexes,
         ),
-        if (negativePrompt.isNotEmpty) ...[
+        if (negativeTags.isNotEmpty) ...[
           const SizedBox(height: 12),
           PromptSection(
             title: context.l10n.prompt_negativePrompt,
+            displayTitle: compact ? context.l10n.studio_negative : null,
             icon: Icons.remove_circle_outline,
-            content: negativePrompt,
+            content: NaiMultiCharacterPromptCodec.encodeInline(
+              basePrompt: resolvedMetadata.displayNegativePrompt,
+              characterPrompts: characterNegatives,
+            ),
             tags: negativeTags,
             initiallyExpanded: false,
-            showAddToLibrary: true,
-            onAddToLibrary: () =>
-                _showAddToLibraryDialog(context, negativePrompt),
+            showAddToLibrary: negativeForLibrary.isNotEmpty,
+            onAddToLibrary: () => _showAddToLibraryDialog(
+              context,
+              negativeForLibrary,
+              onlySingleTags: mobile,
+            ),
             fixedTags: fixedNegativeTags,
             characterTags: characterNegativeTags,
             fixedTagIndexes: fixedNegativeIndexes,
@@ -762,31 +826,17 @@ class DetailPromptSections extends ConsumerWidget {
     return NaiPromptParser.splitSegments(prompt);
   }
 
-  Future<void> _copyPositivePrompt(
-    BuildContext context,
-    NaiImageMetadata sourceMetadata,
-  ) async {
-    final prompt = await PromptCopyDialog.show(
-      context,
-      metadata: sourceMetadata,
-    );
-    if (prompt == null || !context.mounted) return;
-
-    await Clipboard.setData(ClipboardData(text: prompt));
-    if (context.mounted) {
-      AppToast.success(context, context.l10n.gallery_promptCopied);
-    }
-  }
-
   /// 显示添加到词库对话框
   Future<void> _showAddToLibraryDialog(
     BuildContext context,
-    String content,
-  ) async {
+    String content, {
+    required bool onlySingleTags,
+  }) async {
     await AddToLibraryDialog.show(
       context,
       content: content,
       sourceTag: 'from_image',
+      onlySingleTags: onlySingleTags,
     );
   }
 
@@ -935,187 +985,6 @@ class _InfoRow extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-/// 底部操作按钮
-class _ActionButtons extends StatelessWidget {
-  final NaiImageMetadata metadata;
-
-  const _ActionButtons({required this.metadata});
-
-  Future<void> _copyPositivePrompt(BuildContext context) async {
-    final prompt = await PromptCopyDialog.show(context, metadata: metadata);
-    if (!context.mounted) return;
-    await _writePrompt(context, prompt);
-  }
-
-  Future<void> _copyAllTags(BuildContext context) =>
-      _writePrompt(context, NaiPromptExportCodec.encode(metadata));
-
-  Future<void> _customCopyTags(BuildContext context) async {
-    final prompt = await PromptCopyDialog.showExport(
-      context,
-      metadata: metadata,
-    );
-    if (!context.mounted) return;
-    await _writePrompt(context, prompt);
-  }
-
-  Future<void> _writePrompt(BuildContext context, String? prompt) async {
-    if (prompt == null || prompt.trim().isEmpty || !context.mounted) return;
-    await Clipboard.setData(ClipboardData(text: prompt));
-    if (context.mounted) {
-      AppToast.success(context, context.l10n.gallery_promptCopied);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // 第一行：复制按钮
-          Row(
-            children: [
-              Expanded(
-                child: PromptCopySplitButton(
-                  primaryLabel: context.l10n.onlineGallery_copyAllTags,
-                  menuTooltip: context.l10n.common_copy,
-                  onPressed: () => _copyAllTags(context),
-                  menuChildren: [
-                    MenuItemButton(
-                      onPressed: () => _customCopyTags(context),
-                      leadingIcon: const Icon(Icons.tune, size: 18),
-                      child: Text(context.l10n.onlineGallery_customCopyTags),
-                    ),
-                    MenuItemButton(
-                      onPressed: () => _copyPositivePrompt(context),
-                      leadingIcon: const Icon(Icons.shield_outlined, size: 18),
-                      child: Text(
-                        context.l10n.detail_copyLabel(
-                          context.l10n.prompt_positivePrompt,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (metadata.seed != null)
-                Expanded(
-                  child: _ActionButton(
-                    icon: Icons.tag,
-                    label: context.l10n.detail_copyLabel('Seed'),
-                    onPressed: () {
-                      Clipboard.setData(
-                        ClipboardData(text: metadata.seed.toString()),
-                      );
-                      AppToast.success(
-                        context,
-                        context.l10n.gallery_seedCopied,
-                      );
-                    },
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          // 第二行：保存按钮
-          Row(
-            children: [
-              Expanded(
-                child: _ActionButton(
-                  icon: Icons.bookmark_add,
-                  label: context.l10n.detail_savePreset,
-                  onPressed: () =>
-                      SaveAsPresetDialog.show(context, metadata: metadata),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 操作按钮
-class _ActionButton extends StatefulWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onPressed;
-
-  const _ActionButton({
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-  });
-
-  @override
-  State<_ActionButton> createState() => _ActionButtonState();
-}
-
-class _ActionButtonState extends State<_ActionButton> {
-  bool _isHovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return MouseRegion(
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: widget.onPressed,
-        child: AnimatedContainer(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 150),
-          constraints: BoxConstraints(
-            minHeight: context.interactionPolicy.minimumControlExtent,
-          ),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: _isHovered
-                ? colorScheme.primary.withValues(alpha: 0.1)
-                : colorScheme.surfaceContainer,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                widget.icon,
-                size: 16,
-                color: _isHovered
-                    ? colorScheme.primary
-                    : colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  widget.label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: _isHovered
-                        ? colorScheme.primary
-                        : colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

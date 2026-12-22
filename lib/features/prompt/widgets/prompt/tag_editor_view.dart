@@ -195,6 +195,8 @@ class _TagEditorViewState extends ConsumerState<TagEditorView> {
       if (!mounted || dictionary.state.isInstalled) return;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
+          persist: false,
+          showCloseIcon: true,
           content: Text(context.l10n.tagMode_dictionaryMissing),
           action: SnackBarAction(
             label: context.l10n.tagMode_dictionaryAction,

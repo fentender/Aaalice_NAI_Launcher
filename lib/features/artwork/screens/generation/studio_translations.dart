@@ -13,6 +13,8 @@ import '../../../prompt/autocomplete/fast_tag_service_provider.dart';
 import '../../../prompt/autocomplete/tag_translation_lookup.dart';
 import '../../../prompt/widgets/prompt/prompt_translation_caption.dart';
 import '../../../prompt/widgets/prompt/prompt_translation_controller.dart';
+import '../../studio_catalog.dart';
+import '../../studio_draft.dart';
 
 /// 生成与作品提示词共用本机显示偏好，不改变自动补全或其他编辑器的设置。
 final studioChineseProvider = NotifierProvider<StudioChinese, bool>(
@@ -40,6 +42,20 @@ class StudioChinese extends Notifier<bool> {
 
 final _han = RegExp(r'[\u3400-\u9fff]');
 
+PromptTranslation? _displayTranslation(
+  PromptTranslationController? controller,
+  String label,
+) {
+  final value = controller?.values[label];
+  if (value?.status == PromptTranslationStatus.missing) {
+    final fallback = studioGlossary[PromptAudit.normalize(label)];
+    if (fallback != null) {
+      return PromptTranslation(PromptTranslationStatus.translated, fallback);
+    }
+  }
+  return value;
+}
+
 /// 一次查询同一页的词，只用去掉权重的标签查词，原文仍由草稿持有。
 class StudioTranslations extends ConsumerStatefulWidget {
   const StudioTranslations({
@@ -58,7 +74,7 @@ class StudioTranslations extends ConsumerStatefulWidget {
       context.dependOnInheritedWidgetOfExactType<_Translations>()?.notifier;
 
   static String? translated(BuildContext context, String label) =>
-      of(context)?.values[label]?.text;
+      _displayTranslation(of(context), label)?.text;
 
   @override
   ConsumerState<StudioTranslations> createState() => _StudioTranslationsState();
@@ -71,8 +87,10 @@ class _StudioTranslationsState extends ConsumerState<StudioTranslations> {
   void translationsChanged() {
     if (!widget.offerDictionary ||
         checkingDictionary ||
-        !controller!.values.values.any(
-          (value) => value.status == PromptTranslationStatus.missing,
+        !controller!.values.keys.any(
+          (label) =>
+              _displayTranslation(controller, label)?.status ==
+              PromptTranslationStatus.missing,
         )) {
       return;
     }
@@ -177,9 +195,11 @@ class StudioTagLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = StudioTranslations.of(context);
+    final translation = _displayTranslation(controller, label);
     if (preferTranslation) {
+      final translated = translation?.text;
       return Text(
-        controller?.values[label]?.text ?? raw,
+        translated == null ? raw : raw.replaceFirst(label, translated),
         style: style,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -200,7 +220,7 @@ class StudioTagLabel extends StatelessWidget {
       children: [
         original,
         PromptTranslationLabel(
-          value: controller.values[label],
+          value: translation,
           onRetry: controller.retry,
           compact: compact,
           decoration: style?.decoration,

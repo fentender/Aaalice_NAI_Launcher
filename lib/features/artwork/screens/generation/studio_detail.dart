@@ -37,72 +37,88 @@ extension _StudioDetail on _StudioEditorState {
     final l = context.l10n;
     final group = widget.group!;
     final selected = doc.words.where((w) => doc.group(w) == group);
-    final ai = advice;
+    final ai = isPreset ? null : advice;
+    final first = field ~/ 2 * 2;
+    final allowed = widget.allowedSide;
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 6, 18, 24),
       children: [
-        for (final index in [field, field + 1]) ...[
-          Row(
-            children: [
-              Flexible(
-                child: Text(
-                  side(index),
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+        for (final index in [first, first + 1])
+          if (allowed == null || index % 2 == allowed) ...[
+            Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    side(index),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                 ),
-              ),
-              const Spacer(),
-              IconButton(
-                tooltip: doc.groupLocked(index, group)
-                    ? l.creation_unlock
-                    : l.studio_locked,
-                onPressed: () => update(doc.toggleGroup(index, group)),
-                icon: Icon(
-                  doc.groupLocked(index, group) ? Icons.lock : Icons.lock_open,
-                ),
-              ),
-              if (selected.any((w) => w.field == index))
+                const Spacer(),
                 IconButton(
-                  tooltip: l.studioPicker_preset,
-                  icon: const Icon(Icons.bookmark_add_outlined),
-                  onPressed: () =>
-                      saveWords(selected.where((w) => w.field == index)),
+                  tooltip: doc.groupLocked(index, group)
+                      ? l.creation_unlock
+                      : l.studio_locked,
+                  onPressed: () => update(doc.toggleGroup(index, group)),
+                  icon: Icon(
+                    doc.groupLocked(index, group)
+                        ? Icons.lock
+                        : Icons.lock_open,
+                  ),
                 ),
-              IconButton(
-                tooltip: l.studioPicker_mine,
-                onPressed: () => pickTags(index, mine: true),
-                icon: const Icon(
-                  Icons.bookmarks_outlined,
-                  size: 20,
-                  color: _muted,
+                if (!isPreset && selected.any((w) => w.field == index))
+                  IconButton(
+                    tooltip: l.studioPicker_preset,
+                    icon: const Icon(Icons.bookmark_add_outlined),
+                    onPressed: () =>
+                        saveWords(selected.where((w) => w.field == index)),
+                  ),
+                IconButton(
+                  tooltip: l.studioPicker_mine,
+                  onPressed: () => pickTags(index, mine: true),
+                  icon: const Icon(
+                    Icons.bookmarks_outlined,
+                    size: 20,
+                    color: _muted,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          Wrap(
-            spacing: 7,
-            runSpacing: 8,
-            children: [
-              for (final w in selected.where((w) => w.field == index)) chip(w),
-              ActionChip(
-                key: ValueKey('studio-add-$index'),
-                shape: const StadiumBorder(),
-                onPressed: () => pickTags(index),
-                avatar: const Icon(Icons.add, size: 16),
-                backgroundColor: _surface,
-                label: Text(l.common_add),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-        ],
-        if (ai.edits.isNotEmpty) Text(l.studio_suggestions),
-        for (final w in selected)
-          if (ai.edits.containsKey(w.id) && !isProtected(w))
-            ListTile(
-              title: suggestion(w, ai.edits[w.id]!),
-              trailing: const Icon(Icons.check, color: _gold),
-              onTap: () => replaceWord(w, ai.edits[w.id]!),
+                if (selected.any((w) => w.field == index && !isProtected(w)))
+                  IconButton(
+                    tooltip: l.studioPicker_replace,
+                    onPressed: doc.groupLocked(index, group)
+                        ? null
+                        : () => pickTags(index, replace: true),
+                    icon: const Icon(Icons.swap_horiz),
+                  ),
+              ],
             ),
+            Wrap(
+              spacing: 7,
+              runSpacing: 8,
+              children: [
+                for (final w in selected.where((w) => w.field == index))
+                  chip(w),
+                ActionChip(
+                  key: ValueKey('studio-add-$index'),
+                  shape: const StadiumBorder(),
+                  onPressed: () => pickTags(index),
+                  avatar: const Icon(Icons.add, size: 16),
+                  backgroundColor: _surface,
+                  label: Text(l.common_add),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+          ],
+        if (ai != null && ai.edits.isNotEmpty) ...[
+          Text(l.studio_suggestions),
+          for (final w in selected)
+            if (ai.edits.containsKey(w.id) && !isProtected(w))
+              ListTile(
+                title: suggestion(w, ai.edits[w.id]!),
+                trailing: const Icon(Icons.check, color: _gold),
+                onTap: () => replaceWord(w, ai.edits[w.id]!),
+              ),
+        ],
       ],
     );
   }
@@ -151,8 +167,6 @@ extension _StudioDetail on _StudioEditorState {
 
   Widget chip(StudioWord w) {
     final locked = isProtected(w);
-    final inPrompt = expanded && tab == 1 && !detail;
-    final editing = w == editingWord;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
       side: locked ? const BorderSide(color: _gold) : BorderSide.none,
@@ -165,7 +179,7 @@ extension _StudioDetail on _StudioEditorState {
           final colors = Theme.of(ctx).colorScheme;
           return Material(
             shape: shape,
-            color: editing || selectedWords.contains(w.id)
+            color: selectedWords.contains(w.id)
                 ? colors.primaryContainer
                 : controlSurfaceColor(colors),
             child: InkWell(
@@ -173,14 +187,11 @@ extension _StudioDetail on _StudioEditorState {
               onTap: () {
                 if (multi) {
                   selectWord(w);
-                } else if (inPrompt && !locked) {
-                  startWordEdit(w);
                 } else {
                   editWord(w.field, w);
                 }
               },
-              onLongPress: () =>
-                  inPrompt && !multi ? editWord(w.field, w) : selectWord(w),
+              onLongPress: isPreset ? null : () => selectWord(w),
               child: Container(
                 constraints: const BoxConstraints(minHeight: 44),
                 padding: const EdgeInsets.symmetric(
@@ -202,7 +213,6 @@ extension _StudioDetail on _StudioEditorState {
                       child: StudioTagLabel(
                         w.display,
                         label: w.label,
-                        preferTranslation: inPrompt,
                         style: TextStyle(
                           color: doc.active(w)
                               ? colors.onSurface
@@ -344,16 +354,23 @@ extension _StudioDetail on _StudioEditorState {
     }
   }
 
-  Future<void> pickTags(int index, {bool mine = false, int? category}) async {
+  Future<void> pickTags(
+    int index, {
+    bool mine = false,
+    int? category,
+    bool replace = false,
+  }) async {
     final group = category ?? widget.group!;
     if (doc.groupLocked(index, group)) {
       AppToast.warning(context, context.l10n.studio_protected);
       return;
     }
     final resources = resourcesFor(group);
-    final pc = ref.read(localGenerationProvider);
+    // 预设草稿的正向也不继承电脑画布或作品的固定词。
+    final pc = isPreset ? null : ref.read(localGenerationProvider);
     final pinned =
         index.isEven &&
+            pc != null &&
             pc.usesComputer &&
             (isCanvas ||
                 pc.selection == work.image.computerReceipt?.canvas?.model)
@@ -364,7 +381,7 @@ extension _StudioDetail on _StudioEditorState {
       index,
       group,
       (w) => isProtected(w) || pinned.contains(w.normalized),
-    );
+    )..replace = replace;
     final theme = Theme.of(panelContext);
     final confirmed = await Navigator.push<bool>(
       context,
@@ -377,13 +394,6 @@ extension _StudioDetail on _StudioEditorState {
             category: groupName(group),
             side: side(index),
             mine: mine,
-            savePreset: (values) async {
-              final data = await presetContext();
-              if (!mounted || data == null) return;
-              final fields = List.filled(doc.fields.length, '')
-                ..[index] = values.join(', ');
-              await data.edit(panelContext, StudioPreset.create('', fields));
-            },
           ),
         ),
       ),
@@ -397,7 +407,7 @@ extension _StudioDetail on _StudioEditorState {
       if (editor.selected.isNotEmpty) editor.deleteSelected();
       editor.insert(selection.insertion);
     }, group: group);
-    if (update(next)) {
+    if (update(next) && !isPreset) {
       if (mainEditor) {
         if (await persist()) await resources.remember(selection.picks.values);
       } else {
@@ -578,7 +588,7 @@ class _WordEditPanelState extends State<_WordEditPanel> {
           backgroundColor: theme.colorScheme.primary.withValues(alpha: .12),
         ),
       ),
-      onPressed: text.isEmpty || text == widget.original
+      onPressed: text == widget.original || !StudioSelection.isSingleTag(text)
           ? null
           : () => widget.replace(text),
       child: Text(l.studio_replace, softWrap: false),
@@ -682,37 +692,6 @@ class _WordEditPanelState extends State<_WordEditPanel> {
     );
   }
 
-  Widget comparison(String text) => StudioTranslations(
-    labels: [widget.original, text],
-    editorLanguage: true,
-    child: Builder(
-      builder: (ctx) {
-        String meaning(String raw) =>
-            StudioTranslations.translated(ctx, raw) ?? raw;
-        return Row(
-          spacing: 8,
-          children: [
-            Flexible(
-              child: Text(
-                meaning(widget.original),
-                style: TextStyle(
-                  color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            const Icon(Icons.arrow_forward, size: 16),
-            Flexible(
-              child: Text(
-                meaning(text),
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
-        );
-      },
-    ),
-  );
-
   @override
   Widget build(BuildContext context) => Material(
     key: const ValueKey('studio-word-edit-panel'),
@@ -728,12 +707,160 @@ class _WordEditPanelState extends State<_WordEditPanel> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 5,
-            children: [header(text), field(value.text), comparison(text)],
+            children: [
+              header(text),
+              field(value.text),
+              _WordTranslation(input: input),
+            ],
           );
         },
       ),
     ),
   );
+}
+
+class _WordTranslation extends ConsumerStatefulWidget {
+  const _WordTranslation({required this.input, this.onTranslated});
+
+  final TextEditingController input;
+  final VoidCallback? onTranslated;
+
+  @override
+  ConsumerState<_WordTranslation> createState() => _WordTranslationState();
+}
+
+class _WordTranslationState extends ConsumerState<_WordTranslation> {
+  late final _session = 'studio-tag-${identityHashCode(this)}';
+  PromptAssistantService? _service;
+  bool _english = true;
+  bool _translating = false;
+
+  @override
+  void dispose() {
+    if (_service case final service?) {
+      unawaited(service.cancelCurrentTask(sessionId: _session));
+    }
+    super.dispose();
+  }
+
+  Future<void> _translate() async {
+    final input = widget.input;
+    final original = input.text;
+    final source = original.trim();
+    setState(() => _translating = true);
+    try {
+      final matches = await _dictionaryTranslations(source);
+      if (!mounted || input.text != original) return;
+      if (matches.length > 1) {
+        AppToast.warning(context, context.l10n.tagMode_missingTranslation);
+        return;
+      }
+      var translated = matches.singleOrNull;
+      if (translated == null) {
+        final service = ref.read(promptAssistantServiceProvider);
+        _service = service;
+        final result = StringBuffer();
+        await for (final chunk in service.translatePrompt(
+          source,
+          sessionId: _session,
+          targetLanguage: _english ? 'English' : 'Simplified Chinese',
+        )) {
+          if (!chunk.done) result.write(chunk.delta);
+        }
+        translated = result.toString().trim();
+      }
+      if (!mounted || input.text != original) return;
+      if (!StudioSelection.isSingleTag(translated)) {
+        AppToast.warning(context, context.l10n.studioPicker_invalid);
+        return;
+      }
+      input.value = TextEditingValue(
+        text: translated,
+        selection: TextSelection.collapsed(offset: translated.length),
+      );
+      widget.onTranslated?.call();
+    } on Object catch (error, stack) {
+      AppLogger.e('Tag translation failed', error, stack, 'Studio');
+      if (mounted && input.text == original) {
+        AppToast.error(
+          context,
+          context.l10n.promptAssistant_requestFailed(error),
+        );
+      }
+    } finally {
+      _service = null;
+      if (mounted) setState(() => _translating = false);
+    }
+  }
+
+  Future<Set<String>> _dictionaryTranslations(String source) async {
+    if (!_english) {
+      final translation = studioGlossary[PromptAudit.normalize(source)] ??
+          await ref.read(tagTranslationLookupProvider).translate(source);
+      return translation == null ? const {} : {translation};
+    }
+    final glossaryMatches = {
+      for (final entry in studioGlossary.entries)
+        if (entry.value == source) entry.key,
+    };
+    if (glossaryMatches.isNotEmpty) return glossaryMatches;
+
+    final query = CompletionQuery(
+      fullText: source,
+      cursorPosition: source.length,
+      token: source,
+      replacementRange: TextReplacementRange(start: 0, end: source.length),
+      existingTags: const {},
+      limit: 20,
+      locale: 'zh',
+    );
+    if (!query.isChinese) return const {};
+    final matches = await ref
+        .read(tagCatalogRepositoryProvider)
+        .searchTranslations(query);
+    return {
+      for (final match in matches)
+        if (match.translation == source)
+          match.canonicalTag.replaceAll('_', ' '),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return ValueListenableBuilder(
+      valueListenable: widget.input,
+      builder: (_, value, _) => Wrap(
+        spacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          TextButton.icon(
+            onPressed: !_translating && StudioSelection.isSingleTag(value.text)
+                ? _translate
+                : null,
+            icon: _translating
+                ? const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.translate, size: 18),
+            label: Text(l.promptAssistant_translate),
+          ),
+          DropdownButton<bool>(
+            value: _english,
+            underline: const SizedBox.shrink(),
+            onChanged: _translating
+                ? null
+                : (value) => setState(() => _english = value!),
+            items: [
+              DropdownMenuItem(value: true, child: Text(l.scheme_en)),
+              DropdownMenuItem(value: false, child: Text(l.scheme_zh)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _EditPrompt extends ConsumerStatefulWidget {
@@ -762,10 +889,11 @@ class _EditPromptState extends ConsumerState<_EditPrompt> {
     final l = context.l10n;
     final theme = Theme.of(context);
     final value = input.text.trim();
-    final changed = value.isNotEmpty && value != widget.original!.trim();
+    final changed =
+        value != widget.original!.trim() && StudioSelection.isSingleTag(value);
     final style = theme.textTheme.labelLarge?.copyWith(fontSize: 14);
     final title = Text(
-      l.studio_editPrompt,
+      l.studio_editTag,
       style: theme.textTheme.titleMedium?.copyWith(
         fontSize: 17,
         fontWeight: FontWeight.w700,
@@ -814,7 +942,7 @@ class _EditPromptState extends ConsumerState<_EditPrompt> {
           ),
         );
         if (side * 2 +
-                singleLineTextWidth(ctx, l.studio_editPrompt, title.style) +
+                singleLineTextWidth(ctx, l.studio_editTag, title.style) +
                 40 >
             box.maxWidth) {
           return Column(
@@ -914,7 +1042,8 @@ class _EditPromptState extends ConsumerState<_EditPrompt> {
     if (search.text.trim().isEmpty) return const SizedBox.shrink();
     final entries = ref
         .read(aliasResolverServiceProvider.notifier)
-        .searchEntries(search.text);
+        .searchEntries(search.text)
+        .where((entry) => StudioSelection.isSingleTag(entry.content));
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Column(
@@ -949,6 +1078,8 @@ class _EditPromptState extends ConsumerState<_EditPrompt> {
               ),
               subtitle: Text(
                 entry.content,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontSize: 13,
                   color: colors.onSurfaceVariant,
@@ -990,6 +1121,10 @@ class _EditPromptState extends ConsumerState<_EditPrompt> {
             children: [
               if (widget.original != null) ...[
                 field(input, searching: false),
+                _WordTranslation(
+                  input: input,
+                  onTranslated: () => setState(() => selectedId = null),
+                ),
                 Divider(
                   height: 32,
                   color: theme.colorScheme.onSurface.withValues(alpha: .14),

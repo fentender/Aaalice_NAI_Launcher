@@ -155,6 +155,133 @@ extension _CanvasEditing on _StudioEditorState {
     return update(next);
   }
 
+  Future<void> savePromptScheme() async {
+    if (!flush()) return;
+    final current = ref.read(generationParamsNotifierProvider);
+    final computer = ref.read(localGenerationProvider);
+    final local = isCanvas && computer.usesComputer;
+    final fields = doc.effectiveFields;
+    final novel = !isCanvas
+        ? work.version(doc, computer, candidate: binding).novel
+        : local
+        ? null
+        : ref
+              .read(imageGenerationNotifierProvider.notifier)
+              .previewPrompt(current);
+    final localText = local
+        ? computer.canvasPrompts(current, withCharacters: false)
+        : null;
+    final characters = <CharacterPromptInfo>[];
+    if (novel != null) {
+      for (final c in novel.characters) {
+        characters.add(
+          CharacterPromptInfo(
+            prompt: c.prompt,
+            negativePrompt: c.negativePrompt,
+            position: c.position,
+            centerX: c.positionX,
+            centerY: c.positionY,
+          ),
+        );
+      }
+    } else if (local && computer.includeCharacters) {
+      final resolved =
+          ref.read(resolvedCanvasPromptProvider) ==
+          ResolvedCanvasPrompt.textOf(current);
+      final aliases = ref.read(aliasResolverServiceProvider.notifier);
+      String resolve(String text) =>
+          resolved ? text : aliases.resolveAliases(text);
+      for (final (index, c)
+          in ref.read(characterPromptNotifierProvider).characters.indexed) {
+        if (!c.enabled) continue;
+        final field = 2 + index * 2;
+        characters.add(
+          CharacterPromptInfo(
+            prompt: resolve(fields[field]),
+            negativePrompt: resolve(fields[field + 1]),
+            position: c.customPosition?.toNaiString(),
+            centerX: c.customPosition?.column,
+            centerY: c.customPosition?.row,
+          ),
+        );
+      }
+    } else if (!isCanvas) {
+      final positions =
+          work.metadata?.characterInfos ?? const <CharacterPromptInfo>[];
+      final recordedFields = work.record.fields;
+      for (var i = 2; i < fields.length; i += 2) {
+        // 角色数改变时，只给能唯一对应到原词对的角色补回位置。
+        final originalIndex = fields.length == recordedFields.length
+            ? i ~/ 2 - 1
+            : [
+                for (var j = 2; j < recordedFields.length; j += 2)
+                  if (fields[i] == recordedFields[j] &&
+                      fields[i + 1] == recordedFields[j + 1])
+                    j ~/ 2 - 1,
+              ].singleOrNull;
+        final info = originalIndex == null
+            ? null
+            : positions.elementAtOrNull(originalIndex);
+        characters.add(
+          CharacterPromptInfo(
+            prompt: fields[i],
+            negativePrompt: fields[i + 1],
+            position: info?.position,
+            centerX: info?.centerX,
+            centerY: info?.centerY,
+          ),
+        );
+      }
+    }
+    final draft = doc.copy(
+      fields: [
+        novel?.prompt ?? localText?.positive ?? fields[0],
+        novel?.negativePrompt ?? localText?.negative ?? fields[1],
+        for (final c in characters) ...[c.prompt, c.negativePrompt ?? ''],
+      ],
+      links: const {},
+    );
+    if (draft.fields.every((field) => field.trim().isEmpty)) {
+      AppToast.info(context, context.l10n.scheme_noPrompt);
+      return;
+    }
+    final record = novel != null
+        ? NaiImageMetadata(
+            model: novel.model,
+            width: novel.width,
+            height: novel.height,
+            steps: novel.steps,
+            scale: novel.scale,
+            cfgRescale: novel.cfgRescale,
+            sampler: novel.effectiveSampler,
+            noiseSchedule: novel.noiseSchedule,
+            seed: novel.seed,
+          )
+        : null;
+    await saveAsScheme(
+      context,
+      PromptSchemeSource(
+        draft: draft,
+        record: record,
+        workflow:
+            local &&
+                computer.canvasOperation(
+                      ref.read(imageWorkflowControllerProvider),
+                      current,
+                    ) ==
+                    'txt2img'
+            ? computer.canvasTextParameters
+            : null,
+        characters: characters,
+        useCoords:
+            novel?.useCoords ??
+            (isCanvas
+                ? !ref.read(characterPromptNotifierProvider).globalAiChoice
+                : work.metadata?.characterUseCoords ?? false),
+      ),
+    );
+  }
+
   Widget buildCanvas(CanvasPrompts canvas) {
     final binding = ref.watch(canvasPromptBindingProvider);
     canvasState.binding = binding;
