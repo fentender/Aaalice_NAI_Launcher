@@ -30,7 +30,7 @@ NAI Launcher 的核心定位是**本地优先的一体化 NovelAI 创作工作�
 - 用户可在 Danbooru、Safebooru、Gelbooru、AI TAG 和 NovelAI QuickTagCloud 等来源中寻找参考，并使用内容分级、黑名单和输出过滤。
 - 用户可维护标签、固定词、随机词库、Vibe 和 Precise Reference 等可复用资源。
 - 智能代理可协助检索标签、整理 Prompt、查看历史和准备生成，但不能绕过业务服务或用户确认。
-- 桌面端可连接 Krita Bridge 与本地 ComfyUI；同步与备份通过用户配置的 Google Drive、OneDrive、GitHub 或 WebDAV 存储完成，数据传输由用户显式触发。
+- 桌面端可连接 Krita Bridge，Windows 与 Android 通过电脑网关使用已发布的 ComfyUI 生成和放大工作流；同步与备份通过用户配置的 Google Drive、OneDrive、GitHub 或 WebDAV 存储完成，数据传输由用户显式触发。
 
 ## Capabilities and Constraints
 
@@ -60,9 +60,9 @@ NAI Launcher 的核心定位是**本地优先的一体化 NovelAI 创作工作�
 - 三语用户说明与公开承诺：`README.md`、`README.zh-TW.md`、`README.en-US.md`。
 - 产品界面素材：`docs/screenshots/`；只以实际文件和截图内容说明对应场景，截图不保证代表当前代码或全部平台。
 - 产品与平台图标：`assets/icons/`、`windows/runner/resources/app_icon.ico`、`macos/Runner/Assets.xcassets/AppIcon.appiconset/`。
-- 功能与页面边界：`lib/shared/presentation/router/app_routes.dart`、`lib/shared/presentation/router/app_router_config.dart`、`lib/shared/presentation/screens/`。
-- 平台适配依据：`lib/shared/core/platform/platform_capabilities.dart`、`lib/shared/presentation/router/desktop_shell.dart`、`lib/shared/presentation/router/mobile_shell.dart`。
-- 本地化源文案：`lib/shared/l10n/app_en.arb`、`lib/shared/l10n/app_zh.arb`、`lib/shared/l10n/app_zh_Hant.arb`、`lib/shared/l10n/app_ja.arb`。
+- 功能与页面边界：`lib/shared/router/app_routes.dart`、`lib/app/router/app_router_config.dart`、`lib/features/`。
+- 平台适配依据：`lib/core/platform/platform_capabilities.dart`、`lib/app/router/desktop_shell.dart`、`lib/app/router/mobile_shell.dart`。
+- 本地化源文案：`lib/l10n/app_en.arb`、`lib/l10n/app_zh.arb`、`lib/l10n/app_zh_Hant.arb`、`lib/l10n/app_ja.arb`。
 - 产品图标、真实界面截图和开源仓库可作为当前证据；仓库没有可供引用的客户名单、商业客户案例、媒体报道、独立基准或用户评价，未来界面与文案不得虚构这些内容。
 
 ## Product Principles

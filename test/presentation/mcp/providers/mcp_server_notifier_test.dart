@@ -5,19 +5,19 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_discovery_file.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_image_http_endpoint.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_server_constants.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_server_host.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_session_registry.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_tool_executor.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/core/storage/secure_storage_unavailable_exception.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/agent_image_observation_ledger.dart';
-import 'package:nai_launcher/shared/presentation/agent_settings/providers/agent_settings_provider.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/core/storage/secure_storage_unavailable_exception.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_image_observation_ledger.dart';
+import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
 import 'package:nai_launcher/desktop/presentation/mcp/providers/mcp_server_notifier.dart';
-import 'package:nai_launcher/shared/data/models/prompt_assistant/prompt_assistant_models.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

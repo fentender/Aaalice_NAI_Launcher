@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/database/datasources/translation_data_source.dart';
+import 'package:nai_launcher/features/prompt/database/datasources/translation_data_source.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../shared/core/utils/localization_extension.dart';
+import '../../../../shared/utils/localization_extension.dart';
 import '../../../data/services/dlss/dlss_options.dart';
-import '../../../../shared/presentation/widgets/common/heading_semantics.dart';
-import '../../../../shared/presentation/screens/settings/widgets/settings_card.dart';
+import '../../../../shared/widgets/common/heading_semantics.dart';
+import '../../../../features/settings/screens/settings/widgets/settings_card.dart';
 import 'dlss_parameter_row.dart';
 import 'dlss_parameter_slider.dart';
 

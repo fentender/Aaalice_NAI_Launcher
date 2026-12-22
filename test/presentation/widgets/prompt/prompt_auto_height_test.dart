@@ -2,14 +2,14 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/prompt_editor_resize_region.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/prompt_tag_mode_toggle.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/tag_editor_view.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/tag_mode_prompt_field.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/unified/unified_prompt_config.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/unified/unified_prompt_input.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_editor_resize_region.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/prompt_tag_mode_toggle.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/tag_editor_view.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/tag_mode_prompt_field.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/unified/unified_prompt_config.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/unified/unified_prompt_input.dart';
 
 import '../../../helpers/memory_local_storage.dart';
 

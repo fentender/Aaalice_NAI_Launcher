@@ -1,8 +1,21 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/database/datasources/gallery_data_source.dart';
-import 'package:nai_launcher/shared/data/models/gallery/local_image_record.dart';
-import 'package:nai_launcher/shared/data/models/gallery/nai_image_metadata.dart';
+import 'dart:io';
 
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive_ce.dart';
+import 'package:image/image.dart' as img;
+import 'package:path/path.dart' as p;
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/features/artwork/creation_material.dart';
+import 'package:nai_launcher/core/database/connection_pool_holder.dart';
+import 'package:nai_launcher/features/gallery/data/services/gallery/gallery_filter_service.dart';
+import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/features/gallery/services/generation_history_storage_service.dart';
+import 'package:nai_launcher/features/generation/providers/generation/generation_models.dart';
+import 'package:nai_launcher/features/gallery/database/datasources/gallery_data_source.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
+
+import '../../../helpers/fixed_tag_usage_fixture.dart';
 import '../../../helpers/gallery_database_sandbox.dart';
 
 const _path = 'gallery/probe.png';
@@ -34,6 +47,105 @@ void main() {
 
   Future<GalleryMetadataRecord?> storedMetadata(int imageId) async =>
       (await sandbox.dataSource.getMetadataByImageIds([imageId]))[imageId];
+
+  test('内外同信息图片归生成图，普通图片独立，清空近期与重开图库后保持', () async {
+    final bytes = await novelAiPngBytes('snow scarf');
+    final plain = img.encodePng(img.Image(width: 2, height: 2));
+    final files = <File>[];
+    for (final name in ['generated', 'external', 'plain']) {
+      final file = File(p.join(sandbox.root.path, '$name.png'));
+      await file.writeAsBytes(name == 'plain' ? plain : bytes);
+      files.add(file);
+      final metadata = UnifiedMetadataParser.parseFromImage(
+        await file.readAsBytes(),
+      ).metadata;
+      expect(metadata?.hasData == true, name != 'plain');
+      await sandbox.dataSource.upsertImageWithMetadata(
+        filePath: file.path,
+        fileName: p.basename(file.path),
+        fileSize: await file.length(),
+        createdAt: scannedAt,
+        modifiedAt: scannedAt,
+        metadata: metadata,
+        statusWithoutMetadata: MetadataStatus.failed,
+        lastScannedAt: scannedAt,
+      );
+    }
+
+    final album = await sandbox.dataSource.albums.createAlbum(name: '雪景');
+    final first = await sandbox.dataSource.getImageIdByPath(files.first.path);
+    await sandbox.dataSource.albums.addImagesToAlbum(album, [first!]);
+
+    Future<void> verify() async {
+      final filters = GalleryFilterService(sandbox.dataSource);
+      Future<List<File>> matching(bool? generated) async {
+        final result = await filters.applyFilters(
+          files,
+          FilterCriteria(hasGeneration: generated),
+        );
+        return result.files;
+      }
+
+      final members = await filters.applyFilters(
+        files,
+        FilterCriteria(albumId: album),
+      );
+      expect(members.files, [files.first]);
+      expect(await matching(null), files);
+      expect(await matching(true), files.take(2));
+      expect(await matching(false), [files.last]);
+      expect(await matching(true), files.take(2));
+      expect(
+        await sandbox.dataSource.advancedSearch(
+          textQuery: 'scarf',
+          hasGeneration: false,
+        ),
+        isEmpty,
+      );
+    }
+
+    await Hive.openLazyBox<dynamic>(StorageKeys.historyBox);
+    final history = GenerationHistoryStorageService();
+    final image = GeneratedImage(
+      id: 'generated',
+      bytes: bytes,
+      width: 2,
+      height: 2,
+    );
+    await history.persistImages(changedImages: [image], order: [image.id]);
+    expect(await history.load(), hasLength(1));
+    await history.creations.accept(image, 'snow');
+    await history.creations.enqueue([
+      GeneratedImage(id: 'plain', bytes: plain, width: 2, height: 2),
+    ]);
+    await verify();
+    await history.clear();
+    expect(await history.load(), isEmpty);
+    await verify();
+    await sandbox.dataSource.dispose();
+    await ConnectionPoolHolder.dispose();
+    await ConnectionPoolHolder.initialize(
+      dbPath: p.join(sandbox.root.path, 'gallery.db'),
+      maxConnections: 2,
+    );
+    sandbox.dataSource = GalleryDataSource();
+    await sandbox.dataSource.initialize();
+    await verify();
+    await Hive.lazyBox<dynamic>(StorageKeys.historyBox).close();
+    await Hive.openLazyBox<dynamic>(StorageKeys.historyBox);
+    final restored = GenerationHistoryStorageService();
+    expect(await restored.load(), isEmpty);
+    expect(restored.creations.find('generated')?.token, 'snow');
+    expect(restored.creations.find('plain')?.pending, isTrue);
+    expect((await restored.creations.image('generated')).bytes, bytes);
+    final reference = await MaterialCandidate.file(
+      files.first.path,
+      await files.first.length(),
+      scannedAt,
+    ).resolve();
+    expect(reference.bytes, bytes);
+    expect(reference.path, files.first.path);
+  });
 
   test('marks the row success once its metadata is stored', () async {
     final imageId = await write();

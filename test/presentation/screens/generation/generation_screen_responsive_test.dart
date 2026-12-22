@@ -1,61 +1,100 @@
+import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_providers.dart'
+    show autocompleteCacheDatabaseProvider;
+import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_cache_database.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/zh_dictionary_service.dart';
+import 'package:nai_launcher/features/prompt/database/datasources/translation_data_source.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/creation_command.dart';
+import 'package:nai_launcher/features/queue/data/computer_queue_snapshot.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/artwork/artwork_repository.dart';
+import 'package:nai_launcher/features/artwork/creation_store.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:image/image.dart' as img;
+import 'package:nai_launcher/features/generation/providers/generation/preview_selection_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/features/settings/shortcuts/default_shortcuts.dart';
+import 'package:nai_launcher/features/settings/widgets/shortcuts/shortcut_aware_widget.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:nai_launcher/shared/core/autocomplete/fast_tag_service_provider.dart';
-import 'package:nai_launcher/shared/core/autocomplete/tag_catalog_repository.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/studio_catalog.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/fast_tag_service_provider.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/tag_catalog_repository.dart';
+import 'package:nai_launcher/features/artwork/studio_library.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
-import 'package:nai_launcher/shared/core/autocomplete/autocomplete_settings.dart'
+import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_settings.dart'
     as autocomplete;
-import 'package:nai_launcher/shared/core/autocomplete/tag_translation_lookup.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/core/agent/llm_types.dart';
-import 'package:nai_launcher/shared/presentation/services/generation_history_storage_service.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/studio_draft.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/providers/agent_chat_notifier.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/studio_editor.dart';
-import 'package:nai_launcher/shared/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/shared/core/shortcuts/shortcut_config.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/data/models/character/character_prompt.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/local_image_api.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart'
+import 'package:nai_launcher/features/prompt/autocomplete/tag_translation_lookup.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/features/agent/agent/llm_types.dart';
+import 'package:nai_launcher/features/gallery/services/generation_history_storage_service.dart';
+import 'package:nai_launcher/features/gallery/storage/generation_history_box_storage.dart';
+import 'package:nai_launcher/features/artwork/screens/generation/creation_home.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/gallery/providers/generation/generated_image_metadata_provider.dart';
+import 'package:nai_launcher/features/artwork/screens/generation/studio_button.dart';
+import 'package:nai_launcher/features/generation/providers/generation/image_card_selection_provider.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/history_panel.dart';
+import 'package:nai_launcher/features/artwork/studio_draft.dart';
+import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
+import 'package:nai_launcher/features/artwork/screens/generation/studio_editor.dart';
+import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart'
     show ImageParams;
-import 'package:nai_launcher/shared/data/models/user/user_subscription.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/providers/character_prompt_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation_layout_mode_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/layout_state_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/prompt_maximize_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/subscription_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/workflow_panel_reveal_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/image_workflow_models.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/local_generation_controller.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/local_workflow_draft.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/desktop_layout.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/generation_screen.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/mobile_layout.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/mobile_generation_workspace.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/studio_dock.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/model_showroom.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/web_style_layout.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/fixed_tags_sidebar.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/image_preview.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/resize_handle.dart';
-import 'package:nai_launcher/shared/presentation/widgets/anlas/anlas_balance_chip.dart';
-import 'package:nai_launcher/shared/presentation/widgets/anlas/opus_usage_chip.dart';
-import 'package:nai_launcher/shared/presentation/widgets/character/mobile_character_manager_sheet.dart';
+import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/character/providers/character_prompt_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation_layout_mode_provider.dart';
+import 'package:nai_launcher/shared/providers/layout_state_provider.dart';
+import 'package:nai_launcher/features/prompt/providers/prompt_maximize_provider.dart';
+import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
+import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/workflow_panel_reveal_provider.dart';
+import 'package:nai_launcher/features/generation/services/image_workflow_launcher.dart';
+import 'package:nai_launcher/shared/widgets/common/selectable_image_card.dart';
+import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
+import 'package:nai_launcher/features/generation/providers/generation/local_workflow_draft.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/generation/screens/generation/desktop_layout.dart';
+import 'package:nai_launcher/features/generation/screens/generation/generation_screen.dart';
+import 'package:nai_launcher/features/generation/screens/generation/mobile_layout.dart';
+import 'package:nai_launcher/features/generation/screens/generation/mobile_generation_workspace.dart';
+import 'package:nai_launcher/features/artwork/screens/generation/studio_dock.dart';
+import 'package:nai_launcher/features/model_catalog/screens/model_showroom.dart';
+import 'package:nai_launcher/features/generation/screens/generation/web_style_layout.dart';
+import 'package:nai_launcher/features/prompt/screens/generation/widgets/fixed_tags_sidebar.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/unified/unified_prompt_input.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/image_preview.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/resize_handle.dart';
+import 'package:nai_launcher/features/settings/widgets/anlas/anlas_balance_chip.dart';
+import 'package:nai_launcher/features/settings/widgets/anlas/opus_usage_chip.dart';
 
 import '../../../helpers/flutter_error_collector.dart';
 import '../../../helpers/memory_local_storage.dart';
+
+final _testLibrary = studioLibraryProvider.overrideWith(
+  (ref, target) async => StudioLibrary(StudioLibrary.template, [
+    const StudioGroup('pose', '动作表情', [
+      StudioSectionTerms('姿势', ['sitting', 'standing', 'kneeling', 'lying']),
+      StudioSectionTerms('手部动作', ['waving']),
+      StudioSectionTerms('视线', ['looking at viewer']),
+    ]),
+    const StudioGroup('clothes', '服装', [
+      StudioSectionTerms('上衣', [
+        'red jacket',
+        'oversized embroidered double-breasted lightweight denim jacket',
+      ]),
+    ]),
+  ]),
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -79,14 +118,567 @@ void main() {
     PlatformCapabilities.debugOverride = null;
   });
 
-  testWidgets('Studio 分类选词只改当前角色负面，取消不写入，替换保护分组、锁定和原文', (tester) async {
+  testWidgets('320dp 画布三档沿用比例和数量，画布与作品分别入参，迟到回执保持编辑', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({
+      'studio.localResources': jsonEncode({
+        'restricted.3': ['hidden'],
+      }),
+    });
+    PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
+      TargetPlatform.android,
+    );
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 720);
+    addTearDown(tester.view.reset);
+    final lookup = TagTranslationLookup.fromResolver((_) async => {});
+    addTearDown(lookup.dispose);
+    final history = _WorkStorage();
+    final container = ProviderContainer(
+      overrides: [
+        tagTranslationLookupProvider.overrideWithValue(lookup),
+        autocompleteCacheDatabaseProvider.overrideWithValue(
+          AutocompleteCacheDatabase(),
+        ),
+        zhDictionaryServiceProvider.overrideWith(
+          () => ZhDictionaryNotifier(
+            ZhDictionaryService(translations: TranslationDataSource()),
+          ),
+        ),
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        authNotifierProvider.overrideWith(_NoAuth.new),
+        generationHistoryStorageServiceProvider.overrideWithValue(history),
+        localGenerationProvider.overrideWith(_ModeComputer.new),
+        agentChatNotifierProvider.overrideWith(_ModeAgent.new),
+        shortcutConfigNotifierProvider.overrideWith(
+          _FakeShortcutConfigNotifier.new,
+        ),
+        tagCatalogRepositoryProvider.overrideWithValue(_EmptyCatalog()),
+      ],
+    );
+    addTearDown(container.dispose);
+    final pc = container.read(localGenerationProvider) as _ModeComputer;
+    final agent =
+        container.read(agentChatNotifierProvider.notifier) as _ModeAgent;
+    final editor = container.read(generationParamsNotifierProvider.notifier);
+    editor.updatePrompt('black coat');
+    await _pumpGeneration(
+      tester,
+      container: container,
+      locale: const Locale('zh'),
+      interactionPolicy: InteractionPolicy.touchFirst,
+    );
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder f) async {
+      if (f.hitTestable().evaluate().isEmpty) await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    LocalWorkflowRequest queued() => pc.prepareCanvas(
+      container.read(imageWorkflowControllerProvider),
+      container.read(generationParamsNotifierProvider),
+    );
+    final preview = tester.getRect(find.byType(ImagePreviewWidget));
+    final mode = find.byKey(const ValueKey('creation-mode'));
+    final ratio = find.byKey(const ValueKey('creation-ratio'));
+    final count = find.byKey(const ValueKey('creation-count'));
+    expect(find.text('1024×1024'), findsNothing);
+    expect(tester.getTopLeft(mode).dy, greaterThanOrEqualTo(preview.bottom));
+    expect(tester.getCenter(ratio).dy, closeTo(tester.getCenter(mode).dy, 1));
+    expect(
+      tester.getTopLeft(count).dy,
+      greaterThan(tester.getBottomLeft(mode).dy),
+    );
+    expect(find.byKey(const ValueKey('creation-precision')), findsNothing);
+    expect(find.text('入库'), findsNothing);
+    Future<void> choose(Finder button, String value) async {
+      await tap(button);
+      await tap(
+        find
+            .descendant(
+              of: find.byType(ListTile),
+              matching: find.textContaining(value),
+            )
+            .first,
+      );
+    }
+
+    await tap(ratio);
+    for (final label in ['1:1', '3:4', '9:16', '16:9']) {
+      expect(find.textContaining('$label '), findsOneWidget);
+    }
+    expect(find.textContaining('1024×1024'), findsOneWidget);
+    expect(tester.getRect(find.byType(ImagePreviewWidget)), preview);
+    await tap(find.textContaining('3:4 '));
+    Future<void> setCount(int n) async {
+      await tap(count);
+      await tap(find.text('$n 张').last);
+    }
+
+    await setCount(2);
+    for (final (title, width, height, steps, sampler) in const [
+      ('快速', 672, 896, 16, 'euler'),
+      ('日常', 888, 1184, 22, 'euler'),
+      ('精细', 1008, 1344, 28, 'dpmpp_2m'),
+    ]) {
+      await choose(mode, title);
+      await tap(ratio);
+      expect(find.textContaining('$width×$height'), findsOneWidget);
+      // 已打开的浮层接收再次点击锚点的事件。
+      await tester.tapAt(tester.getCenter(ratio));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('$width×$height'), findsNothing);
+
+      final input = queued().inputs;
+      expect(
+        [
+          input['width'],
+          input['height'],
+          input['steps'],
+          input['sampler'],
+          input['batch_size'],
+          input['prompt'],
+        ],
+        [width, height, steps, sampler, 2, 'black coat'],
+      );
+    }
+    final queuedBefore = queued();
+    final snapshot = pc.prepareQueuedCanvas(
+      container.read(imageWorkflowControllerProvider),
+      container.read(generationParamsNotifierProvider),
+    );
+    expect(find.text('2 张'), findsOneWidget);
+    expect(find.text('生成'), findsOneWidget);
+    await choose(ratio, '9:16 ');
+    expect(queued().inputs['height'], 1536);
+    await choose(ratio, '3:4 ');
+    await tap(ratio);
+    await tester.ensureVisible(find.textContaining('4:3 '));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('4:3 ').hitTestable(), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tap(find.byKey(const ValueKey('studio-tools')));
+    await tap(find.byKey(const ValueKey('creation-precision')));
+    final widthField = find.byKey(const ValueKey('creation-field-width'));
+    final selectedSize = find.byKey(const ValueKey('creation-size-1008x1344'));
+    bool isSelectedSize() =>
+        tester
+            .widget<TextButton>(selectedSize)
+            .style!
+            .backgroundColor
+            ?.resolve({}) !=
+        null;
+    expect(isSelectedSize(), isTrue);
+    expect(find.textContaining('Δ 8'), findsNothing);
+    expect(find.byKey(const ValueKey('creation-size-1152x1152')), findsNothing);
+    expect(widthField, findsNothing);
+    await tap(find.byKey(const ValueKey('creation-size-888x1184')));
+    expect(isSelectedSize(), isFalse);
+    await tap(selectedSize);
+    await tap(find.text('自定义尺寸'));
+    await tester.enterText(widthField, '1001');
+    await tester.pumpAndSettle();
+    expect(isSelectedSize(), isFalse);
+    expect(find.textContaining('Δ 8'), findsOneWidget);
+    expect(find.text('≈ 1000×1344'), findsOneWidget);
+    await tap(find.text('≈ 1000×1344'));
+    expect(find.text('1000'), findsOneWidget);
+    await tap(find.text('恢复默认'));
+    expect(selectedSize, findsNothing);
+    expect(find.text('1024×1024'), findsOneWidget);
+    await tap(find.text('恢复推荐'));
+    expect(find.text('1152×1152'), findsOneWidget);
+    await tap(find.text('取消'));
+    expect(queued().inputs, queuedBefore.inputs);
+    await tester.longPress(count);
+    await tester.pumpAndSettle();
+    expect(pc.canvasLocks, contains('batch_size'));
+    final launcher = find.byKey(const ValueKey('canvas-instruction'));
+    await tap(launcher);
+    final prompt = find.byKey(const ValueKey('agent-chat-input'));
+    const pending = '把外套换成白色';
+    await tester.enterText(prompt, pending);
+    await tester.pumpAndSettle();
+    expect(agent.command, isNull);
+    Future<void> closeSheet() async {
+      await tester.drag(
+        find.byKey(const ValueKey('generation-agent-close-drag-handle')),
+        const Offset(0, 160),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await closeSheet();
+    await tap(find.byKey(const ValueKey('studio-generate')));
+    expect(pc.request?.inputs, queuedBefore.inputs);
+    expect(agent.command, isNull);
+    await tap(launcher);
+    expect(tester.widget<TextField>(prompt).controller!.text, pending);
+    pc.request = null;
+    await tap(find.byKey(const ValueKey('agent-chat-send')));
+    await closeSheet();
+    final command = agent.command!;
+    expect(command.instruction, pending);
+    final tool = command.tools().first;
+    expect((await tool.execute('lock', {'batch_size': 1})).isError, isTrue);
+    expect((await tool.execute('mode', {'mode': 'fast'})).isError, isFalse);
+    await tester.pumpAndSettle();
+    expect(queued().inputs['steps'], 16);
+    expect(queued().inputs['batch_size'], 2);
+    expect(queuedBefore.inputs['steps'], 28);
+    expect(snapshot['computer']['inputs'], queuedBefore.inputs);
+    expect(pc.request, isNull);
+    expect(
+      (await tool.execute('count', {
+        'batch_size': 3,
+        'explicit_locked': ['batch_size'],
+      })).isError,
+      isFalse,
+    );
+    await tester.pumpAndSettle();
+    expect(pc.canvasLocks, contains('batch_size'));
+    expect(queued().inputs['batch_size'], 3);
+    await tester.longPress(count);
+    await tester.pumpAndSettle();
+    await setCount(4);
+    await setCount(1);
+    await choose(mode, '日常');
+    expect(command.available, isFalse);
+    final selected = queued();
+    final record = StudioDraft(['black coat', '']);
+    final image = GeneratedImage(
+      id: 'parent',
+      bytes: img.encodePng(img.Image(width: 72, height: 96)),
+      width: 72,
+      height: 96,
+      computerReceipt: LocalGenerationReceipt.fromJson({
+        'workflow': pc.model.id,
+        'canvas': pc.model.canvas!.toJson(),
+        'inputs': selected.inputs,
+        'output_names': {'result': 'image'},
+        'seed': 55,
+      }),
+    );
+    final work = StudioWork(image, null, record, record);
+    await _pumpGeneration(
+      tester,
+      container: container,
+      locale: const Locale('zh'),
+      home: StudioEditor(work: work, openChat: () {}),
+    );
+    await tester.pumpAndSettle();
+    await choose(mode, '精细');
+
+    await tap(find.text('生成'));
+    await tap(find.widgetWithText(FilledButton, '生成'));
+    expect(find.byType(StudioEditor), findsOneWidget);
+    expect(pc.versions, 1);
+    expect(pc.request!.inputs['steps'], 28);
+    final emptySubmission = pc.origin!;
+    await tap(find.byKey(const ValueKey('creation-precision')));
+    await tap(find.text('沿用原图'));
+    await tap(find.text('固定种子'));
+    final seed = find.byKey(const ValueKey('creation-field-seed'));
+    await tester.enterText(seed, '712');
+    await tester.pumpAndSettle();
+    await tap(find.text('每次随机'));
+    expect(seed, findsNothing);
+    final steps = find.byKey(const ValueKey('creation-field-steps'));
+    await tester.ensureVisible(steps);
+    await tester.enterText(steps, '30');
+    await tester.pumpAndSettle();
+    await tap(find.byKey(const ValueKey('creation-reset-steps')));
+    expect(
+      find.descendant(of: steps, matching: find.text('28')),
+      findsOneWidget,
+    );
+    await tester.enterText(steps, '31');
+    await tester.pumpAndSettle();
+    await tap(find.text('确定'));
+    expect(work.version(work.draft, pc).parameters!.adjusted, isTrue);
+    await choose(count, '×2');
+    await tester.longPress(find.text('×2'));
+    await tester.pumpAndSettle();
+    final store = history.creations;
+    await store.append(
+      image.id,
+      emptySubmission.project!,
+      emptySubmission.revision!,
+      [GeneratedImage(id: 'early', bytes: image.bytes, width: 72, height: 96)],
+    );
+    expect(store.find(image.id)!.current, image.id);
+    final before = store.find(image.id)!;
+    final manual = before.revision;
+    final artworkInput = find.descendant(
+      of: find.byKey(const ValueKey('studio-instruction')),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(artworkInput, pending);
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(agent.command, same(command));
+    await tap(find.text('生成'));
+    await tap(find.widgetWithText(FilledButton, '生成'));
+    expect(pc.versions, 2);
+    expect(pc.request!.inputs['prompt'], 'black coat');
+    expect(pc.request!.inputs['steps'], 31);
+    expect(pc.request!.inputs.values, isNot(contains(pending)));
+    expect(agent.command, same(command));
+    expect(tester.widget<TextField>(artworkInput).controller!.text, pending);
+    await tap(find.byKey(const ValueKey('creation-send')));
+    final change = agent.command!;
+    expect(change.instruction, pending);
+    expect(change, isNot(same(command)));
+    final commands = change.tools();
+    final tags = commands.singleWhere(
+      (tool) => tool.name == 'edit_creation_tags',
+    );
+    expect(
+      (await tags.execute('hidden', {
+        'action': 'add',
+        'text': 'hidden',
+      })).isError,
+      isTrue,
+    );
+    expect(
+      (await commands[1].execute('hidden', {'positive': 'hidden'})).isError,
+      isTrue,
+    );
+    final promptResult = await commands[1].execute('coat', {
+      'positive': 'white coat',
+    });
+    expect(
+      promptResult.isError,
+      isFalse,
+      reason: promptResult.details.toString(),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      (await commands.first.execute('cfg', {
+        'values': {'cfg': 6.1},
+      })).isError,
+      isFalse,
+    );
+    await tester.pumpAndSettle();
+    await store.append(image.id, before.token, manual, [
+      GeneratedImage(id: 'late1', bytes: image.bytes, width: 72, height: 96),
+    ]);
+    expect(store.find(image.id)!.current, image.id);
+    expect((await commands.last.execute('submit', {})).isError, isFalse);
+    expect((await commands.last.execute('retry', {})).isError, isTrue);
+    expect(pc.versions, 3);
+    final request = pc.request!.inputs;
+    expect(
+      [
+        request['prompt'],
+        request['steps'],
+        request['cfg'],
+        request['width'],
+        request['height'],
+        request['batch_size'],
+      ],
+      ['white coat', 31, 6.1, 1008, 1344, 2],
+    );
+    expect(queued().inputs, selected.inputs);
+    final reopened = await container
+        .read(artworkRepositoryProvider)
+        .load(image);
+    expect(reopened.draft.fields.first, 'white coat');
+    final config = reopened.version(reopened.draft, pc).parameters!;
+    expect(config.mode, 'fine');
+    expect(config.locks, contains('batch_size'));
+    expect(config.values['steps'], 31);
+    expect(config.values['cfg'], 6.1);
+    await choose(mode, '快速');
+    await store.append(image.id, pc.origin!.project!, pc.origin!.revision!, [
+      GeneratedImage(id: 'late2', bytes: image.bytes, width: 72, height: 96),
+    ]);
+    expect(store.find(image.id)!.current, image.id);
+    expect(work.version(work.draft, pc).parameters!.mode, 'fast');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('创作批选、自动保存失败重试和重开，保留 B 和生成配置', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 720);
+    addTearDown(tester.view.reset);
+    final history = _WorkStorage();
+    final container = ProviderContainer(
+      overrides: [
+        _testLibrary,
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        generationHistoryStorageServiceProvider.overrideWithValue(history),
+        localGenerationProvider.overrideWith(_CanvasComputer.new),
+        agentChatNotifierProvider.overrideWith(_ReviewAgent.new),
+        shortcutConfigNotifierProvider.overrideWith(
+          _FakeShortcutConfigNotifier.new,
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    GeneratedImage make(String id) => GeneratedImage(
+      id: id,
+      bytes: img.encodePng(img.Image(width: 16, height: 16)),
+      width: 16,
+      height: 16,
+      metadata: NaiImageMetadata(prompt: id),
+    );
+    await container
+        .read(autocomplete.autocompleteSettingsProvider.notifier)
+        .dismissZhInstallPrompt();
+    final a = make('A'), b = make('B');
+    final generation = container.read(imageGenerationNotifierProvider.notifier);
+    generation.state = generation.state.copyWith(
+      history: [a, b],
+      displayImages: [b],
+    );
+    container.read(generationPreviewSelectionProvider.notifier).select('B');
+    final settings = container.read(generationParamsNotifierProvider);
+    await _pumpGeneration(
+      tester,
+      container: container,
+      locale: const Locale('zh'),
+      home: const Scaffold(body: HistoryPanel()),
+    );
+    container.read(generationImageCardSelectionProvider.notifier)
+      ..enterAndSelect('A')
+      ..enterAndSelect('B');
+    await tester.pump();
+    await tester.tap(
+      find.byKey(const ValueKey('history-batch-action-addToCreation')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      history.creations.entries.map((e) => e.id),
+      unorderedEquals(['A', 'B']),
+    );
+    expect(history.data, isEmpty);
+    for (final width in [1600, 1180, 840, 600, 320]) {
+      tester.view.physicalSize = Size(width.toDouble(), 720);
+      await _pumpGeneration(
+        tester,
+        container: container,
+        locale: const Locale('zh'),
+        textScaler: const TextScaler.linear(3),
+        home: const CreationHome(),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('待编辑'), findsOneWidget);
+      expect(find.text('新建创作'), findsOneWidget);
+      expect(find.textContaining('从素材库'), findsNothing);
+      expect(tester.widget<AppBar>(find.byType(AppBar)).actions, hasLength(1));
+      expect(tester.takeException(), isNull);
+    }
+    final newCard = find.ancestor(
+      of: find.text('新建创作'),
+      matching: find.byType(InkWell),
+    );
+    await tester.tapAt(
+      tester.getRect(newCard).centerRight - const Offset(16, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('素材库'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('素材库'), findsNothing);
+    expect(history.data, isEmpty);
+    final target = find.byKey(const ValueKey('creation-A'));
+    await tester.scrollUntilVisible(
+      target,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(history.data, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('studio-prompts')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('原文'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('原文'));
+    await tester.pumpAndSettle();
+    history.box.fail = true;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('studio-work-body')),
+        matching: find.byType(TextField),
+      ),
+      'snow, cat',
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump();
+    final retry = find.byKey(const ValueKey('creation-retry'));
+    expect(retry, findsOneWidget);
+    expect(retry.hitTestable(), findsOneWidget);
+    expect(history.data, isEmpty);
+    expect(find.text('snow, cat'), findsOneWidget);
+    history.box.fail = false;
+    await tester.tap(retry);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(retry, findsNothing);
+    await tester.ensureVisible(find.text('负向'));
+    await tester.pumpAndSettle();
+    expect(find.text('负向').hitTestable(), findsOneWidget);
+    await tester.tap(find.text('负向'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('已自动保存'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(history.creations.find('B')!.pending, isTrue);
+    expect(history.data.keys, ['A']);
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: target, matching: find.textContaining('修改提示词')),
+      findsNothing,
+    );
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+    expect(history.creations.find('A')!.pending, isFalse);
+    expect((await history.creations.progress('A'))!.field, 1);
+    if (find.byKey(const ValueKey('studio-prompts')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const ValueKey('studio-prompts')));
+      await tester.pumpAndSettle();
+    }
+    await tester.ensureVisible(find.text('原文'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('原文'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('正向'));
+    await tester.pumpAndSettle();
+    expect(find.text('正向').hitTestable(), findsOneWidget);
+    await tester.tap(find.text('正向'));
+    await tester.pumpAndSettle();
+    expect(find.text('snow, cat'), findsOneWidget);
+    expect(container.read(generationParamsNotifierProvider), settings);
+    expect(container.read(generationPreviewSelectionProvider), 'B');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('Studio 分类选词只改通用负面，保留角色，取消不写入，替换保护分组、锁定和原文', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 640);
     addTearDown(tester.view.reset);
     FlutterSecureStorage.setMockInitialValues({
       'studio.localResources': jsonEncode({
-        'restricted.3': ['lying'],
-        'recent.3': ['lying'],
+        'restricted.${jsonEncode([StudioLibrary.template.id, 'pose'])}': [
+          'lying',
+        ],
+        'recent.${jsonEncode([StudioLibrary.template.id, 'pose'])}': ['lying'],
       }),
     });
     final history = _WorkStorage();
@@ -96,11 +688,7 @@ void main() {
       overrides: [
         tagTranslationLookupProvider.overrideWithValue(lookup),
         tagCatalogRepositoryProvider.overrideWithValue(_EmptyCatalog()),
-        studioCatalogProvider(3).overrideWith(
-          (_) async => [
-            for (final s in studioSections[3]) s.terms.keys.toList(),
-          ],
-        ),
+        _testLibrary,
         localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
         generationHistoryStorageServiceProvider.overrideWithValue(history),
         localGenerationProvider.overrideWith(_CanvasComputer.new),
@@ -118,14 +706,20 @@ void main() {
     );
     final record = StudioDraft([
       'sitting',
-      'walking',
-      'waving',
       'sitting, standing, 1.2::smile, blush::, she is sitting here',
+      'waving',
+      'walking',
     ]);
     final draft = record.toggle(
       record.words.singleWhere((w) => w.label == 'standing'),
     );
-    final work = StudioWork(image, null, record, draft);
+    final work = StudioWork(
+      image,
+      null,
+      record,
+      draft,
+      progress: CreationProgress(draft.encoded, field: 3),
+    );
     await _pumpGeneration(
       tester,
       container: container,
@@ -140,20 +734,31 @@ void main() {
     }
 
     await tester.pumpAndSettle();
+    await tap(find.byKey(const ValueKey('studio-prompts')));
+    await tap(find.text('分类'));
+    // 旧作品保存的是角色负向位置，重开只选通用负向，保留两个角色字段。
+    expect(find.text('standing'), findsOneWidget);
+    expect(find.text('walking'), findsNothing);
+    await tap(find.text('sitting'));
+    final inline = find.byKey(const ValueKey('studio-inline-input'));
+    await tester.enterText(inline, 'kneeling');
+    await tap(find.text('取消'));
+    expect(find.text('sitting'), findsOneWidget);
+    expect(history.data, isEmpty);
     await tap(find.text('动作表情'));
-    await tap(find.text('角色 1'));
-    final add = find.byKey(const ValueKey('studio-add-3'));
+    expect(find.text('角色 1'), findsNothing);
+    final add = find.byKey(const ValueKey('studio-add-1'));
     await tap(add);
     expect(tester.testTextInput.isVisible, isFalse);
     expect(find.text('躺姿'), findsNothing);
-    await tap(find.text('最近使用'));
+    await tap(find.text('最近'));
     expect(find.text('lying'), findsNothing);
     await tap(find.byTooltip('显示受限词'));
     await tap(find.text('躺姿'));
     await tap(find.byTooltip('显示受限词'));
     expect(find.text('躺姿'), findsNothing);
-    expect(find.text('确定 · 追加 (0)'), findsOneWidget);
-    await tap(find.text('分类库'));
+    expect(find.text('确定 (0)'), findsOneWidget);
+    await tap(find.text('分类'));
     final input = find.byType(TextField);
     await tester.enterText(input, '挥手');
     await tester.pumpAndSettle();
@@ -170,26 +775,26 @@ void main() {
     await tap(add);
     await tap(find.text('手部动作'));
     await tap(find.text('挥手'));
-    await tap(find.text('确定 · 追加 (1)'));
+    await tap(find.text('确定 (1)'));
     expect(history.data, isEmpty);
     expect(find.text('waving'), findsWidgets);
     await tap(add);
     await tap(find.text('替换本组'));
     await tap(find.text('跪姿'));
-    await tap(find.text('确定 · 替换 (1)'));
+    await tap(find.text('确定 (1)'));
     expect(history.data, isEmpty);
     await tap(find.text('更新作品草稿'));
     final saved = StudioDraft.decode(history.data[image.id]!);
     expect(saved.fields, [
       'sitting',
-      'walking',
-      'waving',
       'standing, 1.2::smile, blush::, she is sitting here, kneeling',
+      'waving',
+      'walking',
     ]);
     expect(saved.locks, draft.locks);
     await tap(find.text('动作表情'));
     await tap(find.byKey(const ValueKey('studio-add-0')));
-    await tap(find.text('最近使用'));
+    await tap(find.text('最近'));
     expect(find.text('kneeling'), findsOneWidget);
     expect(find.text('lying'), findsNothing);
   });
@@ -206,6 +811,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         tagTranslationLookupProvider.overrideWithValue(lookup),
+        _testLibrary,
         localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
         generationHistoryStorageServiceProvider.overrideWithValue(history),
         localGenerationProvider.overrideWith(_CanvasComputer.new),
@@ -261,6 +867,8 @@ void main() {
     }
 
     await tap(find.text('edit'));
+    await tap(find.byKey(const ValueKey('studio-prompts')));
+    await tap(find.text('分类'));
     expect(find.text('红色夹克'), findsWidgets);
     await tap(find.text('服装'));
     expect(find.text('红色夹克'), findsNWidgets(2));
@@ -282,6 +890,8 @@ void main() {
     await tap(find.text('原文'));
     expect(find.text('红色夹克'), findsNothing);
     expect(find.text(record.fields.first), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tap(find.text('check'));
@@ -355,7 +965,7 @@ void main() {
 
     final global = container.read(generationParamsNotifierProvider);
     await tap(find.text('open'));
-    expect(find.text('Both'), findsNWidgets(2));
+    expect(find.text('Keep both'), findsNWidgets(2));
     await tap(find.text('Ask AI'));
     final chat =
         container.read(agentChatNotifierProvider.notifier) as _ReviewAgent;
@@ -363,15 +973,17 @@ void main() {
     expect(request, contains('"locked":true'));
     expect(request, contains('1.2::snow, boots::'));
     expect(request, isNot(contains('denim jacket')));
-    final nonce = RegExp(r'([a-f0-9-]+)\|class').firstMatch(request)!.group(1);
+    final nonce = RegExp(r'([a-f0-9-]+)\|pair').firstMatch(request)!.group(1);
     final char = draft.words.where((w) => w.field == 2).toList();
     chat.reply(
       '$nonce|edit|0.0|locked replacement\n$nonce|edit|${char.first.id}|rain\n$nonce|edit|${char[1].id}|shoes\n$nonce|pair|${char.first.id}|${char[1].id}|possible',
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('locked replacement'), findsNothing);
-    expect(find.textContaining('AI suggestion'), findsOneWidget);
+    await tap(find.text('Suggestions 2'));
+    expect(find.text('Suggestions'), findsOneWidget);
     await tap(find.byKey(ValueKey('edit-${char.first.id}')));
+    await tap(find.text('Conflicts 3'));
     expect(
       tester
           .widget<InkWell>(find.byKey(const ValueKey('keep-0.0:1.0-2')))
@@ -393,6 +1005,185 @@ void main() {
     expect(container.read(generationParamsNotifierProvider), global);
     expect(record.fields.first, 'red jacket, snow');
   });
+
+  testWidgets('素材原图打开专用放大和增强页，返回保留来源和画布配置', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        generationHistoryStorageServiceProvider.overrideWithValue(
+          _WorkStorage(),
+        ),
+        generatedImageMetadataProvider.overrideWith((ref, image) async => null),
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        localGenerationProvider.overrideWith(_CanvasComputer.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    late WidgetRef source;
+    await _pumpGeneration(
+      tester,
+      container: container,
+      home: Consumer(
+        builder: (context, ref, _) {
+          source = ref;
+          return const Text('source');
+        },
+      ),
+    );
+    final bytes = img.encodePng(img.Image(width: 128, height: 64));
+    for (final open in [
+      ImageWorkflowLauncher.openUpscale,
+      ImageWorkflowLauncher.openEnhance,
+    ]) {
+      final closed = open(source, bytes);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('128 × 64'), findsOneWidget);
+      expect(find.text('source'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await closed;
+      expect(find.text('source'), findsOneWidget);
+      expect(container.read(workflowPanelRevealProvider), 0);
+    }
+  });
+
+  for (final mode in [...GenerationLayoutMode.values, null]) {
+    testWidgets('${mode?.name ?? "Android"} 放大预览中的第二张或历史作品，倍率与提交尺寸一致', (
+      tester,
+    ) async {
+      final mobile = mode == null;
+      PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
+        mobile ? TargetPlatform.android : TargetPlatform.windows,
+      );
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = mobile
+          ? const Size(360, 760)
+          : const Size(1600, 900);
+      addTearDown(tester.view.reset);
+      final container = ProviderContainer(
+        overrides: [
+          generationHistoryStorageServiceProvider.overrideWithValue(
+            _WorkStorage(),
+          ),
+          generatedImageMetadataProvider.overrideWith(
+            (ref, image) async => null,
+          ),
+          localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+          localGenerationProvider.overrideWith(_CanvasComputer.new),
+          imageGenerationNotifierProvider.overrideWith(_PreviewImages.new),
+          shortcutConfigNotifierProvider.overrideWith(
+            _FakeShortcutConfigNotifier.new,
+          ),
+          if (mode != null)
+            generationLayoutModeNotifierProvider.overrideWith(
+              () => _FixedLayoutModeNotifier(mode),
+            ),
+        ],
+      );
+      addTearDown(container.dispose);
+      if (mobile) {
+        await _pumpMobileWorkspace(
+          tester,
+          container: container,
+          scale: 1,
+          inset: 0,
+        );
+      } else {
+        await _pumpGeneration(
+          tester,
+          container: container,
+          interactionPolicy: const InteractionPolicy(
+            modality: InteractionModality.pointer,
+            touchAvailable: false,
+            precisePointerAvailable: true,
+          ),
+        );
+      }
+      final images = container.read(imageGenerationNotifierProvider);
+      final selected = mobile || mode == GenerationLayoutMode.values.last
+          ? images.history.last
+          : images.displayImages.last;
+      if (mobile) {
+        await tester.tap(find.byKey(const ValueKey('generation-batch-second')));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(
+        find
+            .byWidgetPredicate(
+              (widget) =>
+                  widget is SelectableImageCard &&
+                  widget.imageIdentity == 'second',
+            )
+            .hitTestable()
+            .first,
+      );
+      await tester.pumpAndSettle();
+      final immersive = find.byKey(const ValueKey('creation-immersive'));
+      if (selected == images.history.last) {
+        await tester.drag(immersive, const Offset(-1000, 0));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(immersive);
+      await tester.pumpAndSettle();
+      expect(container.read(generationPreviewSelectionProvider), selected.id);
+      if (mobile) {
+        await tester.tap(find.byKey(const ValueKey('creation-image-more')));
+        await tester.pumpAndSettle();
+        final upscale = find.byIcon(Icons.zoom_out_map_rounded);
+        await tester.scrollUntilVisible(
+          upscale,
+          150,
+          scrollable: find
+              .descendant(
+                of: find.byType(ListView).last,
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(upscale.hitTestable());
+      } else {
+        tester
+            .widgetList<PageShortcuts>(find.byType(PageShortcuts))
+            .firstWhere(
+              (widget) =>
+                  widget.shortcuts.containsKey(ShortcutIds.upscaleImage),
+            )
+            .shortcuts[ShortcutIds.upscaleImage]!();
+      }
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      final params = container.read(generationParamsNotifierProvider);
+      expect(params.sourceImage, isNull);
+      expect(
+        container.read(imageWorkflowControllerProvider).isUpscale,
+        isFalse,
+      );
+      expect(
+        find.text('${selected.width} × 64 → ${selected.width * 2} × 128'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('2×').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, '3×'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('${selected.width} × 64 → ${selected.width * 3} × 192'),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(StudioButton, 'Upscale'));
+      await tester.pumpAndSettle();
+      final pc = container.read(localGenerationProvider) as _CanvasComputer;
+      expect(pc.request!.workflow, 'anime');
+      expect(pc.request!.inputs, {'original': selected.bytes, 'scale': 3});
+      expect(
+        images.history.last,
+        same(container.read(imageGenerationNotifierProvider).history.last),
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 500));
+    });
+  }
 
   testWidgets('未登录仍从画布主按钮提交电脑模型和正负提示词', (tester) async {
     PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
@@ -462,6 +1253,7 @@ void main() {
           ..values[StorageKeys.mobileGenerationGestureHintCompleted] = true;
         final container = ProviderContainer(
           overrides: [
+            _testLibrary,
             localStorageServiceProvider.overrideWithValue(storage),
             shortcutConfigNotifierProvider.overrideWith(
               _FakeShortcutConfigNotifier.new,
@@ -502,8 +1294,9 @@ void main() {
             const ValueKey('generation-collapsed-prompt-launcher'),
           );
           final preview = find.byType(ImagePreviewWidget, skipOffstage: false);
-          final entry = tester.getRect(launcher);
-          if (entry.height <= viewport.height) {
+          if (launcher.evaluate().isNotEmpty &&
+              tester.getSize(launcher).height <= viewport.height) {
+            final entry = tester.getRect(launcher);
             expect(entry.top, greaterThanOrEqualTo(viewport.top - 0.01));
             expect(entry.bottom, lessThanOrEqualTo(viewport.bottom + 0.01));
             expect(launcher.hitTestable(), findsOneWidget);
@@ -530,9 +1323,10 @@ void main() {
               closeTo(dock.top - 8, 0.01),
             );
             expect(dock.bottom, closeTo(viewport.bottom - 12, 0.01));
-            await tester.tap(launcher);
+            await _openMobilePromptEditor(tester);
             expect(container.read(promptMaximizeNotifierProvider), isTrue);
             controller.closePromptEditor();
+            await tester.pumpAndSettle();
             await tester.dragFrom(start, const Offset(0, -120));
             expect(controller.agentFullScreen, isTrue);
             controller.closeAgentChat();
@@ -718,7 +1512,7 @@ void main() {
   ]) {
     for (final scale in [1.0, 3.0]) {
       testWidgets(
-        '手机全屏提示词可管理已有角色 ${size.width.toInt()}×${size.height.toInt()} ${scale}x',
+        '手机全屏提示词仅切换通用方向并保留已有角色 ${size.width.toInt()}×${size.height.toInt()} ${scale}x',
         (tester) async {
           PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
             TargetPlatform.android,
@@ -729,6 +1523,7 @@ void main() {
           addTearDown(tester.view.resetPhysicalSize);
           final container = ProviderContainer(
             overrides: [
+              _testLibrary,
               localStorageServiceProvider.overrideWith(
                 (ref) => _PromptStateTestStorage(),
               ),
@@ -750,35 +1545,45 @@ void main() {
             await tester.pump(const Duration(milliseconds: 100));
             expect(tester.takeException(), isNull);
             expect(find.byType(MobileGenerationLayout), findsOneWidget);
+            final roles = container
+                .read(characterPromptNotifierProvider)
+                .characters;
             await _openMobilePromptEditor(tester);
             final characters = find.byKey(
               const ValueKey('generation_prompt_mobile_character_action'),
             );
-            expect(characters, findsOneWidget);
+            expect(characters, findsNothing);
             if (size == const Size(800, 360)) {
               final workbench = find.byKey(
                 const ValueKey('generation_prompt_mobile_workbench'),
               );
               final editor = find.byKey(
-                const ValueKey('generation_prompt_positive_input'),
+                const ValueKey('generation-studio-panel'),
               );
               expect(
                 tester.getSize(editor).height,
                 greaterThanOrEqualTo(tester.getSize(workbench).height),
               );
             }
-            await tester.ensureVisible(characters);
-            await tester.pump();
-            expect(characters.hitTestable(), findsOneWidget);
-            await tester.tap(characters);
-            await tester.pump();
-            await tester.pump(const Duration(milliseconds: 400));
-            final manager = find.byType(MobileCharacterManagerSheet);
-            expect(manager, findsOneWidget);
+            final labels = AppLocalizations.of(
+              tester.element(find.byType(GenerationScreen)),
+            )!;
+            final negative = find.text(labels.studio_negative);
+            await tester.ensureVisible(negative);
+            await tester.pumpAndSettle();
+            await tester.tap(negative);
+            await tester.pumpAndSettle();
+            final direction = find
+                .ancestor(of: negative, matching: find.byType(Semantics))
+                .evaluate()
+                .map((e) => e.widget as Semantics);
+            expect(direction.any((s) => s.properties.selected == true), isTrue);
+            expect(find.text('Ada'), findsNothing);
             expect(
-              find.descendant(of: manager, matching: find.text('Ada')),
-              findsOneWidget,
+              container.read(characterPromptNotifierProvider).characters,
+              roles,
             );
+            expect(roles.single.prompt, 'blue hair');
             expect(tester.takeException(), isNull);
           } finally {
             await tester.pumpWidget(const SizedBox.shrink());
@@ -914,6 +1719,7 @@ void main() {
     );
     final container = ProviderContainer(
       overrides: [
+        _testLibrary,
         localStorageServiceProvider.overrideWith(
           (ref) => _PromptStateTestStorage(),
         ),
@@ -931,27 +1737,32 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 100));
 
-    final positiveMode = find.byKey(
-      const ValueKey('generation_prompt_compact_positive_mode'),
+    await tester.tap(
+      find.byKey(const ValueKey('generation-collapsed-prompt-launcher')),
     );
-    final negativeMode = find.byKey(
-      const ValueKey('generation_prompt_compact_negative_mode'),
-    );
-    expect(positiveMode, findsOneWidget);
-    expect(negativeMode, findsOneWidget);
-    await tester.tap(negativeMode);
-    await tester.pump();
-    expect(
-      find.byKey(const ValueKey('generation_prompt_negative_input')),
-      findsOneWidget,
-    );
-    await tester.tap(positiveMode);
-    await tester.pump();
-
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Text'));
+    await tester.pumpAndSettle();
+    final panel = find.byKey(const ValueKey('generation-studio-panel'));
     final mobileEditor = find.descendant(
-      of: find.byKey(const ValueKey('generation_prompt_positive_input')),
+      of: panel,
       matching: find.byType(EditableText),
     );
+    await tester.tap(
+      find.descendant(of: panel, matching: find.text('Negative')),
+    );
+    await tester.pumpAndSettle();
+    final negative = tester.widget<EditableText>(mobileEditor);
+    await tester.tap(
+      find.descendant(of: panel, matching: find.text('Positive')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<EditableText>(mobileEditor).controller,
+      isNot(negative.controller),
+    );
+    await tester.ensureVisible(mobileEditor);
+    await tester.pumpAndSettle();
     expect(mobileEditor, findsOneWidget);
     final before = tester.widget<EditableText>(mobileEditor);
     await tester.tap(mobileEditor);
@@ -968,7 +1779,10 @@ void main() {
     );
     expect(desktopEditor, findsOneWidget);
     final after = tester.widget<EditableText>(desktopEditor);
-    expect(identical(after.controller, before.controller), isTrue);
+    final desktopInput = tester.widget<UnifiedPromptInput>(
+      find.byKey(const ValueKey('generation_prompt_positive_input')),
+    );
+    expect(identical(desktopInput.controller, before.controller), isTrue);
     expect(after.controller.value, focusedEditingValue);
     expect(identical(after.focusNode, before.focusNode), isTrue);
     expect(after.focusNode.hasFocus, isTrue);
@@ -981,7 +1795,7 @@ void main() {
   });
 
   testWidgets(
-    '320-wide 3x compact layout keeps focused prompt and actions above IME',
+    '320-wide 3x layout keeps the focused prompt above IME and restores actions after unfocus',
     (tester) async {
       final flutterErrors = FlutterErrorCollector.install(tester);
       addTearDown(flutterErrors.restoreAndAssertNoErrors);
@@ -991,10 +1805,15 @@ void main() {
       const size = Size(320, 760);
       const safePadding = EdgeInsets.only(top: 24, bottom: 16);
       const keyboardInset = 300.0;
+      tester.view.viewInsets = FakeViewPadding(
+        bottom: keyboardInset * tester.view.devicePixelRatio,
+      );
+      addTearDown(tester.view.resetViewInsets);
       await tester.binding.setSurfaceSize(size);
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final container = ProviderContainer(
         overrides: [
+          _testLibrary,
           localStorageServiceProvider.overrideWith(
             (ref) => _PromptStateTestStorage(),
           ),
@@ -1023,12 +1842,24 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
+      final raw = find.text('Text');
+      await tester.ensureVisible(raw);
+      await tester.pumpAndSettle();
+      await tester.tap(raw);
+      await tester.pumpAndSettle();
       final promptInput = find.descendant(
-        of: find.byKey(
-          const ValueKey('generation_prompt_positive_input'),
-          skipOffstage: false,
-        ),
-        matching: find.byType(EditableText, skipOffstage: false),
+        of: find.byKey(const ValueKey('generation-studio-panel')),
+        matching: find.byType(EditableText),
+      );
+      await tester.scrollUntilVisible(
+        promptInput,
+        180,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const ValueKey('generation-studio-panel')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       expect(promptInput, findsOneWidget);
       await tester.ensureVisible(promptInput);
@@ -1047,11 +1878,16 @@ void main() {
         size.height - keyboardInset,
       );
       final promptSurface = find.byKey(
-        const ValueKey('generation_prompt_compact_surface'),
+        const ValueKey('generation-studio-panel'),
       );
       final closeAction = find.byKey(
         const ValueKey('generation-prompt-editor-close'),
       );
+      expect(closeAction, findsNothing);
+      tester.widget<EditableText>(promptInput).focusNode.unfocus();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(closeAction);
+      await tester.pumpAndSettle();
       for (final criticalControl in [promptSurface, closeAction]) {
         final controlRect = tester.getRect(criticalControl);
         expect(
@@ -1147,12 +1983,13 @@ void main() {
           reason: reason,
         );
         expect(
-          find
-              .byKey(const ValueKey('generation-add-current-to-queue'))
-              .hitTestable(),
-          findsOneWidget,
-          reason: reason,
+          find.byKey(const ValueKey('generation-add-current-to-queue')),
+          findsNothing,
         );
+        final save = find.byKey(const ValueKey('generation-auto-save'));
+        await tester.ensureVisible(save);
+        await tester.pumpAndSettle();
+        expect(save.hitTestable(), findsOneWidget, reason: reason);
 
         await tester.pumpWidget(const SizedBox.shrink());
         // 容器在测试结束前不释放，提示词计数的 400ms 防抖必须先走完。
@@ -1194,7 +2031,7 @@ void main() {
 
     await tester.binding.setSurfaceSize(const Size(900, 760));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(
       find.byKey(const Key('generation-fixed-tags-overlay')),
@@ -1279,7 +2116,7 @@ Future<void> _pumpGeneration(
   TextScaler textScaler = TextScaler.noScaling,
   EdgeInsets padding = EdgeInsets.zero,
   EdgeInsets viewPadding = EdgeInsets.zero,
-  EdgeInsets viewInsets = EdgeInsets.zero,
+  EdgeInsets? viewInsets,
   InteractionPolicy? interactionPolicy,
   Widget home = const Scaffold(body: GenerationScreen()),
 }) {
@@ -1329,14 +2166,33 @@ class _EmptyCatalog extends TagCatalogRepository {
 }
 
 class _WorkStorage extends GenerationHistoryStorageService {
-  final data = <String, String>{};
+  _WorkStorage() : this._(_WorkBox());
+  _WorkStorage._(this.box) : super(boxStorage: box);
+  final _WorkBox box;
+  Map<String, String> get data => {
+    for (final entry in box.values.entries)
+      if (entry.key.startsWith('creation_progress_'))
+        entry.key.substring('creation_progress_'.length):
+            (entry.value as Map)['prompt'] as String,
+  };
+}
+
+class _WorkBox extends GenerationHistoryBoxStorage {
+  final values = <String, Object?>{};
+  bool fail = false;
   @override
-  Future<void> saveDraft(String id, String encoded) async {
-    data[id] = encoded;
+  bool get isOpen => true;
+  @override
+  List<String> keysWithPrefix(String prefix) =>
+      values.keys.where((k) => k.startsWith(prefix)).toList();
+  @override
+  Future<void> putAll(Map<String, Object?> entries) async {
+    if (fail) throw const FileSystemException('disk full');
+    values.addAll(entries);
   }
 
   @override
-  Future<String?> readDraft(String id) async => data[id];
+  Future<Object?> read(String key) async => values[key];
 }
 
 class _ReviewAgent extends AgentChatNotifier {
@@ -1358,6 +2214,177 @@ class _ReviewAgent extends AgentChatNotifier {
       ],
     );
   }
+}
+
+class _PreviewImages extends ImageGenerationNotifier {
+  @override
+  ImageGenerationState build() {
+    GeneratedImage image(String id, int width) => GeneratedImage(
+      id: id,
+      bytes: img.encodePng(img.Image(width: width, height: 64)),
+      width: width,
+      height: 64,
+    );
+    final current = [image('first', 64), image('second', 96)];
+    return ImageGenerationState(
+      currentImages: current,
+      displayImages: current,
+      history: [...current, image('history', 128)],
+    );
+  }
+}
+
+class _NoAuth extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(status: AuthStatus.unauthenticated);
+}
+
+class _ModeAgent extends _ReviewAgent {
+  @override
+  String? get activeTarget => 'generation';
+  CreationCommand? command;
+  @override
+  Future<bool> sendCreation(CreationCommand value) async {
+    command = value;
+    return true;
+  }
+}
+
+class _ModeComputer extends _CanvasComputer {
+  _ModeComputer(super.ref);
+  final model = _workflowModel();
+  @override
+  String get target => 'fixture';
+  @override
+  List<LocalImageModel> get models => [model];
+  @override
+  List<LocalImageModel> canvasWorkflows(String operation) =>
+      operation == 'txt2img' ? [model] : [];
+  @override
+  Map<String, String> get canvasChoices => {'illustrious': 'Illustrious'};
+  int versions = 0;
+  LocalImageOrigin? origin;
+  @override
+  Future<GenerationOutcome> generateFromArtwork(
+    LocalWorkflowRequest Function() prepare, {
+    required LocalImageOrigin origin,
+    GenerationTask? task,
+    bool agent = false,
+  }) async {
+    request = prepare();
+    this.origin = origin;
+    versions++;
+    task!.start();
+    return task.finish(const GenerationRunCompleted());
+  }
+}
+
+LocalImageModel _workflowModel() {
+  Map<String, Object> tier(
+    int steps,
+    String sampler,
+    List<int> square,
+    List<int> portrait,
+    List<int> tall,
+  ) => {
+    'sizes': {
+      '1:1': square,
+      '3:4': portrait,
+      '9:16': tall,
+      '16:9': tall.reversed.toList(),
+      '4:3': portrait.reversed.toList(),
+    },
+    'parameters': {'steps': steps, 'sampler': sampler, 'cfg': 5.5},
+  };
+  return LocalImageModel.fromJson({
+    'id': 'illustration',
+    'name': 'Illustrious',
+    'description': '',
+    'canvas': {
+      'model': 'illustrious',
+      'name': 'Illustrious',
+      'operation': 'txt2img',
+      'bindings': {'prompt': 'prompt', 'negative_prompt': 'negative_prompt'},
+    },
+    'creation_modes': {
+      'fast': tier(16, 'euler', [768, 768], [672, 896], [576, 1024]),
+      'daily': tier(22, 'euler', [1024, 1024], [888, 1184], [792, 1408]),
+      'fine': tier(28, 'dpmpp_2m', [1152, 1152], [1008, 1344], [864, 1536]),
+    },
+    'inputs': [
+      for (final id in ['prompt', 'negative_prompt'])
+        {
+          'id': id,
+          'type': 'text',
+          'name': id,
+          'required': id == 'prompt',
+          'agent': true,
+        },
+      for (final id in ['width', 'height'])
+        {
+          'id': id,
+          'type': 'integer',
+          'name': id,
+          'min': 256,
+          'max': 2048,
+          'step': 8,
+          'default': 1024,
+          'required': false,
+          'agent': true,
+        },
+      {
+        'id': 'batch_size',
+        'type': 'integer',
+        'name': 'count',
+        'min': 1,
+        'max': 4,
+        'default': 1,
+        'required': false,
+        'agent': true,
+      },
+      {
+        'id': 'seed',
+        'name': '种子',
+        'type': 'integer',
+        'default': -1,
+        'min': -1,
+        'max': 9223372036854775807,
+        'random_seed': true,
+        'display': 'advanced',
+        'required': false,
+        'agent': true,
+      },
+      {
+        'id': 'steps',
+        'type': 'integer',
+        'name': 'steps',
+        'default': 22,
+        'required': false,
+        'agent': true,
+      },
+      {
+        'id': 'cfg',
+        'type': 'number',
+        'name': 'CFG',
+        'default': 5.5,
+        'step': 0.1,
+        'required': false,
+        'agent': true,
+      },
+      {
+        'id': 'sampler',
+        'type': 'choice',
+        'name': 'sampler',
+        'choices': ['euler', 'dpmpp_2m'],
+        'default': 'euler',
+        'required': false,
+        'agent': true,
+      },
+    ],
+    'outputs': [
+      {'id': 'result', 'type': 'image', 'name': 'Image', 'default': true},
+    ],
+  });
 }
 
 class _CanvasComputer extends LocalGenerationController {
@@ -1385,6 +2412,42 @@ class _CanvasComputer extends LocalGenerationController {
     ],
   });
 
+  final _upscale = LocalImageModel.fromJson({
+    'id': 'anime',
+    'name': 'Anime',
+    'description': '',
+    'canvas': {
+      'model': 'anime',
+      'name': 'Anime',
+      'operation': 'upscale',
+      'bindings': {'image': 'original'},
+    },
+    'inputs': [
+      {
+        'id': 'original',
+        'name': 'Image',
+        'type': 'image',
+        'required': true,
+        'agent': true,
+      },
+      {
+        'id': 'scale',
+        'type': 'number',
+        'name': 'Scale',
+        'description': '',
+        'required': false,
+        'default': 2,
+        'min': 2,
+        'max': 4,
+        'step': 1,
+        'agent': true,
+      },
+    ],
+    'outputs': [
+      {'id': 'result', 'name': 'Image', 'type': 'image', 'default': true},
+    ],
+  });
+
   LocalWorkflowRequest? request;
 
   @override
@@ -1398,14 +2461,36 @@ class _CanvasComputer extends LocalGenerationController {
 
   @override
   List<LocalImageModel> canvasWorkflows(String operation) =>
-      operation == 'txt2img' ? [_model] : [];
+      switch (operation) {
+        'txt2img' => [_model],
+        'upscale' => [_upscale],
+        _ => [],
+      };
 
   @override
-  Future<void> generateCanvas(
+  String get target => 'fixture';
+
+  @override
+  Future<GenerationOutcome> generateFromArtwork(
+    LocalWorkflowRequest Function() prepare, {
+    required LocalImageOrigin origin,
+    GenerationTask? task,
+    bool agent = false,
+  }) async {
+    request = prepare();
+    task!.start();
+    return task.finish(const GenerationRunCompleted());
+  }
+
+  @override
+  Future<GenerationOutcome> generateCanvas(
     ImageWorkflowState workflow,
-    ImageParams params,
-  ) async {
+    ImageParams params, {
+    GenerationTask? task,
+    bool agent = false,
+  }) async {
     request = prepareCanvas(workflow, params);
+    return const GenerationRunCompleted();
   }
 }
 
@@ -1458,6 +2543,7 @@ Future<void> _openMobilePromptEditor(WidgetTester tester) async {
   final overview = find.byKey(
     const ValueKey('generation-collapsed-prompt-launcher'),
   );
+  // 分栏已有内嵌提示词编辑器，使用它的全屏按钮。
   final entry = overview.evaluate().isNotEmpty
       ? overview
       : find.descendant(

@@ -5,13 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/nai_image_generation_api_service.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart';
-import 'package:nai_launcher/shared/data/models/image/image_stream_chunk.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/stream_preview_snapshot.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/notification_settings_provider.dart';
+import 'package:nai_launcher/features/generation/data/datasources/remote/nai_image_generation_api_service.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_stream_chunk.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/stream_preview_snapshot.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/settings/providers/notification_settings_provider.dart';
 
 import '../../../helpers/image_generation_test_environment.dart';
 

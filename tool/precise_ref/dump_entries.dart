@@ -5,7 +5,7 @@
 import 'dart:io';
 
 import 'package:hive_ce/hive_ce.dart';
-import 'package:nai_launcher/shared/data/models/precise_ref/precise_ref_library_entry.dart';
+import 'package:nai_launcher/features/generation/data/models/precise_ref/precise_ref_library_entry.dart';
 
 Future<void> main(List<String> args) async {
   final dir = args.isNotEmpty

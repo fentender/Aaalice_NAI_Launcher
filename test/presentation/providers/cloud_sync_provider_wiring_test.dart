@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/backend/cloud_namespace.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/content_selection.dart';
-import 'package:nai_launcher/shared/presentation/providers/cloud_sync/cloud_sync_provider_wiring.dart';
-import 'package:nai_launcher/shared/presentation/providers/cloud_sync/cloud_sync_ui_provider.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/backend/cloud_namespace.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/content_selection.dart';
+import 'package:nai_launcher/features/settings/providers/cloud_sync/cloud_sync_provider_wiring.dart';
+import 'package:nai_launcher/features/settings/providers/cloud_sync/cloud_sync_ui_provider.dart';
 
 void main() {
   test(

@@ -2,14 +2,14 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/shared/data/datasources/local/pool_cache_service.dart';
-import 'package:nai_launcher/shared/data/models/prompt/algorithm_config.dart';
-import 'package:nai_launcher/shared/data/models/prompt/dependency_config.dart';
-import 'package:nai_launcher/shared/data/models/prompt/pool_post.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_preset.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_tag_group.dart';
-import 'package:nai_launcher/shared/data/models/prompt/weighted_tag.dart';
-import 'package:nai_launcher/shared/data/services/random_prompt_generator.dart';
+import 'package:nai_launcher/features/generation/data/datasources/local/pool_cache_service.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/algorithm_config.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/dependency_config.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/pool_post.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_preset.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_tag_group.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/weighted_tag.dart';
+import 'package:nai_launcher/features/prompt/data/services/random_prompt_generator.dart';
 
 import '../../helpers/random_preset_generator_fixture.dart';
 

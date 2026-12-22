@@ -6,19 +6,19 @@ import 'package:hive_ce/hive_ce.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:nai_launcher/shared/core/cache/gallery_cache_manager.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/core/database/connection_pool_holder.dart';
-import 'package:nai_launcher/shared/core/database/datasources/gallery_data_source.dart';
-import 'package:nai_launcher/shared/core/database/datasources/gallery_tables.dart';
-import 'package:nai_launcher/shared/core/utils/app_logger.dart';
-import 'package:nai_launcher/shared/data/models/gallery/local_image_record.dart';
-import 'package:nai_launcher/shared/data/services/gallery/gallery_filter_service.dart';
-import 'package:nai_launcher/shared/data/services/gallery/gallery_image_files.dart';
-import 'package:nai_launcher/shared/data/repositories/gallery_category_repository.dart';
-import 'package:nai_launcher/shared/presentation/providers/gallery_category_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/local_gallery_provider.dart';
-import 'package:nai_launcher/shared/data/services/gallery/unified_gallery_service.dart';
+import 'package:nai_launcher/features/gallery/cache/gallery_cache_manager.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/core/database/connection_pool_holder.dart';
+import 'package:nai_launcher/features/gallery/database/datasources/gallery_data_source.dart';
+import 'package:nai_launcher/features/gallery/database/datasources/gallery_tables.dart';
+import 'package:nai_launcher/core/utils/app_logger.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/features/gallery/data/services/gallery/gallery_filter_service.dart';
+import 'package:nai_launcher/features/gallery/data/services/gallery/gallery_image_files.dart';
+import 'package:nai_launcher/features/gallery/data/repositories/gallery_category_repository.dart';
+import 'package:nai_launcher/features/gallery/providers/gallery_category_provider.dart';
+import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/features/gallery/data/services/gallery/unified_gallery_service.dart';
 
 void main() {
   group('LocalGalleryService favorites', () {

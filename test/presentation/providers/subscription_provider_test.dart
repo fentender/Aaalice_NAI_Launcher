@@ -5,12 +5,12 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/shared/core/network/critical_network_activity.dart';
-import 'package:nai_launcher/shared/core/services/interactive_work_gate.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/nai_user_info_api_service.dart';
-import 'package:nai_launcher/shared/data/models/user/user_subscription.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/subscription_provider.dart';
+import 'package:nai_launcher/core/network/critical_network_activity.dart';
+import 'package:nai_launcher/core/services/interactive_work_gate.dart';
+import 'package:nai_launcher/features/settings/data/datasources/remote/nai_user_info_api_service.dart';
+import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
 
 class _MockNAIUserInfoApiService extends Mock
     implements NAIUserInfoApiService {}

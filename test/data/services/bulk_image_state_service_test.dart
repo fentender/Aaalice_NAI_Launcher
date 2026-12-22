@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
-import 'package:nai_launcher/shared/core/utils/app_logger.dart';
-import 'package:nai_launcher/shared/data/services/bulk_gallery_store.dart';
-import 'package:nai_launcher/shared/data/services/bulk_image_state_service.dart';
-import 'package:nai_launcher/shared/data/services/bulk_operation_types.dart';
+import 'package:nai_launcher/core/utils/app_logger.dart';
+import 'package:nai_launcher/features/gallery/data/services/bulk_gallery_store.dart';
+import 'package:nai_launcher/features/gallery/data/services/bulk_image_state_service.dart';
+import 'package:nai_launcher/features/gallery/data/services/bulk_operation_types.dart';
 
 import '../../helpers/gallery_statistics_probe.dart';
 

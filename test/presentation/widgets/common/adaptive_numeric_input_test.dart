@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/draggable_number_input.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/editable_double_field.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/shared/widgets/common/draggable_number_input.dart';
+import 'package:nai_launcher/shared/widgets/common/editable_double_field.dart';
 
 void main() {
   testWidgets('touch numeric inputs keep 48px targets', (tester) async {

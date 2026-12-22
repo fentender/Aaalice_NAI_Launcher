@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/services/character_conversion_service.dart';
-import 'package:nai_launcher/shared/data/models/character/character_prompt.dart'
+import 'package:nai_launcher/features/character/services/character_conversion_service.dart';
+import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart'
     as ui_character;
 
 void main() {

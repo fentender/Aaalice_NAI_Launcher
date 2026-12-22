@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/skill_archive_service.dart';
+import 'package:nai_launcher/features/agent/agent/skill_archive_service.dart';
 
 import '../../helpers/shared_compute_gate.dart';
 

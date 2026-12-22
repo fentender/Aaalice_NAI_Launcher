@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/widgets/prompt_assistant_custom_dialog.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/prompt_assistant_custom_dialog.dart';
 
 void main() {
   testWidgets('custom assistant panel supports narrow, wide, 3x text and IME', (

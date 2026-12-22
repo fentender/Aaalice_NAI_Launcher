@@ -8,37 +8,37 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:image/image.dart' as image_lib;
 import 'package:logger/logger.dart';
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/core/agent/resources/agent_chat_resource_reference.dart';
-import 'package:nai_launcher/shared/core/agent/resources/agent_chat_resource_reference_codec.dart';
-import 'package:nai_launcher/shared/core/constants/api_constants.dart';
-import 'package:nai_launcher/shared/core/network/request_builders/nai_image_request_builder.dart';
-import 'package:nai_launcher/shared/core/services/anlas_calculator.dart';
-import 'package:nai_launcher/shared/core/enums/precise_ref_type.dart';
-import 'package:nai_launcher/shared/data/models/agent/agent_settings.dart';
-import 'package:nai_launcher/shared/data/models/character/character_prompt.dart';
-import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_entry.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart'
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference.dart';
+import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference_codec.dart';
+import 'package:nai_launcher/core/constants/api_constants.dart';
+import 'package:nai_launcher/features/generation/network/request_builders/nai_image_request_builder.dart';
+import 'package:nai_launcher/features/generation/services/anlas_calculator.dart';
+import 'package:nai_launcher/core/enums/precise_ref_type.dart';
+import 'package:nai_launcher/features/agent/data/models/agent/agent_settings.dart';
+import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart'
     show ImageGenerationAction, ImageParams, PreciseReference;
-import 'package:nai_launcher/shared/data/models/queue/replication_task.dart';
-import 'package:nai_launcher/shared/data/models/queue/replication_task_generation_snapshot.dart';
-import 'package:nai_launcher/shared/data/models/user/user_subscription.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/defined_agent_tool.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/execution_toolbox.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/generation_queue_task_service.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/generation_toolbox.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/generation_preparation_runtime.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/agent_resource_resolver.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/queue_toolbox.dart';
-import 'package:nai_launcher/shared/data/models/prompt_assistant/prompt_assistant_models.dart';
-import 'package:nai_launcher/shared/presentation/providers/character_prompt_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/fixed_tags_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/queue_execution_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/replication_queue_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/subscription_billing.dart';
-import 'package:nai_launcher/shared/presentation/providers/subscription_provider.dart';
-import 'package:nai_launcher/shared/core/storage/replication_queue_blob_store_provider.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/replication_task_generation_snapshot.dart';
+import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/defined_agent_tool.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/execution_toolbox.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_queue_task_service.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_toolbox.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_preparation_runtime.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
+import 'package:nai_launcher/features/queue/agent_chat/services/queue_toolbox.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
+import 'package:nai_launcher/features/character/providers/character_prompt_provider.dart';
+import 'package:nai_launcher/features/prompt/providers/fixed_tags_provider.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
+import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
+import 'package:nai_launcher/features/settings/providers/subscription_billing.dart';
+import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
+import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store_provider.dart';
 
 import '../../../helpers/memory_queue_blob_store.dart';
 
@@ -694,7 +694,10 @@ void main() {
       );
       expect(event.error, 'StateError');
       expect(event.stackTrace.toString(), 'original enqueue stack');
-      expect('${event.message} ${event.error}', isNot(contains('must not leak')));
+      expect(
+        '${event.message} ${event.error}',
+        isNot(contains('must not leak')),
+      );
     },
   );
 
@@ -981,80 +984,77 @@ void main() {
   );
 
   for (final route in ['submit_generation', 'generate_image']) {
-    test(
-      '$route sends the prompt text resolved during preparation',
-      () async {
-        final fake = _FakeImageGenerationNotifier();
-        final container = ProviderContainer(
-          overrides: [
-            imageGenerationNotifierProvider.overrideWith(() => fake),
-            generationParamsNotifierProvider.overrideWith(
-              _TestGenerationParamsNotifier.new,
-            ),
-            characterPromptNotifierProvider.overrideWith(
-              _TestCharacterPromptNotifier.new,
-            ),
-            subscriptionNotifierProvider.overrideWith(
-              _TestSubscriptionNotifier.new,
-            ),
-          ],
-        );
-        addTearDown(container.dispose);
-        final positive = AgentChatResourceReference(
-          kind: AgentChatResourceKind.tagLibraryEntry,
-          source: 'tag_library',
-          resourceId: 'blue-hair',
-        );
-        final negative = AgentChatResourceReference(
-          kind: AgentChatResourceKind.tagLibraryEntry,
-          source: 'tag_library',
-          resourceId: 'bad-anatomy',
-        );
-        final tools = GenerationToolbox(
+    test('$route sends the prompt text resolved during preparation', () async {
+      final fake = _FakeImageGenerationNotifier();
+      final container = ProviderContainer(
+        overrides: [
+          imageGenerationNotifierProvider.overrideWith(() => fake),
+          generationParamsNotifierProvider.overrideWith(
+            _TestGenerationParamsNotifier.new,
+          ),
+          characterPromptNotifierProvider.overrideWith(
+            _TestCharacterPromptNotifier.new,
+          ),
+          subscriptionNotifierProvider.overrideWith(
+            _TestSubscriptionNotifier.new,
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final positive = AgentChatResourceReference(
+        kind: AgentChatResourceKind.tagLibraryEntry,
+        source: 'tag_library',
+        resourceId: 'blue-hair',
+      );
+      final negative = AgentChatResourceReference(
+        kind: AgentChatResourceKind.tagLibraryEntry,
+        source: 'tag_library',
+        resourceId: 'bad-anatomy',
+      );
+      final tools = GenerationToolbox(
+        _makeRef(container),
+        resourceResolver: _TestResourceResolver(
           _makeRef(container),
-          resourceResolver: _TestResourceResolver(
-            _makeRef(container),
-            textByResourceId: const {
-              'blue-hair': 'blue hair',
-              'bad-anatomy': 'bad anatomy',
-            },
-          ),
-        ).tools();
-        final prepareTool = route == 'generate_image'
-            ? 'generate_image'
-            : 'prepare_generation';
-        final prepared = _json(
-          await tools.firstWhere((tool) => tool.name == prepareTool).execute(
-            'prepare-$route-refs',
-            {
-              if (route == 'submit_generation') 'operation': 'generate',
-              'prompt': '1girl',
-              'negative_prompt': 'lowres',
-              'prompt_refs': [
-                AgentChatResourceReferenceCodec.encodeJsonMap(positive),
-              ],
-              'negative_prompt_refs': [
-                AgentChatResourceReferenceCodec.encodeJsonMap(negative),
-              ],
-            },
-          ),
-        );
-        expect(prepared['parameters']['prompt'], '1girl, blue hair');
+          textByResourceId: const {
+            'blue-hair': 'blue hair',
+            'bad-anatomy': 'bad anatomy',
+          },
+        ),
+      ).tools();
+      final prepareTool = route == 'generate_image'
+          ? 'generate_image'
+          : 'prepare_generation';
+      final prepared = _json(
+        await tools.firstWhere((tool) => tool.name == prepareTool).execute(
+          'prepare-$route-refs',
+          {
+            if (route == 'submit_generation') 'operation': 'generate',
+            'prompt': '1girl',
+            'negative_prompt': 'lowres',
+            'prompt_refs': [
+              AgentChatResourceReferenceCodec.encodeJsonMap(positive),
+            ],
+            'negative_prompt_refs': [
+              AgentChatResourceReferenceCodec.encodeJsonMap(negative),
+            ],
+          },
+        ),
+      );
+      expect(prepared['parameters']['prompt'], '1girl, blue hair');
 
-        final submitted = await tools
-            .firstWhere((tool) => tool.name == route)
-            .execute('submit-$route-refs', {
-              'preparation_id': prepared['preparation_id'],
-              'confirmed': true,
-            });
+      final submitted = await tools
+          .firstWhere((tool) => tool.name == route)
+          .execute('submit-$route-refs', {
+            'preparation_id': prepared['preparation_id'],
+            'confirmed': true,
+          });
 
-        expect(submitted.isError, isFalse);
-        expect(fake.generateCalls, 1);
-        expect(fake.params?.prompt, '1girl, blue hair');
-        expect(fake.params?.negativePrompt, 'lowres, bad anatomy');
-        expect(fake.bypassRandomPrompt, isTrue);
-      },
-    );
+      expect(submitted.isError, isFalse);
+      expect(fake.generateCalls, 1);
+      expect(fake.params?.prompt, '1girl, blue hair');
+      expect(fake.params?.negativePrompt, 'lowres, bad anatomy');
+      expect(fake.bypassRandomPrompt, isTrue);
+    });
   }
 
   test(
@@ -1108,23 +1108,24 @@ void main() {
     },
   );
 
-  for (final scenario in <(String, ImageGenerationState, GenerationOutcome, String)>[
-    (
-      'busy after an earlier failure',
-      const ImageGenerationState(
-        status: GenerationStatus.error,
-        errorMessage: 'earlier failure',
-      ),
-      const GenerationBusy(),
-      'generation_page_busy',
-    ),
-    (
-      'login required after an earlier cancellation',
-      const ImageGenerationState(status: GenerationStatus.cancelled),
-      const GenerationAuthRequired(),
-      'generation_not_started',
-    ),
-  ]) {
+  for (final scenario
+      in <(String, ImageGenerationState, GenerationOutcome, String)>[
+        (
+          'busy after an earlier failure',
+          const ImageGenerationState(
+            status: GenerationStatus.error,
+            errorMessage: 'earlier failure',
+          ),
+          const GenerationBusy(),
+          'generation_page_busy',
+        ),
+        (
+          'login required after an earlier cancellation',
+          const ImageGenerationState(status: GenerationStatus.cancelled),
+          const GenerationAuthRequired(),
+          'generation_not_started',
+        ),
+      ]) {
     test('submission reports its own outcome, not the state left by an '
         'earlier generation: ${scenario.$1}', () async {
       final fake = _FakeImageGenerationNotifier()
@@ -1165,6 +1166,104 @@ void main() {
       expect(fake.generateCalls, 1);
       expect(submitted.isError, isTrue);
       expect(_json(submitted)['code'], scenario.$4);
+    });
+  }
+
+  for (final waiting in [true, false]) {
+    testWidgets('助手超时只取消自己的调用，等待中=$waiting', (tester) async {
+      final fake = _FakeImageGenerationNotifier()
+        ..initial = ImageGenerationState(
+          status: waiting ? GenerationStatus.generating : GenerationStatus.idle,
+        )
+        ..stall = true;
+      final container = ProviderContainer(
+        overrides: [
+          imageGenerationNotifierProvider.overrideWith(() => fake),
+          generationParamsNotifierProvider.overrideWith(
+            _TestV5GenerationParamsNotifier.new,
+          ),
+          characterPromptNotifierProvider.overrideWith(
+            _TestCharacterPromptNotifier.new,
+          ),
+          subscriptionNotifierProvider.overrideWith(
+            _TestSubscriptionNotifier.new,
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final tools = GenerationToolbox(_makeRef(container)).tools();
+      final prepared = _json(
+        await tools
+            .firstWhere((tool) => tool.name == 'prepare_generation')
+            .execute('prepare', const {
+              'operation': 'generate',
+              'prompt': 'one friend',
+            }),
+      );
+      final pending = tools
+          .firstWhere((tool) => tool.name == 'submit_generation')
+          .execute('submit', {
+            'preparation_id': prepared['preparation_id'],
+            'confirmed': true,
+          });
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 301));
+      expect(
+        _json(await pending)['code'],
+        waiting ? 'generation_page_busy' : 'generation_interrupted',
+      );
+      expect(fake.generateCalls, waiting ? 0 : 1);
+      expect(fake.cancellations, waiting ? 0 : 1);
+      expect(fake.globalCancellations, 0);
+    });
+  }
+
+  for (final waiting in [true, false]) {
+    test('助手中止只取消本次受理的任务，等待中=$waiting', () async {
+      final controller = AbortController();
+      final fake = _FakeImageGenerationNotifier()
+        ..initial = ImageGenerationState(
+          status: waiting ? GenerationStatus.generating : GenerationStatus.idle,
+        )
+        ..onStart = controller.abort;
+      final container = ProviderContainer(
+        overrides: [
+          imageGenerationNotifierProvider.overrideWith(() => fake),
+          generationParamsNotifierProvider.overrideWith(
+            _TestV5GenerationParamsNotifier.new,
+          ),
+          characterPromptNotifierProvider.overrideWith(
+            _TestCharacterPromptNotifier.new,
+          ),
+          subscriptionNotifierProvider.overrideWith(
+            _TestSubscriptionNotifier.new,
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final tools = GenerationToolbox(_makeRef(container)).tools();
+      final prepared = _json(
+        await tools
+            .firstWhere((tool) => tool.name == 'prepare_generation')
+            .execute('prepare', const {
+              'operation': 'generate',
+              'prompt': 'one friend',
+            }),
+      );
+      final pending = tools
+          .firstWhere((tool) => tool.name == 'submit_generation')
+          .execute('submit', {
+            'preparation_id': prepared['preparation_id'],
+            'confirmed': true,
+          }, controller.signal);
+      if (waiting) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        controller.abort();
+      }
+      await expectLater(pending, throwsStateError);
+      expect(fake.generateCalls, waiting ? 0 : 1);
+      expect(fake.cancellations, waiting ? 0 : 1);
+      expect(fake.globalCancellations, 0);
     });
   }
 
@@ -2382,6 +2481,13 @@ class _FakeImageGenerationNotifier extends ImageGenerationNotifier {
   GenerationOutcome? unstartedOutcome;
   ImageGenerationState initial = const ImageGenerationState();
   int generateCalls = 0;
+  void Function()? onStart;
+  bool stall = false;
+  int cancellations = 0;
+  int globalCancellations = 0;
+
+  @override
+  void cancel() => globalCancellations++;
   int? batchSize;
   ImageParams? params;
   bool? preserveCharacterSnapshot;
@@ -2398,6 +2504,7 @@ class _FakeImageGenerationNotifier extends ImageGenerationNotifier {
     bool preserveCharacterSnapshot = false,
     GenerationFocusedSnapshot? focusedOverride,
     bool bypassRandomPrompt = false,
+    GenerationTask? task,
   }) async {
     generateCalls++;
     batchSize = batchSizeOverride;
@@ -2405,22 +2512,38 @@ class _FakeImageGenerationNotifier extends ImageGenerationNotifier {
     this.preserveCharacterSnapshot = preserveCharacterSnapshot;
     this.focusedOverride = focusedOverride;
     this.bypassRandomPrompt = bypassRandomPrompt;
+    if (stall) {
+      final pending = Completer<GenerationOutcome>();
+      task!.bindCancel(() {
+        cancellations++;
+        pending.complete(task.finish(const GenerationRunCancelled()));
+      });
+      task.start();
+      return pending.future;
+    }
+    if (onStart case final abort?) {
+      task!.bindCancel(() {
+        cancellations++;
+      });
+      task.start();
+      abort();
+      return const GenerationRunCancelled();
+    }
     if (unstartedOutcome case final outcome?) return outcome;
-    state = ImageGenerationState(
-      status: GenerationStatus.completed,
-      currentImages: [
-        GeneratedImage(
-          id: 'generated-$generateCalls',
-          bytes: Uint8List.fromList(
-            image_lib.encodePng(image_lib.Image(width: 1, height: 1)),
-          ),
-          width: 1,
-          height: 1,
-          filePath: savedPath,
+    final results = <GeneratedImage>[
+      GeneratedImage(
+        id: 'generated-$generateCalls',
+        bytes: Uint8List.fromList(
+          image_lib.encodePng(image_lib.Image(width: 1, height: 1)),
         ),
-      ],
-    );
-    return const GenerationRunCompleted();
+        width: 1,
+        height: 1,
+        filePath: savedPath,
+      ),
+    ];
+    // 调用返回前，画布已切换到别的批次。
+    state = const ImageGenerationState(status: GenerationStatus.completed);
+    return GenerationRunCompleted(images: results);
   }
 }
 

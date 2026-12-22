@@ -1,8 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/app_toast.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/shared/widgets/common/app_toast.dart';
 
 void main() {
   testWidgets('移动端 Toast 显示在顶部且不使用底部 SnackBar', (tester) async {

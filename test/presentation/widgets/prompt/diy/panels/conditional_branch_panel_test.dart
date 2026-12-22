@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/prompt/conditional_branch.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/surface_ink_well.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/diy/panels/branch_conditions_editor.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/diy/panels/conditional_branch_panel.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/conditional_branch.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/widgets/common/surface_ink_well.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/diy/panels/branch_conditions_editor.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/diy/panels/conditional_branch_panel.dart';
 
 import '../../../../../helpers/ink_expectations.dart';
 

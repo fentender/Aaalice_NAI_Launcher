@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/derivatives/derivative_metadata_transfer.dart';
-import 'package:nai_launcher/shared/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/features/gallery/derivatives/derivative_metadata_transfer.dart';
+import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
 
 import '../../helpers/novelai_exif_fixture.dart';
 import '../../helpers/novelai_jpeg_layout_fixture.dart';

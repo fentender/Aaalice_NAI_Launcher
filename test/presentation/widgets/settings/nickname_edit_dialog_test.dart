@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/auth/saved_account.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/input_surface_container.dart';
-import 'package:nai_launcher/shared/presentation/widgets/settings/nickname_edit_dialog.dart';
+import 'package:nai_launcher/features/settings/data/models/auth/saved_account.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/widgets/common/input_surface_container.dart';
+import 'package:nai_launcher/features/settings/widgets/settings/nickname_edit_dialog.dart';
 
 void main() {
   final account = SavedAccount(

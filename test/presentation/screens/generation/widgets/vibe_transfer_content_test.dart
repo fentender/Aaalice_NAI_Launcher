@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/vibe_transfer_content.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/surface_ink_well.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/vibe_transfer_content.dart';
+import 'package:nai_launcher/shared/widgets/common/surface_ink_well.dart';
 
 import '../../../../helpers/ink_expectations.dart';
 

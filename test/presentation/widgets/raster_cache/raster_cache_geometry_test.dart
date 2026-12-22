@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/widgets/raster_cache/raster_cache_geometry.dart';
+import 'package:nai_launcher/features/gallery/widgets/raster_cache/raster_cache_geometry.dart';
 
 void main() {
   group('DevicePixelTransform.fromMatrix', () {

@@ -5,17 +5,17 @@ import 'dart:typed_data';
 import 'package:dart_mcp/server.dart' as mcp;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/core/agent/resources/agent_chat_resource_reference.dart';
-import 'package:nai_launcher/shared/core/agent/resources/agent_chat_resource_reference_codec.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference.dart';
+import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference_codec.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_tool_adapter.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_image_http_endpoint.dart';
-import 'package:nai_launcher/shared/core/utils/image_share_sanitizer.dart';
-import 'package:nai_launcher/shared/data/services/metadata/unified_metadata_parser.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/agent_resource_resolver.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/defined_agent_tool.dart';
+import 'package:nai_launcher/core/utils/image_share_sanitizer.dart';
+import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/defined_agent_tool.dart';
 import 'package:nai_launcher/desktop/presentation/mcp/services/mcp_image_response_service.dart';
-import 'package:nai_launcher/shared/presentation/providers/share_image_settings_provider.dart';
+import 'package:nai_launcher/features/settings/providers/share_image_settings_provider.dart';
 import 'package:path/path.dart' as p;
 
 void main() {

@@ -7,15 +7,15 @@ import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/shared/data/services/metadata/unified_metadata_parser.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/preview_transparency_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/preview_info_bar.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/transparency_background.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/settings/providers/preview_transparency_provider.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/preview_info_bar.dart';
+import 'package:nai_launcher/shared/widgets/common/transparency_background.dart';
 
 GeneratedImage _image({int? seed}) {
   return GeneratedImage(
@@ -167,87 +167,8 @@ void main() {
     expect(find.byIcon(Icons.eco_outlined), findsOneWidget);
   });
 
-  testWidgets('触屏主预览在种子右侧显示透明背景开关', (tester) async {
-    const seed = 2889740361;
-    final container = await _pumpBar(
-      tester,
-      _image(seed: seed),
-      width: 280,
-      defaultModel: 'nai-diffusion-5-curated',
-      interactionPolicy: const InteractionPolicy(
-        modality: InteractionModality.touch,
-        touchAvailable: true,
-        precisePointerAvailable: false,
-      ),
-    );
-
-    final toggle = find.byKey(
-      const ValueKey('generation_preview_transparent_background_toggle'),
-    );
-    final seedText = find.text('$seed');
-
-    expect(toggle, findsOneWidget);
-    expect(find.text('透明背景'), findsOneWidget);
-    expect(
-      tester.getRect(toggle).left,
-      greaterThanOrEqualTo(tester.getRect(seedText).right),
-    );
-    expect(
-      tester.getRect(toggle).right,
-      closeTo(tester.getRect(find.byType(PreviewInfoBar)).right, 0.01),
-    );
-    expect(tester.getSize(toggle).height, PreviewInfoBar.barHeight);
-    expect(
-      tester.getSize(find.byType(PreviewInfoBar)).height,
-      PreviewInfoBar.barHeight,
-    );
-
-    await tester.tap(toggle);
-    await tester.pump();
-    expect(
-      container.read(generationParamsNotifierProvider).transparentBackground,
-      isTrue,
-    );
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('触屏窄预览优先完整显示种子和透明背景开关', (tester) async {
-    const seed = 2889740361;
-    await _pumpBar(
-      tester,
-      _image(seed: seed),
-      width: 360,
-      defaultModel: 'nai-diffusion-5-curated',
-      interactionPolicy: const InteractionPolicy(
-        modality: InteractionModality.touch,
-        touchAvailable: true,
-        precisePointerAvailable: false,
-      ),
-    );
-
-    final bar = find.byType(PreviewInfoBar);
-    final seedText = find.text('$seed');
-    final toggle = find.byKey(
-      const ValueKey('generation_preview_transparent_background_toggle'),
-    );
-
-    expect(find.text('832'), findsNothing);
-    expect(find.text('1216'), findsNothing);
-    expect(seedText, findsOneWidget);
-    expect(toggle, findsOneWidget);
-    expect(
-      tester.getRect(seedText).right,
-      lessThanOrEqualTo(tester.getRect(toggle).left),
-    );
-    expect(
-      tester.getRect(seedText).right,
-      lessThanOrEqualTo(tester.getRect(bar).right),
-    );
-    expect(tester.takeException(), isNull);
-  });
-
   for (final width in [240.0, 280.0, 320.0]) {
-    testWidgets('窄预览 $width 勾选透明背景后种子完整且无需横向滚动', (tester) async {
+    testWidgets('窄预览 $width 只保留预览底色，种子完整可操作', (tester) async {
       const seed = 4201934405;
       final container = await _pumpBar(
         tester,
@@ -263,17 +184,8 @@ void main() {
       final toggle = find.byKey(
         const ValueKey('generation_preview_transparent_background_toggle'),
       );
-      for (final enabled in [false, true]) {
-        if (enabled) {
-          await tester.tap(toggle);
-          await tester.pumpAndSettle();
-        }
-        expect(
-          container
-              .read(generationParamsNotifierProvider)
-              .transparentBackground,
-          enabled,
-        );
+      expect(toggle, findsNothing);
+      if (width < 300) {
         expect(
           find.descendant(
             of: find.byType(PreviewInfoBar),
@@ -281,22 +193,18 @@ void main() {
           ),
           findsNothing,
         );
-        final seedText = find.text('$seed');
-        final paragraph = tester.renderObject<RenderParagraph>(seedText);
-        expect(paragraph.didExceedMaxLines, isFalse);
-        expect(
-          tester.getRect(seedText).right,
-          lessThanOrEqualTo(tester.getRect(toggle).left),
-        );
-        expect(
-          tester.getSize(find.byType(TransparencyBackgroundIcon)).width,
-          greaterThan(0),
-        );
-        await tester.tap(seedText);
-        await tester.pump();
-        expect(container.read(generationParamsNotifierProvider).seed, seed);
-        expect(tester.takeException(), isNull);
       }
+      final seedText = find.text('$seed');
+      final paragraph = tester.renderObject<RenderParagraph>(seedText);
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(
+        tester.getSize(find.byType(TransparencyBackgroundIcon)).width,
+        greaterThan(0),
+      );
+      await tester.tap(seedText);
+      await tester.pump();
+      expect(container.read(generationParamsNotifierProvider).seed, seed);
+      expect(tester.takeException(), isNull);
     });
   }
 
@@ -313,17 +221,15 @@ void main() {
         precisePointerAvailable: false,
       ),
     );
-    await tester.tap(
-      find.byKey(
-        const ValueKey('generation_preview_transparent_background_toggle'),
-      ),
+    expect(
+      find.byType(TransparencyBackgroundIcon).hitTestable(),
+      findsOneWidget,
     );
-    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('4201934405').hitTestable(), findsOneWidget);
   });
 
-  testWidgets('整个预览窄到只能容纳一个触控入口时仍能操作透明背景', (tester) async {
+  testWidgets('整个预览窄到只能容纳一个触控入口时仍能操作种子', (tester) async {
     const seed = 4201934405;
     final container = await _pumpBar(
       tester,
@@ -339,18 +245,6 @@ void main() {
     expect(
       find.byType(TransparencyBackgroundIcon).hitTestable(),
       findsOneWidget,
-    );
-    final toggle = find.byKey(
-      const ValueKey('generation_preview_transparent_background_toggle'),
-    );
-    await tester.ensureVisible(toggle);
-    final visibleToggle = tester.getRect(toggle).intersect(tester.getRect(bar));
-    expect(visibleToggle.width, greaterThanOrEqualTo(44));
-    await tester.tapAt(visibleToggle.center);
-    await tester.pumpAndSettle();
-    expect(
-      container.read(generationParamsNotifierProvider).transparentBackground,
-      isTrue,
     );
     await tester.ensureVisible(find.text('$seed'));
     final visibleSeed = tester

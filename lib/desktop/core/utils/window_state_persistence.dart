@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import '../../../shared/core/constants/storage_keys.dart';
+import '../../../core/constants/storage_keys.dart';
 
 const double defaultWindowWidth = 1600;
 const double defaultWindowHeight = 900;

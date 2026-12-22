@@ -3,11 +3,11 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/share_image_settings_provider.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/settings/providers/share_image_settings_provider.dart';
 
 void main() {
   late Directory hiveDir;

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_tag_group.dart';
-import 'package:nai_launcher/shared/data/models/prompt/time_condition.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_tag_group.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/time_condition.dart';
 
 void main() {
   final christmas = TimeCondition.christmas();

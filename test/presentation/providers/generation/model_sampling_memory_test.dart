@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/constants/api_constants.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/model_sampling_memory.dart';
+import 'package:nai_launcher/core/constants/api_constants.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/generation/providers/generation/model_sampling_memory.dart';
 
 void main() {
   const archived = ModelSamplingParams(

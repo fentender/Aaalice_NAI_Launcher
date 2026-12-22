@@ -3,14 +3,14 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/services/anlas_calculator.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/nai_image_enhancement_api_service.dart';
-import 'package:nai_launcher/shared/data/models/director/director_tool_output.dart';
-import 'package:nai_launcher/shared/data/models/director/director_tool_type.dart';
-import 'package:nai_launcher/shared/data/models/user/user_subscription.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/director_tools_notifier.dart';
-import 'package:nai_launcher/shared/presentation/providers/subscription_provider.dart';
+import 'package:nai_launcher/features/generation/services/anlas_calculator.dart';
+import 'package:nai_launcher/features/generation/data/datasources/remote/nai_image_enhancement_api_service.dart';
+import 'package:nai_launcher/features/generation/data/models/director/director_tool_output.dart';
+import 'package:nai_launcher/features/generation/data/models/director/director_tool_type.dart';
+import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/generation/providers/director_tools_notifier.dart';
+import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
 
 void main() {
   test('Director Tools 成本估算统一复用 AnlasCalculator', () {

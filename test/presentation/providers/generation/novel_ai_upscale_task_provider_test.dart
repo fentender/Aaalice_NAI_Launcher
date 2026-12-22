@@ -4,11 +4,11 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/nai_image_enhancement_api_service.dart';
-import 'package:nai_launcher/shared/data/models/user/user_subscription.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/novel_ai_upscale_task_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/subscription_provider.dart';
+import 'package:nai_launcher/features/generation/data/datasources/remote/nai_image_enhancement_api_service.dart';
+import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/novel_ai_upscale_task_provider.dart';
+import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
 
 void main() {
   test(
@@ -212,6 +212,7 @@ class _BlockingEnhancementApiService extends NAIImageEnhancementApiService {
   Future<Uint8List> upscaleImage(
     Uint8List image, {
     int scale = 2,
+    CancelToken? cancelToken,
     void Function(int, int)? onProgress,
   }) {
     requestCount++;

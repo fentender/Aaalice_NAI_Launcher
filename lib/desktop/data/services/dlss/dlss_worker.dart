@@ -6,12 +6,12 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
-import '../../../../shared/core/utils/exif_orientation.dart';
-import '../../../../shared/core/utils/isolate_pool.dart';
-import '../../../../shared/core/utils/portable_logger.dart';
+import '../../../../core/utils/exif_orientation.dart';
+import '../../../../core/utils/isolate_pool.dart';
+import '../../../../core/utils/portable_logger.dart';
 import 'dlss_options.dart';
 import 'dlss_float_frame.dart';
-import '../../../../shared/data/services/metadata/image_metadata_container_codec.dart';
+import '../../../../features/gallery/data/services/metadata/image_metadata_container_codec.dart';
 
 class DlssWorker {
   DlssWorker({String? executable}) : _executable = executable;

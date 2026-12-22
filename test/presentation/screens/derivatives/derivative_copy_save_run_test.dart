@@ -4,9 +4,9 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/derivatives/derivative_registry.dart';
-import 'package:nai_launcher/shared/core/derivatives/derivative_render.dart';
-import 'package:nai_launcher/shared/presentation/screens/derivatives/derivative_copy_save_run.dart';
+import 'package:nai_launcher/features/gallery/derivatives/derivative_registry.dart';
+import 'package:nai_launcher/features/gallery/derivatives/derivative_render.dart';
+import 'package:nai_launcher/features/gallery/screens/derivatives/derivative_copy_save_run.dart';
 
 import '../../../helpers/pending_derivative_copy_saver.dart';
 

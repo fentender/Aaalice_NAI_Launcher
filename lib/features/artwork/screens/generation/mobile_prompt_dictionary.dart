@@ -1,0 +1,690 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/storage/secure_storage_service.dart';
+import '../../../../shared/themes/creation_theme.dart';
+import '../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../shared/utils/localization_extension.dart';
+import '../../../../shared/utils/single_line_text_width.dart';
+import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
+import '../../../prompt/data/models/prompt/random_preset.dart';
+import '../../../prompt/providers/fixed_tags_provider.dart';
+import '../../../prompt/providers/random_preset_provider.dart';
+import '../../../prompt/providers/tag_library_page_provider.dart';
+import '../../../prompt/screens/tag_library_page/tag_library_page_screen.dart';
+import '../../../prompt/widgets/prompt/diy/dialogs/preset_import_dialog.dart';
+import '../../../prompt/widgets/prompt/new_preset_dialog.dart';
+import '../../../prompt/widgets/prompt/random_manager/random_config_l10n.dart';
+import '../../studio_draft.dart';
+import '../../studio_library.dart';
+import '../../studio_presets.dart';
+import '../../studio_selection.dart';
+import 'creation_actions.dart';
+import 'prompt_dictionary_manage.dart';
+import 'prompt_dictionary_presets.dart';
+import 'prompt_dictionary_sources.dart';
+import 'studio_button.dart';
+import 'studio_icons.dart';
+import 'studio_presets.dart';
+
+class MobilePromptDictionary extends StatelessWidget {
+  const MobilePromptDictionary({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      Theme(data: CreationTheme.of(context), child: const _DictionaryPage());
+}
+
+class _DictionaryPage extends ConsumerStatefulWidget {
+  const _DictionaryPage();
+
+  @override
+  ConsumerState<_DictionaryPage> createState() => _DictionaryState();
+}
+
+enum _LibraryMenu { open, rules, export, tags }
+
+enum _PresetMenu { edit, duplicate, delete }
+
+class _DictionaryState extends ConsumerState<_DictionaryPage> {
+  static const _pageInset = 14.0;
+  final search = [for (var i = 0; i < 3; i++) TextEditingController()];
+  final filters = <String>{};
+  final picked = <String>{};
+  int tab = 0;
+  bool multi = false;
+  Set<String> saved = const {}, hidden = const {};
+
+  Future<void> _loadFavorites() async {
+    final data = StudioResources(ref.read(secureStorageServiceProvider), 0);
+    if (!await saveCreation(context, data.load) || !mounted) return;
+    setState(() {
+      saved = data.allSaved;
+      hidden = data.hidden;
+    });
+  }
+
+  String get query => PromptAudit.normalize(search[tab].text);
+  bool matches(String text) => PromptAudit.normalize(text).contains(query);
+
+  @override
+  void dispose() {
+    for (final field in search) {
+      field.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> createLibrary() async {
+    final l = context.l10n;
+    final choice = await NewPresetDialog.show(
+      context,
+      title: l.dictionary_newLibrary,
+    );
+    if (choice == null || !mounted) return;
+    final item = choice.mode == PresetCreationMode.template
+        ? RandomPreset.copyFrom(
+            StudioLibrary.template,
+            name: choice.name,
+          ).copyWith(isBasedOnDefault: true, isDefault: false)
+        : RandomPreset.create(name: choice.name);
+    if (await saveCreation(
+          context,
+          () => ref
+              .read(randomPresetNotifierProvider.notifier)
+              .saveFromArtwork(item),
+        ) &&
+        mounted) {
+      openLibrary(item);
+    }
+  }
+
+  Future<void> importLibrary() async {
+    final imported = await PresetImportDialog.showImport(
+      context,
+      asLibrary: true,
+    );
+    if (!mounted || imported == null) return;
+    if (await saveCreation(
+          context,
+          () => ref
+              .read(randomPresetNotifierProvider.notifier)
+              .saveFromArtwork(imported),
+        ) &&
+        mounted) {
+      AppToast.success(
+        context,
+        context.l10n.dictionary_libraryImported(imported.name),
+      );
+    }
+  }
+
+  void openLibrary(RandomPreset item) {
+    Navigator.of(context, rootNavigator: true).push(
+      dictionaryRoute<void>(context, PromptDictionaryManage(library: item)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final state = ref.watch(randomPresetNotifierProvider);
+    final shelf = ref.watch(studioShelfProvider);
+    final tags = ref.watch(tagLibraryPageNotifierProvider);
+    final presets = shelf.available(
+      ref.watch(fixedTagsNotifierProvider).entries,
+    );
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          l.nav_dictionary,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        actions: [
+          const GeneralAssistant(),
+          if (tab == 0)
+            _addLibrary()
+          else if (tab == 1)
+            TextButton.icon(
+              key: const ValueKey('dictionary-new-preset'),
+              onPressed: () => editDictionaryPreset(ref),
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.primary,
+              ),
+              icon: const Icon(Icons.add),
+              label: Text(l.config_newPreset),
+            ),
+          if (tab != 0) const SizedBox(width: 4),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(_pageInset, 4, _pageInset, 12),
+              child: Column(
+                spacing: 10,
+                children: [
+                  StudioPromptModes(
+                    key: const ValueKey('dictionary-tabs'),
+                    labels: [
+                      l.nav_dictionary,
+                      l.studio_preset,
+                      l.common_favorite,
+                    ],
+                    icons: const [
+                      Icons.menu_book_outlined,
+                      Icons.layers_outlined,
+                      Icons.favorite_border,
+                    ],
+                    active: tab,
+                    onChanged: (index) {
+                      FocusScope.of(context).unfocus();
+                      setState(() => tab = index);
+                      if (index == 2) _loadFavorites();
+                    },
+                  ),
+                  DictionarySearch(
+                    key: ValueKey('dictionary-search-$tab'),
+                    controller: search[tab],
+                    hint: [
+                      l.dictionary_searchLibraries,
+                      l.dictionary_searchPresets,
+                      l.dictionary_searchFavorites,
+                    ][tab],
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: switch (tab) {
+                0 => _libraries(state),
+                1 => _presets(presets, shelf),
+                _ => _favorites(presets, shelf, tags),
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _addLibrary() {
+    final l = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+    final labelStyle = Theme.of(
+      context,
+    ).textTheme.bodyMedium!.copyWith(fontSize: 15, fontWeight: FontWeight.w500);
+    final desiredWidth = [l.dictionary_newLibrary, l.dictionary_importLibrary]
+        .map((label) => singleLineTextWidth(context, label, labelStyle) + 58)
+        .fold(128.0, math.max);
+    final width = math.min(
+      desiredWidth,
+      MediaQuery.sizeOf(context).width * .63,
+    );
+    final itemStyle = MenuItemButton.styleFrom(
+      foregroundColor: colors.onSurface,
+      iconColor: colors.onSurface,
+      textStyle: labelStyle,
+      minimumSize: Size(width, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 13),
+    );
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: _pageInset),
+      child: SizedBox(
+        width: width,
+        child: MenuAnchor(
+          crossAxisUnconstrained: false,
+          alignmentOffset: const Offset(0, 3),
+          style: MenuStyle(
+            alignment: AlignmentDirectional.bottomStart,
+            fixedSize: WidgetStatePropertyAll(Size(width, double.infinity)),
+            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+            backgroundColor: WidgetStatePropertyAll(
+              controlSurfaceColor(colors),
+            ),
+            surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+            shadowColor: WidgetStatePropertyAll(
+              colors.shadow.withValues(alpha: .24),
+            ),
+            elevation: const WidgetStatePropertyAll(2),
+            side: WidgetStatePropertyAll(
+              BorderSide(color: colors.onSurface.withValues(alpha: .32)),
+            ),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+          menuChildren: [
+            MenuItemButton(
+              style: itemStyle,
+              leadingIcon: const Icon(
+                Icons.create_new_folder_outlined,
+                size: 21,
+              ),
+              onPressed: createLibrary,
+              child: Text(l.dictionary_newLibrary),
+            ),
+            Divider(
+              height: 1,
+              thickness: 1,
+              indent: 10,
+              endIndent: 10,
+              color: colors.onSurface.withValues(alpha: .18),
+            ),
+            MenuItemButton(
+              style: itemStyle,
+              leadingIcon: const Icon(Icons.save_alt, size: 21),
+              onPressed: importLibrary,
+              child: Text(l.dictionary_importLibrary),
+            ),
+          ],
+          builder: (_, controller, _) => Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton.icon(
+              key: const ValueKey('dictionary-add-library'),
+              style: TextButton.styleFrom(
+                foregroundColor: colors.primary,
+                padding: const EdgeInsetsDirectional.only(start: 4, end: 3),
+              ),
+              onPressed: () =>
+                  controller.isOpen ? controller.close() : controller.open(),
+              icon: const Icon(Icons.add),
+              label: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      l.dictionary_addLibrary,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const Icon(Icons.expand_more, size: 17),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _libraries(RandomPresetState state) {
+    final l = context.l10n;
+    if (state.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (state.error case final error?) return Center(child: Text(error));
+    final model = ref.watch(dictionaryModelProvider);
+    final all = dictionaryLibraries(state)
+        .where(
+          (p) => matches(
+            '${dictionaryName(context, p)} ${p.description ?? ''} ${p.categories.map(l.randomCategoryName).join(' ')}',
+          ),
+        )
+        .toList();
+    final dividerColor = Theme.of(
+      context,
+    ).colorScheme.onSurface.withValues(alpha: .17);
+    return ListView.separated(
+      key: const PageStorageKey('dictionary-library-list'),
+      padding: const EdgeInsets.fromLTRB(_pageInset, 0, _pageInset, _pageInset),
+      itemCount: all.length,
+      itemBuilder: (_, index) => _libraryTile(all[index], model),
+      separatorBuilder: (_, _) =>
+          Divider(height: 1, thickness: .7, color: dividerColor),
+    );
+  }
+
+  Widget _libraryTile(RandomPreset item, String? model) {
+    final l = context.l10n;
+    final template = item.id == StudioLibrary.template.id;
+    final locked = item.isDefault && !supportsOfficialDictionary(model);
+    final summary = item.isDefault
+        ? l.dictionary_officialHint
+        : (item.description?.trim().isNotEmpty == true
+              ? item.description!
+              : item.categories.take(4).map(l.randomCategoryName).join('、'));
+    final colors = Theme.of(context).colorScheme;
+    return ListTile(
+      contentPadding: const EdgeInsetsDirectional.only(start: 9),
+      horizontalTitleGap: 12,
+      minLeadingWidth: 25,
+      leading: Icon(
+        Icons.auto_stories_outlined,
+        size: 23,
+        color: colors.onSurface,
+      ),
+      title: Row(
+        spacing: 6,
+        children: [
+          Flexible(
+            child: Text(
+              dictionaryName(context, item),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+            ),
+          ),
+          if (locked) Icon(Icons.lock_outline, size: 16, color: colors.primary),
+        ],
+      ),
+      subtitle: summary.isEmpty || template
+          ? null
+          : Text(summary, maxLines: 1, overflow: TextOverflow.ellipsis),
+      onTap: locked ? null : () => openLibrary(item),
+      trailing: PopupMenuButton<_LibraryMenu>(
+        icon: const Icon(Icons.more_horiz),
+        tooltip: l.common_moreActions,
+        onSelected: (action) {
+          switch (action) {
+            case _LibraryMenu.open:
+              openLibrary(item);
+            case _LibraryMenu.rules:
+              openDictionaryRules(ref, item);
+            case _LibraryMenu.export:
+              PresetImportDialog.showExport(context, item, asLibrary: true);
+            case _LibraryMenu.tags:
+              Navigator.of(context, rootNavigator: true).push(
+                dictionaryRoute<void>(context, const TagLibraryPageScreen()),
+              );
+          }
+        },
+        itemBuilder: (_) => [
+          if (!locked)
+            PopupMenuItem(
+              value: _LibraryMenu.open,
+              child: Text(l.studio_pickFromLibrary),
+            ),
+          if (!locked)
+            PopupMenuItem(
+              value: _LibraryMenu.rules,
+              child: Text(l.dictionary_rules),
+            ),
+          PopupMenuItem(
+            value: _LibraryMenu.export,
+            child: Text(l.dictionary_exportLibrary),
+          ),
+          if (template)
+            PopupMenuItem(
+              value: _LibraryMenu.tags,
+              child: Text(l.studioPicker_mine),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _presets(List<StudioPreset> list, StudioShelf shelf) {
+    final l = context.l10n;
+    final active = shelf.categories
+        .where((c) => filters.contains(c.id))
+        .map((c) => c.id)
+        .toSet();
+    return ListView(
+      key: const PageStorageKey('dictionary-preset-list'),
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  spacing: 6,
+                  children: [
+                    _dictionaryChip(
+                      l.showroom_all,
+                      active.isEmpty,
+                      (_) => setState(filters.clear),
+                    ),
+                    for (final c in shelf.categories)
+                      _dictionaryChip(
+                        c.name,
+                        active.contains(c.id),
+                        (on) => setState(() {
+                          if (on) {
+                            filters.add(c.id);
+                          } else {
+                            filters.remove(c.id);
+                          }
+                        }),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => manageDictionaryPresetCategories(ref),
+              icon: const Icon(Icons.tune, size: 18),
+              label: Text(l.common_category),
+            ),
+          ],
+        ),
+        const Divider(),
+        for (final p in list)
+          if ((active.isEmpty || p.categories.any(active.contains)) &&
+              _matchesPreset(p))
+            _presetTile(p, shelf),
+      ],
+    );
+  }
+
+  Widget _dictionaryChip(
+    String label,
+    bool selected,
+    ValueChanged<bool> onSelected,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+    return FilterChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: onSelected,
+      showCheckmark: false,
+      shape: const StadiumBorder(),
+      backgroundColor: colors.surfaceContainerHighest,
+      selectedColor: Color.alphaBlend(
+        colors.primary.withValues(alpha: .18),
+        colors.surface,
+      ),
+      side: BorderSide(
+        color: selected
+            ? colors.primary
+            : colors.outline.withValues(alpha: .48),
+      ),
+      labelStyle: TextStyle(
+        color: selected ? colors.primary : colors.onSurface,
+      ),
+    );
+  }
+
+  bool _matchesPreset(StudioPreset p) =>
+      matches('${p.name} ${p.fields.join(' ')}');
+
+  Widget _favorites(
+    List<StudioPreset> list,
+    StudioShelf shelf,
+    TagLibraryPageState tags,
+  ) {
+    final l = context.l10n;
+    final entries =
+        {
+              for (final raw in saved) raw: raw,
+              for (final entry in tags.entries)
+                if (entry.isFavorite) entry.content: entry.name,
+            }.entries
+            .where(
+              (e) =>
+                  !StudioSelection.keys(e.key).any(hidden.contains) &&
+                  matches('${e.value} ${e.key}'),
+            )
+            .toList();
+    final selection = entries.where((e) => picked.contains(e.key)).toList();
+    return ListView(
+      key: const PageStorageKey('dictionary-favorites-list'),
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+      children: [
+        Row(
+          children: [
+            Expanded(child: _heading(l.tagLibrary_tags)),
+            TextButton(
+              onPressed: () => setState(() {
+                multi = !multi;
+                picked.clear();
+              }),
+              child: Text(multi ? l.common_cancel : l.common_multiSelect),
+            ),
+          ],
+        ),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final e in entries)
+              _dictionaryChip(e.value, multi && picked.contains(e.key), (on) {
+                if (!multi) {
+                  showDictionaryPickedActions(ref, [e.key]);
+                  return;
+                }
+                setState(() {
+                  if (on) {
+                    picked.add(e.key);
+                  } else {
+                    picked.remove(e.key);
+                  }
+                });
+              }),
+          ],
+        ),
+        if (selection.isNotEmpty)
+          DictionaryPresetActions(terms: selection.map((e) => e.key).toList()),
+        const Divider(),
+        _heading(l.studio_preset),
+        for (final p in list)
+          if (p.favorite && _matchesPreset(p)) _presetTile(p, shelf),
+      ],
+    );
+  }
+
+  Widget _presetTile(StudioPreset p, StudioShelf shelf) {
+    final l = context.l10n;
+    return _divided(
+      InkWell(
+        onTap: () => editDictionaryPreset(ref, preset: p),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          child: Row(
+            spacing: 8,
+            children: [
+              if (p.cover?.isNotEmpty == true) presetCover(p, size: 60),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 3,
+                  children: [
+                    Text(
+                      p.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                      ),
+                    ),
+                    Text(
+                      p.fields
+                          .where((text) => text.trim().isNotEmpty)
+                          .join(' · '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (p.categories.isNotEmpty)
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          for (final c in shelf.categories)
+                            if (p.categories.contains(c.id))
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                spacing: 4,
+                                children: [
+                                  categoryIcon(context, c.icon, size: 15),
+                                  Text(c.name),
+                                ],
+                              ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: p.favorite ? l.common_unfavorite : l.common_favorite,
+                icon: Icon(
+                  p.favorite ? Icons.favorite : Icons.favorite_border,
+                  color: p.favorite
+                      ? Theme.of(context).colorScheme.primary
+                      : null,
+                ),
+                onPressed: () => saveCreation(
+                  context,
+                  () => ref
+                      .read(studioShelfProvider.notifier)
+                      .change((s) => s.put(p.copy(favorite: !p.favorite))),
+                ),
+              ),
+              PopupMenuButton<_PresetMenu>(
+                icon: const Icon(Icons.more_horiz),
+                tooltip: l.common_moreActions,
+                onSelected: (action) {
+                  switch (action) {
+                    case _PresetMenu.edit:
+                      editDictionaryPreset(ref, preset: p);
+                    case _PresetMenu.duplicate:
+                      editDictionaryPreset(
+                        ref,
+                        preset: StudioPreset.create(
+                          p.name,
+                          p.fields,
+                        ).copy(cover: p.cover, categories: p.categories),
+                      );
+                    case _PresetMenu.delete:
+                      dictionaryPresetContext(ref).delete(ref, p);
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: _PresetMenu.edit,
+                    child: Text(l.common_edit),
+                  ),
+                  PopupMenuItem(
+                    value: _PresetMenu.duplicate,
+                    child: Text(l.common_copy),
+                  ),
+                  PopupMenuItem(
+                    value: _PresetMenu.delete,
+                    child: Text(l.common_delete),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _heading(String title) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 10),
+    child: Text(
+      title,
+      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+    ),
+  );
+
+  Widget _divided(Widget child) =>
+      Column(children: [child, const Divider(height: 1)]);
+}

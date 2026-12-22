@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:nai_launcher/shared/data/models/auth/saved_account.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/data/services/account_manager_provider.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/auth/login_screen.dart';
+import 'package:nai_launcher/features/settings/data/models/auth/saved_account.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/settings/data/services/account_manager_provider.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/settings/screens/auth/login_screen.dart';
 
 class _UnauthenticatedAuthNotifier extends AuthNotifier {
   @override

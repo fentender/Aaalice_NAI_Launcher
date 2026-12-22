@@ -8,12 +8,12 @@ import 'package:dart_mcp/server.dart' as mcp;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/core/agent/audit/audit_sink.dart';
-import 'package:nai_launcher/shared/core/agent/resources/agent_chat_resource_reference.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/agent_image_observation_ledger.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/agent_resource_resolver.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/defined_agent_tool.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/audit/audit_sink.dart';
+import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_image_observation_ledger.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/defined_agent_tool.dart';
 import 'package:nai_launcher/desktop/presentation/mcp/services/mcp_approval_coordinator.dart';
 import 'package:nai_launcher/desktop/presentation/mcp/services/mcp_external_tool_registry_factory.dart';
 import 'package:nai_launcher/desktop/presentation/mcp/services/mcp_tool_call_pipeline.dart';
@@ -21,7 +21,7 @@ import 'package:nai_launcher/desktop/presentation/mcp/services/mcp_image_respons
 import 'package:nai_launcher/desktop/presentation/mcp/services/mcp_tool_session_scope.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_tool_executor.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_image_http_endpoint.dart';
-import 'package:nai_launcher/shared/data/models/prompt_assistant/prompt_assistant_models.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 
 import '../mcp_test_tools.dart';
 

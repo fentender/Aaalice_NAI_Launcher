@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/utils/constant_time_equals.dart';
+import 'package:nai_launcher/core/utils/constant_time_equals.dart';
 
 void main() {
   group('constantTimeEquals', () {

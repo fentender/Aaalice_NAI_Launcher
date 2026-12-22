@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/utils/nai_prompt_parser.dart';
+import 'package:nai_launcher/features/prompt/utils/nai_prompt_parser.dart';
 
 void main() {
   group('NaiPromptParser.splitSegments', () {

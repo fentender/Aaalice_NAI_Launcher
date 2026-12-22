@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import '../../../../shared/core/agent/agent_types.dart';
-import '../../../../shared/presentation/agent_chat/services/defined_agent_tool.dart';
+import '../../../../features/agent/agent/agent_types.dart';
+import '../../../../features/agent/agent_chat/services/defined_agent_tool.dart';
 
 const mcpPreparationToolNames = {
   'prepare_generation',

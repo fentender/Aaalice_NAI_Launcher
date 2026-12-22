@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/autocomplete/autocomplete_settings.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/prompt_input_controller.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/prompt_input_models.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/prompt_input_toolbar.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_settings.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_input_controller.dart';
+import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_input_models.dart';
+import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_input_toolbar.dart';
 
 void main() {
   testWidgets('settings menu toggles the shared underscore preference', (

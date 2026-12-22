@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/utils/novelai_vibe_codec.dart';
-import 'package:nai_launcher/shared/core/utils/vibe_export_utils.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_library_entry.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_reference.dart';
+import 'package:nai_launcher/features/generation/utils/novelai_vibe_codec.dart';
+import 'package:nai_launcher/features/generation/utils/vibe_export_utils.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_library_entry.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
 
 void main() {
   test(

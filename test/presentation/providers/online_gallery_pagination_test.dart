@@ -4,14 +4,14 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/cache/online_gallery_detail_coordinator.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/online_gallery/gallery_source_adapter.dart';
-import 'package:nai_launcher/shared/data/models/danbooru/danbooru_user.dart';
-import 'package:nai_launcher/shared/data/models/online_gallery/gallery_item.dart';
-import 'package:nai_launcher/shared/data/models/online_gallery/gallery_source.dart';
-import 'package:nai_launcher/shared/data/services/danbooru_auth_service.dart';
-import 'package:nai_launcher/shared/presentation/providers/online_gallery_provider.dart';
+import 'package:nai_launcher/features/gallery/cache/online_gallery_detail_coordinator.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/gallery/data/datasources/remote/online_gallery/gallery_source_adapter.dart';
+import 'package:nai_launcher/features/prompt/data/models/danbooru/danbooru_user.dart';
+import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_item.dart';
+import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/features/gallery/data/services/danbooru_auth_service.dart';
+import 'package:nai_launcher/features/gallery/providers/online_gallery_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

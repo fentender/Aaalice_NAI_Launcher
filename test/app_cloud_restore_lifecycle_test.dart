@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/app.dart';
-import 'package:nai_launcher/shared/core/cache/local_gallery_thumbnail_provider.dart';
-import 'package:nai_launcher/shared/data/models/user/user_subscription.dart';
-import 'package:nai_launcher/shared/presentation/providers/subscription_provider.dart';
+import 'package:nai_launcher/app/app.dart';
+import 'package:nai_launcher/features/gallery/cache/local_gallery_thumbnail_provider.dart';
+import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
+import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
 
 import 'helpers/app_bootstrap_effects_harness.dart';
 

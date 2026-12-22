@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/network/critical_network_activity.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/subscription_billing.dart';
-import 'package:nai_launcher/shared/presentation/providers/subscription_billing_freshness.dart';
-import 'package:nai_launcher/shared/presentation/providers/subscription_provider.dart';
+import 'package:nai_launcher/core/network/critical_network_activity.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/settings/providers/subscription_billing.dart';
+import 'package:nai_launcher/features/settings/providers/subscription_billing_freshness.dart';
+import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
 
 import 'subscription_billing_harness.dart';
 

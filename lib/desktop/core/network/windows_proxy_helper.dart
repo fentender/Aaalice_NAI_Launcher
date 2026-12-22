@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:win32_registry/win32_registry.dart';
 
-import '../../../shared/core/utils/app_logger.dart';
-import '../../../shared/core/utils/log_url_redaction.dart';
+import '../../../core/utils/app_logger.dart';
+import '../../../core/utils/log_url_redaction.dart';
 
 /// Windows 系统代理辅助类
 /// 用于读取 Windows 注册表中的代理设置

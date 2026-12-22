@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/gallery/gallery_album.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/providers/gallery_album_provider.dart';
-import 'package:nai_launcher/shared/presentation/widgets/gallery/album_select_dialog.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_album.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/gallery/providers/gallery_album_provider.dart';
+import 'package:nai_launcher/features/gallery/widgets/gallery/album_select_dialog.dart';
 
 void main() {
   testWidgets(

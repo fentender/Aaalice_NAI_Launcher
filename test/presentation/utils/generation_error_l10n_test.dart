@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/network/request_builders/precise_reference_limit_exception.dart';
-import 'package:nai_launcher/shared/core/utils/focused_inpaint_input_exception.dart';
-import 'package:nai_launcher/shared/core/utils/inpaint_mask_utils.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/utils/generation_error_l10n.dart';
+import 'package:nai_launcher/features/generation/network/request_builders/precise_reference_limit_exception.dart';
+import 'package:nai_launcher/features/generation/utils/focused_inpaint_input_exception.dart';
+import 'package:nai_launcher/features/generation/utils/inpaint_mask_utils.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/generation/utils/generation_error_l10n.dart';
 
 void main() {
   final emptyMaskMessage = const EmptyInpaintMaskException().toString();

@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/storage/secure_storage_unavailable_exception.dart';
+import 'package:nai_launcher/core/storage/secure_storage_unavailable_exception.dart';
 import 'package:nai_launcher/desktop/core/storage/windows/dpapi_json_file_store.dart';
 import 'package:nai_launcher/desktop/core/storage/windows/launcher_windows_secure_storage.dart';
 import 'package:path/path.dart' as p;

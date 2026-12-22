@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/presentation/providers/theme_provider.dart';
-import 'package:nai_launcher/shared/presentation/themes/app_theme.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/settings/providers/theme_provider.dart';
+import 'package:nai_launcher/shared/themes/app_theme.dart';
 
 import '../../helpers/memory_local_storage.dart';
 

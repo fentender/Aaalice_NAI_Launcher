@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/shared/core/network/critical_network_activity.dart';
-import 'package:nai_launcher/shared/core/services/auth_error_service.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/nai_user_info_api_service.dart';
-import 'package:nai_launcher/shared/data/services/anlas_statistics_service.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/subscription_provider.dart';
+import 'package:nai_launcher/core/network/critical_network_activity.dart';
+import 'package:nai_launcher/features/settings/services/auth_error_service.dart';
+import 'package:nai_launcher/features/settings/data/datasources/remote/nai_user_info_api_service.dart';
+import 'package:nai_launcher/features/settings/data/services/anlas_statistics_service.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
 
 class _MockUserInfoApi extends Mock implements NAIUserInfoApiService {}
 

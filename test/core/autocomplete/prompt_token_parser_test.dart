@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/autocomplete/completion_models.dart';
-import 'package:nai_launcher/shared/core/autocomplete/prompt_token_parser.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/completion_models.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/prompt_token_parser.dart';
 
 void main() {
   group('PromptTokenParser.parse', () {

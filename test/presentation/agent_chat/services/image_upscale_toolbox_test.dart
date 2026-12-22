@@ -1,34 +1,34 @@
 import 'dart:convert';
+import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/core/agent/permissions/permissions.dart';
-import 'package:nai_launcher/shared/core/agent/resources/agent_chat_resource_reference.dart';
-import 'package:nai_launcher/shared/core/agent/resources/agent_chat_resource_reference_codec.dart';
-import 'package:nai_launcher/shared/core/services/anlas_calculator.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/local_image_api.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart';
-import 'package:nai_launcher/shared/data/models/user/user_subscription.dart';
-import 'package:nai_launcher/shared/data/services/metadata/unified_metadata_parser.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/agent_image_source_loader.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/agent_resource_resolver.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/generated_image_export_writer.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/generation_image_read_contract.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/generation_image_resource.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/generation_save_path_exporter.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/generation_save_path_validator.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/generation_workspace_path_resolver.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/image_upscale_toolbox.dart';
-import 'package:nai_launcher/shared/presentation/providers/comfyui/comfyui_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/image_upscale_coordinator.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/image_workflow_controller.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/novel_ai_upscale_task_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/subscription_provider.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/permissions/permissions.dart';
+import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference.dart';
+import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference_codec.dart';
+import 'package:nai_launcher/features/generation/services/anlas_calculator.dart';
+import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
+import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_image_source_loader.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generated_image_export_writer.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_read_contract.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_resource.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_save_path_exporter.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_save_path_validator.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_workspace_path_resolver.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/image_upscale_toolbox.dart';
+import 'package:nai_launcher/features/generation/providers/generation/image_upscale_coordinator.dart';
+import 'package:nai_launcher/features/generation/providers/generation/novel_ai_upscale_task_provider.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
 
 import '../../../helpers/stale_opus_subscription.dart';
 
@@ -45,7 +45,7 @@ final _sourceRef = AgentChatResourceReferenceCodec.encodeJsonMap(
   generationImageResourceReference('source'),
 );
 
-const _sourceComment = '{"prompt":"1girl, smile"}';
+const _sourceComment = '{"prompt":"1girl, smile","seed":42}';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -110,10 +110,7 @@ void main() {
   }
 
   test('a paid NovelAI upscale runs only at the approved price', () async {
-    final harness = await _Harness.create(
-      source: _png(832, 1216),
-      pageBackend: UpscaleBackend.comfyui,
-    );
+    final harness = await _Harness.create(source: _png(832, 1216));
     addTearDown(harness.dispose);
     final args = {'resource_ref': _sourceRef, 'backend': 'novelai'};
 
@@ -132,15 +129,7 @@ void main() {
     final image = (payload['images'] as List).single as Map;
     expect(image['resource_ref'], isA<Map>());
     expect(image['size'], '1664x2432');
-    expect(
-      harness.coordinator.requests.single.settings.backend,
-      UpscaleBackend.novelai,
-    );
-    // 单次覆盖不写回生成页设置。
-    expect(
-      harness.container.read(imageWorkflowControllerProvider).upscale.backend,
-      UpscaleBackend.comfyui,
-    );
+    expect(harness.coordinator.requests, hasLength(1));
     final registered = harness.registrar.registrations.single;
     expect(registered.embedNaiMetadata, isFalse);
     expect(registered.saveToLocal, isTrue);
@@ -182,41 +171,23 @@ void main() {
   });
 
   test(
-    'ComfyUI needs to be enabled and scale only applies to this call',
+    'external MCP cannot select a computer directly or by default',
     () async {
-      final disabled = await _Harness.create(
-        source: _png(832, 1216),
-        pageBackend: UpscaleBackend.comfyui,
+      final h = await _Harness.create(
+        source: _png(32, 32),
+        allowComputer: false,
       );
-      final enabled = await _Harness.create(
-        source: _png(832, 1216),
-        pageBackend: UpscaleBackend.comfyui,
-        comfyEnabled: true,
-      );
-      addTearDown(disabled.dispose);
-      addTearDown(enabled.dispose);
-
-      final rejected = await disabled.upscale({'resource_ref': _sourceRef});
-      final result = await enabled.upscale({
-        'resource_ref': _sourceRef,
-        'scale': 2.0,
-      });
-
-      expect(_json(rejected)['code'], 'comfyui_disabled');
-      expect(disabled.coordinator.requests, isEmpty);
-      expect(result.isError, isFalse, reason: '${_json(result)}');
-      expect(enabled.coordinator.requests.single.settings.comfyScale, 2.0);
-      expect(enabled.models.fetchCalls, 1);
-      expect(
-        enabled.container
-            .read(imageWorkflowControllerProvider)
-            .upscale
-            .comfyScale,
-        UpscaleWorkflowSettings.defaultComfyScale,
-      );
+      addTearDown(h.dispose);
+      for (final backend in [null, 'computer', 'comfyui']) {
+        final result = await h.upscale({
+          'resource_ref': _sourceRef,
+          if (backend != null) 'backend': backend,
+        });
+        expect(_json(result)['code'], 'invalid_backend');
+      }
+      expect(h.coordinator.requests, isEmpty);
     },
   );
-
   test('invalid arguments are rejected before any request', () async {
     final harness = await _Harness.create(source: _png(832, 1216));
     final oversized = await _Harness.create(source: _png(2048, 2048));
@@ -230,7 +201,7 @@ void main() {
       'invalid_scale': {
         'resource_ref': _sourceRef,
         'backend': 'comfyui',
-        'scale': 3,
+        'scale': -1,
       },
       'invalid_save_path': {
         'resource_ref': _sourceRef,
@@ -276,6 +247,134 @@ void main() {
     expect(unauthenticated['code'], 'authentication_required');
   });
 
+  test(
+    'published computer upscale uses agent permissions and delivers one saved result',
+    () => HttpOverrides.runWithHttpOverrides(() async {
+      final h = await _Harness.create(source: _png(32, 32));
+      addTearDown(h.dispose);
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final submitted = <Map>[];
+      const canvas = {
+        'model': 'anime',
+        'name': 'Anime',
+        'operation': 'upscale',
+        'bindings': {'image': 'original'},
+      };
+      final model = {
+        'id': 'anime',
+        'name': 'Anime',
+        'description': '',
+        'canvas': canvas,
+        'inputs': [
+          {
+            'id': 'original',
+            'name': 'Image',
+            'type': 'image',
+            'required': true,
+            'agent': true,
+          },
+          {'id': 'scale', 'name': 'Scale', 'type': 'number', 'agent': true},
+          {'id': 'tile', 'name': 'Tile', 'type': 'integer', 'agent': false},
+        ],
+        'outputs': [
+          {'id': 'result', 'name': 'Result', 'type': 'image', 'default': true},
+        ],
+      };
+      var polls = 0;
+      server.listen((request) async {
+        final response = request.response;
+        response.headers.contentType = ContentType.json;
+        switch (request.uri.path) {
+          case '/models':
+            response.write(
+              jsonEncode({
+                'models': [model],
+              }),
+            );
+          case '/generate':
+            submitted.add(
+              jsonDecode(await utf8.decoder.bind(request).join()) as Map,
+            );
+            response.write(jsonEncode({'id': 'job'}));
+          case '/tasks/job':
+            response.write(
+              jsonEncode(
+                polls++ == 0
+                    ? {
+                        'status': 'in_progress',
+                        'progress': {
+                          'stage': 'upscaling',
+                          'step': 1,
+                          'total': 3,
+                        },
+                      }
+                    : {
+                        'status': 'completed',
+                        'canvas': canvas,
+                        'workflow': 'anime',
+                        'workflow_name': 'Anime',
+                        'inputs': {'scale': 2},
+                        'output_names': {'result': 'Result'},
+                        'outputs': {
+                          'result': [
+                            {'type': 'image', 'resource': 'r1'},
+                          ],
+                        },
+                      },
+              ),
+            );
+          case '/images/r1':
+            response.headers.contentType = ContentType('image', 'png');
+            response.add(_png(64, 64));
+          default:
+            response.statusCode = 404;
+        }
+        await response.close();
+      });
+      final pc = h.container.read(localGenerationProvider);
+      await pc.connect('http://127.0.0.1:${server.port}', 'test');
+      final args = {
+        'resource_ref': _sourceRef,
+        'backend': 'computer',
+        'workflow': 'anime',
+        'scale': 2,
+        'save_path': 'out/pc.png',
+      };
+      final denied = await h.upscale({
+        ...args,
+        'inputs': {'tile': 512},
+      });
+      expect(_json(denied)['code'], 'invalid_workflow_request');
+      expect(submitted, isEmpty);
+      expect(await h.estimate(args), 0);
+      final result = await h.upscale(args);
+      final payload = _json(result);
+      expect(payload['task_id'], 'job', reason: payload.toString());
+      expect(submitted.single['mode'], 'agent');
+      expect(submitted.single['inputs']['original'], contains('base64'));
+      expect(h.registrar.receipts.single?.inputs['scale'], 2);
+      expect(h.registrar.receipts.single?.source?['prompt'], '1girl, smile');
+      expect(h.registrar.receipts.single?.source?['seed'], 42);
+      final published = (await pc.agentModels()).single;
+      expect(published.toJson()['canvas']['operation'], 'upscale');
+      expect(
+        published.agentInputs.keys,
+        unorderedEquals(['original', 'scale']),
+      );
+      await pc.agentSubmit(published, {'original': h.registrar.output!.bytes});
+      expect(submitted.last['inputs']['original'], {'resource': 'r1'});
+      expect(
+        File(
+          (payload['images'] as List).single['saved_path'] as String,
+        ).existsSync(),
+        isTrue,
+      );
+      expect(h.coordinator.requests, isEmpty);
+      expect(pc.watching, isEmpty);
+    }, _Loopback()),
+  );
+
   test('save_path writes a copy of the upscaled image', () async {
     final harness = await _Harness.create(source: _png(832, 1216));
     addTearDown(harness.dispose);
@@ -317,15 +416,13 @@ final class _Harness {
     required this.toolbox,
     required this.coordinator,
     required this.registrar,
-    required this.models,
     required this.workspace,
     required this.reconfigure,
   });
 
   static Future<_Harness> create({
     required Uint8List source,
-    UpscaleBackend pageBackend = UpscaleBackend.novelai,
-    bool comfyEnabled = false,
+    bool allowComputer = true,
     int subscriptionTier = 1,
     SubscriptionNotifier Function()? subscription,
     bool novelAiRunning = false,
@@ -333,16 +430,9 @@ final class _Harness {
   }) async {
     final workspace = await Directory.systemTemp.createTemp('agent-upscale-');
     final registrar = _Registrar(workspace);
-    final models = _StubModels();
     final container = ProviderContainer(
       overrides: [
-        imageWorkflowControllerProvider.overrideWith(
-          () => _StubWorkflowController(
-            ImageWorkflowState(
-              upscale: UpscaleWorkflowSettings(backend: pageBackend),
-            ),
-          ),
-        ),
+        secureStorageServiceProvider.overrideWith((ref) => _Storage()),
         subscriptionNotifierProvider.overrideWith(
           subscription ?? () => _TestSubscription(subscriptionTier),
         ),
@@ -350,10 +440,6 @@ final class _Harness {
           (ref) => _FakeCoordinator(ref, result),
         ),
         imageGenerationNotifierProvider.overrideWith(() => registrar),
-        comfyUISettingsProvider.overrideWith(
-          () => _StubComfySettings(comfyEnabled),
-        ),
-        comfyUISeedvr2ModelsProvider.overrideWith(() => models),
         novelAiUpscaleTaskProvider.overrideWith(
           () => _StubNovelAiTask(running: novelAiRunning),
         ),
@@ -366,7 +452,7 @@ final class _Harness {
       workspaceDir: workspace.path,
     );
     final writer = GeneratedImageExportWriter(env: pathResolver.env);
-    final toolbox = ImageUpscaleToolbox(ref);
+    final toolbox = ImageUpscaleToolbox(ref, allowComputer: allowComputer);
     void configure() => toolbox.configure(
       sourceLoader: AgentImageSourceLoader(
         resolver: _BytesResolver(ref, _withComment(source)),
@@ -386,7 +472,6 @@ final class _Harness {
       toolbox: toolbox,
       coordinator: coordinator,
       registrar: registrar,
-      models: models,
       workspace: workspace,
       reconfigure: configure,
     );
@@ -396,7 +481,6 @@ final class _Harness {
   final ImageUpscaleToolbox toolbox;
   final _FakeCoordinator coordinator;
   final _Registrar registrar;
-  final _StubModels models;
   final Directory workspace;
 
   /// 权限档切换重建注册表时会重新配置同一个工具箱。
@@ -463,12 +547,36 @@ final class _Registration {
   final bool embedNaiMetadata;
 }
 
+final class _Loopback extends HttpOverrides {}
+
+final class _Storage extends SecureStorageService {
+  @override
+  Future<void> write(String key, String value) async {}
+}
+
 final class _Registrar extends ImageGenerationNotifier {
   _Registrar(this._directory);
 
   final Directory _directory;
   final registrations = <_Registration>[];
   int restoreCalls = 0;
+  final receipts = <LocalGenerationReceipt?>[];
+  GeneratedImage? output;
+  @override
+  Future<List<GeneratedImage>> registerBatch(
+    List<(Uint8List, LocalGenerationReceipt?)> entries, {
+    String? batchId,
+    Uint8List? source,
+  }) async {
+    receipts.add(entries.single.$2);
+    output = GeneratedImage(
+      id: 'output',
+      bytes: entries.single.$1,
+      width: 64,
+      height: 64,
+    );
+    return [output!];
+  }
 
   @override
   ImageGenerationState build() => const ImageGenerationState();
@@ -530,15 +638,6 @@ final class _BytesResolver extends AgentResourceResolver {
   );
 }
 
-final class _StubWorkflowController extends ImageWorkflowController {
-  _StubWorkflowController(this._initial);
-
-  final ImageWorkflowState _initial;
-
-  @override
-  ImageWorkflowState build() => _initial;
-}
-
 final class _TestSubscription extends SubscriptionNotifier {
   _TestSubscription(this._tier);
 
@@ -547,25 +646,6 @@ final class _TestSubscription extends SubscriptionNotifier {
   @override
   SubscriptionState build() =>
       SubscriptionState.loaded(UserSubscription(tier: _tier, active: true));
-}
-
-final class _StubComfySettings extends ComfyUISettings {
-  _StubComfySettings(this._enabled);
-
-  final bool _enabled;
-
-  @override
-  ComfyUISettingsState build() => ComfyUISettingsState(enabled: _enabled);
-}
-
-final class _StubModels extends ComfyUISeedvr2Models {
-  int fetchCalls = 0;
-
-  @override
-  List<String> build() => const [];
-
-  @override
-  Future<void> fetch({bool force = false}) async => fetchCalls++;
 }
 
 final class _StubNovelAiTask extends NovelAiUpscaleTaskNotifier {

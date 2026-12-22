@@ -27,6 +27,8 @@ lib/generated_plugin_registrant.dart
 
 # Freezed 和 json_serializable 生成的文件
 *.g.dart
+!lib/features/generation/providers/generation/generation_settings_notifiers.g.dart
+!lib/features/generation/providers/generation/reference_panel_notifier.g.dart
 *.freezed.dart
 *.mocks.dart
 

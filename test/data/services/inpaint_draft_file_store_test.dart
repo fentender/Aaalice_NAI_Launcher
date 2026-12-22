@@ -4,11 +4,11 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/utils/decoded_image_size.dart';
-import 'package:nai_launcher/shared/data/models/inpaint/inpaint_draft.dart';
-import 'package:nai_launcher/shared/data/services/inpaint_draft_file_store.dart';
-import 'package:nai_launcher/shared/data/services/inpaint_draft_repository.dart';
-import 'package:nai_launcher/shared/data/services/metadata/hash_calculator.dart';
+import 'package:nai_launcher/core/utils/decoded_image_size.dart';
+import 'package:nai_launcher/features/generation/data/models/inpaint/inpaint_draft.dart';
+import 'package:nai_launcher/features/generation/data/services/inpaint_draft_file_store.dart';
+import 'package:nai_launcher/features/generation/data/services/inpaint_draft_repository.dart';
+import 'package:nai_launcher/features/gallery/data/services/metadata/hash_calculator.dart';
 
 import '../../helpers/corrupt_png.dart';
 import '../../helpers/exif_orientation_fixture.dart';

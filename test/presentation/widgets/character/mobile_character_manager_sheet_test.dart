@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/data/models/character/character_prompt.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/adaptive_presenter.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/providers/prompt_assistant_history_provider.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/widgets/prompt_assistant_overlay.dart';
-import 'package:nai_launcher/shared/presentation/providers/character_position_canvas_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/character_prompt_provider.dart';
-import 'package:nai_launcher/shared/presentation/widgets/character/mobile_character_manager_sheet.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/adaptive/adaptive_presenter.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/providers/prompt_assistant_history_provider.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/prompt_assistant_overlay.dart';
+import 'package:nai_launcher/features/character/providers/character_position_canvas_provider.dart';
+import 'package:nai_launcher/features/character/providers/character_prompt_provider.dart';
+import 'package:nai_launcher/features/character/widgets/character/mobile_character_manager_sheet.dart';
 
 class _SingleCharacterNotifier extends CharacterPromptNotifier {
   @override

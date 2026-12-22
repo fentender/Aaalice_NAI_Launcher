@@ -7,16 +7,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/data/models/character/character_prompt.dart';
-import 'package:nai_launcher/shared/data/models/tag_library/tag_library_entry.dart';
-import 'package:nai_launcher/shared/data/repositories/character_prompt_repository.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/providers/character_prompt_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/tag_library_page_provider.dart';
-import 'package:nai_launcher/shared/presentation/widgets/character/character_prompt_button.dart';
-import 'package:nai_launcher/shared/presentation/widgets/character/inline_character_row.dart';
-import 'package:nai_launcher/shared/presentation/widgets/tag_library/tag_library_picker_dialog.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/features/prompt/data/models/tag_library/tag_library_entry.dart';
+import 'package:nai_launcher/features/character/data/repositories/character_prompt_repository.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/character/providers/character_prompt_provider.dart';
+import 'package:nai_launcher/features/prompt/providers/tag_library_page_provider.dart';
+import 'package:nai_launcher/features/character/widgets/character/character_prompt_button.dart';
+import 'package:nai_launcher/features/character/widgets/character/inline_character_row.dart';
+import 'package:nai_launcher/features/prompt/widgets/tag_library/tag_library_picker_dialog.dart';
 
 void main() {
   late Directory hiveTempDir;

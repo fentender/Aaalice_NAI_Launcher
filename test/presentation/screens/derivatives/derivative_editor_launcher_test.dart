@@ -7,14 +7,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/screens/derivatives/derivative_editor_launcher.dart';
-import 'package:nai_launcher/shared/presentation/screens/mosaic/mosaic_editor_launcher.dart';
-import 'package:nai_launcher/shared/presentation/screens/mosaic/mosaic_editor_screen.dart';
-import 'package:nai_launcher/shared/presentation/screens/watermark/watermark_editor_launcher.dart';
-import 'package:nai_launcher/shared/presentation/screens/watermark/watermark_editor_screen.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/gallery/screens/derivatives/derivative_editor_launcher.dart';
+import 'package:nai_launcher/features/gallery/screens/mosaic/mosaic_editor_launcher.dart';
+import 'package:nai_launcher/features/gallery/screens/mosaic/mosaic_editor_screen.dart';
+import 'package:nai_launcher/features/settings/screens/watermark/watermark_editor_launcher.dart';
+import 'package:nai_launcher/features/settings/screens/watermark/watermark_editor_screen.dart';
 import 'package:path/path.dart' as p;
 
 typedef _Variant = ({

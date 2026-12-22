@@ -6,14 +6,14 @@
 
 | 职责 | 入口 |
 |---|---|
-| 协议模型与限制 | [models.dart](../lib/shared/core/cloud_sync/models.dart) |
-| 同步协调、上传与下载 | [coordinator.dart](../lib/shared/core/cloud_sync/coordinator.dart)、[snapshot_uploader.dart](../lib/shared/core/cloud_sync/snapshot_uploader.dart)、[snapshot_transfer.dart](../lib/shared/core/cloud_sync/snapshot_transfer.dart) |
-| 小对象打包与上传产物 | [snapshot_object_packer.dart](../lib/shared/core/cloud_sync/snapshot_object_packer.dart)、[snapshot_upload_plan.dart](../lib/shared/core/cloud_sync/snapshot_upload_plan.dart) |
-| 有界调度 | [bounded_transfer_scheduler.dart](../lib/shared/core/cloud_sync/bounded_transfer_scheduler.dart) |
-| 后端契约与四种实现 | [backend/](../lib/shared/core/cloud_sync/backend/) |
-| 本地准备与持久化 | [app_cloud_sync_data_source.dart](../lib/shared/data/cloud_sync/app_cloud_sync_data_source.dart)、[verified_blob_store.dart](../lib/shared/data/cloud_sync/verified_blob_store.dart) |
-| 内容类型与适配器 | [content_selection.dart](../lib/shared/core/cloud_sync/content_selection.dart)、[app_cloud_sync_adapters.dart](../lib/shared/data/cloud_sync/app_cloud_sync_adapters.dart) |
-| 业务入口与界面 | [providers/cloud_sync/](../lib/shared/presentation/providers/cloud_sync/)、[screens/cloud_sync/](../lib/shared/presentation/screens/cloud_sync/) |
+| 协议模型与限制 | [models.dart](../lib/features/settings/cloud_sync/models.dart) |
+| 同步协调、上传与下载 | [coordinator.dart](../lib/features/settings/cloud_sync/coordinator.dart)、[snapshot_uploader.dart](../lib/features/settings/cloud_sync/snapshot_uploader.dart)、[snapshot_transfer.dart](../lib/features/settings/cloud_sync/snapshot_transfer.dart) |
+| 小对象打包与上传产物 | [snapshot_object_packer.dart](../lib/features/settings/cloud_sync/snapshot_object_packer.dart)、[snapshot_upload_plan.dart](../lib/features/settings/cloud_sync/snapshot_upload_plan.dart) |
+| 有界调度 | [bounded_transfer_scheduler.dart](../lib/features/settings/cloud_sync/bounded_transfer_scheduler.dart) |
+| 后端契约与四种实现 | [backend/](../lib/features/settings/cloud_sync/backend/) |
+| 本地准备与持久化 | [app_cloud_sync_data_source.dart](../lib/features/settings/data/cloud_sync/app_cloud_sync_data_source.dart)、[verified_blob_store.dart](../lib/features/settings/data/cloud_sync/verified_blob_store.dart) |
+| 内容类型与适配器 | [content_selection.dart](../lib/features/settings/cloud_sync/content_selection.dart)、[app_cloud_sync_adapters.dart](../lib/features/settings/data/cloud_sync/app_cloud_sync_adapters.dart) |
+| 业务入口与界面 | [providers/cloud_sync/](../lib/features/settings/providers/cloud_sync/)、[screens/cloud_sync/](../lib/features/settings/screens/cloud_sync/) |
 | 回归测试 | [test/core/cloud_sync/](../test/core/cloud_sync/)、[test/data/cloud_sync/](../test/data/cloud_sync/) |
 
 ## 协议与数据身份
@@ -73,7 +73,7 @@
 日常修改优先运行受影响测试；下面的目录用于限定云同步范围：
 
 ~~~powershell
-pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/test_affected.ps1 -Path "lib/shared/core/cloud_sync,lib/shared/data/cloud_sync,lib/shared/presentation/providers/cloud_sync,lib/shared/presentation/screens/cloud_sync"
+pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/test_affected.ps1 -Path "lib/features/settings/cloud_sync,lib/features/settings/data/cloud_sync,lib/features/settings/providers/cloud_sync,lib/features/settings/screens/cloud_sync,lib/features/agent/data/cloud_sync"
 ~~~
 
 协议、并发、恢复或性能变化时使用有总时限的基准入口：

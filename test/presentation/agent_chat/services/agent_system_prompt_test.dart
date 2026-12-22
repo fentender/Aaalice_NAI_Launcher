@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/agent/agent_settings.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/agent_system_prompt.dart';
+import 'package:nai_launcher/features/agent/data/models/agent/agent_settings.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_system_prompt.dart';
 
 void main() {
   test('plain-language replacement retains current execution context', () {

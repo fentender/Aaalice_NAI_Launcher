@@ -2,8 +2,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/utils/image_share_sanitizer.dart';
-import 'package:nai_launcher/shared/data/services/metadata/hash_calculator.dart';
+import 'package:nai_launcher/core/utils/image_share_sanitizer.dart';
+import 'package:nai_launcher/features/gallery/data/services/metadata/hash_calculator.dart';
 import 'package:nai_launcher/desktop/presentation/mcp/services/mcp_image_display_cache.dart';
 import 'package:path/path.dart' as p;
 

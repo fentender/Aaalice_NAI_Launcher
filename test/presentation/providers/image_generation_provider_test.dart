@@ -11,32 +11,33 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:image/image.dart' as img;
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/shared/core/constants/api_constants.dart';
-import 'package:nai_launcher/shared/core/utils/focused_inpaint_input_exception.dart';
-import 'package:nai_launcher/shared/core/utils/focused_inpaint_utils.dart';
-import 'package:nai_launcher/shared/core/utils/image_save_utils.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/nai_image_enhancement_api_service.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/nai_image_generation_api_service.dart';
-import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_entry.dart';
-import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_prompt_type.dart';
-import 'package:nai_launcher/shared/data/models/gallery/gallery_index_admission.dart';
-import 'package:nai_launcher/shared/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/shared/data/services/metadata/unified_metadata_parser.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart';
-import 'package:nai_launcher/shared/data/models/image/image_stream_chunk.dart';
-import 'package:nai_launcher/shared/data/models/user/user_subscription.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_reference.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/image_workflow_controller.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/generation_request_resolution.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/stream_preview_decode.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_save_settings_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/local_gallery_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/subscription_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/notification_settings_provider.dart';
-import 'package:nai_launcher/shared/presentation/services/generation_history_storage_service.dart';
+import 'package:nai_launcher/core/constants/api_constants.dart';
+import 'package:nai_launcher/features/generation/utils/focused_inpaint_input_exception.dart';
+import 'package:nai_launcher/features/generation/utils/focused_inpaint_utils.dart';
+import 'package:nai_launcher/features/gallery/utils/image_save_utils.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/features/generation/data/datasources/remote/nai_image_enhancement_api_service.dart';
+import 'package:nai_launcher/features/generation/data/datasources/remote/nai_image_generation_api_service.dart';
+import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
+import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_index_admission.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_stream_chunk.dart';
+import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
+import 'package:nai_launcher/features/generation/providers/generation/generation_request_resolution.dart';
+import 'package:nai_launcher/features/generation/providers/generation/stream_preview_decode.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/settings/providers/image_save_settings_provider.dart';
+import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
+import 'package:nai_launcher/features/settings/providers/notification_settings_provider.dart';
+import 'package:nai_launcher/features/gallery/services/generation_history_storage_service.dart';
 import 'package:path/path.dart' as p;
 
 import '../../helpers/controlled_preview_images.dart';
@@ -716,14 +717,22 @@ void main() {
         container.read(imagesPerRequestProvider.notifier).set(3);
         container.read(subscriptionNotifierProvider);
 
+        final pc = container.read(localGenerationProvider);
+        final flow = container.read(imageWorkflowControllerProvider);
+        final draft = pc.canvasParameters(
+          flow,
+          container.read(generationParamsNotifierProvider),
+        )!;
+        expect(draft.modes, isEmpty);
+        pc.applyParameters(
+          null,
+          draft.change({'width': 512, 'height': 768, 'batch_size': 6}),
+        );
         final params = container
             .read(generationParamsNotifierProvider)
-            .copyWith(
-              prompt: 'multi sample',
-              width: 512,
-              height: 768,
-              nSamples: 2,
-            );
+            .copyWith(prompt: 'multi sample');
+        expect(params.nSamples, 2);
+        expect(pc.canvasParameters(flow, params)!.values['batch_size'], 6);
 
         await container
             .read(imageGenerationNotifierProvider.notifier)
@@ -731,6 +740,9 @@ void main() {
 
         final state = container.read(imageGenerationNotifierProvider);
         expect(requestSampleCounts, equals([3, 3]));
+        pc.applyParameters(null, draft.change({'batch_size': 2}));
+        expect(container.read(imagesPerRequestProvider), 1);
+        expect(container.read(generationParamsNotifierProvider).nSamples, 2);
         expect(state.status, GenerationStatus.completed);
         expect(state.currentImages, hasLength(6));
         expect(state.displayImages, hasLength(6));
@@ -744,6 +756,61 @@ void main() {
         expect(subscriptionNotifier.refreshBalanceCallCount, 1);
       },
     );
+
+    test('多次请求间删除早到的图片，后续事件和本次结果都不再包含它', () async {
+      final mockApiService = MockNAIImageGenerationApiService();
+      final bytes = _validImageBytes(width: 512, height: 768);
+      String? removed;
+      var calls = 0;
+      when(
+        () => mockApiService.generateImageStream(
+          any(),
+          focusedInpaintEnabled: any(named: 'focusedInpaintEnabled'),
+          minimumContextMegaPixels: any(named: 'minimumContextMegaPixels'),
+          focusedSelectionRect: any(named: 'focusedSelectionRect'),
+        ),
+      ).thenAnswer((_) async* {
+        if (++calls == 2) {
+          removed = container
+              .read(imageGenerationNotifierProvider)
+              .currentImages
+              .single
+              .id;
+          await container
+              .read(imageGenerationNotifierProvider.notifier)
+              .removeImages([removed!]);
+        }
+        yield ImageStreamChunk.complete(bytes);
+      });
+      container.dispose();
+      container = _createAuthenticatedContainer(
+        overrides: [
+          naiImageGenerationApiServiceProvider.overrideWithValue(
+            mockApiService,
+          ),
+          subscriptionNotifierProvider.overrideWith(
+            TestSubscriptionNotifier.new,
+          ),
+        ],
+      );
+      await container
+          .read(notificationSettingsNotifierProvider.notifier)
+          .setSoundEnabled(false);
+      await container
+          .read(imageSaveSettingsNotifierProvider.notifier)
+          .setAutoSave(false);
+      final params = container.read(generationParamsNotifierProvider);
+      final outcome = await container
+          .read(imageGenerationNotifierProvider.notifier)
+          .generate(params.copyWith(nSamples: 2), batchSizeOverride: 1);
+      final result = (outcome as GenerationRunCompleted).images;
+      expect(removed, isNotNull);
+      expect(result.single.id, isNot(removed));
+      final state = container.read(imageGenerationNotifierProvider);
+      expect(state.currentImages.single.id, result.single.id);
+      expect(state.displayImages.single.id, result.single.id);
+      expect(state.findImageById(removed!), isNull);
+    });
 
     test('img2img batch results share one comparison source', () async {
       final mockApiService = MockNAIImageGenerationApiService();
@@ -819,6 +886,127 @@ void main() {
       expect(images.last.comparisonSource, same(images.first.comparisonSource));
       expect(images.first.comparisonSource!.bytes, orderedEquals(source));
       expect(images.every((image) => image.canCompareWithSource), isTrue);
+    });
+
+    test('登记写入失败可感知，重试同一个批次复用原记录', () async {
+      final storage = _PausedHistory();
+      final scoped = _createAuthenticatedContainer(
+        overrides: [
+          generationHistoryStorageServiceProvider.overrideWithValue(storage),
+        ],
+      );
+      addTearDown(scoped.dispose);
+      await scoped
+          .read(imageSaveSettingsNotifierProvider.notifier)
+          .setAutoSave(false);
+      final notifier = scoped.read(imageGenerationNotifierProvider.notifier);
+      final bytes = _validImageBytes(width: 16, height: 16);
+      Future<List<GeneratedImage>> register() =>
+          notifier.registerBatch([(bytes, null)], batchId: 'retry');
+      final check = expectLater(
+        register(),
+        throwsA(isA<FileSystemException>()),
+      );
+      final id = await storage.registered.future.timeout(
+        const Duration(seconds: 5),
+      );
+      storage.release.completeError(const FileSystemException('disk full'));
+      await check;
+      expect((await register()).single.id, id);
+      expect(
+        scoped.read(imageGenerationNotifierProvider).history.single.id,
+        id,
+      );
+    });
+
+    test('等待文件写入时移除图片，不返回已删除的文件', () async {
+      final scoped = _createAuthenticatedContainer(
+        overrides: [
+          localGalleryNotifierProvider.overrideWith(
+            TestLocalGalleryNotifier.new,
+          ),
+        ],
+      );
+      addTearDown(scoped.dispose);
+      final dir = await Directory.systemTemp.createTemp('nai_deleted_output_');
+      addTearDown(() => dir.delete(recursive: true));
+      final notifier = scoped.read(imageGenerationNotifierProvider.notifier);
+      final removed = Completer<void>();
+      scoped.listen(imageGenerationNotifierProvider, (_, next) {
+        if (next.history.isEmpty || removed.isCompleted) return;
+        final id = next.history.single.id;
+        removed.complete(
+          Future.microtask(() async {
+            await notifier.removeImages([id]);
+          }),
+        );
+      });
+      final image = await notifier.registerExternalImageEntry(
+        _validImageBytes(width: 32, height: 32),
+        params: scoped.read(generationParamsNotifierProvider),
+        saveToLocal: true,
+        saveDirectoryPath: dir.path,
+        syncToGalleryIndex: false,
+      );
+      await removed.future.timeout(const Duration(seconds: 5));
+      expect(image, isNull);
+      expect(scoped.read(imageGenerationNotifierProvider).history, isEmpty);
+      expect(dir.listSync(recursive: true).whereType<File>(), isEmpty);
+    });
+
+    test('等待历史写入时删除，交付必须失败且不能回填删除项', () async {
+      final storage = _PausedHistory();
+      final scoped = _createAuthenticatedContainer(
+        overrides: [
+          generationHistoryStorageServiceProvider.overrideWithValue(storage),
+          localGalleryNotifierProvider.overrideWith(
+            TestLocalGalleryNotifier.new,
+          ),
+        ],
+      );
+      addTearDown(scoped.dispose);
+      final notifier = scoped.read(imageGenerationNotifierProvider.notifier);
+      final batch = notifier.registerBatch([
+        (_validImageBytes(width: 16, height: 16), null),
+      ], batchId: 'removed');
+      final check = expectLater(batch, throwsFormatException);
+      try {
+        final id = await storage.registered.future.timeout(
+          const Duration(seconds: 5),
+        );
+        await notifier.removeImages([id]);
+      } finally {
+        storage.release.complete();
+      }
+      await check;
+      expect(scoped.read(imageGenerationNotifierProvider).history, isEmpty);
+    });
+
+    test('同一批恢复复用记录，删除后旧批不能复活，新交付独立登记', () async {
+      final notifier = container.read(imageGenerationNotifierProvider.notifier);
+      final bytes = _validImageBytes(width: 16, height: 16);
+      await container
+          .read(imageSaveSettingsNotifierProvider.notifier)
+          .setAutoSave(false);
+      Future<List<GeneratedImage>> deliver(String id) =>
+          notifier.registerBatch([(bytes, null), (bytes, null)], batchId: id);
+      final original = await deliver('job');
+      final restored = await deliver('job');
+      expect(restored.first.id, original.first.id);
+      expect(
+        container.read(imageGenerationNotifierProvider).history,
+        hasLength(2),
+      );
+      await notifier.removeImages([original.first.id]);
+      await expectLater(deliver('job'), throwsFormatException);
+      final fresh = await deliver('new');
+      expect(fresh.first.id, isNot(original.first.id));
+      expect(
+        container
+            .read(imageGenerationNotifierProvider)
+            .findImageById(original.first.id),
+        isNull,
+      );
     });
 
     test(
@@ -2172,4 +2360,21 @@ Future<Uint8List> _buildImageWithEmbeddedMetadata({
     params: params,
     actualSeed: seed,
   );
+}
+
+final class _PausedHistory extends GenerationHistoryStorageService {
+  _PausedHistory() : super(enabled: false);
+  final registered = Completer<String>();
+  final release = Completer<void>();
+
+  @override
+  Future<void> persistImages({
+    required Iterable<GeneratedImage> changedImages,
+    required List<String> order,
+  }) async {
+    if (order.isNotEmpty && !registered.isCompleted) {
+      registered.complete(order.single);
+      await release.future.timeout(const Duration(seconds: 5));
+    }
+  }
 }

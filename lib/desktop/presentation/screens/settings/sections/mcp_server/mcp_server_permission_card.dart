@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../../../shared/core/utils/localization_extension.dart';
-import '../../../../../../shared/presentation/agent_settings/widgets/agent_permission_mode_confirmation.dart';
+import '../../../../../../shared/utils/localization_extension.dart';
+import '../../../../../../features/agent/agent_settings/widgets/agent_permission_mode_confirmation.dart';
 import '../../../../mcp/providers/mcp_server_notifier.dart';
-import '../../../../../../shared/data/models/prompt_assistant/prompt_assistant_models.dart';
-import '../../../../../../shared/presentation/themes/design_tokens.dart';
-import '../../../../../../shared/presentation/screens/settings/widgets/settings_card.dart';
+import '../../../../../../features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
+import '../../../../../../shared/themes/design_tokens.dart';
+import '../../../../../../features/settings/screens/settings/widgets/settings_card.dart';
 
 /// 外部 MCP 客户端的工具权限分组，与聊天端共用同一套权限模式语义。
 class McpServerPermissionCard extends ConsumerWidget {

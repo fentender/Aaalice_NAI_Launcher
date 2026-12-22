@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/core/agent/harness/context_overflow.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/harness/context_overflow.dart';
 
 AssistantMessage _error(String errorMessage, {String? provider}) =>
     AssistantMessage(

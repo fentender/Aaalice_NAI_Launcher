@@ -7,20 +7,20 @@ import 'dart:ui' show Rect;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/core/agent/resources/agent_chat_resource_reference.dart';
-import 'package:nai_launcher/shared/core/agent/resources/agent_chat_resource_reference_codec.dart';
-import 'package:nai_launcher/shared/core/utils/display_thumbnail_utils.dart';
-import 'package:nai_launcher/shared/core/utils/inpaint_mask_utils.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart';
-import 'package:nai_launcher/shared/data/models/inpaint/inpaint_draft.dart';
-import 'package:nai_launcher/shared/data/models/inpaint/inpaint_draft_status.dart';
-import 'package:nai_launcher/shared/data/services/inpaint_draft_file_repository.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/agent_image_observation_ledger.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/manual_inpaint_toolbox.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/image_workflow_controller.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/image_editor_types.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference.dart';
+import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference_codec.dart';
+import 'package:nai_launcher/core/utils/display_thumbnail_utils.dart';
+import 'package:nai_launcher/features/generation/utils/inpaint_mask_utils.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/generation/data/models/inpaint/inpaint_draft.dart';
+import 'package:nai_launcher/features/generation/data/models/inpaint/inpaint_draft_status.dart';
+import 'package:nai_launcher/features/generation/data/services/inpaint_draft_file_repository.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_image_observation_ledger.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/manual_inpaint_toolbox.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/image_editor_types.dart';
 
 import '../../../helpers/exif_orientation_fixture.dart';
 
@@ -271,10 +271,8 @@ void main() {
       anlasEstimator: (_, _) => 0,
       workspaceDir: root.path,
       repository: repository,
-      editorLauncher: (_, __, ___) => ManualInpaintEditorSession(
-        result: editorResult.future,
-        close: () {},
-      ),
+      editorLauncher: (_, __, ___) =>
+          ManualInpaintEditorSession(result: editorResult.future, close: () {}),
     );
     final tools = {for (final tool in toolbox.tools()) tool.name: tool};
     final created = _json(
@@ -1381,6 +1379,7 @@ class _RecordingImageGenerationNotifier extends ImageGenerationNotifier {
     bool preserveCharacterSnapshot = false,
     GenerationFocusedSnapshot? focusedOverride,
     bool bypassRandomPrompt = false,
+    GenerationTask? task,
   }) async {
     prompt = params.prompt;
     this.bypassRandomPrompt = bypassRandomPrompt;

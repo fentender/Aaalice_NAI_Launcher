@@ -2,12 +2,12 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/utils/image_save_utils.dart';
-import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_entry.dart';
-import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_prompt_type.dart';
-import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart';
-import 'package:nai_launcher/shared/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/features/gallery/utils/image_save_utils.dart';
+import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
+import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
+import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
 
 /// Builds a single positive prefix entry whose id doubles as its rendered text.
 FixedTagUsageSnapshot fixedTagUsageSnapshotOf(String id) =>

@@ -5,18 +5,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/shortcuts/shortcut_config.dart';
-import 'package:nai_launcher/shared/data/models/gallery/gallery_album.dart';
-import 'package:nai_launcher/shared/data/models/gallery/gallery_category.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/providers/gallery_album_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/gallery_category_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/local_gallery_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/local_gallery/local_gallery_category_panel.dart';
-import 'package:nai_launcher/shared/presentation/screens/local_gallery/local_gallery_shortcuts.dart';
-import 'package:nai_launcher/shared/presentation/selection/card_selection.dart';
-import 'package:nai_launcher/shared/presentation/selection/card_selection_scope.dart';
+import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_album.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_category.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/gallery/providers/gallery_album_provider.dart';
+import 'package:nai_launcher/features/gallery/providers/gallery_category_provider.dart';
+import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
+import 'package:nai_launcher/features/gallery/screens/local_gallery/local_gallery_category_panel.dart';
+import 'package:nai_launcher/features/gallery/screens/local_gallery/local_gallery_shortcuts.dart';
+import 'package:nai_launcher/shared/selection/card_selection.dart';
+import 'package:nai_launcher/shared/selection/card_selection_scope.dart';
 
 class _DefaultShortcutConfigNotifier extends ShortcutConfigNotifier {
   @override

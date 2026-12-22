@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/desktop/data/services/dlss/dlss_device_probe.dart';
 import 'package:nai_launcher/desktop/data/services/dlss/dlss_release.dart';
 import 'package:nai_launcher/desktop/data/services/dlss/dlss_runtime_manager.dart';

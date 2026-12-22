@@ -1,6 +1,14 @@
 import 'dart:convert';
-import 'package:nai_launcher/shared/presentation/agent_chat/widgets/agent_question_notifications.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/models/agent_user_question_request.dart';
+import 'package:nai_launcher/features/artwork/studio_library.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_providers.dart'
+    show autocompleteCacheDatabaseProvider;
+import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_cache_database.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/zh_dictionary_service.dart';
+import 'package:nai_launcher/features/prompt/database/datasources/translation_data_source.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/fast_tag_service_provider.dart';
+import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_question_notifications.dart';
+import 'package:nai_launcher/features/agent/agent_chat/models/agent_user_question_request.dart';
 import '../../../fixtures/user_questions.dart';
 import 'dart:io';
 
@@ -11,35 +19,35 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart' as md;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/widgets/agent_chat_session_picker.dart';
-import 'package:nai_launcher/shared/core/shortcuts/shortcut_config.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_session_picker.dart';
+import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
 import 'package:hive_ce/hive_ce.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/core/network/web_access/web_access_models.dart';
-import 'package:nai_launcher/shared/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/core/storage/secure_storage_service.dart';
-import 'package:nai_launcher/shared/data/models/agent/agent_settings.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/providers/agent_chat_notifier.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/widgets/agent_chat_panel.dart';
-import 'package:nai_launcher/shared/presentation/agent_settings/providers/agent_settings_provider.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/providers/web_access_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/image_card_hover_motion.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/draggable_memory_image.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/image_detail/file_image_detail_data.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/image_detail/image_detail_viewer.dart';
-import 'package:nai_launcher/shared/presentation/widgets/gallery/draggable_image_card.dart';
-import 'package:nai_launcher/shared/presentation/providers/mobile_shell_overlay_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/mobile_layout.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/generation_workspace_row.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/right_panel.dart';
-import 'package:nai_launcher/shared/presentation/themes/core/layered_surface_style.dart';
-import 'package:nai_launcher/shared/presentation/utils/clipboard_image.dart';
-import 'package:nai_launcher/shared/presentation/utils/dropped_file_reader.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/core/network/web_access/web_access_models.dart';
+import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/features/agent/data/models/agent/agent_settings.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
+import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_panel.dart';
+import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/providers/web_access_provider.dart';
+import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
+import 'package:nai_launcher/shared/widgets/common/image_card_hover_motion.dart';
+import 'package:nai_launcher/shared/widgets/common/draggable_memory_image.dart';
+import 'package:nai_launcher/shared/widgets/common/image_detail/file_image_detail_data.dart';
+import 'package:nai_launcher/shared/widgets/common/image_detail/image_detail_viewer.dart';
+import 'package:nai_launcher/features/gallery/widgets/gallery/draggable_image_card.dart';
+import 'package:nai_launcher/shared/providers/mobile_shell_overlay_provider.dart';
+import 'package:nai_launcher/features/generation/screens/generation/mobile_layout.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/generation_workspace_row.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/right_panel.dart';
+import 'package:nai_launcher/shared/themes/core/layered_surface_style.dart';
+import 'package:nai_launcher/shared/utils/clipboard_image.dart';
+import 'package:nai_launcher/shared/utils/dropped_file_reader.dart';
 
 import '../../../helpers/ink_expectations.dart';
 
@@ -1261,8 +1269,11 @@ void main() {
   });
 
   testWidgets(
-    'mobile generation opens AI assistant as a full-screen workspace',
+    'mobile generation opens the assistant sheet and expands to full screen',
     (tester) async {
+      tester.view.physicalSize = const Size(360, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final tempDir = Directory.systemTemp.createTempSync(
         'agent_chat_generation_fullscreen_test_',
       );
@@ -1276,6 +1287,19 @@ void main() {
       final storage = _MemoryLocalStorage();
       container = ProviderContainer(
         overrides: [
+          studioLibraryProvider.overrideWith(
+            (ref, target) async =>
+                StudioLibrary(StudioLibrary.template, const []),
+          ),
+          autocompleteCacheDatabaseProvider.overrideWithValue(
+            AutocompleteCacheDatabase(),
+          ),
+          zhDictionaryServiceProvider.overrideWith(
+            () => ZhDictionaryNotifier(
+              ZhDictionaryService(translations: TranslationDataSource()),
+            ),
+          ),
+          authNotifierProvider.overrideWith(_NoAuth.new),
           localStorageServiceProvider.overrideWithValue(storage),
           agentChatNotifierProvider.overrideWith(() {
             return _TestAgentChatNotifier(
@@ -1311,19 +1335,21 @@ void main() {
       );
       await tester.pump();
 
-      final statusRow = find.byKey(
-        const ValueKey('generation-mobile-status-row'),
+      final composer = find.byKey(const ValueKey('studio-composer'));
+      final entry = find.descendant(
+        of: composer,
+        matching: find.byKey(const ValueKey('canvas-instruction')),
       );
-      final bottomBar = find.byKey(
-        const ValueKey('generation-mobile-bottom-bar'),
-      );
-      expect(tester.getSize(statusRow).height, 44);
-      expect(tester.getRect(statusRow).top - tester.getRect(bottomBar).top, 3);
+      expect(entry.hitTestable(), findsOneWidget);
+      expect(tester.getSize(entry).shortestSide, greaterThanOrEqualTo(44));
+      expect(find.byKey(const ValueKey('canvas-agent-menu')), findsNothing);
       expect(
-        tester.getSize(
-          find.byKey(const ValueKey('generation-add-current-to-queue')),
-        ),
-        const Size.square(44),
+        find.byKey(const ValueKey('studio-generate')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('generation-mobile-bottom-bar')),
+        findsNothing,
       );
 
       var hapticCount = 0;
@@ -1348,16 +1374,30 @@ void main() {
       expect(find.text('下滑编辑提示词'), findsWidgets);
       expect(find.text('上滑打开 AI 助手'), findsWidgets);
 
-      await tester.tap(
-        find.byKey(const ValueKey('generation-agent-drawer-action')),
-      );
+      await tester.runAsync(() async {
+        await tester.tap(entry);
+        final chat = container.read(agentChatNotifierProvider.notifier);
+        for (var attempt = 0; attempt < 200; attempt++) {
+          if (chat.activeTarget == 'generation') return;
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        fail('Generation session was not activated');
+      });
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 240));
+      expect(
+        find.byKey(const ValueKey('generation-agent-sheet')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('generation-agent-expand')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 240));
 
       final fullScreen = find.byKey(
         const ValueKey('generation-agent-fullscreen'),
       );
       expect(fullScreen, findsOneWidget);
-      expect(tester.getSize(fullScreen).width, 360);
+      expect(tester.getSize(fullScreen), const Size(360, 720));
       expect(
         find.byKey(const ValueKey('generation-agent-drawer')),
         findsNothing,
@@ -1375,10 +1415,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pump();
 
-      expect(
-        find.byKey(const ValueKey('generation-agent-drawer-action')),
-        findsOneWidget,
-      );
+      expect(entry, findsOneWidget);
       expect(container.read(mobileShellOverlayNotifierProvider), isEmpty);
 
       final verticalShortcuts = find.byKey(
@@ -1392,10 +1429,7 @@ void main() {
         const Duration(milliseconds: 300),
       );
       await tester.pump();
-      expect(
-        find.byKey(const ValueKey('generation-agent-drawer-action')),
-        findsOneWidget,
-      );
+      expect(entry, findsOneWidget);
       expect(find.byKey(const ValueKey('maximized-prompt')), findsNothing);
 
       await tester.timedDrag(
@@ -1404,10 +1438,7 @@ void main() {
         const Duration(milliseconds: 500),
       );
       await tester.pump(const Duration(milliseconds: 220));
-      expect(
-        find.byKey(const ValueKey('generation-agent-drawer-action')),
-        findsOneWidget,
-      );
+      expect(entry, findsOneWidget);
       expect(hapticCount, 0);
 
       final reverseDrag = await tester.startGesture(
@@ -1418,10 +1449,7 @@ void main() {
       await reverseDrag.moveBy(const Offset(0, 100));
       await reverseDrag.up();
       await tester.pump(const Duration(milliseconds: 220));
-      expect(
-        find.byKey(const ValueKey('generation-agent-drawer-action')),
-        findsOneWidget,
-      );
+      expect(entry, findsOneWidget);
       expect(hapticCount, 1);
 
       await tester.timedDrag(
@@ -1449,6 +1477,9 @@ void main() {
       notifier.setRouteReady(true);
       await tester.pump();
       final chatInput = find.byKey(const ValueKey('agent-chat-input'));
+      await tester.pump(const Duration(milliseconds: 240));
+      await tester.tap(chatInput);
+      await tester.pump();
       await tester.enterText(chatInput, '保留的会话草稿');
       final inputFocus = tester.widget<TextField>(chatInput).focusNode!;
       expect(inputFocus.hasFocus, isTrue);
@@ -1496,10 +1527,7 @@ void main() {
         const Duration(milliseconds: 500),
       );
       await tester.pump(const Duration(milliseconds: 220));
-      expect(
-        find.byKey(const ValueKey('generation-agent-drawer-action')),
-        findsOneWidget,
-      );
+      expect(entry, findsOneWidget);
       expect(hapticCount, 3);
 
       await tester.timedDrag(
@@ -1517,10 +1545,7 @@ void main() {
       await tester.pump();
       await tester.binding.handlePopRoute();
       await tester.pump(const Duration(milliseconds: 220));
-      expect(
-        find.byKey(const ValueKey('generation-agent-drawer-action')),
-        findsOneWidget,
-      );
+      expect(entry, findsOneWidget);
 
       final runningIndicator = find.byKey(
         const ValueKey('agent-chat-entry-running'),
@@ -1553,12 +1578,17 @@ void main() {
       expect(runningIndicator, findsNothing);
       expect(
         find.descendant(
-          of: find.byKey(const ValueKey('generation-agent-drawer-action')),
-          matching: find.byIcon(Icons.smart_toy_outlined),
+          of: entry,
+          matching: find.byIcon(Icons.auto_awesome_outlined),
         ),
         findsOneWidget,
       );
 
+      // 等提问通知退出，避免它遮挡提示词编辑器的顶部拖柄。
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      expect(find.text('智能体有问题需要你回答，请打开对话查看。'), findsNothing);
       await tester.timedDrag(
         verticalShortcuts,
         const Offset(0, 120),
@@ -1575,9 +1605,22 @@ void main() {
         container.read(mobileShellOverlayNotifierProvider),
         contains(MobileShellOverlay.promptEditor),
       );
+      // 空闲时全屏由共用编辑器占据，任务状态栏只在执行期间出现。
+      expect(
+        find.byKey(const ValueKey('generation-studio-panel')),
+        findsOneWidget,
+      );
+      for (final key in [
+        'generation-mobile-status-row',
+        'generation-mobile-bottom-bar',
+        'generation-add-current-to-queue',
+        'canvas-shuffle',
+      ]) {
+        expect(find.byKey(ValueKey(key)), findsNothing);
+      }
 
       await tester.timedDrag(
-        find.byKey(const ValueKey('generation_prompt_positive_input')),
+        find.byKey(const ValueKey('generation-studio-panel')),
         const Offset(0, -120),
         const Duration(milliseconds: 500),
       );
@@ -1796,10 +1839,8 @@ Future<_TestAgentChatNotifier> _pumpInkProbe(
         _MemoryLocalStorage(storage),
       ),
       agentChatNotifierProvider.overrideWith(
-        () => _TestAgentChatNotifier(
-          supportDir: tempDir,
-          workspaceDir: tempDir,
-        ),
+        () =>
+            _TestAgentChatNotifier(supportDir: tempDir, workspaceDir: tempDir),
       ),
     ],
   );
@@ -1861,6 +1902,11 @@ Future<void> _waitForAgentSettingsInitialized(
     await Future<void>.delayed(const Duration(milliseconds: 10));
   }
   fail('AgentSettingsNotifier did not initialize');
+}
+
+class _NoAuth extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(status: AuthStatus.unauthenticated);
 }
 
 class _TestAgentChatNotifier extends AgentChatNotifier {

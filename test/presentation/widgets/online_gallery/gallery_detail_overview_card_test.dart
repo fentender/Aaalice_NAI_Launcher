@@ -1,4 +1,4 @@
-import 'package:nai_launcher/shared/presentation/widgets/online_gallery/gallery_detail_overview_card.dart';
+import 'package:nai_launcher/features/gallery/widgets/online_gallery/gallery_detail_overview_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

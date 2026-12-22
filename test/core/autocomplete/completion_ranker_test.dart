@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/autocomplete/completion_models.dart';
-import 'package:nai_launcher/shared/core/autocomplete/completion_ranker.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/completion_models.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/completion_ranker.dart';
 
 void main() {
   const query = CompletionQuery(

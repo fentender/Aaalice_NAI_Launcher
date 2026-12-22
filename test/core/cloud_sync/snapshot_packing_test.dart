@@ -2,13 +2,13 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as hashes;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/backend/cloud_sync_backend.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/data_source.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/models.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/operation.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/snapshot_transfer.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/snapshot_upload_plan.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/snapshot_uploader.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/backend/cloud_sync_backend.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/data_source.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/models.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/operation.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/snapshot_transfer.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/snapshot_upload_plan.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/snapshot_uploader.dart';
 
 import 'coordinator_test_backend.dart';
 import 'packed_snapshot_contract.dart';

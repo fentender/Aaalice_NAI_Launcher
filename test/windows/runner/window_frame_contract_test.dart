@@ -59,7 +59,7 @@ void main() {
 
   test('hot reload explicitly resynchronizes child size and DPI metrics', () {
     final bootstrapSource = File(
-      'lib/shared/presentation/screens/splash/app_bootstrap.dart',
+      'lib/app/screens/splash/app_bootstrap.dart',
     ).readAsStringSync();
     final platformSource = File(
       'lib/desktop/core/windowing/windows_native_window_state.dart',

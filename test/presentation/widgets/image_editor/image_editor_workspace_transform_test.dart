@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/core/editor_state.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/layers/layer.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/tools/move_tool.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/tools/move_tool_panel.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/core/editor_state.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/layers/layer.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/tools/move_tool.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/tools/move_tool_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'image_editor_workspace_harness.dart';

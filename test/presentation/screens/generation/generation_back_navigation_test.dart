@@ -5,18 +5,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/shared/core/shortcuts/shortcut_config.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/image_card_selection_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/layout_state_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/prompt_maximize_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/desktop_layout.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/generation_screen.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/mobile_layout.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/web_style_layout.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/features/artwork/studio_library.dart';
+import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/generation/providers/generation/image_card_selection_provider.dart';
+import 'package:nai_launcher/shared/providers/layout_state_provider.dart';
+import 'package:nai_launcher/features/prompt/providers/prompt_maximize_provider.dart';
+import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
+import 'package:nai_launcher/features/generation/screens/generation/desktop_layout.dart';
+import 'package:nai_launcher/features/generation/screens/generation/generation_screen.dart';
+import 'package:nai_launcher/features/generation/screens/generation/mobile_layout.dart';
+import 'package:nai_launcher/features/generation/screens/generation/web_style_layout.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -111,15 +112,18 @@ void main() {
     await _disposeGeneration(tester);
   });
 
-  testWidgets('参数抽屉遮住预览多选时返回键先关闭抽屉', (tester) async {
+  testWidgets('精调遮住预览多选时返回键先取消精调', (tester) async {
     final container = await _pumpGeneration(tester, const Size(360, 760));
     container.read(generationImageCardSelectionProvider.notifier).enter();
     await tester.pump();
-    await tester.tap(
-      find.byKey(const ValueKey('generation-parameters-drawer-action')),
-    );
+    await tester.tap(find.byKey(const ValueKey('studio-tools')));
     await tester.pumpAndSettle();
-    final drawer = find.byKey(const ValueKey('generation-parameters-drawer'));
+    final precision = find.byKey(const ValueKey('creation-precision'));
+    await tester.ensureVisible(precision);
+    await tester.pumpAndSettle();
+    await tester.tap(precision);
+    await tester.pumpAndSettle();
+    final drawer = find.byKey(const ValueKey('creation-precision-dialog'));
     expect(drawer, findsOneWidget);
 
     expect(await _systemBack(tester), isTrue);
@@ -202,6 +206,9 @@ Future<ProviderContainer> _pumpGeneration(
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final container = ProviderContainer(
     overrides: [
+      studioLibraryProvider.overrideWith(
+        (ref, target) async => StudioLibrary(StudioLibrary.template, const []),
+      ),
       shortcutConfigNotifierProvider.overrideWith(
         _FakeShortcutConfigNotifier.new,
       ),

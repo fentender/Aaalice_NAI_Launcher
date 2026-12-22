@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/resources/agent_chat_resource_reference.dart';
-import 'package:nai_launcher/shared/presentation/utils/card_drop_reader.dart';
-import 'package:nai_launcher/shared/presentation/utils/gallery_drop_reader.dart';
+import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference.dart';
+import 'package:nai_launcher/shared/utils/card_drop_reader.dart';
+import 'package:nai_launcher/features/gallery/utils/gallery_drop_reader.dart';
 import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 
 import '../../helpers/card_drop_test_utils.dart';

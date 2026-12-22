@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/prompt/conditional_branch.dart';
-import 'package:nai_launcher/shared/data/models/prompt/dependency_config.dart';
-import 'package:nai_launcher/shared/data/models/prompt/diy_category_references.dart';
-import 'package:nai_launcher/shared/data/models/prompt/post_process_rule.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_category.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_tag_group.dart';
-import 'package:nai_launcher/shared/data/models/prompt/visibility_rule.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/conditional_branch.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/dependency_config.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/diy_category_references.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/post_process_rule.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_category.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_tag_group.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/visibility_rule.dart';
 
 const _hair = RandomCategory(id: 'cat-hair', name: '发色', key: 'hairColor');
 const _outfit = RandomCategory(id: 'cat-outfit', name: '服装', key: 'clothing');

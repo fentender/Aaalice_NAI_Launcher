@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/cloud_sync/cloud_sync.dart';
+import 'package:nai_launcher/features/settings/data/cloud_sync/cloud_sync.dart';
 
 void main() {
   test(

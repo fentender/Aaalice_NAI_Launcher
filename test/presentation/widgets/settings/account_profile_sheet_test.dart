@@ -3,13 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/auth/saved_account.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/data/services/account_manager_provider.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/data/services/saved_account_removal_service.dart';
-import 'package:nai_launcher/shared/presentation/widgets/auth/account_avatar.dart';
-import 'package:nai_launcher/shared/presentation/widgets/settings/account_profile_sheet.dart';
+import 'package:nai_launcher/features/settings/data/models/auth/saved_account.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/settings/data/services/account_manager_provider.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/settings/data/services/saved_account_removal_service.dart';
+import 'package:nai_launcher/features/settings/widgets/auth/account_avatar.dart';
+import 'package:nai_launcher/features/settings/widgets/settings/account_profile_sheet.dart';
 
 import '../../../helpers/adaptive_panel_expectations.dart';
 

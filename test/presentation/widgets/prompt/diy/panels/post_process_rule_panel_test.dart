@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/prompt/diy_category_references.dart';
-import 'package:nai_launcher/shared/data/models/prompt/post_process_rule.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_category.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/themes/core/layered_surface_style.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/surface_ink_well.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/diy/diy_category_field.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/diy/panels/post_process_rule_panel.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/diy_category_references.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/post_process_rule.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_category.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/themes/core/layered_surface_style.dart';
+import 'package:nai_launcher/shared/widgets/common/surface_ink_well.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/diy/diy_category_field.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/diy/panels/post_process_rule_panel.dart';
 
 import '../../../../../helpers/ink_expectations.dart';
 

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/services/metadata/exif_user_comment_decoder.dart';
+import 'package:nai_launcher/features/gallery/data/services/metadata/exif_user_comment_decoder.dart';
 
 Uint8List _bytes(List<int> values) => Uint8List.fromList(values);
 

@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/data/models/prompt_assistant/prompt_assistant_models.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/widgets/agent_chat_panel_view_data.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/widgets/agent_chat_shared_widgets.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/providers/agent_chat_state.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/widgets/agent_chat_approval.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/widgets/agent_chat_status.dart';
-import 'package:nai_launcher/shared/presentation/agent_settings/providers/agent_settings_provider.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/providers/web_access_provider.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
+import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_panel_view_data.dart';
+import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_shared_widgets.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_state.dart';
+import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_approval.dart';
+import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_status.dart';
+import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/providers/web_access_provider.dart';
 
 import '../../../helpers/agent_chat_panel_commands_fixture.dart';
 
@@ -63,15 +64,17 @@ void main() {
     required Widget child,
     TextScaler textScaler = TextScaler.noScaling,
   }) {
-    return MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: MediaQuery(
-        data: MediaQueryData(disableAnimations: true, textScaler: textScaler),
-        child: Scaffold(
-          body: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(width: width, child: child),
+    return ProviderScope(
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: true, textScaler: textScaler),
+          child: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(width: width, child: child),
+            ),
           ),
         ),
       ),

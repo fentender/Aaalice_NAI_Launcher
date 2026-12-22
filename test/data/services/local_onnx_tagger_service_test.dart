@@ -3,14 +3,14 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/shared/core/utils/exif_orientation.dart';
-import 'package:nai_launcher/shared/core/utils/isolate_pool.dart';
-import 'package:nai_launcher/shared/data/services/local_onnx_model_service.dart';
-import 'package:nai_launcher/shared/data/services/local_onnx_tagger_labels.dart';
-import 'package:nai_launcher/shared/data/services/local_onnx_tagger_preprocessor.dart';
-import 'package:nai_launcher/shared/data/services/local_onnx_tagger_service.dart';
-import 'package:nai_launcher/shared/data/services/onnx_session_input_spec.dart';
+import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/core/utils/exif_orientation.dart';
+import 'package:nai_launcher/core/utils/isolate_pool.dart';
+import 'package:nai_launcher/features/gallery/data/services/local_onnx_model_service.dart';
+import 'package:nai_launcher/features/gallery/data/services/local_onnx_tagger_labels.dart';
+import 'package:nai_launcher/features/gallery/data/services/local_onnx_tagger_preprocessor.dart';
+import 'package:nai_launcher/features/gallery/data/services/local_onnx_tagger_service.dart';
+import 'package:nai_launcher/features/gallery/data/services/onnx_session_input_spec.dart';
 
 import '../../helpers/grayscale_png_fixture.dart';
 

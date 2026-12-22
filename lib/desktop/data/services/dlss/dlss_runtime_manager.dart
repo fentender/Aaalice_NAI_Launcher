@@ -7,8 +7,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:synchronized/synchronized.dart';
 
-import '../../../../shared/core/utils/app_logger.dart';
-import '../../../../shared/core/utils/isolate_pool.dart';
+import '../../../../core/utils/app_logger.dart';
+import '../../../../core/utils/isolate_pool.dart';
 import 'dlss_release.dart';
 import 'dlss_runtime_archive.dart';
 

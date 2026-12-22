@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/agent_system_prompt.dart';
-import 'package:nai_launcher/shared/core/agent/harness/harness_types.dart';
-import 'package:nai_launcher/shared/data/models/agent/agent_settings.dart';
+import 'package:nai_launcher/features/agent/agent/agent_system_prompt.dart';
+import 'package:nai_launcher/features/agent/agent/harness/harness_types.dart';
+import 'package:nai_launcher/features/agent/data/models/agent/agent_settings.dart';
 
 void main() {
   test('composes built-in and custom text before current Skill context', () {

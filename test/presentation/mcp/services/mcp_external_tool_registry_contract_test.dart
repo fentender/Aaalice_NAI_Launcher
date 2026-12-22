@@ -5,15 +5,15 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/core/agent/permissions/permissions.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/agent_image_observation_ledger.dart';
-import 'package:nai_launcher/shared/presentation/agent_settings/providers/agent_settings_provider.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/permissions/permissions.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_image_observation_ledger.dart';
+import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
 import 'package:nai_launcher/desktop/presentation/mcp/services/mcp_external_tool_registry_factory.dart';
 import 'package:nai_launcher/desktop/presentation/mcp/services/mcp_image_tool_descriptions.dart';
 import 'package:nai_launcher/desktop/presentation/mcp/services/mcp_tool_session_scope.dart';
-import 'package:nai_launcher/shared/data/models/prompt_assistant/prompt_assistant_models.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 
 final _refProvider = Provider<Ref>((ref) => ref);
 

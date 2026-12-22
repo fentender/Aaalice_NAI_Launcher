@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/user/user_subscription.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/providers/cost_estimate_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/subscription_provider.dart';
-import 'package:nai_launcher/shared/presentation/widgets/anlas/anlas_balance_chip.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/surface_ink_well.dart';
+import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/generation/providers/cost_estimate_provider.dart';
+import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
+import 'package:nai_launcher/features/settings/widgets/anlas/anlas_balance_chip.dart';
+import 'package:nai_launcher/shared/widgets/common/surface_ink_well.dart';
 
 import '../../../helpers/ink_expectations.dart';
 

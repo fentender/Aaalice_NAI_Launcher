@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/layers/model3d_layer_data.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/layers/model3d_layer_data.dart';
 
 void main() {
   test('round-trips through json', () {

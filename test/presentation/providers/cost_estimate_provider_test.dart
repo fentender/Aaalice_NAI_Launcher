@@ -6,19 +6,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/constants/api_constants.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/core/enums/precise_ref_type.dart';
-import 'package:nai_launcher/shared/core/services/anlas_calculator.dart';
-import 'package:nai_launcher/shared/core/utils/focused_inpaint_utils.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart';
-import 'package:nai_launcher/shared/data/models/user/user_subscription.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_reference.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/cost_estimate_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/image_workflow_controller.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/subscription_provider.dart';
+import 'package:nai_launcher/core/constants/api_constants.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/core/enums/precise_ref_type.dart';
+import 'package:nai_launcher/features/generation/services/anlas_calculator.dart';
+import 'package:nai_launcher/features/generation/utils/focused_inpaint_utils.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/generation/providers/cost_estimate_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
 
 import '../../helpers/shared_compute_gate.dart';
 
@@ -60,23 +60,6 @@ void main() {
       container.dispose();
     });
 
-    test('should return zero for comfyui local upscale', () {
-      final workflow = container.read(imageWorkflowControllerProvider.notifier);
-      final subscription = container.read(
-        subscriptionNotifierProvider.notifier,
-      );
-
-      subscription.state = const SubscriptionState.loaded(
-        UserSubscription(tier: 1),
-      );
-
-      workflow.replaceSourceImage(_buildPng(width: 768, height: 1024));
-      workflow.enterUpscaleMode();
-      workflow.updateUpscaleBackend(UpscaleBackend.comfyui);
-
-      expect(container.read(estimatedCostProvider), equals(0));
-    });
-
     test(
       'should estimate novelai upscale from upscale request instead of img2img',
       () {
@@ -93,7 +76,6 @@ void main() {
 
         workflow.replaceSourceImage(_buildPng(width: 512, height: 768));
         workflow.enterUpscaleMode();
-        workflow.updateUpscaleBackend(UpscaleBackend.novelai);
 
         expect(container.read(estimatedCostProvider), equals(1));
       },

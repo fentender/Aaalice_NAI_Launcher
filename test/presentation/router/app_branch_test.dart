@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/shortcuts/default_shortcuts.dart';
-import 'package:nai_launcher/shared/presentation/router/app_branch.dart';
+import 'package:nai_launcher/features/settings/shortcuts/default_shortcuts.dart';
+import 'package:nai_launcher/shared/router/app_branch.dart';
 
 void main() {
   test('global navigation shortcuts map to their actual shell branches', () {
@@ -25,8 +25,8 @@ void main() {
     () {
       expect(mobileNavigationBranches, [
         AppBranch.generation,
+        AppBranch.creation,
         AppBranch.localGallery,
-        AppBranch.onlineGallery,
         AppBranch.tagLibrary,
       ]);
 
@@ -45,8 +45,13 @@ void main() {
         mobileNavigationIndexForBranch(AppBranch.vibeLibrary.index),
         mobileMoreNavigationIndex,
       );
+      expect(mobileNavigationIndexForBranch(AppBranch.onlineGallery.index), 2);
       final moreBranches = AppBranch.values
-          .where((branch) => !mobileNavigationBranches.contains(branch))
+          .where(
+            (branch) =>
+                mobileNavigationIndexForBranch(branch.index) ==
+                mobileMoreNavigationIndex,
+          )
           .toList();
       expect(
         moreBranches,
@@ -64,6 +69,7 @@ void main() {
       );
       expect({
         ...mobileNavigationBranches,
+        AppBranch.onlineGallery,
         ...moreBranches,
       }, AppBranch.values.toSet());
     },

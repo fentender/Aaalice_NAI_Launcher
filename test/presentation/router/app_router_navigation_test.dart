@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:nai_launcher/shared/core/shortcuts/shortcut_config.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/data/services/account_manager_provider.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/shared/presentation/router/app_router_config.dart';
-import 'package:nai_launcher/shared/presentation/router/app_routes.dart';
+import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/settings/data/services/account_manager_provider.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
+import 'package:nai_launcher/app/router/app_router_config.dart';
+import 'package:nai_launcher/shared/router/app_routes.dart';
 
 void main() {
   testWidgets('appRouter sends an unknown location to its error entry', (

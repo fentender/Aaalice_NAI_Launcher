@@ -5,13 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_discovery_file.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_server_constants.dart';
-import 'package:nai_launcher/shared/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/providers/agent_chat_state.dart';
+import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_state.dart';
 import 'package:nai_launcher/desktop/presentation/mcp/providers/mcp_server_notifier.dart';
 import 'package:nai_launcher/desktop/presentation/mcp/services/mcp_approval_coordinator.dart';
 import 'package:nai_launcher/desktop/presentation/mcp/widgets/mcp_approval_banner.dart';
-import 'package:nai_launcher/shared/data/models/prompt_assistant/prompt_assistant_models.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 
 void main() {
   late Directory root;

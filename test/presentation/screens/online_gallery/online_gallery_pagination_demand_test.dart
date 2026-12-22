@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/screens/online_gallery/online_gallery_pagination_demand.dart';
+import 'package:nai_launcher/features/gallery/screens/online_gallery/online_gallery_pagination_demand.dart';
 
 void main() {
   test('expands load-ahead runway from measured scroll velocity', () {

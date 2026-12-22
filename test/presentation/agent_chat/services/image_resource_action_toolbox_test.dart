@@ -3,14 +3,14 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as image_lib;
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/core/agent/harness/env/dart_io_execution_env.dart';
-import 'package:nai_launcher/shared/core/agent/harness/harness_types.dart';
-import 'package:nai_launcher/shared/core/agent/resources/agent_chat_resource_reference.dart';
-import 'package:nai_launcher/shared/core/agent/resources/agent_chat_resource_reference_codec.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/generation_image_resource.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/image_resource_action_service.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/image_resource_action_toolbox.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/harness/env/dart_io_execution_env.dart';
+import 'package:nai_launcher/features/agent/agent/harness/harness_types.dart';
+import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference.dart';
+import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference_codec.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_resource.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/image_resource_action_service.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/image_resource_action_toolbox.dart';
 import 'package:path/path.dart' as p;
 
 void main() {

@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/prompt_assistant/prompt_assistant_models.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/services/prompt_assistant_service.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/services/prompt_assistant_service.dart';
 
 class ControlledPromptAssistantService extends Fake
     implements PromptAssistantService {

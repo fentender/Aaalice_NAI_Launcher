@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/adaptive_pinned_header_sliver.dart';
+import 'package:nai_launcher/shared/adaptive/adaptive_pinned_header_sliver.dart';
 
 /// 最上层面板的标题栏位于正文的纵向滚动视图中，矮视口里随正文滚走
 void expectPanelHeaderScrollsWithContent(

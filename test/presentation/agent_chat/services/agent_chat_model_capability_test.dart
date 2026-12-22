@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/models/agent_reasoning_model_rule.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/models/assistant_model_capability.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/models/agent_protocol.dart';
-import 'package:nai_launcher/shared/data/models/prompt_assistant/prompt_assistant_models.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/prompt_assistant/models/agent_reasoning_model_rule.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/models/assistant_model_capability.dart';
+import 'package:nai_launcher/features/agent/prompt_assistant/models/agent_protocol.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 
 void main() {
   group('Pi reasoning capability matrix', () {

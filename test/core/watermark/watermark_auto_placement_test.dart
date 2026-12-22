@@ -5,11 +5,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/watermark/watermark_auto_placement.dart';
-import 'package:nai_launcher/shared/core/watermark/watermark_render_service.dart';
-import 'package:nai_launcher/shared/core/watermark/watermark_scene.dart';
-import 'package:nai_launcher/shared/core/watermark/watermark_tone.dart';
-import 'package:nai_launcher/shared/data/models/watermark/watermark_settings.dart';
+import 'package:nai_launcher/features/settings/watermark/watermark_auto_placement.dart';
+import 'package:nai_launcher/features/settings/watermark/watermark_render_service.dart';
+import 'package:nai_launcher/features/settings/watermark/watermark_scene.dart';
+import 'package:nai_launcher/features/settings/watermark/watermark_tone.dart';
+import 'package:nai_launcher/features/settings/data/models/watermark/watermark_settings.dart';
 
 import '../../helpers/watermark_analysis_fixture.dart';
 

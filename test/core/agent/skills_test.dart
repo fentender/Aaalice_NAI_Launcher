@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/harness/env/dart_io_execution_env.dart';
-import 'package:nai_launcher/shared/core/agent/harness/skills.dart';
+import 'package:nai_launcher/features/agent/agent/harness/env/dart_io_execution_env.dart';
+import 'package:nai_launcher/features/agent/agent/harness/skills.dart';
 
 void main() {
   test('invalid skill metadata is diagnosed and excluded', () async {

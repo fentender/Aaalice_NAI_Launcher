@@ -3,13 +3,13 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/derivatives/derivative_registry.dart';
-import 'package:nai_launcher/shared/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/shared/core/save_naming/image_save_naming.dart';
-import 'package:nai_launcher/shared/core/save_naming/save_name_context.dart';
-import 'package:nai_launcher/shared/core/services/system_gallery_publisher.dart';
-import 'package:nai_launcher/shared/data/models/gallery/gallery_index_admission.dart';
-import 'package:nai_launcher/shared/presentation/screens/derivatives/derivative_copy_saver.dart';
+import 'package:nai_launcher/features/gallery/derivatives/derivative_registry.dart';
+import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/core/save_naming/image_save_naming.dart';
+import 'package:nai_launcher/features/gallery/save_naming/save_name_context.dart';
+import 'package:nai_launcher/core/services/system_gallery_publisher.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_index_admission.dart';
+import 'package:nai_launcher/features/gallery/screens/derivatives/derivative_copy_saver.dart';
 import 'package:path/path.dart' as p;
 
 void main() {

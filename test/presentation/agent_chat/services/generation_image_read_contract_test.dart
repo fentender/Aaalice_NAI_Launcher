@@ -3,12 +3,12 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as image_lib;
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/execution_toolbox.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/generation_image_read_contract.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/generation_preparation_runtime.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/generation_workspace_path_resolver.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/execution_toolbox.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_read_contract.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_preparation_runtime.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_workspace_path_resolver.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:path/path.dart' as p;
 
 void main() {

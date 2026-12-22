@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/selection/card_selection.dart';
+import 'package:nai_launcher/shared/selection/card_selection.dart';
 
 class _Owner with CardSelectionCommands {
   @override

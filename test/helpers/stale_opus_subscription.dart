@@ -1,5 +1,5 @@
-import 'package:nai_launcher/shared/data/models/user/user_subscription.dart';
-import 'package:nai_launcher/shared/presentation/providers/subscription_provider.dart';
+import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
+import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
 
 enum StaleOpusRefreshOutcome { stillFresh, quotaExhausted, failed }
 

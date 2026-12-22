@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/online_gallery/gallery_tag_query.dart';
-import 'package:nai_launcher/shared/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/features/gallery/online_gallery/gallery_tag_query.dart';
+import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_source.dart';
 
 void main() {
   group('GalleryTagQueryParser', () {

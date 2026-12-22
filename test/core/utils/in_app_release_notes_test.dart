@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/utils/in_app_release_notes.dart';
+import 'package:nai_launcher/core/utils/in_app_release_notes.dart';
 
 void main() {
   group('extractInAppReleaseNotes', () {

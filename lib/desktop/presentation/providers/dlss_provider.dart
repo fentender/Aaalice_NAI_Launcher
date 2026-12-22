@@ -7,10 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:synchronized/synchronized.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../shared/core/platform/platform_capabilities.dart';
-import '../../../shared/core/storage/local_storage_service.dart';
+import '../../../core/platform/platform_capabilities.dart';
+import '../../../core/storage/local_storage_service.dart';
 import '../../data/services/dlss/dlss_options.dart';
-import '../../../shared/data/models/image/image_postprocess_phase.dart';
+import '../../../features/generation/data/models/image/image_postprocess_phase.dart';
 import '../../data/services/dlss/dlss_presets.dart';
 import '../../data/services/dlss/dlss_release.dart';
 import '../../data/services/dlss/dlss_runtime_manager.dart';

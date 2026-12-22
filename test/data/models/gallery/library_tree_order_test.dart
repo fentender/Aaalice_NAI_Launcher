@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/gallery/gallery_tree_drop_slot.dart';
-import 'package:nai_launcher/shared/data/models/gallery/library_tree_order.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_tree_drop_slot.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/library_tree_order.dart';
 
 typedef _Node = ({String id, String? parent, int order});
 

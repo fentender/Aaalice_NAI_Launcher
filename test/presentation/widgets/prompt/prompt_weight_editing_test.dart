@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/nai_syntax_controller.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/prompt_weight_editing.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/nai_syntax_controller.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/prompt_weight_editing.dart';
 
 TextEditingController _select(String text, String part) {
   final start = text.indexOf(part);

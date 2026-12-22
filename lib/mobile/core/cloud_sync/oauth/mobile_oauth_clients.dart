@@ -3,12 +3,12 @@ import 'dart:convert';
 import 'package:flutter_appauth/flutter_appauth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
-import '../../../../shared/core/utils/app_logger.dart';
-import '../../../../shared/core/cloud_sync/oauth/cloud_drive_oauth_client.dart';
-import '../../../../shared/core/cloud_sync/oauth/cloud_drive_oauth_config.dart';
-import '../../../../shared/core/cloud_sync/oauth/cloud_drive_oauth_models.dart';
-import '../../../../shared/core/cloud_sync/oauth/oauth_http_transport.dart';
-import '../../../../shared/core/cloud_sync/oauth/oauth_pkce.dart';
+import '../../../../core/utils/app_logger.dart';
+import '../../../../features/settings/cloud_sync/oauth/cloud_drive_oauth_client.dart';
+import '../../../../features/settings/cloud_sync/oauth/cloud_drive_oauth_config.dart';
+import '../../../../features/settings/cloud_sync/oauth/cloud_drive_oauth_models.dart';
+import '../../../../features/settings/cloud_sync/oauth/oauth_http_transport.dart';
+import '../../../../features/settings/cloud_sync/oauth/oauth_pkce.dart';
 
 final class GoogleSignInAndroidCloudDriveOAuthClient
     implements CloudDriveOAuthClient {

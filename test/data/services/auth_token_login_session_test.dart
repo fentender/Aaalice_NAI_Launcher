@@ -4,12 +4,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/network/dio_client.dart';
-import 'package:nai_launcher/shared/core/network/nai_api_endpoint.dart';
-import 'package:nai_launcher/shared/core/network/nai_api_endpoint_service.dart';
-import 'package:nai_launcher/shared/core/storage/secure_storage_service.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/nai_auth_api_service.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/settings/network/dio_client.dart';
+import 'package:nai_launcher/core/network/nai_api_endpoint.dart';
+import 'package:nai_launcher/core/network/nai_api_endpoint_service.dart';
+import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/features/settings/data/datasources/remote/nai_auth_api_service.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _oldToken = 'pst-existing-session-12345';

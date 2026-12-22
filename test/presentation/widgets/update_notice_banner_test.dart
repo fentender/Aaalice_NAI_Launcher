@@ -3,12 +3,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/services/update_installer_service.dart';
-import 'package:nai_launcher/shared/data/models/version/release_asset_info.dart';
-import 'package:nai_launcher/shared/data/models/version/version_info.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/providers/update_provider.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/update_notice_banner.dart';
+import 'package:nai_launcher/features/settings/services/update_installer_service.dart';
+import 'package:nai_launcher/features/settings/data/models/version/release_asset_info.dart';
+import 'package:nai_launcher/features/settings/data/models/version/version_info.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/settings/providers/update_provider.dart';
+import 'package:nai_launcher/features/settings/widgets/common/update_notice_banner.dart';
 
 class _FakeUpdateNotifier extends UpdateStateNotifier {
   _FakeUpdateNotifier(this.initialState);

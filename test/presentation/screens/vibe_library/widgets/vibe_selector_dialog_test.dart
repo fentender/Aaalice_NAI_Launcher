@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_library_entry.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_reference.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/providers/vibe_library_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/vibe_library/widgets/vibe_selector_dialog.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_library_entry.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/generation/providers/vibe_library_provider.dart';
+import 'package:nai_launcher/features/generation/screens/vibe_library/widgets/vibe_selector_dialog.dart';
 
 void main() {
   testWidgets('手机宽度下筛选工具栏完整布局且不溢出', (tester) async {

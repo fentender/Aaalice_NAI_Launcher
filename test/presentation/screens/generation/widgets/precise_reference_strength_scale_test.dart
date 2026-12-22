@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/precise_reference/precise_reference_strength_scale.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/precise_reference/precise_reference_strength_scale.dart';
 
 void main() {
   test('V5 places strength 1 in the middle and clamps only the slider', () {

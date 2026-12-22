@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/utils/emphasis_weight_format.dart';
-import 'package:nai_launcher/shared/core/utils/prompt_edit_document.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/tag_editor_commands.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/tag_editor_session.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/nai_syntax_controller.dart';
+import 'package:nai_launcher/features/prompt/utils/emphasis_weight_format.dart';
+import 'package:nai_launcher/features/prompt/utils/prompt_edit_document.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/tag_editor_commands.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/tag_editor_session.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/nai_syntax_controller.dart';
 
 void main() {
   late TextEditingController source;

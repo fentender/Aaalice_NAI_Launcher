@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/tools/closed_region_fill_tool.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/tools/frame_tool.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/widgets/toolbar/mobile_toolbar.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/tools/closed_region_fill_tool.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/tools/frame_tool.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/widgets/toolbar/mobile_toolbar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'toolbar_test_helpers.dart';

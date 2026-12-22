@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../shared/core/utils/localization_extension.dart';
+import '../../../../shared/utils/localization_extension.dart';
 import '../../../data/services/dlss/dlss_presets.dart';
-import '../../../../shared/l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../providers/dlss_provider.dart';
-import '../../../../shared/presentation/widgets/common/safe_dropdown.dart';
-import '../../../../shared/presentation/widgets/common/themed_confirm_dialog.dart';
-import '../../../../shared/presentation/widgets/common/themed_input_dialog.dart';
-import '../../../../shared/presentation/screens/settings/widgets/settings_card.dart';
+import '../../../../shared/widgets/common/safe_dropdown.dart';
+import '../../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../../shared/widgets/common/themed_input_dialog.dart';
+import '../../../../features/settings/screens/settings/widgets/settings_card.dart';
 import 'dlss_options_editor.dart';
 
 enum _PresetAction { create, save, rename, delete }

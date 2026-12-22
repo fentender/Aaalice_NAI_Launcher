@@ -1,6 +1,6 @@
 # NovelAI 价格数据维护
 
-`scripts/nai_pricing_data.json` 是历史捕获数据，不是当前官网价格的实时保证。运行时估算逻辑见 [anlas_calculator.dart](../lib/shared/core/services/anlas_calculator.dart)，回归见 [anlas_calculator_test.dart](../test/core/services/anlas_calculator_test.dart)。
+`scripts/nai_pricing_data.json` 是历史捕获数据，不是当前官网价格的实时保证。运行时估算逻辑见 [anlas_calculator.dart](../lib/features/generation/services/anlas_calculator.dart)，回归见 [anlas_calculator_test.dart](../test/core/services/anlas_calculator_test.dart)。
 
 ## 采集边界
 
@@ -17,7 +17,7 @@
 5. 更新捕获数据的日期与说明，只提交必要的脱敏参数和费用，不提交 cookie、token、账号余额、完整网络抓包或私人 Prompt。
 
 ~~~powershell
-pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/test_affected.ps1 -Path "lib/shared/core/services/anlas_calculator.dart" -Include "test/core/services/anlas_calculator_test.dart"
+pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/test_affected.ps1 -Path "lib/features/generation/services/anlas_calculator.dart" -Include "test/core/services/anlas_calculator_test.dart"
 ~~~
 
 完成后关闭本次采集使用的临时工具并清理原始记录。测试通过只证明计算器符合相应样本，不证明所有官网定价组合。

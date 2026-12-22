@@ -2,11 +2,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/canvas/editor_canvas.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/canvas/transform_overlay_painter.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/core/editor_state.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/layers/layer.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/tools/move_tool.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/canvas/editor_canvas.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/canvas/transform_overlay_painter.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/core/editor_state.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/layers/layer.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/tools/move_tool.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../layers/layer_pixel_test_helpers.dart';

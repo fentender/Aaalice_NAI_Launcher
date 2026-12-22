@@ -3,10 +3,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/resources/agent_chat_resource_reference.dart';
-import 'package:nai_launcher/shared/core/agent/resources/agent_chat_resource_reference_codec.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/generation_image_workflow_service.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/generation_image_workflow_toolbox.dart';
+import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference.dart';
+import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference_codec.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_workflow_service.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_workflow_toolbox.dart';
 
 void main() {
   test('dispatches all six modes and only opens preparation UI', () async {

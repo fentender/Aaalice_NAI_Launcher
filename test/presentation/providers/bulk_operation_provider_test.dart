@@ -2,15 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/shared/core/database/database_manager.dart';
-import 'package:nai_launcher/shared/core/database/database_providers.dart';
-import 'package:nai_launcher/shared/core/database/datasources/gallery_data_source.dart';
-import 'package:nai_launcher/shared/core/utils/app_logger.dart';
-import 'package:nai_launcher/shared/data/services/bulk_gallery_store.dart';
-import 'package:nai_launcher/shared/data/services/bulk_image_state_service.dart';
-import 'package:nai_launcher/shared/data/services/bulk_operation_service.dart'
+import 'package:nai_launcher/shared/database/database_manager.dart';
+import 'package:nai_launcher/shared/database/database_providers.dart';
+import 'package:nai_launcher/features/gallery/database/datasources/gallery_data_source.dart';
+import 'package:nai_launcher/core/utils/app_logger.dart';
+import 'package:nai_launcher/features/gallery/data/services/bulk_gallery_store.dart';
+import 'package:nai_launcher/features/gallery/data/services/bulk_image_state_service.dart';
+import 'package:nai_launcher/features/gallery/data/services/bulk_operation_service.dart'
     show BulkOperationService;
-import 'package:nai_launcher/shared/presentation/providers/bulk_operation_provider.dart';
+import 'package:nai_launcher/features/gallery/providers/bulk_operation_provider.dart';
 
 void main() {
   setUp(() => AppLogger.debugSetMinimumLevelForTesting(Level.off));

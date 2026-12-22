@@ -5,16 +5,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:nai_launcher/shared/core/constants/app_version.dart';
-import 'package:nai_launcher/shared/core/shortcuts/default_shortcuts.dart';
-import 'package:nai_launcher/shared/core/shortcuts/shortcut_config.dart';
-import 'package:nai_launcher/shared/data/services/account_manager_provider.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/shared/presentation/router/app_branch.dart';
-import 'package:nai_launcher/shared/presentation/router/app_shell.dart';
-import 'package:nai_launcher/shared/presentation/widgets/shortcuts/shortcut_aware_widget.dart';
+import 'package:nai_launcher/core/constants/app_version.dart';
+import 'package:nai_launcher/features/settings/shortcuts/default_shortcuts.dart';
+import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
+import 'package:nai_launcher/features/settings/data/services/account_manager_provider.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
+import 'package:nai_launcher/shared/router/app_branch.dart';
+import 'package:nai_launcher/app/router/app_shell.dart';
+import 'package:nai_launcher/features/settings/widgets/shortcuts/shortcut_aware_widget.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 class _Harness {

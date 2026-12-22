@@ -3,15 +3,15 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/checkerboard_pattern.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/canvas/layer_painter.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/core/editor_state.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/core/history_manager.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/core/layer_role_policy.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/core/mask_paint_style.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/layers/layer.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/layers/layer_raster.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/layers/layer_role.dart';
+import 'package:nai_launcher/shared/widgets/common/checkerboard_pattern.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/canvas/layer_painter.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/core/editor_state.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/core/history_manager.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/core/layer_role_policy.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/core/mask_paint_style.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/layers/layer.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/layers/layer_raster.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/layers/layer_role.dart';
 
 import '../../../../helpers/live_image_counter.dart';
 

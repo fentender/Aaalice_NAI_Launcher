@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/utils/comfyui_prompt_parser/pipe_parser.dart';
+import 'package:nai_launcher/features/generation/utils/comfyui_prompt_parser/pipe_parser.dart';
 
 void main() {
   group('PipeParser', () {

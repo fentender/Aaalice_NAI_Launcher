@@ -1,7 +1,7 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/core/agent/audit/audit_sink.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/audit/audit_sink.dart';
 import 'package:nai_launcher/desktop/presentation/mcp/services/mcp_approval_coordinator.dart';
 
 import '../mcp_test_tools.dart';

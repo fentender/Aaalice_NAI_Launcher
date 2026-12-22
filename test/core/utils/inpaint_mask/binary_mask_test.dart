@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/utils/inpaint_mask_utils.dart';
+import 'package:nai_launcher/features/generation/utils/inpaint_mask_utils.dart';
 
 void main() {
   final mask = BinaryMask(

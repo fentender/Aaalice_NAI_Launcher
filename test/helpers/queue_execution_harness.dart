@@ -4,24 +4,24 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/core/storage/queue_state_storage.dart';
-import 'package:nai_launcher/shared/core/storage/replication_queue_storage.dart';
-import 'package:nai_launcher/shared/data/models/character/character_prompt.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart'
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/queue/storage/queue_state_storage.dart';
+import 'package:nai_launcher/features/queue/storage/replication_queue_storage.dart';
+import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart'
     show ImageParams;
-import 'package:nai_launcher/shared/data/models/queue/failure_handling_strategy.dart';
-import 'package:nai_launcher/shared/data/models/queue/replication_task.dart';
-import 'package:nai_launcher/shared/data/models/queue/replication_task_status.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/character_prompt_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/failure_handling_strategy.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/replication_task_status.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/character/providers/character_prompt_provider.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/desktop/presentation/providers/krita/krita_bridge_notifier.dart';
-import 'package:nai_launcher/shared/presentation/providers/notification_settings_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/queue_execution_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/replication_queue_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/share_image_settings_provider.dart';
+import 'package:nai_launcher/features/settings/providers/notification_settings_provider.dart';
+import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
+import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
+import 'package:nai_launcher/features/settings/providers/share_image_settings_provider.dart';
 
 // 队列执行引擎测试共用：受控生成、可插闸门的队列存储与 fakeAsync 驱动
 
@@ -485,17 +485,21 @@ class ControlledImageGenerationNotifier extends ImageGenerationNotifier {
     bool preserveCharacterSnapshot = false,
     GenerationFocusedSnapshot? focusedOverride,
     bool bypassRandomPrompt = false,
+    GenerationTask? task,
   }) async {
-    final outcome = await _generate(params);
+    final outcome = await _generate(params, task);
     outcomes.add(outcome);
     return outcome;
   }
 
-  Future<GenerationOutcome> _generate(ImageParams params) async {
+  Future<GenerationOutcome> _generate(
+    ImageParams params,
+    GenerationTask? task,
+  ) async {
     if (state.isBusy || _activeInvocation != null) {
       return const GenerationBusy();
     }
-    final invocation = _ControlledGenerationInvocation();
+    final invocation = _ControlledGenerationInvocation()..task = task;
     _activeInvocation = invocation;
     _invocations.add(invocation);
     final index = _invocations.length - 1;
@@ -514,6 +518,7 @@ class ControlledImageGenerationNotifier extends ImageGenerationNotifier {
       _endPreparation(invocation);
       return unentered;
     }
+    task?.start();
     startedPrompts.add(params.prompt);
     state = state.copyWith(status: GenerationStatus.generating);
     _startSignals[index].complete();
@@ -589,7 +594,14 @@ class ControlledImageGenerationNotifier extends ImageGenerationNotifier {
     final settled = invocation == null
         ? !state.isGenerating
         : invocation.ended != null;
-    if (!settled) invocation?.cancelled = true;
+    if (!settled) {
+      invocation?.cancelled = true;
+      invocation?.task?.finish(
+        state.isPreparing
+            ? const GenerationCancelledBeforeStart()
+            : const GenerationRunCancelled(),
+      );
+    }
     _activeInvocation = null;
     state = state.copyWith(
       status: settled ? state.status : GenerationStatus.cancelled,
@@ -608,6 +620,7 @@ class ControlledImageGenerationNotifier extends ImageGenerationNotifier {
   void fail(int index, {String message = 'controlled failure'}) {
     expect(_invocations[index], same(_activeInvocation));
     _invocations[index].ended = GenerationRunFailed(message);
+    _invocations[index].task?.finish(GenerationRunFailed(message));
     state = state.copyWith(
       status: GenerationStatus.error,
       errorMessage: message,
@@ -617,6 +630,7 @@ class ControlledImageGenerationNotifier extends ImageGenerationNotifier {
   void emitCancelled(int index) {
     expect(_invocations[index], same(_activeInvocation));
     _invocations[index].ended = const GenerationRunCancelled();
+    _invocations[index].task?.finish(const GenerationRunCancelled());
     state = state.copyWith(
       status: GenerationStatus.cancelled,
       isSubmitting: false,
@@ -633,6 +647,7 @@ class ControlledImageGenerationNotifier extends ImageGenerationNotifier {
       );
     }
     if (!invocation.settled.isCompleted) {
+      if (invocation.ended case final ended?) invocation.task?.finish(ended);
       invocation.settled.complete(invocation.ended);
     }
   }
@@ -653,6 +668,7 @@ class ControlledImageGenerationNotifier extends ImageGenerationNotifier {
 }
 
 class _ControlledGenerationInvocation {
+  GenerationTask? task;
   final settled = Completer<GenerationRunEnded?>();
   final Completer<void> cleanup = Completer<void>();
   final Completer<void> cleanupFinished = Completer<void>();
@@ -707,6 +723,7 @@ class TestImageGenerationNotifier extends ImageGenerationNotifier {
     bool preserveCharacterSnapshot = false,
     GenerationFocusedSnapshot? focusedOverride,
     bool bypassRandomPrompt = false,
+    GenerationTask? task,
   }) async => const GenerationRunCompleted();
 }
 
@@ -721,10 +738,14 @@ class CapturingImageGenerationNotifier extends TestImageGenerationNotifier {
     bool preserveCharacterSnapshot = false,
     GenerationFocusedSnapshot? focusedOverride,
     bool bypassRandomPrompt = false,
+    GenerationTask? task,
   }) async {
+    task?.start();
     generated = params;
     if (!firstGeneration.isCompleted) firstGeneration.complete(params);
-    return const GenerationRunCompleted();
+    final pending = Completer<GenerationOutcome>();
+    ref.onDispose(() => pending.complete(const GenerationDisposed()));
+    return pending.future;
   }
 }
 

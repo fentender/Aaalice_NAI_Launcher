@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../../shared/core/utils/localization_extension.dart';
+import '../../../../../shared/utils/localization_extension.dart';
 import '../../../providers/krita/krita_bridge_notifier.dart';
-import '../../../../../shared/presentation/screens/settings/widgets/settings_card.dart';
+import '../../../../../features/settings/screens/settings/widgets/settings_card.dart';
 
 class KritaBridgeSettingsSection extends ConsumerWidget {
   const KritaBridgeSettingsSection({super.key});

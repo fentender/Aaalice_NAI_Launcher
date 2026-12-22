@@ -6,16 +6,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
-import 'package:nai_launcher/shared/core/database/datasources/gallery_data_source.dart';
-import 'package:nai_launcher/shared/core/database/connection_pool_holder.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/local_image_api.dart';
-import 'package:nai_launcher/shared/data/services/metadata/local_generation_metadata.dart';
-import 'package:nai_launcher/shared/data/models/gallery/local_image_record.dart';
-import 'package:nai_launcher/shared/data/services/gallery/gallery_stream_scanner.dart'
+import 'package:nai_launcher/features/gallery/database/datasources/gallery_data_source.dart';
+import 'package:nai_launcher/core/database/connection_pool_holder.dart';
+import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/features/gallery/data/services/metadata/local_generation_metadata.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/features/gallery/data/services/gallery/gallery_stream_scanner.dart'
     show GalleryStreamScanner;
-import 'package:nai_launcher/shared/data/services/image_metadata_service.dart';
-import 'package:nai_launcher/shared/data/services/metadata/isolate_metadata_service.dart';
-import 'package:nai_launcher/shared/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/features/gallery/data/services/image_metadata_service.dart';
+import 'package:nai_launcher/features/gallery/data/services/metadata/isolate_metadata_service.dart';
+import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
 
 import '../../../helpers/gallery_database_sandbox.dart';
 

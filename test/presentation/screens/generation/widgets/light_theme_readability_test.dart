@@ -2,12 +2,11 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/presentation/providers/comfyui/comfyui_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/image_workflow_controller.dart';
-import 'package:nai_launcher/shared/presentation/providers/reverse_prompt_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/img2img_panel.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/precise_reference_panel.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/reverse_prompt_panel.dart';
+import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/features/prompt/providers/reverse_prompt_provider.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/img2img_panel.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/precise_reference_panel.dart';
+import 'package:nai_launcher/features/prompt/screens/generation/widgets/reverse_prompt_panel.dart';
 
 import '../../../../helpers/light_theme_contrast.dart';
 
@@ -61,16 +60,7 @@ void main() {
     });
 
     testWidgets('Img2ImgPanel（放大）', (tester) async {
-      // 打开 ComfyUI 才会渲染放大模块选择、模型下拉与各项提示文案，
-      // 那里集中了原先写死的白色标签。
-      final container = createStorageFreeContainer(
-        overrides: [
-          comfyUISettingsProvider.overrideWith(_EnabledComfyUISettings.new),
-          comfyUISeedvr2ModelsProvider.overrideWith(
-            _FixedComfyUIUpscaleModels.new,
-          ),
-        ],
-      );
+      final container = createStorageFreeContainer();
       addTearDown(container.dispose);
 
       final controller = container.read(
@@ -78,7 +68,6 @@ void main() {
       );
       controller.replaceSourceImage(_testImageBytes);
       controller.enterUpscaleMode();
-      controller.updateSeedvr2Tiled(true);
       controller.setPanelExpanded(true);
 
       await pumpPanelInLightTheme(
@@ -154,20 +143,3 @@ void main() {
 final Uint8List _testImageBytes = Uint8List.fromList(
   img.encodePng(img.Image(width: 8, height: 8)),
 );
-
-class _EnabledComfyUISettings extends ComfyUISettings {
-  @override
-  ComfyUISettingsState build() {
-    return const ComfyUISettingsState(enabled: true);
-  }
-}
-
-class _FixedComfyUIUpscaleModels extends ComfyUISeedvr2Models {
-  @override
-  List<String> build() {
-    return const ['seedvr2_ema_7b_fp16.safetensors', '4x-UltraSharpV2.pth'];
-  }
-
-  @override
-  Future<void> fetch({bool force = false}) async {}
-}

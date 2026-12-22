@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/autocomplete/tag_translation_lookup.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_category.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_preset.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_tag_group.dart';
-import 'package:nai_launcher/shared/data/models/prompt/tag_library.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/providers/random_preset_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/tag_library_provider.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/tag_translation_lookup.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_category.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_preset.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_tag_group.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/tag_library.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/prompt/providers/random_preset_provider.dart';
+import 'package:nai_launcher/features/prompt/providers/tag_library_provider.dart';
 
 import 'viewport_scenarios.dart';
 
@@ -36,9 +36,12 @@ class TestRandomPresetNotifier extends RandomPresetNotifier {
       RandomPresetState(presets: [_preset], selectedPresetId: _preset.id);
 
   @override
-  Future<void> updateCategory(RandomCategory category) async {
+  Future<void> updatePreset(RandomPreset preset) async {
     state = state.copyWith(
-      presets: [state.selectedPreset!.updateCategory(category)],
+      presets: [
+        for (final existing in state.presets)
+          if (existing.id == preset.id) preset else existing,
+      ],
     );
   }
 

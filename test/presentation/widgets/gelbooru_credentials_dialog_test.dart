@@ -2,13 +2,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/storage/secure_storage_service.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/gelbooru_api_service.dart';
-import 'package:nai_launcher/shared/data/models/online_gallery/danbooru_post.dart';
-import 'package:nai_launcher/shared/data/models/online_gallery/gelbooru_credentials.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/providers/online_gallery_provider.dart';
-import 'package:nai_launcher/shared/presentation/widgets/gelbooru_credentials_dialog.dart';
+import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/features/gallery/data/datasources/remote/gelbooru_api_service.dart';
+import 'package:nai_launcher/features/gallery/data/models/online_gallery/danbooru_post.dart';
+import 'package:nai_launcher/features/gallery/data/models/online_gallery/gelbooru_credentials.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/gallery/providers/online_gallery_provider.dart';
+import 'package:nai_launcher/features/gallery/widgets/gelbooru_credentials_dialog.dart';
 
 void main() {
   testWidgets('validates positive User ID and non-empty API Key', (

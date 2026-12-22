@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/providers/gallery_category_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/local_gallery_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/local_gallery/local_gallery_action_coordinator.dart';
-import 'package:nai_launcher/shared/presentation/screens/local_gallery/local_gallery_screen_controller.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_category.dart';
+import 'package:nai_launcher/features/gallery/data/repositories/gallery_category_repository.dart';
+import 'package:nai_launcher/features/gallery/providers/gallery_category_provider.dart';
+import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/features/gallery/screens/local_gallery/local_gallery_action_coordinator.dart';
+import 'package:nai_launcher/features/gallery/screens/local_gallery/local_gallery_screen_controller.dart';
 
 void main() {
   late List<String> calls;
@@ -24,7 +27,9 @@ void main() {
             () => _RecordingGalleryNotifier(calls),
           ),
           galleryCategoryNotifierProvider.overrideWith(
-            () => _RecordingCategoryNotifier(calls),
+            () => GalleryCategoryNotifier(
+              repository: _RecordingRepository(calls),
+            ),
           ),
         ],
         child: MaterialApp(
@@ -81,21 +86,26 @@ class _RecordingGalleryNotifier extends LocalGalleryNotifier {
   }
 }
 
-class _RecordingCategoryNotifier extends GalleryCategoryNotifier {
-  _RecordingCategoryNotifier(this._calls);
+class _RecordingRepository extends Mock implements GalleryCategoryRepository {
+  _RecordingRepository(this._calls);
 
   final List<String> _calls;
 
   @override
-  GalleryCategoryState build() => const GalleryCategoryState();
+  Future<String> getRootPath() async => 'gallery';
 
   @override
-  Future<void> whenLoaded() async {
+  Future<List<GalleryCategory>> loadCategories(String rootPath) async {
     _calls.add('waitCategoriesLoaded');
+    return const [];
   }
 
   @override
-  Future<void> syncWithFileSystem() async {
+  Future<List<GalleryCategory>> syncWithFileSystem(
+    String root,
+    List<GalleryCategory> existing,
+  ) async {
     _calls.add('syncCategories');
+    return existing;
   }
 }

@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/cache/box_fit_resize_image.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/screens/vibe_library/widgets/vibe_import_naming_dialog.dart';
+import 'package:nai_launcher/features/gallery/cache/box_fit_resize_image.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/generation/screens/vibe_library/widgets/vibe_import_naming_dialog.dart';
 
 void main() {
   for (final scenario in [

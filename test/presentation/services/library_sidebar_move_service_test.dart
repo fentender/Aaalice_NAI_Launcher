@@ -2,17 +2,17 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/data/models/gallery/gallery_tree_drop_slot.dart';
-import 'package:nai_launcher/shared/data/models/tag_library/tag_library_category.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_library_category.dart';
-import 'package:nai_launcher/shared/data/services/vibe_library_storage_service.dart';
-import 'package:nai_launcher/shared/presentation/providers/library_sidebar_sort_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/tag_library_page_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/vibe_library_category_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/vibe_library_provider.dart';
-import 'package:nai_launcher/shared/presentation/services/library_sidebar_move_service.dart';
-import 'package:nai_launcher/shared/presentation/utils/library_sidebar_sort.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_tree_drop_slot.dart';
+import 'package:nai_launcher/features/prompt/data/models/tag_library/tag_library_category.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_library_category.dart';
+import 'package:nai_launcher/features/generation/data/services/vibe_library_storage_service.dart';
+import 'package:nai_launcher/features/settings/providers/library_sidebar_sort_provider.dart';
+import 'package:nai_launcher/features/prompt/providers/tag_library_page_provider.dart';
+import 'package:nai_launcher/features/generation/providers/vibe_library_category_provider.dart';
+import 'package:nai_launcher/features/generation/providers/vibe_library_provider.dart';
+import 'package:nai_launcher/shared/services/library_sidebar_move_service.dart';
+import 'package:nai_launcher/shared/utils/library_sidebar_sort.dart';
 
 void main() {
   ProviderContainer containerFor(_Storage storage, {_VibeStorage? vibes}) {

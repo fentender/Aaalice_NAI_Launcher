@@ -32,7 +32,7 @@ void main() {
 
   test('Vibe 导入遮罩的进度与消息使用固定浅色前景', () {
     final source = File(
-      'lib/shared/presentation/screens/vibe_library/vibe_library_workspace.dart',
+      'lib/features/generation/screens/vibe_library/vibe_library_workspace.dart',
     ).readAsStringSync();
 
     expect(

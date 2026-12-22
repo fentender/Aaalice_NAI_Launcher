@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
 
-import '../../../../shared/core/platform/platform_capabilities.dart';
-import '../../../../shared/core/utils/app_logger.dart';
+import '../../../../core/platform/platform_capabilities.dart';
+import '../../../../core/utils/app_logger.dart';
 import '../../../core/windowing/desktop_window_controller.dart';
-import '../../../../shared/l10n/app_localizations.dart';
-import '../../../../shared/presentation/widgets/common/heading_semantics.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/common/heading_semantics.dart';
 
 const double desktopWindowHeaderHeight = 40;
 const double desktopWindowButtonWidth = 48;

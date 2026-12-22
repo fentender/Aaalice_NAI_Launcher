@@ -1,7 +1,7 @@
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/core/agent/permissions/permissions.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/agent_tool_registry_builder.dart';
-import 'package:nai_launcher/shared/data/models/prompt_assistant/prompt_assistant_models.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/permissions/permissions.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_tool_registry_builder.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 
 typedef FakeToolRunner =
     Future<AgentToolResult> Function(

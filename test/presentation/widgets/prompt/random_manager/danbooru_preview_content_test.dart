@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/autocomplete/tag_translation_lookup.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/providers/danbooru_preview_provider.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/random_manager/danbooru_preview_content.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/tag_translation_lookup.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/prompt/providers/danbooru_preview_provider.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/random_manager/danbooru_preview_content.dart';
 
 void main() {
   const groupTitle = 'tag_group:hair_color';

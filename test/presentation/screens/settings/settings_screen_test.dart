@@ -5,27 +5,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/core/storage/secure_storage_service.dart';
-import 'package:nai_launcher/shared/core/agent/skill_catalog.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/features/agent/agent/skill_catalog.dart';
 import 'package:nai_launcher/desktop/core/windowing/desktop_window_controller.dart';
-import 'package:nai_launcher/shared/data/models/user/user_subscription.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/data/services/account_manager_provider.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/subscription_provider.dart';
-import 'package:nai_launcher/shared/presentation/agent_settings/providers/agent_settings_provider.dart';
-import 'package:nai_launcher/shared/presentation/agent_settings/providers/agent_prompt_draft_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/cloud_sync/cloud_sync_screen.dart';
-import 'package:nai_launcher/shared/presentation/screens/settings/sections/account_settings_section.dart';
-import 'package:nai_launcher/shared/presentation/screens/settings/sections/appearance_settings_section.dart';
-import 'package:nai_launcher/shared/presentation/screens/settings/sections/integrations_settings_section.dart';
-import 'package:nai_launcher/shared/presentation/screens/settings/sections/model_services/model_services_settings_section.dart';
-import 'package:nai_launcher/shared/presentation/screens/settings/sections/prompt_assistant_settings_section.dart';
-import 'package:nai_launcher/shared/presentation/screens/settings/sections/shortcut_settings_section.dart';
-import 'package:nai_launcher/shared/presentation/screens/settings/settings_screen.dart';
-import 'package:nai_launcher/shared/presentation/screens/settings/settings_section.dart';
-import 'package:nai_launcher/shared/presentation/themes/core/layered_surface_style.dart';
+import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/settings/data/services/account_manager_provider.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
+import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
+import 'package:nai_launcher/features/agent/agent_settings/providers/agent_prompt_draft_provider.dart';
+import 'package:nai_launcher/features/settings/screens/cloud_sync/cloud_sync_screen.dart';
+import 'package:nai_launcher/features/settings/screens/settings/sections/account_settings_section.dart';
+import 'package:nai_launcher/features/settings/screens/settings/sections/appearance_settings_section.dart';
+import 'package:nai_launcher/features/settings/screens/settings/sections/integrations_settings_section.dart';
+import 'package:nai_launcher/features/settings/screens/settings/sections/model_services/model_services_settings_section.dart';
+import 'package:nai_launcher/features/settings/screens/settings/sections/prompt_assistant_settings_section.dart';
+import 'package:nai_launcher/features/settings/screens/settings/sections/shortcut_settings_section.dart';
+import 'package:nai_launcher/features/settings/screens/settings/settings_screen.dart';
+import 'package:nai_launcher/features/settings/screens/settings/settings_section.dart';
+import 'package:nai_launcher/shared/themes/core/layered_surface_style.dart';
 import 'package:nai_launcher/desktop/presentation/widgets/common/desktop_window_frame.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -289,14 +289,7 @@ void main() {
           .data,
       '集成',
     );
-    expect(segmentLabels, const [
-      '模型服务',
-      '提示词助手',
-      'ComfyUI',
-      'Krita',
-      'MCP',
-      'DLSSNR',
-    ]);
+    expect(segmentLabels, const ['模型服务', '提示词助手', 'Krita', 'MCP', 'DLSSNR']);
     debugDefaultTargetPlatformOverride = null;
   });
 
@@ -645,14 +638,13 @@ void main() {
     expect(segmentedButton.segments.map((segment) => segment.enabled), [
       isTrue,
       isTrue,
-      isFalse,
     ]);
     // Android 不提供 Krita / MCP / DLSSNR 集成，分段导航里不出现这些入口。
     expect(
       segmentedButton.segments
           .map((segment) => (segment.label as Text).data)
           .toList(),
-      const ['模型服务', '提示词助手', 'ComfyUI'],
+      const ['模型服务', '提示词助手'],
     );
     expect(find.text('桌面浮层交互'), findsNothing);
 

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/cache/online_gallery_preload_policy.dart';
+import 'package:nai_launcher/features/gallery/cache/online_gallery_preload_policy.dart';
 
 void main() {
   group('online gallery preload window', () {

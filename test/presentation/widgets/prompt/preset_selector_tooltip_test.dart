@@ -2,15 +2,15 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/autocomplete/tag_translation_lookup.dart';
-import 'package:nai_launcher/shared/core/constants/api_constants.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/providers/quality_preset_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/uc_preset_provider.dart';
-import 'package:nai_launcher/shared/presentation/themes/prompt_semantic_colors.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/translated_tag_text.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/quality_tags_selector.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/uc_preset_selector.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/tag_translation_lookup.dart';
+import 'package:nai_launcher/core/constants/api_constants.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/prompt/providers/quality_preset_provider.dart';
+import 'package:nai_launcher/features/prompt/providers/uc_preset_provider.dart';
+import 'package:nai_launcher/features/prompt/themes/prompt_semantic_colors.dart';
+import 'package:nai_launcher/shared/widgets/common/translated_tag_text.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/quality_tags_selector.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/uc_preset_selector.dart';
 
 void main() {
   testWidgets('正负质量词悬浮预览使用正文排版并显示快速翻译', (tester) async {

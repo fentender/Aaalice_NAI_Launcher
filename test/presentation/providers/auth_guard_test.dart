@@ -1,12 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/storage/secure_storage_service.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/nai_image_generation_api_service.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/core/services/auth_error_service.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/features/generation/data/datasources/remote/nai_image_generation_api_service.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/settings/services/auth_error_service.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 
 class _UnauthenticatedAuthNotifier extends AuthNotifier {
   @override

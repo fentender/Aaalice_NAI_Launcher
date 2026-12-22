@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/services/anlas_statistics_service.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/screens/statistics/widgets/dashboard/anlas_cost_card.dart';
+import 'package:nai_launcher/features/settings/data/services/anlas_statistics_service.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/gallery/screens/statistics/widgets/dashboard/anlas_cost_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../../helpers/adaptive_panel_expectations.dart';

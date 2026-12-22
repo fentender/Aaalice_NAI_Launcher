@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/resize_handle.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/resize_handle.dart';
 
 void main() {
   testWidgets('horizontal resize handle reports pointer drag deltas', (

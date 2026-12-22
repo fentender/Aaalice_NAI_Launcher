@@ -1,16 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/cache/online_gallery_detail_coordinator.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/online_gallery/quick_tag_cloud_gallery_mapper.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/online_gallery/quick_tag_cloud_gallery_repository.dart';
-import 'package:nai_launcher/shared/data/models/online_gallery/gallery_item.dart';
-import 'package:nai_launcher/shared/data/models/online_gallery/gallery_source.dart';
-import 'package:nai_launcher/shared/data/services/online_gallery/online_gallery_blacklist_filter_service.dart';
-import 'package:nai_launcher/shared/data/services/online_gallery/quick_tag_cloud_parser.dart';
-import 'package:nai_launcher/shared/presentation/providers/online_gallery_provider.dart';
+import 'package:nai_launcher/features/gallery/cache/online_gallery_detail_coordinator.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/gallery/data/datasources/remote/online_gallery/quick_tag_cloud_gallery_mapper.dart';
+import 'package:nai_launcher/features/gallery/data/datasources/remote/online_gallery/quick_tag_cloud_gallery_repository.dart';
+import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_item.dart';
+import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/features/gallery/data/services/online_gallery/online_gallery_blacklist_filter_service.dart';
+import 'package:nai_launcher/features/gallery/data/services/online_gallery/quick_tag_cloud_parser.dart';
+import 'package:nai_launcher/features/gallery/providers/online_gallery_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/ai_tag_character_gallery.dart';

@@ -12,7 +12,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/test_affected.ps1 -ListOnl
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/test_affected.ps1
 
 # 限定源码范围并补充回归测试
-pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/test_affected.ps1 -Path "lib/shared/core/services/anlas_calculator.dart" -Include "test/core/services/anlas_calculator_test.dart"
+pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/test_affected.ps1 -Path "lib/features/generation/services/anlas_calculator.dart" -Include "test/core/services/anlas_calculator_test.dart"
 
 # 适用于共享契约、核心流程或发布验证；总计最多 600 秒
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/run_flutter_tests.ps1

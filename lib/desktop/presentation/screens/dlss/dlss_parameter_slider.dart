@@ -2,9 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../../shared/core/utils/localization_extension.dart';
+import '../../../../shared/utils/localization_extension.dart';
 import '../../../data/services/dlss/dlss_options.dart';
-import '../../../../shared/presentation/widgets/common/themed_slider.dart';
+import '../../../../shared/widgets/common/themed_slider.dart';
 import 'dlss_parameter_row.dart';
 
 class DlssParameterSlider extends StatefulWidget {

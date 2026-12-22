@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:dart_mcp/server.dart' as mcp;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_launcher_server.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_server_constants.dart';
 import 'package:stream_channel/stream_channel.dart';

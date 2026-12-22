@@ -4,11 +4,11 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../shared/core/utils/app_logger.dart';
-import '../../../shared/core/utils/localization_extension.dart';
-import '../../../shared/presentation/utils/dropped_file_reader.dart';
-import '../../../shared/presentation/widgets/common/app_toast.dart';
-import '../../../shared/presentation/widgets/drop/global_drop_action_coordinator.dart';
+import '../../../core/utils/app_logger.dart';
+import '../../../shared/utils/localization_extension.dart';
+import '../../../shared/utils/dropped_file_reader.dart';
+import '../../../shared/widgets/common/app_toast.dart';
+import '../../../shared/widgets/drop/global_drop_action_coordinator.dart';
 
 class PickedImageData {
   const PickedImageData({required this.fileName, required this.bytes});

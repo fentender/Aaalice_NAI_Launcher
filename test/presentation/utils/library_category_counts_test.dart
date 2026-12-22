@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/utils/library_category_counts.dart';
+import 'package:nai_launcher/shared/utils/library_category_counts.dart';
 
 void main() {
   test(

@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/shortcuts/default_shortcuts.dart';
-import 'package:nai_launcher/shared/core/shortcuts/shortcut_config.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/preview_selection_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/history_click_behavior_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/image_preview.dart';
+import 'package:nai_launcher/features/settings/shortcuts/default_shortcuts.dart';
+import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
+import 'package:nai_launcher/features/generation/providers/generation/preview_selection_provider.dart';
+import 'package:nai_launcher/features/settings/providers/history_click_behavior_provider.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/image_preview.dart';
 
 class _PreviewImageGenerationNotifier extends ImageGenerationNotifier {
   @override

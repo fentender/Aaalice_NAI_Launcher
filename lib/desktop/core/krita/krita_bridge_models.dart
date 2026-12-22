@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
-import '../../../shared/core/constants/api_constants.dart';
-import '../../../shared/data/models/image/image_params.dart';
+import '../../../core/constants/api_constants.dart';
+import '../../../features/generation/data/models/image/image_params.dart';
 
 enum KritaBridgeErrorCode {
   invalidRequest('invalid_request'),

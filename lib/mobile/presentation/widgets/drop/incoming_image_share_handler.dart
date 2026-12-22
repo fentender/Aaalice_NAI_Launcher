@@ -5,13 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/incoming_image_share_service.dart';
-import '../../../../shared/core/utils/app_logger.dart';
-import '../../../../shared/core/utils/localization_extension.dart';
+import '../../../../core/utils/app_logger.dart';
+import '../../../../shared/utils/localization_extension.dart';
 import '../../services/incoming_image_share_reader.dart';
-import '../../../../shared/presentation/utils/dropped_file_reader.dart';
-import '../../../../shared/presentation/widgets/common/app_toast.dart';
-import '../../../../shared/presentation/widgets/drop/global_drop_action_coordinator.dart';
-import '../../../../shared/presentation/widgets/drop/global_drop_overlay.dart';
+import '../../../../shared/utils/dropped_file_reader.dart';
+import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../shared/widgets/drop/global_drop_action_coordinator.dart';
+import '../../../../shared/widgets/drop/global_drop_overlay.dart';
 
 class IncomingImageShareHandler extends ConsumerStatefulWidget {
   const IncomingImageShareHandler({

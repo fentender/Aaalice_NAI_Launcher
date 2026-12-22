@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/cache/box_fit_resize_image.dart';
-import 'package:nai_launcher/shared/core/cache/local_file_image.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/thumbnail_display.dart';
+import 'package:nai_launcher/features/gallery/cache/box_fit_resize_image.dart';
+import 'package:nai_launcher/features/gallery/cache/local_file_image.dart';
+import 'package:nai_launcher/shared/widgets/common/thumbnail_display.dart';
 
 void main() {
   testWidgets('adds decode size hints while image dimensions are loading', (

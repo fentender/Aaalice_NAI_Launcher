@@ -83,10 +83,7 @@ const mcpImageToolDescriptions = <String, String>{
       'display_markdown. Provide exactly one of resource_ref or image_path. '
       'backend novelai is the cloud upscaler, billed by source area (free on '
       'Opus up to 640x640; sources above 3145728 pixels are rejected) and '
-      'approved inside the launcher; backend comfyui is local and free with '
-      'the module chosen on the generation page. Omitted backend/scale follow '
-      'the generation page and are not written back; scale (1-2) is comfyui '
-      'only. The result keeps the source metadata. Without save_path '
+      'approved inside the launcher. Specify backend novelai. The result keeps the source metadata. Without save_path '
       'saved_path points at the gallery original; save_path ({id}, not '
       '{seed}) copies it into your working directory. Use prepare_generation '
       'with enhance to re-render details instead. $_imageContract$_ownTurn',

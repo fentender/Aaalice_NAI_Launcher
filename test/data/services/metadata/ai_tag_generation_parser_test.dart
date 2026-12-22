@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/online_gallery/ai_tag_generation_info.dart';
-import 'package:nai_launcher/shared/data/services/metadata/ai_tag_generation_parser.dart';
+import 'package:nai_launcher/features/gallery/data/models/online_gallery/ai_tag_generation_info.dart';
+import 'package:nai_launcher/features/gallery/data/services/metadata/ai_tag_generation_parser.dart';
 
 void main() {
   group('AiTagGenerationParser', () {

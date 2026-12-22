@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/utils/app_locale.dart';
+import 'package:nai_launcher/core/utils/app_locale.dart';
 
 void main() {
   test('creates and persists the Traditional Chinese locale', () {

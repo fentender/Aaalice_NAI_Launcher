@@ -1,4 +1,4 @@
-import '../../../shared/core/utils/constant_time_equals.dart';
+import '../../../core/utils/constant_time_equals.dart';
 
 /// Checks `Authorization: Bearer <token>` against the token the launcher
 /// published in its discovery file.

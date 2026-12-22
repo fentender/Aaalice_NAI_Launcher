@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/github_api_service.dart';
-import 'package:nai_launcher/shared/data/models/version/release_asset_info.dart';
+import 'package:nai_launcher/features/settings/data/datasources/remote/github_api_service.dart';
+import 'package:nai_launcher/features/settings/data/models/version/release_asset_info.dart';
 
 void main() {
   test('stable lookup uses the direct manifest without GitHub API', () async {

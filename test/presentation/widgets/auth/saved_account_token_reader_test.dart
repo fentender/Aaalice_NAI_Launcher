@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/storage/secure_storage_unavailable_exception.dart';
-import 'package:nai_launcher/shared/data/models/auth/saved_account.dart';
-import 'package:nai_launcher/shared/data/services/account_manager_provider.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/widgets/auth/saved_account_token_reader.dart';
+import 'package:nai_launcher/core/storage/secure_storage_unavailable_exception.dart';
+import 'package:nai_launcher/features/settings/data/models/auth/saved_account.dart';
+import 'package:nai_launcher/features/settings/data/services/account_manager_provider.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/settings/widgets/auth/saved_account_token_reader.dart';
 
 const _unavailable = SecureStorageUnavailableException(
   SecureStorageStep.readFile,

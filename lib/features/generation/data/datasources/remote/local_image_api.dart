@@ -1,0 +1,324 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+
+import 'image_peer.dart';
+
+/// 公开参数只带业务字段，节点绑定由发布工作流的电脑维护。
+class LocalImageModel {
+  const LocalImageModel._(
+    this.id,
+    this.name,
+    this.description,
+    this.inputs,
+    this.outputs,
+    this.canvas,
+    this.fixedScale,
+    this.creationModes,
+  );
+
+  factory LocalImageModel.fromJson(Object? json) {
+    if (json case {
+      'id': final String id,
+      'name': final String name,
+      'description': final String description,
+      'inputs': final List inputs,
+      'outputs': final List outputs,
+    }) {
+      return LocalImageModel._(
+        id,
+        name,
+        description,
+        _fields(inputs),
+        _fields(outputs),
+        json['canvas'] == null
+            ? null
+            : LocalCanvasOperation.fromJson(json['canvas'] as Map),
+        json['fixed_scale'] as num? ??
+            (id == 'upscale' &&
+                    !inputs.any(
+                      (field) => field is Map && field['id'] == 'scale',
+                    )
+                ? 2
+                : null),
+        {
+          for (final entry
+              in (json['creation_modes'] as Map? ?? const {}).entries)
+            entry.key as String: CreationMode.fromJson(entry.value as Map),
+        },
+      );
+    }
+    throw const FormatException('Invalid /models entry');
+  }
+
+  final String id;
+  final num? fixedScale;
+  final Map<String, CreationMode> creationModes;
+  final String name;
+  final String description;
+  final List<Map<String, dynamic>> inputs;
+  final List<Map<String, dynamic>> outputs;
+  final LocalCanvasOperation? canvas;
+
+  bool get agentRunnable => !inputs.any(
+    (field) => field['required'] == true && field['agent'] != true,
+  );
+
+  Map<String, Map<String, dynamic>> get agentInputs => {
+    for (final field in inputs)
+      if (field['agent'] == true) field['id'] as String: field,
+  };
+
+  static List<Map<String, dynamic>> _fields(List fields) => List.unmodifiable(
+    fields.map((field) {
+      if (field case {'id': String(), 'name': String(), 'type': String()}) {
+        return Map<String, dynamic>.unmodifiable(field);
+      }
+      throw const FormatException('Invalid workflow field');
+    }),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'description': description,
+    'inputs': inputs,
+    'outputs': outputs,
+    if (fixedScale != null) 'fixed_scale': fixedScale,
+    if (creationModes.isNotEmpty)
+      'creation_modes': creationModes.map(
+        (id, mode) => MapEntry(id, mode.toJson()),
+      ),
+    if (canvas != null) 'canvas': canvas!.toJson(),
+  };
+}
+
+/// 一档推荐只属于发布它的工作流。实际请求仍使用 inputs。
+class CreationMode {
+  CreationMode.fromJson(Map json)
+    : sizes = {
+        for (final entry in (json['sizes'] as Map).entries)
+          entry.key as String: (entry.value[0] as int, entry.value[1] as int),
+      },
+      parameters = Map<String, Object>.unmodifiable(json['parameters'] as Map);
+
+  final Map<String, (int, int)> sizes;
+  final Map<String, Object> parameters;
+
+  Map<String, Object> toJson() => {
+    'sizes': sizes.map((ratio, size) => MapEntry(ratio, [size.$1, size.$2])),
+    'parameters': parameters,
+  };
+}
+
+class LocalCanvasOperation {
+  LocalCanvasOperation.fromJson(Map json)
+    : model = json['model'] as String,
+      name = json['name'] as String,
+      operation = json['operation'] as String,
+      bindings = Map<String, String>.unmodifiable(json['bindings'] as Map);
+
+  final String model;
+  final String name;
+  final String operation;
+  final Map<String, String> bindings;
+
+  Map<String, dynamic> toJson() => {
+    'model': model,
+    'name': name,
+    'operation': operation,
+    'bindings': bindings,
+  };
+}
+
+/// 仅写入客户端的父图记录，不作为工作流输入发送。
+class LocalImageOrigin {
+  const LocalImageOrigin(
+    this.id,
+    this.positive,
+    this.negative,
+    this.partial, {
+    this.project,
+    this.revision,
+  });
+  final String? project;
+  final int? revision;
+  final String id, positive, negative;
+  final bool partial;
+  factory LocalImageOrigin.fromJson(Map data) => LocalImageOrigin(
+    data['id'] as String,
+    data['positive'] as String,
+    data['negative'] as String,
+    data['partial'] as bool,
+    project: data['project'] as String?,
+    revision: data['revision'] as int?,
+  );
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'positive': positive,
+    'negative': negative,
+    'partial': partial,
+    if (project != null) 'project': project,
+    if (revision != null) 'revision': revision,
+  };
+}
+
+/// 电脑返回的已执行参数。历史只保存可公开的参数和输出名称。
+class LocalGenerationReceipt {
+  LocalGenerationReceipt.fromJson(Map<String, dynamic> json)
+    : source = json['upscaleSource'] as Map<String, dynamic>?,
+      origin = json['studioOrigin'] == null
+          ? null
+          : LocalImageOrigin.fromJson(json['studioOrigin'] as Map),
+      workflow = json['workflow'] as String,
+      workflowName =
+          json['workflow_name'] as String? ?? json['workflow'] as String,
+      canvas = json['canvas'] == null
+          ? null
+          : LocalCanvasOperation.fromJson(json['canvas'] as Map),
+      seed = json['seed'] as int?,
+      inputs = Map<String, dynamic>.unmodifiable(json['inputs'] as Map),
+      outputs = List<String>.unmodifiable((json['output_names'] as Map).keys);
+
+  final String workflow;
+  final String workflowName;
+  final LocalImageOrigin? origin;
+  final Map<String, dynamic>? source;
+  final LocalCanvasOperation? canvas;
+  final int? seed;
+  final Map<String, dynamic> inputs;
+  final List<String> outputs;
+
+  Map<String, dynamic> toJson() => {
+    'workflow': workflow,
+    if (source != null) 'upscaleSource': source,
+    'workflow_name': workflowName,
+    if (origin != null) 'studioOrigin': origin!.toJson(),
+    if (canvas case final operation?) 'canvas': operation.toJson(),
+    'seed': seed,
+    'inputs': inputs,
+    'output_names': {for (final output in outputs) output: output},
+  };
+}
+
+/// 使用独立连接，避免携带 NovelAI 的认证信息。
+class LocalImageApi {
+  LocalImageApi(String address, String code) {
+    final paired = address.startsWith('theworld://');
+    _dio = Dio(
+      BaseOptions(
+        baseUrl: paired ? '' : address,
+        headers: {if (!paired) 'Authorization': 'Bearer $code'},
+        followRedirects: false,
+        connectTimeout: const Duration(seconds: 8),
+        receiveTimeout: const Duration(seconds: 45),
+        sendTimeout: const Duration(seconds: 45),
+      ),
+    );
+    if (paired) {
+      final pair = ImagePair.parse('$address/$code');
+      if (pair == null) throw const FormatException('Invalid pairing');
+      _dio.httpClientAdapter = ImagePeer(pair);
+    }
+  }
+
+  late final Dio _dio;
+  Map<String, Map<String, dynamic>> showcase = const {};
+  bool? get relayed {
+    final adapter = _dio.httpClientAdapter;
+    return adapter is ImagePeer ? adapter.relayed : null;
+  }
+
+  void close() => _dio.close(force: true);
+
+  Future<List<LocalImageModel>> models() async {
+    final response = await _dio.get<Object>('/models');
+    if (response.data case {'models': final List models}) {
+      final cards = (response.data as Map)['showcase'] as List? ?? const [];
+      showcase = {
+        for (final card in cards.cast<Map<String, dynamic>>())
+          card['id'] as String: card,
+      };
+      return models.map(LocalImageModel.fromJson).toList();
+    }
+    throw const FormatException('Invalid /models response');
+  }
+
+  Future<void> updateDisplay(
+    String model,
+    String version,
+    List<Map<String, Object>?> slots,
+  ) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/showcase',
+      data: {'model': model, 'version': version, 'slots': slots},
+    );
+    if (response.data case {
+      'id': final String id,
+      'version': String(),
+      'featured': [_, _, _],
+    } when id == model) {
+      if (showcase[id]?['version'] == version) {
+        showcase[id] = response.data!;
+      }
+      return;
+    }
+    throw const FormatException('Invalid /showcase response');
+  }
+
+  Future<String> submit({
+    required String model,
+    required String mode,
+    bool strictMask = false,
+    required Map<String, dynamic> inputs,
+    List<String>? outputs,
+  }) async {
+    final payload = jsonEncode({
+      'model': model,
+      'mode': mode,
+      if (strictMask) 'strict_mask': true,
+      if (inputs.isNotEmpty)
+        'inputs': inputs.map((id, value) => MapEntry(id, _encodeInput(value))),
+      if (outputs != null) 'outputs': outputs,
+    });
+    if (utf8.encode(payload).length > 48 * 1024 * 1024) {
+      throw const FormatException('请求超过电脑传输上限 48 MiB');
+    }
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/generate',
+      data: payload,
+      options: Options(contentType: Headers.jsonContentType),
+    );
+    return response.data!['id'] as String;
+  }
+
+  static Object? _encodeInput(Object? value) => switch (value) {
+    final Uint8List bytes => {'base64': base64Encode(bytes)},
+    final List values => values.map(_encodeInput).toList(),
+    _ => value,
+  };
+
+  // 智能体可传入的任务和资源标识只能占用一个路径段。
+  static String _id(String value) {
+    if (!RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(value)) {
+      throw const FormatException('Invalid task or resource ID');
+    }
+    return value;
+  }
+
+  Future<Map<String, dynamic>> status(String id) async {
+    final response = await _dio.get<Map<String, dynamic>>('/tasks/${_id(id)}');
+    return response.data!;
+  }
+
+  Future<Uint8List> resource(String id) async {
+    final response = await _dio.get<List<int>>(
+      '/images/${_id(id)}',
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return Uint8List.fromList(response.data!);
+  }
+
+  Future<void> cancel(String id) => _dio.delete<void>('/tasks/${_id(id)}');
+}

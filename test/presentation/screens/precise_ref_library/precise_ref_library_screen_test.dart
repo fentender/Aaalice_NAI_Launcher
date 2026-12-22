@@ -5,15 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/enums/precise_ref_type.dart';
-import 'package:nai_launcher/shared/data/models/precise_ref/precise_ref_library_entry.dart';
-import 'package:nai_launcher/shared/data/services/precise_ref_library_storage_service.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/providers/precise_ref_library_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/precise_ref_library_selection_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/precise_ref_library/precise_ref_library_screen.dart';
-import 'package:nai_launcher/shared/presentation/utils/precise_ref_library_import_helper.dart';
-import 'package:nai_launcher/shared/presentation/widgets/gallery/gallery_library_toolbar.dart';
+import 'package:nai_launcher/core/enums/precise_ref_type.dart';
+import 'package:nai_launcher/features/generation/data/models/precise_ref/precise_ref_library_entry.dart';
+import 'package:nai_launcher/features/generation/data/services/precise_ref_library_storage_service.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/generation/providers/precise_ref_library_provider.dart';
+import 'package:nai_launcher/features/generation/providers/precise_ref_library_selection_provider.dart';
+import 'package:nai_launcher/features/generation/screens/precise_ref_library/precise_ref_library_screen.dart';
+import 'package:nai_launcher/features/generation/utils/precise_ref_library_import_helper.dart';
+import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_library_toolbar.dart';
 
 class _EmptyLibraryNotifier extends PreciseRefLibraryNotifier {
   @override

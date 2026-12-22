@@ -2,12 +2,12 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_library_entry.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_reference.dart';
-import 'package:nai_launcher/shared/data/services/vibe_display_cache_repository.dart';
-import 'package:nai_launcher/shared/data/services/vibe_file_storage_service.dart';
-import 'package:nai_launcher/shared/data/services/vibe_library_entry_reader.dart';
-import 'package:nai_launcher/shared/data/services/vibe_library_storage_protocol.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_library_entry.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
+import 'package:nai_launcher/features/generation/data/services/vibe_display_cache_repository.dart';
+import 'package:nai_launcher/features/generation/data/services/vibe_file_storage_service.dart';
+import 'package:nai_launcher/features/generation/data/services/vibe_library_entry_reader.dart';
+import 'package:nai_launcher/features/generation/data/services/vibe_library_storage_protocol.dart';
 
 class _MockEntry extends Mock implements VibeLibraryEntry {}
 

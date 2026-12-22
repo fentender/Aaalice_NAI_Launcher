@@ -2,10 +2,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/core/agent/harness/env/dart_io_execution_env.dart';
-import 'package:nai_launcher/shared/core/agent/harness/harness_types.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/generated_image_export_writer.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/harness/env/dart_io_execution_env.dart';
+import 'package:nai_launcher/features/agent/agent/harness/harness_types.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generated_image_export_writer.dart';
 import 'package:path/path.dart' as p;
 
 void main() {

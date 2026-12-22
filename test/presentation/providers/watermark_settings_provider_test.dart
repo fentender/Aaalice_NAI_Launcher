@@ -3,11 +3,11 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/core/watermark/watermark_logo_service.dart';
-import 'package:nai_launcher/shared/data/models/watermark/watermark_settings.dart';
-import 'package:nai_launcher/shared/presentation/providers/watermark_settings_provider.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/settings/watermark/watermark_logo_service.dart';
+import 'package:nai_launcher/features/settings/data/models/watermark/watermark_settings.dart';
+import 'package:nai_launcher/features/settings/providers/watermark_settings_provider.dart';
 
 void main() {
   late Directory directory;

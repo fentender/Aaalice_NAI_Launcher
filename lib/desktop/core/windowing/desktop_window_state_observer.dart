@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../shared/core/utils/app_background_return.dart';
-import '../../../shared/core/utils/app_logger.dart';
-import '../../../shared/core/utils/file_system_error_summary.dart';
+import '../../../core/utils/app_background_return.dart';
+import '../../../core/utils/app_logger.dart';
+import '../../../core/utils/file_system_error_summary.dart';
 import 'desktop_window_state_controller.dart';
 
 /// 窗口离开屏幕时把最后一个有效的普通窗口状态写盘。

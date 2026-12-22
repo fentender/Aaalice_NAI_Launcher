@@ -1,14 +1,14 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/prompt/algorithm_config.dart';
-import 'package:nai_launcher/shared/data/models/prompt/dependency_config.dart';
-import 'package:nai_launcher/shared/data/models/prompt/post_process_rule.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_category.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_preset.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_tag_group.dart';
-import 'package:nai_launcher/shared/data/models/prompt/visibility_rule.dart';
-import 'package:nai_launcher/shared/data/models/prompt/weighted_tag.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/algorithm_config.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/dependency_config.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/post_process_rule.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_category.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_preset.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_tag_group.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/visibility_rule.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/weighted_tag.dart';
 
 Map<String, dynamic> _viaJsonText(Map<String, dynamic> json) =>
     jsonDecode(jsonEncode(json)) as Map<String, dynamic>;

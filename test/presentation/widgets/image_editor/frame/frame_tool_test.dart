@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/core/editor_state.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/frame/editor_frame_commands.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/frame/frame_tool_panel.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/tools/frame_tool.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/core/editor_state.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/frame/editor_frame_commands.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/frame/frame_tool_panel.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/tools/frame_tool.dart';
 
 class _FakeFrameCommands extends ChangeNotifier implements EditorFrameCommands {
   _FakeFrameCommands(this.state);

@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/shared/data/models/online_gallery/gallery_item.dart';
-import 'package:nai_launcher/shared/data/models/online_gallery/gallery_prompt_projection.dart';
-import 'package:nai_launcher/shared/data/models/online_gallery/gallery_source.dart';
-import 'package:nai_launcher/shared/presentation/providers/online_gallery_output_filter_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/online_gallery_prompt_tag_settings_provider.dart';
-import 'package:nai_launcher/shared/presentation/services/gallery_prompt_projection_service.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_item.dart';
+import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_prompt_projection.dart';
+import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/features/gallery/providers/online_gallery_output_filter_provider.dart';
+import 'package:nai_launcher/features/settings/providers/online_gallery_prompt_tag_settings_provider.dart';
+import 'package:nai_launcher/features/gallery/services/gallery_prompt_projection_service.dart';
 
 void main() {
   const service = GalleryPromptProjectionService();

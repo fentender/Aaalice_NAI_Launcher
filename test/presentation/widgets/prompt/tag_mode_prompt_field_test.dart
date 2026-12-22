@@ -1,20 +1,20 @@
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/autocomplete/autocomplete_providers.dart';
-import 'package:nai_launcher/shared/core/autocomplete/tag_translation_lookup.dart';
-import 'package:nai_launcher/shared/core/autocomplete/zh_dictionary_service.dart';
-import 'package:nai_launcher/shared/core/database/datasources/translation_data_source.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/themed_input.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/input_surface_container.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/tag_editor_capsule.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/tag_mode_prompt_field.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/tag_editor_view.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_providers.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/tag_translation_lookup.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/zh_dictionary_service.dart';
+import 'package:nai_launcher/features/prompt/database/datasources/translation_data_source.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
+import 'package:nai_launcher/shared/widgets/common/input_surface_container.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/tag_editor_capsule.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/tag_mode_prompt_field.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/tag_editor_view.dart';
 
 import '../../../helpers/memory_local_storage.dart';
 

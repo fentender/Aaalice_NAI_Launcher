@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:nai_launcher/shared/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/core/platform/platform_capabilities.dart';
 import 'package:nai_launcher/mobile/core/services/android_media_store_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

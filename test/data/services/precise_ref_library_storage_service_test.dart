@@ -6,12 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:image/image.dart' as img;
 import 'package:logger/logger.dart';
-import 'package:nai_launcher/shared/core/enums/precise_ref_type.dart';
-import 'package:nai_launcher/shared/core/storage/storage_file_system.dart';
-import 'package:nai_launcher/shared/core/utils/app_logger.dart';
-import 'package:nai_launcher/shared/core/utils/display_thumbnail_utils.dart';
-import 'package:nai_launcher/shared/data/models/precise_ref/precise_ref_library_entry.dart';
-import 'package:nai_launcher/shared/data/services/precise_ref_library_storage_service.dart';
+import 'package:nai_launcher/core/enums/precise_ref_type.dart';
+import 'package:nai_launcher/core/storage/storage_file_system.dart';
+import 'package:nai_launcher/core/utils/app_logger.dart';
+import 'package:nai_launcher/core/utils/display_thumbnail_utils.dart';
+import 'package:nai_launcher/features/generation/data/models/precise_ref/precise_ref_library_entry.dart';
+import 'package:nai_launcher/features/generation/data/services/precise_ref_library_storage_service.dart';
 import 'package:path/path.dart' as p;
 
 import '../../helpers/log_capture.dart';

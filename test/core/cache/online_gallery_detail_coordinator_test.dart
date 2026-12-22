@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/cache/online_gallery_detail_coordinator.dart';
-import 'package:nai_launcher/shared/data/models/online_gallery/gallery_item.dart';
+import 'package:nai_launcher/features/gallery/cache/online_gallery_detail_coordinator.dart';
+import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_item.dart';
 
 GalleryItem _item(int id) => GalleryItem(id: id, site: 'danbooru');
 GalleryDetail _detail(GalleryItem item, [String? marker]) =>

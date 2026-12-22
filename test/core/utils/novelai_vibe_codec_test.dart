@@ -3,9 +3,9 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/constants/api_constants.dart';
-import 'package:nai_launcher/shared/core/utils/novelai_vibe_codec.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_reference.dart';
+import 'package:nai_launcher/core/constants/api_constants.dart';
+import 'package:nai_launcher/features/generation/utils/novelai_vibe_codec.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
 
 void main() {
   group('NovelAiVibeCodec', () {

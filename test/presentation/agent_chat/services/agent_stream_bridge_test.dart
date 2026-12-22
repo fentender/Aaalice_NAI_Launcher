@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/core/agent/harness/llm_helpers.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/agent_stream_bridge.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/models/agent_protocol.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/harness/llm_helpers.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_stream_bridge.dart';
+import 'package:nai_launcher/features/agent/prompt_assistant/models/agent_protocol.dart';
 
 void main() {
   test(

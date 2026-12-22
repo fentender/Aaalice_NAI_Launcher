@@ -6,14 +6,14 @@ import 'package:image/image.dart' as img;
 import 'package:mocktail/mocktail.dart';
 import 'package:path/path.dart' as p;
 
-import 'package:nai_launcher/shared/core/database/database_manager.dart';
-import 'package:nai_launcher/shared/core/database/database_providers.dart';
-import 'package:nai_launcher/shared/core/database/datasources/gallery_data_source.dart';
-import 'package:nai_launcher/shared/data/models/gallery/gallery_statistics.dart';
-import 'package:nai_launcher/shared/data/services/gallery/gallery_stream_scanner.dart';
-import 'package:nai_launcher/shared/data/services/metadata/isolate_metadata_service.dart';
-import 'package:nai_launcher/shared/data/services/statistics_cache_service.dart';
-import 'package:nai_launcher/shared/presentation/screens/statistics/statistics_state.dart';
+import 'package:nai_launcher/shared/database/database_manager.dart';
+import 'package:nai_launcher/shared/database/database_providers.dart';
+import 'package:nai_launcher/features/gallery/database/datasources/gallery_data_source.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_statistics.dart';
+import 'package:nai_launcher/features/gallery/data/services/gallery/gallery_stream_scanner.dart';
+import 'package:nai_launcher/features/gallery/data/services/metadata/isolate_metadata_service.dart';
+import 'package:nai_launcher/features/gallery/data/services/statistics_cache_service.dart';
+import 'package:nai_launcher/features/gallery/screens/statistics/statistics_state.dart';
 
 import '../../../helpers/gallery_database_sandbox.dart';
 

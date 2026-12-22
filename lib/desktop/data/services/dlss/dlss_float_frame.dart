@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
-import '../../../../shared/core/utils/exif_orientation.dart';
+import '../../../../core/utils/exif_orientation.dart';
 
 /// Linear-light RGBA float32 transport for the isolated Windows worker.
 /// The source and final NR result cross this boundary once; NR processing stays

@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:nai_launcher/shared/core/autocomplete/completion_models.dart';
-import 'package:nai_launcher/shared/core/autocomplete/completion_ranker.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/completion_models.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/completion_ranker.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 Future<void> main(List<String> arguments) async {

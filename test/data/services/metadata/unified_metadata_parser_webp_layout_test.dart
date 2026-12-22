@@ -3,9 +3,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/constants/api_constants.dart';
-import 'package:nai_launcher/shared/data/services/metadata/exif_metadata_extractor.dart';
-import 'package:nai_launcher/shared/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/core/constants/api_constants.dart';
+import 'package:nai_launcher/features/gallery/data/services/metadata/exif_metadata_extractor.dart';
+import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
 
 import '../../../helpers/exif_orientation_fixture.dart' show plainWebp;
 import '../../../helpers/metadata_parse_result_expectations.dart';

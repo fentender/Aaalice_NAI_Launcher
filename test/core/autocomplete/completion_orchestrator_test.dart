@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/autocomplete/autocomplete_cache_database.dart';
-import 'package:nai_launcher/shared/core/autocomplete/autocomplete_settings.dart';
-import 'package:nai_launcher/shared/core/autocomplete/completion_models.dart';
-import 'package:nai_launcher/shared/core/autocomplete/completion_orchestrator.dart';
-import 'package:nai_launcher/shared/core/autocomplete/danbooru_completion_source.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_cache_database.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_settings.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/completion_models.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/completion_orchestrator.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/danbooru_completion_source.dart';
 
 void main() {
   test(

@@ -2,18 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/shared/core/shortcuts/shortcut_config.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/data/models/tag_library/tag_library_entry.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/tag_library_page_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/tag_library_selection_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/tag_library_page/tag_library_page_screen.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/input_surface_container.dart';
-import 'package:nai_launcher/shared/presentation/widgets/gallery/gallery_sidebar.dart';
+import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/features/agent/agent_chat/widgets/workspace_assistant.dart';
+import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/prompt/data/models/tag_library/tag_library_entry.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
+import 'package:nai_launcher/features/prompt/providers/tag_library_page_provider.dart';
+import 'package:nai_launcher/features/prompt/providers/tag_library_selection_provider.dart';
+import 'package:nai_launcher/features/prompt/screens/tag_library_page/tag_library_page_screen.dart';
+import 'package:nai_launcher/shared/widgets/common/input_surface_container.dart';
+import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_sidebar.dart';
 
 import '../../../helpers/light_theme_contrast.dart';
 
@@ -53,22 +54,32 @@ void main() {
         );
         expect(find.text('目标条目'), findsOneWidget);
         expect(find.byType(TextField), findsOneWidget);
+        final toolbar = find.byKey(const Key('tag-library-toolbar'));
+        final title = find.descendant(of: toolbar, matching: find.text('我的词库'));
+        final assistant = find.descendant(
+          of: toolbar,
+          matching: find.byType(GeneralAssistant),
+        );
+        final add = find.byKey(const Key('tag-library-add-entry-button'));
+        expect(title, findsOneWidget);
+        expect(assistant.hitTestable(), findsOneWidget);
+        expect(add.hitTestable(), findsOneWidget);
+        expect(
+          tester.getCenter(title).dx,
+          lessThan(tester.getCenter(assistant).dx),
+        );
+        expect(
+          tester.getCenter(assistant).dx,
+          lessThan(tester.getCenter(add).dx),
+        );
+        expect(
+          tester.getCenter(assistant).dy,
+          closeTo(tester.getCenter(add).dy, 1),
+        );
         if (width < 840) {
-          final searchRect = tester.getRect(find.byType(TextField));
-          final addRect = tester.getRect(
-            find.byKey(const Key('tag-library-add-entry-button')),
-          );
-          expect(addRect.left, greaterThan(searchRect.left));
-          expect(addRect.center.dy, closeTo(searchRect.center.dy, 1));
-        }
-
-        if (width >= 840) {
           expect(
-            find.descendant(
-              of: find.byKey(const Key('tag-library-toolbar')),
-              matching: find.text('词库'),
-            ),
-            findsOneWidget,
+            tester.getBottomLeft(add).dy,
+            lessThanOrEqualTo(tester.getTopLeft(find.byType(TextField)).dy),
           );
         }
         if (width == 1600) {

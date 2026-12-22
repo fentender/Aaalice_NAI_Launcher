@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart';
-import 'package:nai_launcher/shared/data/models/queue/replication_task.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/queue_execution_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/replication_queue_provider.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/adaptive_dialog_frame.dart';
-import 'package:nai_launcher/shared/presentation/widgets/queue/queue_management_page.dart';
-import 'package:nai_launcher/shared/presentation/widgets/queue/task_edit_dialog.dart';
-import 'package:nai_launcher/shared/presentation/widgets/queue/task_list_item.dart';
-import 'package:nai_launcher/shared/presentation/widgets/queue/enqueue_result_toast.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
+import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
+import 'package:nai_launcher/shared/widgets/common/adaptive_dialog_frame.dart';
+import 'package:nai_launcher/features/queue/widgets/queue/queue_management_page.dart';
+import 'package:nai_launcher/features/queue/widgets/queue/task_edit_dialog.dart';
+import 'package:nai_launcher/features/queue/widgets/queue/task_list_item.dart';
+import 'package:nai_launcher/features/queue/widgets/queue/enqueue_result_toast.dart';
 
 import '../../../helpers/enqueue_result_fixture.dart';
 

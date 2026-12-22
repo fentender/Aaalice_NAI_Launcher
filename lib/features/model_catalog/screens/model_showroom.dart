@@ -1,0 +1,982 @@
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:dio/dio.dart';
+import 'package:flutter/gestures.dart' show DragStartBehavior;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../core/constants/api_constants.dart';
+import '../../../core/utils/decoded_image_size.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../shared/adaptive/adaptive_form_footer.dart';
+import '../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../shared/adaptive/content_sized_adaptive_form.dart';
+import '../../../shared/themes/core/layered_surface_style.dart';
+import '../../../shared/themes/creation_theme.dart';
+import '../../../shared/utils/localization_extension.dart';
+import '../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../generation/data/datasources/remote/local_image_api.dart';
+import '../../generation/providers/generation/local_generation_controller.dart';
+import '../../generation/providers/image_generation_provider.dart';
+import '../../generation/providers/generation/preview_selection_provider.dart';
+import '../model_catalog.dart';
+import '../model_selection.dart';
+import 'showroom_sample.dart';
+
+part 'showroom_detail.dart';
+part 'showroom_display.dart';
+
+class ModelThumbnail extends ConsumerWidget {
+  const ModelThumbnail({super.key, required this.id, this.size = 38});
+  final String id;
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pc = ref.watch(localGenerationProvider);
+    final card = pc.showcase(id);
+    final sample =
+        (card?['featured'] as List?)?.firstOrNull ??
+        (card?['samples'] as List?)?.firstOrNull;
+    if (sample == null) {
+      return Icon(
+        Icons.layers_outlined,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      );
+    }
+    return SizedBox.square(
+      dimension: size,
+      child: ShowroomSample.thumbnail(sample as Map),
+    );
+  }
+}
+
+class ModelSwitcher extends ConsumerWidget {
+  const ModelSwitcher({
+    super.key,
+    required this.openChat,
+    this.compact = false,
+  });
+  final bool compact;
+  final VoidCallback openChat;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pc = ref.watch(localGenerationProvider);
+    final locked = pc.canvasLocks.contains('model');
+    final selected = pc.selection ?? '';
+    final model = ref.watch(
+      generationParamsNotifierProvider.select((p) => p.model),
+    );
+    final name = pc.usesComputer
+        ? pc.showcase(selected)?['profile']?['name'] as String? ??
+              pc.canvasChoices[selected] ??
+              selected
+        : ImageModels.modelDisplayNames[model] ?? 'NovelAI';
+    return InkWell(
+      onLongPress: pc.toggleModelLock,
+      onTap: () => openModelShowroom(
+        context,
+        current: selected,
+        cloudModel: model,
+        openChat: openChat,
+        apply: (page, id, cloud, {recipe}) => selectCanvasModel(
+          ref,
+          id,
+          cloud,
+          recipe: recipe,
+          context: page,
+          current: () =>
+              context.mounted &&
+              page.mounted &&
+              (pc.selection ?? '') == selected,
+        ),
+      ),
+      borderRadius: BorderRadius.circular(18),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ModelThumbnail(id: selected),
+          const SizedBox(width: 7),
+          Flexible(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                if (!compact || !pc.connected)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.circle,
+                        size: 8,
+                        color: pc.connected ? Colors.greenAccent : Colors.grey,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          pc.connected
+                              ? context.l10n.studio_connected
+                              : context.l10n.studio_offline,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          if (compact && pc.connected)
+            Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: Icon(
+                Icons.circle,
+                size: 8,
+                color: Colors.greenAccent,
+                semanticLabel: context.l10n.studio_connected,
+              ),
+            ),
+          if (locked)
+            Icon(
+              Icons.lock_outline_rounded,
+              size: 16,
+              color: CreationTheme.of(context).colorScheme.primary,
+              semanticLabel: context.l10n.studio_locked,
+            ),
+          const Icon(Icons.chevron_right, size: 18),
+        ],
+      ),
+    );
+  }
+}
+
+const _contentWidth = 620.0;
+
+/// 电脑记录只按回执中的画布身份归属。缺少来源的导入图不归入云端。
+bool showroomMatches(GeneratedImage image, String id, String cloudModel) {
+  if (image.kind != GeneratedImageKind.completed) return false;
+  final receipt = image.computerReceipt;
+  if (receipt != null) {
+    final canvas = receipt.canvas;
+    return canvas == null ? id == '#${receipt.workflow}' : canvas.model == id;
+  }
+  final metadata = image.metadata;
+  return id.isEmpty &&
+      metadata?.software == 'NovelAI' &&
+      metadata?.importableModel == cloudModel;
+}
+
+typedef ApplyModel =
+    Future<bool> Function(
+      BuildContext context,
+      String id,
+      String cloudModel, {
+      DisplayRecipe? recipe,
+    });
+
+MaterialPageRoute<T> _showroomRoute<T>({required WidgetBuilder builder}) =>
+    MaterialPageRoute<T>(
+      builder: (context) => Theme(
+        data: CreationTheme.of(context),
+        child: Builder(builder: builder),
+      ),
+    );
+
+Future<void> openModelShowroom(
+  BuildContext context, {
+  required String? current,
+  required String cloudModel,
+  required ApplyModel apply,
+  VoidCallback? openChat,
+}) async {
+  final chat = await Navigator.push<bool>(
+    context,
+    _showroomRoute(
+      builder: (_) => _Showroom(current, cloudModel, apply, openChat != null),
+    ),
+  );
+  if (chat == true && context.mounted) openChat!();
+}
+
+class _Showroom extends ConsumerStatefulWidget {
+  const _Showroom(this.current, this.cloudModel, this.apply, this.canChat);
+  final String? current;
+  final String cloudModel;
+  final ApplyModel apply;
+  final bool canChat;
+  @override
+  ConsumerState<_Showroom> createState() => _ShowroomState();
+}
+
+enum _Order { original, recent, speed }
+
+enum _Group { all, recent, favorites }
+
+class _ShowroomState extends ConsumerState<_Showroom> {
+  String label(String id) {
+    if (id == '3d') return '3D';
+    const keys = [
+      'txt2img',
+      'img2img',
+      'inpaint',
+      'upscale',
+      'portrait',
+      'landscape',
+      'city',
+      'anime',
+      'photo',
+      'art',
+      'seconds',
+    ];
+    final i = keys.indexOf(id);
+    return i < 0 ? id : context.l10n.studio_labels.split(',')[i];
+  }
+
+  final search = TextEditingController();
+  bool searching = false, compact = false, other = false, choosing = false;
+  _Group group = _Group.all;
+  _Order order = _Order.original;
+  String base = '', usage = '', style = '', operation = '', theme = '';
+  SharedPreferences? prefs;
+  List<String> favorites = [], recent = [];
+  ColorScheme get colors => Theme.of(context).colorScheme;
+  bool get filtered =>
+      other ||
+      [base, usage, style, operation, theme].any((s) => s.isNotEmpty) ||
+      order != _Order.original;
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((value) {
+      if (!mounted) return;
+      setState(() {
+        prefs = value;
+        favorites = value.getStringList('studio.favorites') ?? [];
+        recent = value.getStringList('studio.recent') ?? [];
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  Future<void> choose(
+    ShowroomModel model, {
+    String? cloud,
+    DisplayRecipe? recipe,
+  }) async {
+    final pc = ref.read(localGenerationProvider);
+    if (choosing || pc.busy || pc.hasJob) return;
+    setState(() => choosing = true);
+    try {
+      final id = model.id;
+      final room = ModalRoute.of(context)!;
+      final ok = await widget.apply(
+        context,
+        id,
+        cloud ?? widget.cloudModel,
+        recipe: recipe,
+      );
+      if (!ok) return;
+      await recordModelUse(id);
+      if (!mounted || !room.isActive) return;
+      final navigator = Navigator.of(context);
+      if (recipe != null) navigator.popUntil((route) => route == room);
+      if (room.isCurrent) navigator.pop();
+    } finally {
+      if (mounted) setState(() => choosing = false);
+    }
+  }
+
+  Future<void> changeCover(String key, String? id) async {
+    if (id == null) {
+      await prefs!.remove(key);
+    } else {
+      await prefs!.setString(key, id);
+    }
+    if (mounted) setState(() {});
+  }
+
+  void favorite(String id) {
+    setState(() {
+      if (!favorites.remove(id)) favorites.insert(0, id);
+    });
+    prefs!.setStringList('studio.favorites', favorites);
+  }
+
+  List<ShowroomModel> results(List<ShowroomModel> all) {
+    final models = all.where((m) {
+      if (group == _Group.recent && !recent.contains(m.id)) return false;
+      if (group == _Group.favorites && !favorites.contains(m.id)) return false;
+      if (group == _Group.all &&
+          search.text.isEmpty &&
+          m.id.startsWith('#') != other) {
+        return false;
+      }
+      return (base.isEmpty || base == m.profile['family']) &&
+          (style.isEmpty || m.styles.contains(style)) &&
+          (usage.isEmpty || usage == m.profile['usage']) &&
+          (operation.isEmpty || m.operations.contains(operation)) &&
+          m.matches(search.text);
+    }).toList();
+    int rank(String id) =>
+        recent.contains(id) ? recent.indexOf(id) : recent.length;
+    if (order != _Order.original || group == _Group.recent) {
+      models.sort((a, b) {
+        final diff = order == _Order.speed
+            ? (a.averageMs ?? double.infinity).compareTo(
+                b.averageMs ?? double.infinity,
+              )
+            : rank(a.id).compareTo(rank(b.id));
+        return diff == 0 ? all.indexOf(a).compareTo(all.indexOf(b)) : diff;
+      });
+    }
+    return models;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pc = ref.watch(localGenerationProvider);
+    final all = [
+      for (final entry in pc.canvasChoices.entries)
+        ShowroomModel(
+          entry.key,
+          entry.value,
+          pc.showcase(entry.key),
+          pc.models,
+        ),
+      ShowroomModel('', 'NovelAI', null, const []),
+    ];
+    final models = results(all);
+    final history = ref.watch(
+      imageGenerationNotifierProvider.select((s) => s.mergedPanelImages),
+    );
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _contentWidth),
+            child: CustomScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              slivers: [
+                header(pc, all),
+                if (models.isEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Center(child: Text(context.l10n.showroom_empty)),
+                    ),
+                  ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                  sliver: SliverList.builder(
+                    itemCount: models.length,
+                    itemBuilder: (context, i) {
+                      final m = models[i];
+                      final works = history
+                          .where(
+                            (item) =>
+                                showroomMatches(item, m.id, widget.cloudModel),
+                          )
+                          .toList();
+                      return card(
+                        m,
+                        works,
+                        enabled:
+                            prefs != null &&
+                            !choosing &&
+                            !pc.busy &&
+                            !pc.hasJob,
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget header(LocalGenerationController pc, List<ShowroomModel> all) {
+    final l = context.l10n;
+    final names = [l.showroom_all, l.studioPicker_recent, l.showroom_favorites];
+    final rowHeight = (MediaQuery.textScalerOf(context).scale(14) * 1.6).clamp(
+      48.0,
+      double.infinity,
+    );
+    return SliverAppBar(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      surfaceTintColor: Colors.transparent,
+      titleSpacing: 0,
+      floating: true,
+      pinned: true,
+      title: searching
+          ? TextField(
+              controller: search,
+              autofocus: true,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: l.showroom_search,
+              ),
+            )
+          : FittedBox(fit: BoxFit.scaleDown, child: Text(l.studio_models)),
+      actions: [
+        IconButton(
+          tooltip: searching
+              ? MaterialLocalizations.of(context).closeButtonTooltip
+              : l.common_search,
+          icon: Icon(searching ? Icons.close_rounded : Icons.search_rounded),
+          onPressed: () => setState(() {
+            searching = !searching;
+            if (!searching) search.clear();
+          }),
+        ),
+        if (!searching) ...[
+          IconButton(
+            tooltip: l.common_refresh,
+            onPressed: pc.connected && !pc.busy && !pc.hasJob
+                ? pc.refresh
+                : null,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+          IconButton(
+            tooltip: l.common_filter,
+            onPressed: () => refine(all),
+            icon: Icon(
+              Icons.tune_rounded,
+              color: filtered ? colors.primary : null,
+            ),
+          ),
+        ],
+      ],
+      bottom: PreferredSize(
+        preferredSize: Size.fromHeight(rowHeight),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final itemWidth = box.maxWidth / 4;
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final g in _Group.values)
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: Size(itemWidth, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        foregroundColor: group == g
+                            ? colors.primary
+                            : colors.onSurfaceVariant,
+                      ),
+                      onPressed: () => setState(() => group = g),
+                      child: Semantics(
+                        selected: g == group,
+                        child: Text(
+                          names[g.index],
+                          style: TextStyle(
+                            fontWeight: g == group
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                          ),
+                        ),
+                      ),
+                    ),
+                  TextButton(
+                    onPressed: () => refine(all),
+                    style: TextButton.styleFrom(
+                      minimumSize: Size(itemWidth, 48),
+                      foregroundColor: filtered
+                          ? colors.primary
+                          : colors.onSurfaceVariant,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                    ),
+                    child: Row(
+                      children: [
+                        Text(l.common_category),
+                        const Icon(Icons.expand_more_rounded, size: 18),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> refine(List<ShowroomModel> models) async {
+    final l = context.l10n;
+    final orders = [l.common_default, l.studioPicker_recent, l.showroom_speed];
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: overlaySurfaceColor(colors),
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, redraw) {
+          void update(VoidCallback fn) {
+            setState(fn);
+            redraw(() {});
+          }
+
+          Widget options(
+            String title,
+            Set<String> values,
+            String selected,
+            ValueChanged<String> change,
+          ) {
+            if (values.isEmpty) return const SizedBox.shrink();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                section(title),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    for (final v in values)
+                      ChoiceChip(
+                        showCheckmark: false,
+                        labelStyle: TextStyle(
+                          color: selected == v
+                              ? colors.onSurface
+                              : colors.onSurfaceVariant,
+                          fontWeight: selected == v
+                              ? FontWeight.w600
+                              : FontWeight.normal,
+                        ),
+                        label: Text(label(v)),
+                        selected: v == selected,
+                        onSelected: (yes) => update(() => change(yes ? v : '')),
+                      ),
+                  ],
+                ),
+              ],
+            );
+          }
+
+          Set<String> values(String key) =>
+              models.map((m) => m.profile[key]).whereType<String>().toSet();
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      Text(
+                        l.common_filter,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                        ),
+                      ),
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          IconButton(
+                            tooltip: l.showroom_compact,
+                            icon: Icon(
+                              compact
+                                  ? Icons.view_agenda_outlined
+                                  : Icons.view_list_outlined,
+                            ),
+                            onPressed: () => update(() => compact = !compact),
+                          ),
+                          TextButton(
+                            onPressed: () => update(() {
+                              base = usage = style = operation = theme = '';
+                              other = false;
+                              order = _Order.original;
+                            }),
+                            child: Text(l.showroom_all),
+                          ),
+                          IconButton(
+                            tooltip: MaterialLocalizations.of(
+                              sheet,
+                            ).okButtonLabel,
+                            onPressed: () => Navigator.pop(sheet),
+                            icon: Icon(
+                              Icons.check_rounded,
+                              color: colors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  options(
+                    l.sidebarSort_title,
+                    orders.toSet(),
+                    orders[order.index],
+                    (v) => order = v.isEmpty
+                        ? _Order.original
+                        : _Order.values[orders.indexOf(v)],
+                  ),
+                  options(
+                    l.showroom_style,
+                    {for (final m in models) ...m.styles},
+                    style,
+                    (v) => style = v,
+                  ),
+                  options(
+                    l.showroom_use,
+                    values('usage'),
+                    usage,
+                    (v) => usage = v,
+                  ),
+                  options(
+                    l.showroom_family,
+                    values('family'),
+                    base,
+                    (v) => base = v,
+                  ),
+                  options(
+                    l.showroom_operations,
+                    {for (final m in models) ...m.operations},
+                    operation,
+                    (v) => operation = v,
+                  ),
+                  options(
+                    l.showroom_theme,
+                    {
+                      for (final m in models)
+                        for (final s in m.samples) s['theme'] as String,
+                    },
+                    theme,
+                    (v) => theme = v,
+                  ),
+                  if (models.any((m) => m.id.startsWith('#')))
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l.showroom_other),
+                      value: other,
+                      onChanged: (v) => update(() => other = v),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget card(
+    ShowroomModel m,
+    List<GeneratedImage> works, {
+    required bool enabled,
+  }) {
+    final current = widget.current == m.id;
+    final l = context.l10n;
+    final liked = favorites.contains(m.id);
+    final timed = m.id.isNotEmpty && !m.id.startsWith('#');
+    final largeText = MediaQuery.textScalerOf(context).scale(13) > 18;
+    final inline =
+        !timed && MediaQuery.sizeOf(context).width >= 390 && !largeText;
+    final shortcuts = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (works.isNotEmpty)
+          IconButton(
+            tooltip: l.showroom_mine,
+            iconSize: 22,
+            icon: Icon(
+              Icons.photo_library_outlined,
+              color: colors.onSurfaceVariant,
+            ),
+            onPressed: () => openWorks(m, works),
+          ),
+        IconButton(
+          isSelected: liked,
+          tooltip: l.studio_favorite,
+          iconSize: 22,
+          icon: Icon(
+            liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            color: liked ? colors.primary : colors.onSurfaceVariant,
+          ),
+          onPressed: prefs == null ? null : () => favorite(m.id),
+        ),
+      ],
+    );
+    const buttonWidth = 88.0;
+    final select = current
+        ? SizedBox.square(
+            dimension: kMinInteractiveDimension,
+            child: Tooltip(
+              message: l.showroom_using,
+              child: Semantics(
+                selected: true,
+                child: Icon(Icons.check_circle_rounded, color: colors.primary),
+              ),
+            ),
+          )
+        : SizedBox(
+            width: buttonWidth,
+            child: OutlinedButton(
+              onPressed: enabled ? () => choose(m) : null,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(buttonWidth, 36),
+                tapTargetSize: MaterialTapTargetSize.padded,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                side: BorderSide(color: colors.primary.withValues(alpha: 0.4)),
+                backgroundColor: colors.primary.withValues(alpha: 0.1),
+                foregroundColor: colors.primary,
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  l.showroom_choose,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          );
+    // 大字模式只在名称和耗时旁为操作留位，系列可以使用整行。
+    final fullSeries = largeText && timed && !compact && m.family.isNotEmpty;
+    Widget besideAction(double width, Widget child) {
+      if (!fullSeries) return child;
+      return Container(
+        constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+        padding: EdgeInsetsDirectional.only(end: width),
+        child: child,
+      );
+    }
+
+    final info = Semantics(
+      button: true,
+      hint: l.showroom_details,
+      child: InkWell(
+        onTap: () => openDetails(m, works),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(3, 11, 6, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 5,
+            children: [
+              besideAction(
+                kMinInteractiveDimension * (works.isEmpty ? 1 : 2),
+                Text(
+                  m.name,
+                  maxLines: compact
+                      ? 1
+                      : largeText
+                      ? 3
+                      : 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: colors.onSurface,
+                    fontWeight: FontWeight.w700,
+                    fontSize: compact ? 16 : 19,
+                    height: 1.25,
+                  ),
+                ),
+              ),
+              if (m.id.isEmpty || m.family.isNotEmpty)
+                Text(
+                  m.id.isEmpty
+                      ? ImageModels.modelDisplayNames[widget.cloudModel] ??
+                            widget.cloudModel
+                      : m.family,
+                  maxLines: largeText && !compact ? null : 1,
+                  overflow: largeText && !compact
+                      ? TextOverflow.visible
+                      : TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
+                ),
+              if (timed)
+                besideAction(
+                  current ? kMinInteractiveDimension : buttonWidth,
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 3,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (m.profile['style'] case final String style)
+                        Text(
+                          style,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: colors.onSurfaceVariant,
+                            fontSize: 12,
+                            height: 1.4,
+                          ),
+                        ),
+                      FittedBox(fit: BoxFit.scaleDown, child: time(m)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final cover = personalCover(m, works);
+    final thumbnails = <Widget>[
+      if (cover != null && theme.isEmpty) personalImage(m, works, cover),
+      if (theme.isEmpty && m.hasFeatured)
+        ...featuredImages(m)
+      else
+        for (final s in m.samples)
+          if (theme.isEmpty || s['theme'] == theme) preview(m, s),
+    ];
+    return Container(
+      key: ValueKey(m.id),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: sectionSurfaceColor(colors),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: current ? colors.primary : Colors.transparent,
+          width: 1.5,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!compact && thumbnails.isNotEmpty) _DisplayLayout(thumbnails),
+          if (!compact &&
+              thumbnails.isEmpty &&
+              m.id.isNotEmpty &&
+              !m.id.startsWith('#'))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Text(
+                m.samples.isEmpty ? l.showroom_noSamples : l.showroom_noTheme,
+                style: TextStyle(color: colors.onSurfaceVariant),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          if (fullSeries)
+            Stack(
+              children: [
+                SizedBox(width: double.infinity, child: info),
+                PositionedDirectional(top: 0, end: 0, child: shortcuts),
+                PositionedDirectional(bottom: 0, end: 0, child: select),
+              ],
+            )
+          else
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: inline
+                    ? CrossAxisAlignment.center
+                    : CrossAxisAlignment.stretch,
+                children: [
+                  if (compact && thumbnails.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: SizedBox.square(
+                        dimension: 56,
+                        child: thumbnails.first,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(child: info),
+                  if (inline) ...[
+                    shortcuts,
+                    select,
+                  ] else
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [shortcuts, select],
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget useButton(VoidCallback? action) => FilledButton(
+    onPressed: action,
+    style: FilledButton.styleFrom(
+      minimumSize: const Size(64, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      backgroundColor: colors.primary,
+      foregroundColor: colors.onPrimary,
+    ),
+    child: Text(
+      context.l10n.showroom_choose,
+      style: const TextStyle(fontWeight: FontWeight.bold),
+    ),
+  );
+
+  Widget time(ShowroomModel model, {bool details = false}) {
+    final l = context.l10n;
+    final ms = model.averageMs;
+    final seconds = ms == null
+        ? null
+        : (ms / 1000).toStringAsFixed(1).replaceFirst(RegExp(r'\.0$'), '');
+    final value = seconds == null
+        ? l.showroom_unmeasured
+        : details
+        ? l.showroom_mean(seconds)
+        : l.showroom_average(seconds);
+    final style = TextStyle(
+      fontSize: details ? 13 : 12,
+      height: 1.4,
+      color: colors.onSurfaceVariant,
+    );
+    return Tooltip(
+      message: l.studio_duration,
+      child: Wrap(
+        spacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Icon(
+            Icons.schedule_rounded,
+            size: details ? 16 : 14,
+            color: colors.onSurfaceVariant,
+          ),
+          Text(value, style: style),
+          if (details && seconds != null)
+            Text('· ${l.showroom_count(model.measuredCount)}', style: style),
+        ],
+      ),
+    );
+  }
+}

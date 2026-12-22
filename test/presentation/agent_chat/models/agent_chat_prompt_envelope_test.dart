@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/harness/harness_messages.dart';
-import 'package:nai_launcher/shared/core/agent/llm_types.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/models/agent_chat_prompt_envelope.dart';
+import 'package:nai_launcher/features/agent/agent/harness/harness_messages.dart';
+import 'package:nai_launcher/features/agent/agent/llm_types.dart';
+import 'package:nai_launcher/features/agent/agent_chat/models/agent_chat_prompt_envelope.dart';
 
 HarnessCustomMessage _envelope({
   required List<String> prefix,

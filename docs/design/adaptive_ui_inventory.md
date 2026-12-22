@@ -8,24 +8,24 @@
 
 | 领域 | 代码入口 | 需要按改动展开的场景 |
 |---|---|---|
-| Shell 与导航 | [router/](../../lib/shared/presentation/router/) | 目的地、更多菜单、Rail 折叠、Agent/队列面板、返回层级、最小化恢复 |
-| 启动与登录 | [splash/](../../lib/shared/presentation/screens/splash/)、[auth/](../../lib/shared/presentation/screens/auth/) | 预热、未登录、自动登录失败、恢复入口、账号切换 |
-| 生成工作台 | [generation/](../../lib/shared/presentation/screens/generation/) | 经典/官网式布局、文生图/图生图、正负 Prompt、参数、历史、随机模式 |
-| 角色 | [character/](../../lib/shared/presentation/widgets/character/) | 0/1/多角色、添加、选择、编辑、折叠、移动端独立入口 |
-| Prompt 与固定词 | [prompt/](../../lib/shared/presentation/widgets/prompt/)、[prompt_config/](../../lib/shared/presentation/screens/prompt_config/) | 文本/标签模式、补全、权重、搜索替换、固定词、预设、DIY、导入导出 |
-| Prompt Assistant | [prompt_assistant/](../../lib/shared/presentation/prompt_assistant/) | 输入、历史、菜单、配置、取消、错误与长输出 |
-| 图像编辑与 Director | [image_editor/](../../lib/shared/presentation/widgets/image_editor/)、[director_tools/](../../lib/shared/presentation/screens/director_tools/) | 工具、图层、选区、参数面板、退出/保存、系统文件入口 |
-| 本地图库 | [local_gallery/](../../lib/shared/presentation/screens/local_gallery/) | 扫描、分类/相簿、搜索、筛选、排序、分页、选择、批量操作、详情 |
-| 在线画廊 | [online_gallery/](../../lib/shared/presentation/screens/online_gallery/) | 来源/模式/分级、全局工具、来源筛选、登录、加载/取消/失败、详情与多选 |
-| 词库 | [tag_library_page/](../../lib/shared/presentation/screens/tag_library_page/) | 分类树、排序、选择、新增/编辑、缩略图、独立选择器、批量操作 |
-| Vibe 与精准参考 | [vibe_library/](../../lib/shared/presentation/screens/vibe_library/)、[precise_ref_library/](../../lib/shared/presentation/screens/precise_ref_library/) | 分类、卡片菜单、导入/导出、详情、选择、编辑、模型可用性 |
-| 统计 | [statistics/](../../lib/shared/presentation/screens/statistics/) | 周期、自定义日期、筛选、图表、空数据、导出 |
-| 设置与云备份 | [settings/](../../lib/shared/presentation/screens/settings/)、[cloud_sync/](../../lib/shared/presentation/screens/cloud_sync/) | 分类→详情、长表单、主题/语言、账户、选择内容、连接、预览/取消、进度/错误 |
-| Agent | [agent_chat/](../../lib/shared/presentation/agent_chat/)、[agent_settings/](../../lib/shared/presentation/agent_settings/) | 会话、Composer、模型/权限菜单、附件、工具结果、停止、长消息与滚动恢复 |
-| 队列 | [queue/](../../lib/shared/presentation/widgets/queue/) | 列表、空态、编辑、排序、选择、取消与进度；启动任务受付费授权约束 |
-| 水印与 3D | [watermark/](../../lib/shared/presentation/screens/watermark/)、[model3d_editor/](../../lib/shared/presentation/widgets/model3d_editor/) | 画布、工具、参数、材质/资源选择、保存与退出 |
-| 共享反馈与系统入口 | [common/](../../lib/shared/presentation/widgets/common/)、[drop/](../../lib/shared/presentation/widgets/drop/)、[metadata/](../../lib/shared/presentation/widgets/metadata/)、[discord_share/](../../lib/shared/presentation/widgets/discord_share/) | 提示、菜单、文件选择、拖放、元数据、分享提交前确认 |
-| 沉浸查看 | [slideshow_screen.dart](../../lib/shared/presentation/screens/slideshow_screen.dart)、[image_comparison_screen.dart](../../lib/shared/presentation/screens/image_comparison_screen.dart) | 翻页、缩放、元数据、操作显隐、返回、键鼠与触屏等价入口 |
+| Shell 与导航 | [router/](../../lib/app/router/) | 目的地、更多菜单、Rail 折叠、Agent/队列面板、返回层级、最小化恢复 |
+| 启动与登录 | [splash/](../../lib/app/screens/splash/)、[auth/](../../lib/features/settings/screens/auth/) | 预热、未登录、自动登录失败、恢复入口、账号切换 |
+| 生成工作台 | [generation/](../../lib/features/generation/screens/generation/) | 经典/官网式布局、文生图/图生图、正负 Prompt、参数、历史、随机模式 |
+| 角色 | [character/](../../lib/features/character/widgets/character/) | 0/1/多角色、添加、选择、编辑、折叠、移动端独立入口 |
+| Prompt 与固定词 | [prompt/](../../lib/features/prompt/widgets/prompt/)、[prompt_config/](../../lib/features/prompt/screens/prompt_config/) | 文本/标签模式、补全、权重、搜索替换、固定词、预设、DIY、导入导出 |
+| Prompt Assistant | [prompt_assistant/](../../lib/features/prompt/prompt_assistant/) | 输入、历史、菜单、配置、取消、错误与长输出 |
+| 图像编辑与 Director | [image_editor/](../../lib/features/generation/widgets/image_editor/)、[director_tools/](../../lib/features/generation/screens/director_tools/) | 工具、图层、选区、参数面板、退出/保存、系统文件入口 |
+| 本地图库 | [local_gallery/](../../lib/features/gallery/screens/local_gallery/) | 扫描、分类/相簿、搜索、筛选、排序、分页、选择、批量操作、详情 |
+| 在线画廊 | [online_gallery/](../../lib/features/gallery/screens/online_gallery/) | 来源/模式/分级、全局工具、来源筛选、登录、加载/取消/失败、详情与多选 |
+| 词库 | [tag_library_page/](../../lib/features/prompt/screens/tag_library_page/) | 分类树、排序、选择、新增/编辑、缩略图、独立选择器、批量操作 |
+| Vibe 与精准参考 | [vibe_library/](../../lib/features/generation/screens/vibe_library/)、[precise_ref_library/](../../lib/features/generation/screens/precise_ref_library/) | 分类、卡片菜单、导入/导出、详情、选择、编辑、模型可用性 |
+| 统计 | [statistics/](../../lib/features/gallery/screens/statistics/) | 周期、自定义日期、筛选、图表、空数据、导出 |
+| 设置与云备份 | [settings/](../../lib/features/settings/screens/settings/)、[cloud_sync/](../../lib/features/settings/screens/cloud_sync/) | 分类→详情、长表单、主题/语言、账户、选择内容、连接、预览/取消、进度/错误 |
+| Agent | [agent_chat/](../../lib/features/agent/agent_chat/)、[agent_settings/](../../lib/features/agent/agent_settings/) | 会话、Composer、模型/权限菜单、附件、工具结果、停止、长消息与滚动恢复 |
+| 队列 | [queue/](../../lib/features/queue/widgets/queue/) | 列表、空态、编辑、排序、选择、取消与进度；启动任务受付费授权约束 |
+| 水印与 3D | [watermark/](../../lib/features/settings/screens/watermark/)、[model3d_editor/](../../lib/features/generation/widgets/model3d_editor/) | 画布、工具、参数、材质/资源选择、保存与退出 |
+| 共享反馈与系统入口 | [common/](../../lib/shared/widgets/common/)、[drop/](../../lib/shared/widgets/drop/)、[metadata/](../../lib/features/gallery/widgets/metadata/)、[discord_share/](../../lib/features/gallery/widgets/discord_share/) | 提示、菜单、文件选择、拖放、元数据、分享提交前确认 |
+| 沉浸查看 | [slideshow_screen.dart](../../lib/features/gallery/screens/slideshow_screen.dart)、[image_comparison_screen.dart](../../lib/features/gallery/screens/image_comparison_screen.dart) | 翻页、缩放、元数据、操作显隐、返回、键鼠与触屏等价入口 |
 
 ## 尺寸、状态与输入
 
@@ -44,14 +44,14 @@
 
 | 能力 | 实现 | 测试 |
 |---|---|---|
-| 尺寸分类 | [window_size_class.dart](../../lib/shared/presentation/adaptive/window_size_class.dart) | [window_size_class_test.dart](../../test/presentation/adaptive/window_size_class_test.dart) |
-| 布局与限宽 | [adaptive_layout.dart](../../lib/shared/presentation/adaptive/adaptive_layout.dart) | [adaptive_layout_test.dart](../../test/presentation/adaptive/adaptive_layout_test.dart) |
-| 输入策略 | [interaction_policy.dart](../../lib/shared/presentation/adaptive/interaction_policy.dart) | [interaction_policy_test.dart](../../test/presentation/adaptive/interaction_policy_test.dart) |
-| 模态呈现 | [adaptive_presenter.dart](../../lib/shared/presentation/adaptive/adaptive_presenter.dart) | [adaptive_presenter_test.dart](../../test/presentation/adaptive/adaptive_presenter_test.dart) |
-| Dialog 视口 | [adaptive_dialog_frame.dart](../../lib/shared/presentation/widgets/common/adaptive_dialog_frame.dart) | [adaptive_dialog_frame_test.dart](../../test/presentation/widgets/common/adaptive_dialog_frame_test.dart) |
-| 主题与色面 | [themes/](../../lib/shared/presentation/themes/) | [theme_color_contrast_test.dart](../../test/tool/theme_color_contrast_test.dart) |
-| 架构契约 | [adaptive/](../../lib/shared/presentation/adaptive/) | [responsive_ui_contract_test.dart](../../test/presentation/adaptive/responsive_ui_contract_test.dart) |
-| 在线画廊顶栏 | [online_gallery_screen.dart](../../lib/shared/presentation/screens/online_gallery/online_gallery_screen.dart) | [online_gallery_source_auth_test.dart](../../test/presentation/screens/online_gallery/online_gallery_source_auth_test.dart) |
+| 尺寸分类 | [window_size_class.dart](../../lib/shared/adaptive/window_size_class.dart) | [window_size_class_test.dart](../../test/presentation/adaptive/window_size_class_test.dart) |
+| 布局与限宽 | [adaptive_layout.dart](../../lib/shared/adaptive/adaptive_layout.dart) | [adaptive_layout_test.dart](../../test/presentation/adaptive/adaptive_layout_test.dart) |
+| 输入策略 | [interaction_policy.dart](../../lib/shared/adaptive/interaction_policy.dart) | [interaction_policy_test.dart](../../test/presentation/adaptive/interaction_policy_test.dart) |
+| 模态呈现 | [adaptive_presenter.dart](../../lib/shared/adaptive/adaptive_presenter.dart) | [adaptive_presenter_test.dart](../../test/presentation/adaptive/adaptive_presenter_test.dart) |
+| Dialog 视口 | [adaptive_dialog_frame.dart](../../lib/shared/widgets/common/adaptive_dialog_frame.dart) | [adaptive_dialog_frame_test.dart](../../test/presentation/widgets/common/adaptive_dialog_frame_test.dart) |
+| 主题与色面 | [themes/](../../lib/shared/themes/) | [theme_color_contrast_test.dart](../../test/tool/theme_color_contrast_test.dart) |
+| 架构契约 | [adaptive/](../../lib/shared/adaptive/) | [responsive_ui_contract_test.dart](../../test/presentation/adaptive/responsive_ui_contract_test.dart) |
+| 在线画廊顶栏 | [online_gallery_screen.dart](../../lib/features/gallery/screens/online_gallery/online_gallery_screen.dart) | [online_gallery_source_auth_test.dart](../../test/presentation/screens/online_gallery/online_gallery_source_auth_test.dart) |
 
 领域测试从 `test/presentation/` 对应路径定位，检查实际断言而不是仅凭文件名判断覆盖。优先用 `scripts/test_affected.ps1 -ListOnly` 查看选择结果。
 

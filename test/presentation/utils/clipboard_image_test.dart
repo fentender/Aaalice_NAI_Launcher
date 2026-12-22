@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/utils/clipboard_image.dart';
+import 'package:nai_launcher/shared/utils/clipboard_image.dart';
 import 'package:super_clipboard/super_clipboard.dart';
 
 void main() {

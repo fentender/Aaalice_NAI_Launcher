@@ -9,12 +9,12 @@ import 'package:nai_launcher/desktop/core/mcp/mcp_cli_path.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_discovery_file.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_server_constants.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_session_registry.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/providers/agent_chat_state.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_state.dart';
 import 'package:nai_launcher/desktop/presentation/mcp/providers/mcp_server_notifier.dart';
 import 'package:nai_launcher/desktop/presentation/mcp/services/mcp_approval_coordinator.dart';
-import 'package:nai_launcher/shared/presentation/providers/share_image_settings_provider.dart';
-import 'package:nai_launcher/shared/data/models/prompt_assistant/prompt_assistant_models.dart';
+import 'package:nai_launcher/features/settings/providers/share_image_settings_provider.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import 'package:nai_launcher/desktop/presentation/screens/settings/sections/mcp_server_settings_section.dart';
 
 const _enableSwitch = ValueKey<String>('mcp-server-enable-switch');

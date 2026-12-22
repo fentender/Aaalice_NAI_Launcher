@@ -4,11 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:path/path.dart' as p;
 
-import 'package:nai_launcher/shared/core/database/datasources/gallery_data_source.dart';
-import 'package:nai_launcher/shared/data/services/gallery/gallery_filter_service.dart';
-import 'package:nai_launcher/shared/data/services/gallery/gallery_path_utils.dart';
-import 'package:nai_launcher/shared/data/services/gallery/local_gallery_query.dart';
-import 'package:nai_launcher/shared/data/services/gallery/local_gallery_repository.dart';
+import 'package:nai_launcher/features/gallery/database/datasources/gallery_data_source.dart';
+import 'package:nai_launcher/features/gallery/data/services/gallery/gallery_filter_service.dart';
+import 'package:nai_launcher/features/gallery/data/services/gallery/gallery_path_utils.dart';
+import 'package:nai_launcher/features/gallery/data/services/gallery/local_gallery_query.dart';
+import 'package:nai_launcher/features/gallery/data/services/gallery/local_gallery_repository.dart';
 
 void main() {
   final root = p.join(Directory.systemTemp.path, 'favorite_fast_filter');

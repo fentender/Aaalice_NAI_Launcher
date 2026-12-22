@@ -5,10 +5,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/mcp/cli/mcp_client_config_printer.dart';
 import '../../../../../core/mcp/mcp_cli_path.dart';
-import '../../../../../../shared/core/utils/localization_extension.dart';
-import '../../../../../../shared/presentation/themes/core/layered_surface_style.dart';
-import '../../../../../../shared/presentation/themes/design_tokens.dart';
-import '../../../../../../shared/presentation/widgets/common/app_toast.dart';
+import '../../../../../../shared/utils/localization_extension.dart';
+import '../../../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../../../shared/themes/design_tokens.dart';
+import '../../../../../../shared/widgets/common/app_toast.dart';
 import 'mcp_token_actions.dart';
 
 const String _previewTokenMask = '••••';

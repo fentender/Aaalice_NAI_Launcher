@@ -5,19 +5,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/constants/api_constants.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_library_entry.dart';
-import 'package:nai_launcher/shared/data/services/vibe_library_storage_service.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/core/shortcuts/shortcut_config.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/generation_params_notifier.dart';
-import 'package:nai_launcher/shared/presentation/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/vibe_library_category_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/vibe_library_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/vibe_library/vibe_library_screen.dart';
-import 'package:nai_launcher/shared/presentation/screens/vibe_library/widgets/vibe_image_encode_dialog.dart';
+import 'package:nai_launcher/core/constants/api_constants.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_library_entry.dart';
+import 'package:nai_launcher/features/generation/data/services/vibe_library_storage_service.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
+import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
+import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
+import 'package:nai_launcher/features/generation/providers/vibe_library_category_provider.dart';
+import 'package:nai_launcher/features/generation/providers/vibe_library_provider.dart';
+import 'package:nai_launcher/features/generation/screens/vibe_library/vibe_library_screen.dart';
+import 'package:nai_launcher/features/generation/screens/vibe_library/widgets/vibe_image_encode_dialog.dart';
 
 void main() {
   for (final status in [AuthStatus.unauthenticated, AuthStatus.loading]) {

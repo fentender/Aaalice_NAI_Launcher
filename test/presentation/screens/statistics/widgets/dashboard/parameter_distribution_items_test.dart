@@ -1,8 +1,8 @@
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/gallery/gallery_parameter.dart';
-import 'package:nai_launcher/shared/data/models/gallery/gallery_statistics.dart';
-import 'package:nai_launcher/shared/presentation/screens/statistics/widgets/dashboard/parameter_distribution_items.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_parameter.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_statistics.dart';
+import 'package:nai_launcher/features/gallery/screens/statistics/widgets/dashboard/parameter_distribution_items.dart';
 
 void main() {
   const otherColor = Color(0xFF777777);

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../../shared/core/utils/localization_extension.dart';
+import '../../../../shared/utils/localization_extension.dart';
 import '../../../data/services/dlss/dlss_device_probe.dart';
-import '../../../../shared/l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../providers/dlss_provider.dart';
-import '../../../../shared/presentation/screens/settings/widgets/settings_card.dart';
+import '../../../../features/settings/screens/settings/widgets/settings_card.dart';
 
 String dlssAvailabilityLabel(AppLocalizations l10n, DlssAvailability status) =>
     switch (status) {

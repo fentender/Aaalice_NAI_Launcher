@@ -1,6 +1,6 @@
 import 'package:dart_mcp/server.dart' show CallToolResult;
 
-import '../../../shared/core/agent/agent_types.dart';
+import '../../../features/agent/agent/agent_types.dart';
 
 /// One `tools/call` as seen by the launcher, already stripped of transport
 /// details.

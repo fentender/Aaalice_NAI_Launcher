@@ -4,15 +4,15 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/core/agent/harness/llm_helpers.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/models/agent_protocol.dart';
-import 'package:nai_launcher/shared/data/models/prompt_assistant/prompt_assistant_models.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/services/provider_adapters/anthropic_messages_adapter.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/services/provider_adapters/gemini_generate_content_adapter.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/services/provider_adapters/openai_chat_completions_adapter.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/services/provider_adapters/openai_responses_adapter.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/services/provider_adapters/prompt_assistant_adapter.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/harness/llm_helpers.dart';
+import 'package:nai_launcher/features/agent/prompt_assistant/models/agent_protocol.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/services/provider_adapters/anthropic_messages_adapter.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/services/provider_adapters/gemini_generate_content_adapter.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/services/provider_adapters/openai_chat_completions_adapter.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/services/provider_adapters/openai_responses_adapter.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/services/provider_adapters/prompt_assistant_adapter.dart';
 
 bool _isRetryable(AgentWireError error) => isRetryableAssistantError(
   AssistantMessage(

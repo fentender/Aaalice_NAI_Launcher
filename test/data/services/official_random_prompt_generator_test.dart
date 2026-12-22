@@ -3,11 +3,11 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/constants/model_capabilities.dart';
-import 'package:nai_launcher/shared/data/models/prompt/official_wordlist.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_prompt_result.dart';
-import 'package:nai_launcher/shared/data/services/official_random_prompt_generator.dart';
-import 'package:nai_launcher/shared/data/services/wordlist_service.dart';
+import 'package:nai_launcher/core/constants/model_capabilities.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/official_wordlist.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_prompt_result.dart';
+import 'package:nai_launcher/features/prompt/data/services/official_random_prompt_generator.dart';
+import 'package:nai_launcher/features/prompt/data/services/wordlist_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

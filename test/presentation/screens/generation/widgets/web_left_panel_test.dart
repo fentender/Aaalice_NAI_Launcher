@@ -5,22 +5,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/data/models/user/user_subscription.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/cost_estimate_provider.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/generation/providers/cost_estimate_provider.dart';
 import 'package:nai_launcher/desktop/presentation/providers/krita/krita_bridge_notifier.dart';
-import 'package:nai_launcher/shared/presentation/providers/queue_execution_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/replication_queue_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/subscription_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/collapsed_panel.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/prompt_input_controller.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/web_left_panel.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/tag_editor_capsule.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/tag_editor_view.dart';
+import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
+import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
+import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/collapsed_panel.dart';
+import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_input_controller.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/web_left_panel.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/tag_editor_capsule.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/tag_editor_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -90,7 +90,7 @@ void main() {
     );
     expect(find.byIcon(Icons.brush_outlined), findsOneWidget);
     expect(find.text('画布'), findsOneWidget);
-    expect(find.text('参数'), findsOneWidget);
+    expect(find.byKey(const ValueKey('creation-precision')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -109,7 +109,7 @@ void main() {
       find.byKey(const ValueKey('web-left-panel-expanded-content')),
       findsOneWidget,
     );
-    expect(find.text('参数'), findsOneWidget);
+    expect(find.byKey(const ValueKey('creation-precision')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

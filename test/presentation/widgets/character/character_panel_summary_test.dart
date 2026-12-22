@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/character/character_prompt.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations_en.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations_ja.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations_zh.dart';
-import 'package:nai_launcher/shared/presentation/widgets/character/inline_character_section.dart';
+import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/l10n/app_localizations_en.dart';
+import 'package:nai_launcher/l10n/app_localizations_ja.dart';
+import 'package:nai_launcher/l10n/app_localizations_zh.dart';
+import 'package:nai_launcher/features/character/widgets/character/inline_character_section.dart';
 
 CharacterPrompt character(String id, String name, {bool enabled = true}) {
   return CharacterPrompt(id: id, name: name, enabled: enabled);

@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import '../../../../shared/core/agent/audit/audit_sink.dart';
+import '../../../../features/agent/agent/audit/audit_sink.dart';
 import '../../../core/mcp/mcp_server_constants.dart';
-import '../../../../shared/presentation/agent_chat/providers/agent_chat_state.dart';
-import '../../../../shared/presentation/agent_chat/services/agent_tool_permission_controller.dart';
-import '../../../../shared/presentation/agent_chat/services/agent_tool_registry_builder.dart';
+import '../../../../features/agent/agent_chat/providers/agent_chat_state.dart';
+import '../../../../features/agent/agent_chat/services/agent_tool_permission_controller.dart';
+import '../../../../features/agent/agent_chat/services/agent_tool_registry_builder.dart';
 
 /// 一次等待用户裁决的外部工具调用。
 class McpApprovalRequest {

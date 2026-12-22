@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:dart_mcp/server.dart' as mcp;
 
-import '../../../shared/core/utils/portable_logger.dart';
+import '../../../core/utils/portable_logger.dart';
 import 'mcp_bearer_authenticator.dart';
 import 'mcp_discovery_file.dart';
 import 'mcp_image_http_endpoint.dart';

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../shared/core/utils/localization_extension.dart';
+import '../../../../shared/utils/localization_extension.dart';
 import '../../../data/services/dlss/dlss_release.dart';
 import '../../../data/services/dlss/dlss_runtime_manager.dart';
 import 'dlss_error_view.dart';
 import '../../providers/dlss_provider.dart';
-import '../../../../shared/presentation/screens/settings/widgets/settings_card.dart';
+import '../../../../features/settings/screens/settings/widgets/settings_card.dart';
 
 class DlssRuntimeCard extends StatelessWidget {
   const DlssRuntimeCard({

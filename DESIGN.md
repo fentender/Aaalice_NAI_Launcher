@@ -257,7 +257,7 @@ Compact/Medium 下没有持久侧栏时，页面名称保留在主工具栏，�
 
 ## Components
 
-组件哲学是**克制、直接、状态清楚**。优先复用 Material 3 行为和 `lib/shared/presentation/widgets/common/`，组件 API 表达 `selected`、`danger`、`emphasis` 等语义，而不是暴露任意颜色。
+组件哲学是**克制、直接、状态清楚**。优先复用 Material 3 行为和 `lib/shared/widgets/common/`，组件 API 表达 `selected`、`danger`、`emphasis` 等语义，而不是暴露任意颜色。
 
 ### Buttons
 

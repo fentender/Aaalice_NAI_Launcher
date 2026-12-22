@@ -2,9 +2,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/preview_selection_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/history_click_behavior_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/preview_selection_provider.dart';
+import 'package:nai_launcher/features/settings/providers/history_click_behavior_provider.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 
 class _TestImageGenerationNotifier extends ImageGenerationNotifier {
   _TestImageGenerationNotifier(this.initialState);

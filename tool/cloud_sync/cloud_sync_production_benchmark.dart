@@ -3,17 +3,17 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:nai_launcher/shared/core/cloud_sync/backend/cloud_sync_backend.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/coordinator.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/journal.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/models.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/operation.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/snapshot_transfer.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/telemetry.dart';
-import 'package:nai_launcher/shared/data/cloud_sync/app_cloud_sync_data_source.dart';
-import 'package:nai_launcher/shared/data/cloud_sync/cloud_sync_data_adapter.dart';
-import 'package:nai_launcher/shared/data/cloud_sync/cloud_sync_data_adapter_registry.dart';
-import 'package:nai_launcher/shared/data/cloud_sync/portable_sync_record.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/backend/cloud_sync_backend.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/coordinator.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/journal.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/models.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/operation.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/snapshot_transfer.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/telemetry.dart';
+import 'package:nai_launcher/features/settings/data/cloud_sync/app_cloud_sync_data_source.dart';
+import 'package:nai_launcher/features/settings/data/cloud_sync/cloud_sync_data_adapter.dart';
+import 'package:nai_launcher/features/settings/data/cloud_sync/cloud_sync_data_adapter_registry.dart';
+import 'package:nai_launcher/features/settings/data/cloud_sync/portable_sync_record.dart';
 
 const _oneGiB = 1024 * 1024 * 1024;
 const _sourceChunkBytes = 64 * 1024;

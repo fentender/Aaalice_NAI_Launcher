@@ -7,35 +7,33 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/core/utils/focused_inpaint_utils.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart';
-import 'package:nai_launcher/shared/data/models/user/user_subscription.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/cost_estimate_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/image_workflow_controller.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/generation/utils/focused_inpaint_utils.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/generation/providers/cost_estimate_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/desktop/presentation/providers/krita/krita_bridge_notifier.dart';
-import 'package:nai_launcher/shared/presentation/providers/queue_execution_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/replication_queue_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/subscription_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/generation_controls/batch_settings_button.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/generation_controls/generation_controls.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/generation_controls/random_mode_toggle.dart';
-import 'package:nai_launcher/shared/presentation/widgets/anlas/anlas_balance_chip.dart';
-import 'package:nai_launcher/shared/presentation/widgets/anlas/opus_usage_chip.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/draggable_number_input.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/surface_ink_well.dart';
-import 'package:nai_launcher/shared/presentation/widgets/generation/auto_save_toggle_chip.dart';
+import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
+import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
+import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/generation_controls/batch_settings_button.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/generation_controls/generation_controls.dart';
+import 'package:nai_launcher/features/prompt/screens/generation/widgets/generation_controls/random_mode_toggle.dart';
+import 'package:nai_launcher/features/settings/widgets/anlas/anlas_balance_chip.dart';
+import 'package:nai_launcher/features/settings/widgets/anlas/opus_usage_chip.dart';
+import 'package:nai_launcher/shared/widgets/common/draggable_number_input.dart';
+import 'package:nai_launcher/shared/widgets/common/surface_ink_well.dart';
+import 'package:nai_launcher/features/generation/widgets/generation/auto_save_toggle_chip.dart';
 
 import '../../../../../helpers/ink_expectations.dart';
 
 void main() {
-  testWidgets('compact controls keep the auto-save toggle visible', (
-    tester,
-  ) async {
+  testWidgets('画布底栏仅保留生成操作与费用，数量在一级控件编辑', (tester) async {
     final storage = _MemoryLocalStorageService({
       StorageKeys.autoSaveImages: false,
       StorageKeys.showRandomPromptTools: true,
@@ -60,20 +58,15 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byType(AutoSaveToggleChip), findsOneWidget);
-    expect(
-      tester
-          .widget<AutoSaveToggleChip>(find.byType(AutoSaveToggleChip))
-          .compact,
-      isTrue,
-    );
-    expect(find.text('自动保存'), findsOneWidget);
+    expect(find.byType(AutoSaveToggleChip), findsNothing);
+    expect(find.byType(DraggableNumberInput), findsNothing);
+    expect(find.byType(BatchSettingsButton), findsNothing);
     expect(find.byIcon(Icons.playlist_add), findsNothing);
 
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);
     await mouse.addPointer(location: Offset.zero);
-    await mouse.moveTo(tester.getCenter(find.text('生成')));
+    await mouse.moveTo(tester.getCenter(find.text('生成 1 张')));
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.byIcon(Icons.playlist_add), findsNothing);
@@ -89,7 +82,7 @@ void main() {
       });
 
       for (final scenario in const [
-        (width: 320.0, textScale: 1.0, singleLine: false),
+        (width: 320.0, textScale: 1.0, singleLine: true),
         (width: 400.0, textScale: 1.0, singleLine: true),
         (width: 438.0, textScale: 1.0, singleLine: true),
         (width: 475.0, textScale: 1.0, singleLine: true),
@@ -98,9 +91,10 @@ void main() {
         (width: 700.0, textScale: 1.0, singleLine: true),
         (width: 840.0, textScale: 1.0, singleLine: true),
         (width: 320.0, textScale: 3.0, singleLine: false),
+        // 三倍字号下「生成 1 张」与额度、费用和随机开关需要两行。
         (width: 475.0, textScale: 3.0, singleLine: false),
-        (width: 590.0, textScale: 3.0, singleLine: false),
-        (width: 700.0, textScale: 3.0, singleLine: false),
+        (width: 590.0, textScale: 3.0, singleLine: true),
+        (width: 700.0, textScale: 3.0, singleLine: true),
         (width: 840.0, textScale: 3.0, singleLine: true),
       ]) {
         await tester.pumpWidget(
@@ -141,9 +135,6 @@ void main() {
         final actionFinders = <Finder>[
           find.byType(AnlasBalanceChip),
           find.byType(RandomModeToggle),
-          find.byType(AutoSaveToggleChip),
-          find.byType(DraggableNumberInput),
-          find.byType(BatchSettingsButton),
         ];
         final actionRects = actionFinders.map(tester.getRect).toList();
         final reason =
@@ -151,9 +142,9 @@ void main() {
 
         expect(find.byType(FittedBox), findsNothing);
         expect(find.byType(SingleChildScrollView), findsNothing);
-        expect(find.text('生成'), findsOneWidget);
+        expect(find.text('生成 1 张'), findsOneWidget);
         expect(find.text('7,384'), findsOneWidget);
-        expect(find.text('自动保存'), findsOneWidget);
+        expect(find.text('自动保存'), findsNothing);
         expect(primaryRect.height, greaterThanOrEqualTo(48));
         for (final rect in [primaryRect, ...actionRects]) {
           expect(
@@ -174,10 +165,7 @@ void main() {
           }
           final opusRect = tester.getRect(find.byType(OpusUsageChip));
           final anlasRect = tester.getRect(find.byType(AnlasBalanceChip));
-          final batchRect = tester.getRect(find.byType(BatchSettingsButton));
-          final countRect = tester.getRect(find.byType(DraggableNumberInput));
           final randomRect = tester.getRect(find.byType(RandomModeToggle));
-          final autoSaveRect = tester.getRect(find.byType(AutoSaveToggleChip));
           expect(opusRect.left, closeTo(footerRect.left, 0.01), reason: reason);
           expect(
             opusRect.right,
@@ -185,29 +173,14 @@ void main() {
             reason: reason,
           );
           expect(anlasRect.right, lessThan(primaryRect.left), reason: reason);
-          expect(primaryRect.right, lessThan(batchRect.left), reason: reason);
-          expect(
-            batchRect.right,
-            lessThanOrEqualTo(countRect.left),
-            reason: reason,
-          );
-          expect(
-            countRect.right,
-            lessThanOrEqualTo(randomRect.left),
-            reason: reason,
-          );
+          expect(primaryRect.right, lessThan(randomRect.left), reason: reason);
           expect(
             randomRect.right,
-            lessThanOrEqualTo(autoSaveRect.left),
-            reason: reason,
-          );
-          expect(
-            autoSaveRect.right,
             closeTo(footerRect.right, 0.01),
             reason: reason,
           );
           // 主按钮不再有固定下限，下限即自身内容宽度：标签必须完整落在按钮内。
-          final labelRect = tester.getRect(find.text('生成'));
+          final labelRect = tester.getRect(find.text('生成 1 张'));
           expect(
             primaryRect.inflate(0.01).contains(labelRect.topLeft) &&
                 primaryRect.inflate(0.01).contains(labelRect.bottomRight),
@@ -376,7 +349,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('生成'), findsOneWidget);
+    expect(find.text('生成 1 张'), findsOneWidget);
 
     final notifier =
         container.read(imageGenerationNotifierProvider.notifier)
@@ -573,7 +546,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('登录'), findsOneWidget);
-    expect(find.text('生成'), findsNothing);
+    expect(find.text('生成 1 张'), findsNothing);
     expect(find.byIcon(Icons.login_rounded), findsOneWidget);
 
     await tester.tap(find.text('登录'));
@@ -626,7 +599,7 @@ void main() {
         reason: '$reason 生成按钮被挤到单独一行',
       );
       expect(anlasRect.right, lessThan(primaryRect.left), reason: reason);
-      expect(find.text('生成'), findsOneWidget);
+      expect(find.text('生成 1 张'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
   });
@@ -637,8 +610,7 @@ void main() {
       StorageKeys.showRandomPromptTools: true,
     });
 
-    // 官网式左栏可拖 320~560、默认 400；带 Opus 徽章时这一段放不下单行。
-    for (final width in const [320.0, 360.0, 400.0]) {
+    for (final width in const [200.0, 220.0, 240.0]) {
       await tester.pumpWidget(
         ProviderScope(
           overrides: _footerOverrides(
@@ -669,9 +641,6 @@ void main() {
         find.byType(OpusUsageChip),
         find.byType(AnlasBalanceChip),
         find.byType(RandomModeToggle),
-        find.byType(AutoSaveToggleChip),
-        find.byType(DraggableNumberInput),
-        find.byType(BatchSettingsButton),
       ].map(tester.getRect).toList();
 
       for (final rect in actionRects) {
@@ -681,7 +650,7 @@ void main() {
           reason: '$reason 生成按钮排到了操作图标上方',
         );
       }
-      expect(find.text('生成'), findsOneWidget);
+      expect(find.text('生成 1 张'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
   });
@@ -755,16 +724,11 @@ void main() {
         find.byType(OpusUsageChip),
         find.byType(AnlasBalanceChip),
         find.byType(RandomModeToggle),
-        find.byType(DraggableNumberInput),
-        if (scenario.compact) ...[
-          find.byType(AutoSaveToggleChip),
-          find.byType(BatchSettingsButton),
-        ],
       ];
 
       expect(find.text('45%'), findsOneWidget, reason: reason);
       expect(find.text('+200%').hitTestable(), findsOneWidget, reason: reason);
-      expect(find.text('生成'), findsOneWidget, reason: reason);
+      expect(find.text('生成 1 张'), findsOneWidget, reason: reason);
       for (final action in actions) {
         final rect = tester.getRect(action);
         expect(
@@ -804,19 +768,20 @@ void main() {
           clicked: clicked,
           generation: generation,
           overrides: [
-            focusedMaskExtentByImageProvider(mask).overrideWith(
-              (ref) => extent.future,
-            ),
+            focusedMaskExtentByImageProvider(
+              mask,
+            ).overrideWith((ref) => extent.future),
           ],
         );
-        await tester.tap(find.text('Generate'));
+        await tester.tap(find.text('Generate 3'));
         await tester.pump();
         expect(generation.submitted, isEmpty);
         expect(find.text('Continue Generation'), findsNothing);
 
         if (switchAccount) {
-          final auth = container.read(authNotifierProvider.notifier)
-              as _SwitchableBillingAuth;
+          final auth =
+              container.read(authNotifierProvider.notifier)
+                  as _SwitchableBillingAuth;
           auth.switchToSecondAccount();
         } else {
           final params =
@@ -874,7 +839,7 @@ void main() {
         subscription: _opusSubscription.copyWith(usage: usage),
         threshold: threshold,
       );
-      await tester.tap(find.text('Generate'));
+      await tester.tap(find.text('Generate 1'));
       await tester.pumpAndSettle();
 
       final confirm = find.text('Continue Generation');
@@ -1058,6 +1023,7 @@ class _RecordingGeneration extends ImageGenerationNotifier {
   @override
   generate(
     ImageParams params, {
+    GenerationTask? task,
     int? batchSizeOverride,
     bool preserveCharacterSnapshot = false,
     GenerationFocusedSnapshot? focusedOverride,

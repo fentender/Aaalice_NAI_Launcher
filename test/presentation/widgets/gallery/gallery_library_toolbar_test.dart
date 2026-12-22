@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/widgets/gallery/gallery_library_toolbar.dart';
-import 'package:nai_launcher/shared/presentation/widgets/gallery/gallery_sidebar.dart';
+import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_library_toolbar.dart';
+import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_sidebar.dart';
 
 void main() {
   tearDown(() => PlatformCapabilities.debugOverride = null);

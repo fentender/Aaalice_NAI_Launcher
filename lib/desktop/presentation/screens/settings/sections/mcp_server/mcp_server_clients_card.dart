@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/mcp/mcp_session_registry.dart';
-import '../../../../../../shared/core/utils/localization_extension.dart';
+import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../mcp/providers/mcp_server_notifier.dart';
-import '../../../../../../shared/presentation/themes/core/layered_surface_style.dart';
-import '../../../../../../shared/presentation/themes/design_tokens.dart';
-import '../../../../../../shared/presentation/screens/settings/widgets/settings_card.dart';
+import '../../../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../../../shared/themes/design_tokens.dart';
+import '../../../../../../features/settings/screens/settings/widgets/settings_card.dart';
 import 'mcp_client_config_snippets.dart';
 
 // 会话数量不受控，列表撑高会把下方配置片段顶出视野。

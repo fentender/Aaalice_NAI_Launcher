@@ -5,8 +5,8 @@ import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
-import '../../../shared/core/database/database_manager.dart';
-import '../../../shared/core/utils/app_logger.dart';
+import '../../../shared/database/database_manager.dart';
+import '../../../core/utils/app_logger.dart';
 
 /// 桌面应用统一退出入口。
 ///

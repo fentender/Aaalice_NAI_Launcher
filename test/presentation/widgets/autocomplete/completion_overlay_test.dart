@@ -2,12 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/autocomplete/autocomplete_settings.dart';
-import 'package:nai_launcher/shared/core/autocomplete/completion_models.dart';
-import 'package:nai_launcher/shared/core/autocomplete/zh_dictionary_service.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/widgets/autocomplete/completion_overlay.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_settings.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/completion_models.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/zh_dictionary_service.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/prompt/widgets/autocomplete/completion_overlay.dart';
 
 void main() {
   testWidgets(

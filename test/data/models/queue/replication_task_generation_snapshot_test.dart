@@ -4,14 +4,14 @@ import 'dart:ui';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/enums/precise_ref_type.dart';
-import 'package:nai_launcher/shared/core/storage/replication_queue_blob_store.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart';
-import 'package:nai_launcher/shared/data/models/queue/replication_task.dart';
-import 'package:nai_launcher/shared/data/models/queue/replication_task_generation_snapshot.dart';
-import 'package:nai_launcher/shared/data/models/queue/replication_task_snapshot_blobs.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_reference.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/local_workflow_draft.dart';
+import 'package:nai_launcher/core/enums/precise_ref_type.dart';
+import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/replication_task_generation_snapshot.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/replication_task_snapshot_blobs.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
+import 'package:nai_launcher/features/queue/data/computer_queue_snapshot.dart';
 
 import '../../../helpers/memory_queue_blob_store.dart';
 

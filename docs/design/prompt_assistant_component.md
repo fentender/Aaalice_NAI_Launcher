@@ -1,6 +1,6 @@
 # 提示词助手组件
 
-所有提示词助手入口复用 `lib/shared/presentation/prompt_assistant/widgets/` 中的组件。页面不再计算助手收起/展开尺寸、绘制助手背景或维护独立展开状态。
+所有提示词助手入口复用 `lib/features/prompt/prompt_assistant/widgets/` 中的组件。页面不再计算助手收起/展开尺寸、绘制助手背景或维护独立展开状态。
 
 ## 职责
 

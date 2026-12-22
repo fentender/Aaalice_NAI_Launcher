@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:nai_launcher/shared/data/models/gallery/gallery_album.dart';
-import 'package:nai_launcher/shared/data/services/gallery/gallery_album_sidecar_service.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_album.dart';
+import 'package:nai_launcher/features/gallery/data/services/gallery/gallery_album_sidecar_service.dart';
 
 /// 相簿 sidecar 读写与路径转换测试
 void main() {

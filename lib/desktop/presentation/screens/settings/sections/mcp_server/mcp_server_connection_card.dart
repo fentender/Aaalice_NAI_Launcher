@@ -3,13 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/mcp/mcp_server_constants.dart';
-import '../../../../../../shared/core/utils/localization_extension.dart';
+import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../mcp/providers/mcp_server_notifier.dart';
-import '../../../../../../shared/presentation/themes/design_tokens.dart';
-import '../../../../../../shared/presentation/widgets/common/app_toast.dart';
-import '../../../../../../shared/presentation/widgets/common/themed_confirm_dialog.dart';
-import '../../../../../../shared/presentation/widgets/common/themed_input.dart';
-import '../../../../../../shared/presentation/screens/settings/widgets/settings_card.dart';
+import '../../../../../../shared/themes/design_tokens.dart';
+import '../../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../../../../shared/widgets/common/themed_input.dart';
+import '../../../../../../features/settings/screens/settings/widgets/settings_card.dart';
 import 'mcp_token_actions.dart';
 
 const String _tokenMask = '••••••••';

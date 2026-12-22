@@ -126,7 +126,7 @@ NAI Launcher is built for people who use NovelAI regularly. Generation, editing,
 ### 🧩 Krita and ComfyUI
 
 - **Krita Bridge** sends a Krita canvas to Launcher for generation or inpainting, then returns the result.
-- **ComfyUI** connects to a local server for regular upscale or SeedVR2 workflows. Models and custom nodes stay under your ComfyUI installation.
+- **Computer generation**: Windows and Android share published workflows, stage and step progress, upscaling, comparison and saving. The computer manages ComfyUI nodes and weights.
 - **DLSSNR image enhancement (Windows)**: Install the public runtime on demand and test your NVIDIA GPU under Settings → Integrations → DLSSNR. Supports automatic enhancement after generation (off by default), manual image-card enhancement, and a draggable before/after divider. The shared comparison viewer offers a Follow mouse toggle for inspecting details while zoomed in; the toggle preference is saved on this device. SR scale defaults to 2× and accepts manual input. SR upscaling is followed by a single NR evaluation, then enhancement/color blending. Includes seven built-in style presets, with Texture & light as the default and alternatives such as Color-preserving enhancement and Vivid, plus custom presets you can save, rename, and delete; the current selection and adjustments are saved automatically. Parameters include explanations and numeric input. Images are processed locally; manual saves create a new file, add it to the generation history as the latest result, and never overwrite the original.
 - Gallery, preview, and editing flows can open these tools directly instead of requiring repeated manual exports.
 
@@ -198,7 +198,7 @@ Sign in with NovelAI credentials or a **Persistent API Token**. If web security 
 - Select your artwork folders in Settings, then open the local gallery to start scanning.
 - Manage the Chinese translation catalog, related-tag data pack, and online caches under **Settings → Data Sources & Cache**.
 - For Krita, enable Krita Bridge and follow the [Krita plugin guide](krita_plugin/README.md).
-- For ComfyUI, enter the local address and choose a workflow under **Settings → ComfyUI**.
+- Enter the gateway address and connection code on the canvas. Use `http://127.0.0.1:8191` for a gateway on this Windows PC.
 - For cross-device use, connect a destination on the cloud-sync page and carefully select what should be included.
 
 ## 🔒 Data and privacy

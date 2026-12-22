@@ -4,17 +4,17 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/autocomplete/local_first_prompt_translation.dart';
-import 'package:nai_launcher/shared/core/autocomplete/tag_translation_lookup.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/core/storage/secure_storage_service.dart';
-import 'package:nai_launcher/shared/data/models/prompt_assistant/assistant_execution_settings.dart';
-import 'package:nai_launcher/shared/data/models/prompt_assistant/prompt_assistant_models.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/providers/prompt_assistant_config_provider.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/services/prompt_assistant_api_client.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/services/prompt_assistant_service.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/services/provider_adapters/prompt_assistant_adapter.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/local_first_prompt_translation.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/tag_translation_lookup.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/assistant_execution_settings.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/services/prompt_assistant_api_client.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/services/prompt_assistant_service.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/services/provider_adapters/prompt_assistant_adapter.dart';
 
 import '../../../helpers/memory_local_storage.dart';
 

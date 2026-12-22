@@ -1,6 +1,6 @@
 # NovelAI 预设数据维护
 
-`scripts/nai_presets_captured.json` 保存历史质量词与负面词样本。它不保证覆盖当前官网全部模型和预设。运行时解析入口见 [prompt_preset_resolution.dart](../lib/shared/core/utils/prompt_preset_resolution.dart)，相关回归见 [prompt_preset_resolution_test.dart](../test/core/utils/prompt_preset_resolution_test.dart)。
+`scripts/nai_presets_captured.json` 保存历史质量词与负面词样本。它不保证覆盖当前官网全部模型和预设。运行时解析入口见 [prompt_preset_resolution.dart](../lib/features/prompt/utils/prompt_preset_resolution.dart)，相关回归见 [prompt_preset_resolution_test.dart](../test/core/utils/prompt_preset_resolution_test.dart)。
 
 ## 采集流程
 
@@ -11,7 +11,7 @@
 5. 对照当前解析器、请求构造和模型映射，核实新增或变化项后再更新 JSON、代码与测试。前端 bundle 与原始网络记录只作本地证据，不提交凭据或用户内容。
 
 ~~~powershell
-pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/test_affected.ps1 -Path "lib/shared/core/utils/prompt_preset_resolution.dart" -Include "test/core/utils/prompt_preset_resolution_test.dart"
+pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/test_affected.ps1 -Path "lib/features/prompt/utils/prompt_preset_resolution.dart" -Include "test/core/utils/prompt_preset_resolution_test.dart"
 ~~~
 
 随机 Prompt 词库使用独立的锁定来源与确定性生成流程，见 [随机词库说明](../tool/random_tag_library/README.md)，不要把这里的质量词/负面词样本混入随机词库。

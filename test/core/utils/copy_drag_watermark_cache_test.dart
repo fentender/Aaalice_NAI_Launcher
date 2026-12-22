@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/utils/image_share_sanitizer.dart';
+import 'package:nai_launcher/core/utils/image_share_sanitizer.dart';
 
 void main() {
   late Directory directory;

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/adaptive_pinned_header_sliver.dart';
+import 'package:nai_launcher/shared/adaptive/adaptive_pinned_header_sliver.dart';
 
 import '../../helpers/adaptive_panel_expectations.dart';
 

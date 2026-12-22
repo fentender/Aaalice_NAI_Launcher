@@ -6,11 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/constants/api_constants.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/image_workflow_controller.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/core/constants/api_constants.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 
 void main() {
   late Directory hiveTempDir;
@@ -1075,117 +1075,7 @@ void main() {
     );
 
     test(
-      'upscale settings should persist comfy model and scale across rebuilds',
-      () async {
-        final controller = container.read(
-          imageWorkflowControllerProvider.notifier,
-        );
-
-        controller.updateUpscaleComfyScale(1.8);
-        controller.updateUpscaleComfyModel('4x-ClearRealityV1.pth');
-        await Hive.box(StorageKeys.settingsBox).flush();
-
-        container.dispose();
-        container = ProviderContainer();
-
-        final workflow = container.read(imageWorkflowControllerProvider);
-
-        expect(workflow.upscale.comfyScale, equals(1.8));
-        expect(workflow.upscale.comfyModel, equals('4x-ClearRealityV1.pth'));
-      },
-    );
-
-    test(
-      'upscale settings should persist comfy module and SeedVR2 tile controls across rebuilds',
-      () async {
-        final controller = container.read(
-          imageWorkflowControllerProvider.notifier,
-        );
-
-        controller.updateComfyUpscaleModule(ComfyUpscaleModule.seedvr2);
-        controller.updateSeedvr2VaeTileSize(768);
-        controller.updateSeedvr2Tiled(true);
-        controller.updateSeedvr2TileSize(1280);
-        controller.updateSeedvr2EmbedNaiMetadata(true);
-        await Hive.box(StorageKeys.settingsBox).flush();
-
-        container.dispose();
-        container = ProviderContainer();
-
-        final workflow = container.read(imageWorkflowControllerProvider);
-
-        expect(
-          workflow.upscale.comfyModule,
-          equals(ComfyUpscaleModule.seedvr2),
-        );
-        expect(workflow.upscale.seedvr2VaeTileSize, equals(768));
-        expect(workflow.upscale.seedvr2Tiled, isTrue);
-        expect(workflow.upscale.seedvr2TileSize, equals(1280));
-        expect(workflow.upscale.seedvr2EmbedNaiMetadata, isTrue);
-      },
-    );
-
-    test(
-      'upscale settings should persist SeedVR2 blocks to swap across rebuilds',
-      () async {
-        final controller = container.read(
-          imageWorkflowControllerProvider.notifier,
-        );
-
-        controller.updateSeedvr2BlocksToSwap(28);
-        await Hive.box(StorageKeys.settingsBox).flush();
-
-        container.dispose();
-        container = ProviderContainer();
-
-        final workflow = container.read(imageWorkflowControllerProvider);
-
-        expect(workflow.upscale.seedvr2BlocksToSwap, equals(28));
-      },
-    );
-
-    test(
-      'updateSeedvr2BlocksToSwap should clamp values to the valid range',
-      () {
-        final controller = container.read(
-          imageWorkflowControllerProvider.notifier,
-        );
-
-        controller.updateSeedvr2BlocksToSwap(-8);
-        expect(
-          container
-              .read(imageWorkflowControllerProvider)
-              .upscale
-              .seedvr2BlocksToSwap,
-          equals(UpscaleWorkflowSettings.minSeedvr2BlocksToSwap),
-        );
-
-        controller.updateSeedvr2BlocksToSwap(120);
-        expect(
-          container
-              .read(imageWorkflowControllerProvider)
-              .upscale
-              .seedvr2BlocksToSwap,
-          equals(UpscaleWorkflowSettings.maxSeedvr2BlocksToSwap),
-        );
-      },
-    );
-
-    test('build should default upscale settings to safe local defaults', () {
-      final workflow = container.read(imageWorkflowControllerProvider);
-
-      expect(workflow.upscale.backend, equals(UpscaleBackend.comfyui));
-      expect(workflow.upscale.comfyModule, equals(ComfyUpscaleModule.seedvr2));
-      expect(workflow.upscale.comfyScale, equals(1.5));
-      expect(
-        workflow.upscale.comfyModel,
-        equals(UpscaleWorkflowSettings.defaultComfyModel),
-      );
-      expect(workflow.upscale.seedvr2EmbedNaiMetadata, isFalse);
-    });
-
-    test(
-      'workflow settings should persist enhance settings and upscale backend across rebuilds',
+      'workflow settings should persist enhance settings across rebuilds',
       () async {
         final controller = container.read(
           imageWorkflowControllerProvider.notifier,
@@ -1203,7 +1093,6 @@ void main() {
         controller.toggleEnhanceIndividualSettings(true);
         controller.updateEnhanceUpscaleFactor(1.5);
         controller.updateEnhanceIndividualSettings(strength: 0.38, noise: 0.14);
-        controller.updateUpscaleBackend(UpscaleBackend.novelai);
         await Hive.box(StorageKeys.settingsBox).flush();
 
         container.dispose();
@@ -1216,7 +1105,6 @@ void main() {
         expect(workflow.enhance.upscaleFactor, equals(1.5));
         expect(workflow.enhance.strength, equals(0.38));
         expect(workflow.enhance.noise, equals(0.14));
-        expect(workflow.upscale.backend, equals(UpscaleBackend.novelai));
       },
     );
 
@@ -1420,79 +1308,6 @@ void main() {
       );
     });
 
-    test(
-      'upscale settings should clamp persisted comfy scale to safe max',
-      () async {
-        await Hive.box(
-          StorageKeys.settingsBox,
-        ).put(StorageKeys.comfyuiUpscaleScale, 3.4);
-
-        container.dispose();
-        container = ProviderContainer();
-
-        final workflow = container.read(imageWorkflowControllerProvider);
-
-        expect(workflow.upscale.comfyScale, equals(2.0));
-      },
-    );
-
-    test('selectPreferredUpscaleModel should prefer 3b q4 variants', () {
-      expect(
-        selectPreferredUpscaleModel(const [
-          'seedvr2_ema_7b_fp16.safetensors',
-          'seedvr2_ema_3b_q4_k_m.safetensors',
-        ]),
-        equals('seedvr2_ema_3b_q4_k_m.safetensors'),
-      );
-    });
-
-    test(
-      'selectPreferredUpscaleModel should prefer quantized native models',
-      () {
-        expect(
-          selectPreferredUpscaleModel(const [
-            'seedvr2_7b_fp16.safetensors',
-            'seedvr2_7b_fp8_e4m3fn.safetensors',
-            'seedvr2_7b_sharp_int8_convrot.safetensors',
-          ]),
-          equals('seedvr2_7b_sharp_int8_convrot.safetensors'),
-        );
-      },
-    );
-
-    test(
-      'clearSourceImage should preserve workflow setting preferences',
-      () async {
-        final controller = container.read(
-          imageWorkflowControllerProvider.notifier,
-        );
-
-        controller.updateUpscaleBackend(UpscaleBackend.novelai);
-        controller.updateUpscaleComfyScale(1.7);
-        controller.updateUpscaleComfyModel('seedvr2_ema_3b_q4_k_m.safetensors');
-        controller.updateEnhanceLevel(2);
-        controller.toggleEnhanceIndividualSettings(true);
-        controller.updateEnhanceIndividualSettings(strength: 0.41, noise: 0.12);
-        controller.replaceSourceImage(
-          _validImageBytes(width: 768, height: 1024),
-        );
-
-        controller.clearSourceImage();
-
-        final workflow = container.read(imageWorkflowControllerProvider);
-        expect(workflow.upscale.backend, equals(UpscaleBackend.novelai));
-        expect(workflow.upscale.comfyScale, equals(1.7));
-        expect(
-          workflow.upscale.comfyModel,
-          equals('seedvr2_ema_3b_q4_k_m.safetensors'),
-        );
-        expect(workflow.enhance.level, equals(2));
-        expect(workflow.enhance.showIndividualSettings, isTrue);
-        expect(workflow.enhance.strength, equals(0.41));
-        expect(workflow.enhance.noise, equals(0.12));
-      },
-    );
-
     test('focused inpaint should not carry over to the next source image', () {
       final controller = container.read(
         imageWorkflowControllerProvider.notifier,
@@ -1565,46 +1380,6 @@ void main() {
       expect(params.sourceImage, same(source));
       expect(params.maskImage, same(mask));
       expect(workflow.focusedInpaintEnabled, isTrue);
-    });
-  });
-
-  group('resolveSeedvr2SwapIoComponents', () {
-    test('should keep IO components on the GPU at low swap levels', () {
-      expect(resolveSeedvr2SwapIoComponents(0), isFalse);
-      expect(
-        resolveSeedvr2SwapIoComponents(
-          UpscaleWorkflowSettings.defaultSeedvr2BlocksToSwap,
-        ),
-        isFalse,
-      );
-      expect(
-        resolveSeedvr2SwapIoComponents(seedvr2SwapIoComponentsThreshold - 1),
-        isFalse,
-      );
-    });
-
-    test('should offload IO components once swapping gets aggressive', () {
-      expect(
-        resolveSeedvr2SwapIoComponents(seedvr2SwapIoComponentsThreshold),
-        isTrue,
-      );
-      expect(
-        resolveSeedvr2SwapIoComponents(
-          UpscaleWorkflowSettings.maxSeedvr2BlocksToSwap,
-        ),
-        isTrue,
-      );
-    });
-
-    test('should stay within the slider range exposed by the UI', () {
-      expect(
-        seedvr2SwapIoComponentsThreshold,
-        greaterThan(UpscaleWorkflowSettings.defaultSeedvr2BlocksToSwap),
-      );
-      expect(
-        seedvr2SwapIoComponentsThreshold,
-        lessThanOrEqualTo(UpscaleWorkflowSettings.maxSeedvr2BlocksToSwap),
-      );
     });
   });
 }

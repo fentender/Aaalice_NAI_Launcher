@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/providers/bulk_operation_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/gallery_category_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/local_gallery_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/local_gallery/local_gallery_view_model.dart';
+import 'package:nai_launcher/features/gallery/providers/bulk_operation_provider.dart';
+import 'package:nai_launcher/features/gallery/providers/gallery_category_provider.dart';
+import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/features/gallery/screens/local_gallery/local_gallery_view_model.dart';
 
 void main() {
   LocalGalleryViewModel buildViewModel(
@@ -36,7 +36,7 @@ void main() {
     expect(viewModel.contentWidth, 750);
   });
 
-  test('本地画廊多宽度与分类面板状态保持 HEAD 动态布局公式', () {
+  test('本地画廊使用紧凑网格，按可用宽度及分类面板状态计算列宽', () {
     const cases =
         <
           ({
@@ -56,17 +56,17 @@ void main() {
           ),
           (
             width: 360,
-            openedColumns: 2,
-            openedItemWidth: 162,
-            closedColumns: 2,
-            closedItemWidth: 162,
+            openedColumns: 3,
+            openedItemWidth: 104,
+            closedColumns: 3,
+            closedItemWidth: 104,
           ),
           (
             width: 412,
-            openedColumns: 2,
-            openedItemWidth: 188,
-            closedColumns: 2,
-            closedItemWidth: 188,
+            openedColumns: 3,
+            openedItemWidth: 121.33333333333333,
+            closedColumns: 3,
+            closedItemWidth: 121.33333333333333,
           ),
           (
             width: 600,

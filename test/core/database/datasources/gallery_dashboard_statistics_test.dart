@@ -1,11 +1,11 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/database/connection_pool_holder.dart';
-import 'package:nai_launcher/shared/core/database/datasources/gallery_data_source.dart';
-import 'package:nai_launcher/shared/core/utils/app_logger.dart';
-import 'package:nai_launcher/shared/data/models/gallery/gallery_parameter.dart';
-import 'package:nai_launcher/shared/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/core/database/connection_pool_holder.dart';
+import 'package:nai_launcher/features/gallery/database/datasources/gallery_data_source.dart';
+import 'package:nai_launcher/core/utils/app_logger.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_parameter.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {

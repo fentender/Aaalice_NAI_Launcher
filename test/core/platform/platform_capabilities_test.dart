@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/core/platform/platform_capabilities.dart';
 
 void main() {
   group('PlatformCapabilities', () {
@@ -15,7 +15,6 @@ void main() {
       expect(capabilities.supportsSystemTray, isFalse);
       expect(capabilities.supportsExternalFileDrop, isFalse);
       expect(capabilities.supportsOpenFolder, isFalse);
-      expect(capabilities.supportsComfyUiIntegration, isFalse);
       expect(capabilities.supportsDesktopOverlayInteractions, isFalse);
       expect(capabilities.supportsKeyboardShortcutConfiguration, isFalse);
       expect(capabilities.supportsKritaBridge, isFalse);
@@ -35,7 +34,6 @@ void main() {
       expect(capabilities.supportsSystemTray, isTrue);
       expect(capabilities.supportsExternalFileDrop, isTrue);
       expect(capabilities.supportsOpenFolder, isTrue);
-      expect(capabilities.supportsComfyUiIntegration, isTrue);
       expect(capabilities.supportsDesktopOverlayInteractions, isTrue);
       expect(capabilities.supportsKeyboardShortcutConfiguration, isTrue);
       expect(capabilities.supportsKritaBridge, isTrue);

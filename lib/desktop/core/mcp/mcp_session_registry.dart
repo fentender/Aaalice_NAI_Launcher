@@ -5,8 +5,8 @@ import 'dart:math';
 import 'package:dart_mcp/server.dart' as mcp;
 import 'package:stream_channel/stream_channel.dart';
 
-import '../../../shared/core/agent/agent_types.dart';
-import '../../../shared/core/utils/portable_logger.dart';
+import '../../../features/agent/agent/agent_types.dart';
+import '../../../core/utils/portable_logger.dart';
 import 'mcp_launcher_server.dart';
 import 'mcp_server_constants.dart';
 

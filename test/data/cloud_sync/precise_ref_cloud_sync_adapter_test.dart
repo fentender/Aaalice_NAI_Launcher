@@ -4,10 +4,10 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:image/image.dart' as image;
-import 'package:nai_launcher/shared/core/enums/precise_ref_type.dart';
-import 'package:nai_launcher/shared/core/storage/storage_file_system.dart';
-import 'package:nai_launcher/shared/data/cloud_sync/cloud_sync.dart';
-import 'package:nai_launcher/shared/data/services/precise_ref_library_storage_service.dart';
+import 'package:nai_launcher/core/enums/precise_ref_type.dart';
+import 'package:nai_launcher/core/storage/storage_file_system.dart';
+import 'package:nai_launcher/features/settings/data/cloud_sync/cloud_sync.dart';
+import 'package:nai_launcher/features/generation/data/services/precise_ref_library_storage_service.dart';
 import 'package:path/path.dart' as p;
 
 Uint8List _pngBytes() {

@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/providers/tag_library_page_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/tag_library_page/widgets/tag_library_toolbar.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/icon_dropdown_selector.dart';
-import 'package:nai_launcher/shared/presentation/widgets/gallery/gallery_library_toolbar.dart';
+import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/prompt/providers/tag_library_page_provider.dart';
+import 'package:nai_launcher/features/prompt/screens/tag_library_page/widgets/tag_library_toolbar.dart';
+import 'package:nai_launcher/shared/widgets/common/icon_dropdown_selector.dart';
+import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_library_toolbar.dart';
 
 class _FakeTagLibraryPageNotifier extends TagLibraryPageNotifier {
   @override
@@ -127,7 +127,13 @@ void main() {
     PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
       TargetPlatform.windows,
     );
-    await _pumpToolbar(tester, width: 320, textScale: 3);
+    var additions = 0;
+    await _pumpToolbar(
+      tester,
+      width: 320,
+      textScale: 3,
+      onAddEntry: () => additions++,
+    );
 
     expect(
       find.byKey(const ValueKey('gallery-library-toolbar-compact')),
@@ -137,7 +143,11 @@ void main() {
       find.byKey(const ValueKey('gallery-library-toolbar-actions')),
       findsOneWidget,
     );
-    for (final label in ['分类', '多选', '导入', '导出', '文件夹', '添加条目']) {
+    expect(find.byTooltip('添加条目'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('tag-library-add-entry-button')));
+    await tester.pumpAndSettle();
+    expect(additions, 1);
+    for (final label in ['分类', '多选', '导入', '导出', '文件夹']) {
       expect(find.text(label), findsOneWidget);
     }
     expect(tester.takeException(), isNull);
@@ -180,6 +190,7 @@ Future<void> _pumpToolbar(
   double textScale = 1,
   VoidCallback? onShowCategories,
   VoidCallback? onOpenFolder,
+  VoidCallback? onAddEntry,
   InteractionPolicy? interactionPolicy,
   FocusNode? searchFocusNode,
   VoidCallback? onPageSelectAll,
@@ -222,7 +233,7 @@ Future<void> _pumpToolbar(
                     onEnterSelectionMode: () {},
                     onImport: () {},
                     onExport: () {},
-                    onAddEntry: () {},
+                    onAddEntry: onAddEntry ?? () {},
                     searchFocusNode: searchFocusNode,
                   ),
                 ),

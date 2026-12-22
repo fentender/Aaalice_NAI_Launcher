@@ -3,23 +3,23 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
-import 'package:nai_launcher/shared/core/constants/api_constants.dart' as api;
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/core/enums/image_model_mode.dart';
-import 'package:nai_launcher/shared/core/services/prompt_token_counter_service.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/data/models/character/character_prompt.dart';
-import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_entry.dart';
-import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_link.dart';
-import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_prompt_type.dart';
-import 'package:nai_launcher/shared/data/models/prompt/prompt_preset_mode.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_reference.dart';
-import 'package:nai_launcher/shared/presentation/providers/fixed_tags_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/generation_params_notifier.dart';
-import 'package:nai_launcher/shared/presentation/providers/prompt_token_counter_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/quality_preset_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/uc_preset_provider.dart';
-import 'package:nai_launcher/shared/presentation/utils/prompt_preset_import_utils.dart';
+import 'package:nai_launcher/core/constants/api_constants.dart' as api;
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/core/enums/image_model_mode.dart';
+import 'package:nai_launcher/features/prompt/services/prompt_token_counter_service.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
+import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_link.dart';
+import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/prompt_preset_mode.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
+import 'package:nai_launcher/features/prompt/providers/fixed_tags_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
+import 'package:nai_launcher/features/prompt/providers/prompt_token_counter_provider.dart';
+import 'package:nai_launcher/features/prompt/providers/quality_preset_provider.dart';
+import 'package:nai_launcher/features/prompt/providers/uc_preset_provider.dart';
+import 'package:nai_launcher/features/prompt/utils/prompt_preset_import_utils.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -50,7 +50,7 @@ void main() {
 
   group('buildPromptTokenCountPayload', () {
     test(
-      'positive payload should include request-aligned quality tags and raw enabled character prompts only',
+      'positive payload should count explicit words, pinned tags and enabled characters',
       () {
         final payload = buildPromptTokenCountPayload(
           target: PromptTokenCountTarget.positive,
@@ -73,8 +73,6 @@ void main() {
               ),
             ],
           ),
-          qualityToggle: true,
-          ucPreset: api.UcPresets.toApiValue(api.UcPresetType.heavy),
           characters: [
             CharacterPrompt.create(name: 'A', prompt: '<dress>'),
             CharacterPrompt.create(
@@ -95,20 +93,18 @@ void main() {
 
         expect(
           payload.mainText,
-          equals(
-            'year 2025, 1girl, cinematic lighting, location, very aesthetic, masterpiece, no text',
-          ),
+          equals('year 2025, 1girl, cinematic lighting'),
         );
         expect(payload.extraTexts, equals(['blue dress', 'red cape']));
         expect(
           payload.breakdown.map((item) => item.label).toList(),
-          equals(['提示词', '固定词', '质量预设', '角色']),
+          equals(['提示词', '固定词', '角色']),
         );
       },
     );
 
     test(
-      'negative payload should include request-aligned uc preset, negative prompt and character negatives',
+      'negative payload should count explicit negatives, pinned tags and character negatives',
       () {
         final payload = buildPromptTokenCountPayload(
           target: PromptTokenCountTarget.negative,
@@ -133,8 +129,6 @@ void main() {
               ),
             ],
           ),
-          qualityToggle: true,
-          ucPreset: api.UcPresets.toApiValue(api.UcPresetType.light),
           characters: [
             CharacterPrompt.create(
               name: 'A',
@@ -150,16 +144,11 @@ void main() {
           resolveAliases: _resolveAliases,
         );
 
-        expect(
-          payload.mainText,
-          equals(
-            'lowres, artistic error, scan artifacts, worst quality, bad quality, jpeg artifacts, multiple views, very displeasing, too many watermarks, negative space, blank page, bad anatomy, bad hands, text',
-          ),
-        );
+        expect(payload.mainText, equals('bad anatomy, bad hands, text'));
         expect(payload.extraTexts, equals(['extra fingers']));
         expect(
           payload.breakdown.map((item) => item.label).toList(),
-          equals(['负面提示词', '负面固定词', '负面预设', '角色负面']),
+          equals(['负面提示词', '负面固定词', '角色负面']),
         );
       },
     );
@@ -191,8 +180,6 @@ void main() {
         negativePrompt: 'global uc',
         model: api.ImageModels.animeDiffusionV45Full,
         fixedTagsState: fixedTags,
-        qualityToggle: false,
-        ucPreset: api.UcPresets.noneApiValue,
         characters: characters,
         resolveAliases: resolveNegativeAlias,
       );
@@ -202,8 +189,6 @@ void main() {
         negativePrompt: 'global uc',
         model: api.ImageModels.animeDiffusionV45Full,
         fixedTagsState: fixedTags,
-        qualityToggle: false,
-        ucPreset: api.UcPresets.noneApiValue,
         characters: characters,
         resolveAliases: resolveNegativeAlias,
       );
@@ -221,8 +206,6 @@ void main() {
         negativePrompt: '',
         model: api.ImageModels.animeDiffusionV5Curated,
         fixedTagsState: const FixedTagsState(),
-        qualityToggle: false,
-        ucPreset: api.UcPresets.noneApiValue,
         characters: const [],
         resolveAliases: _resolveAliases,
       );
@@ -238,8 +221,6 @@ void main() {
         negativePrompt: '',
         model: api.ImageModels.animeDiffusionV45Full,
         fixedTagsState: const FixedTagsState(),
-        qualityToggle: true,
-        ucPreset: api.UcPresets.noneApiValue,
         isEnhanceRequest: true,
         characters: const [],
         resolveAliases: _resolveAliases,
@@ -248,7 +229,7 @@ void main() {
       expect(
         payload.mainText,
         equals(
-          '1girl, location, very aesthetic, masterpiece, no text'
+          '1girl'
           ', -2::upscaled, blurry::,',
         ),
       );
@@ -260,7 +241,7 @@ void main() {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
-      applyImportedQualityToggle(container.read, false);
+      applyQualityToggle(container.read, false);
       applyImportedUcPreset(
         container.read,
         api.UcPresets.toApiValue(api.UcPresetType.humanFocus),
@@ -275,7 +256,7 @@ void main() {
         api.UcPresetType.humanFocus,
       );
 
-      applyImportedQualityToggle(container.read, true);
+      applyQualityToggle(container.read, true);
       applyImportedUcPreset(container.read, api.UCPresets.furryFocus);
 
       expect(
@@ -499,8 +480,6 @@ void main() {
         negativePrompt: '',
         model: api.ImageModels.animeDiffusionV5Full,
         fixedTagsState: const FixedTagsState(),
-        qualityToggle: false,
-        ucPreset: api.UcPresets.noneApiValue,
         modelMode: ImageModelMode.furry,
         characters: const [],
         resolveAliases: (text) => text,
@@ -520,8 +499,6 @@ void main() {
         negativePrompt: '',
         model: api.ImageModels.animeDiffusionV5Full,
         fixedTagsState: const FixedTagsState(),
-        qualityToggle: false,
-        ucPreset: api.UcPresets.noneApiValue,
         modelMode: ImageModelMode.furry,
         characters: const [],
         resolveAliases: (text) => text,
@@ -551,8 +528,6 @@ void main() {
             ),
           ],
         ),
-        qualityToggle: true,
-        ucPreset: api.UcPresets.noneApiValue,
         characters: [
           CharacterPrompt.create(
             name: 'A',

@@ -5,15 +5,15 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/krita/krita_bridge_server.dart';
-import '../../../../shared/core/storage/local_storage_service.dart';
-import '../../../../shared/core/utils/app_logger.dart';
-import '../../../../shared/data/datasources/remote/nai_image_generation_api_service.dart';
-import '../../../../shared/data/services/auth_provider.dart';
-import '../../../../shared/presentation/providers/fixed_tags_provider.dart';
-import '../../../../shared/presentation/providers/generation/image_workflow_controller.dart';
-import '../../../../shared/presentation/providers/image_generation_provider.dart';
-import '../../../../shared/presentation/providers/image_save_settings_provider.dart';
-import '../../../../shared/presentation/providers/subscription_provider.dart';
+import '../../../../core/storage/local_storage_service.dart';
+import '../../../../core/utils/app_logger.dart';
+import '../../../../features/generation/data/datasources/remote/nai_image_generation_api_service.dart';
+import '../../../../features/settings/data/services/auth_provider.dart';
+import '../../../../features/prompt/providers/fixed_tags_provider.dart';
+import '../../../../features/generation/providers/generation/image_workflow_controller.dart';
+import '../../../../features/generation/providers/image_generation_provider.dart';
+import '../../../../features/settings/providers/image_save_settings_provider.dart';
+import '../../../../features/settings/providers/subscription_provider.dart';
 import 'krita_bridge_service.dart';
 
 typedef KritaBridgeServerFactory = KritaBridgeServer Function();

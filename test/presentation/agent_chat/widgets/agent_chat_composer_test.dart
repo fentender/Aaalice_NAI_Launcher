@@ -6,27 +6,27 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/core/agent/context_usage.dart';
-import 'package:nai_launcher/shared/core/agent/harness/harness_types.dart';
-import 'package:nai_launcher/shared/core/agent/resources/agent_chat_resource_reference.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/widgets/agent_chat_shared_widgets.dart';
-import 'package:nai_launcher/shared/data/models/agent/agent_settings.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/providers/agent_chat_notifier.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/widgets/agent_chat_composer.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/widgets/agent_chat_panel_controller.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/widgets/agent_chat_panel_view_data.dart';
-import 'package:nai_launcher/shared/presentation/agent_settings/providers/agent_settings_provider.dart';
-import 'package:nai_launcher/shared/data/models/prompt_assistant/prompt_assistant_models.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/providers/prompt_assistant_config_provider.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/providers/web_access_provider.dart';
-import 'package:nai_launcher/shared/presentation/themes/core/layered_surface_style.dart';
-import 'package:nai_launcher/shared/presentation/themes/modules/color/palettes/grunge_palette.dart';
-import 'package:nai_launcher/shared/presentation/utils/dropped_file_reader.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/model_family_icon.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/ai_brand_icon.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/context_usage.dart';
+import 'package:nai_launcher/features/agent/agent/harness/harness_types.dart';
+import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference.dart';
+import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_shared_widgets.dart';
+import 'package:nai_launcher/features/agent/data/models/agent/agent_settings.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_composer.dart';
+import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_panel_controller.dart';
+import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_panel_view_data.dart';
+import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/providers/web_access_provider.dart';
+import 'package:nai_launcher/shared/themes/core/layered_surface_style.dart';
+import 'package:nai_launcher/shared/themes/modules/color/palettes/grunge_palette.dart';
+import 'package:nai_launcher/shared/utils/dropped_file_reader.dart';
+import 'package:nai_launcher/shared/widgets/common/model_family_icon.dart';
+import 'package:nai_launcher/shared/widgets/common/ai_brand_icon.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -455,6 +455,29 @@ void main() {
       );
     }
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('narrow dock keeps model and send inside the composer', (
+    tester,
+  ) async {
+    for (final touch in [false, true]) {
+      await _pumpComposer(tester, width: 200, height: 420, mobile: touch);
+      final toolbar = tester.getRect(
+        find.byKey(const ValueKey('agent-chat-message-actions')),
+      );
+      for (final key in [
+        'agent-chat-more-actions',
+        'agent-chat-permission-mode',
+        'agent-chat-web-access-toggle',
+        'agent-chat-model-selector',
+        'agent-chat-send',
+      ]) {
+        final target = tester.getRect(find.byKey(ValueKey(key)));
+        expect(target.shortestSide, greaterThanOrEqualTo(touch ? 48 : 40));
+        expect(toolbar.intersect(target), target, reason: key);
+      }
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('desktop configuration control combines model and reasoning', (

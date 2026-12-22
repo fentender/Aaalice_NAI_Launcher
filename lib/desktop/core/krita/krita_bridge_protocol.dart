@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import '../../../shared/core/utils/constant_time_equals.dart';
+import '../../../core/utils/constant_time_equals.dart';
 import 'krita_bridge_models.dart';
 
 class KritaBridgeProtocol {

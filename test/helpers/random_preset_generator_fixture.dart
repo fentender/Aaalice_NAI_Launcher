@@ -1,20 +1,20 @@
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/shared/data/datasources/local/pool_cache_service.dart';
-import 'package:nai_launcher/shared/data/datasources/local/tag_group_cache_service.dart';
-import 'package:nai_launcher/shared/data/models/prompt/algorithm_config.dart';
-import 'package:nai_launcher/shared/data/models/prompt/character_count_config.dart';
-import 'package:nai_launcher/shared/data/models/prompt/dependency_config.dart';
-import 'package:nai_launcher/shared/data/models/prompt/post_process_rule.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_category.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_preset.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_tag_group.dart';
-import 'package:nai_launcher/shared/data/models/prompt/tag_scope.dart';
-import 'package:nai_launcher/shared/data/models/prompt/time_condition.dart';
-import 'package:nai_launcher/shared/data/models/prompt/visibility_rule.dart';
-import 'package:nai_launcher/shared/data/models/prompt/weighted_tag.dart';
-import 'package:nai_launcher/shared/data/services/random_prompt_generator.dart';
-import 'package:nai_launcher/shared/data/services/sequential_state_service.dart';
-import 'package:nai_launcher/shared/data/services/tag_library_service.dart';
+import 'package:nai_launcher/features/generation/data/datasources/local/pool_cache_service.dart';
+import 'package:nai_launcher/features/prompt/data/datasources/local/tag_group_cache_service.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/algorithm_config.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/character_count_config.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/dependency_config.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/post_process_rule.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_category.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_preset.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_tag_group.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/tag_scope.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/time_condition.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/visibility_rule.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/weighted_tag.dart';
+import 'package:nai_launcher/features/prompt/data/services/random_prompt_generator.dart';
+import 'package:nai_launcher/features/prompt/data/services/sequential_state_service.dart';
+import 'package:nai_launcher/features/prompt/data/services/tag_library_service.dart';
 
 class MockTagLibraryService extends Mock implements TagLibraryService {}
 

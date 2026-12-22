@@ -5,15 +5,15 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as image_lib;
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/core/agent/resources/agent_chat_resource_reference.dart';
-import 'package:nai_launcher/shared/core/agent/resources/agent_chat_resource_reference_codec.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/data/models/tag_library/tag_library_entry.dart';
-import 'package:nai_launcher/shared/data/services/tag_library_portable_thumbnail_store.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/agent_resource_resolver.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/tag_library_toolbox.dart';
-import 'package:nai_launcher/shared/presentation/providers/tag_library_page_provider.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference.dart';
+import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference_codec.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/prompt/data/models/tag_library/tag_library_entry.dart';
+import 'package:nai_launcher/features/prompt/data/services/tag_library_portable_thumbnail_store.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/tag_library_toolbox.dart';
+import 'package:nai_launcher/features/prompt/providers/tag_library_page_provider.dart';
 
 final _refProvider = Provider<Ref>((ref) => ref);
 

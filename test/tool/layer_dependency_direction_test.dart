@@ -2,74 +2,53 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// 静态检查：分层依赖只能由 presentation 指向 data 和 core，不能反向。
-///
-/// 反向依赖会把 core/data 绑死在 UI 的 provider 与 widget 上：单测要拖起整棵
-/// 界面树，换壳层就得改底层。编译器不管方向，只能扫源码守住。
 void main() {
-  test('各平台的 core 与 data 不得 import presentation', () {
-    final offenders = <String>[];
-
-    for (final file in _layeredSources()) {
-      final path = file.path.replaceAll(r'\', '/');
-      final lines = file.readAsStringSync().split(RegExp(r'\r?\n'));
-      for (var index = 0; index < lines.length; index++) {
-        final uri = _directive.firstMatch(lines[index])?.group(1);
-        if (uri == null) continue;
-        if (!_pointsToPresentation(path, uri)) continue;
-        offenders.add('  $path:${index + 1}  $uri');
+  test('基础设施与数据层独立于页面，生成执行独立于队列、助手和作品', () {
+    final violations = <String>[];
+    for (final file in Directory(
+      'lib',
+    ).listSync(recursive: true).whereType<File>()) {
+      final path = file.path.replaceAll('\\', '/');
+      if (!path.endsWith('.dart') ||
+          path.endsWith('.g.dart') ||
+          path.endsWith('.freezed.dart')) {
+        continue;
+      }
+      final core = path.startsWith('lib/core/');
+      final data =
+          path.contains('/data/') ||
+          core ||
+          path.startsWith('lib/mobile/core/') ||
+          path.startsWith('lib/desktop/core/') ||
+          path.contains('/database/');
+      final execution = path.startsWith('lib/features/generation/providers/');
+      final business =
+          path.startsWith('lib/features/') || path.startsWith('lib/desktop/');
+      if (!business && !data && !execution) continue;
+      final source = file.readAsStringSync();
+      for (final directive in _directive.allMatches(source)) {
+        final uri = directive.group(1)!;
+        final target = uri.startsWith('package:nai_launcher/')
+            ? uri.replaceFirst('package:nai_launcher/', 'lib/')
+            : Uri.parse(path).resolve(uri).path;
+        if (!target.startsWith('lib/')) continue;
+        if (business && target.startsWith('lib/app/router/') ||
+            core && target.startsWith('lib/features/') ||
+            data && _presentation.hasMatch(target) ||
+            execution && _callers.hasMatch(target)) {
+          violations.add('$path -> $target');
+        }
       }
     }
-
-    expect(
-      offenders,
-      isEmpty,
-      reason:
-          'core 与 data 不得依赖 presentation。\n'
-          '把纯 UI 移到 presentation，或在 core/data 定义窄接口由上层注入：\n'
-          '${offenders.join('\n')}',
-    );
+    expect(violations, isEmpty);
   });
 }
 
-final _directive = RegExp(r"^\s*(?:import|export)\s+'([^']+)'");
-
-bool _pointsToPresentation(String owner, String uri) {
-  if (uri.startsWith('package:nai_launcher/')) {
-    return uri.contains('/presentation/');
-  }
-  if (uri.startsWith('dart:') || uri.startsWith('package:')) return false;
-
-  final segments = owner.split('/')..removeLast();
-  for (final segment in uri.split('/')) {
-    if (segment == '.') continue;
-    if (segment == '..') {
-      if (segments.isNotEmpty) segments.removeLast();
-      continue;
-    }
-    segments.add(segment);
-  }
-  return segments.contains('presentation');
-}
-
-List<File> _layeredSources() {
-  final files = <File>[];
-  for (final root in [
-    Directory('lib/shared/core'),
-    Directory('lib/shared/data'),
-    Directory('lib/desktop/core'),
-    Directory('lib/desktop/data'),
-    Directory('lib/mobile/core'),
-  ]) {
-    expect(root.existsSync(), isTrue, reason: '未找到 ${root.path}，请在项目根运行测试');
-    files.addAll(
-      root
-          .listSync(recursive: true)
-          .whereType<File>()
-          .where((file) => file.path.endsWith('.dart'))
-          .where((file) => !file.path.endsWith('.g.dart'))
-          .where((file) => !file.path.endsWith('.freezed.dart')),
-    );
-  }
-  return files;
-}
+final _directive = RegExp(
+  r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''',
+  multiLine: true,
+);
+final _presentation = RegExp(
+  r'/(presentation|screens|widgets|adaptive|themes)/',
+);
+final _callers = RegExp(r'^lib/features/(queue|agent|artwork)/');

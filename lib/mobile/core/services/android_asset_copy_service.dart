@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-import '../../../shared/core/platform/platform_capabilities.dart';
+import '../../../core/platform/platform_capabilities.dart';
 
 /// Streams large Flutter assets into app-owned files without loading the
 /// complete payload into the Dart heap on Android.

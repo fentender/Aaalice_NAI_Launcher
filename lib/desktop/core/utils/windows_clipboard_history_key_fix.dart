@@ -4,7 +4,7 @@ import 'dart:ui';
 
 import 'package:flutter/services.dart';
 
-import '../../../shared/core/utils/app_logger.dart';
+import '../../../core/utils/app_logger.dart';
 
 /// 修正 Windows 剪贴板历史粘贴生成的异常按键序列。
 ///

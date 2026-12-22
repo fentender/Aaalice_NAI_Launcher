@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_bearer_authenticator.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_launcher_server.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_server_constants.dart';

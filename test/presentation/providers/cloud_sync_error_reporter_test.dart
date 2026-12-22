@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/providers/cloud_sync/cloud_sync_error_reporter.dart';
-import 'package:nai_launcher/shared/presentation/providers/cloud_sync/cloud_sync_ui_provider.dart';
+import 'package:nai_launcher/features/settings/providers/cloud_sync/cloud_sync_error_reporter.dart';
+import 'package:nai_launcher/features/settings/providers/cloud_sync/cloud_sync_ui_provider.dart';
 
 import '../../helpers/log_capture.dart';
 

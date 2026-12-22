@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/core/focused_selection_state.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/core/focused_selection_state.dart';
 
 void main() {
   group('FocusedSelectionState', () {

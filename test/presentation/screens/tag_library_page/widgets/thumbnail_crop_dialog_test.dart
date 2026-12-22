@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/cache/local_file_image.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/screens/tag_library_page/widgets/thumbnail_crop_dialog.dart';
+import 'package:nai_launcher/features/gallery/cache/local_file_image.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/prompt/screens/tag_library_page/widgets/thumbnail_crop_dialog.dart';
 
 void main() {
   final testImage = File('assets/icons/android/playstore-icon.png').absolute;

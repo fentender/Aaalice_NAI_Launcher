@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/image_card_action.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/image_card_action_dispatch.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/widgets/common/image_card_action.dart';
+import 'package:nai_launcher/shared/widgets/common/image_card_action_dispatch.dart';
 
 import '../../../helpers/log_capture.dart';
 

@@ -6,12 +6,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/network/dio_client.dart';
-import 'package:nai_launcher/shared/core/network/system_proxy_http_overrides.dart';
-import 'package:nai_launcher/shared/core/services/auth_error_service.dart';
-import 'package:nai_launcher/shared/core/storage/secure_storage_service.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/data/services/token_refresh_service.dart';
+import 'package:nai_launcher/features/settings/network/dio_client.dart';
+import 'package:nai_launcher/core/network/system_proxy_http_overrides.dart';
+import 'package:nai_launcher/features/settings/services/auth_error_service.dart';
+import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/settings/data/services/token_refresh_service.dart';
 
 const _aliceToken = 'expired.jwt.alice';
 const _bobToken = 'session.jwt.bob';

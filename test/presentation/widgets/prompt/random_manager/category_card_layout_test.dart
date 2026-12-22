@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/prompt/conditional_branch.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_category.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_tag_group.dart';
-import 'package:nai_launcher/shared/data/models/prompt/weighted_tag.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/themed_slider.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/random_manager/category_card.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/random_manager/category_card_list.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/conditional_branch.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_category.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_tag_group.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/weighted_tag.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/widgets/common/themed_slider.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/random_manager/category_card.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/random_manager/category_card_list.dart';
 
 import '../../../../helpers/random_preset_test_harness.dart';
 import '../../../../helpers/reachability_expectations.dart';

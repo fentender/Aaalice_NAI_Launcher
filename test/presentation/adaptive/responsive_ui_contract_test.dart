@@ -6,7 +6,11 @@ void main() {
   test('presentation code does not derive input modality from the OS', () {
     final violations = <String>[];
 
-    for (final file in _dartFilesUnder('lib/shared/presentation')) {
+    for (final file in [
+      'lib/app',
+      'lib/features',
+      'lib/shared',
+    ].expand(_dartFilesUnder)) {
       if (file.path.endsWith(
         'adaptive${Platform.pathSeparator}'
         'interaction_policy.dart',
@@ -32,7 +36,7 @@ void main() {
 
   test('platform capabilities do not expose OS-derived input getters', () {
     final source = File(
-      'lib/shared/core/platform/platform_capabilities.dart',
+      'lib/core/platform/platform_capabilities.dart',
     ).readAsStringSync();
 
     expect(_declaresOsInputGetter(source), isFalse);
@@ -86,10 +90,10 @@ bool _readsPlatformIdentity(String source) =>
 bool _mayReadPlatformIdentity(String path) {
   final normalized = path.replaceAll('\\', '/');
   return normalized.endsWith(
-        'presentation/widgets/common/themed_text_selection_toolbar.dart',
+        'shared/widgets/common/themed_text_selection_toolbar.dart',
       ) ||
       normalized.endsWith(
-        'presentation/agent_chat/services/application_context_toolbox.dart',
+        'features/agent/agent_chat/services/application_context_toolbox.dart',
       );
 }
 

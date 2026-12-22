@@ -1,21 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/shared/data/models/prompt/algorithm_config.dart';
-import 'package:nai_launcher/shared/data/models/prompt/character_count_config.dart';
-import 'package:nai_launcher/shared/data/models/prompt/conditional_branch.dart';
-import 'package:nai_launcher/shared/data/models/prompt/dependency_config.dart';
-import 'package:nai_launcher/shared/data/models/prompt/diy_category_references.dart';
-import 'package:nai_launcher/shared/data/models/prompt/post_process_rule.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_preset.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_prompt_result.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_tag_group.dart';
-import 'package:nai_launcher/shared/data/models/prompt/tag_category.dart';
-import 'package:nai_launcher/shared/data/models/prompt/tag_library.dart';
-import 'package:nai_launcher/shared/data/models/prompt/tag_scope.dart';
-import 'package:nai_launcher/shared/data/models/prompt/time_condition.dart';
-import 'package:nai_launcher/shared/data/models/prompt/visibility_rule.dart';
-import 'package:nai_launcher/shared/data/models/prompt/weighted_tag.dart';
-import 'package:nai_launcher/shared/data/services/random_prompt_generator.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/algorithm_config.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/character_count_config.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/conditional_branch.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/dependency_config.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/diy_category_references.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/post_process_rule.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_preset.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_prompt_result.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_tag_group.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/tag_category.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/tag_library.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/tag_scope.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/time_condition.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/visibility_rule.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/weighted_tag.dart';
+import 'package:nai_launcher/features/prompt/data/services/random_prompt_generator.dart';
 
 import '../../helpers/random_preset_generator_fixture.dart';
 

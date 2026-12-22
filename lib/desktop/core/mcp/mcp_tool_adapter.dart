@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:dart_mcp/server.dart' as mcp;
 
-import '../../../shared/core/agent/agent_types.dart';
-import '../../../shared/core/agent/permissions/agent_permission.dart';
-import '../../../shared/core/agent/permissions/tool_permission_catalog.dart';
+import '../../../features/agent/agent/agent_types.dart';
+import '../../../features/agent/agent/permissions/agent_permission.dart';
+import '../../../features/agent/agent/permissions/tool_permission_catalog.dart';
 
 /// Translates launcher agent tools and their results into the wire types of
 /// `package:dart_mcp`.

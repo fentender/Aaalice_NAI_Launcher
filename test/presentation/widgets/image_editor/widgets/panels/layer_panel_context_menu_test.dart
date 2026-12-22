@@ -3,10 +3,10 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/canvas/editor_canvas.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/layers/layer.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/widgets/panels/layer_panel.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/canvas/editor_canvas.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/layers/layer.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/widgets/panels/layer_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../image_editor_workspace_harness.dart';

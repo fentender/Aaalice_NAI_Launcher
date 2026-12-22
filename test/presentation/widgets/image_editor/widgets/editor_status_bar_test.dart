@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/core/editor_state.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/widgets/editor_status_bar.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/core/editor_state.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/widgets/editor_status_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/metadata/metadata_import_options.dart';
-import 'package:nai_launcher/shared/data/models/metadata/metadata_import_selection_codec.dart';
+import 'package:nai_launcher/features/gallery/data/models/metadata/metadata_import_options.dart';
+import 'package:nai_launcher/features/gallery/data/models/metadata/metadata_import_selection_codec.dart';
 
 void main() {
   MetadataImportOptions roundTrip(MetadataImportOptions options) =>

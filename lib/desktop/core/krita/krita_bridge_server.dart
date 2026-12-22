@@ -4,9 +4,9 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import '../../../shared/core/platform/launcher_discovery_directory.dart';
-import '../../../shared/core/platform/owner_only_permissions.dart';
-import '../../../shared/core/utils/app_logger.dart';
+import '../../../core/platform/launcher_discovery_directory.dart';
+import '../../../core/platform/owner_only_permissions.dart';
+import '../../../core/utils/app_logger.dart';
 import 'krita_bridge_models.dart';
 import 'krita_bridge_protocol.dart';
 

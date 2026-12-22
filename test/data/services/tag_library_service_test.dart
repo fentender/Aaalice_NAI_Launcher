@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
-import 'package:nai_launcher/shared/data/datasources/local/random_tag_library_data_source.dart';
-import 'package:nai_launcher/shared/data/services/tag_library_service.dart';
+import 'package:nai_launcher/features/prompt/data/datasources/local/random_tag_library_data_source.dart';
+import 'package:nai_launcher/features/prompt/data/services/tag_library_service.dart';
 
 import '../../helpers/log_capture.dart';
 

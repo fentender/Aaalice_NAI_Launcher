@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/providers/tag_library_provider.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/add_to_library_dialog.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/prompt/providers/tag_library_provider.dart';
+import 'package:nai_launcher/shared/widgets/common/add_to_library_dialog.dart';
 
 void main() {
   testWidgets('320 宽 3x 字体、IME 与 SafeArea 下使用全高 bottom sheet 且字段可达', (

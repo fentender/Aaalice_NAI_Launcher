@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:nai_launcher/shared/core/utils/tag_normalizer.dart';
+import 'package:nai_launcher/features/prompt/utils/tag_normalizer.dart';
 
 void main() {
   group('TagNormalizer', () {

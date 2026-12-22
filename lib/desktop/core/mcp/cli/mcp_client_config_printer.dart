@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../../../../shared/core/constants/community_links.dart';
+import '../../../../core/constants/community_links.dart';
 import '../mcp_server_constants.dart';
 
 /// Setup steps the snippets point a user or an agent at.

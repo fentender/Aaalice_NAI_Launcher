@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_prompt_result.dart';
-import 'package:nai_launcher/shared/presentation/providers/prompt_config_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/prompt_config/widgets/prompt_config_compact_workspace.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/random_manager/algorithm_config_card.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/random_manager/preview_generator_panel.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_prompt_result.dart';
+import 'package:nai_launcher/features/prompt/providers/prompt_config_provider.dart';
+import 'package:nai_launcher/features/prompt/screens/prompt_config/widgets/prompt_config_compact_workspace.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/random_manager/algorithm_config_card.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/random_manager/preview_generator_panel.dart';
 
 import '../../../../helpers/random_preset_test_harness.dart';
 
@@ -96,6 +96,7 @@ class _PendingPromptConfig extends PromptConfigNotifier {
   @override
   Future<RandomPromptResult> generateRandomPrompt({
     required String model,
+    String? presetId,
     int? seed,
   }) => result;
 }

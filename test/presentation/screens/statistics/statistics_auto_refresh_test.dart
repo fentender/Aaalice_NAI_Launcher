@@ -4,17 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/shared/core/cache/gallery_cache_manager.dart';
-import 'package:nai_launcher/shared/core/database/database_manager.dart';
-import 'package:nai_launcher/shared/core/database/database_providers.dart';
-import 'package:nai_launcher/shared/core/database/datasources/gallery_data_source.dart';
-import 'package:nai_launcher/shared/data/models/gallery/gallery_dashboard_snapshot.dart';
-import 'package:nai_launcher/shared/data/models/gallery/gallery_statistics.dart';
-import 'package:nai_launcher/shared/data/services/statistics_cache_service.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/screens/statistics/statistics_screen.dart';
-import 'package:nai_launcher/shared/presentation/screens/statistics/statistics_state.dart';
-import 'package:nai_launcher/shared/presentation/widgets/app_branch_visibility.dart';
+import 'package:nai_launcher/features/gallery/cache/gallery_cache_manager.dart';
+import 'package:nai_launcher/shared/database/database_manager.dart';
+import 'package:nai_launcher/shared/database/database_providers.dart';
+import 'package:nai_launcher/features/gallery/database/datasources/gallery_data_source.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_dashboard_snapshot.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_statistics.dart';
+import 'package:nai_launcher/features/gallery/data/services/statistics_cache_service.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/gallery/screens/statistics/statistics_screen.dart';
+import 'package:nai_launcher/features/gallery/screens/statistics/statistics_state.dart';
+import 'package:nai_launcher/shared/widgets/app_branch_visibility.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockDatabaseManager extends Mock implements DatabaseManager {}

@@ -3,8 +3,8 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/image/image_stream_chunk.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/stream_preview_publication.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_stream_chunk.dart';
+import 'package:nai_launcher/features/generation/providers/generation/stream_preview_publication.dart';
 
 import '../../../helpers/controlled_preview_images.dart';
 

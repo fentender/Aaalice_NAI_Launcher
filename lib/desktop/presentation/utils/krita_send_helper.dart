@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/krita/krita_outbound_image.dart';
-import '../../../shared/core/utils/localization_extension.dart';
+import '../../../shared/utils/localization_extension.dart';
 import '../providers/krita/krita_bridge_notifier.dart';
-import '../../../shared/presentation/widgets/common/app_toast.dart';
+import '../../../shared/widgets/common/app_toast.dart';
 
 class KritaSendHelper {
   const KritaSendHelper._();

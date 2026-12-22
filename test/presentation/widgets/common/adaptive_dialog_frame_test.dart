@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/adaptive_dialog_frame.dart';
+import 'package:nai_launcher/shared/widgets/common/adaptive_dialog_frame.dart';
 
 void main() {
   testWidgets('short dialog content keeps its intrinsic height', (

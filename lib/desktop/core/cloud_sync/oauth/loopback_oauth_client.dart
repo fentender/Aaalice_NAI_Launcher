@@ -4,12 +4,12 @@ import 'dart:io';
 
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../shared/core/utils/app_logger.dart';
-import '../../../../shared/core/cloud_sync/oauth/cloud_drive_oauth_client.dart';
-import '../../../../shared/core/cloud_sync/oauth/cloud_drive_oauth_config.dart';
-import '../../../../shared/core/cloud_sync/oauth/cloud_drive_oauth_models.dart';
-import '../../../../shared/core/cloud_sync/oauth/oauth_http_transport.dart';
-import '../../../../shared/core/cloud_sync/oauth/oauth_pkce.dart';
+import '../../../../core/utils/app_logger.dart';
+import '../../../../features/settings/cloud_sync/oauth/cloud_drive_oauth_client.dart';
+import '../../../../features/settings/cloud_sync/oauth/cloud_drive_oauth_config.dart';
+import '../../../../features/settings/cloud_sync/oauth/cloud_drive_oauth_models.dart';
+import '../../../../features/settings/cloud_sync/oauth/oauth_http_transport.dart';
+import '../../../../features/settings/cloud_sync/oauth/oauth_pkce.dart';
 
 abstract interface class OAuthBrowserLauncher {
   Future<bool> open(Uri uri);

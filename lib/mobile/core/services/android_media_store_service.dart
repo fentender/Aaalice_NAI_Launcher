@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../shared/core/platform/platform_capabilities.dart';
-import '../../../shared/core/utils/media_mime_type.dart';
-import '../../../shared/core/utils/permission_utils.dart';
-import '../../../shared/core/services/file_export_service.dart';
+import '../../../core/platform/platform_capabilities.dart';
+import '../../../core/utils/media_mime_type.dart';
+import '../../../core/utils/permission_utils.dart';
+import '../../../core/services/file_export_service.dart';
 
 /// Publishes app-managed images to Android's shared Pictures collection.
 ///

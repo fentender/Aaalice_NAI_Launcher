@@ -2,17 +2,17 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/harness/session/session_types.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/providers/agent_chat_notifier.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/providers/agent_chat_session_view.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/widgets/agent_chat_header.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/widgets/agent_chat_panel_view_data.dart';
-import 'package:nai_launcher/shared/presentation/agent_settings/providers/agent_settings_provider.dart';
-import 'package:nai_launcher/shared/data/models/prompt_assistant/prompt_assistant_models.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/providers/web_access_provider.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/workspace_panel_header.dart';
+import 'package:nai_launcher/features/agent/agent/harness/session/session_types.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
+import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_session_view.dart';
+import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_header.dart';
+import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_panel_view_data.dart';
+import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/providers/web_access_provider.dart';
+import 'package:nai_launcher/shared/widgets/common/workspace_panel_header.dart';
 
 void main() {
   testWidgets(
@@ -46,7 +46,9 @@ void main() {
           expect(header, findsOneWidget);
           expect(find.byType(WorkspacePanelHeader), findsOneWidget);
           expect(tester.getSize(header).height, 56);
-          expect(find.text('当前会话'), findsOneWidget);
+          expect(find.text('通用对话'), findsOneWidget);
+          expect(find.text('历史'), findsOneWidget);
+          expect(find.byTooltip('当前会话'), findsOneWidget);
           expect(find.text('提示词助手'), findsNothing);
           expect(
             find.byKey(const ValueKey('agent-chat-mobile-settings')),
@@ -55,6 +57,7 @@ void main() {
 
           for (final key in [
             mobile ? 'agent-chat-mobile-close' : 'agent-chat-collapse',
+            'agent-chat-target',
             'agent-chat-session-selector',
             mobile ? 'agent-chat-mobile-new-session' : 'agent-chat-new-session',
             mobile

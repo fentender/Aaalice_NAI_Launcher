@@ -5,26 +5,26 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/shared/core/shortcuts/shortcut_config.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/generation_view_state_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/image_card_selection_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/preview_selection_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/history_click_behavior_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/shared/presentation/widgets/bulk_action_bar.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/image_card_batch_scope.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/image_comparison_toolbar.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/image_comparison_view.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/transparency_background.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/image_preview.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/preview_info_bar.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/image_detail/image_detail_viewer.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/selectable_image_card.dart';
+import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/generation/providers/generation/generation_view_state_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/image_card_selection_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/preview_selection_provider.dart';
+import 'package:nai_launcher/features/settings/providers/history_click_behavior_provider.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
+import 'package:nai_launcher/features/gallery/widgets/bulk_action_bar.dart';
+import 'package:nai_launcher/shared/widgets/common/image_card_batch_scope.dart';
+import 'package:nai_launcher/shared/widgets/common/image_comparison_toolbar.dart';
+import 'package:nai_launcher/shared/widgets/common/image_comparison_view.dart';
+import 'package:nai_launcher/shared/widgets/common/transparency_background.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/image_preview.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/preview_info_bar.dart';
+import 'package:nai_launcher/shared/widgets/common/image_detail/image_detail_viewer.dart';
+import 'package:nai_launcher/shared/widgets/common/selectable_image_card.dart';
 
 import '../../../../helpers/memory_local_storage.dart';
 
@@ -305,7 +305,15 @@ void main() {
       // Chinese glyph widths in the test font are close to real ones.
       const locale = Locale('zh');
       final l10n = await AppLocalizations.delegate.load(locale);
-      for (final size in const [Size(320, 560), Size(600, 720)]) {
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      for (final size in const [
+        Size(320, 560),
+        Size(600, 720),
+        Size(840, 360),
+        Size(1180, 720),
+        Size(1600, 900),
+      ]) {
+        await tester.binding.setSurfaceSize(size);
         for (final textScale in const [1.0, 3.0]) {
           final reason = '$size text ${textScale}x';
           final result = _comparisonImage(
@@ -357,9 +365,9 @@ void main() {
             find.byType(ImageComparisonView),
           );
           final toolbarFinder = find.byType(ImageComparisonToolbar);
-          final toolbarHeight = ImageComparisonToolbar.singleRowHeight(
+          final toolbarHeight = ImageComparisonToolbar.singleRowSize(
             tester.element(toolbarFinder),
-          );
+          ).height;
           expect(card.isSelected, isFalse, reason: reason);
           expect(card.selectionMode, isFalse, reason: reason);
           expect(card.enableSelection, isFalse, reason: reason);
@@ -382,12 +390,32 @@ void main() {
           );
 
           final more = tester.getRect(find.byTooltip(l10n.common_moreActions));
-          final follow = tester.getRect(
+          expect(
             find.byKey(const ValueKey('comparison-follow-mouse')),
+            findsNothing,
           );
+          final edited = tester.getRect(find.text('← ${l10n.studio_after}'));
+          final original = tester.getRect(
+            find.text('${l10n.editor_original} →'),
+          );
+          expect(edited.right, lessThanOrEqualTo(original.left));
+          for (final label in [edited, original]) {
+            expect(toolbarRect.contains(label.center), isTrue);
+            expect(label.height, greaterThan(0));
+            expect(more.overlaps(label), isFalse);
+          }
           expect(more.bottom, lessThanOrEqualTo(toolbarRect.top + 0.01));
           expect(cardRect.contains(more.topLeft), isTrue, reason: reason);
-          expect(more.overlaps(follow), isFalse, reason: reason);
+          expect(
+            find.byTooltip(l10n.common_moreActions).hitTestable(),
+            findsOneWidget,
+          );
+          expect(
+            find
+                .byKey(const ValueKey('generation-comparison-divider-handle'))
+                .hitTestable(),
+            findsOneWidget,
+          );
           expect(tester.takeException(), isNull, reason: reason);
 
           await tester.pumpWidget(const SizedBox.shrink());

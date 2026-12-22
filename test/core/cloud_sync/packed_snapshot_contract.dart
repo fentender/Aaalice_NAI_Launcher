@@ -3,13 +3,13 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as hashes;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/backend/cloud_sync_backend.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/data_source.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/journal.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/models.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/operation.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/snapshot_transfer.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/snapshot_uploader.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/backend/cloud_sync_backend.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/data_source.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/journal.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/models.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/operation.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/snapshot_transfer.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/snapshot_uploader.dart';
 
 /// Exercises the production transport against each provider's HTTP fixture.
 Future<void> verifyPackedSnapshotRoundTrip(

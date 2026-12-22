@@ -4,15 +4,15 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/network/browser_multipart_body.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/nai_generation_transport.dart';
+import 'package:nai_launcher/core/network/browser_multipart_body.dart';
+import 'package:nai_launcher/features/generation/data/datasources/remote/nai_generation_transport.dart';
 
 import '../../../helpers/browser_multipart_reader.dart';
 import '../../../helpers/precise_reference_baseline.dart';
 
 const List<String> _multipartSourcePaths = [
-  'lib/shared/data/datasources/remote/nai_generation_transport.dart',
-  'lib/shared/data/datasources/remote/nai_generation_upload.dart',
+  'lib/features/generation/data/datasources/remote/nai_generation_transport.dart',
+  'lib/features/generation/data/datasources/remote/nai_generation_upload.dart',
 ];
 
 final String _sourceImage = base64Encode(Uint8List.fromList([1, 2, 3, 4]));

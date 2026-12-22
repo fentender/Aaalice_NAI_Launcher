@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/utils/async_work_pool.dart';
+import 'package:nai_launcher/core/utils/async_work_pool.dart';
 
 void main() {
   test('bounds active work and admits every queued task', () async {

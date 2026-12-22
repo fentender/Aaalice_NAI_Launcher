@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/character/character_prompt.dart';
-import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_entry.dart';
-import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_prompt_type.dart';
-import 'package:nai_launcher/shared/presentation/providers/alias_resolver_service.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/prompt_input_tooltips.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/prompt_tooltip_components.dart';
-import 'package:nai_launcher/shared/presentation/themes/prompt_semantic_colors.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/rich_tooltip_surface.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/translated_tag_text.dart';
+import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
+import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
+import 'package:nai_launcher/features/prompt/providers/alias_resolver_service.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_input_tooltips.dart';
+import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_tooltip_components.dart';
+import 'package:nai_launcher/features/prompt/themes/prompt_semantic_colors.dart';
+import 'package:nai_launcher/shared/widgets/common/rich_tooltip_surface.dart';
+import 'package:nai_launcher/shared/widgets/common/translated_tag_text.dart';
 
 import '../../../helpers/ink_expectations.dart';
 
@@ -410,7 +410,6 @@ void main() {
                         userPrompt: 'positive effective prompt',
                         prefixes: const [],
                         suffixes: const [],
-                        qualityContent: null,
                         characters: const [],
                         globalAiChoice: true,
                         l10n: l10n,
@@ -422,7 +421,6 @@ void main() {
                         userNegativePrompt: 'negative effective prompt',
                         prefixes: const [],
                         suffixes: const [],
-                        ucPresetContent: '',
                         l10n: l10n,
                         aliasResolver: aliasResolver,
                         onCopy: () => negativeCopies++,
@@ -516,7 +514,6 @@ void main() {
                   userPrompt: '',
                   prefixes: prefixes,
                   suffixes: const [],
-                  qualityContent: null,
                   characters: const [],
                   globalAiChoice: true,
                   l10n: AppLocalizations.of(context)!,
@@ -636,7 +633,6 @@ void main() {
                     userNegativePrompt: longMain,
                     prefixes: [prefix],
                     suffixes: [suffix],
-                    ucPresetContent: 'worst quality, low quality',
                     l10n: AppLocalizations.of(context)!,
                     aliasResolver: ref.read(
                       aliasResolverServiceProvider.notifier,
@@ -662,7 +658,7 @@ void main() {
         of: mainSection,
         matching: find.byType(TranslatedPromptText),
       ),
-      findsNothing,
+      findsOneWidget,
     );
 
     await tester.tap(find.text(l10n.prompt_mainNegative));
@@ -672,7 +668,7 @@ void main() {
         of: mainSection,
         matching: find.byType(TranslatedPromptText),
       ),
-      findsOneWidget,
+      findsNothing,
     );
 
     final finalSection = find.byType(TooltipFinalPromptSection);
@@ -732,7 +728,6 @@ void main() {
                         userPrompt: 'main prompt',
                         prefixes: [positivePrefix],
                         suffixes: [positiveSuffix],
-                        qualityContent: 'quality tags',
                         characters: const [],
                         globalAiChoice: true,
                         l10n: l10n,
@@ -743,7 +738,6 @@ void main() {
                         userNegativePrompt: 'main negative prompt',
                         prefixes: [negativePrefix],
                         suffixes: [negativeSuffix],
-                        ucPresetContent: 'negative quality tags',
                         l10n: l10n,
                         aliasResolver: aliasResolver,
                       ),
@@ -764,9 +758,7 @@ void main() {
     expect(sections.map((section) => section.color), [
       colors.positiveFixedTag,
       colors.mainPrompt,
-      colors.positiveQuality,
       theme.colorScheme.secondary,
-      colors.negativeQuality,
       colors.negativeFixedTag,
       colors.mainPrompt,
       theme.colorScheme.tertiary,

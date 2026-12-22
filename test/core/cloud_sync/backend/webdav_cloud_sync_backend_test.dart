@@ -5,10 +5,10 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/backend/cloud_sync_backend.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/backend/webdav_cloud_sync_backend.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/backend/webdav_backend_config.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/telemetry.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/backend/cloud_sync_backend.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/backend/webdav_cloud_sync_backend.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/backend/webdav_backend_config.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/telemetry.dart';
 
 import 'backend_test_support.dart';
 import 'cloud_sync_backend_contract.dart';

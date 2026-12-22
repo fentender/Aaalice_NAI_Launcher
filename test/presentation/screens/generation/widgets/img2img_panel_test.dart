@@ -4,18 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/comfyui/seedvr2_support.dart';
-import 'package:nai_launcher/shared/core/utils/focused_inpaint_utils.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/presentation/providers/comfyui/comfyui_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/cost_estimate_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/image_workflow_controller.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/generation_params_notifier.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/novel_ai_upscale_task_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/img2img_panel.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/img2img_source_preview.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/image_editor_types.dart';
+import 'package:nai_launcher/features/generation/utils/focused_inpaint_utils.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/generation/providers/cost_estimate_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
+import 'package:nai_launcher/features/generation/providers/generation/novel_ai_upscale_task_provider.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/img2img_panel.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/img2img_source_preview.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/image_editor_types.dart';
 
 import '../../../../helpers/ink_expectations.dart';
 import '../../../../helpers/light_theme_contrast.dart';
@@ -314,61 +312,11 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('超分模型下拉项不重复显示当前模块前缀', (tester) async {
-      final container = ProviderContainer(
-        overrides: [
-          localStorageServiceProvider.overrideWith(
-            (ref) => _MemoryLocalStorageService(),
-          ),
-          comfyUISettingsProvider.overrideWith(_EnabledComfyUISettings.new),
-          comfyUISeedvr2ModelsProvider.overrideWith(
-            _FixedComfyUIUpscaleModels.new,
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-      await tester.binding.setSurfaceSize(const Size(1400, 1600));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      final controller = container.read(
-        imageWorkflowControllerProvider.notifier,
-      );
-      controller.replaceSourceImage(_testImageBytes);
-      controller.enterUpscaleMode();
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const MaterialApp(
-            locale: Locale('zh'),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            home: Scaffold(body: Img2ImgPanel()),
-          ),
-        ),
-      );
-
-      await tester.pumpAndSettle();
-
-      expect(find.text('seedvr2_7b_sharp_int8_convrot'), findsOneWidget);
-      expect(find.textContaining('SeedVR2 ·'), findsNothing);
-
-      await tester.tap(find.text('普通模型'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('4x-UltraSharpV2'), findsOneWidget);
-      expect(find.textContaining('普通模型 ·'), findsNothing);
-    });
-
     testWidgets('NovelAI 超分点数显示在开始超分按钮内', (tester) async {
       final container = ProviderContainer(
         overrides: [
           localStorageServiceProvider.overrideWith(
             (ref) => _MemoryLocalStorageService(),
-          ),
-          comfyUISettingsProvider.overrideWith(_EnabledComfyUISettings.new),
-          comfyUISeedvr2ModelsProvider.overrideWith(
-            _FixedComfyUIUpscaleModels.new,
           ),
           isFreeGenerationProvider.overrideWith((ref) => false),
           estimatedCostProvider.overrideWith((ref) => 10),
@@ -383,7 +331,6 @@ void main() {
         imageWorkflowControllerProvider.notifier,
       );
       controller.replaceSourceImage(_testImageBytes);
-      controller.updateUpscaleBackend(UpscaleBackend.novelai);
       controller.enterUpscaleMode();
       controller.setPanelExpanded(true);
 
@@ -425,10 +372,6 @@ void main() {
           localStorageServiceProvider.overrideWith(
             (ref) => _MemoryLocalStorageService(),
           ),
-          comfyUISettingsProvider.overrideWith(_EnabledComfyUISettings.new),
-          comfyUISeedvr2ModelsProvider.overrideWith(
-            _FixedComfyUIUpscaleModels.new,
-          ),
           novelAiUpscaleTaskProvider.overrideWith(
             _TestNovelAiUpscaleTaskNotifier.new,
           ),
@@ -448,7 +391,6 @@ void main() {
         imageWorkflowControllerProvider.notifier,
       );
       controller.replaceSourceImage(_testImageBytes);
-      controller.updateUpscaleBackend(UpscaleBackend.novelai);
       controller.enterUpscaleMode();
       controller.setPanelExpanded(true);
       await tester.pump(const Duration(milliseconds: 1));
@@ -520,39 +462,6 @@ void main() {
 final Uint8List _testImageBytes = Uint8List.fromList(
   img.encodePng(img.Image(width: 8, height: 8)),
 );
-
-class _EnabledComfyUISettings extends ComfyUISettings {
-  @override
-  ComfyUISettingsState build() {
-    return const ComfyUISettingsState(enabled: true);
-  }
-}
-
-class _FixedComfyUIUpscaleModels extends ComfyUISeedvr2Models {
-  @override
-  bool get hasFetchedFromServer => true;
-
-  @override
-  ComfySeedvr2Capabilities get capabilities => const ComfySeedvr2Capabilities(
-    nativeNodesAvailable: true,
-    legacyNodesAvailable: true,
-    nativeModels: ['seedvr2_7b_sharp_int8_convrot.safetensors'],
-    legacyModels: ['seedvr2_ema_7b_fp16.safetensors'],
-    nativeVaeModels: ['ema_vae_fp16.safetensors'],
-  );
-
-  @override
-  List<String> build() {
-    return const [
-      'seedvr2_7b_sharp_int8_convrot.safetensors',
-      'seedvr2_ema_7b_fp16.safetensors',
-      '4x-UltraSharpV2.pth',
-    ];
-  }
-
-  @override
-  Future<void> fetch({bool force = false}) async {}
-}
 
 class _MemoryLocalStorageService extends LocalStorageService {
   final Map<String, Object?> _values = {};

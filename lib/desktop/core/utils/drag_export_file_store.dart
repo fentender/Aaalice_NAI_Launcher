@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
-import '../../../shared/core/utils/file_name_sanitizer.dart';
-import '../../../shared/core/utils/share_temp_directories.dart';
+import '../../../core/utils/file_name_sanitizer.dart';
+import '../../../core/utils/share_temp_directories.dart';
 
 /// Real files handed to other applications by drag-out, kept until exit.
 ///

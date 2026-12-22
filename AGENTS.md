@@ -11,19 +11,23 @@
 
 ## 项目结构与模块组织
 
-这是 NovelAI 的 Flutter 跨平台客户端。主应用按 `core`、`data`、`presentation` 分层，平台工程、资源、测试和工具各自独立；新增代码应放入现有职责最接近的目录，不在仓库根目录堆放临时实现。
+这是 NovelAI 的 Flutter 跨平台客户端。主应用按业务组织，平台工程、资源、测试和工具各自独立；新增代码应放入现有职责最接近的目录，不在仓库根目录堆放临时实现。
 
 ```text
 Aaalice_NAI_Launcher/
 ├── lib/
 │   ├── main.dart           # 应用启动入口
-│   ├── shared/             # 共用 core、data、presentation、l10n 和按宽度选择的布局
+│   ├── app/                # 启动、生命周期、路由和应用组装
+│   ├── core/               # 基础设施
+│   ├── features/           # 按业务归属的数据、操作、状态和界面
+│   ├── shared/             # 公共界面、主题与自适应布局
+│   ├── l10n/               # 四语资源与生成代码
 │   ├── mobile/             # 移动端媒体、安装、分享与返回处理
 │   └── desktop/            # 桌面窗口、托盘、系统集成与桌面专属功能
 ├── bin/                    # 随包发布的纯 Dart CLI（MCP stdio 代理）
 ├── assets/                 # 图片、翻译、数据文件与随包 SQLite 数据库
 ├── fonts/                  # 应用字体
-├── test/                   # 与 lib 分层对应的单元测试和 widget tests
+├── test/                   # 单元测试和 widget tests
 ├── scripts/                # 构建、打包、发布、开发会话与诊断入口脚本
 ├── tool/                   # 数据构建、验证、迁移与一次性开发工具
 ├── krita_plugin/           # Krita 桥接与插件代码
@@ -92,7 +96,7 @@ Windows release 产物位于 `build/windows/x64/runner/Release/`。macOS 使用 
 
 ### Pi Harness 上游对齐
 
-`lib/shared/core/agent/harness/` 及其持久会话协议以 Pi 官方实现为唯一事实来源。排查 Harness 问题时必须先查看本机已安装的 `@earendil-works/pi-agent-core` 源码及 `https://github.com/earendil-works/pi` 对应实现，并以官方行为为准定位和修复；修改 Harness 的类型、记录格式、状态归约、恢复/续跑、队列、回放、错误语义或存储约束时，能够移植的直接等价移植，并同步相关 conformance/regression tests，不得自行发明替代协议、额外 outcome 或自动修复语义。Launcher 特有的 UI 和业务适配放在 Harness 边界之外；若 Pi 尚未实现某项能力，应明确保留边界，不在 Harness 内创建第二套事实来源。
+`lib/features/agent/agent/harness/` 及其持久会话协议以 Pi 官方实现为唯一事实来源。排查 Harness 问题时必须先查看本机已安装的 `@earendil-works/pi-agent-core` 源码及 `https://github.com/earendil-works/pi` 对应实现，并以官方行为为准定位和修复；修改 Harness 的类型、记录格式、状态归约、恢复/续跑、队列、回放、错误语义或存储约束时，能够移植的直接等价移植，并同步相关 conformance/regression tests，不得自行发明替代协议、额外 outcome 或自动修复语义。Launcher 特有的 UI 和业务适配放在 Harness 边界之外；若 Pi 尚未实现某项能力，应明确保留边界，不在 Harness 内创建第二套事实来源。
 
 ### Dart / Flutter 代码组织约定
 
@@ -100,7 +104,7 @@ Windows release 产物位于 `build/windows/x64/runner/Release/`。macOS 使用 
 2. **一个文件只做一件事**：文件职责必须能用一句话说清；说不清，或同时承担多个独立职责，就应按职责拆分。
 3. **页面只负责组装**：页面 Widget 只组织布局、状态和事件入口；对话框、列表 item、复杂区块拆成独立文件，业务逻辑放入 ViewModel、Cubit、Notifier 或对应 service，不写进 Widget。
 4. **及时拆方法和 Widget**：方法超过 50 行应检查职责，超过 100 行必须拆分；`build` 嵌套超过 3～4 层，或主体需要滚动才能读完时，抽取具名子 Widget，避免堆叠匿名 builder。
-5. **目录按功能聚合**：在既有 `core`、`data`、`presentation` 分层内按功能组织，例如 `features/auth/`、`features/home/`；禁止用单个 `widgets.dart`、`utils.dart` 收纳所有不相关实现。
+5. **目录按功能聚合**：在 `features/` 内按业务组织，例如 `features/generation/`、`features/artwork/`；禁止用单个 `widgets.dart`、`utils.dart` 收纳所有不相关实现。
 6. **克制使用 `part` / `part of`**：仅在必须共享私有成员或框架约定要求时使用；同一逻辑单元的 part 文件合并计算规模，不得用它把 800 行代码伪装成数个小文件。
 7. **保证 Riverpod 生命周期安全**：`ConsumerState.dispose` / `deactivate` 及 widget 已卸载后的异步回调不得读取 `ref`；销毁清理需要的 service/port 必须在 `initState` 等有效生命周期预先获取并保存稳定句柄，异步回写 UI 或 Provider 前检查 `mounted` 或对应请求世代，避免卸载阶段断言和旧响应污染。
 8. **优先复用常用组件**：同一类控件或交互在多个页面出现时，优先查找并复用现有实现；已有重复实现时，按稳定职责收敛为共享组件。尺寸、样式、交互状态、可访问性与响应式行为由组件统一维护，页面通过明确参数、插槽和回调组合使用，不各自复制或局部修补。状态所有权必须清晰，需要独立的输入框或业务对象不得因组件复用而共享状态。只抽取已存在的稳定共性，不为单次需求或假想场景建立通用框架。
@@ -143,7 +147,7 @@ Material 3 的中性色面必须在 `ThemeComposer` 中补全并作为跨端唯�
 
 ## 在线画廊顶栏布局约束
 
-在线画廊顶栏在能够承载工具栏的桌面/平板宽度按控件职责固定分行，不允许按站点自由重排；紧凑手机端可改用触屏友好的分层筛选面板，但必须保留相同的全局/来源专属职责边界和全部操作能力。实现位于 `lib/shared/presentation/screens/online_gallery/online_gallery_screen.dart`，布局回归测试位于 `test/presentation/screens/online_gallery/online_gallery_source_auth_test.dart`。
+在线画廊顶栏在能够承载工具栏的桌面/平板宽度按控件职责固定分行，不允许按站点自由重排；紧凑手机端可改用触屏友好的分层筛选面板，但必须保留相同的全局/来源专属职责边界和全部操作能力。实现位于 `lib/features/gallery/screens/online_gallery/online_gallery_screen.dart`，布局回归测试位于 `test/presentation/screens/online_gallery/online_gallery_source_auth_test.dart`。
 
 - 第一行只放且始终保留全站点共用控件：站点选择、搜索/热门/收藏模式、年龄分级、搜索框、黑名单、输出过滤、随机、刷新、多选和账号入口。QuickTagCloud 法典、AI TAG 等来源不得把其中任何控件挪到第二行。
 - 第二行只放当前站点专属筛选与操作，例如法典浏览/更新/最近浏览/法典/分类/筛选/贡献者，以及其他来源自己的榜单周期、日期或来源筛选。

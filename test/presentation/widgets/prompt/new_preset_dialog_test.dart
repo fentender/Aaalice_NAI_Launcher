@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/themes/core/layered_surface_style.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/themed_input.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/new_preset_dialog.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/themes/core/layered_surface_style.dart';
+import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/new_preset_dialog.dart';
 
 import '../../../helpers/reachability_expectations.dart';
 import '../../../helpers/viewport_scenarios.dart';

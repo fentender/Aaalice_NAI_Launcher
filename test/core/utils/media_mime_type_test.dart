@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/utils/media_mime_type.dart';
+import 'package:nai_launcher/core/utils/media_mime_type.dart';
 
 void main() {
   group('mediaMimeTypeForExtension', () {

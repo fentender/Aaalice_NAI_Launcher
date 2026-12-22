@@ -4,11 +4,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/utils/inpaint_mask_utils.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/core/history_manager.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/layers/layer.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/layers/layer_manager.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/layers/layer_role.dart';
+import 'package:nai_launcher/features/generation/utils/inpaint_mask_utils.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/core/history_manager.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/layers/layer.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/layers/layer_manager.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/layers/layer_role.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/layers/model3d_layer_data.dart';
-import 'package:nai_launcher/shared/presentation/widgets/model3d_editor/model3d_bridge.dart';
-import 'package:nai_launcher/shared/presentation/widgets/model3d_editor/model3d_editor_screen.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/layers/model3d_layer_data.dart';
+import 'package:nai_launcher/features/generation/widgets/model3d_editor/model3d_bridge.dart';
+import 'package:nai_launcher/features/generation/widgets/model3d_editor/model3d_editor_screen.dart';
 
 /// 1x1 透明 PNG
 const _tinyPng =

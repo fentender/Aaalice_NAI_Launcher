@@ -7,11 +7,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/data/models/image/image_stream_chunk.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/decoded_memory_image.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/selectable_image_card.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_stream_chunk.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/shared/widgets/common/decoded_memory_image.dart';
+import 'package:nai_launcher/shared/widgets/common/selectable_image_card.dart';
 
 void main() {
   final transparentResults = <String, Uint8List>{

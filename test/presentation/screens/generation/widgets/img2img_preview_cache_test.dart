@@ -5,8 +5,8 @@ import 'dart:ui';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/utils/focused_inpaint_utils.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/img2img_preview_cache.dart';
+import 'package:nai_launcher/features/generation/utils/focused_inpaint_utils.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/img2img_preview_cache.dart';
 
 void main() {
   group('resolveSourcePreviewDimensions', () {

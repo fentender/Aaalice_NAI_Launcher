@@ -1,18 +1,16 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/screens/settings/sections/integrations_settings_section.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/settings/screens/settings/sections/integrations_settings_section.dart';
 
 const _modelServicesPanelKey = ValueKey<String>('panel-model-services');
 const _promptAssistantPanelKey = ValueKey<String>('panel-prompt-assistant');
-const _comfyUiPanelKey = ValueKey<String>('panel-comfyui');
 const _kritaPanelKey = ValueKey<String>('panel-krita');
 const _mcpPanelKey = ValueKey<String>('panel-mcp');
 const _panelKeys = [
   _modelServicesPanelKey,
   _promptAssistantPanelKey,
-  _comfyUiPanelKey,
   _kritaPanelKey,
   _mcpPanelKey,
 ];
@@ -82,11 +80,6 @@ void main() {
                     label: 'panel-prompt-assistant',
                     onDispose: () => disposedPanels.add('prompt-assistant'),
                   ),
-                  IntegrationPanel.comfyUi: (_) => _PanelProbe(
-                    key: _comfyUiPanelKey,
-                    label: 'panel-comfyui',
-                    onDispose: () => disposedPanels.add('comfyui'),
-                  ),
                   IntegrationPanel.krita: (_) => _PanelProbe(
                     key: _kritaPanelKey,
                     label: 'panel-krita',
@@ -118,11 +111,11 @@ void main() {
     }
   }
 
-  test('测试注入面板必须恰好覆盖 DLSS 以外的五个面板', () {
+  test('测试注入面板必须恰好覆盖 DLSS 以外的四个面板', () {
     Widget buildPanel(BuildContext _) => const SizedBox.shrink();
     final panels = IntegrationsSettingsSection.injectablePanels.toList();
 
-    for (final invalidLength in [0, 1, 2, 3, 4]) {
+    for (final invalidLength in [0, 1, 2, 3]) {
       expect(
         () => IntegrationsSettingsSection(
           panelBuilders: {
@@ -143,13 +136,12 @@ void main() {
     expect(() => const IntegrationsSettingsSection(), returnsNormally);
   });
 
-  testWidgets('默认显示模型服务且五段可切换', (tester) async {
+  testWidgets('默认显示模型服务且四段可切换', (tester) async {
     final disposedPanels = <String>[];
     await pumpSection(tester, disposedPanels);
 
     expect(find.text('模型服务'), findsOneWidget);
     expect(find.text('提示词助手'), findsOneWidget);
-    expect(find.text('ComfyUI'), findsOneWidget);
     expect(find.text('Krita'), findsOneWidget);
     expect(find.text('MCP'), findsOneWidget);
 
@@ -162,11 +154,6 @@ void main() {
     expectOnlyPanel(_promptAssistantPanelKey);
     expect(disposedPanels, ['model-services']);
 
-    await tester.tap(find.text('ComfyUI'));
-    await tester.pumpAndSettle();
-    expectOnlyPanel(_comfyUiPanelKey);
-    expect(disposedPanels, ['model-services', 'prompt-assistant']);
-
     await tester.tap(find.text('Krita'));
     await tester.pumpAndSettle();
     expectOnlyPanel(_kritaPanelKey);
@@ -174,12 +161,7 @@ void main() {
     await tester.tap(find.text('MCP'));
     await tester.pumpAndSettle();
     expectOnlyPanel(_mcpPanelKey);
-    expect(disposedPanels, [
-      'model-services',
-      'prompt-assistant',
-      'comfyui',
-      'krita',
-    ]);
+    expect(disposedPanels, ['model-services', 'prompt-assistant', 'krita']);
   });
 
   testWidgets('英文环境切换集成面板时分段导航总宽度保持不变', (tester) async {
@@ -193,10 +175,6 @@ void main() {
     await tester.pumpAndSettle();
     final promptAssistantWidth = tester.getSize(segmentedButton).width;
 
-    await tester.tap(find.text('ComfyUI'));
-    await tester.pumpAndSettle();
-    final comfyUiWidth = tester.getSize(segmentedButton).width;
-
     await tester.tap(find.text('Krita'));
     await tester.pumpAndSettle();
     final kritaWidth = tester.getSize(segmentedButton).width;
@@ -206,16 +184,16 @@ void main() {
     final mcpWidth = tester.getSize(segmentedButton).width;
 
     expect(
-      [promptAssistantWidth, comfyUiWidth, kritaWidth, mcpWidth],
+      [promptAssistantWidth, kritaWidth, mcpWidth],
       everyElement(modelServicesWidth),
       reason:
           'Model services=$modelServicesWidth, '
           'Prompt Assistant=$promptAssistantWidth, '
-          'ComfyUI=$comfyUiWidth, Krita=$kritaWidth, MCP=$mcpWidth',
+          'Krita=$kritaWidth, MCP=$mcpWidth',
     );
   });
 
-  testWidgets('Android 保留但禁用 ComfyUI 分段入口', (tester) async {
+  testWidgets('Android 仅保留可用集成入口', (tester) async {
     final disposedPanels = <String>[];
     await pumpSection(
       tester,
@@ -223,17 +201,7 @@ void main() {
       targetPlatform: TargetPlatform.android,
     );
 
-    final segmentedButton = tester.widget<SegmentedButton<IntegrationPanel>>(
-      find.byType(SegmentedButton<IntegrationPanel>),
-    );
-    final comfyUi = segmentedButton.segments.singleWhere(
-      (segment) => segment.value == IntegrationPanel.comfyUi,
-    );
-    expect(comfyUi.enabled, isFalse);
-    expect(comfyUi.tooltip, '仅桌面端可用');
-
-    await tester.tap(find.text('ComfyUI'), warnIfMissed: false);
-    await tester.pumpAndSettle();
+    expect(find.text('ComfyUI'), findsNothing);
     expectOnlyPanel(_modelServicesPanelKey);
     expect(disposedPanels, isEmpty);
   });
@@ -254,9 +222,9 @@ void main() {
   }
 
   const expectedLabels = <String, List<String>>{
-    'en': ['Model services', 'Prompt Assistant', 'ComfyUI', 'Krita', 'MCP'],
-    'zh': ['模型服务', '提示词助手', 'ComfyUI', 'Krita', 'MCP'],
-    'ja': ['モデルサービス', 'プロンプトアシスタント', 'ComfyUI', 'Krita', 'MCP'],
+    'en': ['Model services', 'Prompt Assistant', 'Krita', 'MCP'],
+    'zh': ['模型服务', '提示词助手', 'Krita', 'MCP'],
+    'ja': ['モデルサービス', 'プロンプトアシスタント', 'Krita', 'MCP'],
   };
 
   for (final entry in expectedLabels.entries) {

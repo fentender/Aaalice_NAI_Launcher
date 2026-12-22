@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/core/database/datasources/gallery_data_source.dart';
-import 'package:nai_launcher/shared/data/models/gallery/gallery_category.dart';
-import 'package:nai_launcher/shared/data/repositories/gallery_category_repository.dart';
-import 'package:nai_launcher/shared/data/services/gallery/local_gallery_repository.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/features/gallery/database/datasources/gallery_data_source.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_category.dart';
+import 'package:nai_launcher/features/gallery/data/repositories/gallery_category_repository.dart';
+import 'package:nai_launcher/features/gallery/data/services/gallery/local_gallery_repository.dart';
 import 'package:path/path.dart' as p;
 
 void main() {

@@ -1,17 +1,17 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:nai_launcher/shared/core/cache/local_file_image.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/gallery/cache/local_file_image.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/tag_library/tag_library_entry.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/widgets/prompt_assistant_overlay.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/widgets/prompt_assistant_toolbar.dart';
-import 'package:nai_launcher/shared/presentation/screens/tag_library_page/widgets/entry_add_dialog.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/themed_input.dart';
+import 'package:nai_launcher/features/prompt/data/models/tag_library/tag_library_entry.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/prompt_assistant_overlay.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/prompt_assistant_toolbar.dart';
+import 'package:nai_launcher/features/prompt/screens/tag_library_page/widgets/entry_add_dialog.dart';
+import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
 
 import '../../../../helpers/memory_local_storage.dart';
 

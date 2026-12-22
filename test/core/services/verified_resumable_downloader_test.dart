@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/services/verified_resumable_downloader.dart';
+import 'package:nai_launcher/core/services/verified_resumable_downloader.dart';
 import 'package:path/path.dart' as p;
 
 void main() {

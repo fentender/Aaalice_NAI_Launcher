@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/constants/api_constants.dart';
-import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_entry.dart';
-import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_prompt_type.dart';
-import 'package:nai_launcher/shared/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/shared/presentation/utils/fixed_tag_metadata_matcher.dart';
+import 'package:nai_launcher/core/constants/api_constants.dart';
+import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
+import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/prompt/utils/fixed_tag_metadata_matcher.dart';
 
 void main() {
   test(

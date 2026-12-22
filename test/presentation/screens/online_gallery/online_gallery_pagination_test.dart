@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/shared/core/cache/online_gallery_prefetch_coordinator.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/providers/online_gallery_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/online_gallery/online_gallery_pagination.dart';
-import 'package:nai_launcher/shared/presentation/screens/online_gallery/online_gallery_screen_controller.dart';
-import 'package:nai_launcher/shared/presentation/themes/core/layered_surface_style.dart';
+import 'package:nai_launcher/features/gallery/cache/online_gallery_prefetch_coordinator.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/gallery/providers/online_gallery_provider.dart';
+import 'package:nai_launcher/features/gallery/screens/online_gallery/online_gallery_pagination.dart';
+import 'package:nai_launcher/features/gallery/screens/online_gallery/online_gallery_screen_controller.dart';
+import 'package:nai_launcher/shared/themes/core/layered_surface_style.dart';
 
 import '../../../helpers/ink_expectations.dart';
 

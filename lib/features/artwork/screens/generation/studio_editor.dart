@@ -1,0 +1,1699 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart' show listEquals;
+import '../../../generation/providers/generation/image_workflow_controller.dart';
+import '../../../agent/agent_chat/services/canvas_command.dart';
+import 'dart:math' show max;
+import 'package:flutter/services.dart';
+import '../../creation_store.dart';
+import '../../../../shared/adaptive/adaptive_layout.dart';
+import 'creation_actions.dart';
+import 'reference_images.dart';
+import '../../../../core/platform/platform_capabilities.dart';
+import '../../../../core/utils/decoded_image_size.dart';
+import 'studio_inpaint.dart';
+import 'image_operation.dart';
+import 'version_browser.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../prompt/autocomplete/fast_tag_service_provider.dart';
+import '../../../prompt/autocomplete/tag_translation_lookup.dart';
+import '../../../prompt/widgets/prompt/prompt_translation_caption.dart';
+import '../../../prompt/widgets/prompt/prompt_translation_controller.dart';
+import '../../studio_library.dart';
+import '../../../prompt/data/models/prompt/random_category.dart';
+import '../../../prompt/data/models/prompt/random_tag_group.dart';
+import '../../../prompt/data/models/prompt/weighted_tag.dart';
+import '../../../prompt/data/models/prompt/random_preset.dart';
+import '../../../prompt/utils/prompt_edit_document.dart';
+import '../../../prompt/providers/random_preset_provider.dart';
+import '../../../prompt/screens/generation/widgets/prompt_input_controller.dart';
+import 'prompt_dictionary_sources.dart';
+import '../../../prompt/widgets/prompt/random_manager/random_config_l10n.dart';
+import '../../../prompt/widgets/autocomplete/autocomplete_wrapper.dart';
+import '../../../prompt/widgets/autocomplete/autocomplete_overlay_handle.dart';
+import '../../../prompt/widgets/prompt/nai_syntax_controller.dart';
+import '../../studio_taxonomy.dart';
+import 'studio_labels.dart';
+import '../../studio_catalog.dart';
+import '../../studio_selection.dart';
+import '../../../prompt/providers/tag_library_page_provider.dart';
+import '../../../../core/storage/secure_storage_service.dart';
+import '../../../../shared/themes/creation_theme.dart';
+import '../../../../shared/themes/core/input_surface_style.dart';
+import '../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../shared/utils/localization_extension.dart';
+import '../../../../shared/utils/single_line_text_width.dart';
+import '../../../generation/data/models/image/image_params.dart';
+import '../../artwork_repository.dart';
+import '../../../generation/screens/generation/handlers/generation_action_handlers.dart';
+import '../../../prompt/providers/alias_resolver_service.dart';
+import '../../../prompt/providers/fixed_tags_provider.dart';
+import '../../../prompt/providers/prompt_token_counter_provider.dart';
+import '../../../prompt/widgets/prompt/prompt_token_count_bar.dart';
+import '../../studio_draft.dart';
+import '../../../generation/providers/image_generation_provider.dart';
+import '../../../character/providers/character_prompt_provider.dart';
+import 'studio_button.dart';
+import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
+import 'studio_translations.dart';
+import '../../../../core/constants/api_constants.dart';
+import '../../../model_catalog/model_selection.dart';
+import '../../../model_catalog/model_recommendations.dart';
+import '../../../model_catalog/screens/model_candidates.dart';
+import '../../../model_catalog/screens/model_showroom.dart';
+import '../../../agent/agent_chat/providers/agent_chat_notifier.dart';
+import '../../../generation/providers/generation/local_generation_controller.dart';
+import '../../../generation/providers/generation/creation_parameters.dart';
+import '../../../generation/screens/generation/widgets/creation_controls.dart';
+import '../../../generation/screens/generation/widgets/parameter_menu.dart';
+import '../../../agent/agent_chat/services/creation_command.dart';
+import '../../../agent/agent_chat/widgets/creation_status.dart';
+import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../character/widgets/character/add_to_library_dialog.dart';
+import '../../../../shared/widgets/common/save_as_preset_dialog.dart';
+import '../../../../shared/widgets/common/themed_slider.dart';
+import 'artwork_viewport.dart';
+import '../../../prompt/widgets/prompt/prompt_weight_editing.dart';
+import '../../../prompt/widgets/prompt/tag_editor_commands.dart';
+import '../../../prompt/widgets/prompt/tag_editor_session.dart';
+import '../../studio_presets.dart';
+import 'studio_presets.dart';
+import 'studio_icons.dart';
+import '../../../agent/agent/agent_types.dart';
+import '../../../agent/agent_chat/services/defined_agent_tool.dart';
+import '../../../agent/agent_chat/services/toolbox_json.dart';
+
+part 'studio_panel.dart';
+part 'studio_canvas.dart';
+part 'studio_agent.dart';
+
+part 'studio_detail.dart';
+part 'studio_picker.dart';
+part 'studio_check.dart';
+part 'studio_parameters.dart';
+
+class _PromptPreview {
+  _PromptPreview(WidgetRef ref, ImageParams params) {
+    final pc = ref.read(localGenerationProvider);
+    if (pc.usesComputer) {
+      final expanded = pc.canvasPrompts(params);
+      positive = expanded.positive;
+      negative = expanded.negative;
+      return;
+    }
+    final p = ref
+        .read(imageGenerationNotifierProvider.notifier)
+        .previewPrompt(params);
+    positive = p.prompt;
+    negative = p.negativePrompt;
+  }
+
+  late final String positive;
+  late final String negative;
+  late final audit = PromptAudit(positive, negative);
+}
+
+Future<bool> confirmStudioPrompt(
+  BuildContext context,
+  WidgetRef ref,
+  ImageParams params,
+) async {
+  if (!ref.read(studioReviewProvider).preflight) return true;
+  final preview = _PromptPreview(ref, params);
+  final fixed = ref.read(fixedTagsNotifierProvider);
+  final l = context.l10n;
+  final pc = ref.read(localGenerationProvider);
+  final audit = preview.audit;
+  final random = ref.read(randomPromptModeProvider);
+  final characters = ref
+      .read(characterPromptNotifierProvider)
+      .characters
+      .where((c) => c.enabled);
+  String positions(String word, bool negative) {
+    final side = negative ? l.prompt_negative : l.prompt_positive;
+    final expanded = PromptAudit.terms(
+      negative ? audit.negative : audit.positive,
+    );
+    final raw = negative ? params.negativePrompt : params.prompt;
+    bool has(String text) => PromptAudit.terms(text).contains(word);
+    final origins = [
+      if (has(raw)) l.studio_raw,
+      for (final item
+          in (negative ? fixed.negativeEnabledEntries : fixed.enabledEntries))
+        if (has(item.content)) '${l.promptToken_fixedTags} · ${item.name}',
+      if (pc.usesComputer && !negative && pc.pinnedTerms.any(has)) l.studio_pin,
+      if (pc.usesComputer && pc.includeCharacters)
+        for (final c in characters)
+          if (has(negative ? c.negativePrompt : c.prompt))
+            '${l.studio_character} · ${c.name}',
+    ];
+    final indices = [
+      for (final e in expanded.asMap().entries)
+        if (e.value == word) '#${e.key + 1}',
+    ];
+    return '$side ${indices.join(", ")} · ${origins.isEmpty ? l.studio_expanded : origins.join(" / ")}';
+  }
+
+  final result = await showDialog<({bool proceed, String? updated})>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l.studio_preflight),
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            audit.conflicts.isEmpty
+                ? '✓  ${l.studio_noConflict}'
+                : '⚠  ${l.studio_conflicts}',
+            style: TextStyle(
+              color: audit.conflicts.isEmpty
+                  ? Colors.greenAccent
+                  : Colors.amber,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          if (audit.conflicts.isNotEmpty) Text(l.studio_impact),
+          for (final word in audit.conflicts) ...[
+            const Divider(),
+            Text(word, style: Theme.of(context).textTheme.titleMedium),
+            Text(positions(word, false)),
+            Text(positions(word, true)),
+            if (PromptAudit.withoutTerm(params.negativePrompt, word)
+                case final updated?)
+              TextButton(
+                onPressed: () => Navigator.pop(context, (
+                  proceed: false,
+                  updated: updated as String?,
+                )),
+                child: Text(l.studio_keepPositive),
+              ),
+          ],
+          const Divider(),
+          if (random) Text(l.studio_random),
+          Text(
+            l.prompt_positivePrompt,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          SelectableText(
+            audit.positive.isEmpty ? l.common_emptyValue : audit.positive,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            l.prompt_negativePrompt,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          SelectableText(
+            audit.negative.isEmpty ? l.common_emptyValue : audit.negative,
+          ),
+          const SizedBox(height: 12),
+          Text(l.studio_exact, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.common_cancel),
+        ),
+        FilledButton(
+          onPressed: () =>
+              Navigator.pop(context, (proceed: true, updated: null as String?)),
+          child: Text(l.common_continue),
+        ),
+      ],
+    ),
+  );
+  if (!context.mounted || result == null) return false;
+  if (result.updated case final value?) {
+    ref
+        .read(generationParamsNotifierProvider.notifier)
+        .updateNegativePrompt(value);
+    AppToast.info(context, l.studio_corrected);
+  }
+  return result.proceed;
+}
+
+const _gold = Color(0xffffda97);
+const _surface = Color(0xff222328);
+const _muted = Color(0xffb3b3b9);
+const _paper = Color(0xff191a1e);
+
+enum _EditAction {
+  record,
+  display,
+  versions,
+  reference,
+  removeReference,
+  mask,
+  removeMask,
+  discard,
+}
+
+class StudioEditor extends ConsumerStatefulWidget {
+  const StudioEditor({
+    super.key,
+    required this.work,
+    required this.openChat,
+    this.checking = false,
+    this.group,
+    this.initial,
+    this.reviewResult,
+    this.promptOnly = false,
+  }) : canvas = null;
+  const StudioEditor.canvas({
+    super.key,
+    required this.openChat,
+    required this.canvas,
+  }) : work = null,
+       checking = false,
+       group = null,
+       initial = null,
+       reviewResult = null,
+       promptOnly = true;
+  final CanvasPrompts? canvas;
+  final StudioWork? work;
+  final VoidCallback openChat;
+  final bool checking;
+  final int? group;
+  final StudioDraft? initial;
+  final StudioAdvice? reviewResult;
+  final bool promptOnly;
+  @override
+  ConsumerState<StudioEditor> createState() => _StudioEditorState();
+}
+
+class _StudioEditorState extends ConsumerState<StudioEditor> {
+  late StudioWork? _work = widget.work;
+  StudioWork get work => _work!;
+  bool get isCanvas => _work == null;
+  String get reviewTarget => _work?.image.id ?? newImageTarget;
+  String get reviewModel => modelKey ?? _work?.model ?? '';
+  final canvasState = _CanvasPromptState();
+  late StudioDraft original = widget.initial ?? work.draft;
+  late StudioDraft doc = original;
+  late List<Uint8List> references = _work?.progress?.references ?? const [];
+  late Uint8List? mask = _work?.progress?.mask;
+  late bool strictMask = _work?.progress?.strict ?? true;
+  late Map<String, Map> parameterEdits =
+      _work?.progress?.parameters ?? const {};
+  late ModelBinding? binding = _work?.progress?.binding;
+  int commandId = 0;
+  int libraryRequest = 0;
+  bool expanded = false, multi = false;
+  bool loadingLibrary = false, libraryFailed = false;
+  final selectedWords = <String>{};
+  StudioWord? editingWord;
+  final _editingAnchor = GlobalKey();
+  double? _wordEditViewport;
+  StudioDraft? beforeRandom, afterRandom;
+  StudioLibrary? get library => doc.library as StudioLibrary?;
+  String? get modelId => isCanvas
+      ? ref.read(generationParamsNotifierProvider).model
+      : binding?.model ?? work.metadata?.importableModel;
+  int checkTab = 0;
+  final _panelKey = GlobalKey();
+  BuildContext get panelContext => _panelKey.currentContext!;
+  String? get modelKey {
+    if (isCanvas) {
+      final pc = ref.read(localGenerationProvider);
+      final params = ref.read(generationParamsNotifierProvider);
+      if (!pc.usesComputer) return studioModel(params.model);
+      final operation = pc.canvasOperation(
+        ref.read(imageWorkflowControllerProvider),
+        params,
+      );
+      final model = pc.canvasDraft(operation)?.model;
+      return studioModel(model?.canvas?.model, workflow: model?.id);
+    }
+    final v = work.version(
+      doc,
+      ref.read(localGenerationProvider),
+      candidate: binding,
+    );
+    if (v.workflow case final local?) {
+      return studioModel(local.canvas?.model, workflow: local.id);
+    }
+    return studioModel(v.base?.model);
+  }
+
+  List<StudioPreset> get allPresets => ref
+      .read(studioShelfProvider)
+      .available(ref.read(fixedTagsNotifierProvider).entries);
+  void refresh(void Function() change) => setState(change);
+  String? commandStatus;
+  ModelCandidates? candidates;
+  void refreshParameters(void Function() change) => setState(change);
+  Timer? pendingSave;
+  Future<bool>? writing;
+  bool failed = false;
+  CreationEdit edit = CreationEdit.prompt;
+  bool get mainEditor => !checking && !detail;
+  AppLifecycleListener? lifecycle;
+  bool get moved {
+    final saved = _work?.progress;
+    return mainEditor &&
+        saved != null &&
+        (tab != saved.tab || field != saved.field % 2);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.canvas != null) {
+      expanded = true;
+      return;
+    }
+    if (mainEditor) {
+      doc = original = doc.reconcile(allPresets, modelKey);
+    }
+    if (widget.promptOnly) {
+      expanded = true;
+      unawaited(loadLibrary(doc.libraryId));
+      return;
+    }
+    if (mainEditor) {
+      versionsStore.addListener(receivedVersion);
+      lifecycle = AppLifecycleListener(
+        onInactive: () {
+          if (!saving && (dirty || moved) && flush()) unawaited(persist());
+        },
+      );
+    }
+    if (mainEditor && work.progress != null) {
+      final progress = work.progress!;
+      // 旧草稿可能停在角色字段。仅恢复正负方向，角色内容仍由草稿持有。
+      field = progress.field % 2;
+      tab = progress.tab;
+      expanded = tab != 0;
+      attachEditor();
+    }
+    if (mainEditor && (expanded || doc.libraryId != null)) {
+      unawaited(loadLibrary(doc.libraryId));
+    }
+  }
+
+  void attachEditor() {
+    if (tab != 2) return;
+    final shared = canvasInput;
+    final text = doc.fields[field];
+    final NaiSyntaxController controller;
+    if (shared == null) {
+      controller = NaiSyntaxController(text: text);
+    } else if (field == 0) {
+      shared.syncPrompt(text);
+      controller = shared.promptController;
+    } else {
+      shared.syncNegativePrompt(text);
+      controller = shared.negativeController;
+    }
+    session = TagEditorSession(controller);
+    session!.controller.addListener(changed);
+  }
+
+  final choices = <String, int>{};
+  final pendingRecent = <String>[];
+  final instruction = TextEditingController();
+  final _versionDrafts = <String, TextEditingValue>{};
+  final scroll = ScrollController();
+  int tab = 0, field = 0;
+  bool saving = false;
+  bool generatingVersion = false;
+  TagEditorSession? session;
+  // 生成页复用页面持有的输入状态，作品由编辑器持有。
+  PromptInputController? get canvasInput => widget.canvas?.input;
+  final _localFocus = FocusNode();
+  FocusNode get focus {
+    final shared = canvasInput;
+    if (shared == null) return _localFocus;
+    return field == 0 ? shared.promptFocusNode : shared.negativeFocusNode;
+  }
+
+  final completions = AutocompleteOverlayHandle();
+  bool get detail => widget.group != null;
+  bool get checking => widget.checking;
+  bool get dirty =>
+      binding != work.progress?.binding ||
+      parameterEdits != (work.progress?.parameters ?? const <String, Map>{}) ||
+      doc.encoded != original.encoded ||
+      references != (work.progress?.references ?? const <Uint8List>[]) ||
+      mask != work.progress?.mask ||
+      choices.isNotEmpty ||
+      session != null && session!.controller.text != doc.fields[field];
+  String groupName(int id) {
+    final l = context.l10n;
+    if (library == null) {
+      return StudioCategory.byId[id] == null
+          ? l.studio_else
+          : l.groupName(StudioCategory.byId[id]!);
+    }
+    final group = library!.groups.elementAtOrNull(id);
+    if (group == null) return l.studio_else;
+    return group.category == null
+        ? group.name
+        : l.randomCategoryName(group.category!);
+  }
+
+  String scope(int index) => index < 2
+      ? context.l10n.studio_whole
+      : '${context.l10n.studio_character} ${index ~/ 2}';
+  String side(int index) => index.isEven
+      ? context.l10n.studio_positive
+      : context.l10n.studio_negative;
+  bool fixed(StudioWord word) => isCanvas
+      ? canvasTerms(word.field).contains(word.normalized)
+      : work.fixed(word);
+
+  bool isProtected(StudioWord w) =>
+      doc.locked(w) || fixed(w) || !w.span.complete;
+
+  @override
+  void dispose() {
+    final editor = canvasState.binding;
+    if (editor != null && editor.edit == editCanvasPrompt) {
+      editor.lockedTerms = null;
+      editor.edit = null;
+    }
+    if (lifecycle != null) versionsStore.removeListener(receivedVersion);
+    lifecycle?.dispose();
+    pendingSave?.cancel();
+    releaseEditor();
+    instruction.dispose();
+    scroll.dispose();
+    completions.dispose();
+    _localFocus.dispose();
+    super.dispose();
+  }
+
+  void releaseEditor() {
+    final s = session;
+    if (s == null) return;
+    s.controller.removeListener(changed);
+    s.dispose();
+    if (canvasInput == null) s.controller.dispose();
+    session = null;
+  }
+
+  void changed() {
+    setState(() {});
+    if (widget.canvas != null) {
+      final value = session!.controller.value;
+      if (value.composing.isCollapsed && value.text != doc.fields[field]) {
+        flush();
+      }
+      return;
+    }
+    if (session!.controller.value.composing.isCollapsed) {
+      scheduleSave();
+    } else {
+      pendingSave?.cancel();
+    }
+  }
+
+  void scheduleSave() {
+    if (!mainEditor || widget.promptOnly) return;
+    pendingSave?.cancel();
+    pendingSave = Timer(const Duration(milliseconds: 220), () {
+      if (mounted && !saving && flush()) unawaited(persist());
+    });
+  }
+
+  Future<bool> persist({bool confirm = false}) async {
+    if (widget.promptOnly || isCanvas) return true;
+    pendingSave?.cancel();
+    while (writing != null) {
+      final ok = await writing!;
+      if (!mounted || !ok) return false;
+    }
+    final positionOnly = !dirty && !confirm && !failed;
+    if (positionOnly && !moved) return true;
+    final snapshot = doc;
+    final progress = CreationProgress(
+      snapshot.encoded,
+      tab: mainEditor ? tab : work.progress?.tab ?? 0,
+      field: mainEditor ? field : work.progress?.field ?? 0,
+      references: references,
+      mask: mask,
+      strict: strictMask,
+      parameters: parameterEdits,
+      binding: binding,
+    );
+    final repository = ref.read(artworkRepositoryProvider);
+    final operation = saveCreation(context, () async {
+      if (positionOnly) {
+        await repository.store.rememberPosition(work.image.id, progress);
+        work.progress = progress;
+      } else {
+        await repository.save(work, progress, edit);
+      }
+    }, inline: mainEditor);
+    writing = operation;
+    final ok = await operation;
+    writing = null;
+    if (mounted) {
+      if (!ok) completions.dismiss();
+      setState(() {
+        failed = !ok;
+        if (ok) original = snapshot;
+      });
+    }
+    return ok;
+  }
+
+  void choose(String id, int choice) {
+    setState(() {
+      if (choices[id] == choice) {
+        choices.remove(id);
+      } else {
+        choices[id] = choice;
+      }
+    });
+  }
+
+  bool update(StudioDraft? next) {
+    if (next == null ||
+        doc.words
+            .where(fixed)
+            .any(
+              (w) =>
+                  next.words.where((v) => v.key == w.key).length <
+                  doc.words.where((v) => v.key == w.key).length,
+            )) {
+      AppToast.warning(context, context.l10n.studio_protected);
+      return false;
+    }
+    if (next.encoded != doc.encoded) {
+      setState(() {
+        editingWord = null;
+        doc = next;
+        if (session != null && session!.controller.text != doc.fields[field]) {
+          session!.controller.text = doc.fields[field];
+        }
+        selectedWords.clear();
+        edit = CreationEdit.prompt;
+      });
+      if (widget.canvas != null) writeCanvas();
+      scheduleSave();
+    }
+    return true;
+  }
+
+  bool flush() =>
+      session == null ||
+      update(doc.replaceField(field, session!.controller.text));
+
+  void select(int mode, int index) {
+    if (!flush()) return;
+    releaseEditor();
+    setState(() {
+      editingWord = null;
+      field = index;
+      tab = mode;
+      multi = false;
+      selectedWords.clear();
+      attachEditor();
+    });
+    widget.canvas?.input.setNegativeMode(index.isOdd);
+    if (moved || writing != null) scheduleSave();
+  }
+
+  Future<void> back(bool didPop, Object? result) async {
+    if (didPop || saving) return;
+    // 编辑器拦截系统返回时，先让当前路由的参数菜单收起。
+    if (ModalRoute.of(context)!.willHandlePopInternally) {
+      Navigator.pop(context);
+      return;
+    }
+    if (editingWord != null) {
+      cancelWordEdit();
+      return;
+    }
+    if (mainEditor && expanded) {
+      expandEditor(false);
+      return;
+    }
+    if (!mainEditor) {
+      Navigator.pop(context);
+      return;
+    }
+    if (!flush()) return;
+    setState(() => saving = true);
+    final ok = await persist();
+    if (!mounted) return;
+    if (ok) {
+      Navigator.pop(context);
+    } else {
+      setState(() => saving = false);
+    }
+  }
+
+  Future<void> versions() async {
+    if (!flush() || !await persist() || !mounted) return;
+    final store = ref.read(artworkRepositoryProvider).store;
+    final project = store.find(work.image.id);
+    final id = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (context) => Theme(
+          data: CreationTheme.of(context),
+          child: VersionBrowser(work: work, project: project),
+        ),
+      ),
+    );
+    if (id != null && mounted) await switchVersion(id);
+  }
+
+  late final versionsStore = ref.read(artworkRepositoryProvider).store;
+  bool switching = false;
+
+  void receivedVersion() {
+    final current = versionsStore.find(work.image.id);
+    if (current == null ||
+        current.edit != CreationEdit.version ||
+        current.parents[current.current] != work.image.id ||
+        switching ||
+        dirty ||
+        writing != null ||
+        failed) {
+      return;
+    }
+    unawaited(switchVersion(current.current, receipt: current.revision));
+  }
+
+  Future<void> switchVersion(String id, {int? receipt}) async {
+    if (switching || work.image.id == id) return;
+    switching = true;
+    try {
+      final image = await versionsStore.image(id);
+      if (!mounted) return;
+      final next = await ref.read(artworkRepositoryProvider).load(image);
+      if (!mounted || dirty || writing != null) return;
+      if (receipt != null) {
+        final project = versionsStore.find(id);
+        if (project?.current != id || project?.revision != receipt) return;
+      } else if (!await saveCreation(context, () => versionsStore.select(id)) ||
+          !mounted) {
+        return;
+      }
+      setState(() {
+        releaseEditor();
+        _versionDrafts[work.image.id] = instruction.value;
+        favorite = null;
+        _work = next;
+        binding = next.progress?.binding;
+        doc = next.draft;
+        doc = original = doc.reconcile(allPresets, modelKey);
+        resetPanel();
+        references = next.progress?.references ?? const [];
+        mask = next.progress?.mask;
+        strictMask = next.progress?.strict ?? true;
+        parameterEdits = next.progress?.parameters ?? const {};
+        commandId++;
+        commandStatus = null;
+        candidates = null;
+        tab = next.progress?.tab ?? 0;
+        field = (next.progress?.field ?? 0) % 2;
+        instruction.value =
+            _versionDrafts.remove(next.image.id) ?? TextEditingValue.empty;
+        attachEditor();
+      });
+      if (expanded || doc.libraryId != null) await loadLibrary(doc.libraryId);
+    } on FormatException {
+      if (mounted) {
+        AppToast.warning(context, context.l10n.creation_originalMissing);
+      }
+    } finally {
+      if (mounted) setState(() => switching = false);
+    }
+  }
+
+  Future<void> action(_EditAction action, {int index = 0}) async {
+    final l = context.l10n;
+    if (action == _EditAction.versions) return versions();
+    if (action == _EditAction.display) {
+      final image = work.image;
+      final model = displayTarget(ref.read(localGenerationProvider), image);
+      if (model != null) await editModelDisplay(context, model, image: image);
+      return;
+    }
+    if (action == _EditAction.record) {
+      record();
+      return;
+    }
+    if (action == _EditAction.discard) {
+      if (!await confirmCreationAction(context, l.creation_restore) ||
+          !mounted) {
+        return;
+      }
+      releaseEditor();
+      tab = field = 0;
+      binding = null;
+      doc = work.record;
+      doc = doc.reconcile(allPresets, modelKey);
+      resetPanel();
+      expanded = false;
+      references = const [];
+      mask = null;
+      parameterEdits = const {};
+      commandId++;
+      commandStatus = null;
+      candidates = null;
+      edit = CreationEdit.restored;
+      instruction.clear();
+    } else {
+      if (!flush()) return;
+      switch (action) {
+        case _EditAction.reference:
+          final target = work;
+          final current = references;
+          final pc = ref.read(localGenerationProvider);
+          final selected = work.selected;
+          int capacity() => referenceLimit(
+            pc,
+            selected,
+            work.version(doc, pc).base,
+            preferred:
+                binding?.workflow ?? work.image.computerReceipt?.workflow,
+          );
+          final limit = capacity();
+          if (limit == 0 || references.length > limit || mask != null) {
+            await ModelChange.unavailable(context);
+            return;
+          }
+          final result = await pickReferences(
+            ref,
+            current: current,
+            limit: limit,
+            stillCurrent: () =>
+                mounted &&
+                work == target &&
+                references == current &&
+                selected == work.selected &&
+                mask == null &&
+                capacity() == limit,
+          );
+          if (result == null || !mounted) return;
+          references = result;
+          edit = CreationEdit.reference;
+        case _EditAction.mask:
+          if (!await persist() || !mounted) return;
+          final bytes = await editStudioImage(
+            context,
+            ref,
+            work.image,
+            project: work,
+            prompt: doc,
+          );
+          if (!mounted || bytes == null) return;
+          mask = bytes.mask;
+          strictMask = bytes.strict;
+          edit = CreationEdit.mask;
+        case _EditAction.removeMask:
+          mask = null;
+          edit = CreationEdit.restored;
+        case _EditAction.removeReference:
+          references = [...references]..removeAt(index);
+          edit = CreationEdit.restored;
+        case _EditAction.discard:
+        case _EditAction.display:
+        case _EditAction.record:
+        case _EditAction.versions:
+          return;
+      }
+    }
+    setState(() {});
+    await persist(confirm: true);
+  }
+
+  Future<void> save({bool generate = false}) async {
+    if (!flush() || saving || generatingVersion) return;
+    if (checking && !resolve()) return;
+    if ((checking || isCanvas) && widget.initial != null) {
+      Navigator.pop(context, doc);
+      return;
+    }
+    if (mainEditor && (!await persist() || !mounted)) return;
+    final l = context.l10n;
+    final pc = ref.read(localGenerationProvider);
+    final version = work.version(doc, pc);
+    final workflow = version.workflow;
+    final novel = version.novel;
+    if (generate) {
+      if (!version.available(
+        pc,
+        ref.read(imageGenerationNotifierProvider).isBusy,
+      )) {
+        AppToast.warning(context, l.studio_unavailable);
+        return;
+      }
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l.generation_generate),
+          content: Text(
+            [
+              if (novel != null) ...[
+                novel.sourceImage == null
+                    ? l.studio_cloudText
+                    : l.creation_imageCost,
+                '${novel.model} · ${novel.width} × ${novel.height} · ${novel.steps} · ${novel.sampler}',
+              ] else
+                workflow!.name,
+              for (final entry in doc.effectiveFields.asMap().entries)
+                '${scope(entry.key)} · ${side(entry.key)}\n${entry.value.isEmpty ? l.common_emptyValue : entry.value}',
+            ].join('\n\n'),
+          ),
+          scrollable: true,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l.common_cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l.generation_generate),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || proceed != true) return;
+    }
+    setState(() => saving = true);
+    try {
+      if (!mainEditor && !await persist(confirm: true)) return;
+      if (!mounted) return;
+      if (detail && pendingRecent.isNotEmpty) {
+        await resources.remember(pendingRecent);
+        if (!mounted) return;
+      }
+      original = doc;
+      if (detail) {
+        Navigator.pop(context, doc);
+        return;
+      }
+      if (generate) {
+        final outcome = await version.submit(
+          ProviderScope.containerOf(context, listen: false),
+          confirmCost: (params) => confirmGenerationCost(context, ref, (
+            params,
+            const ImageWorkflowState(),
+            1,
+          )),
+          onSubmitted: () {
+            // 已提交的是版本快照，等待回执时允许继续编辑同一作品。
+            if (mounted) {
+              setState(() {
+                saving = false;
+                generatingVersion = true;
+              });
+            }
+          },
+        );
+        if (mounted &&
+            !outcome.enteredGeneration &&
+            outcome is! GenerationCancelledBeforeStart) {
+          AppToast.warning(context, l.studio_unavailable);
+        }
+        return;
+      }
+      Navigator.pop(context);
+    } finally {
+      if (mounted) {
+        setState(() {
+          if (!generatingVersion) saving = false;
+          generatingVersion = false;
+        });
+      }
+    }
+  }
+
+  Future<void> ask(String goal, {bool command = false}) async {
+    if (!flush()) return;
+    final target = work;
+    final turn = commandId;
+    final images = references;
+    final originalMask = mask;
+    bool current() =>
+        work == target &&
+        turn == commandId &&
+        references == images &&
+        mask == originalMask;
+    final chat = ref.read(agentChatNotifierProvider.notifier);
+    if (!await activateChat(ref, artworkTarget(target.image.id))) return;
+    if (!mounted || !current()) return;
+    final l = context.l10n;
+    final state = ref.read(agentChatNotifierProvider);
+    if (!state.routeReady) {
+      AppToast.info(context, l.studio_localOnly);
+      return;
+    }
+    if (state.composerText.isNotEmpty ||
+        command && state.status == AgentChatRunStatus.running) {
+      AppToast.warning(context, l.studio_composer);
+      return;
+    }
+    if (command && mainEditor && goal.trim().isNotEmpty) {
+      if (!await persist() || !mounted || !current()) return;
+      if (instruction.text == goal) {
+        await sendInstruction(goal);
+      }
+      return;
+    }
+    chat.setComposerText(
+      ref
+          .read(studioReviewProvider)
+          .request(
+            work.image.id,
+            work.model,
+            doc,
+            goal,
+            group: widget.group,
+            partial: StudioDraft.partial(work.image),
+            recorded: work.record.words.map((w) => w.key).toSet(),
+            fixed: doc.words.where(work.fixed).map((w) => w.key).toSet(),
+          ),
+    );
+    if (command) instruction.clear();
+    widget.openChat();
+  }
+
+  StudioAdvice get advice =>
+      widget.reviewResult ??
+      ref
+          .read(studioReviewProvider)
+          .read(
+            reviewTarget,
+            reviewModel,
+            doc,
+            ref
+                .read(agentChatNotifierProvider)
+                .messages
+                .whereType<AssistantMessage>()
+                .map((m) => m.text),
+          );
+
+  Future<void> openGroup(int i) async {
+    if (!flush() || !await persist() || !mounted) return;
+    final next = await Navigator.push<StudioDraft>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => StudioEditor(
+          work: _work,
+          initial: doc,
+          group: i,
+          openChat: widget.openChat,
+        ),
+      ),
+    );
+    if (mounted && next != null) {
+      if (isCanvas) {
+        update(next);
+        return;
+      }
+      setState(() {
+        original = next;
+        doc = next;
+        if (session != null) session!.controller.text = doc.fields[field];
+      });
+    }
+  }
+
+  void record() {
+    final l = context.l10n;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _surface,
+      useSafeArea: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(22),
+          children: [
+            Text(
+              l.studio_record,
+              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
+            ),
+            Text(
+              '${work.model.isEmpty ? l.studio_unknown : work.model} · ${work.image.width} × ${work.image.height}',
+            ),
+            Text(
+              '${l.generation_seed} · ${work.image.computerReceipt?.seed ?? work.metadata?.seed ?? l.studio_unknown}',
+            ),
+            Text(
+              '${l.generation_stepsLabel} · ${work.metadata?.steps ?? l.studio_unknown}',
+            ),
+            Text(
+              '${l.generation_sampler} · ${work.metadata?.sampler ?? l.studio_unknown}',
+            ),
+            if (work.image.computerReceipt case final receipt?)
+              for (final entry in receipt.inputs.entries)
+                if (receipt.canvas?.bindings.values.contains(entry.key) != true)
+                  SelectableText('${entry.key} · ${entry.value}'),
+            if (StudioDraft.partial(work.image)) Text(l.studio_partial),
+            if (work.parent case final parent?) ...[
+              const SizedBox(height: 16),
+              Text(
+                l.studio_parent,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              SelectableText('${side(0)} · ${parent.positive}'),
+              if (parent.negative.isNotEmpty)
+                SelectableText('${side(1)} · ${parent.negative}'),
+            ],
+            if (work.localEdit)
+              Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Text(
+                  l.studio_patch,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            for (final e
+                in (work.localEdit ? work.instruction : work.record).fields
+                    .asMap()
+                    .entries) ...[
+              const SizedBox(height: 14),
+              Text(
+                work.localEdit
+                    ? side(e.key)
+                    : '${scope(e.key)} · ${side(e.key)}',
+                style: const TextStyle(color: _muted),
+              ),
+              SelectableText(e.value.isEmpty ? l.studio_missing : e.value),
+            ],
+            if (work.metadata case final meta?)
+              TextButton(
+                onPressed: () => SaveAsPresetDialog.show(ctx, metadata: meta),
+                child: Text(
+                  work.localEdit ? l.studio_localPreset : l.detail_savePreset,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget hero(double height, ColorScheme colors) {
+    final project = versionsStore.find(work.image.id);
+    final parent = project?.parents[work.image.id];
+    final siblings = parent == null
+        ? [work.image.id]
+        : [
+            for (final v in project!.parents.entries)
+              if (v.value == parent) v.key,
+          ];
+    final index = siblings.indexOf(work.image.id);
+    final multiple = siblings.length > 1 && mainEditor && !expanded;
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: Column(
+        children: [
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragEnd: !multiple
+                  ? null
+                  : (event) async {
+                      final velocity = event.primaryVelocity ?? 0;
+                      if (velocity == 0) return;
+                      final next = index + (velocity < 0 ? 1 : -1);
+                      if (next < 0 || next >= siblings.length || !flush()) {
+                        return;
+                      }
+                      if (await persist() && mounted) {
+                        await switchVersion(siblings[next]);
+                      }
+                    },
+              child: ArtworkViewport(work.image),
+            ),
+          ),
+          if (multiple)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < siblings.length; i++)
+                  Icon(
+                    i == index ? Icons.circle : Icons.circle_outlined,
+                    size: 10,
+                    color: i == index
+                        ? colors.primary
+                        : colors.onSurfaceVariant,
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  bool favoriting = false;
+  bool? favorite;
+
+  Widget versionActions() {
+    final l = context.l10n;
+    Widget actionButton(IconData icon, String title, VoidCallback run) =>
+        Expanded(
+          child: TextButton.icon(
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+            ),
+            onPressed: saving || switching ? null : run,
+            icon: Icon(icon, size: 18),
+            label: FittedBox(fit: BoxFit.scaleDown, child: Text(title)),
+          ),
+        );
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 540),
+        child: Row(
+          children: [
+            actionButton(
+              Icons.photo_library_outlined,
+              l.workspace_versions,
+              versions,
+            ),
+            actionButton(
+              Icons.brush_outlined,
+              l.editor_toolGroupInpaint,
+              () => action(_EditAction.mask),
+            ),
+            actionButton(Icons.fullscreen, l.image_upscale, () async {
+              if (flush() && await persist() && mounted) {
+                await openImageOperation(ref, work.image);
+              }
+            }),
+            IconButton(
+              tooltip: l.studio_favorite,
+              onPressed: favoriting
+                  ? null
+                  : () async {
+                      final image = work.image;
+                      setState(() => favoriting = true);
+                      try {
+                        final value = await toggleCreationFavorite(ref, image);
+                        if (mounted && work.image == image) favorite = value;
+                      } finally {
+                        if (mounted) setState(() => favoriting = false);
+                      }
+                    },
+              icon: Icon(
+                favorite == true ? Icons.favorite : Icons.favorite_border,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget assistant({bool singleLinePreview = false}) => CreationInput(
+    singleLinePreview: singleLinePreview,
+    controller: instruction,
+    hint: context.l10n.studio_assistant,
+    send: () {
+      final text = instruction.text;
+      if (text.trim().isNotEmpty) ask(text, command: true);
+    },
+  );
+
+  Widget suggestion(StudioWord word, String replacement) => Row(
+    children: [
+      Expanded(child: StudioTagLabel(word.span.raw, label: word.label)),
+      const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 6),
+        child: Icon(Icons.arrow_forward, size: 16, color: _muted),
+      ),
+      Expanded(child: StudioTagLabel(replacement, label: replacement)),
+    ],
+  );
+
+  Widget actions(
+    ColorScheme colors, {
+    bool compact = false,
+    bool singleLinePreview = false,
+  }) {
+    final l = context.l10n;
+    final pc = ref.watch(localGenerationProvider);
+    final generating = ref.watch(
+      imageGenerationNotifierProvider.select((s) => s.isBusy),
+    );
+    final ready =
+        !generatingVersion && work.version(doc, pc).available(pc, generating);
+    return Padding(
+      padding: compact
+          ? const EdgeInsets.fromLTRB(6, 0, 6, 6)
+          : const EdgeInsets.fromLTRB(14, 8, 14, 10),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (mainEditor && !ready && !expanded)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                generatingVersion || generating || pc.busy || pc.hasJob
+                    ? l.generation_generating
+                    : work.model.isEmpty && work.image.computerReceipt == null
+                    ? l.creation_noSource
+                    : l.studio_unavailable,
+                style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+              ),
+            ),
+          if (detail && dirty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                l.studio_draftOnly,
+                style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
+              ),
+            ),
+          if (mainEditor && commandStatus != null)
+            CreationStatus(
+              message: commandStatus!,
+              target: artworkTarget(work.image.id),
+              open: widget.openChat,
+            ),
+          if (mainEditor) assistant(singleLinePreview: singleLinePreview),
+          if (mainEditor) const SizedBox(height: 4),
+          Row(
+            children: [
+              if (mainEditor)
+                Expanded(
+                  flex: 5,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: CanvasAssistant(
+                      target: artworkTarget(work.image.id),
+                      title:
+                          ref
+                              .read(artworkRepositoryProvider)
+                              .store
+                              .find(work.image.id)
+                              ?.name ??
+                          l.workspace_current,
+                      open: widget.openChat,
+                    ),
+                  ),
+                ),
+              Expanded(
+                flex: 6,
+                child: StudioButton(
+                  finish: checking || detail
+                      ? StudioFinish.soft
+                      : StudioFinish.gold,
+                  onPressed: saving || (checking || detail ? !dirty : !ready)
+                      ? null
+                      : () => save(generate: !checking && !detail),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        checking || detail ? Icons.check : Icons.auto_awesome,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            checking
+                                ? l.studio_resolve
+                                : detail
+                                ? l.studio_update
+                                : l.generation_generate,
+                            maxLines: 1,
+                            style: const TextStyle(fontSize: 15),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  void listenToLibrary() {
+    final libraryId = doc.libraryId;
+    if (libraryId != null && libraryId != StudioLibrary.template.id) {
+      ref.listen(
+        randomPresetNotifierProvider.select((s) => s.presetFor(libraryId)),
+        (_, next) {
+          if (!mounted || doc.libraryId != libraryId) return;
+          if (next == null &&
+              ref.read(randomPresetNotifierProvider).isLoading) {
+            return;
+          }
+          unawaited(loadLibrary(libraryId));
+        },
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.canvas case final canvas?) return buildCanvas(canvas);
+    listenToLibrary();
+    ref.watch(agentChatNotifierProvider.select((v) => v.messages));
+    final l = context.l10n;
+    final project = isCanvas
+        ? null
+        : ref.read(artworkRepositoryProvider).store.find(work.image.id);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    if (widget.promptOnly || (isCanvas && detail)) {
+      final theme = CreationTheme.of(context);
+      final applySize = singleLineTextSize(
+        context,
+        l.common_apply,
+        theme.textTheme.labelLarge,
+      );
+      return Theme(
+        data: theme,
+        child: Scaffold(
+          appBar: AppBar(
+            toolbarHeight: max(kToolbarHeight, applySize.height + 16),
+            title: Text(l.promptToken_prompt),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  if (flush()) Navigator.pop(context, doc);
+                },
+                child: Text(l.common_apply),
+              ),
+            ],
+          ),
+          body: SafeArea(
+            child: StudioTranslations(
+              key: _panelKey,
+              labels: doc.words.map((w) => w.label).toList(),
+              editorLanguage: !detail,
+              offerDictionary: !detail && tab != 2,
+              child: detail
+                  ? detailPanel()
+                  : promptWithWordEditor(overview(keyboard, theme.colorScheme)),
+            ),
+          ),
+        ),
+      );
+    }
+    if (checking && widget.initial != null) {
+      return StudioTranslations(
+        labels: doc.words.map((w) => w.label).toList(),
+        child: checkPanel(),
+      );
+    }
+    final studio = CreationTheme.of(context);
+    final colors = studio.colorScheme;
+    return PopScope(
+      canPop:
+          !saving &&
+          (!mainEditor ||
+              (!expanded && !dirty && !moved && !failed && writing == null)),
+      onPopInvokedWithResult: back,
+      child: Theme(
+        data: studio,
+        child: ColoredBox(
+          color: colors.surface,
+          child: AdaptiveContentBounds(
+            key: _panelKey,
+            child: ScaffoldMessenger(
+              child: Scaffold(
+                bottomNavigationBar: keyboard || mainEditor
+                    ? null
+                    : SafeArea(
+                        top: false,
+                        child: SingleChildScrollView(child: actions(colors)),
+                      ),
+                appBar: AppBar(
+                  centerTitle: true,
+                  leading: BackButton(
+                    onPressed: () => Navigator.maybePop(context),
+                  ),
+                  title: mainEditor
+                      ? TextButton(
+                          onPressed: versions,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  project?.name.isNotEmpty == true
+                                      ? project!.name
+                                      : l.studio_work,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: colors.onSurface,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              Icon(
+                                Icons.keyboard_arrow_down,
+                                color: colors.onSurfaceVariant,
+                                size: 18,
+                              ),
+                            ],
+                          ),
+                        )
+                      : Text(
+                          checking ? l.studio_check : groupName(widget.group!),
+                        ),
+                  actions: [
+                    if (mainEditor)
+                      GeneralAssistant(
+                        open: widget.openChat,
+                        artwork: artworkTarget(work.image.id),
+                      ),
+                    if (!mainEditor)
+                      IconButton(
+                        tooltip: l.studio_record,
+                        onPressed: record,
+                        icon: Icon(
+                          Icons.info_outline,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    if (mainEditor)
+                      PopupMenuButton<_EditAction>(
+                        key: ValueKey(work.image.id),
+                        tooltip: l.common_moreActions,
+                        enabled: !saving,
+                        onSelected: action,
+                        itemBuilder: (_) => [
+                          PopupMenuItem(
+                            value: _EditAction.record,
+                            child: Text(l.studio_record),
+                          ),
+                          PopupMenuItem(
+                            value: _EditAction.versions,
+                            child: Text(l.creation_versions),
+                          ),
+                          if (references.isEmpty)
+                            PopupMenuItem(
+                              value: _EditAction.mask,
+                              child: Text(l.studio_local),
+                            ),
+                          if (mask != null)
+                            PopupMenuItem(
+                              value: _EditAction.removeMask,
+                              child: Text(l.creation_clearMask),
+                            ),
+                          if (work.progress != null || dirty)
+                            PopupMenuItem(
+                              value: _EditAction.discard,
+                              child: Text(l.creation_discard),
+                            ),
+                          if (displayTarget(
+                                ref.read(localGenerationProvider),
+                                work.image,
+                              ) !=
+                              null) ...[
+                            const PopupMenuDivider(),
+                            PopupMenuItem(
+                              value: _EditAction.display,
+                              child: Text(l.showroom_setDisplay),
+                            ),
+                          ],
+                        ],
+                      ),
+                  ],
+                ),
+                body: SafeArea(
+                  top: false,
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final largeText =
+                          MediaQuery.textScalerOf(context).scale(1) >= 2;
+                      final compact =
+                          mainEditor &&
+                          !expanded &&
+                          !keyboard &&
+                          box.maxHeight > 360;
+                      // 两行草稿和一行操作加上输入框内边距及操作区间隔，超出常规预算时优先留图。
+                      const composerFraction = .36;
+                      final groupColor = controlSurfaceColor(colors);
+                      const corner = Radius.circular(18);
+                      const groupTop = BorderRadius.vertical(top: corner);
+                      const groupBottom = BorderRadius.vertical(bottom: corner);
+                      final text = Theme.of(context).textTheme.bodyLarge!;
+                      final lineHeight =
+                          MediaQuery.textScalerOf(
+                            context,
+                          ).scale(text.fontSize!) *
+                          (text.height ?? 1.5);
+                      final previewDraft =
+                          compact &&
+                          largeText &&
+                          references.isNotEmpty &&
+                          3 * lineHeight + 24 + 18 + 4 >
+                              box.maxHeight * composerFraction;
+                      return Column(
+                        children: [
+                          if (mainEditor && failed)
+                            TextButton.icon(
+                              key: const ValueKey('creation-retry'),
+                              icon: const Icon(Icons.refresh),
+                              onPressed: saving
+                                  ? null
+                                  : () async {
+                                      focus.unfocus();
+                                      if (flush()) await persist(confirm: true);
+                                    },
+                              label: Text(l.creation_failed),
+                            )
+                          else if (mainEditor &&
+                              work.progress != null &&
+                              !expanded &&
+                              !dirty &&
+                              !keyboard)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Text(
+                                l.creation_saved,
+                                style: TextStyle(
+                                  color: colors.onSurfaceVariant,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          if (compact ||
+                              (!keyboard &&
+                                  box.maxHeight > 360 &&
+                                  !largeText)) ...[
+                            if (compact)
+                              Expanded(child: hero(double.infinity, colors))
+                            else
+                              hero(
+                                box.maxHeight * (checking ? .18 : .24),
+                                colors,
+                              ),
+                            if (mainEditor && !expanded) versionActions(),
+                            if (work.localEdit ||
+                                (work.progress == null &&
+                                    work.record.fields.every(
+                                      (s) => s.trim().isEmpty,
+                                    )))
+                              Padding(
+                                padding: const EdgeInsets.only(top: 5),
+                                child: Text(
+                                  StudioDraft.partial(work.image)
+                                      ? l.studio_partial
+                                      : work.localEdit
+                                      ? l.studio_inherited
+                                      : l.creation_originalMissing,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                          ],
+                          if (detail && tab == 0) assistant(),
+                          if (compact)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxHeight: box.maxHeight * .4,
+                                ),
+                                child: Material(
+                                  color: groupColor,
+                                  borderRadius: groupTop,
+                                  child: overview(false, colors),
+                                ),
+                              ),
+                            )
+                          else
+                            Expanded(
+                              key: const ValueKey('studio-work-body'),
+                              child: StudioTranslations(
+                                labels: checking || tab != 2
+                                    ? [
+                                        ...doc.words.map((w) => w.label),
+                                        ...advice.edits.values,
+                                      ]
+                                    : const [],
+                                editorLanguage: mainEditor,
+                                offerDictionary:
+                                    mainEditor && expanded && tab != 2,
+                                child: checking
+                                    ? checkPanel()
+                                    : detail
+                                    ? detailPanel()
+                                    : overview(keyboard, colors),
+                              ),
+                            ),
+                          if (mainEditor && editingWord != null)
+                            wordEditDock(box.maxHeight)
+                          else if (mainEditor && (!keyboard || !focus.hasFocus))
+                            Padding(
+                              key: const ValueKey('studio-composer'),
+                              padding: compact
+                                  ? const EdgeInsets.fromLTRB(12, 0, 12, 12)
+                                  : EdgeInsets.zero,
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxHeight:
+                                      box.maxHeight *
+                                      (keyboard && !expanded && largeText
+                                          ? 1
+                                          : keyboard
+                                          ? .55
+                                          : compact && largeText
+                                          ? .46
+                                          : composerFraction),
+                                ),
+                                child: Material(
+                                  color: groupColor,
+                                  borderRadius: compact
+                                      ? groupBottom
+                                      : groupTop,
+                                  child: SingleChildScrollView(
+                                    child: actions(
+                                      colors,
+                                      compact: compact,
+                                      singleLinePreview: previewDraft,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

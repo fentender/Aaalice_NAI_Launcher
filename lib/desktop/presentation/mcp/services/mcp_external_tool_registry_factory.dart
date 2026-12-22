@@ -2,21 +2,21 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../shared/core/agent/agent_types.dart';
-import '../../../../shared/core/agent/permissions/permissions.dart';
+import '../../../../features/agent/agent/agent_types.dart';
+import '../../../../features/agent/agent/permissions/permissions.dart';
 import '../../../core/mcp/mcp_image_http_endpoint.dart';
-import '../../../../shared/presentation/agent_chat/services/agent_image_observation_ledger.dart';
-import '../../../../shared/presentation/agent_chat/services/agent_resource_resolver.dart';
-import '../../../../shared/presentation/agent_chat/services/agent_tool_registry_builder.dart';
-import '../../../../shared/presentation/agent_chat/services/agent_user_question_controller.dart';
-import '../../../../shared/presentation/agent_chat/services/defined_agent_tool.dart';
-import '../../../../shared/presentation/agent_chat/services/generation_preparation_runtime.dart';
-import '../../../../shared/presentation/agent_chat/services/image_upscale_toolbox.dart';
-import '../../../../shared/presentation/agent_chat/services/manual_inpaint_toolbox.dart';
-import '../../../../shared/presentation/agent_chat/services/queue_toolbox.dart';
-import '../../../../shared/data/models/prompt_assistant/prompt_assistant_models.dart';
-import '../../../../shared/presentation/providers/share_image_settings_provider.dart';
-import '../../../../shared/presentation/router/app_router_config.dart';
+import '../../../../features/agent/agent_chat/services/agent_image_observation_ledger.dart';
+import '../../../../features/agent/agent_chat/services/agent_resource_resolver.dart';
+import '../../../../features/agent/agent_chat/services/agent_tool_registry_builder.dart';
+import '../../../../features/agent/agent_chat/services/agent_user_question_controller.dart';
+import '../../../../features/agent/agent_chat/services/defined_agent_tool.dart';
+import '../../../../features/agent/agent_chat/services/generation_preparation_runtime.dart';
+import '../../../../features/agent/agent_chat/services/image_upscale_toolbox.dart';
+import '../../../../features/agent/agent_chat/services/manual_inpaint_toolbox.dart';
+import '../../../../features/queue/agent_chat/services/queue_toolbox.dart';
+import '../../../../features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
+import '../../../../features/settings/providers/share_image_settings_provider.dart';
+import '../../../../shared/router/app_navigation.dart';
 import 'mcp_compact_tool_response.dart';
 import 'mcp_image_response_service.dart';
 import 'mcp_image_tool_descriptions.dart';
@@ -54,6 +54,7 @@ abstract final class McpExternalToolSurface {
               description: description,
               parameters: _parametersFor(tool.name, tool.parameters),
               executionModeOverride: tool.executionMode,
+              prepare: tool.prepareArguments,
               executeWithControl: tool.execute,
             )
           else
@@ -126,13 +127,13 @@ class McpExternalToolRegistryFactory {
   }) : _isHostAlive = isHostAlive,
        generationRuntime = GenerationPreparationRuntime(),
        queueRuntime = QueueControlRuntime(),
-       imageUpscaleToolbox = ImageUpscaleToolbox(ref),
+       imageUpscaleToolbox = ImageUpscaleToolbox(ref, allowComputer: false),
        manualInpaintToolbox = ManualInpaintToolbox(
          ref,
          supportDirectory: supportDir,
          workspaceDir: workspaceDir,
          navigator: () => ref
-             .read(appRouterProvider)
+             .read(appNavigationProvider)
              .routerDelegate
              .navigatorKey
              .currentState,

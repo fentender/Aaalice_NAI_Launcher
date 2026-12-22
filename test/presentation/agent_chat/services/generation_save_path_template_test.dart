@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/generation_save_path_template.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_save_path_template.dart';
 
 void main() {
   test('index padding follows the decimal width of the total', () {

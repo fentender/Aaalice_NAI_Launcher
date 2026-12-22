@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:nai_launcher/shared/core/services/prompt_token_counter_service.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/providers/prompt_token_counter_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/prompt_input.dart';
+import 'package:nai_launcher/features/prompt/services/prompt_token_counter_service.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/prompt/providers/prompt_token_counter_provider.dart';
+import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_input.dart';
 
 void main() {
   testWidgets('紧凑模式会显示正向 token 计数', (tester) async {
@@ -44,7 +44,7 @@ void main() {
     expect(find.text('12 / 512'), findsOneWidget);
   });
 
-  testWidgets('V5 紧凑模式会在提示词框下方显示透明背景开关', (tester) async {
+  testWidgets('V5 紧凑模式保留助手与计数，移除透明背景开关', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -87,17 +87,9 @@ void main() {
       const ValueKey('prompt_assistant_toolbar_generation_prompt_main'),
     );
 
-    expect(transparent, findsOneWidget);
+    expect(transparent, findsNothing);
     expect(find.text('12 / 703'), findsOneWidget);
     expect(assistant, findsOneWidget);
-    expect(
-      tester.getRect(transparent).top,
-      greaterThanOrEqualTo(tester.getRect(input).bottom),
-    );
-    expect(
-      tester.getRect(transparent).right,
-      lessThanOrEqualTo(tester.getRect(count).left),
-    );
     expect(
       tester.getRect(assistant).top,
       greaterThanOrEqualTo(tester.getRect(input).bottom),
@@ -105,10 +97,6 @@ void main() {
     expect(
       tester.getRect(assistant).right,
       lessThanOrEqualTo(tester.getRect(count).left),
-    );
-    expect(
-      tester.getRect(transparent).right,
-      lessThanOrEqualTo(tester.getRect(assistant).left),
     );
     expect(
       tester.getCenter(assistant).dy,

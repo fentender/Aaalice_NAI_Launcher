@@ -9,27 +9,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/constants/api_constants.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/core/enums/precise_ref_type.dart';
-import 'package:nai_launcher/shared/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/nai_image_enhancement_api_service.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_library_entry.dart';
-import 'package:nai_launcher/shared/data/services/vibe_library_storage_service.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/generation_params_notifier.dart';
+import 'package:nai_launcher/core/constants/api_constants.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/core/enums/precise_ref_type.dart';
+import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/generation/data/datasources/remote/nai_image_enhancement_api_service.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_library_entry.dart';
+import 'package:nai_launcher/features/generation/data/services/vibe_library_storage_service.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
 import 'package:nai_launcher/desktop/presentation/providers/krita/krita_bridge_notifier.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/generation_param_sections.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/parameter_panel.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/precise_reference_panel.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/reverse_prompt_panel.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/size_selector.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/vibe_transfer_content.dart';
-import 'package:nai_launcher/shared/presentation/widgets/character/inline_character_section.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/editable_double_field.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/themed_slider.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/generation_param_sections.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/parameter_panel.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/precise_reference_panel.dart';
+import 'package:nai_launcher/features/prompt/screens/generation/widgets/reverse_prompt_panel.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/size_selector.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/vibe_transfer_content.dart';
+import 'package:nai_launcher/features/character/widgets/character/inline_character_section.dart';
+import 'package:nai_launcher/shared/widgets/common/editable_double_field.dart';
+import 'package:nai_launcher/shared/widgets/common/themed_slider.dart';
 import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 
 import '../../../../helpers/fake_save_file_picker.dart';
@@ -122,102 +122,12 @@ void main() {
   });
 
   group('ParameterPanel', () {
-    testWidgets('parameter sliders keep their discrete behavior', (
-      tester,
-    ) async {
-      // 默认 800×600 窗口会把面板压到 600px，CFG 区落在惰性列表构建范围外
+    final precision = find.byKey(const ValueKey('creation-precision'));
+    final dialog = find.byKey(const ValueKey('creation-precision-dialog'));
+
+    Future<void> pumpDesktop(WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(960, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            localStorageServiceProvider.overrideWith(
-              (ref) => _TestLocalStorageService(),
-            ),
-            vibeLibraryStorageServiceProvider.overrideWithValue(
-              _TestVibeLibraryStorageService(),
-            ),
-            kritaBridgeNotifierProvider.overrideWith(
-              _TestKritaBridgeNotifier.new,
-            ),
-          ],
-          child: const MaterialApp(
-            locale: Locale('zh'),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            home: Scaffold(
-              body: SizedBox(width: 960, height: 1200, child: ParameterPanel()),
-            ),
-          ),
-        ),
-      );
-
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 150));
-
-      final cfgSliders = tester
-          .widgetList<ThemedSlider>(find.byType(ThemedSlider))
-          .where(
-            (slider) =>
-                slider.min == 1 && slider.max == 20 && slider.value == 5.0,
-          )
-          .toList();
-
-      final stepsSliders = tester
-          .widgetList<ThemedSlider>(find.byType(ThemedSlider))
-          .where(
-            (slider) =>
-                slider.min == 1 && slider.max == 50 && slider.divisions == 49,
-          )
-          .toList();
-
-      expect(cfgSliders, hasLength(1));
-      expect(cfgSliders.single.divisions, equals(190));
-      expect(stepsSliders, hasLength(1));
-      expect(stepsSliders.single.divisions, equals(49));
-    });
-
-    testWidgets('步数与 CFG 滑块以不含数值的名称朗读，读数与标题一致', (tester) async {
-      // 默认 800×600 窗口会把面板压到 600px，CFG 区落在惰性列表构建范围外
-      await tester.binding.setSurfaceSize(const Size(960, 1200));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            localStorageServiceProvider.overrideWith(
-              (ref) => _TestLocalStorageService(),
-            ),
-            vibeLibraryStorageServiceProvider.overrideWithValue(
-              _TestVibeLibraryStorageService(),
-            ),
-            kritaBridgeNotifierProvider.overrideWith(
-              _TestKritaBridgeNotifier.new,
-            ),
-          ],
-          child: const MaterialApp(
-            locale: Locale('zh'),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            home: Scaffold(
-              body: SizedBox(width: 960, height: 1200, child: ParameterPanel()),
-            ),
-          ),
-        ),
-      );
-
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 150));
-
-      final steps = _sliderNode('步数');
-      expect(steps.value, matches(RegExp(r'^\d+$')));
-      expect(find.text('步数: ${steps.value}'), findsOneWidget);
-
-      final cfg = _sliderNode('CFG 强度');
-      expect(cfg.value, matches(RegExp(r'^\d+\.\d$')));
-      expect(find.text('CFG 强度：${cfg.value}'), findsOneWidget);
-    });
-
-    testWidgets('高级选项在侧栏色面内使用独立 Material', (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -240,114 +150,112 @@ void main() {
                 decoration: BoxDecoration(color: Color(0xFF1A1A1A)),
                 child: SizedBox(
                   width: 320,
-                  height: 1200,
-                  child: ParameterPanel(),
+                  child: ParameterPanel(showCharacterEditor: true),
                 ),
               ),
             ),
           ),
         ),
       );
-
       await tester.pumpAndSettle();
-      final advancedOptions = find.byWidgetPredicate(
-        (widget) =>
-            widget is ExpansionTile &&
-            widget.title is Text &&
-            (widget.title as Text).data == '高级选项',
+    }
+
+    Future<void> openPrecision(WidgetTester tester) async {
+      await tester.ensureVisible(precision);
+      await tester.pumpAndSettle();
+      await tester.tap(precision);
+      await tester.pumpAndSettle();
+      expect(dialog, findsOneWidget);
+    }
+
+    testWidgets('精调保留步数和 CFG 滑杆的离散刻度', (tester) async {
+      await pumpDesktop(tester);
+      await openPrecision(tester);
+      final sliders = tester.widgetList<NamedSlider>(
+        find.descendant(of: dialog, matching: find.byType(NamedSlider)),
       );
-      await tester.scrollUntilVisible(
-        advancedOptions,
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
+      final cfg = sliders.singleWhere((slider) => slider.label == 'CFG 强度');
+      expect(cfg.min, 1);
+      expect(cfg.max, 20);
+      expect(cfg.value, 5.0);
+      expect(cfg.divisions, 190);
+      final steps = sliders.singleWhere((slider) => slider.label == '步数');
+      expect(steps.min, 1);
+      expect(steps.max, 50);
+      expect(steps.divisions, 49);
+    });
+
+    testWidgets('步数与 CFG 滑块以名称朗读，读数与精调输入一致', (tester) async {
+      await pumpDesktop(tester);
+      await openPrecision(tester);
+
+      Future<void> check(String id, String label, RegExp format) async {
+        final field = find.byKey(ValueKey('creation-field-$id'));
+        await Scrollable.ensureVisible(tester.element(field), alignment: 0.5);
+        await tester.pumpAndSettle();
+        final slider = _sliderNode(label);
+        expect(slider.value, matches(format));
+        final input = tester.widget<EditableText>(
+          find.descendant(of: field, matching: find.byType(EditableText)),
+        );
+        expect(input.controller.text, slider.value);
+      }
+
+      await check('steps', '步数', RegExp(r'^\d+$'));
+      await check('cfg', 'CFG 强度', RegExp(r'^\d+\.\d$'));
+    });
+
+    testWidgets('高级参数在独立精调面板内显示，关闭后回侧栏', (tester) async {
+      await pumpDesktop(tester);
+      final sidebar = Material.of(tester.element(precision));
+      await openPrecision(tester);
+      final advanced = find.descendant(of: dialog, matching: find.text('高级参数'));
+      await tester.ensureVisible(advanced);
       await tester.pumpAndSettle();
-
-      final material = tester
-          .element(advancedOptions)
-          .findAncestorWidgetOfExactType<Material>();
-      expect(material, isNotNull);
-      expect(material!.type, MaterialType.transparency);
-
-      await tester.tap(advancedOptions);
+      expect(Material.of(tester.element(advanced)), isNot(same(sidebar)));
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-
+      expect(dialog, findsNothing);
+      expect(precision.hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('高级选项只在当前模型有可显示的控件时出现', (tester) async {
-      // 足够高的画布让惰性列表一次建出全部分节，「不存在」的断言才有意义
-      await tester.binding.setSurfaceSize(const Size(960, 6000));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            localStorageServiceProvider.overrideWith(
-              (ref) => _TestLocalStorageService(),
-            ),
-            vibeLibraryStorageServiceProvider.overrideWithValue(
-              _TestVibeLibraryStorageService(),
-            ),
-            kritaBridgeNotifierProvider.overrideWith(
-              _TestKritaBridgeNotifier.new,
-            ),
-          ],
-          child: const MaterialApp(
-            locale: Locale('zh'),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            home: Scaffold(
-              body: SizedBox(width: 960, height: 6000, child: ParameterPanel()),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(ParameterPanel)),
-      );
+    testWidgets('高级采样控件跟随模型和采样器能力', (tester) async {
+      await pumpDesktop(tester);
+      final container = ProviderScope.containerOf(tester.element(precision));
       final notifier = container.read(
         generationParamsNotifierProvider.notifier,
       );
-      final advancedOptions = find.byWidgetPredicate(
-        (widget) =>
-            widget is ExpansionTile &&
-            widget.title is Text &&
-            (widget.title as Text).data == '高级选项',
-      );
-
-      Future<void> expectAdvancedOptions({
-        required String model,
+      Future<void> check(
+        String model, {
         String sampler = 'k_euler_ancestral',
-        required bool visible,
+        bool smea = false,
+        bool rescale = false,
       }) async {
         notifier
           ..updateModel(model)
           ..updateSampler(sampler);
         await tester.pumpAndSettle();
+        await openPrecision(tester);
         expect(
-          advancedOptions,
-          visible ? findsOneWidget : findsNothing,
+          find.text('SMEA Auto'),
+          smea ? findsOneWidget : findsNothing,
           reason: '$model $sampler',
         );
+        expect(
+          find.byKey(const ValueKey('creation-field-cfg_rescale')),
+          rescale ? findsOneWidget : findsNothing,
+          reason: '$model $sampler',
+        );
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
       }
 
-      await expectAdvancedOptions(
-        model: 'nai-diffusion-4-5-full',
-        visible: true,
-      );
-      await expectAdvancedOptions(model: 'nai-diffusion-furry', visible: false);
-      await expectAdvancedOptions(model: 'nai-diffusion-3', visible: true);
-      await expectAdvancedOptions(
-        model: 'nai-diffusion-3',
-        sampler: 'ddim',
-        visible: false,
-      );
-      await expectAdvancedOptions(
-        model: 'nai-diffusion-5-full-medium',
-        visible: true,
-      );
+      await check('nai-diffusion-4-5-full', rescale: true);
+      await check('nai-diffusion-furry');
+      await check('nai-diffusion-3', smea: true);
+      await check('nai-diffusion-3', sampler: 'ddim');
+      await check('nai-diffusion-5-full-medium');
       expect(tester.takeException(), isNull);
     });
 

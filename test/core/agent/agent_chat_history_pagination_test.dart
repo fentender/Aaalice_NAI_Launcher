@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/agent.dart';
-import 'package:nai_launcher/shared/core/agent/harness/session/session.dart';
-import 'package:nai_launcher/shared/core/agent/harness/session/session_memory.dart';
+import 'package:nai_launcher/features/agent/agent/agent.dart';
+import 'package:nai_launcher/features/agent/agent/harness/session/session.dart';
+import 'package:nai_launcher/features/agent/agent/harness/session/session_memory.dart';
 
 void main() {
   test('entry and record newest-first cursors page without overlap', () async {

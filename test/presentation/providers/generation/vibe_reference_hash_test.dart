@@ -2,10 +2,10 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/nai_image_enhancement_api_service.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_reference.dart';
-import 'package:nai_launcher/shared/data/services/vibe_library_storage_service.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/vibe_reference_service.dart';
+import 'package:nai_launcher/features/generation/data/datasources/remote/nai_image_enhancement_api_service.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
+import 'package:nai_launcher/features/generation/data/services/vibe_library_storage_service.dart';
+import 'package:nai_launcher/features/generation/providers/generation/vibe_reference_service.dart';
 
 class _Storage extends Mock implements VibeLibraryStorageService {}
 

@@ -1,0 +1,172 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../../shared/utils/localization_extension.dart';
+import '../../../providers/generation/image_workflow_controller.dart';
+import '../../../providers/generation/local_generation_controller.dart';
+import '../../../providers/image_generation_provider.dart';
+import '../../../../../shared/widgets/common/themed_dropdown.dart';
+import '../../../../../shared/widgets/common/elevated_card.dart';
+import '../../../../model_catalog/screens/model_showroom.dart';
+
+import '../../../../agent/agent_chat/widgets/creation_status.dart';
+import 'creation_controls.dart';
+import '../../../../agent/agent_chat/widgets/workspace_assistant.dart';
+import '../../../../artwork/screens/generation/studio_dock.dart';
+import '../../../../../shared/adaptive/adaptive_presenter.dart';
+import 'generation_param_sections.dart';
+import 'img2img_panel.dart';
+import 'local_generation_panel.dart';
+import 'local_workflow_form.dart';
+
+class DesktopCanvasParameters extends ConsumerStatefulWidget {
+  const DesktopCanvasParameters({super.key});
+
+  @override
+  ConsumerState<DesktopCanvasParameters> createState() =>
+      _DesktopCanvasParametersState();
+}
+
+class _DesktopCanvasParametersState
+    extends ConsumerState<DesktopCanvasParameters> {
+  final input = TextEditingController();
+  CanvasReply? status;
+
+  @override
+  void dispose() {
+    input.dispose();
+    super.dispose();
+  }
+
+  void chat() => openCanvasChat(context);
+
+  void send() => sendCanvasInstruction(
+    ref,
+    input,
+    (message) => setState(() => status = message),
+    fallback: (_) => chat(),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final pc = ref.watch(localGenerationProvider);
+    final workflow = ref.watch(imageWorkflowControllerProvider);
+    final params = ref.watch(generationParamsNotifierProvider);
+    final available =
+        !workflow.isEnhance &&
+        !workflow.isUpscale &&
+        (!pc.usesComputer ||
+            pc
+                    .canvasDraft(pc.canvasOperation(workflow, params))
+                    ?.model
+                    .canvas !=
+                null);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: ModelSwitcher(openChat: chat)),
+            const GeneralAssistant(),
+          ],
+        ),
+        const SizedBox(height: 8),
+        CanvasContext(
+          openParameters: () => AdaptivePresenter.showForm<void>(
+            context: context,
+            title: context.l10n.generation_paramsSettings,
+            dialogWidth: 480,
+            builder: (_, scroll) => ListView(
+              controller: scroll,
+              shrinkWrap: true,
+              children: [
+                if (pc.usesComputer)
+                  const LocalCanvasParameters()
+                else
+                  const Img2ImgPanel(),
+              ],
+            ),
+          ),
+        ),
+        if (status != null) CreationStatus.canvas(status!, open: chat),
+        if (available) ...[
+          CreationInput(
+            controller: input,
+            hint: context.l10n.creation_newHint,
+            send: () {
+              if (input.text.trim().isNotEmpty) send();
+            },
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: CanvasAssistant(
+              target: newImageTarget,
+              title: context.l10n.nav_generate,
+              open: chat,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class LocalCanvasParameters extends ConsumerWidget {
+  const LocalCanvasParameters({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final computer = ref.watch(localGenerationProvider);
+    final params = ref.watch(generationParamsNotifierProvider);
+    final workflow = ref.watch(imageWorkflowControllerProvider);
+    final operation = computer.canvasOperation(workflow, params);
+    final draft = computer.canvasDraft(operation);
+    final alternatives = computer.canvasWorkflows(operation);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        ParamSectionTitle(context.l10n.localImage_pc),
+        if (draft == null)
+          Text(
+            computer.connected
+                ? context.l10n.localImageUnsupportedOperation
+                : context.l10n.localImage_offline,
+          )
+        else ...[
+          if (alternatives.length > 1)
+            ThemedDropdown<String>(
+              value: draft.model.id,
+              items: [
+                for (final model in alternatives)
+                  DropdownMenuItem(
+                    value: model.id,
+                    child: Text(model.name, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: computer.busy || computer.hasJob
+                  ? null
+                  : (id) => computer.selectWorkflow(operation, id!),
+            )
+          else
+            Text(draft.model.name),
+          if (draft.needsWorkflowForm)
+            ElevatedCard(
+              padding: const EdgeInsets.all(12),
+              child: Material(
+                type: MaterialType.transparency,
+                child: LocalWorkflowForm(
+                  key: ObjectKey(draft),
+                  draft: draft,
+                  supplemental:
+                      draft.model.canvas != null && operation != 'upscale',
+                ),
+              ),
+            ),
+        ],
+        const Img2ImgPanel(),
+        const LocalCanvasResults(),
+      ],
+    );
+  }
+}

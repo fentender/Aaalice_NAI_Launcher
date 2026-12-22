@@ -1,8 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/utils/prompt_preset_resolution.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart';
-import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/generation_request_preparation_service.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
+import 'package:nai_launcher/features/generation/providers/generation/generation_request_preparation_service.dart';
 
 void main() {
   test(
@@ -13,7 +12,6 @@ void main() {
         GenerationPreparationDependencies(
           prompt: GenerationPromptPreparation(
             randomModeEnabled: false,
-            queueExecuting: false,
             generateAndApplyRandomPrompt: (_) async => '',
             resolveAliases: (source) {
               expanded.add(source);
@@ -22,14 +20,6 @@ void main() {
             applyFixedPositiveTags: (source) => '$source, /*disabled:fixed*/',
             applyFixedNegativeTags: (source) => source,
             fixedTagUsageSnapshot: const FixedTagUsageSnapshot(),
-            resolvePresets: (params) => PromptPresetResolution(
-              prompt: params.prompt,
-              negativePrompt: params.negativePrompt,
-              qualityToggle: false,
-              ucPreset: 0,
-              omitQualityTagHint: false,
-              omitUcPresetTagHint: false,
-            ),
           ),
           characters: GenerationCharacterPreparation(
             read: (_) => const CharacterPreparationSnapshot(
@@ -52,6 +42,9 @@ void main() {
         ),
       );
       const original = ImageParams(
+        transparentBackground: true,
+        qualityToggle: true,
+        ucPreset: 1,
         prompt: 'cat, /*disabled:<random:secret1,secret2>*/',
         negativePrompt: 'bad, /*disabled:noise*/',
       );
@@ -62,6 +55,17 @@ void main() {
       expect(prepared.params.characters.single.prompt, 'girl');
       expect(prepared.params.characters.single.negativePrompt, '');
       expect(original.prompt, contains('/*disabled:'));
+      expect(original.transparentBackground, isTrue);
+      for (final request in [
+        prepared.params,
+        await service.prepareSubsequentBatch(original),
+      ]) {
+        expect(request.qualityToggle, isFalse);
+        expect(request.transparentBackground, isFalse);
+        expect(request.ucPreset, 3);
+        expect(request.omitQualityTagHint, isTrue);
+        expect(request.omitUcPresetTagHint, isTrue);
+      }
     },
   );
   test(
@@ -71,7 +75,6 @@ void main() {
         GenerationPreparationDependencies(
           prompt: GenerationPromptPreparation(
             randomModeEnabled: false,
-            queueExecuting: false,
             generateAndApplyRandomPrompt: (_) async => '',
             resolveAliases: (prompt) => prompt == '<alice>'
                 ? 'girl, blue eyes, negative(red hair, glasses)'
@@ -80,14 +83,6 @@ void main() {
                 '$prompt, negative(fixed literal)',
             applyFixedNegativeTags: (prompt) => prompt,
             fixedTagUsageSnapshot: const FixedTagUsageSnapshot(),
-            resolvePresets: (params) => PromptPresetResolution(
-              prompt: params.prompt,
-              negativePrompt: params.negativePrompt,
-              qualityToggle: params.qualityToggle,
-              ucPreset: params.ucPreset,
-              omitQualityTagHint: params.omitQualityTagHint,
-              omitUcPresetTagHint: params.omitUcPresetTagHint,
-            ),
           ),
           characters: GenerationCharacterPreparation(
             read: (_) => const CharacterPreparationSnapshot(

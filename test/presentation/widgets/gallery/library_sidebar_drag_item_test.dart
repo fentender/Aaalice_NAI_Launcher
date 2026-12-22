@@ -2,10 +2,10 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/gallery/gallery_tree_drop_slot.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/widgets/gallery/library_sidebar_drag_item.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_tree_drop_slot.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/gallery/widgets/gallery/library_sidebar_drag_item.dart';
 
 void main() {
   Widget host({

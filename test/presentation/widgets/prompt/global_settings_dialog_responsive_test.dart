@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_preset.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/providers/random_preset_provider.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/global_settings_dialog.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_preset.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/prompt/providers/random_preset_provider.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/global_settings_dialog.dart';
 
 void main() {
   testWidgets('global settings adapts from 320 to 1600 with 3x text', (

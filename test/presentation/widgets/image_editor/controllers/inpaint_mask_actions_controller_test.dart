@@ -4,16 +4,16 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/utils/inpaint_mask_utils.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/controllers/editor_compression_controller.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/controllers/inpaint_mask_actions_controller.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/core/editor_state.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/core/input_handler.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/export/image_exporter_new.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/frame/editor_frame_controller.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/image_editor_controller.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/image_editor_types.dart';
-import 'package:nai_launcher/shared/presentation/widgets/image_editor/layers/layer_role.dart';
+import 'package:nai_launcher/features/generation/utils/inpaint_mask_utils.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/controllers/editor_compression_controller.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/controllers/inpaint_mask_actions_controller.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/core/editor_state.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/core/input_handler.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/export/image_exporter_new.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/frame/editor_frame_controller.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/image_editor_controller.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/image_editor_types.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/layers/layer_role.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../layers/layer_pixel_test_helpers.dart';
@@ -208,7 +208,7 @@ void main() {
 
   test('selection mask filling rasterizes directly without PNG or isolates', () {
     final source = File(
-      'lib/shared/presentation/widgets/image_editor/controllers/'
+      'lib/features/generation/widgets/image_editor/controllers/'
       'inpaint_mask_actions_controller.dart',
     ).readAsStringSync();
     final start = source.indexOf('applySelectionMask({');

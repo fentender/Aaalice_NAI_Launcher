@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/utils/vibe_performance_diagnostics.dart';
+import 'package:nai_launcher/features/generation/utils/vibe_performance_diagnostics.dart';
 
 void main() {
   group('VibePerformanceDiagnostics', () {

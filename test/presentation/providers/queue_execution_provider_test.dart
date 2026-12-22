@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' show Rect;
@@ -11,34 +12,99 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart' show HiveError;
 import 'package:image/image.dart' as img;
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/shared/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/shared/core/storage/queue_state_storage.dart';
-import 'package:nai_launcher/shared/core/storage/replication_queue_blob_store.dart';
-import 'package:nai_launcher/shared/core/storage/replication_queue_blob_store_provider.dart';
-import 'package:nai_launcher/shared/core/storage/replication_queue_storage.dart';
-import 'package:nai_launcher/shared/core/utils/focused_inpaint_input_exception.dart';
-import 'package:nai_launcher/shared/core/utils/inpaint_mask_utils.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/nai_image_generation_api_service.dart';
-import 'package:nai_launcher/shared/data/models/character/character_prompt.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart'
+import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
+import 'package:nai_launcher/features/queue/storage/queue_state_storage.dart';
+import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store.dart';
+import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store_provider.dart';
+import 'package:nai_launcher/features/queue/storage/replication_queue_storage.dart';
+import 'package:nai_launcher/features/generation/utils/focused_inpaint_input_exception.dart';
+import 'package:nai_launcher/features/generation/utils/inpaint_mask_utils.dart';
+import 'package:nai_launcher/features/generation/data/datasources/remote/nai_image_generation_api_service.dart';
+import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart'
     show ImageGenerationAction, ImageParams;
-import 'package:nai_launcher/shared/data/models/queue/failure_handling_strategy.dart';
-import 'package:nai_launcher/shared/data/models/queue/replication_task.dart';
-import 'package:nai_launcher/shared/data/models/queue/replication_task_generation_snapshot.dart';
-import 'package:nai_launcher/shared/data/models/queue/replication_task_status.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/services/queue_toolbox.dart';
-import 'package:nai_launcher/shared/presentation/providers/character_prompt_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/failure_handling_strategy.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/replication_task_generation_snapshot.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/replication_task_status.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/queue/agent_chat/services/queue_toolbox.dart';
+import 'package:nai_launcher/features/character/providers/character_prompt_provider.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/desktop/presentation/providers/krita/krita_bridge_notifier.dart';
-import 'package:nai_launcher/shared/presentation/providers/notification_settings_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/queue_execution_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/replication_queue_provider.dart';
+import 'package:nai_launcher/features/settings/providers/notification_settings_provider.dart';
+import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
+import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 
 import '../../helpers/memory_queue_blob_store.dart';
 import '../../helpers/queue_execution_harness.dart';
 
+class _ComputerStorage extends Mock implements SecureStorageService {}
+
 void main() {
+  for (final operation in ['resume', 'unknown', 'forget']) {
+    test('电脑队列恢复按原身份结算，不重发生成请求：$operation', () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final paths = <String>[];
+      server.listen((request) async {
+        paths.add(request.uri.path);
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(
+          jsonEncode(
+            request.uri.path == '/models'
+                ? {'models': []}
+                : {'status': 'completed', 'outputs': {}, 'output_names': {}},
+          ),
+        );
+        await request.response.close();
+      });
+      final task = ReplicationTask.create(prompt: 'pending');
+      final storage = _ComputerStorage();
+      final saved = {
+        'theworld.connection': jsonEncode({
+          'address': 'http://127.0.0.1:${server.port}',
+          'code': 'test',
+          'target': 'pc',
+        }),
+        'theworld.pendingJob': jsonEncode({
+          'queue': task.id,
+          if (operation != 'unknown') 'job': 'original',
+        }),
+      };
+      when(
+        () => storage.read(any()),
+      ).thenAnswer((call) async => saved[call.positionalArguments.single]);
+      when(() => storage.delete(any())).thenAnswer((call) async {
+        saved.remove(call.positionalArguments.single);
+      });
+      final container = buildControlledQueueContainer(
+        [task],
+        TestImageGenerationNotifier(),
+        extraOverrides: [
+          secureStorageServiceProvider.overrideWithValue(storage),
+        ],
+      );
+      addTearDown(container.dispose);
+      final computer = container.read(localGenerationProvider);
+      await computer.restore();
+      expect(computer.queueTask, task.id);
+      await container
+          .read(queueExecutionNotifierProvider.notifier)
+          .resumeComputer(forget: operation == 'forget');
+      expect(paths, ['/models', if (operation == 'resume') '/tasks/original']);
+      expect(computer.hasJob, isFalse);
+      expect(saved.containsKey('theworld.pendingJob'), isFalse);
+      final queue = container.read(replicationQueueNotifierProvider);
+      expect(queue.tasks, isEmpty);
+      expect(queue.failedTasks.map((task) => task.id), [
+        if (operation != 'resume') task.id,
+      ]);
+    });
+  }
+
   const existingCharacter = CharacterPrompt(
     id: 'existing-character',
     name: 'Existing',
@@ -2233,6 +2299,7 @@ class _PreflightImageGenerationNotifier extends ImageGenerationNotifier {
     bool preserveCharacterSnapshot = false,
     GenerationFocusedSnapshot? focusedOverride,
     bool bypassRandomPrompt = false,
+    GenerationTask? task,
   }) async {
     if (params.prompt == preflightPrompt) {
       final result = super.generate(
@@ -2241,6 +2308,7 @@ class _PreflightImageGenerationNotifier extends ImageGenerationNotifier {
         preserveCharacterSnapshot: preserveCharacterSnapshot,
         focusedOverride: focusedOverride,
         bypassRandomPrompt: bypassRandomPrompt,
+        task: task,
       );
       preflightResult.complete(
         result.then(
@@ -2253,8 +2321,10 @@ class _PreflightImageGenerationNotifier extends ImageGenerationNotifier {
     }
 
     startedPrompts.add(params.prompt);
+    task?.start();
     state = state.copyWith(status: GenerationStatus.generating);
-    return const GenerationRunCompleted();
+    // 此替身只模拟下一条进入执行，测试结束前不会收到终态。
+    return Completer<GenerationOutcome>().future;
   }
 }
 

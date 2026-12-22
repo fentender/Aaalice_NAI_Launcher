@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/data/models/metadata/metadata_import_options.dart';
-import 'package:nai_launcher/shared/data/services/metadata_import_selection_store.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/features/gallery/data/models/metadata/metadata_import_options.dart';
+import 'package:nai_launcher/features/gallery/data/services/metadata_import_selection_store.dart';
 
 import '../../helpers/memory_local_storage.dart';
 

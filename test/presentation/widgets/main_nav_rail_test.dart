@@ -3,17 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/shared/core/constants/app_version.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/data/models/auth/saved_account.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/data/services/account_manager_provider.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/queue_execution_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/replication_queue_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/theme_provider.dart';
-import 'package:nai_launcher/shared/presentation/widgets/navigation/main_nav_rail.dart';
-import 'package:nai_launcher/shared/presentation/widgets/settings/account_profile_sheet.dart';
+import 'package:nai_launcher/core/constants/app_version.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/settings/data/models/auth/saved_account.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/settings/data/services/account_manager_provider.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
+import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
+import 'package:nai_launcher/features/settings/providers/theme_provider.dart';
+import 'package:nai_launcher/shared/widgets/navigation/main_nav_rail.dart';
+import 'package:nai_launcher/features/settings/widgets/settings/account_profile_sheet.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../helpers/adaptive_panel_expectations.dart';
@@ -193,7 +193,7 @@ void main() {
       tester.getSize(find.byKey(const Key('main-nav-rail'))).width,
       MainNavRail.collapsedWidth,
     );
-    expect(_labelOpacity(tester, '画布'), 0);
+    expect(_labelOpacity(tester, '生成'), 0);
 
     final agentIcon = find.byIcon(Icons.smart_toy_outlined);
     final agentTooltip = find.ancestor(
@@ -223,9 +223,9 @@ void main() {
       tester.getSize(find.byKey(const Key('main-nav-rail'))).width,
       MainNavRail.expandedWidth,
     );
-    expect(find.text('画布'), findsOneWidget);
-    expect(find.text('本地图库'), findsOneWidget);
-    expect(find.text('在线画廊'), findsOneWidget);
+    expect(find.text('生成'), findsOneWidget);
+    expect(find.text('创作'), findsOneWidget);
+    expect(find.text('素材库'), findsOneWidget);
     expect(find.text('统计'), findsOneWidget);
     expect(find.text('Discord 社群'), findsOneWidget);
     expect(find.text('GitHub 仓库'), findsOneWidget);
@@ -243,7 +243,7 @@ void main() {
       tester.getSize(find.byKey(const Key('main-nav-rail'))).width,
       MainNavRail.collapsedWidth,
     );
-    expect(_labelOpacity(tester, '画布'), 0);
+    expect(_labelOpacity(tester, '生成'), 0);
     expect(tester.takeException(), isNull);
   });
 
@@ -315,7 +315,7 @@ void main() {
       tester.getBottomRight(find.byKey(const Key('main-nav-toggle'))).dy,
       anchoredToggleBottom,
     );
-    final sharedLabelAnimation = _labelFade(tester, '画布').opacity;
+    final sharedLabelAnimation = _labelFade(tester, '生成').opacity;
     final normalizedWidth =
         (expandingWidth - MainNavRail.collapsedWidth) /
         (MainNavRail.expandedWidth - MainNavRail.collapsedWidth);
@@ -344,7 +344,7 @@ void main() {
 
     await tester.pumpAndSettle();
     expect(_railWidth(tester), MainNavRail.expandedWidth);
-    expect(_labelOpacity(tester, '画布'), 1);
+    expect(_labelOpacity(tester, '生成'), 1);
     expect(storage.isExpanded, isTrue);
     expect(tester.takeException(), isNull);
 
@@ -396,7 +396,9 @@ void main() {
     );
     await tester.pump();
 
-    final selectedBefore = tester.widget<Icon>(find.byIcon(Icons.folder)).color;
+    final selectedBefore = tester
+        .widget<Icon>(find.byIcon(Icons.photo_library))
+        .color;
     await tester.scrollUntilVisible(
       find.byKey(const Key('main-nav-toggle')),
       120,
@@ -409,9 +411,9 @@ void main() {
     await tester.pump();
 
     expect(_railWidth(tester), MainNavRail.expandedWidth);
-    expect(_labelOpacity(tester, '画布'), 1);
+    expect(_labelOpacity(tester, '生成'), 1);
     expect(
-      tester.widget<Icon>(find.byIcon(Icons.folder)).color,
+      tester.widget<Icon>(find.byIcon(Icons.photo_library)).color,
       selectedBefore,
     );
     verifyNever(() => navigationShell.goBranch(any()));
@@ -716,7 +718,9 @@ void main() {
           builder: (context, child) => ValueListenableBuilder<Brightness>(
             valueListenable: platformBrightness,
             builder: (context, brightness, _) => MediaQuery(
-              data: MediaQuery.of(context).copyWith(platformBrightness: brightness),
+              data: MediaQuery.of(
+                context,
+              ).copyWith(platformBrightness: brightness),
               child: child!,
             ),
           ),
@@ -748,7 +752,9 @@ void main() {
     expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
     expect(find.text('切换深色模式'), findsOneWidget);
 
-    await container.read(themeNotifierProvider.notifier).setThemeMode(ThemeMode.system);
+    await container
+        .read(themeNotifierProvider.notifier)
+        .setThemeMode(ThemeMode.system);
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
     expect(find.text('切换深色模式'), findsOneWidget);
@@ -758,7 +764,9 @@ void main() {
     expect(container.read(themeNotifierProvider).themeMode, ThemeMode.dark);
     expect(storage.themeMode, 'dark');
 
-    await container.read(themeNotifierProvider.notifier).setThemeMode(ThemeMode.system);
+    await container
+        .read(themeNotifierProvider.notifier)
+        .setThemeMode(ThemeMode.system);
     platformBrightness.value = Brightness.dark;
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.light_mode_outlined), findsOneWidget);

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/utils/prompt_edit_document.dart';
+import 'package:nai_launcher/features/prompt/utils/prompt_edit_document.dart';
 
 void main() {
   test(

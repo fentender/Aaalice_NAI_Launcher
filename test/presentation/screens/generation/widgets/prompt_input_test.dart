@@ -1,36 +1,36 @@
 import 'dart:ui' show PointerDeviceKind;
 
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/tag_editor_view.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/tag_editor_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:nai_launcher/shared/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/shared/core/services/prompt_token_counter_service.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/data/models/character/character_prompt.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/providers/prompt_assistant_history_provider.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/providers/prompt_assistant_state_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/character_position_canvas_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/character_prompt_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/generation_params_notifier.dart';
-import 'package:nai_launcher/shared/presentation/providers/prompt_token_counter_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/generation/widgets/prompt_input.dart';
-import 'package:nai_launcher/shared/presentation/themes/core/input_surface_style.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/input_surface_container.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/themed_input.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/weight_adjust_toolbar.dart';
-import 'package:nai_launcher/shared/presentation/widgets/character/character_prompt_button.dart';
-import 'package:nai_launcher/shared/presentation/widgets/character/inline_character_editor.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/fixed_tags_button.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/quality_tags_selector.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/uc_preset_selector.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/unified/unified_prompt_config.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/unified/unified_prompt_input.dart';
+import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/features/prompt/services/prompt_token_counter_service.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/providers/prompt_assistant_history_provider.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/providers/prompt_assistant_state_provider.dart';
+import 'package:nai_launcher/features/character/providers/character_position_canvas_provider.dart';
+import 'package:nai_launcher/features/character/providers/character_prompt_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
+import 'package:nai_launcher/features/prompt/providers/prompt_token_counter_provider.dart';
+import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_input.dart';
+import 'package:nai_launcher/shared/themes/core/input_surface_style.dart';
+import 'package:nai_launcher/shared/widgets/common/input_surface_container.dart';
+import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
+import 'package:nai_launcher/shared/widgets/common/weight_adjust_toolbar.dart';
+import 'package:nai_launcher/features/character/widgets/character/character_prompt_button.dart';
+import 'package:nai_launcher/features/character/widgets/character/inline_character_editor.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/fixed_tags_button.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/quality_tags_selector.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/uc_preset_selector.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/unified/unified_prompt_config.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/unified/unified_prompt_input.dart';
 
 import '../../../../helpers/memory_local_storage.dart';
 
@@ -392,8 +392,6 @@ void main() {
     final secondaryActions = [
       find.byKey(const ValueKey('generation_prompt_mobile_character_action')),
       find.byKey(const ValueKey('generation_prompt_mobile_fixed_tags_action')),
-      find.byKey(const ValueKey('generation_prompt_mobile_quality_action')),
-      find.byKey(const ValueKey('generation_prompt_mobile_uc_action')),
       find.byKey(const ValueKey('generation_prompt_mobile_bottom_actions')),
     ];
     final editor = find.byKey(
@@ -728,20 +726,7 @@ void main() {
       const ValueKey('generation_negative_locked_label'),
     );
     expect(lockedLabel, findsNothing);
-    final ucButton = tester.widget<TextButton>(
-      find.descendant(
-        of: find.byType(UcPresetSelector),
-        matching: find.byType(TextButton),
-      ),
-    );
-    expect(ucButton.onPressed, isNull);
-    expect(
-      find.descendant(
-        of: find.byType(UcPresetSelector),
-        matching: find.text('重度'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.byType(UcPresetSelector), findsNothing);
 
     await tester.tap(find.byIcon(Icons.block).first);
     await tester.pump();
@@ -754,7 +739,7 @@ void main() {
     expect(find.text('节约档不发送'), findsOneWidget);
   });
 
-  testWidgets('V5 透明背景开关切换正负面提示词后仍然可见', (tester) async {
+  testWidgets('V5 正负面提示词均只保留通用控件', (tester) async {
     final storage = _TestLocalStorageService(
       defaultModel: 'nai-diffusion-5-curated',
     );
@@ -803,7 +788,8 @@ void main() {
       const ValueKey('generation_transparent_background_toggle'),
     );
 
-    expect(toggle, findsOneWidget);
+    expect(toggle, findsNothing);
+    final tagMode = find.byKey(const ValueKey('tag-mode-button'));
     final footer = find.byKey(const ValueKey('generation_prompt_footer'));
     final assistant = find.byKey(
       const ValueKey(
@@ -855,31 +841,12 @@ void main() {
     }
     await hover.removePointer();
     expect(
-      tester.getTopLeft(toggle).dy,
+      tester.getTopLeft(tagMode).dy,
       greaterThanOrEqualTo(tester.getBottomLeft(promptField).dy),
     );
     expect(
-      tester.getTopLeft(toggle).dx,
+      tester.getTopLeft(tagMode).dx,
       closeTo(tester.getTopLeft(promptField).dx, 1),
-    );
-    expect(
-      tester.getRect(find.byKey(const ValueKey('tag-mode-button'))).left,
-      greaterThan(tester.getRect(toggle).right),
-    );
-    expect(
-      tester
-          .widget<Semantics>(
-            find.descendant(
-              of: toggle,
-              matching: find.byWidgetPredicate(
-                (widget) =>
-                    widget is Semantics && widget.properties.toggled != null,
-              ),
-            ),
-          )
-          .properties
-          .toggled,
-      isFalse,
     );
 
     final count = find.byKey(const ValueKey('generation_prompt_footer_count'));
@@ -894,7 +861,7 @@ void main() {
       closeTo(tester.getRect(count).left - 8, 0.1),
     );
     expect(
-      tester.getRect(toggle).right,
+      tester.getRect(tagMode).right,
       lessThanOrEqualTo(collapsedAssistant.left),
     );
     await tester.tap(
@@ -905,7 +872,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 160));
 
-    expect(toggle, findsOneWidget);
+    expect(toggle, findsNothing);
     expect(count.hitTestable(), findsOneWidget);
     expect(tester.getRect(footer), collapsedFooter);
     expect(tester.getRect(assistant).right, collapsedAssistant.right);
@@ -914,7 +881,7 @@ void main() {
       tester.getRect(assistant).left,
       greaterThanOrEqualTo(collapsedFooter.left),
     );
-    expect(toggle.hitTestable(), findsOneWidget);
+    expect(tagMode.hitTestable(), findsOneWidget);
 
     await tester.tap(
       find.descendant(
@@ -924,42 +891,6 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 160));
 
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    addTearDown(mouse.removePointer);
-    await mouse.addPointer(location: Offset.zero);
-    await mouse.moveTo(tester.getCenter(toggle));
-    await tester.pump(const Duration(milliseconds: 301));
-
-    final toggleTooltip = find.ancestor(
-      of: toggle,
-      matching: find.byType(Tooltip),
-    );
-    expect(toggleTooltip, findsOneWidget);
-    expect(tester.widget<Tooltip>(toggleTooltip).richMessage, isNotNull);
-
-    await mouse.moveTo(const Offset(950, 400));
-    await tester.pump();
-
-    await tester.tap(toggle);
-    await tester.pump();
-
-    expect(
-      tester
-          .widget<Semantics>(
-            find.descendant(
-              of: toggle,
-              matching: find.byWidgetPredicate(
-                (widget) =>
-                    widget is Semantics && widget.properties.toggled != null,
-              ),
-            ),
-          )
-          .properties
-          .toggled,
-      isTrue,
-    );
-    expect(storage.savedTransparentBackground, isTrue);
-
     await tester.tap(find.byIcon(Icons.block).first);
     await tester.pump();
 
@@ -967,22 +898,7 @@ void main() {
       find.byKey(const ValueKey('generation_prompt_negative_input')),
       findsOneWidget,
     );
-    expect(toggle, findsOneWidget);
-    expect(
-      tester
-          .widget<Semantics>(
-            find.descendant(
-              of: toggle,
-              matching: find.byWidgetPredicate(
-                (widget) =>
-                    widget is Semantics && widget.properties.toggled != null,
-              ),
-            ),
-          )
-          .properties
-          .toggled,
-      isTrue,
-    );
+    expect(toggle, findsNothing);
   });
 
   testWidgets('320 宽桌面侧栏可滚动到全部提示词入口且助手贴近计数', (tester) async {
@@ -1056,11 +972,7 @@ void main() {
         closeTo(tester.getRect(count).left - 8, 0.1),
       );
 
-      for (final key in const [
-        'generation_prompt_mobile_fixed_tags_action',
-        'generation_prompt_mobile_quality_action',
-        'generation_prompt_mobile_uc_action',
-      ]) {
+      for (final key in const ['generation_prompt_mobile_fixed_tags_action']) {
         final action = find.byKey(ValueKey(key));
         expect(action, findsOneWidget);
         expect(action.hitTestable(), findsOneWidget);
@@ -1179,12 +1091,7 @@ void main() {
         tester.widget<FixedTagsButton>(find.byType(FixedTagsButton)).iconOnly,
         isFalse,
       );
-      expect(
-        tester
-            .widget<QualityTagsSelector>(find.byType(QualityTagsSelector))
-            .iconOnly,
-        isFalse,
-      );
+      expect(find.byType(QualityTagsSelector), findsNothing);
       final bottomActions = find.byKey(
         const ValueKey('generation_prompt_bottom_actions'),
       );
@@ -1295,27 +1202,11 @@ void main() {
       expect(toolbar, findsOneWidget);
       expect(tester.getSize(toolbar).height, 48);
       expect(
-        tester
-            .getSize(
-              find.byKey(const ValueKey('generation_prompt_type_switch')),
-            )
-            .width,
-        lessThanOrEqualTo(200),
-      );
-      expect(
         tester.widget<FixedTagsButton>(find.byType(FixedTagsButton)).iconOnly,
         isFalse,
       );
-      expect(
-        tester
-            .widget<QualityTagsSelector>(find.byType(QualityTagsSelector))
-            .iconOnly,
-        isFalse,
-      );
-      expect(
-        tester.widget<UcPresetSelector>(find.byType(UcPresetSelector)).iconOnly,
-        isFalse,
-      );
+      expect(find.byType(QualityTagsSelector), findsNothing);
+      expect(find.byType(UcPresetSelector), findsNothing);
       final typeSwitch = find.byKey(
         const ValueKey('generation_prompt_type_switch'),
       );
@@ -1330,17 +1221,8 @@ void main() {
         tester.getRect(compactActions).right,
         closeTo(tester.getRect(toolbar).right, 0.1),
       );
-      expect(
-        find.descendant(
-          of: find.byType(UcPresetSelector),
-          matching: find.byType(Text),
-        ),
-        findsOneWidget,
-      );
       for (final control in <Finder>[
         find.byType(FixedTagsButton),
-        find.byType(QualityTagsSelector),
-        find.byType(UcPresetSelector),
         find.widgetWithIcon(IconButton, Icons.fullscreen),
       ]) {
         expect(
@@ -1426,8 +1308,6 @@ void main() {
     final narrowToolbarActions = [
       find.byKey(const ValueKey('generation_prompt_mobile_character_action')),
       find.byKey(const ValueKey('generation_prompt_mobile_fixed_tags_action')),
-      find.byKey(const ValueKey('generation_prompt_mobile_quality_action')),
-      find.byKey(const ValueKey('generation_prompt_mobile_uc_action')),
     ];
     for (final action in narrowToolbarActions) {
       expect(action, findsOneWidget);
@@ -1457,7 +1337,7 @@ void main() {
 
     final inputRect = tester.getRect(input);
 
-    expect(transparent, findsOneWidget);
+    expect(transparent, findsNothing);
     expect(count, findsOneWidget);
     expect(find.text('259 / 1471'), findsOneWidget);
     expect(
@@ -1476,10 +1356,6 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(
-      tester.getRect(transparent).top,
-      greaterThanOrEqualTo(inputRect.bottom),
-    );
     expect(tester.getRect(count).top, greaterThanOrEqualTo(inputRect.bottom));
     final collapsedRect = tester.getRect(assistant);
     expect(collapsedRect.top, greaterThanOrEqualTo(inputRect.bottom));
@@ -1494,9 +1370,6 @@ void main() {
       tester.getRect(actionScroll).right,
       lessThanOrEqualTo(collapsedRect.left),
     );
-    await tester.ensureVisible(transparent);
-    await tester.pump();
-    expect(transparent.hitTestable(), findsOneWidget);
     final collapsedFooterHeight = tester.getSize(footer).height;
 
     await tester.tap(
@@ -1580,9 +1453,7 @@ void main() {
     );
     expect(tester.getRect(assistant), collapsedRect);
     expect(tester.getSize(footer).height, collapsedFooterHeight);
-    await tester.ensureVisible(transparent);
-    await tester.pump();
-    expect(transparent.hitTestable(), findsOneWidget);
+    expect(transparent, findsNothing);
     expect(tester.takeException(), isNull);
   });
 

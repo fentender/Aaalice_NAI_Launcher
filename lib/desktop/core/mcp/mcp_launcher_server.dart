@@ -1,7 +1,7 @@
 import 'package:dart_mcp/server.dart' as mcp;
 
-import '../../../shared/core/agent/agent_types.dart';
-import '../../../shared/core/utils/portable_logger.dart';
+import '../../../features/agent/agent/agent_types.dart';
+import '../../../core/utils/portable_logger.dart';
 import 'mcp_server_constants.dart';
 import 'mcp_tool_adapter.dart';
 import 'mcp_tool_executor.dart';

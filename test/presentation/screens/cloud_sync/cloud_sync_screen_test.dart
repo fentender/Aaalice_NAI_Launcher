@@ -3,18 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/backend/cloud_sync_backend.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/cloud_drive_provider.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/oauth/cloud_drive_oauth_client.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/oauth/cloud_drive_oauth_config.dart';
-import 'package:nai_launcher/shared/core/cloud_sync/oauth/cloud_drive_oauth_models.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/providers/cloud_sync/cloud_sync_flight_gate.dart';
-import 'package:nai_launcher/shared/presentation/providers/cloud_sync/cloud_sync_provider_wiring.dart';
-import 'package:nai_launcher/shared/presentation/providers/cloud_sync/cloud_sync_ui_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/settings/settings_screen.dart';
-import 'package:nai_launcher/shared/presentation/screens/settings/settings_section.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/backend/cloud_sync_backend.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/cloud_drive_provider.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/oauth/cloud_drive_oauth_client.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/oauth/cloud_drive_oauth_config.dart';
+import 'package:nai_launcher/features/settings/cloud_sync/oauth/cloud_drive_oauth_models.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/settings/providers/cloud_sync/cloud_sync_flight_gate.dart';
+import 'package:nai_launcher/features/settings/providers/cloud_sync/cloud_sync_provider_wiring.dart';
+import 'package:nai_launcher/features/settings/providers/cloud_sync/cloud_sync_ui_provider.dart';
+import 'package:nai_launcher/features/settings/screens/settings/settings_screen.dart';
+import 'package:nai_launcher/features/settings/screens/settings/settings_section.dart';
 
 void main() {
   testWidgets('未连接布局在 320–1600 宽度与 3x 文本下均无 overflow', (tester) async {

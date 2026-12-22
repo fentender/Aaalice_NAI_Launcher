@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-import '../../../../shared/core/utils/image_share_sanitizer.dart';
-import '../../../../shared/data/services/metadata/hash_calculator.dart';
+import '../../../../core/utils/image_share_sanitizer.dart';
+import '../../../../features/gallery/data/services/metadata/hash_calculator.dart';
 
 /// Optional, content-addressed files for clients that render Markdown images.
 /// Only already-prepared outgoing bytes enter this cache, never source paths.

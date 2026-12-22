@@ -3,16 +3,16 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import '../../../../shared/core/agent/agent_types.dart';
-import '../../../../shared/core/agent/harness/tools/image.dart';
-import '../../../../shared/core/agent/resources/agent_chat_resource_reference.dart';
-import '../../../../shared/core/agent/resources/agent_chat_resource_reference_codec.dart';
+import '../../../../features/agent/agent/agent_types.dart';
+import '../../../../features/agent/agent/harness/tools/image.dart';
+import '../../../../features/agent/agent/resources/agent_chat_resource_reference.dart';
+import '../../../../features/agent/agent/resources/agent_chat_resource_reference_codec.dart';
 import '../../../core/mcp/mcp_image_http_endpoint.dart';
-import '../../../../shared/core/utils/image_share_sanitizer.dart';
-import '../../../../shared/core/utils/nai_resolution_adapter.dart';
-import '../../../../shared/presentation/agent_chat/services/defined_agent_tool.dart';
-import '../../../../shared/presentation/agent_chat/services/image_resource_action_service.dart';
-import '../../../../shared/presentation/agent_chat/services/image_presentation_toolbox.dart';
+import '../../../../core/utils/image_share_sanitizer.dart';
+import '../../../../features/generation/utils/nai_resolution_adapter.dart';
+import '../../../../features/agent/agent_chat/services/defined_agent_tool.dart';
+import '../../../../features/agent/agent_chat/services/image_resource_action_service.dart';
+import '../../../../features/agent/agent_chat/services/image_presentation_toolbox.dart';
 import 'mcp_image_display_cache.dart';
 
 /// 客户端呈现图片的方式，只决定返回哪种 Markdown，不改变返回的图片字节。

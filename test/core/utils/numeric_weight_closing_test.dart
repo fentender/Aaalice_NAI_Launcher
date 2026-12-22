@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/utils/nai_prompt_formatter.dart';
-import 'package:nai_launcher/shared/core/utils/numeric_weight_closing.dart';
-import 'package:nai_launcher/shared/core/utils/prompt_edit_document.dart';
-import 'package:nai_launcher/shared/core/utils/sd_to_nai_converter.dart';
+import 'package:nai_launcher/features/prompt/utils/nai_prompt_formatter.dart';
+import 'package:nai_launcher/features/prompt/utils/numeric_weight_closing.dart';
+import 'package:nai_launcher/features/prompt/utils/prompt_edit_document.dart';
+import 'package:nai_launcher/features/prompt/utils/sd_to_nai_converter.dart';
 
 void main() {
   group('NumericWeightClosing.endsAmbiguously', () {

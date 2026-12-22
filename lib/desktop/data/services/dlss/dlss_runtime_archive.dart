@@ -4,7 +4,7 @@ import 'package:archive/archive_io.dart' hide ZLibDecoder;
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../../shared/core/utils/isolate_pool.dart';
+import '../../../../core/utils/isolate_pool.dart';
 
 const dlssRuntimeFiles = {
   'nvngx_dlssnr.dll',

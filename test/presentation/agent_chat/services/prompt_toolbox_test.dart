@@ -3,15 +3,15 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/agent_types.dart';
-import 'package:nai_launcher/shared/core/agent/harness/harness_types.dart';
-import 'package:nai_launcher/shared/core/agent/harness/skills.dart';
-import 'package:nai_launcher/shared/data/models/character/character_prompt.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart'
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/harness/harness_types.dart';
+import 'package:nai_launcher/features/agent/agent/harness/skills.dart';
+import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart'
     show ImageParams;
-import 'package:nai_launcher/shared/presentation/agent_chat/services/prompt_toolbox.dart';
-import 'package:nai_launcher/shared/presentation/providers/character_prompt_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/generation_params_notifier.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/prompt_toolbox.dart';
+import 'package:nai_launcher/features/character/providers/character_prompt_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
 
 final _refProvider = Provider<Ref>((ref) => ref);
 

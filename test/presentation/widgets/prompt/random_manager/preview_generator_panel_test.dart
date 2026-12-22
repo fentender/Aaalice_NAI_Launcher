@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/shared/core/constants/api_constants.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_prompt_result.dart';
-import 'package:nai_launcher/shared/data/services/random_prompt_generator.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/generation_params_notifier.dart';
-import 'package:nai_launcher/shared/presentation/providers/prompt_config_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/random_preset_provider.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/random_manager/preview_generator_panel.dart';
+import 'package:nai_launcher/core/constants/api_constants.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_prompt_result.dart';
+import 'package:nai_launcher/features/prompt/data/services/random_prompt_generator.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
+import 'package:nai_launcher/features/prompt/providers/prompt_config_provider.dart';
+import 'package:nai_launcher/features/prompt/providers/random_preset_provider.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/random_manager/preview_generator_panel.dart';
 
 import '../../../../helpers/random_preset_test_harness.dart';
 import '../../../../helpers/text_layout_expectations.dart';
@@ -34,6 +34,7 @@ class _RecordingPromptConfigNotifier extends PromptConfigNotifier {
   @override
   Future<RandomPromptResult> generateRandomPrompt({
     required String model,
+    String? presetId,
     int? seed,
   }) async {
     requestedModel = model;

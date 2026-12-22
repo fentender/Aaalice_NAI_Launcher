@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_source.dart';
 
 void main() {
   test('only Danbooru advertises remote blacklist synchronization', () {

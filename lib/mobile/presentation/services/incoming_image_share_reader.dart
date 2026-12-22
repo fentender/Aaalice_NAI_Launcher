@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import '../../../shared/presentation/utils/dropped_file_reader.dart';
+import '../../../shared/utils/dropped_file_reader.dart';
 
 typedef SharedImageDownloader = Future<DroppedFileData?> Function(Uri uri);
 

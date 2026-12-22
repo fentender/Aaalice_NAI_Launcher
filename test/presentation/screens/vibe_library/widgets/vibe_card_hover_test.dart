@@ -5,18 +5,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:nai_launcher/shared/core/cache/box_fit_resize_image.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_library_entry.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_reference.dart';
-import 'package:nai_launcher/shared/data/services/vibe_library_storage_service.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/presentation/screens/vibe_library/widgets/vibe_card.dart';
-import 'package:nai_launcher/shared/presentation/screens/vibe_library/widgets/vibe_hover_preview.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/card_action_buttons.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/image_card_actions.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/image_hover_preview.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/library_card_badges.dart';
+import 'package:nai_launcher/features/gallery/cache/box_fit_resize_image.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_library_entry.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
+import 'package:nai_launcher/features/generation/data/services/vibe_library_storage_service.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/features/generation/screens/vibe_library/widgets/vibe_card.dart';
+import 'package:nai_launcher/features/generation/screens/vibe_library/widgets/vibe_hover_preview.dart';
+import 'package:nai_launcher/shared/widgets/common/card_action_buttons.dart';
+import 'package:nai_launcher/shared/widgets/common/image_card_actions.dart';
+import 'package:nai_launcher/shared/widgets/common/image_hover_preview.dart';
+import 'package:nai_launcher/shared/widgets/common/library_card_badges.dart';
 
 void main() {
   test('悬浮预览使用稳定的可读宽度且不会随窗口无限增长', () {

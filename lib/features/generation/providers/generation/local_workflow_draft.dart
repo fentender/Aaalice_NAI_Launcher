@@ -1,0 +1,221 @@
+import 'dart:typed_data';
+
+import '../../data/datasources/remote/local_image_api.dart';
+import 'creation_parameters.dart';
+
+typedef LocalWorkflowRequest = ({
+  bool strictMask,
+  String workflow,
+  Map<String, dynamic> inputs,
+  List<String> outputs,
+});
+
+/// 保留在画布上编辑的工作流字段，收起参数面板不会丢失草稿。
+class LocalWorkflowDraft {
+  LocalWorkflowDraft(this.model)
+    : fields = List.unmodifiable(
+        model.inputs
+            .where((field) => field['display'] != 'hidden')
+            .map(LocalWorkflowField.new),
+      ),
+      _outputs = {
+        for (final output in model.outputs)
+          if (output['default'] == true) output['id'] as String,
+      } {
+    if (model.creationModes.isNotEmpty) {
+      applyParameters(parameters.change(const {}, tier: 'daily'));
+    }
+  }
+
+  final LocalImageModel model;
+  final List<LocalWorkflowField> fields;
+  final Set<String> _outputs;
+  bool strictMask = false;
+  String? _mode;
+  Set<String> _locks = const {};
+
+  bool get needsWorkflowForm =>
+      model.canvas == null ||
+      model.canvas!.operation == 'upscale' ||
+      model.outputs.length > 1 ||
+      editableFields.any(
+        (f) => f.count > 1 || {'image', 'video', 'mask'}.contains(f.type),
+      );
+
+  CreationParameters get parameters => CreationParameters.local(
+    model,
+    {
+      for (final field in editableFields)
+        if (field.valueAt(0) case final Object value)
+          field.id: switch (field.type) {
+            'integer' => int.tryParse(value.toString()) ?? value,
+            'number' => double.tryParse(value.toString()) ?? value,
+            _ => value,
+          },
+    },
+    mode: _mode,
+    locks: _locks,
+    strict: strictMask,
+  );
+
+  void applyParameters(CreationParameters next) {
+    _mode = next.mode;
+    _locks = next.locks;
+    for (final field in editableFields) {
+      if (next.values.containsKey(field.id)) {
+        field.setValue(0, next.values[field.id]);
+      }
+    }
+  }
+
+  Iterable<LocalWorkflowField> get editableFields {
+    final bound = model.canvas?.bindings.values;
+    return fields.where((field) => bound == null || !bound.contains(field.id));
+  }
+
+  bool includesOutput(String id) => _outputs.contains(id);
+
+  void selectOutput(String id, bool selected) {
+    if (selected) {
+      _outputs.add(id);
+    } else {
+      _outputs.remove(id);
+    }
+  }
+
+  static String? matchedMode(
+    LocalImageModel model,
+    LocalGenerationReceipt receipt,
+  ) => model.creationModes.entries
+      .where(
+        (e) =>
+            e.value.parameters.entries.every(
+              (p) => receipt.inputs[p.key] == p.value,
+            ) &&
+            (e.value.sizes.isEmpty ||
+                e.value.sizes.values.contains((
+                  receipt.inputs['width'],
+                  receipt.inputs['height'],
+                ))),
+      )
+      .firstOrNull
+      ?.key;
+
+  void restore(LocalGenerationReceipt receipt) {
+    _mode = matchedMode(model, receipt);
+    for (final field in editableFields) {
+      final value = receipt.inputs[field.id];
+      for (var index = 0; index < field.count; index++) {
+        field.setValue(
+          index,
+          value is List && index < value.length
+              ? value[index]
+              : field.count == 1
+              ? value
+              : null,
+        );
+      }
+    }
+    _outputs
+      ..clear()
+      ..addAll(
+        receipt.outputs.where(
+          (id) => model.outputs.any((output) => output['id'] == id),
+        ),
+      );
+  }
+
+  void setMedia(
+    LocalWorkflowField field,
+    int index,
+    Uint8List? bytes, [
+    String? name,
+  ]) {
+    field.setValue(index, bytes);
+    field._files[index] = name;
+    for (final mask in fields) {
+      if (mask.type == 'mask' && mask.definition['same_size_as'] == field.id) {
+        mask.setValue(index, null);
+        mask._files.remove(index);
+      }
+    }
+  }
+
+  LocalWorkflowRequest snapshot(Map<String, Object?> canvasValues) {
+    if (_outputs.isEmpty) throw const FormatException('缺少工作流输出');
+    final inputs = <String, dynamic>{};
+    final rolesByField = {
+      for (final entry
+          in (model.canvas?.bindings ?? const <String, String>{}).entries)
+        entry.value: entry.key,
+    };
+    for (final field in fields) {
+      final role = rolesByField[field.id];
+      final value = field._submission(
+        role == null ? null : [canvasValues[role]],
+      );
+      if (value != null) inputs[field.id] = value;
+    }
+    return (
+      workflow: model.id,
+      strictMask: strictMask,
+      inputs: Map.unmodifiable(inputs),
+      outputs: List.unmodifiable(_outputs),
+    );
+  }
+}
+
+class LocalWorkflowField {
+  LocalWorkflowField(this.definition)
+    : _values = List.filled(definition['count'] as int? ?? 1, null);
+
+  final Map<String, dynamic> definition;
+  final List<Object?> _values;
+  final _files = <int, String?>{};
+
+  String get id => definition['id'] as String;
+  String get name => definition['name'] as String;
+  String get type => definition['type'] as String;
+  int get count => _values.length;
+  bool get required => definition['required'] as bool;
+  bool get advanced => definition['display'] == 'advanced';
+
+  Object? valueAt(int index) => _values[index];
+  String? filenameAt(int index) => _files[index];
+  void setValue(int index, Object? value) => _values[index] = value;
+
+  Object? defaultAt(int index) {
+    final initial = definition['default'];
+    return initial is List ? initial[index] : initial;
+  }
+
+  Object? _submission(List<Object?>? boundValues) {
+    final values = boundValues ?? _values;
+    if (!required &&
+        values.every((value) => value == null) &&
+        (definition['default'] == null ||
+            type == 'image' ||
+            type == 'mask' ||
+            type == 'video')) {
+      return null;
+    }
+    final items = <Object>[];
+    for (var i = 0; i < values.length; i++) {
+      final value = values[i] ?? defaultAt(i);
+      final item = switch (type) {
+        'boolean' => value ?? false,
+        'integer' => int.tryParse(value.toString()),
+        'number' => double.tryParse(value.toString()),
+        'image' || 'mask' || 'video' => value is Uint8List ? value : null,
+        _ => value,
+      };
+      if (item == null ||
+          (item is String && required && item.trim().isEmpty) ||
+          (item is num && !item.isFinite)) {
+        throw FormatException(name);
+      }
+      items.add(item);
+    }
+    return count == 1 ? items.single : items;
+  }
+}

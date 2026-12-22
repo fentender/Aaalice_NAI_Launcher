@@ -4,10 +4,10 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/services/app_installation_service.dart';
-import 'package:nai_launcher/shared/core/services/update_installer_service.dart';
-import 'package:nai_launcher/shared/data/models/version/release_asset_info.dart';
-import 'package:nai_launcher/shared/data/models/version/version_info.dart';
+import 'package:nai_launcher/features/settings/services/app_installation_service.dart';
+import 'package:nai_launcher/features/settings/services/update_installer_service.dart';
+import 'package:nai_launcher/features/settings/data/models/version/release_asset_info.dart';
+import 'package:nai_launcher/features/settings/data/models/version/version_info.dart';
 import 'package:path/path.dart' as p;
 
 class _SupportedInstallationService extends AppInstallationService {
@@ -805,6 +805,8 @@ Move-Item -LiteralPath '$escapedTempReport' -Destination '$escapedReport' -Force
         expect(result.version, '1.8.2');
       } finally {
         updater?.kill(ProcessSignal.sigkill);
+        // Windows 在进程退出后才释放脚本目录，先等它退出再由 tearDown 删除。
+        await updater?.exitCode;
       }
     }, skip: !Platform.isWindows);
 

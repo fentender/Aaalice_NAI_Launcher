@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/utils/prompt_regex_replacer.dart';
-import 'package:nai_launcher/shared/data/models/prompt/prompt_regex_rule.dart';
+import 'package:nai_launcher/features/prompt/utils/prompt_regex_replacer.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/prompt_regex_rule.dart';
 
 PromptRegexRule rule({
   String id = 'r1',

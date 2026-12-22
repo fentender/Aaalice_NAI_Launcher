@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../shared/core/utils/localization_extension.dart';
+import '../../../../shared/utils/localization_extension.dart';
 import '../../providers/dlss_provider.dart';
-import '../../../../shared/presentation/screens/settings/widgets/settings_card.dart';
+import '../../../../features/settings/screens/settings/widgets/settings_card.dart';
 import 'dlss_environment_card.dart';
 import 'dlss_error_view.dart';
 import 'dlss_maintenance_card.dart';

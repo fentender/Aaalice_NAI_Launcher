@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/shared/data/models/online_gallery/artist_chain.dart';
-import 'package:nai_launcher/shared/data/models/online_gallery/gallery_item.dart';
-import 'package:nai_launcher/shared/data/models/online_gallery/gallery_source.dart';
-import 'package:nai_launcher/shared/data/models/online_gallery/online_gallery_favorite_record.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/gallery/data/models/online_gallery/artist_chain.dart';
+import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_item.dart';
+import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/features/gallery/data/models/online_gallery/online_gallery_favorite_record.dart';
 
 void main() {
   test('通用快照完整往返 GalleryItem、多媒体与 prompt 语义', () {

@@ -4,14 +4,17 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/core/storage/generation_history_box_storage.dart';
-import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_entry.dart';
-import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_prompt_type.dart';
-import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_reference.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/generation_models.dart';
-import 'package:nai_launcher/shared/presentation/services/generation_history_storage_service.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/features/gallery/storage/generation_history_box_storage.dart';
+import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
+import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
+import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
+import 'package:nai_launcher/features/generation/providers/generation/generation_models.dart';
+import 'package:nai_launcher/features/gallery/services/generation_history_storage_service.dart';
+import 'package:nai_launcher/features/artwork/creation_store.dart';
+import 'package:nai_launcher/features/artwork/creation_material.dart';
+import 'package:nai_launcher/features/artwork/studio_draft.dart';
 
 import '../../helpers/log_capture.dart';
 
@@ -376,22 +379,150 @@ void main() {
     },
   );
 
-  test('作品草稿独立于原图，随删除和清空历史移除', () async {
+  test('旧草稿迁移和待编辑资源独立于历史淘汰与清空', () async {
+    final a = image('a', byte: 3), b = image('b', byte: 7);
     final service = GenerationHistoryStorageService();
-    await service.persistImages(
-      changedImages: [image('one'), image('two')],
-      order: const ['one', 'two'],
-    );
-    await service.saveDraft('one', 'first');
-    await service.saveDraft('two', 'second');
+    await service.persistImages(changedImages: [a, b], order: ['a', 'b']);
+    final old = StudioDraft(['coat', '', 'hat', '']).encoded;
+    await historyBox.put('studio_prompt_a', old);
     final restored = GenerationHistoryStorageService();
-    expect((await restored.load()).map((entry) => entry.id), ['one', 'two']);
-    expect(await restored.readDraft('one'), 'first');
-    await restored.persistImages(changedImages: [], order: const ['two']);
-    expect(await restored.readDraft('one'), isNull);
-    expect(await restored.readDraft('two'), 'second');
+    final added = List.generate(50, (i) => image('new$i'));
+    await restored.persistImages(
+      changedImages: added,
+      order: added.map((e) => e.id).toList(),
+    );
+    expect((await restored.load()).length, 50);
+    await restored.creations.enqueue([a, b, b, image('c')]);
+    expect(restored.creations.entries.length, 3);
     await restored.clear();
-    expect(await restored.readDraft('two'), isNull);
+    await reopenLazily();
+    final next = GenerationHistoryStorageService();
+    expect(await next.load(), isEmpty);
+    final store = next.creations;
+    expect(store.find('a')!.pending, isFalse);
+    expect((await store.progress('a'))!.prompt, old);
+    expect((await store.image('a')).bytes, a.bytes);
+    expect((await store.image('b')).bytes, b.bytes);
+    expect(store.find('b')!.pending, isTrue);
+    await store.remove('c');
+    expect(store.find('c'), isNull);
+  });
+
+  test('选材按内容去重，重启和相册缓存失效后仍能恢复，最近使用不自动建项目', () async {
+    final source = image('saved');
+    final photo = image('temporary', byte: 3);
+    final file = await File('${hiveDirectory.path}/photo.png').writeAsBytes(photo.bytes);
+    final local = await File('${hiveDirectory.path}/local.png').writeAsBytes(image('local', byte: 5).bytes);
+    final picked = CreationMaterial(photo.bytes, path: file.path, device: true);
+    final store = GenerationHistoryStorageService().creations;
+    await store.rememberMaterials([CreationMaterial.generated(source), picked]);
+    await store.rememberMaterials([
+      CreationMaterial(await local.readAsBytes(), path: local.path),
+      picked,
+    ]);
+    await file.delete();
+    await reopenLazily();
+    final next = GenerationHistoryStorageService().creations;
+    final recent = await next.recentMaterials([source]);
+    expect(recent.map((entry) => entry.path), [local.path, null, source.filePath]);
+    expect((await recent[1].resolve()).bytes, photo.bytes);
+    expect((await recent.last.resolve()).generated, source);
+    expect(next.entries, isEmpty);
+    expect(historyBox.keys.where((key) => '$key'.startsWith('creation_material_photo_')), hasLength(1));
+    await next.save(source, CreationProgress('draft', references: [photo.bytes, source.bytes]), CreationEdit.reference);
+    await reopenLazily();
+    final saved = (await GenerationHistoryStorageService().creations.progress(source.id))!;
+    expect(saved.references, [photo.bytes, source.bytes]);
+    final old = saved.encode()..remove('references');
+    old['reference'] = photo.bytes;
+    expect(CreationProgress.read(old).references, [photo.bytes]);
+  });
+
+  test('项目内版本保留父图、蒙版和独立进度，迟到结果不改变当前目标', () async {
+    final store = GenerationHistoryStorageService().creations;
+    final a = image('a'), b = image('b');
+    expect(await store.progress('a'), isNull);
+    expect(store.entries, isEmpty);
+    await store.enqueue([a, b]);
+    final mask = Uint8List.fromList([1, 2, 3]);
+    await store.save(
+      a,
+      CreationProgress('a1', mask: mask, tab: 2, field: 1),
+      CreationEdit.mask,
+    );
+    final token = store.find('a')!.token;
+    await store.rename('a', 'snow');
+    await store.append('a', token, store.find('a')!.revision, [
+      image('a2', byte: 5),
+    ]);
+    expect(store.find('a')!.current, 'a2');
+    final version = await store.image('a2');
+    await store.save(
+      version,
+      CreationProgress('a2', references: [mask]),
+      CreationEdit.reference,
+    );
+    final submit = store.find('a')!.revision;
+    await store.select('a');
+    await store.append('a2', token, submit, [image('a3')]);
+    await store.append('a2', token, submit, [image('a3')]);
+    await reopenLazily();
+    final next = GenerationHistoryStorageService().creations;
+    await next.initialize();
+    expect(next.entries.length, 2);
+    expect(next.find('a3')!.parents, {'a': null, 'a2': 'a', 'a3': 'a2'});
+    expect(next.find('a')!.current, 'a');
+    expect(next.find('a')!.name, 'snow');
+    expect((await next.progress('a'))!.mask, mask);
+    expect((await next.progress('a'))!.field, 1);
+    expect((await next.progress('a2'))!.reference, mask);
+    expect((await next.image('a2')).bytes, version.bytes);
+    expect(await next.progress('b'), isNull);
+    await next.remove('a');
+    await next.enqueue([a]);
+    await next.append('a', token, submit, [image('late')]);
+    expect(next.find('late'), isNull);
+    expect(next.find('a')!.pending, isTrue);
+    expect(next.find('b')!.pending, isTrue);
+  });
+
+  test('保存失败保留上一次进度，随后重试可以写入', () async {
+    final service = GenerationHistoryStorageService(
+      boxStorage: _FailedCreationWrite(),
+    );
+    final store = service.creations;
+    final a = image('a');
+    await store.enqueue([a]);
+    Future<void> write() =>
+        store.save(a, const CreationProgress('draft'), CreationEdit.prompt);
+    await expectLater(write(), throwsA(isA<FileSystemException>()));
+    expect(store.find('a')!.pending, isTrue);
+    expect(await store.progress('a'), isNull);
+    await write();
+    expect(store.find('a')!.pending, isFalse);
+    expect((await store.progress('a'))!.prompt, 'draft');
+  });
+
+  test('生成回执写入失败后可重试，全程保留原图和返回的图片', () async {
+    final store = GenerationHistoryStorageService(
+      boxStorage: _FailedCreationWrite('creation_image_result'),
+    ).creations;
+    final a = image('a');
+    await store.save(a, const CreationProgress('draft'), CreationEdit.prompt);
+    final entry = store.find('a')!;
+    final result = image('result', byte: 5);
+    await store.append(a.id, entry.token, entry.revision, [result]);
+    expect(store.hasUnsavedResults, isTrue);
+    expect((await store.image(result.id)).bytes, result.bytes);
+    await store.retryResults();
+    expect(store.hasUnsavedResults, isFalse);
+    await reopenLazily();
+    final next = GenerationHistoryStorageService().creations;
+    await next.initialize();
+    expect(next.find('a')!.current, result.id);
+    expect((await next.image(result.id)).bytes, result.bytes);
+    expect((await next.image(a.id)).bytes, a.bytes);
+    expect((await next.progress(a.id))!.prompt, 'draft');
   });
 
   test('disabled storage remains a no-op', () async {
@@ -698,6 +829,20 @@ void main() {
       },
     );
   });
+}
+
+class _FailedCreationWrite extends GenerationHistoryBoxStorage {
+  _FailedCreationWrite([this.key = 'creation_progress_a']);
+  final String key;
+  bool fail = true;
+  @override
+  Future<void> putAll(Map<String, Object?> entries) {
+    if (fail && entries.containsKey(key)) {
+      fail = false;
+      throw const FileSystemException('disk full');
+    }
+    return super.putAll(entries);
+  }
 }
 
 class _InterruptedOrderWriteStorage extends GenerationHistoryBoxStorage {

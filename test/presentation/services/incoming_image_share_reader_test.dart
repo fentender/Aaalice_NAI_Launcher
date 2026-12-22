@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/mobile/presentation/services/incoming_image_share_reader.dart';
-import 'package:nai_launcher/shared/presentation/utils/dropped_file_reader.dart';
+import 'package:nai_launcher/shared/utils/dropped_file_reader.dart';
 
 void main() {
   test('keeps original shared bytes ahead of accompanying text', () async {

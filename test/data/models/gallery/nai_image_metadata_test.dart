@@ -2,16 +2,16 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/constants/api_constants.dart';
-import 'package:nai_launcher/shared/core/enums/image_model_mode.dart';
-import 'package:nai_launcher/shared/core/enums/precise_ref_type.dart';
-import 'package:nai_launcher/shared/data/models/gallery/local_image_record.dart';
-import 'package:nai_launcher/shared/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/shared/data/models/metadata/metadata_import_options.dart';
-import 'package:nai_launcher/shared/data/models/online_gallery/danbooru_post.dart';
-import 'package:nai_launcher/shared/data/services/metadata/unified_metadata_parser.dart';
-import 'package:nai_launcher/shared/presentation/utils/metadata_import_applier.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/image_detail/image_detail_data.dart';
+import 'package:nai_launcher/core/constants/api_constants.dart';
+import 'package:nai_launcher/core/enums/image_model_mode.dart';
+import 'package:nai_launcher/core/enums/precise_ref_type.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/gallery/data/models/metadata/metadata_import_options.dart';
+import 'package:nai_launcher/features/gallery/data/models/online_gallery/danbooru_post.dart';
+import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/features/gallery/utils/metadata_import_applier.dart';
+import 'package:nai_launcher/shared/widgets/common/image_detail/image_detail_data.dart';
 
 void main() {
   test('parses precise outfit settings from descriptions', () {

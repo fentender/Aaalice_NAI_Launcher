@@ -1,5 +1,9 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:image/image.dart' as img;
+import 'package:nai_launcher/features/agent/agent_chat/services/creation_command.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/creation_images.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_chat_inline_image_policy.dart';
 
 import 'package:flutter/material.dart'
     show Center, MaterialApp, Scaffold, Scrollable, ValueKey;
@@ -7,30 +11,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/agent/harness/session/session_jsonl.dart';
-import 'package:nai_launcher/shared/core/agent/agent_types.dart' show ThinkingLevel;
-import 'package:nai_launcher/shared/core/agent/harness/harness_types.dart';
-import 'package:nai_launcher/shared/core/agent/harness/llm_helpers.dart';
-import 'package:nai_launcher/shared/core/agent/harness/session/session_types.dart';
-import 'package:nai_launcher/shared/core/agent/llm_types.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/agent/agent/harness/session/session_jsonl.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart'
+    show ThinkingLevel;
+import 'package:nai_launcher/features/agent/agent/harness/harness_types.dart';
+import 'package:nai_launcher/features/agent/agent/harness/llm_helpers.dart';
+import 'package:nai_launcher/features/agent/agent/harness/session/session_types.dart';
+import 'package:nai_launcher/features/agent/agent/llm_types.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/mobile/core/services/android_foreground_task_service.dart';
-import 'package:nai_launcher/shared/core/storage/secure_storage_service.dart';
-import 'package:nai_launcher/shared/data/models/agent/agent_settings.dart';
-import 'package:nai_launcher/shared/data/models/prompt_assistant/assistant_execution_settings.dart';
-import 'package:nai_launcher/shared/data/models/interaction/user_question.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
+import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/features/agent/data/models/agent/agent_settings.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/assistant_execution_settings.dart';
+import 'package:nai_launcher/features/generation/data/models/interaction/user_question.dart';
+import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
 import '../../../fixtures/user_questions.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/models/agent_chat_compaction_outcome.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/providers/agent_chat_notifier.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/widgets/agent_chat_model_picker.dart';
-import 'package:nai_launcher/shared/presentation/agent_settings/providers/agent_settings_provider.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/models/agent_protocol.dart';
-import 'package:nai_launcher/shared/data/models/prompt_assistant/prompt_assistant_models.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/providers/prompt_assistant_config_provider.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/services/provider_adapters/agent_wire_helpers.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/services/provider_adapters/reasoning_rejection.dart';
+import 'package:nai_launcher/features/agent/agent_chat/models/agent_chat_compaction_outcome.dart';
+import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
+import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_model_picker.dart';
+import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
+import 'package:nai_launcher/features/agent/prompt_assistant/models/agent_protocol.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
+import 'package:nai_launcher/features/agent/prompt_assistant/services/provider_adapters/agent_wire_helpers.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/services/provider_adapters/reasoning_rejection.dart';
 
 const _testSkill = HarnessSkill(
   name: 'test-skill',
@@ -537,6 +542,69 @@ User instructions.
         },
       );
     }
+
+    test('创作指令只向可看图的模型提交一次，图片保持画布顺序，拒绝时整条不发', () async {
+      final chat = container.read(provider.notifier);
+      final a = img.encodePng(img.Image(width: 2, height: 3));
+      final b = img.encodePng(img.Image(width: 3, height: 2));
+      CreationCommand command(List<Uint8List> images) => CreationCommand(
+        instruction: '图 2 的背景和图 1 的角色',
+        references: images,
+        describe: () => {'target': 'canvas'},
+        current: () => true,
+        parameters: () => null,
+        apply: (_) async => false,
+        editPrompt: (_, _) async => false,
+        estimate: (_) async => 0,
+        generate: (_) => throw StateError('不应生成'),
+      );
+      await _selectChatModel(container);
+      await expectLater(
+        chat.sendCreation(command([a])),
+        throwsA(CreationImageError.vision),
+      );
+      final settings = container.read(promptAssistantConfigProvider.notifier);
+      final config = ProviderPreset.openaiChat.createConfig().copyWith(
+        allowImageInput: true,
+      );
+      await settings.upsertProvider(config);
+      await settings.upsertModel(
+        ModelConfig(
+          providerId: config.id,
+          name: 'gpt-4o',
+          displayName: 'GPT-4o',
+          forTask: AssistantTaskType.chat,
+        ),
+      );
+      await container
+          .read(agentSettingsProvider.notifier)
+          .setModelReference(
+            AgentModelReference(providerId: config.id, model: 'gpt-4o'),
+          );
+      expect(
+        acceptsCreationImages(
+          config.copyWith(allowImageInput: false),
+          'gpt-4o',
+        ),
+        isFalse,
+      );
+      expect(acceptsCreationImages(config, 'unknown'), isFalse);
+      await expectLater(
+        chat.sendCreation(command([a, Uint8List(0)])),
+        throwsA(CreationImageError.invalid),
+      );
+      await expectLater(
+        chat.sendCreation(
+          command([Uint8List(AgentChatInlineImagePolicy.maxBytes + 1)]),
+        ),
+        throwsA(CreationImageError.tooLarge),
+      );
+      expect(requests, isEmpty);
+      expect(await chat.sendCreation(command([a, b])), isTrue);
+      final user = requests.single.messages.whereType<UserMessage>().last;
+      expect(user.text, contains('图 2 的背景和图 1 的角色'));
+      expect(inlineImagesOf(user).map((image) => image.bytes), [a, b]);
+    });
 
     test('配置新增服务商后立即刷新聊天路由', () async {
       final configNotifier = container.read(
@@ -2097,6 +2165,43 @@ User instructions.
       final usage = container.read(provider).contextUsage;
       expect(usage.contextWindow, 64000);
       expect(usage.available, isTrue);
+    });
+
+    test('通用、新图、两个版本切换复用各自会话和未发草稿', () async {
+      final chat = container.read(provider.notifier);
+      final drafts = <String?, String>{
+        null: '如何配对电脑',
+        'generation': '雪夜街灯',
+        'artwork:A': '外套换成白色',
+        'artwork:B': '围巾换成酒红色',
+      };
+      final sessions = <String?, String>{};
+      for (final entry in drafts.entries) {
+        expect(await chat.activateTarget(entry.key), isTrue);
+        expect(container.read(provider).composerText, isEmpty);
+        sessions[entry.key] = container.read(provider).activeSessionId;
+        chat.setComposerText(entry.value);
+      }
+      expect(sessions.values.toSet(), hasLength(drafts.length));
+      for (final target in drafts.keys) {
+        expect(await chat.activateTarget(target), isTrue);
+        expect(container.read(provider).activeSessionId, sessions[target]);
+        expect(container.read(provider).composerText, drafts[target]);
+        expect(container.read(provider).pendingResources, isEmpty);
+      }
+      expect(await chat.activateTarget('artwork:B', fresh: true), isTrue);
+      expect(
+        container.read(provider).activeSessionId,
+        isNot(sessions['artwork:B']),
+      );
+      expect(container.read(provider).composerText, isEmpty);
+      await chat.switchSession(sessions['artwork:B']!);
+      expect(chat.activeTarget, 'artwork:B');
+      expect(container.read(provider).composerText, drafts['artwork:B']);
+      await chat.switchSession(sessions['artwork:A']!);
+      expect(chat.viewingTarget('artwork:A'), isTrue);
+      expect(container.read(provider).composerText, drafts['artwork:A']);
+      expect(requests, isEmpty);
     });
 
     test('serializes concurrent session creation', () async {

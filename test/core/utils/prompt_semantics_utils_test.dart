@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/constants/api_constants.dart';
-import 'package:nai_launcher/shared/core/enums/image_model_mode.dart';
-import 'package:nai_launcher/shared/core/utils/novelai_auto_text.dart';
-import 'package:nai_launcher/shared/core/utils/prompt_semantics_utils.dart';
+import 'package:nai_launcher/core/constants/api_constants.dart';
+import 'package:nai_launcher/core/enums/image_model_mode.dart';
+import 'package:nai_launcher/features/generation/utils/novelai_auto_text.dart';
+import 'package:nai_launcher/features/prompt/utils/prompt_semantics_utils.dart';
 
 void main() {
   group('buildPromptSemanticsSnapshot', () {

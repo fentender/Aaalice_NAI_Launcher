@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/shared/data/models/tag_library/tag_library_entry.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/unified/unified_prompt_config.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/unified/unified_prompt_input.dart';
+import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/prompt/data/models/tag_library/tag_library_entry.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/unified/unified_prompt_config.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/unified/unified_prompt_input.dart';
 
 const _entryName = 'scenery';
 const _entryContent = 'forest, sunlight, wind';

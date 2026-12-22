@@ -3,24 +3,22 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/comfyui/comfyui.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/providers/bulk_operation_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/category_operation_error.dart';
-import 'package:nai_launcher/shared/presentation/providers/comfyui/comfyui_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/gallery/providers/bulk_operation_provider.dart';
+import 'package:nai_launcher/features/prompt/providers/category_operation_error.dart';
+import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
 
 void main() {
   group('ARB parity', () {
     late Map<String, dynamic> english;
 
     setUpAll(() {
-      english = _readArb('lib/shared/l10n/app_en.arb');
+      english = _readArb('lib/l10n/app_en.arb');
     });
 
     for (final locale in const ['en', 'ja', 'zh', 'zh_Hant']) {
       test('$locale does not contain duplicate top-level keys', () {
-        final keys = _topLevelKeys('lib/shared/l10n/app_$locale.arb');
+        final keys = _topLevelKeys('lib/l10n/app_$locale.arb');
         final counts = <String, int>{};
         for (final key in keys) {
           counts.update(key, (count) => count + 1, ifAbsent: () => 1);
@@ -36,7 +34,7 @@ void main() {
 
     for (final locale in const ['ja', 'zh', 'zh_Hant']) {
       test('$locale matches the template keys and metadata', () {
-        final localized = _readArb('lib/shared/l10n/app_$locale.arb');
+        final localized = _readArb('lib/l10n/app_$locale.arb');
 
         expect(_messageKeys(localized), _messageKeys(english));
         expect(_metadataKeys(localized), _metadataKeys(english));
@@ -73,60 +71,6 @@ void main() {
         const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
       ),
     };
-
-    test('ComfyUI errors are localized at the UI boundary', () {
-      const state = ComfyUITaskState(
-        status: ComfyUITaskStatus.failed,
-        errorCode: ComfyUITaskErrorCode.workflowNotFound,
-        errorDetails: 'upscale',
-      );
-
-      expect(
-        state.localizedError(localizations['en']!),
-        'Workflow not found: upscale',
-      );
-      expect(
-        state.localizedError(localizations['ja']!),
-        'ワークフローが見つかりません: upscale',
-      );
-      expect(state.localizedError(localizations['zh']!), '未找到工作流：upscale');
-    });
-
-    test('ComfyUI generic failures and timeouts do not expose fallbacks', () {
-      const genericFailure = ComfyUITaskState(
-        status: ComfyUITaskStatus.failed,
-        errorCode: ComfyUITaskErrorCode.executionFailed,
-      );
-      const timeout = ComfyUITaskState(
-        status: ComfyUITaskStatus.failed,
-        errorCode: ComfyUITaskErrorCode.timeout,
-      );
-
-      expect(
-        genericFailure.localizedError(localizations['en']!),
-        'ComfyUI execution failed',
-      );
-      expect(
-        genericFailure.localizedError(localizations['ja']!),
-        'ComfyUI の実行に失敗しました',
-      );
-      expect(
-        genericFailure.localizedError(localizations['zh']!),
-        'ComfyUI 执行失败',
-      );
-      expect(
-        timeout.localizedError(localizations['en']!),
-        'The ComfyUI task timed out after 10 minutes',
-      );
-      expect(
-        timeout.localizedError(localizations['ja']!),
-        'ComfyUI タスクが 10 分でタイムアウトしました',
-      );
-      expect(
-        timeout.localizedError(localizations['zh']!),
-        'ComfyUI 任务已在 10 分钟后超时',
-      );
-    });
 
     test('gallery errors retain details in every locale', () {
       const error = LocalGalleryError(
@@ -254,7 +198,7 @@ Set<String> _productionLocalizationReferences() {
     r'extension\s+\w+\s+on\s+AppLocalizations\b',
   );
   final generatedLocalization = RegExp(
-    r'(?:^|/)lib/shared/l10n/app_localizations(?:_[a-z]+)?\.dart$',
+    r'(?:^|/)lib/l10n/app_localizations(?:_[a-z]+)?\.dart$',
   );
 
   for (final entity in Directory('lib').listSync(recursive: true)) {

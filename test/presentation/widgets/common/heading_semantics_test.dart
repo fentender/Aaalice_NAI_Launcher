@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/presentation/widgets/common/heading_semantics.dart';
+import 'package:nai_launcher/shared/widgets/common/heading_semantics.dart';
 
 void main() {
   testWidgets(
@@ -22,7 +22,7 @@ void main() {
   );
 
   test('lib declares headings only through HeadingSemantics', () {
-    const allowed = 'lib/shared/presentation/widgets/common/heading_semantics.dart';
+    const allowed = 'lib/shared/widgets/common/heading_semantics.dart';
     final pattern = RegExp(r'\bheader\s*:\s*true\b|\bheadingLevel\s*:');
 
     final offenders = <String>[];

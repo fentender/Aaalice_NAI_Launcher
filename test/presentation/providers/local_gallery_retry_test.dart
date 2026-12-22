@@ -4,11 +4,11 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/shared/core/exceptions/gallery_exceptions.dart';
-import 'package:nai_launcher/shared/data/models/gallery/local_image_record.dart';
-import 'package:nai_launcher/shared/data/services/gallery/gallery_filter_service.dart';
-import 'package:nai_launcher/shared/data/services/gallery/unified_gallery_service.dart';
-import 'package:nai_launcher/shared/presentation/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/features/gallery/exceptions/gallery_exceptions.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/features/gallery/data/services/gallery/gallery_filter_service.dart';
+import 'package:nai_launcher/features/gallery/data/services/gallery/unified_gallery_service.dart';
+import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
 
 class _Gallery extends Mock implements LocalGalleryService {}
 

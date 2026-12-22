@@ -6,15 +6,24 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/shared/data/datasources/remote/nai_image_generation_api_service.dart';
-import 'package:nai_launcher/shared/data/models/image/image_params.dart';
-import 'package:nai_launcher/shared/data/models/image/image_stream_chunk.dart';
-import 'package:nai_launcher/shared/data/models/prompt/random_prompt_result.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/generation_error_classifier.dart';
-import 'package:nai_launcher/shared/presentation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/notification_settings_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/prompt_config_provider.dart';
+import 'package:nai_launcher/features/artwork/artwork_repository.dart';
+import 'package:nai_launcher/features/artwork/creation_store.dart';
+import 'package:nai_launcher/features/artwork/studio_draft.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/gallery/services/generation_history_storage_service.dart';
+import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
+import 'package:nai_launcher/features/generation/providers/generation/preview_selection_provider.dart';
+import 'package:nai_launcher/features/settings/providers/image_save_settings_provider.dart';
+import 'package:nai_launcher/features/generation/data/datasources/remote/nai_image_generation_api_service.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_stream_chunk.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/random_prompt_result.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/generation_error_classifier.dart';
+import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/settings/providers/notification_settings_provider.dart';
+import 'package:nai_launcher/features/prompt/providers/prompt_config_provider.dart';
 
 import '../../../helpers/image_generation_test_environment.dart';
 
@@ -266,6 +275,124 @@ void main() {
       );
     });
 
+    test('创作生成和电脑迟到回执按父图登记，保留生成画布及后续手动修改', () async {
+      final history = GenerationHistoryStorageService();
+      final container = await buildContainer(
+        overrides: [
+          generationHistoryStorageServiceProvider.overrideWithValue(history),
+        ],
+      );
+      final settings = container.read(
+        imageSaveSettingsNotifierProvider.notifier,
+      );
+      final originalAutoSave = container
+          .read(imageSaveSettingsNotifierProvider)
+          .autoSave;
+      await settings.setAutoSave(false);
+      addTearDown(() => settings.setAutoSave(originalAutoSave));
+      final notifier = container.read(imageGenerationNotifierProvider.notifier);
+      await notifier.ensureGenerationHistoryRestored();
+      const meta = NaiImageMetadata(
+        model: 'nai-diffusion-4-5-full',
+        prompt: 'snow',
+      );
+      final a = GeneratedImage(
+        id: 'A',
+        bytes: _png(512, 768),
+        width: 512,
+        height: 768,
+        metadata: meta,
+      );
+      final b = GeneratedImage(
+        id: 'B',
+        bytes: _png(512, 768),
+        width: 512,
+        height: 768,
+      );
+      notifier.state = notifier.state.copyWith(
+        displayImages: [b],
+        currentImages: [b],
+        history: [b, a],
+      );
+      container.read(generationPreviewSelectionProvider.notifier).select(b.id);
+      final params = container.read(generationParamsNotifierProvider);
+      final store = history.creations;
+      final draft = StudioDraft.record(a, meta);
+      final change = draft.replaceField(0, 'cat')!;
+      await store.save(
+        a,
+        CreationProgress(change.encoded),
+        CreationEdit.prompt,
+      );
+      final work = await container.read(artworkRepositoryProvider).load(a);
+      final version = work.version(
+        work.draft,
+        container.read(localGenerationProvider),
+      );
+      expect(
+        (await version.submit(
+          container,
+          confirmCost: (_) async => false,
+          onSubmitted: () => fail('取消费用确认后不得启动'),
+        )),
+        isA<GenerationCancelledBeforeStart>(),
+      );
+      expect((await store.progress('A'))!.prompt, change.encoded);
+      answerFallback([_png(512, 768)], const {});
+      int starts = 0;
+      final outcome = await version.submit(
+        container,
+        confirmCost: (request) async {
+          expect(request.prompt, 'cat');
+          return true;
+        },
+        onSubmitted: () => starts++,
+      );
+      expect(outcome, isA<GenerationRunCompleted>());
+      expect(starts, 1);
+      final child = (outcome as GenerationRunCompleted).images.single;
+      expect(store.find('A')!.current, child.id);
+      expect((await store.image(child.id)).bytes, child.bytes);
+      expect((await store.image('A')).metadata!.prompt, 'snow');
+      await store.select('A');
+      final origin = work.origin(
+        change,
+        project: store.find('A')!.token,
+        revision: store.find('A')!.revision,
+      );
+      final later = draft.replaceField(0, 'dog')!;
+      await store.save(a, CreationProgress(later.encoded), CreationEdit.prompt);
+      final receipt = LocalGenerationReceipt.fromJson({
+        'workflow': 'local-test',
+        'seed': 73,
+        'inputs': {'steps': 26},
+        'output_names': {'main': 'main'},
+        'studioOrigin': origin.toJson(),
+      });
+      final entries = [(_png(512, 768), receipt)];
+      final received = await notifier.registerBatch(
+        entries,
+        batchId: 'creation-batch',
+      );
+      await notifier.registerBatch(entries, batchId: 'creation-batch');
+      final local = received.single;
+      expect(store.find('A')!.parents, {
+        'A': null,
+        child.id: 'A',
+        local.id: 'A',
+      });
+      expect(store.find('A')!.current, 'A');
+      expect((await store.progress('A'))!.prompt, later.encoded);
+      final result = (await store.image(local.id)).computerReceipt!;
+      expect(result.seed, 73);
+      expect(result.inputs['steps'], 26);
+      expect(result.origin!.project, origin.project);
+      expect(container.read(generationParamsNotifierProvider), params);
+      expect(container.read(generationPreviewSelectionProvider), 'B');
+      expect(notifier.state.displayImages.single.id, 'B');
+      expect(notifier.state.currentImages.single.id, 'B');
+    });
+
     test('a completed run reports completed', () async {
       final container = await buildContainer();
       final notifier = container.read(imageGenerationNotifierProvider.notifier);
@@ -360,6 +487,7 @@ class _UnsupportedModelPromptConfig extends PromptConfigNotifier {
   @override
   Future<RandomPromptResult> generateRandomPrompt({
     required String model,
+    String? presetId,
     int? seed,
   }) async => throw UnsupportedRandomPromptModelException(model);
 }
@@ -368,6 +496,7 @@ class _BrokenPromptConfig extends PromptConfigNotifier {
   @override
   Future<RandomPromptResult> generateRandomPrompt({
     required String model,
+    String? presetId,
     int? seed,
   }) async => throw StateError('random preset failed to load');
 }

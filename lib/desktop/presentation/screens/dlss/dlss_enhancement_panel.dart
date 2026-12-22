@@ -4,19 +4,22 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../shared/core/utils/localization_extension.dart';
+import '../../../../shared/utils/localization_extension.dart';
 import '../../../data/services/dlss/dlss_options.dart';
-import '../../../../shared/presentation/adaptive/adaptive_presenter.dart';
+import '../../../../shared/adaptive/adaptive_presenter.dart';
 import '../../providers/dlss_provider.dart';
-import '../../../../shared/presentation/providers/generation/derivative_image_adopter.dart';
-import '../../../../shared/presentation/widgets/common/app_toast.dart';
-import '../../../../shared/presentation/widgets/common/image_comparison_view.dart';
-import '../../../../shared/presentation/adaptive/window_size_class.dart';
+import '../../../../features/generation/providers/generation/derivative_image_adopter.dart';
+import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../shared/widgets/common/image_comparison_view.dart';
+import '../../../../shared/adaptive/window_size_class.dart';
 import 'dlss_error_view.dart';
 import 'dlss_preset_editor.dart';
-import '../../../../shared/presentation/screens/settings/settings_screen.dart';
-import '../../../../shared/presentation/screens/settings/settings_section.dart';
 import 'dlss_environment_card.dart';
+
+/// 面板也可以从设置页内打开，由应用提供返回栈上新页面的构造方式。
+final dlssSettingsBuilderProvider = Provider<WidgetBuilder>(
+  (ref) => throw StateError('尚未组装 DLSS 设置页'),
+);
 
 Future<void> showDlssEnhancement(BuildContext context, Uint8List bytes) =>
     AdaptivePresenter.showForm<void>(
@@ -275,10 +278,7 @@ class _DlssEnhancementPanelState extends ConsumerState<DlssEnhancementPanel> {
               ? null
               : () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => const SettingsScreen(
-                      initialSection: SettingsSection.integrations,
-                      initiallyShowDlss: true,
-                    ),
+                    builder: ref.read(dlssSettingsBuilderProvider),
                   ),
                 ),
           child: Text(l10n.dlss_runtime),

@@ -7,58 +7,49 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:image/image.dart' as img;
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/shared/app.dart';
-import 'package:nai_launcher/shared/core/comfyui/builtin_workflows.dart';
-import 'package:nai_launcher/shared/core/comfyui/comfyui_url_utils.dart';
-import 'package:nai_launcher/shared/core/comfyui/seedvr2_support.dart';
-import 'package:nai_launcher/shared/core/comfyui/workflow_node_validator.dart';
-import 'package:nai_launcher/shared/core/autocomplete/autocomplete_providers.dart';
-import 'package:nai_launcher/shared/core/autocomplete/completion_models.dart';
-import 'package:nai_launcher/shared/core/comfyui/workflow_template_manager.dart';
-import 'package:nai_launcher/shared/core/constants/api_constants.dart';
-import 'package:nai_launcher/shared/core/constants/storage_keys.dart';
-import 'package:nai_launcher/shared/core/shortcuts/default_shortcuts.dart';
-import 'package:nai_launcher/shared/core/shortcuts/shortcut_config.dart';
-import 'package:nai_launcher/shared/core/utils/file_explorer_utils.dart';
-import 'package:nai_launcher/shared/core/utils/nai_resolution_adapter.dart';
-import 'package:nai_launcher/shared/data/models/fixed_tag/fixed_tag_entry.dart';
-import 'package:nai_launcher/shared/data/models/gallery/gallery_statistics.dart';
-import 'package:nai_launcher/shared/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/shared/data/models/tag/local_tag.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_library_entry.dart';
-import 'package:nai_launcher/shared/data/models/vibe/vibe_reference.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/providers/fixed_tags_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/generation/image_workflow_controller.dart';
-import 'package:nai_launcher/shared/presentation/providers/local_gallery_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/online_gallery_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/selection_mode_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/share_image_settings_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/tag_library_page_provider.dart';
-import 'package:nai_launcher/shared/presentation/screens/online_gallery/online_gallery_screen.dart';
-import 'package:nai_launcher/shared/data/models/prompt_assistant/prompt_assistant_models.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/models/assistant_model_capability.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/providers/prompt_assistant_history_provider.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/services/provider_adapters/prompt_assistant_adapter.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/services/prompt_assistant_api_client.dart';
-import 'package:nai_launcher/shared/presentation/prompt_assistant/services/prompt_assistant_service.dart';
-import 'package:nai_launcher/shared/presentation/screens/statistics/widgets/dashboard/aspect_ratio_card.dart';
-import 'package:nai_launcher/shared/presentation/screens/tag_library_page/widgets/tag_library_toolbar.dart';
-import 'package:nai_launcher/shared/presentation/screens/vibe_library/widgets/vibe_export_dialog.dart';
-import 'package:nai_launcher/shared/presentation/screens/vibe_library/widgets/vibe_export_dialog_advanced.dart';
-import 'package:nai_launcher/shared/presentation/utils/dropped_file_reader.dart';
-import 'package:nai_launcher/shared/presentation/widgets/gallery/gallery_category_tree_view.dart';
-import 'package:nai_launcher/shared/presentation/widgets/gallery/local_gallery_toolbar.dart';
-import 'package:nai_launcher/shared/presentation/widgets/autocomplete/autocomplete_config.dart';
-import 'package:nai_launcher/shared/presentation/widgets/autocomplete/autocomplete_utils.dart';
-import 'package:nai_launcher/shared/presentation/widgets/metadata/metadata_import_dialog.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/unified/unified_prompt_config.dart';
-import 'package:nai_launcher/shared/presentation/widgets/prompt/unified/unified_prompt_input.dart';
-import 'package:nai_launcher/shared/presentation/widgets/shortcuts/shortcut_aware_widget.dart';
+import 'package:nai_launcher/app/app.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_providers.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/completion_models.dart';
+import 'package:nai_launcher/core/constants/api_constants.dart';
+import 'package:nai_launcher/features/settings/shortcuts/default_shortcuts.dart';
+import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
+import 'package:nai_launcher/core/utils/file_explorer_utils.dart';
+import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_statistics.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/prompt/data/models/tag/local_tag.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_library_entry.dart';
+import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/prompt/providers/fixed_tags_provider.dart';
+import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/features/gallery/providers/online_gallery_provider.dart';
+import 'package:nai_launcher/shared/providers/selection_mode_provider.dart';
+import 'package:nai_launcher/features/settings/providers/share_image_settings_provider.dart';
+import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
+import 'package:nai_launcher/features/prompt/providers/tag_library_page_provider.dart';
+import 'package:nai_launcher/features/gallery/screens/online_gallery/online_gallery_screen.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/models/assistant_model_capability.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/providers/prompt_assistant_history_provider.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/services/provider_adapters/prompt_assistant_adapter.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/services/prompt_assistant_api_client.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/services/prompt_assistant_service.dart';
+import 'package:nai_launcher/features/gallery/screens/statistics/widgets/dashboard/aspect_ratio_card.dart';
+import 'package:nai_launcher/features/prompt/screens/tag_library_page/widgets/tag_library_toolbar.dart';
+import 'package:nai_launcher/features/generation/screens/vibe_library/widgets/vibe_export_dialog.dart';
+import 'package:nai_launcher/features/generation/screens/vibe_library/widgets/vibe_export_dialog_advanced.dart';
+import 'package:nai_launcher/shared/utils/dropped_file_reader.dart';
+import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_category_tree_view.dart';
+import 'package:nai_launcher/features/gallery/widgets/gallery/local_gallery_toolbar.dart';
+import 'package:nai_launcher/features/prompt/widgets/autocomplete/autocomplete_config.dart';
+import 'package:nai_launcher/features/prompt/widgets/autocomplete/autocomplete_utils.dart';
+import 'package:nai_launcher/features/gallery/widgets/metadata/metadata_import_dialog.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/unified/unified_prompt_config.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/unified/unified_prompt_input.dart';
+import 'package:nai_launcher/features/settings/widgets/shortcuts/shortcut_aware_widget.dart';
 
 import 'helpers/app_bootstrap_effects_harness.dart';
 import 'helpers/grayscale_png_fixture.dart';
@@ -116,10 +107,12 @@ void main() {
     });
 
     testWidgets('AppBootstrapEffects 监听 provider 变化时不重建子树', (tester) async {
-      final anlasWatcherProvider =
-          NotifierProvider<_TestCounterNotifier, int>(_TestCounterNotifier.new);
-      final kritaBridgeProvider =
-          NotifierProvider<_TestCounterNotifier, int>(_TestCounterNotifier.new);
+      final anlasWatcherProvider = NotifierProvider<_TestCounterNotifier, int>(
+        _TestCounterNotifier.new,
+      );
+      final kritaBridgeProvider = NotifierProvider<_TestCounterNotifier, int>(
+        _TestCounterNotifier.new,
+      );
       final cooccurrenceDataPackProvider =
           NotifierProvider<_TestCounterNotifier, int>(_TestCounterNotifier.new);
       var buildCount = 0;
@@ -697,38 +690,6 @@ void main() {
     });
   });
 
-  group('ComfyUI URL helpers', () {
-    test('normalizes pasted server URLs without breaking scheme typing', () {
-      expect(
-        normalizeComfyUIBaseUrl('  http://127.0.0.1:8188/  '),
-        'http://127.0.0.1:8188',
-      );
-      expect(
-        normalizeComfyUIBaseUrl('https://example.test/comfyui///'),
-        'https://example.test/comfyui',
-      );
-      expect(normalizeComfyUIBaseUrl('http://'), 'http://');
-      expect(normalizeComfyUIBaseUrl('https://'), 'https://');
-    });
-
-    test('builds websocket URLs without double slashes', () {
-      final rootUri = buildComfyUIWebSocketUri(
-        baseUrl: 'http://127.0.0.1:8188/',
-        clientId: 'client-1',
-      );
-      final proxiedUri = buildComfyUIWebSocketUri(
-        baseUrl: 'https://example.test/comfyui/',
-        clientId: 'client-1',
-      );
-
-      expect(rootUri.toString(), 'ws://127.0.0.1:8188/ws?clientId=client-1');
-      expect(
-        proxiedUri.toString(),
-        'wss://example.test/comfyui/ws?clientId=client-1',
-      );
-    });
-  });
-
   group('File explorer helpers', () {
     test('keeps a split Explorer select fallback for paths with spaces', () {
       const filePath = r'C:\Users\alice\NAI Launcher\history image.png';
@@ -796,458 +757,6 @@ void main() {
       } else if (Platform.isLinux) {
         expect(executable, 'xdg-open');
         expect(arguments, [file.parent.absolute.path]);
-      }
-    });
-  });
-
-  group('ComfyUI upscale workflows', () {
-    test('native SeedVR2 workflow uses the ComfyUI core node graph', () {
-      final workflow = BuiltinWorkflows.all.firstWhere(
-        (workflow) => workflow.id == comfySeedvr2NativeUpscaleTemplateId,
-      );
-      final nodeTypes = extractWorkflowNodeTypes(workflow.workflowJson);
-
-      expect(
-        nodeTypes,
-        containsAll([
-          'SeedVR2Preprocess',
-          'SeedVR2Conditioning',
-          'SeedVR2PostProcessing',
-          'KSampler',
-        ]),
-      );
-      expect(nodeTypes, isNot(contains('SeedVR2VideoUpscaler')));
-      expect(nodeTypes, isNot(contains('SeedVR2LoadDiTModel')));
-      expect(nodeTypes, isNot(contains('SeedVR2LoadVAEModel')));
-      expect(workflow.workflowJson['9']['inputs']['steps'], 1);
-      expect(workflow.workflowJson['9']['inputs']['cfg'], 1.0);
-      expect(workflow.workflowJson['9']['inputs']['sampler_name'], 'euler');
-      expect(workflow.workflowJson['9']['inputs']['scheduler'], 'simple');
-    });
-
-    test('injects native SeedVR2 model, VAE, scale, tiles, and seed', () {
-      final manager = WorkflowTemplateManager();
-      final workflow = BuiltinWorkflows.all.firstWhere(
-        (workflow) => workflow.id == comfySeedvr2NativeUpscaleTemplateId,
-      );
-
-      final executable = manager.buildExecutableWorkflow(
-        template: workflow,
-        paramValues: const {
-          'scale': 1.75,
-          'dit_model': 'seedvr2_7b_sharp_int8_convrot.safetensors',
-          'vae_model': 'ema_vae_fp16.safetensors',
-          'vae_encode_tile_size': 768,
-          'vae_decode_tile_size': 768,
-          'seed': 1234,
-        },
-      );
-
-      expect(executable['3']['inputs']['scale_by'], 1.75);
-      expect(
-        executable['7']['inputs']['unet_name'],
-        'seedvr2_7b_sharp_int8_convrot.safetensors',
-      );
-      expect(executable['5']['inputs']['vae_name'], 'ema_vae_fp16.safetensors');
-      expect(executable['6']['inputs']['tile_size'], 768);
-      expect(executable['10']['inputs']['tile_size'], 768);
-      expect(executable['9']['inputs']['seed'], 1234);
-    });
-
-    test('legacy SeedVR2 workflow avoids optional helper nodes', () {
-      final workflow = BuiltinWorkflows.all.firstWhere(
-        (workflow) => workflow.id == comfySeedvr2LegacyUpscaleTemplateId,
-      );
-      final nodeTypes = extractWorkflowNodeTypes(workflow.workflowJson);
-
-      expect(nodeTypes, isNot(contains('Float')));
-      expect(nodeTypes, isNot(contains('easy imageSizeBySide')));
-      expect(nodeTypes, isNot(contains('LayerUtility: NumberCalculatorV2')));
-      expect(workflow.workflowJson['5']['inputs']['resolution'], isA<int>());
-      expect(
-        workflow.parameterSlots.map((slot) => slot.id),
-        contains('target_resolution'),
-      );
-    });
-
-    test('injects SeedVR2 target resolution into the upscaler node', () {
-      final manager = WorkflowTemplateManager();
-      final workflow = BuiltinWorkflows.all.firstWhere(
-        (workflow) => workflow.id == comfySeedvr2LegacyUpscaleTemplateId,
-      );
-
-      final executable = manager.buildExecutableWorkflow(
-        template: workflow,
-        paramValues: const {'target_resolution': 1536},
-      );
-
-      expect(executable['5']['inputs']['resolution'], 1536);
-    });
-
-    test('injects SeedVR2 VAE tile size into encode and decode fields', () {
-      final manager = WorkflowTemplateManager();
-      final workflow = BuiltinWorkflows.all.firstWhere(
-        (workflow) => workflow.id == comfySeedvr2LegacyUpscaleTemplateId,
-      );
-
-      final executable = manager.buildExecutableWorkflow(
-        template: workflow,
-        paramValues: const {
-          'vae_encode_tile_size': 768,
-          'vae_decode_tile_size': 768,
-        },
-      );
-
-      expect(executable['7']['inputs']['encode_tile_size'], 768);
-      expect(executable['7']['inputs']['decode_tile_size'], 768);
-    });
-
-    test('injects SeedVR2 block swap settings into the DiT loader node', () {
-      final manager = WorkflowTemplateManager();
-      final workflow = BuiltinWorkflows.all.firstWhere(
-        (workflow) => workflow.id == comfySeedvr2LegacyUpscaleTemplateId,
-      );
-
-      final executable = manager.buildExecutableWorkflow(
-        template: workflow,
-        paramValues: const {'blocks_to_swap': 28, 'swap_io_components': true},
-      );
-
-      expect(executable['6']['inputs']['blocks_to_swap'], 28);
-      expect(executable['6']['inputs']['swap_io_components'], isTrue);
-      // sageattn / flash_attn 需要额外安装，发行默认值必须是 PyTorch 内置后端。
-      expect(executable['6']['inputs']['attention_mode'], 'sdpa');
-    });
-
-    test('injects SeedVR2 block swap settings into the tiled workflow', () {
-      final manager = WorkflowTemplateManager();
-      final workflow = BuiltinWorkflows.all.firstWhere(
-        (workflow) => workflow.id == comfySeedvr2LegacyTiledUpscaleTemplateId,
-      );
-
-      final executable = manager.buildExecutableWorkflow(
-        template: workflow,
-        paramValues: const {'blocks_to_swap': 0, 'swap_io_components': false},
-      );
-
-      expect(executable['6']['inputs']['blocks_to_swap'], 0);
-      expect(executable['6']['inputs']['swap_io_components'], isFalse);
-    });
-
-    test('includes RTX upscale workflow using Nvidia RTX nodes', () {
-      final workflow = BuiltinWorkflows.all.firstWhere(
-        (workflow) => workflow.id == 'builtin_rtx_upscale',
-      );
-      final nodeTypes = extractWorkflowNodeTypes(workflow.workflowJson);
-
-      expect(nodeTypes, contains('RTXVideoSuperResolution'));
-      expect(nodeTypes, isNot(contains('UpscaleModelLoader')));
-      expect(
-        workflow.parameterSlots.map((slot) => slot.id),
-        contains('rtx_scale'),
-      );
-    });
-
-    test('includes SeedVR2 tiled workflow with tile size controls', () {
-      final manager = WorkflowTemplateManager();
-      final workflow = BuiltinWorkflows.all.firstWhere(
-        (workflow) => workflow.id == 'builtin_seedvr2_tiled_upscale',
-      );
-
-      final executable = manager.buildExecutableWorkflow(
-        template: workflow,
-        paramValues: const {'tile_size': 1280, 'tile_upscale_resolution': 1536},
-      );
-
-      expect(executable['8']['class_type'], 'SeedVR2TilingUpscaler');
-      expect(executable['8']['inputs']['tile_width'], 1280);
-      expect(executable['8']['inputs']['tile_height'], 1280);
-      expect(executable['8']['inputs']['tile_upscale_resolution'], 1536);
-      expect(executable['8']['inputs']['resolution_target'], 'longest');
-      expect(executable['8']['inputs']['tile_batch_size'], 1);
-    });
-
-    test('detects missing ComfyUI node types before queueing workflow', () {
-      final missing = findMissingWorkflowNodeTypes(
-        workflow: {
-          '1': {'class_type': 'LoadImage', 'inputs': <String, dynamic>{}},
-          '18': {'class_type': 'Float', 'inputs': <String, dynamic>{}},
-        },
-        objectInfo: {'LoadImage': <String, dynamic>{}},
-      );
-
-      expect(missing, ['Float']);
-      expect(formatMissingWorkflowNodeTypesMessage(missing), contains('Float'));
-    });
-
-    test('detects required inputs added by updated ComfyUI nodes', () {
-      final missing = findMissingWorkflowRequiredInputs(
-        workflow: {
-          '8': {
-            'class_type': 'SeedVR2TilingUpscaler',
-            'inputs': {
-              'image': ['15', 0],
-            },
-          },
-        },
-        objectInfo: {
-          'SeedVR2TilingUpscaler': {
-            'input': {
-              'required': {
-                'image': ['IMAGE'],
-                'tile_batch_size': ['INT'],
-              },
-            },
-          },
-        },
-      );
-
-      expect(missing, [
-        (
-          nodeId: '8',
-          nodeType: 'SeedVR2TilingUpscaler',
-          inputName: 'tile_batch_size',
-        ),
-      ]);
-      expect(
-        formatMissingWorkflowRequiredInputsMessage(missing),
-        contains('tile_batch_size'),
-      );
-    });
-
-    test('calculates SeedVR2 target resolution from source shortest side', () {
-      expect(
-        calculateComfySeedvr2TargetResolution(
-          sourceWidth: 832,
-          sourceHeight: 1216,
-          scale: 1.5,
-        ),
-        1248,
-      );
-    });
-
-    test('adapts img2img sources to 64-pixel grid without preset snapping', () {
-      final adapted = NaiResolutionAdapter.findClosestResolution(1000, 1400);
-
-      expect(adapted.width, 1024);
-      expect(adapted.height, 1408);
-      expect(
-        NaiResolutionAdapter.isCompatible(adapted.width, adapted.height),
-        isTrue,
-      );
-    });
-
-    test('does not overwrite saved upscale model before server fetch', () {
-      expect(
-        shouldAutoPersistResolvedUpscaleModel(
-          isComfyBackend: true,
-          hasFetchedFromServer: false,
-          availableModels: const ['seedvr2_ema_7b_fp16.safetensors'],
-          currentModel: 'seedvr2_ema_3b-Q4_K_M.gguf',
-          resolvedModel: 'seedvr2_ema_7b_fp16.safetensors',
-        ),
-        isFalse,
-      );
-      expect(
-        shouldAutoPersistResolvedUpscaleModel(
-          isComfyBackend: true,
-          hasFetchedFromServer: true,
-          availableModels: const ['seedvr2_ema_7b_fp16.safetensors'],
-          currentModel: 'missing-model.safetensors',
-          resolvedModel: 'seedvr2_ema_7b_fp16.safetensors',
-        ),
-        isTrue,
-      );
-    });
-
-    test(
-      'includes regular model upscale workflow with Lanczos final resize',
-      () {
-        final workflow = BuiltinWorkflows.all.firstWhere(
-          (workflow) => workflow.id == comfyModelUpscaleTemplateId,
-        );
-
-        expect(workflow.workflowJson['2']['class_type'], 'UpscaleModelLoader');
-        expect(
-          workflow.workflowJson['3']['class_type'],
-          'ImageUpscaleWithModel',
-        );
-        expect(workflow.workflowJson['4']['class_type'], 'ImageScale');
-        expect(
-          workflow.workflowJson['4']['inputs']['upscale_method'],
-          'lanczos',
-        );
-      },
-    );
-
-    test('classifies SeedVR2 and regular ComfyUI upscale models', () {
-      expect(
-        isComfySeedvr2UpscaleModel('seedvr2_ema_7b_fp16.safetensors'),
-        isTrue,
-      );
-      expect(
-        isComfySeedvr2UpscaleModel('4x-UltraSharpV2.safetensors'),
-        isFalse,
-      );
-      expect(
-        isComfySeedvr2UpscaleModel('realesrganX4plusAnime_v1.pt'),
-        isFalse,
-      );
-    });
-  });
-
-  group('Image workflow upscale persistence', () {
-    late Directory hiveTempDir;
-
-    setUpAll(() async {
-      hiveTempDir = await Directory.systemTemp.createTemp(
-        'nai_launcher_app_test_hive_',
-      );
-      Hive.init(hiveTempDir.path);
-      await Hive.openBox(StorageKeys.settingsBox);
-    });
-
-    setUp(() async {
-      await Hive.box(StorageKeys.settingsBox).clear();
-    });
-
-    tearDownAll(() async {
-      if (Hive.isBoxOpen(StorageKeys.settingsBox)) {
-        await Hive.box(StorageKeys.settingsBox).close();
-      }
-      if (await hiveTempDir.exists()) {
-        await hiveTempDir.delete(recursive: true);
-      }
-    });
-
-    test('keeps separate model choices across local upscale engines', () async {
-      const nativeSeedvr2Model = 'seedvr2_7b_sharp_int8_convrot.safetensors';
-      const legacySeedvr2Model = 'seedvr2_ema_7b_fp16.safetensors';
-      const regularModel = '4x-UltraSharpV2.pth';
-      final firstContainer = ProviderContainer();
-
-      try {
-        final controller = firstContainer.read(
-          imageWorkflowControllerProvider.notifier,
-        );
-
-        controller.updateComfyUpscaleModule(ComfyUpscaleModule.seedvr2);
-        controller.updateSeedvr2Engine(ComfySeedvr2Engine.native);
-        controller.updateUpscaleComfyModel(
-          nativeSeedvr2Model,
-          seedvr2Backend: ComfySeedvr2Backend.native,
-        );
-        controller.updateSeedvr2Engine(ComfySeedvr2Engine.legacy);
-        controller.updateUpscaleComfyModel(
-          legacySeedvr2Model,
-          seedvr2Backend: ComfySeedvr2Backend.legacy,
-        );
-        controller.updateComfyUpscaleModule(ComfyUpscaleModule.regular);
-        controller.updateUpscaleComfyModel(regularModel);
-        controller.updateComfyUpscaleModule(ComfyUpscaleModule.rtx);
-        controller.updateComfyUpscaleModule(ComfyUpscaleModule.seedvr2);
-
-        expect(
-          firstContainer
-              .read(imageWorkflowControllerProvider)
-              .upscale
-              .comfyModel,
-          legacySeedvr2Model,
-        );
-
-        controller.updateComfyUpscaleModule(ComfyUpscaleModule.regular);
-
-        expect(
-          firstContainer
-              .read(imageWorkflowControllerProvider)
-              .upscale
-              .comfyModel,
-          regularModel,
-        );
-
-        await Future<void>.delayed(Duration.zero);
-        await Hive.box(StorageKeys.settingsBox).flush();
-      } finally {
-        firstContainer.dispose();
-      }
-
-      final secondContainer = ProviderContainer();
-      try {
-        final workflow = secondContainer.read(imageWorkflowControllerProvider);
-
-        expect(workflow.upscale.comfyModule, ComfyUpscaleModule.regular);
-        expect(workflow.upscale.comfyModel, regularModel);
-        expect(workflow.upscale.comfyRegularModel, regularModel);
-        expect(workflow.upscale.comfySeedvr2NativeModel, nativeSeedvr2Model);
-        expect(workflow.upscale.comfySeedvr2LegacyModel, legacySeedvr2Model);
-        expect(workflow.upscale.seedvr2Engine, ComfySeedvr2Engine.legacy);
-
-        secondContainer
-            .read(imageWorkflowControllerProvider.notifier)
-            .updateComfyUpscaleModule(ComfyUpscaleModule.seedvr2);
-
-        expect(
-          secondContainer
-              .read(imageWorkflowControllerProvider)
-              .upscale
-              .comfyModel,
-          legacySeedvr2Model,
-        );
-
-        secondContainer
-            .read(imageWorkflowControllerProvider.notifier)
-            .updateSeedvr2Engine(ComfySeedvr2Engine.native);
-
-        expect(
-          secondContainer
-              .read(imageWorkflowControllerProvider)
-              .upscale
-              .comfyModel,
-          nativeSeedvr2Model,
-        );
-      } finally {
-        secondContainer.dispose();
-      }
-    });
-
-    test('migrates the previous custom-node SeedVR2 model selection', () async {
-      const legacyModel = 'seedvr2_ema_7b_fp16.safetensors';
-      await Hive.box(
-        StorageKeys.settingsBox,
-      ).put(StorageKeys.comfyuiUpscaleSeedvr2Model, legacyModel);
-
-      final container = ProviderContainer();
-      try {
-        final upscale = container.read(imageWorkflowControllerProvider).upscale;
-
-        expect(upscale.seedvr2Engine, ComfySeedvr2Engine.automatic);
-        expect(upscale.comfySeedvr2LegacyModel, legacyModel);
-        expect(
-          upscale.comfySeedvr2NativeModel,
-          UpscaleWorkflowSettings.defaultComfyModel,
-        );
-      } finally {
-        container.dispose();
-      }
-    });
-
-    test('migrates a previous native-style SeedVR2 model selection', () async {
-      const nativeModel = 'seedvr2_7b_fp8_e4m3fn.safetensors';
-      await Hive.box(
-        StorageKeys.settingsBox,
-      ).put(StorageKeys.comfyuiUpscaleSeedvr2Model, nativeModel);
-
-      final container = ProviderContainer();
-      try {
-        final upscale = container.read(imageWorkflowControllerProvider).upscale;
-
-        expect(upscale.comfySeedvr2NativeModel, nativeModel);
-        expect(
-          upscale.comfySeedvr2LegacyModel,
-          UpscaleWorkflowSettings.defaultLegacyComfyModel,
-        );
-      } finally {
-        container.dispose();
       }
     });
   });
@@ -2632,7 +2141,7 @@ Uint8List _buildNoisyPngBytes({required int width, required int height}) {
       );
     }
   }
-    return Uint8List.fromList(img.encodePng(image));
+  return Uint8List.fromList(img.encodePng(image));
 }
 
 class _TestCounterNotifier extends Notifier<int> {

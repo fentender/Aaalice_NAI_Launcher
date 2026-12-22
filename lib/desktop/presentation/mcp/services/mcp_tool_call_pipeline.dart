@@ -1,15 +1,15 @@
 import 'package:dart_mcp/server.dart' show CallToolResult;
 import 'package:synchronized/synchronized.dart';
 
-import '../../../../shared/core/agent/agent_types.dart';
-import '../../../../shared/core/agent/audit/audit_event.dart';
-import '../../../../shared/core/agent/audit/audit_sink.dart';
-import '../../../../shared/core/agent/permissions/permissions.dart';
-import '../../../../shared/core/agent/validate_tool_arguments.dart';
+import '../../../../features/agent/agent/agent_types.dart';
+import '../../../../features/agent/agent/audit/audit_event.dart';
+import '../../../../features/agent/agent/audit/audit_sink.dart';
+import '../../../../features/agent/agent/permissions/permissions.dart';
+import '../../../../features/agent/agent/validate_tool_arguments.dart';
 import '../../../core/mcp/mcp_tool_adapter.dart';
 import '../../../core/mcp/mcp_tool_executor.dart';
-import '../../../../shared/core/utils/app_logger.dart';
-import '../../../../shared/presentation/agent_chat/services/agent_tool_registry_builder.dart';
+import '../../../../core/utils/app_logger.dart';
+import '../../../../features/agent/agent_chat/services/agent_tool_registry_builder.dart';
 import 'mcp_approval_coordinator.dart';
 import 'mcp_compact_tool_response.dart';
 import 'mcp_image_response_service.dart';

@@ -5,19 +5,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/src/internals.dart' as riverpod_internals;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:nai_launcher/shared/core/constants/app_version.dart';
-import 'package:nai_launcher/shared/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/shared/core/shortcuts/shortcut_config.dart';
-import 'package:nai_launcher/shared/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/presentation/agent_chat/providers/agent_chat_notifier.dart';
-import 'package:nai_launcher/shared/data/services/account_manager_provider.dart';
-import 'package:nai_launcher/shared/data/services/auth_provider.dart';
-import 'package:nai_launcher/shared/core/services/auth_error_service.dart';
-import 'package:nai_launcher/shared/presentation/providers/mobile_shell_overlay_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/replication_queue_provider.dart';
-import 'package:nai_launcher/shared/presentation/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/shared/presentation/router/app_shell.dart';
-import 'package:nai_launcher/shared/presentation/router/shell_panels_overlay.dart';
+import 'package:nai_launcher/core/constants/app_version.dart';
+import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
+import 'package:nai_launcher/l10n/app_localizations.dart';
+import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
+import 'package:nai_launcher/features/settings/data/services/account_manager_provider.dart';
+import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/settings/services/auth_error_service.dart';
+import 'package:nai_launcher/shared/providers/mobile_shell_overlay_provider.dart';
+import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
+import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
+import 'package:nai_launcher/app/router/app_shell.dart';
+import 'package:nai_launcher/app/router/shell_panels_overlay.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 void main() {
@@ -351,7 +351,7 @@ void main() {
     expect(tester.takeException(), isNull);
 
     final galleryDestination = find.byWidgetPredicate(
-      (widget) => widget is NavigationDestination && widget.label == '图库',
+      (widget) => widget is NavigationDestination && widget.label == '素材库',
     );
     await tester.tap(galleryDestination);
     await tester.pump();
@@ -476,7 +476,7 @@ void main() {
       520,
     );
 
-    await tester.tap(find.byIcon(Icons.folder));
+    await tester.tap(find.byIcon(Icons.photo_library));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(router.routeInformationProvider.value.uri.path, '/gallery');

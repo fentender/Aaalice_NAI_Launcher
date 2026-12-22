@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 // 直接调用 FilePicker.platform.getDirectoryPath 会绕过 Windows 原生主窗口线程与单飞防重入保护
 void main() {
-  const allowedFile = 'lib/shared/core/platform/directory_picker.dart';
+  const allowedFile = 'lib/core/platform/directory_picker.dart';
 
   test('只有共享入口可以直接调用 getDirectoryPath', () {
     final offenders = <String>[];

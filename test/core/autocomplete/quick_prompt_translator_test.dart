@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/autocomplete/tag_translation_lookup.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/tag_translation_lookup.dart';
 
 void main() {
   final lookup = TagTranslationLookup.fromResolver((tags) async {

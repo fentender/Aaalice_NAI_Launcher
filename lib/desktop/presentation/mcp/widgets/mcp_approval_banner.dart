@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../shared/core/platform/platform_capabilities.dart';
-import '../../../../shared/core/utils/localization_extension.dart';
-import '../../../../shared/presentation/agent_chat/widgets/agent_chat_approval.dart';
-import '../../../../shared/presentation/themes/core/layered_surface_style.dart';
+import '../../../../core/platform/platform_capabilities.dart';
+import '../../../../shared/utils/localization_extension.dart';
+import '../../../../features/agent/agent_chat/widgets/agent_chat_approval.dart';
+import '../../../../shared/themes/core/layered_surface_style.dart';
 import '../providers/mcp_server_notifier.dart';
 import '../services/mcp_approval_coordinator.dart';
 

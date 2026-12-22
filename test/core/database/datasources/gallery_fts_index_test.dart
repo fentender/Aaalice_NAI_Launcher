@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/core/database/datasources/gallery_data_source.dart';
-import 'package:nai_launcher/shared/core/database/datasources/gallery_fts_index.dart';
-import 'package:nai_launcher/shared/core/database/datasources/gallery_schema.dart';
-import 'package:nai_launcher/shared/core/database/datasources/gallery_tables.dart';
-import 'package:nai_launcher/shared/core/utils/app_logger.dart';
-import 'package:nai_launcher/shared/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/gallery/database/datasources/gallery_data_source.dart';
+import 'package:nai_launcher/features/gallery/database/datasources/gallery_fts_index.dart';
+import 'package:nai_launcher/features/gallery/database/datasources/gallery_schema.dart';
+import 'package:nai_launcher/features/gallery/database/datasources/gallery_tables.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart'
+    show MetadataStatus;
+import 'package:nai_launcher/core/utils/app_logger.dart';
+import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -67,6 +69,112 @@ void main() {
     );
     return rows.single['n']! as int;
   }
+
+  test('旧库回执迁移失败整批回滚，重试只重扫相关 PNG 且不重复标记', () async {
+    final schema = GallerySchema(
+      gateway: gateway,
+      context: context,
+      ftsIndex: ftsIndex,
+    );
+    const migrations = 'gallery_metadata_migrations';
+    await db.delete(migrations);
+    final comfy = await addImage('comfy');
+    final empty = await addImage('empty');
+    final unparsed = await addImage('unparsed');
+    final other = await addImage('other');
+    final jpeg = await addImage('jpeg');
+    final deleted = await addImage('deleted');
+    await db.update(GalleryTables.images, {
+      'metadata_status': MetadataStatus.success.index,
+      'last_scanned_at': 42,
+    });
+    await db.update(
+      GalleryTables.images,
+      {'metadata_status': MetadataStatus.failed.index},
+      where: 'id = ?',
+      whereArgs: [unparsed],
+    );
+    await db.update(
+      GalleryTables.images,
+      {'file_path': 'jpeg.jpg'},
+      where: 'id = ?',
+      whereArgs: [jpeg],
+    );
+    await db.update(
+      GalleryTables.images,
+      {'is_deleted': 1},
+      where: 'id = ?',
+      whereArgs: [deleted],
+    );
+    for (final id in [comfy, jpeg, deleted]) {
+      await db.insert(GalleryTables.metadata, {
+        'image_id': id,
+        'software': 'ComfyUI',
+        'prompt': 'old',
+      });
+    }
+    await db.insert(GalleryTables.metadata, {'image_id': empty});
+    await db.insert(GalleryTables.metadata, {
+      'image_id': other,
+      'prompt': 'keep',
+    });
+    await db.insert(GalleryTables.favorites, {
+      'image_id': comfy,
+      'favorited_at': 11,
+    });
+    await db.insert(GalleryTables.albums, {
+      'id': 'album',
+      'name': 'A',
+      'created_at': 1,
+      'updated_at': 1,
+    });
+    await db.insert(GalleryTables.albumImages, {
+      'album_id': 'album',
+      'image_id': comfy,
+      'added_at': 12,
+    });
+    final before = await db.query(GalleryTables.images, orderBy: 'id');
+    await db.execute("""
+      CREATE TRIGGER fail_marker BEFORE INSERT ON $migrations
+      BEGIN SELECT RAISE(ABORT, 'marker failed'); END
+    """);
+    await expectLater(schema.initialize(), throwsA(isA<DatabaseException>()));
+    expect(await db.query(migrations), isEmpty);
+    expect(await db.query(GalleryTables.images, orderBy: 'id'), before);
+    await db.execute('DROP TRIGGER fail_marker');
+    await schema.initialize();
+    expect(await db.query(GalleryTables.images, orderBy: 'id'), [
+      for (final row in before)
+        if ({comfy, empty, unparsed}.contains(row['id']))
+          {
+            ...row,
+            'metadata_status': MetadataStatus.none.index,
+            'last_scanned_at': null,
+          }
+        else
+          row,
+    ]);
+    await db.update(GalleryTables.images, {'last_scanned_at': 99});
+    await schema.initialize();
+    expect(
+      await db.query(GalleryTables.images, where: 'last_scanned_at IS NULL'),
+      isEmpty,
+    );
+    expect((await db.query(migrations)).single['name'], 'comfy_receipts');
+    expect((await db.query(GalleryTables.favorites)).single['image_id'], comfy);
+    expect(
+      (await db.query(GalleryTables.albumImages)).single['image_id'],
+      comfy,
+    );
+    expect(
+      (await db.query(
+        GalleryTables.metadata,
+        where: 'image_id = ?',
+        whereArgs: [comfy],
+      )).single['prompt'],
+      'old',
+    );
+  });
 
   test('索引表只以 rowid 作为图片键，没有可被逐行比对的 id 列', () async {
     final columns = await db.rawQuery(
