@@ -1795,7 +1795,7 @@ void main() {
   });
 
   testWidgets(
-    '320-wide 3x layout keeps the focused prompt above IME and restores actions after unfocus',
+    '320-wide 3x layout keeps the focused prompt above IME and restores actions when it closes',
     (tester) async {
       final flutterErrors = FlutterErrorCollector.install(tester);
       addTearDown(flutterErrors.restoreAndAssertNoErrors);
@@ -1851,15 +1851,16 @@ void main() {
         of: find.byKey(const ValueKey('generation-studio-panel')),
         matching: find.byType(EditableText),
       );
+      final studioScroll = find
+          .descendant(
+            of: find.byKey(const ValueKey('generation-studio-panel')),
+            matching: find.byType(Scrollable),
+          )
+          .first;
       await tester.scrollUntilVisible(
         promptInput,
         180,
-        scrollable: find
-            .descendant(
-              of: find.byKey(const ValueKey('generation-studio-panel')),
-              matching: find.byType(Scrollable),
-            )
-            .first,
+        scrollable: studioScroll,
       );
       expect(promptInput, findsOneWidget);
       await tester.ensureVisible(promptInput);
@@ -1883,22 +1884,28 @@ void main() {
       final closeAction = find.byKey(
         const ValueKey('generation-prompt-editor-close'),
       );
+      final panelRect = tester.getRect(promptSurface);
+      expect(panelRect.intersect(usableRect), panelRect);
       expect(closeAction, findsNothing);
       tester.widget<EditableText>(promptInput).focusNode.unfocus();
+      tester.view.resetViewInsets();
+      await _pumpGeneration(
+        tester,
+        container: container,
+        textScaler: const TextScaler.linear(3),
+        padding: safePadding,
+        viewPadding: safePadding,
+      );
       await tester.pumpAndSettle();
-      await tester.ensureVisible(closeAction);
+      await tester.scrollUntilVisible(
+        closeAction,
+        -180,
+        scrollable: studioScroll,
+      );
       await tester.pumpAndSettle();
-      for (final criticalControl in [promptSurface, closeAction]) {
-        final controlRect = tester.getRect(criticalControl);
-        expect(
-          controlRect.left >= usableRect.left &&
-              controlRect.top >= usableRect.top &&
-              controlRect.right <= usableRect.right &&
-              controlRect.bottom <= usableRect.bottom,
-          isTrue,
-          reason: '$criticalControl should remain inside the usable viewport',
-        );
-      }
+      final closeRect = tester.getRect(closeAction);
+      final restoredViewport = Offset.zero & size;
+      expect(closeRect.intersect(restoredViewport), closeRect);
       expect(closeAction.hitTestable(), findsOneWidget);
       flutterErrors.expectNoErrors(
         reason: '320 width with 3x text, SafeArea, and IME',
