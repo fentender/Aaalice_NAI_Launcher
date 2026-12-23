@@ -193,6 +193,17 @@
   "showroom_all": "全部",
   "showroom_search": "搜尋模型、底模或畫風",
   "showroom_other": "其他工作流程",
+  "showroom_scope": "顯示範圍",
+  "showroom_scopeCommon": "常用模型",
+  "showroom_scopeOtherHint": "其他工作流程為未綁定畫布模型的電腦獨立工作流程",
+  "showroom_viewResults": "查看 {count} 個模型",
+  "@showroom_viewResults": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "studio_parent": "上張作品",
   "studio_patch": "本次局部指令",
   "studio_inherited": "草稿含上張作品和局部指令，請核對",

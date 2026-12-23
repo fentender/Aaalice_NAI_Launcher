@@ -10,6 +10,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../cache/local_gallery_thumbnail_provider.dart';
 import '../../../../core/platform/platform_capabilities.dart';
 import '../../../../shared/utils/localization_extension.dart';
+import '../../data/models/gallery/gallery_album.dart';
+import '../../data/models/gallery/gallery_category.dart';
 import '../../providers/bulk_operation_provider.dart';
 import '../../providers/gallery_album_provider.dart';
 import '../../providers/gallery_category_provider.dart';
@@ -271,7 +273,7 @@ class _LocalGalleryShell extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             _buildToolbar(context, ref),
-            if (!viewModel.isSelectionMode) _filters(context),
+            if (!viewModel.isSelectionMode) _filters(context, ref),
           ],
         ),
         sidebar: viewModel.showPersistentCategories
@@ -299,7 +301,7 @@ class _LocalGalleryShell extends ConsumerWidget {
                     .read(localGalleryNotifierProvider.notifier)
                     .setPageSize(size),
                 showItemsPerPage: true,
-                showTotalInfo: true,
+                showTotalInfo: viewModel.contentWidth >= 600,
                 compact: viewModel.contentWidth < 680,
                 tonalCard: true,
               )
@@ -308,59 +310,111 @@ class _LocalGalleryShell extends ConsumerWidget {
     );
   }
 
-  Widget _filters(BuildContext context) {
+  Widget _filters(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final criteria = viewModel.gallery.filterCriteria;
-    final category =
+    final allSelected =
         criteria.categoryId == null &&
         criteria.albumId == null &&
         !criteria.showFavoritesOnly;
-    final palette = Theme.of(context).colorScheme;
-    Widget tab(String label, bool selected, VoidCallback select) => TextButton(
-      style: TextButton.styleFrom(
-        backgroundColor: selected ? palette.primaryContainer : null,
-        foregroundColor: selected
-            ? palette.onPrimaryContainer
-            : palette.onSurfaceVariant,
-        minimumSize: const Size(44, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        textStyle: Theme.of(
-          context,
-        ).textTheme.labelLarge?.copyWith(fontSize: 13),
+    final scopeSelected =
+        criteria.albumId != null || criteria.categoryId != null;
+    final selectedAlbumName = criteria.albumId == null
+        ? null
+        : ref
+              .watch(galleryAlbumNotifierProvider)
+              .albums
+              .findById(criteria.albumId!)
+              ?.name;
+    final selectedFolderName = criteria.categoryId == null
+        ? null
+        : viewModel.categories.categories
+              .findById(criteria.categoryId!)
+              ?.displayName;
+    final scopeLabel =
+        selectedAlbumName ??
+        selectedFolderName ??
+        l.localGallery_albumSectionTitle;
+    final colors = Theme.of(context).colorScheme;
+
+    Widget chip({
+      required Key key,
+      required Widget label,
+      required bool selected,
+      required VoidCallback onSelected,
+    }) => FilterChip(
+      key: key,
+      label: label,
+      selected: selected,
+      onSelected: (_) => onSelected(),
+      showCheckmark: false,
+      elevation: 0,
+      pressElevation: 0,
+      shape: const StadiumBorder(),
+      backgroundColor: colors.surfaceContainer,
+      selectedColor: colors.primary.withValues(alpha: .14),
+      side: selected
+          ? BorderSide(color: colors.primary.withValues(alpha: .50))
+          : BorderSide.none,
+      labelStyle: TextStyle(
+        fontSize: 13,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+        color: selected ? colors.primary : colors.onSurfaceVariant,
       ),
-      onPressed: select,
-      child: Semantics(selected: selected, child: Text(label)),
+      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: const VisualDensity(horizontal: 0, vertical: -1),
     );
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          tab(
-            l.showroom_all,
-            category && criteria.hasGeneration == null,
-            () => controller.handleCategorySelected(null),
-          ),
-          tab(
-            l.workspace_generated,
-            category && criteria.hasGeneration == true,
-            () => controller.handleCategorySelected(null, hasGeneration: true),
-          ),
-          tab(
-            l.workspace_ordinary,
-            category && criteria.hasGeneration == false,
-            () => controller.handleCategorySelected(null, hasGeneration: false),
-          ),
-          tab(
-            l.common_favorite,
-            criteria.showFavoritesOnly,
-            () => controller.handleCategorySelected('favorites'),
-          ),
-          tab(
-            l.localGallery_albumSectionTitle,
-            criteria.albumId != null,
-            controller.showCategoryPanelSheet,
-          ),
-        ],
+
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+        child: Row(
+          spacing: 8,
+          children: [
+            chip(
+              key: const ValueKey('local-gallery-filter-all'),
+              label: Text(l.showroom_all),
+              selected: allSelected,
+              onSelected: () => controller.handleCategorySelected(null),
+            ),
+            chip(
+              key: const ValueKey('local-gallery-filter-favorites'),
+              label: Text(l.common_favorite),
+              selected: criteria.showFavoritesOnly,
+              onSelected: () => controller.handleCategorySelected('favorites'),
+            ),
+            chip(
+              key: const ValueKey('local-gallery-filter-scope'),
+              label: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 140),
+                    child: Text(
+                      scopeLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  Icon(
+                    Icons.expand_more_rounded,
+                    size: 16,
+                    color: scopeSelected
+                        ? colors.primary
+                        : colors.onSurfaceVariant,
+                  ),
+                ],
+              ),
+              selected: scopeSelected,
+              onSelected: controller.showCategoryPanelSheet,
+            ),
+          ],
+        ),
       ),
     );
   }

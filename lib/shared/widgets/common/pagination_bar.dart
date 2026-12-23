@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
+import 'package:nai_launcher/shared/themes/core/layered_surface_style.dart';
 import 'package:nai_launcher/shared/widgets/common/ink_host.dart';
 import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
 import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_sidebar.dart';
@@ -271,10 +272,13 @@ class _PaginationBarState extends State<PaginationBar> {
     ColorScheme colorScheme, {
     required bool veryNarrow,
   }) {
+    final showLeadingTotal = widget.showTotalInfo && widget.totalItems > 0;
     final itemCountLabel =
         widget.totalItemsLabel ??
         context.l10n.onlineGallery_imageCount(widget.totalItems.toString());
-    final sideExtent = veryNarrow ? 56.0 : 72.0;
+    final sideExtent = veryNarrow ? 44.0 : 72.0;
+    final navExtent = veryNarrow ? 40.0 : null;
+    final navGap = veryNarrow ? 2.0 : 4.0;
     return LayoutBuilder(
       builder: (context, constraints) => HorizontalActionStrip(
         child: ConstrainedBox(
@@ -286,43 +290,47 @@ class _PaginationBarState extends State<PaginationBar> {
               SizedBox(
                 key: const ValueKey('pagination-narrow-total-info'),
                 width: sideExtent,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: veryNarrow
-                      ? Tooltip(
-                          message: itemCountLabel,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                widget.totalIcon ??
-                                    Icons.photo_library_outlined,
-                                size: 16,
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  widget.totalItems.toString(),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
+                child: showLeadingTotal
+                    ? Align(
+                        alignment: Alignment.centerLeft,
+                        child: veryNarrow
+                            ? Tooltip(
+                                message: itemCountLabel,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      widget.totalIcon ??
+                                          Icons.photo_library_outlined,
+                                      size: 16,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        widget.totalItems.toString(),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color:
+                                                  colorScheme.onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : Text(
+                                itemCountLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
                                 ),
                               ),
-                            ],
-                          ),
-                        )
-                      : Text(
-                          itemCountLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                ),
+                      )
+                    : null,
               ),
               Row(
                 key: const ValueKey('pagination-narrow-navigation'),
@@ -331,16 +339,22 @@ class _PaginationBarState extends State<PaginationBar> {
                   _buildNavButton(
                     icon: Icons.chevron_left,
                     tooltip: context.l10n.pagination_previousPage,
+                    extentOverride: navExtent,
                     onPressed: widget.currentPage > 0
                         ? () => widget.onPageChanged(widget.currentPage - 1)
                         : null,
                   ),
-                  const SizedBox(width: 4),
-                  _buildCurrentPageJump(theme, colorScheme),
-                  const SizedBox(width: 4),
+                  SizedBox(width: navGap),
+                  _buildCurrentPageJump(
+                    theme,
+                    colorScheme,
+                    horizontalPadding: veryNarrow ? 12 : 16,
+                  ),
+                  SizedBox(width: navGap),
                   _buildNavButton(
                     icon: Icons.chevron_right,
                     tooltip: context.l10n.pagination_nextPage,
+                    extentOverride: navExtent,
                     onPressed: widget.currentPage < widget.totalPages - 1
                         ? () => widget.onPageChanged(widget.currentPage + 1)
                         : null,
@@ -355,38 +369,10 @@ class _PaginationBarState extends State<PaginationBar> {
                   child:
                       widget.showItemsPerPage &&
                           widget.onItemsPerPageChanged != null
-                      ? SizedBox.square(
-                          dimension:
-                              context.interactionPolicy.minimumControlExtent,
-                          child: PopupMenuButton<int>(
-                            key: const ValueKey(
-                              'pagination-narrow-items-per-page',
-                            ),
-                            enabled: _canInteract,
-                            style: ButtonStyle(
-                              minimumSize: WidgetStatePropertyAll(
-                                Size.square(
-                                  context
-                                      .interactionPolicy
-                                      .minimumControlExtent,
-                                ),
-                              ),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            tooltip: context.l10n.pagination_itemsPerPage,
-                            icon: const Icon(Icons.tune_rounded, size: 18),
-                            onSelected: widget.onItemsPerPageChanged,
-                            itemBuilder: (context) => [
-                              for (final count in _effectiveItemsPerPageOptions)
-                                CheckedPopupMenuItem<int>(
-                                  value: count,
-                                  checked: count == widget.itemsPerPage,
-                                  child: Text(
-                                    '$count ${context.l10n.pagination_itemUnit}',
-                                  ),
-                                ),
-                            ],
-                          ),
+                      ? _buildNarrowItemsPerPageMenu(
+                          theme,
+                          colorScheme,
+                          extentOverride: navExtent,
                         )
                       : null,
                 ),
@@ -398,7 +384,114 @@ class _PaginationBarState extends State<PaginationBar> {
     );
   }
 
-  Widget _buildCurrentPageJump(ThemeData theme, ColorScheme colorScheme) {
+  Widget _buildNarrowItemsPerPageMenu(
+    ThemeData theme,
+    ColorScheme colorScheme, {
+    double? extentOverride,
+  }) {
+    final extent =
+        extentOverride ?? context.interactionPolicy.minimumControlExtent;
+    return MenuAnchor(
+      consumeOutsideTap: true,
+      crossAxisUnconstrained: false,
+      alignmentOffset: const Offset(-6, -6),
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(
+          controlSurfaceColor(colorScheme),
+        ),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        shadowColor: WidgetStatePropertyAll(
+          colorScheme.shadow.withValues(alpha: 0.30),
+        ),
+        elevation: const WidgetStatePropertyAll(6),
+        side: WidgetStatePropertyAll(
+          BorderSide(color: colorScheme.onSurface.withValues(alpha: 0.16)),
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 6)),
+      ),
+      menuChildren: [
+        for (final count in _effectiveItemsPerPageOptions)
+          MenuItemButton(
+            key: ValueKey('pagination-items-per-page-option-$count'),
+            onPressed: () => widget.onItemsPerPageChanged?.call(count),
+            style: MenuItemButton.styleFrom(
+              foregroundColor: count == widget.itemsPerPage
+                  ? colorScheme.primary
+                  : colorScheme.onSurface,
+              backgroundColor: count == widget.itemsPerPage
+                  ? colorScheme.primary.withValues(alpha: 0.14)
+                  : Colors.transparent,
+              minimumSize: const Size(120, 42),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+            ),
+            leadingIcon: SizedBox(
+              width: 18,
+              child: count == widget.itemsPerPage
+                  ? Icon(
+                      Icons.check_rounded,
+                      size: 18,
+                      color: colorScheme.primary,
+                    )
+                  : null,
+            ),
+            child: Semantics(
+              selected: count == widget.itemsPerPage,
+              child: Text(
+                '$count ${context.l10n.pagination_itemUnit}',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: count == widget.itemsPerPage
+                      ? colorScheme.primary
+                      : colorScheme.onSurface,
+                  fontWeight: count == widget.itemsPerPage
+                      ? FontWeight.w600
+                      : FontWeight.w400,
+                ),
+              ),
+            ),
+          ),
+      ],
+      builder: (context, controller, _) => SizedBox.square(
+        dimension: extent,
+        child: IconButton(
+          key: const ValueKey('pagination-narrow-items-per-page'),
+          tooltip: context.l10n.pagination_itemsPerPage,
+          onPressed: _canInteract
+              ? () => controller.isOpen ? controller.close() : controller.open()
+              : null,
+          style: ButtonStyle(
+            minimumSize: WidgetStatePropertyAll(Size.square(extent)),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            foregroundColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.disabled)
+                  ? colorScheme.onSurfaceVariant.withValues(alpha: 0.32)
+                  : controller.isOpen
+                  ? colorScheme.primary
+                  : colorScheme.onSurfaceVariant,
+            ),
+            backgroundColor: WidgetStatePropertyAll(
+              controller.isOpen
+                  ? colorScheme.primary.withValues(alpha: 0.14)
+                  : Colors.transparent,
+            ),
+          ),
+          icon: const Icon(Icons.tune_rounded, size: 18),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCurrentPageJump(
+    ThemeData theme,
+    ColorScheme colorScheme, {
+    double horizontalPadding = 16,
+  }) {
     if (_isEditing) {
       return SizedBox(
         width:
@@ -417,17 +510,23 @@ class _PaginationBarState extends State<PaginationBar> {
       message: context.l10n.pagination_jumpToPage,
       child: InkWell(
         onTap: widget.totalPages > 1 && _canInteract ? _startEditing : null,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         child: ConstrainedBox(
           constraints: BoxConstraints(
             minHeight: context.interactionPolicy.minimumControlExtent,
           ),
           child: Center(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontalPadding,
+                vertical: 6,
+              ),
               decoration: BoxDecoration(
-                color: colorScheme.primaryContainer.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(16),
+                color: colorScheme.primary.withValues(alpha: 0.14),
+                border: Border.all(
+                  color: colorScheme.primary.withValues(alpha: 0.35),
+                ),
+                borderRadius: BorderRadius.circular(18),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -437,8 +536,8 @@ class _PaginationBarState extends State<PaginationBar> {
                       (widget.currentPage + 1).toString(),
                     ),
                     style: theme.textTheme.labelLarge?.copyWith(
-                      color: colorScheme.onSurface,
-                      fontWeight: FontWeight.w500,
+                      color: colorScheme.primary,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   if (widget.loading) ...[
@@ -457,7 +556,7 @@ class _PaginationBarState extends State<PaginationBar> {
                     Icon(
                       Icons.edit,
                       size: 12,
-                      color: colorScheme.onSurface.withValues(alpha: 0.5),
+                      color: colorScheme.primary.withValues(alpha: 0.78),
                     ),
                   ],
                 ],
@@ -562,14 +661,21 @@ class _PaginationBarState extends State<PaginationBar> {
     required IconData icon,
     required String tooltip,
     VoidCallback? onPressed,
+    double? extentOverride,
   }) {
     final interactionPolicy = context.interactionPolicy;
-    final extent = interactionPolicy.minimumControlExtent;
+    final extent = extentOverride ?? interactionPolicy.minimumControlExtent;
+    final colorScheme = Theme.of(context).colorScheme;
     return IconButton(
       icon: Icon(icon, size: 20),
       style: ButtonStyle(
         minimumSize: WidgetStatePropertyAll(Size.square(extent)),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? colorScheme.onSurfaceVariant.withValues(alpha: 0.32)
+              : colorScheme.onSurfaceVariant,
+        ),
       ),
       tooltip: tooltip,
       onPressed: _canInteract ? onPressed : null,

@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../../../shared/themes/creation_theme.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../../artwork/screens/generation/creation_actions.dart';
+import '../../artwork/screens/generation/prompt_dictionary_sources.dart';
 import '../../artwork/studio_draft.dart';
 import 'prompt_scheme_detail.dart';
 import 'prompt_scheme_editor.dart';
@@ -70,38 +71,21 @@ class _PromptSchemeListState extends ConsumerState<PromptSchemeList> {
               ].any((part) => PromptAudit.normalize(part).contains(query)),
         )
         .toList();
-    final inset = MediaQuery.sizeOf(context).width <= 350 ? 12.0 : 16.0;
+    const inset = dictionaryPageInset;
+    final compactWidth =
+        MediaQuery.sizeOf(context).width <= dictionaryCompactBreakpoint;
     return Column(
       children: [
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: inset),
+          padding: const EdgeInsets.symmetric(horizontal: dictionaryPageInset),
           child: Row(
-            spacing: 9,
+            spacing: 8,
             children: [
               Expanded(
-                child: TextField(
+                child: DictionarySearch(
+                  hint: l.scheme_search,
                   onChanged: (value) =>
                       setState(() => query = PromptAudit.normalize(value)),
-                  decoration: InputDecoration(
-                    hintText: l.scheme_search,
-                    prefixIcon: const Icon(Icons.search, size: 21),
-                    prefixIconConstraints: const BoxConstraints.tightFor(
-                      width: 42,
-                      height: 40,
-                    ),
-                    isDense: true,
-                    filled: true,
-                    fillColor: colors.surfaceContainer,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(11),
-                      borderSide: BorderSide.none,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(11),
-                      borderSide: BorderSide.none,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                  ),
                 ),
               ),
               IconButton(
@@ -109,32 +93,56 @@ class _PromptSchemeListState extends ConsumerState<PromptSchemeList> {
                 onPressed: () => setState(() => compact = !compact),
                 icon: Icon(
                   compact ? Icons.grid_view : Icons.format_list_bulleted,
+                  size: 20,
                 ),
-                color: colors.onSurface,
+                style: IconButton.styleFrom(
+                  backgroundColor: colors.surfaceContainer,
+                  foregroundColor: colors.onSurface,
+                  fixedSize: const Size.square(40),
+                  minimumSize: const Size.square(40),
+                  padding: EdgeInsets.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.standard,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                ),
+              ),
+              DictionaryActionButton(
+                key: const ValueKey('scheme-new-button'),
+                tooltip: l.scheme_new,
+                label: l.common_new,
+                onPressed: () => newPromptScheme(context),
               ),
             ],
           ),
         ),
         Padding(
-          padding: EdgeInsets.fromLTRB(inset, 7, inset, 11),
+          padding: const EdgeInsets.fromLTRB(
+            dictionaryPageInset,
+            9,
+            dictionaryPageInset,
+            9,
+          ),
           child: Row(
+            spacing: 8,
             children: [
-              Flexible(
+              Expanded(
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
-                    spacing: 8,
+                    spacing: 7,
                     children: [
-                      _filter(
-                        l.scheme_all,
-                        active.isEmpty,
-                        () => setState(filters.clear),
+                      DictionaryChip(
+                        label: l.scheme_all,
+                        selected: active.isEmpty,
+                        onSelected: (_) => setState(filters.clear),
                       ),
                       for (final item in shelf.categories.entries)
-                        _filter(
-                          item.value,
-                          active.contains(item.key),
-                          () => setState(() {
+                        DictionaryChip(
+                          label: item.value,
+                          selected: active.contains(item.key),
+                          onSelected: (_) => setState(() {
                             if (!filters.remove(item.key)) {
                               filters.add(item.key);
                             }
@@ -144,9 +152,9 @@ class _PromptSchemeListState extends ConsumerState<PromptSchemeList> {
                   ),
                 ),
               ),
-              IconButton(
+              DictionaryCategoryButton(
+                key: const ValueKey('scheme-manage-categories'),
                 tooltip: l.scheme_categories,
-                icon: const Icon(Icons.tune, size: 20),
                 onPressed: () => showSchemeSheet<void>(
                   context,
                   (_) => const _ManageCategories(),
@@ -155,23 +163,29 @@ class _PromptSchemeListState extends ConsumerState<PromptSchemeList> {
             ],
           ),
         ),
+        const DictionaryDivider(),
         Expanded(
           child: compact
               ? ListView.separated(
-                  padding: EdgeInsets.symmetric(horizontal: inset),
+                  padding: const EdgeInsets.fromLTRB(
+                    dictionaryPageInset,
+                    4,
+                    dictionaryPageInset,
+                    16,
+                  ),
                   itemCount: matches.length,
                   separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (_, index) => PromptSchemeRow(matches[index]),
                 )
               : LayoutBuilder(
                   builder: (context, bounds) {
-                    final spacing = inset <= 12 ? 9.0 : 12.0;
+                    final spacing = compactWidth ? 9.0 : 12.0;
                     final width = bounds.maxWidth - inset * 2;
                     final columns = math.max(
                       2,
                       (width + spacing) ~/ (_minGridCardWidth + spacing),
                     );
-                    final aspectRatio = inset <= 12 ? .71 : .75;
+                    final aspectRatio = compactWidth ? .71 : .75;
                     final cardWidth =
                         (width - (columns - 1) * spacing) / columns;
                     final shortLandscape =
@@ -180,7 +194,12 @@ class _PromptSchemeListState extends ConsumerState<PromptSchemeList> {
                         bounds.maxHeight < cardWidth / aspectRatio;
 
                     return GridView.builder(
-                      padding: EdgeInsets.fromLTRB(inset, 0, inset, 16),
+                      padding: const EdgeInsets.fromLTRB(
+                        dictionaryPageInset,
+                        10,
+                        dictionaryPageInset,
+                        16,
+                      ),
                       itemCount: matches.length,
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: columns,
@@ -197,27 +216,6 @@ class _PromptSchemeListState extends ConsumerState<PromptSchemeList> {
                 ),
         ),
       ],
-    );
-  }
-
-  Widget _filter(String label, bool selected, VoidCallback onTap) {
-    final colors = Theme.of(context).colorScheme;
-    return FilterChip(
-      label: Text(label),
-      labelStyle: TextStyle(
-        color: selected ? colors.primary : colors.onSurfaceVariant,
-        fontSize: 13,
-      ),
-      showCheckmark: false,
-      selected: selected,
-      onSelected: (_) => onTap(),
-      shape: const StadiumBorder(),
-      backgroundColor: colors.surfaceContainer,
-      selectedColor: colors.primary.withValues(alpha: .10),
-      side: selected
-          ? BorderSide(color: colors.primary.withValues(alpha: .45))
-          : BorderSide.none,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
   }
 }

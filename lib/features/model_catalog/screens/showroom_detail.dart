@@ -1,5 +1,7 @@
 part of 'model_showroom.dart';
 
+enum _WorkMenuAction { album, cover, display, delete }
+
 extension _ModelPages on _ShowroomState {
   String coverKey(ShowroomModel m, String? cloud) =>
       'studio.cover.${m.id.isEmpty ? 'novel.${cloud ?? widget.cloudModel}' : m.id}';
@@ -178,6 +180,64 @@ extension _ModelPages on _ShowroomState {
     }
   }
 
+  Future<void> _deleteWork(
+    BuildContext page, {
+    required ShowroomModel model,
+    required String? cloud,
+    required String coverKey,
+    required GeneratedImage? image,
+    required GalleryImageRecord? entry,
+    required String? path,
+    required VoidCallback onRemoved,
+  }) async {
+    final l = page.l10n;
+    if (image != null) {
+      await GenerationImageDeletion(
+        context: page,
+        ref: ref,
+      ).confirmAndDelete([image]);
+      if (!mounted || !page.mounted) return;
+      final stillPresent =
+          ref.read(imageGenerationNotifierProvider).findImageById(image.id) !=
+          null;
+      if (stillPresent) return;
+    } else {
+      final filePath = entry!.filePath;
+      final confirmed = await ThemedConfirmDialog.show(
+        context: page,
+        title: l.common_confirmDelete,
+        content: l.localGallery_confirmDeleteImageContent(p.basename(filePath)),
+        confirmText: l.common_delete,
+        cancelText: l.common_cancel,
+        type: ThemedConfirmDialogType.danger,
+        icon: Icons.delete_forever_outlined,
+      );
+      if (!confirmed || !mounted || !page.mounted) return;
+      final protected = await AssetProtectionGuard.confirmDangerousAction(
+        context: page,
+        ref: ref,
+        title: l.localGallery_protectedDeleteTitle,
+        content: l.localGallery_protectedDeleteImageContent(
+          p.basename(filePath),
+        ),
+        confirmText: l.localGallery_confirmDelete,
+        icon: Icons.delete_outline,
+      );
+      if (!protected || !mounted || !page.mounted) return;
+      final result = (await deleteConfirmedGalleryImages(ref, [
+        filePath,
+      ])).single;
+      if (!result.fileIsGone) return;
+    }
+    final currentCover = personalCover(model, cloud: cloud);
+    if (currentCover != null &&
+        (currentCover == image?.id ||
+            (path != null && currentCover == path))) {
+      await changeCover(coverKey, null);
+    }
+    onRemoved();
+  }
+
   Future<void> openWorks(
     ShowroomModel m,
     List<GeneratedImage> works, {
@@ -186,6 +246,8 @@ extension _ModelPages on _ShowroomState {
     final l = context.l10n;
     final archive = _archivedWorks(m, cloud ?? widget.cloudModel, works);
     final key = coverKey(m, cloud);
+    final visibleWorks = List<GeneratedImage>.of(works);
+    final removedSavedPaths = <String>{};
     final id = await Navigator.push<String>(
       context,
       _showroomRoute(
@@ -197,10 +259,16 @@ extension _ModelPages on _ShowroomState {
               builder: (page, snapshot) => StatefulBuilder(
                 builder: (page, refresh) {
                   final cover = personalCover(m, cloud: cloud);
-                  final saved = snapshot.data ?? const <GalleryImageRecord>[];
+                  final saved = (snapshot.data ?? const <GalleryImageRecord>[])
+                      .where((e) => !removedSavedPaths.contains(e.filePath))
+                      .toList();
+                  final isEmpty =
+                      snapshot.connectionState == ConnectionState.done &&
+                      !snapshot.hasError &&
+                      visibleWorks.isEmpty &&
+                      saved.isEmpty;
                   return CustomScrollView(
                     slivers: [
-                      SliverToBoxAdapter(child: ListTile(title: Text(m.name))),
                       if (snapshot.hasError)
                         SliverToBoxAdapter(
                           child: ListTile(
@@ -213,36 +281,75 @@ extension _ModelPages on _ShowroomState {
                         const SliverToBoxAdapter(
                           child: LinearProgressIndicator(),
                         )
-                      else if (works.isEmpty && saved.isEmpty)
-                        SliverToBoxAdapter(
-                          child: ListTile(
-                            title: Text(l.localGallery_emptyScopeTitle),
-                          ),
-                        ),
-                      SliverPadding(
-                        padding: const EdgeInsets.all(12),
-                        sliver: SliverGrid.builder(
-                          gridDelegate:
-                              const SliverGridDelegateWithMaxCrossAxisExtent(
-                                maxCrossAxisExtent: 210,
-                                crossAxisSpacing: 8,
-                                mainAxisSpacing: 8,
+                      else if (isEmpty)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                spacing: 10,
+                                children: [
+                                  Icon(
+                                    Icons.photo_library_outlined,
+                                    size: 36,
+                                    color: colors.onSurfaceVariant.withValues(
+                                      alpha: 0.65,
+                                    ),
+                                  ),
+                                  Text(
+                                    l.localGallery_emptyScopeTitle,
+                                    style: TextStyle(
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
                               ),
-                          itemCount: works.length + saved.length,
-                          itemBuilder: (_, index) => _workTile(
-                            page,
-                            m,
-                            works,
-                            image: works.elementAtOrNull(index),
-                            entry: index < works.length
-                                ? null
-                                : saved[index - works.length],
-                            cover: cover,
-                            coverKey: key,
-                            refresh: () => refresh(() {}),
+                            ),
                           ),
                         ),
-                      ),
+                      if (visibleWorks.isNotEmpty || saved.isNotEmpty)
+                        SliverPadding(
+                          padding: const EdgeInsets.all(12),
+                          sliver: SliverGrid.builder(
+                            gridDelegate:
+                                const SliverGridDelegateWithMaxCrossAxisExtent(
+                                  maxCrossAxisExtent: 210,
+                                  crossAxisSpacing: 8,
+                                  mainAxisSpacing: 8,
+                                ),
+                            itemCount: visibleWorks.length + saved.length,
+                            itemBuilder: (_, index) {
+                              final image = visibleWorks.elementAtOrNull(index);
+                              final entry = index < visibleWorks.length
+                                  ? null
+                                  : saved[index - visibleWorks.length];
+                              return _workTile(
+                                page,
+                                m,
+                                visibleWorks,
+                                cloud: cloud,
+                                image: image,
+                                entry: entry,
+                                cover: cover,
+                                coverKey: key,
+                                refresh: () => refresh(() {}),
+                                onRemoved: () {
+                                  if (image != null) {
+                                    visibleWorks.removeWhere(
+                                      (item) => item.id == image.id,
+                                    );
+                                  } else if (entry != null) {
+                                    removedSavedPaths.add(entry.filePath);
+                                  }
+                                  if (page.mounted) refresh(() {});
+                                },
+                              );
+                            },
+                          ),
+                        ),
                     ],
                   );
                 },
@@ -262,18 +369,23 @@ extension _ModelPages on _ShowroomState {
     BuildContext page,
     ShowroomModel m,
     List<GeneratedImage> works, {
+    required String? cloud,
     required GeneratedImage? image,
     required GalleryImageRecord? entry,
     required String? cover,
     required String coverKey,
     required VoidCallback refresh,
+    required VoidCallback onRemoved,
   }) {
     final l = page.l10n;
+    final pageColors = Theme.of(page).colorScheme;
     final path = image == null
         ? entry!.filePath
-        : ref.read(imageGenerationNotifierProvider).findImageById(image.id)
-                ?.filePath ??
-            image.filePath;
+        : ref
+                  .read(imageGenerationNotifierProvider)
+                  .findImageById(image.id)
+                  ?.filePath ??
+              image.filePath;
     final selected = cover != null && (cover == image?.id || cover == path);
     Future<GeneratedImage?> load() async =>
         image ?? await _readArchivedWork(page, entry!);
@@ -325,72 +437,160 @@ extension _ModelPages on _ShowroomState {
           ),
         ),
         PositionedDirectional(
-          top: 4,
-          start: 4,
-          child: _workAction(
-            Icons.photo_album_outlined,
-            l.localGallery_addToAlbum,
-            () => _addWorkToAlbum(page, image, path),
-          ),
-        ),
-        PositionedDirectional(
-          top: 4,
-          end: 4,
-          child: _workAction(
-            selected ? Icons.restore_rounded : Icons.wallpaper_rounded,
-            selected ? l.showroom_restore : l.showroom_cover,
-            prefs == null
-                ? null
-                : () async {
-                    final saved = selected
-                        ? null
-                        : await _savedWorkPath(page, image, path);
-                    if (!mounted ||
-                        !page.mounted ||
-                        (!selected && saved == null)) {
-                      return;
-                    }
-                    await changeCover(coverKey, saved);
-                    if (page.mounted) refresh();
-                  },
-          ),
-        ),
-        if (canManageDisplay)
-          PositionedDirectional(
-            bottom: 4,
-            end: 4,
-            child: _workAction(
-              Icons.dashboard_customize_outlined,
-              l.showroom_setDisplay,
-              () async {
-                final work = await load();
-                if (work == null || !mounted || !page.mounted) return;
-                final model = displayTarget(
-                  ref.read(localGenerationProvider),
-                  work,
-                );
-                if (model == null) {
-                  AppToast.warning(page, l.localImageUnsupportedOperation);
-                  return;
-                }
-                await editModelDisplay(page, model, image: work, works: works);
-              },
+          top: 6,
+          end: 6,
+          child: Theme(
+            data: Theme.of(page).copyWith(
+              dividerTheme: DividerThemeData(
+                color: pageColors.onSurface.withValues(alpha: 0.08),
+                thickness: 1,
+                space: 8,
+              ),
+            ),
+            child: PopupMenuButton<_WorkMenuAction>(
+              tooltip: l.common_moreActions,
+              padding: EdgeInsets.zero,
+              color: schemePanelColor(pageColors),
+              elevation: 4,
+              shadowColor: Colors.black54,
+              surfaceTintColor: Colors.transparent,
+              position: PopupMenuPosition.under,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(
+                  color: pageColors.onSurface.withValues(alpha: 0.08),
+                ),
+              ),
+            onSelected: (action) async {
+              switch (action) {
+                case _WorkMenuAction.album:
+                  await _addWorkToAlbum(page, image, path);
+                case _WorkMenuAction.cover:
+                  final saved = selected
+                      ? null
+                      : await _savedWorkPath(page, image, path);
+                  if (!mounted ||
+                      !page.mounted ||
+                      (!selected && saved == null)) {
+                    return;
+                  }
+                  await changeCover(coverKey, saved);
+                  if (page.mounted) refresh();
+                case _WorkMenuAction.display:
+                  final work = await load();
+                  if (work == null || !mounted || !page.mounted) return;
+                  final model = displayTarget(
+                    ref.read(localGenerationProvider),
+                    work,
+                  );
+                  if (model == null) {
+                    AppToast.warning(page, l.localImageUnsupportedOperation);
+                    return;
+                  }
+                  await editModelDisplay(
+                    page,
+                    model,
+                    image: work,
+                    works: works,
+                  );
+                case _WorkMenuAction.delete:
+                  await _deleteWork(
+                    page,
+                    model: m,
+                    cloud: cloud,
+                    coverKey: coverKey,
+                    image: image,
+                    entry: entry,
+                    path: path,
+                    onRemoved: onRemoved,
+                  );
+              }
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: _WorkMenuAction.album,
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    Icon(
+                      Icons.photo_album_outlined,
+                      size: 20,
+                      color: pageColors.onSurfaceVariant,
+                    ),
+                    Text(l.localGallery_addToAlbum),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: _WorkMenuAction.cover,
+                enabled: prefs != null,
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    Icon(
+                      selected
+                          ? Icons.restore_rounded
+                          : Icons.wallpaper_rounded,
+                      size: 20,
+                      color: pageColors.onSurfaceVariant,
+                    ),
+                    Text(selected ? l.showroom_restore : l.showroom_cover),
+                  ],
+                ),
+              ),
+              if (canManageDisplay)
+                PopupMenuItem(
+                  value: _WorkMenuAction.display,
+                  child: Row(
+                    spacing: 12,
+                    children: [
+                      Icon(
+                        Icons.dashboard_customize_outlined,
+                        size: 20,
+                        color: pageColors.onSurfaceVariant,
+                      ),
+                      Text(l.showroom_setDisplay),
+                    ],
+                  ),
+                ),
+              const PopupMenuDivider(height: 8),
+              PopupMenuItem(
+                value: _WorkMenuAction.delete,
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    Icon(
+                      Icons.delete_outline,
+                      size: 20,
+                      color: pageColors.error,
+                    ),
+                    Text(
+                      l.common_delete,
+                      style: TextStyle(color: pageColors.error),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            child: Container(
+              width: 34,
+              height: 34,
+              decoration: const BoxDecoration(
+                color: Colors.black54,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.more_horiz,
+                size: 20,
+                color: ImageViewportSurface.foreground,
+              ),
             ),
           ),
+          ),
+        ),
       ],
     );
   }
-
-  Widget _workAction(IconData icon, String tooltip, VoidCallback? onPressed) =>
-      IconButton.filled(
-        tooltip: tooltip,
-        style: IconButton.styleFrom(
-          backgroundColor: Colors.black54,
-          foregroundColor: ImageViewportSurface.foreground,
-        ),
-        icon: Icon(icon),
-        onPressed: onPressed,
-      );
 
   List<Widget> featuredImages(ShowroomModel m) {
     final display = m.display;

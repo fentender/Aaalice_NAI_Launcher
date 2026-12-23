@@ -52,7 +52,6 @@ enum _LibraryMenu { open, rules, export, tags }
 enum _PresetMenu { edit, duplicate, delete }
 
 class _DictionaryState extends ConsumerState<_DictionaryPage> {
-  static const _pageInset = 14.0;
   final search = [for (var i = 0; i < 3; i++) TextEditingController()];
   final filters = <String>{};
   final picked = <String>{};
@@ -139,32 +138,19 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
           l.scheme_prompts,
           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 22),
         ),
-        actions: [
-          const GeneralAssistant(),
-          if (tab == 0)
-            IconButton(
-              tooltip: l.scheme_new,
-              onPressed: () => newPromptScheme(context),
-              icon: const Icon(Icons.add),
-            )
-          else if (tab == 2)
-            _addLibrary()
-          else if (tab == 1)
-            IconButton(
-              key: const ValueKey('dictionary-new-preset'),
-              tooltip: l.config_newPreset,
-              onPressed: () => editDictionaryPreset(ref),
-              icon: const Icon(Icons.add),
-            ),
-          const SizedBox(width: 10),
-        ],
+        actions: const [GeneralAssistant(), SizedBox(width: 10)],
       ),
       body: SafeArea(
         top: false,
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(_pageInset, 4, _pageInset, 12),
+              padding: EdgeInsets.fromLTRB(
+                dictionaryPageInset,
+                4,
+                dictionaryPageInset,
+                tab == 0 ? 10 : 0,
+              ),
               child: Column(
                 spacing: 10,
                 children: [
@@ -184,15 +170,31 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
                     },
                   ),
                   if (tab != 0)
-                    DictionarySearch(
-                      key: ValueKey('dictionary-search-$tab'),
-                      controller: search[tab - 1],
-                      hint: [
-                        l.dictionary_searchPresets,
-                        l.dictionary_searchLibraries,
-                        l.dictionary_searchFavorites,
-                      ][tab - 1],
-                      onChanged: (_) => setState(() {}),
+                    Row(
+                      spacing: 8,
+                      children: [
+                        Expanded(
+                          child: DictionarySearch(
+                            key: ValueKey('dictionary-search-$tab'),
+                            controller: search[tab - 1],
+                            hint: [
+                              l.dictionary_searchPresets,
+                              l.dictionary_searchLibraries,
+                              l.dictionary_searchFavorites,
+                            ][tab - 1],
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        ),
+                        if (tab == 1)
+                          DictionaryActionButton(
+                            key: const ValueKey('dictionary-new-preset'),
+                            tooltip: l.config_newPreset,
+                            label: l.common_new,
+                            onPressed: () => editDictionaryPreset(ref),
+                          )
+                        else if (tab == 2)
+                          _addLibrary(),
+                      ],
                     ),
                 ],
               ),
@@ -214,14 +216,33 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
   }
 
   Widget _dictionaryTab() {
-    if (tab == 2) return _libraries(ref.watch(randomPresetNotifierProvider));
+    if (tab == 2) {
+      return Column(
+        children: [
+          const SizedBox(height: 9),
+          const DictionaryDivider(),
+          Expanded(child: _libraries(ref.watch(randomPresetNotifierProvider))),
+        ],
+      );
+    }
     final shelf = ref.watch(studioShelfProvider);
     final presets = shelf.available(
       ref.watch(fixedTagsNotifierProvider).entries,
     );
-    return tab == 1
-        ? _presets(presets, shelf)
-        : _favorites(presets, shelf, ref.watch(tagLibraryPageNotifierProvider));
+    if (tab == 1) return _presets(presets, shelf);
+    return Column(
+      children: [
+        const SizedBox(height: 9),
+        const DictionaryDivider(),
+        Expanded(
+          child: _favorites(
+            presets,
+            shelf,
+            ref.watch(tagLibraryPageNotifierProvider),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _addLibrary() {
@@ -232,10 +253,10 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
     ).textTheme.bodyMedium!.copyWith(fontSize: 15, fontWeight: FontWeight.w500);
     final desiredWidth = [l.dictionary_newLibrary, l.dictionary_importLibrary]
         .map((label) => singleLineTextWidth(context, label, labelStyle) + 58)
-        .fold(128.0, math.max);
+        .fold(148.0, math.max);
     final width = math.min(
       desiredWidth,
-      MediaQuery.sizeOf(context).width * .63,
+      MediaQuery.sizeOf(context).width - dictionaryPageInset * 2,
     );
     final itemStyle = MenuItemButton.styleFrom(
       foregroundColor: colors.onSurface,
@@ -244,82 +265,60 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
       minimumSize: Size(width, 48),
       padding: const EdgeInsets.symmetric(horizontal: 13),
     );
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(end: _pageInset),
-      child: SizedBox(
-        width: width,
-        child: MenuAnchor(
-          crossAxisUnconstrained: false,
-          alignmentOffset: const Offset(0, 3),
-          style: MenuStyle(
-            alignment: AlignmentDirectional.bottomStart,
-            fixedSize: WidgetStatePropertyAll(Size(width, double.infinity)),
-            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-            backgroundColor: WidgetStatePropertyAll(
-              controlSurfaceColor(colors),
-            ),
-            surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-            shadowColor: WidgetStatePropertyAll(
-              colors.shadow.withValues(alpha: .24),
-            ),
-            elevation: const WidgetStatePropertyAll(2),
-            side: WidgetStatePropertyAll(
-              BorderSide(color: colors.onSurface.withValues(alpha: .32)),
-            ),
-            shape: WidgetStatePropertyAll(
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-          ),
-          menuChildren: [
-            MenuItemButton(
-              style: itemStyle,
-              leadingIcon: const Icon(
-                Icons.create_new_folder_outlined,
-                size: 21,
-              ),
-              onPressed: createLibrary,
-              child: Text(l.dictionary_newLibrary),
-            ),
-            Divider(
-              height: 1,
-              thickness: 1,
-              indent: 10,
-              endIndent: 10,
-              color: colors.onSurface.withValues(alpha: .18),
-            ),
-            MenuItemButton(
-              style: itemStyle,
-              leadingIcon: const Icon(Icons.save_alt, size: 21),
-              onPressed: importLibrary,
-              child: Text(l.dictionary_importLibrary),
-            ),
-          ],
-          builder: (_, controller, _) => Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: TextButton.icon(
-              key: const ValueKey('dictionary-add-library'),
-              style: TextButton.styleFrom(
-                foregroundColor: colors.primary,
-                padding: const EdgeInsetsDirectional.only(start: 4, end: 3),
-              ),
-              onPressed: () =>
-                  controller.isOpen ? controller.close() : controller.open(),
-              icon: const Icon(Icons.add),
-              label: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      l.dictionary_addLibrary,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const Icon(Icons.expand_more, size: 17),
-                ],
-              ),
-            ),
-          ),
+    return MenuAnchor(
+      crossAxisUnconstrained: false,
+      style: MenuStyle(
+        fixedSize: WidgetStatePropertyAll(Size(width, double.infinity)),
+        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+        backgroundColor: WidgetStatePropertyAll(controlSurfaceColor(colors)),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        shadowColor: WidgetStatePropertyAll(colors.shadow.withValues(alpha: .24)),
+        elevation: const WidgetStatePropertyAll(2),
+        side: WidgetStatePropertyAll(
+          BorderSide(color: colors.onSurface.withValues(alpha: .22)),
         ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      ),
+      menuChildren: [
+        MenuItemButton(
+          style: itemStyle,
+          leadingIcon: const Icon(Icons.create_new_folder_outlined, size: 21),
+          onPressed: createLibrary,
+          child: Text(l.dictionary_newLibrary),
+        ),
+        Divider(
+          height: 1,
+          thickness: 1,
+          indent: 10,
+          endIndent: 10,
+          color: colors.onSurface.withValues(alpha: .16),
+        ),
+        MenuItemButton(
+          style: itemStyle,
+          leadingIcon: const Icon(Icons.save_alt, size: 21),
+          onPressed: importLibrary,
+          child: Text(l.dictionary_importLibrary),
+        ),
+      ],
+      builder: (buttonContext, controller, _) => DictionaryActionButton(
+        key: const ValueKey('dictionary-add-library'),
+        tooltip: l.dictionary_addLibrary,
+        label: l.common_add,
+        dropdown: true,
+        onPressed: () {
+          if (controller.isOpen) {
+            controller.close();
+            return;
+          }
+          // 以锚点自身右边缘对齐菜单右边缘，避免贴近屏幕右侧时弹出越界。
+          final box = buttonContext.findRenderObject() as RenderBox?;
+          final position = box == null
+              ? const Offset(0, 44)
+              : Offset(box.size.width - width, box.size.height + 4);
+          controller.open(position: position);
+        },
       ),
     );
   }
@@ -343,7 +342,12 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
     ).colorScheme.onSurface.withValues(alpha: .17);
     return ListView.separated(
       key: const PageStorageKey('dictionary-library-list'),
-      padding: const EdgeInsets.fromLTRB(_pageInset, 0, _pageInset, _pageInset),
+      padding: const EdgeInsets.fromLTRB(
+        dictionaryPageInset,
+        2,
+        dictionaryPageInset,
+        dictionaryPageInset,
+      ),
       itemCount: all.length,
       itemBuilder: (_, index) => _libraryTile(all[index], model),
       separatorBuilder: (_, _) =>
@@ -434,80 +438,72 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
         .where((c) => filters.contains(c.id))
         .map((c) => c.id)
         .toSet();
-    return ListView(
-      key: const PageStorageKey('dictionary-preset-list'),
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+    return Column(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  spacing: 6,
-                  children: [
-                    _dictionaryChip(
-                      l.showroom_all,
-                      active.isEmpty,
-                      (_) => setState(filters.clear),
-                    ),
-                    for (final c in shelf.categories)
-                      _dictionaryChip(
-                        c.name,
-                        active.contains(c.id),
-                        (on) => setState(() {
-                          if (on) {
-                            filters.add(c.id);
-                          } else {
-                            filters.remove(c.id);
-                          }
-                        }),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            dictionaryPageInset,
+            9,
+            dictionaryPageInset,
+            9,
+          ),
+          child: Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    spacing: 7,
+                    children: [
+                      DictionaryChip(
+                        label: l.showroom_all,
+                        selected: active.isEmpty,
+                        onSelected: (_) => setState(filters.clear),
                       ),
-                  ],
+                      for (final c in shelf.categories)
+                        DictionaryChip(
+                          label: c.name,
+                          selected: active.contains(c.id),
+                          onSelected: (on) => setState(() {
+                            if (on) {
+                              filters.add(c.id);
+                            } else {
+                              filters.remove(c.id);
+                            }
+                          }),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            TextButton.icon(
-              onPressed: () => manageDictionaryPresetCategories(ref),
-              icon: const Icon(Icons.tune, size: 18),
-              label: Text(l.common_category),
-            ),
-          ],
+              DictionaryCategoryButton(
+                key: const ValueKey('preset-manage-categories'),
+                tooltip: l.dictionary_presetCategories,
+                onPressed: () => manageDictionaryPresetCategories(ref),
+              ),
+            ],
+          ),
         ),
-        const Divider(),
-        for (final p in list)
-          if ((active.isEmpty || p.categories.any(active.contains)) &&
-              _matchesPreset(p))
-            _presetTile(p, shelf),
+        const DictionaryDivider(),
+        Expanded(
+          child: ListView(
+            key: const PageStorageKey('dictionary-preset-list'),
+            padding: const EdgeInsets.fromLTRB(
+              dictionaryPageInset,
+              4,
+              dictionaryPageInset,
+              dictionaryPageInset,
+            ),
+            children: [
+              for (final p in list)
+                if ((active.isEmpty || p.categories.any(active.contains)) &&
+                    _matchesPreset(p))
+                  _presetTile(p, shelf),
+            ],
+          ),
+        ),
       ],
-    );
-  }
-
-  Widget _dictionaryChip(
-    String label,
-    bool selected,
-    ValueChanged<bool> onSelected,
-  ) {
-    final colors = Theme.of(context).colorScheme;
-    return FilterChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: onSelected,
-      showCheckmark: false,
-      shape: const StadiumBorder(),
-      backgroundColor: colors.surfaceContainerHighest,
-      selectedColor: Color.alphaBlend(
-        colors.primary.withValues(alpha: .18),
-        colors.surface,
-      ),
-      side: BorderSide(
-        color: selected
-            ? colors.primary
-            : colors.outline.withValues(alpha: .48),
-      ),
-      labelStyle: TextStyle(
-        color: selected ? colors.primary : colors.onSurface,
-      ),
     );
   }
 
@@ -541,7 +537,12 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
     );
     return ListView(
       key: const PageStorageKey('dictionary-favorites-list'),
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+      padding: const EdgeInsets.fromLTRB(
+        dictionaryPageInset,
+        6,
+        dictionaryPageInset,
+        dictionaryPageInset,
+      ),
       children: [
         if (entries.isNotEmpty)
           Row(
@@ -557,34 +558,44 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
             ],
           ),
         Wrap(
-          spacing: 6,
-          runSpacing: 6,
+          spacing: 7,
+          runSpacing: 7,
           children: [
             for (final e in entries)
-              _dictionaryChip(e.value, multi && picked.contains(e.key), (on) {
-                if (!multi) {
-                  showDictionaryPickedActions(ref, [e.key]);
-                  return;
-                }
-                setState(() {
-                  if (on) {
-                    picked.add(e.key);
-                  } else {
-                    picked.remove(e.key);
+              DictionaryChip(
+                label: e.value,
+                selected: multi && picked.contains(e.key),
+                onSelected: (on) {
+                  if (!multi) {
+                    showDictionaryPickedActions(ref, [e.key]);
+                    return;
                   }
-                });
-              }),
+                  setState(() {
+                    if (on) {
+                      picked.add(e.key);
+                    } else {
+                      picked.remove(e.key);
+                    }
+                  });
+                },
+              ),
           ],
         ),
         if (selection.isNotEmpty)
           DictionaryPresetActions(terms: selection.map((e) => e.key).toList()),
         if (favorites.isNotEmpty) ...[
-          if (entries.isNotEmpty) const Divider(),
+          if (entries.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            const Divider(height: 1),
+          ],
           _heading(l.studio_preset),
           for (final preset in favorites) _presetTile(preset, shelf),
         ],
         if (schemes.isNotEmpty) ...[
-          if (entries.isNotEmpty || favorites.isNotEmpty) const Divider(),
+          if (entries.isNotEmpty && favorites.isEmpty) ...[
+            const SizedBox(height: 10),
+            const Divider(height: 1),
+          ],
           _heading(l.scheme_title),
           for (final scheme in schemes) PromptSchemeRow(scheme),
         ],

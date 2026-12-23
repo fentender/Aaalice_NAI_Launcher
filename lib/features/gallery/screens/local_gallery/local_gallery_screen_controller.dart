@@ -17,6 +17,9 @@ import '../../../../core/utils/permission_utils.dart';
 import '../../data/models/gallery/gallery_category.dart';
 import '../../data/repositories/gallery_folder_repository.dart';
 import '../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../shared/adaptive/window_size_class.dart';
+import '../../../../shared/themes/creation_theme.dart';
+import '../../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../providers/collection_provider.dart';
 import '../../providers/gallery_album_provider.dart';
 import '../../providers/gallery_category_provider.dart';
@@ -230,20 +233,91 @@ class LocalGalleryScreenController extends ChangeNotifier {
 
   Future<void> showCategoryPanelSheet() {
     final context = _context();
-    return AdaptivePresenter.showPanel<void>(
+    final theme = CreationTheme.of(context);
+    final colors = theme.colorScheme;
+    if (context.adaptiveWindow.isExpandedOrWider) {
+      return AdaptivePresenter.showPanel<void>(
+        context: context,
+        title:
+            '${context.l10n.localGallery_albumSectionTitle} · ${context.l10n.localGallery_folderSectionTitle}',
+        initialChildSize: 0.82,
+        minChildSize: 0.45,
+        maxChildSize: 0.96,
+        builder: (sheetContext, scrollController) => Theme(
+          data: theme,
+          child: Consumer(
+            builder: (context, sheetRef, _) => buildCategoryPanel(
+              galleryState: sheetRef.watch(localGalleryNotifierProvider),
+              categoryState: sheetRef.watch(galleryCategoryNotifierProvider),
+              albumState: sheetRef.watch(galleryAlbumNotifierProvider),
+              modal: true,
+              scrollController: scrollController,
+              afterSelection: () => Navigator.of(sheetContext).maybePop(),
+            ),
+          ),
+        ),
+      );
+    }
+    return showModalBottomSheet<void>(
       context: context,
-      title: context.l10n.localGallery_categoryPanelTitle,
-      initialChildSize: 0.82,
-      minChildSize: 0.45,
-      maxChildSize: 0.96,
-      builder: (sheetContext, scrollController) => Consumer(
-        builder: (context, sheetRef, _) => buildCategoryPanel(
-          galleryState: sheetRef.watch(localGalleryNotifierProvider),
-          categoryState: sheetRef.watch(galleryCategoryNotifierProvider),
-          albumState: sheetRef.watch(galleryAlbumNotifierProvider),
-          modal: true,
-          scrollController: scrollController,
-          afterSelection: () => Navigator.of(sheetContext).maybePop(),
+      useRootNavigator: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: schemePanelColor(colors),
+      barrierColor: colors.scrim.withValues(alpha: 0.45),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (sheetContext) => Theme(
+        data: theme,
+        child: DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.82,
+          minChildSize: 0.45,
+          maxChildSize: 0.96,
+          snap: true,
+          snapSizes: const [0.82, 0.96],
+          builder: (context, scrollController) => Consumer(
+            builder: (context, sheetRef, _) {
+              final galleryState = sheetRef.watch(localGalleryNotifierProvider);
+              final categoryState = sheetRef.watch(
+                galleryCategoryNotifierProvider,
+              );
+              final albumState = sheetRef.watch(galleryAlbumNotifierProvider);
+              final hasActiveScope =
+                  albumState.selectedAlbumId != null ||
+                  categoryState.selectedCategoryId != null;
+              return SafeArea(
+                top: false,
+                child: Column(
+                  children: [
+                    _CategorySheetHeader(
+                      title:
+                          '${context.l10n.localGallery_albumSectionTitle} · ${context.l10n.localGallery_folderSectionTitle}',
+                      onResetScope: hasActiveScope
+                          ? () {
+                              unawaited(handleCategorySelected(null));
+                              Navigator.of(sheetContext).maybePop();
+                            }
+                          : null,
+                      onClose: () => Navigator.of(sheetContext).maybePop(),
+                    ),
+                    Expanded(
+                      child: buildCategoryPanel(
+                        galleryState: galleryState,
+                        categoryState: categoryState,
+                        albumState: albumState,
+                        modal: true,
+                        scrollController: scrollController,
+                        afterSelection: () =>
+                            Navigator.of(sheetContext).maybePop(),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -612,6 +686,84 @@ class LocalGalleryScreenController extends ChangeNotifier {
       content: _context().l10n.localGallery_firstTimeTipContent,
       confirmText: _context().l10n.localGallery_gotIt,
       icon: Icons.lightbulb_outline,
+    );
+  }
+}
+
+class _CategorySheetHeader extends StatelessWidget {
+  const _CategorySheetHeader({
+    required this.title,
+    required this.onClose,
+    this.onResetScope,
+  });
+
+  final String title;
+  final VoidCallback onClose;
+  final VoidCallback? onResetScope;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 10, bottom: 6),
+          child: Container(
+            width: 35,
+            height: 4,
+            decoration: BoxDecoration(
+              color: colors.onSurfaceVariant.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 2, 8, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: colors.onSurface,
+                  ),
+                ),
+              ),
+              if (onResetScope != null)
+                TextButton(
+                  key: const ValueKey('local-gallery-sheet-reset-all'),
+                  onPressed: onResetScope,
+                  style: TextButton.styleFrom(
+                    foregroundColor: colors.primary,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    minimumSize: const Size(0, 36),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    context.l10n.showroom_all,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              IconButton(
+                tooltip: context.l10n.common_close,
+                onPressed: onClose,
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ],
+          ),
+        ),
+        Divider(
+          height: 1,
+          thickness: 0.7,
+          color: colors.onSurface.withValues(alpha: 0.10),
+        ),
+      ],
     );
   }
 }

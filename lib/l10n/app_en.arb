@@ -193,6 +193,17 @@
   "showroom_all": "All",
   "showroom_search": "Search models, bases or styles",
   "showroom_other": "Other workflows",
+  "showroom_scope": "Display scope",
+  "showroom_scopeCommon": "Common models",
+  "showroom_scopeOtherHint": "Other workflows are standalone PC workflows not bound to a canvas model",
+  "showroom_viewResults": "View {count} models",
+  "@showroom_viewResults": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "studio_parent": "Parent artwork",
   "studio_patch": "Local instruction",
   "studio_inherited": "Draft combines prior prompts and the local instruction",

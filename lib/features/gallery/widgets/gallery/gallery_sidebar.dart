@@ -211,19 +211,21 @@ class GallerySidebarSurface extends StatelessWidget {
     required this.child,
     this.footer,
     this.modal = false,
+    this.backgroundColor,
     this.width = GalleryCollectionChrome.sidebarWidth,
   });
 
   final Widget child;
   final Widget? footer;
   final bool modal;
+  final Color? backgroundColor;
   final double width;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final content = ColoredBox(
-      color: controlSurfaceColor(colorScheme),
+      color: backgroundColor ?? controlSurfaceColor(colorScheme),
       child: InkHost(
         child: Column(
           children: [
@@ -417,6 +419,7 @@ class GallerySidebarSectionHeader extends StatefulWidget {
     required this.onToggle,
     this.onCreate,
     this.trailing,
+    this.modalCardStyle = false,
   });
 
   final Key toggleKey;
@@ -426,6 +429,7 @@ class GallerySidebarSectionHeader extends StatefulWidget {
   final VoidCallback onToggle;
   final VoidCallback? onCreate;
   final Widget? trailing;
+  final bool modalCardStyle;
 
   @override
   State<GallerySidebarSectionHeader> createState() =>
@@ -439,6 +443,46 @@ class _GallerySidebarSectionHeaderState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    if (widget.modalCardStyle) {
+      return Padding(
+        key: widget.toggleKey,
+        padding: const EdgeInsets.fromLTRB(6, 4, 10, 4),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final toggle = _buildToggle(context);
+            final actions = _buildActions(context);
+            if (widget.trailing != null &&
+                !_fitsSingleRow(context, constraints.maxWidth)) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: toggle),
+                      ...actions.skip(1),
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8, bottom: 4),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: widget.trailing!,
+                    ),
+                  ),
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: toggle),
+                ...actions,
+              ],
+            );
+          },
+        ),
+      );
+    }
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _isHovered = true),
@@ -450,9 +494,7 @@ class _GallerySidebarSectionHeaderState
             : const Duration(milliseconds: 150),
         margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: theme.colorScheme.onSurface.withValues(
-            alpha: _isHovered ? 0.11 : 0.06,
-          ),
+          color: colors.onSurface.withValues(alpha: _isHovered ? 0.11 : 0.06),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Padding(
@@ -509,15 +551,45 @@ class _GallerySidebarSectionHeaderState
     )..layout();
     // Reserve the toggle's icons/gaps and both action hit areas before placing
     // the title; increased text size can then wrap the actions without squeezing it.
-    final requiredWidth =
-        title.width + 54 + 8 + 44 + (widget.onCreate == null ? 0 : 44);
+    final createWidth = widget.onCreate == null
+        ? 0
+        : (widget.modalCardStyle ? 80 : 44);
+    final requiredWidth = title.width + 54 + 8 + 44 + createWidth;
     title.dispose();
     return width >= requiredWidth;
   }
 
   List<Widget> _buildActions(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final minimumControlExtent = context.interactionPolicy.minimumControlExtent;
+    if (widget.modalCardStyle) {
+      return [
+        if (widget.trailing != null) widget.trailing!,
+        if (widget.onCreate != null) ...[
+          const SizedBox(width: 4),
+          TextButton.icon(
+            onPressed: widget.onCreate,
+            icon: const Icon(Icons.add_rounded, size: 17),
+            label: Text(context.l10n.common_new),
+            style: TextButton.styleFrom(
+              backgroundColor: colors.primary.withValues(alpha: 0.14),
+              foregroundColor: colors.primary,
+              side: BorderSide(color: colors.primary.withValues(alpha: 0.35)),
+              minimumSize: const Size(0, 34),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              textStyle: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+        ],
+      ];
+    }
     return [
       if (widget.trailing != null) widget.trailing!,
       if (widget.onCreate != null)

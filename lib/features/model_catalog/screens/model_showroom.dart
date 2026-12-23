@@ -9,6 +9,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/gestures.dart' show DragStartBehavior, PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/api_constants.dart';
@@ -17,9 +18,11 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/adaptive/adaptive_form_footer.dart';
 import '../../../shared/adaptive/adaptive_presenter.dart';
 import '../../../shared/adaptive/content_sized_adaptive_form.dart';
+import '../../../shared/adaptive/window_size_class.dart';
 import '../../../shared/themes/core/layered_surface_style.dart';
 import '../../../shared/database/database_providers.dart';
 import '../../../shared/widgets/common/app_toast.dart';
+import '../../../shared/widgets/common/themed_confirm_dialog.dart';
 import '../../../shared/widgets/common/image_detail/file_image_detail_data.dart';
 import '../../../shared/widgets/common/image_detail/image_detail_viewer.dart';
 import '../../gallery/data/models/gallery/nai_image_metadata.dart';
@@ -27,7 +30,10 @@ import '../../gallery/data/services/gallery/gallery_path_utils.dart';
 import '../../gallery/data/services/image_metadata_service.dart';
 import '../../gallery/data/services/metadata/local_generation_metadata.dart';
 import '../../gallery/database/datasources/gallery_records.dart';
+import '../../gallery/services/local_gallery_deletion.dart';
 import '../../generation/screens/generation/services/generated_image_file_link.dart';
+import '../../generation/screens/generation/services/generation_image_deletion.dart';
+import '../../generation/utils/asset_protection_guard.dart';
 import '../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../shared/themes/creation_theme.dart';
 import '../../../shared/utils/localization_extension.dart';
@@ -477,6 +483,14 @@ class _ShowroomState extends ConsumerState<_Showroom> {
             icon: const Icon(Icons.refresh_rounded),
           ),
           IconButton(
+            tooltip: l.showroom_compact,
+            onPressed: () => setState(() => compact = !compact),
+            icon: Icon(
+              compact ? Icons.view_agenda_outlined : Icons.view_list_outlined,
+              color: compact ? colors.primary : null,
+            ),
+          ),
+          IconButton(
             tooltip: l.common_filter,
             onPressed: () => refine(all),
             icon: Icon(
@@ -545,18 +559,39 @@ class _ShowroomState extends ConsumerState<_Showroom> {
   Future<void> refine(List<ShowroomModel> models) async {
     final l = context.l10n;
     final orders = [l.common_default, l.studioPicker_recent, l.showroom_speed];
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      backgroundColor: overlaySurfaceColor(colors),
-      builder: (sheet) => StatefulBuilder(
+    await showSchemeSheet<void>(
+      context,
+      (sheet) => StatefulBuilder(
         builder: (sheet, redraw) {
+          final sheetColors = Theme.of(sheet).colorScheme;
           void update(VoidCallback fn) {
             setState(fn);
             redraw(() {});
           }
+
+          Widget pillChip(
+            String text,
+            bool isSelected,
+            ValueChanged<bool> onSelected,
+          ) => ChoiceChip(
+            showCheckmark: false,
+            label: Text(text),
+            selected: isSelected,
+            shape: const StadiumBorder(),
+            side: isSelected
+                ? BorderSide(color: sheetColors.primary.withValues(alpha: 0.50))
+                : BorderSide.none,
+            backgroundColor: sheetColors.surfaceContainer,
+            selectedColor: sheetColors.primary.withValues(alpha: 0.14),
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            labelStyle: TextStyle(
+              color: isSelected
+                  ? sheetColors.primary
+                  : sheetColors.onSurfaceVariant,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.normal,
+            ),
+            onSelected: onSelected,
+          );
 
           Widget options(
             String title,
@@ -570,23 +605,14 @@ class _ShowroomState extends ConsumerState<_Showroom> {
               children: [
                 section(title),
                 Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     for (final v in values)
-                      ChoiceChip(
-                        showCheckmark: false,
-                        labelStyle: TextStyle(
-                          color: selected == v
-                              ? colors.onSurface
-                              : colors.onSurfaceVariant,
-                          fontWeight: selected == v
-                              ? FontWeight.w600
-                              : FontWeight.normal,
-                        ),
-                        label: Text(label(v)),
-                        selected: v == selected,
-                        onSelected: (yes) => update(() => change(yes ? v : '')),
+                      pillChip(
+                        label(v),
+                        v == selected,
+                        (yes) => update(() => change(yes ? v : '')),
                       ),
                   ],
                 ),
@@ -596,107 +622,199 @@ class _ShowroomState extends ConsumerState<_Showroom> {
 
           Set<String> values(String key) =>
               models.map((m) => m.profile[key]).whereType<String>().toSet();
+          final hasOther = models.any((m) => m.id.startsWith('#'));
+          final hitCount = results(models).length;
           return SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            top: false,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(sheet).height * 0.86,
+              ),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      Text(
-                        l.common_filter,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 9, 10, 4),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 35,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: sheetColors.onSurfaceVariant.withValues(
+                              alpha: 0.50,
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l.common_filter,
+                                style: Theme.of(sheet).textTheme.titleLarge
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: l.common_close,
+                              onPressed: () => Navigator.pop(sheet),
+                              icon: const Icon(Icons.close),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          options(
+                            l.sidebarSort_title,
+                            orders.toSet(),
+                            orders[order.index],
+                            (v) => order = v.isEmpty
+                                ? _Order.original
+                                : _Order.values[orders.indexOf(v)],
+                          ),
+                          options(
+                            l.showroom_style,
+                            {for (final m in models) ...m.styles},
+                            style,
+                            (v) => style = v,
+                          ),
+                          options(
+                            l.showroom_use,
+                            values('usage'),
+                            usage,
+                            (v) => usage = v,
+                          ),
+                          options(
+                            l.showroom_family,
+                            values('family'),
+                            base,
+                            (v) => base = v,
+                          ),
+                          options(
+                            l.showroom_operations,
+                            {for (final m in models) ...m.operations},
+                            operation,
+                            (v) => operation = v,
+                          ),
+                          options(
+                            l.showroom_theme,
+                            {
+                              for (final m in models)
+                                for (final s in m.samples) s['theme'] as String,
+                            },
+                            theme,
+                            (v) => theme = v,
+                          ),
+                          if (hasOther) ...[
+                            section(l.showroom_scope),
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: Text(
+                                l.showroom_scopeOtherHint,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 1.4,
+                                  color: sheetColors.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                pillChip(
+                                  l.showroom_scopeCommon,
+                                  !other,
+                                  (_) => update(() => other = false),
+                                ),
+                                pillChip(
+                                  l.showroom_other,
+                                  other,
+                                  (_) => update(() => other = true),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        top: BorderSide(
+                          color: sheetColors.onSurface.withValues(alpha: 0.08),
                         ),
                       ),
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+                      child: Row(
+                        spacing: 12,
                         children: [
-                          IconButton(
-                            tooltip: l.showroom_compact,
-                            icon: Icon(
-                              compact
-                                  ? Icons.view_agenda_outlined
-                                  : Icons.view_list_outlined,
+                          OutlinedButton(
+                            onPressed: filtered
+                                ? () => update(() {
+                                    base =
+                                        usage = style = operation = theme = '';
+                                    other = false;
+                                    order = _Order.original;
+                                  })
+                                : null,
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(88, 45),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                              ),
+                              backgroundColor: filtered
+                                  ? sheetColors.surfaceContainer
+                                  : sheetColors.surfaceContainer.withValues(
+                                      alpha: 0.45,
+                                    ),
+                              foregroundColor: sheetColors.onSurface,
+                              disabledForegroundColor: sheetColors
+                                  .onSurfaceVariant
+                                  .withValues(alpha: 0.45),
+                              side: BorderSide(
+                                color: filtered
+                                    ? sheetColors.onSurface.withValues(
+                                        alpha: 0.14,
+                                      )
+                                    : sheetColors.onSurface.withValues(
+                                        alpha: 0.06,
+                                      ),
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              textStyle: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                            onPressed: () => update(() => compact = !compact),
+                            child: Text(l.common_reset),
                           ),
-                          TextButton(
-                            onPressed: () => update(() {
-                              base = usage = style = operation = theme = '';
-                              other = false;
-                              order = _Order.original;
-                            }),
-                            child: Text(l.showroom_all),
-                          ),
-                          IconButton(
-                            tooltip: MaterialLocalizations.of(
+                          Expanded(
+                            child: schemePrimaryButton(
                               sheet,
-                            ).okButtonLabel,
-                            onPressed: () => Navigator.pop(sheet),
-                            icon: Icon(
-                              Icons.check_rounded,
-                              color: colors.primary,
+                              l.showroom_viewResults(hitCount),
+                              () => Navigator.pop(sheet),
                             ),
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                  options(
-                    l.sidebarSort_title,
-                    orders.toSet(),
-                    orders[order.index],
-                    (v) => order = v.isEmpty
-                        ? _Order.original
-                        : _Order.values[orders.indexOf(v)],
-                  ),
-                  options(
-                    l.showroom_style,
-                    {for (final m in models) ...m.styles},
-                    style,
-                    (v) => style = v,
-                  ),
-                  options(
-                    l.showroom_use,
-                    values('usage'),
-                    usage,
-                    (v) => usage = v,
-                  ),
-                  options(
-                    l.showroom_family,
-                    values('family'),
-                    base,
-                    (v) => base = v,
-                  ),
-                  options(
-                    l.showroom_operations,
-                    {for (final m in models) ...m.operations},
-                    operation,
-                    (v) => operation = v,
-                  ),
-                  options(
-                    l.showroom_theme,
-                    {
-                      for (final m in models)
-                        for (final s in m.samples) s['theme'] as String,
-                    },
-                    theme,
-                    (v) => theme = v,
-                  ),
-                  if (models.any((m) => m.id.startsWith('#')))
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(l.showroom_other),
-                      value: other,
-                      onChanged: (v) => update(() => other = v),
                     ),
+                  ),
                 ],
               ),
             ),

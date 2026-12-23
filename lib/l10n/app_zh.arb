@@ -193,6 +193,17 @@
   "showroom_all": "全部",
   "showroom_search": "搜索模型、底模或画风",
   "showroom_other": "其他工作流",
+  "showroom_scope": "显示范围",
+  "showroom_scopeCommon": "常用模型",
+  "showroom_scopeOtherHint": "其他工作流为未绑定画布模型的电脑独立工作流",
+  "showroom_viewResults": "查看 {count} 个模型",
+  "@showroom_viewResults": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "studio_parent": "上张作品",
   "studio_patch": "本次局部指令",
   "studio_inherited": "草稿含上张作品和局部指令，请核对",

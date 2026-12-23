@@ -365,4 +365,79 @@ void main() {
     );
     expect(find.byType(PaginationBar), findsNothing);
   });
+
+  testWidgets('外层筛选条仅保留全部/收藏/相簿三项，选中相簿或文件夹高亮并支持重置', (tester) async {
+    final service = _Gallery()
+      ..records.addAll([
+        _record('folder/entry.png'),
+        _record('other/album.png'),
+        _record('other/star.png'),
+      ]);
+    final container = await _pumpGallery(tester, service);
+
+    expect(find.text('生成图'), findsNothing);
+    expect(find.text('普通图片'), findsNothing);
+    expect(find.byKey(const ValueKey('local-gallery-filter-all')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('local-gallery-filter-favorites')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('local-gallery-filter-scope')),
+      findsOneWidget,
+    );
+
+    FilterChip scopeChip() => tester.widget<FilterChip>(
+      find.byKey(const ValueKey('local-gallery-filter-scope')),
+    );
+    FilterChip allChip() => tester.widget<FilterChip>(
+      find.byKey(const ValueKey('local-gallery-filter-all')),
+    );
+
+    expect(allChip().selected, isTrue);
+    expect(scopeChip().selected, isFalse);
+
+    // 选中文件夹后第三个胶囊高亮并展示文件夹名
+    await container
+        .read(localGalleryNotifierProvider.notifier)
+        .setSelectedCategory('folder', 'folder');
+    await tester.pump();
+    expect(scopeChip().selected, isTrue);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('local-gallery-filter-scope')),
+        matching: find.text('Folder'),
+      ),
+      findsOneWidget,
+    );
+
+    // 选中相簿后第三个胶囊高亮并展示相簿名
+    await container
+        .read(localGalleryNotifierProvider.notifier)
+        .setSelectedCategory(null, null);
+    await container
+        .read(galleryAlbumNotifierProvider.notifier)
+        .selectAlbum('album');
+    await tester.pump();
+    expect(scopeChip().selected, isTrue);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('local-gallery-filter-scope')),
+        matching: find.text('Album'),
+      ),
+      findsOneWidget,
+    );
+
+    // 点击全部清空筛选条件
+    await tester.tap(find.byKey(const ValueKey('local-gallery-filter-all')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    final criteria = container.read(localGalleryNotifierProvider).filterCriteria;
+    expect(criteria.albumId, isNull);
+    expect(criteria.categoryId, isNull);
+    expect(criteria.hasGeneration, isNull);
+    expect(criteria.showFavoritesOnly, isFalse);
+    expect(allChip().selected, isTrue);
+    expect(scopeChip().selected, isFalse);
+  });
 }

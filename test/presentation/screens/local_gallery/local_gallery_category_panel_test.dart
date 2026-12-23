@@ -208,25 +208,55 @@ void main() {
     expect(albumSelectionCalled, isFalse);
   });
 
-  testWidgets('modal 面板保留相簿和文件夹标题及全部操作层级', (tester) async {
+  testWidgets('modal 面板移除冗余收藏与全部图片大条，仅保留相簿和文件夹卡片', (tester) async {
     final scrollController = ScrollController();
     addTearDown(scrollController.dispose);
 
     await tester.pumpWidget(
-      buildPanel(modal: true, scrollController: scrollController),
+      buildPanel(
+        modal: true,
+        albumState: const GalleryAlbumState(albums: []),
+        scrollController: scrollController,
+      ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('全部图片'), findsOneWidget);
+    expect(find.text('全部图片'), findsNothing);
+    expect(find.text('收藏'), findsNothing);
     expect(find.text('相簿'), findsOneWidget);
-    expect(find.text('收藏'), findsOneWidget);
     expect(find.text('文件夹'), findsOneWidget);
-    expect(find.byTooltip('新建'), findsNWidgets(2));
+    expect(find.text('新建'), findsNWidgets(2));
+    // 空相簿提示区不再渲染额外的 + 按钮，只有两个分组头各一个 + 新建
+    expect(find.byIcon(Icons.add), findsNothing);
+    expect(find.byIcon(Icons.add_rounded), findsNWidgets(2));
+    expect(find.byTooltip('新建相簿'), findsNothing);
     expect(scrollController.hasClients, isTrue);
     expect(
       find.byKey(const ValueKey('local-gallery-sidebar-page-header')),
       findsNothing,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('modal 面板在有相簿及选中态时渲染暖金描边并保留条目操作', (tester) async {
+    await tester.pumpWidget(
+      buildPanel(
+        modal: true,
+        albumState: GalleryAlbumState(
+          albums: [album],
+          selectedAlbumId: album.id,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('测试相簿'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+    expect(find.text('测试文件夹'), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
+    expect(find.text('收藏'), findsNothing);
+    expect(find.text('全部图片'), findsNothing);
+    expect(find.byTooltip('更多操作'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 }

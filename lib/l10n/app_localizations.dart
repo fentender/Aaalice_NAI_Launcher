@@ -1235,6 +1235,30 @@ abstract class AppLocalizations {
   /// **'Other workflows'**
   String get showroom_other;
 
+  /// No description provided for @showroom_scope.
+  ///
+  /// In en, this message translates to:
+  /// **'Display scope'**
+  String get showroom_scope;
+
+  /// No description provided for @showroom_scopeCommon.
+  ///
+  /// In en, this message translates to:
+  /// **'Common models'**
+  String get showroom_scopeCommon;
+
+  /// No description provided for @showroom_scopeOtherHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Other workflows are standalone PC workflows not bound to a canvas model'**
+  String get showroom_scopeOtherHint;
+
+  /// No description provided for @showroom_viewResults.
+  ///
+  /// In en, this message translates to:
+  /// **'View {count} models'**
+  String showroom_viewResults(int count);
+
   /// No description provided for @studio_parent.
   ///
   /// In en, this message translates to:

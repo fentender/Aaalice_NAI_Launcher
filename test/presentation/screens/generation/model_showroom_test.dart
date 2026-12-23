@@ -587,6 +587,10 @@ void main() {
     expect(use.center.dy, greaterThan(heart.bottom));
     expect(use.left, greaterThan(duration.right));
     await tap(find.byTooltip('我的作品'));
+    expect(find.text('Very long model name for a small display'), findsNothing);
+    expect(find.byTooltip('设为个人封面'), findsNothing);
+    expect(find.byTooltip('加入相簿'), findsNothing);
+    expect(find.byTooltip('设为模型展图'), findsNothing);
     const coverKey = 'studio.cover.illustrious';
     final prefs = await SharedPreferences.getInstance();
     GeneratedImage work() => container
@@ -595,18 +599,28 @@ void main() {
     final unsaved = work();
     expect(unsaved.filePath, isNull);
     expect(prefs.getString(coverKey), isNull);
-    final coverButton = find.byTooltip('设为个人封面');
+    final moreButton = find.byTooltip('更多操作');
     Future<String> setCover() async {
-      expect(coverButton.hitTestable(), findsOneWidget);
-      final path = await tester.runAsync(() async {
-        await tester.tap(coverButton);
-        return Stream<String?>.periodic(
-          const Duration(milliseconds: 10),
-          (_) => prefs.getString(coverKey),
-        ).take(500).firstWhere((path) => path != null);
-      });
+      expect(moreButton.hitTestable(), findsOneWidget);
+      await tap(moreButton);
+      final coverMenu = find.text('设为个人封面');
+      expect(coverMenu, findsOneWidget);
+      await tester.tap(coverMenu);
       await tester.pumpAndSettle();
-      return path!;
+      String? path;
+      for (var i = 0; i < 30 && path == null; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+        path = prefs.getString(coverKey);
+      }
+      if (path == null) {
+        final files = directory.listSync(recursive: true).map((f) => f.path).toList();
+        fail('cover stayed null; dirFiles=$files; filePath=${work().filePath}');
+      }
+      await tester.pumpAndSettle();
+      return path;
     }
 
     final savedPath = await setCover();
@@ -614,7 +628,8 @@ void main() {
     expect(work().filePath, savedPath);
     expect(unsaved.filePath, isNull);
     expect(File(savedPath).existsSync(), isTrue);
-    await tap(find.byTooltip('恢复公共封面'));
+    await tap(moreButton);
+    await tap(find.text('恢复公共封面'));
     expect(prefs.getString(coverKey), isNull);
     expect(await setCover(), savedPath);
     await tester.binding.handlePopRoute();
@@ -622,7 +637,8 @@ void main() {
     expect(find.byTooltip('个人封面'), findsOneWidget);
     expect(find.text('约 4 秒'), findsOneWidget);
     await tap(find.byTooltip('我的作品'));
-    await tap(find.byTooltip('恢复公共封面'));
+    await tap(moreButton);
+    await tap(find.text('恢复公共封面'));
     expect(prefs.getString(coverKey), isNull);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -678,6 +694,240 @@ void main() {
     );
     expect(container.read(generationPreviewSelectionProvider), 'personal');
     expect(find.byType(ModelSwitcher), findsOneWidget);
+  });
+
+  testWidgets('展厅顶栏切换紧凑布局，筛选弹层含显示范围两选一与动态计数及重置', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer(
+      overrides: [
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        generationHistoryStorageServiceProvider.overrideWithValue(
+          _WorkStorage(),
+        ),
+        localGenerationProvider.overrideWith(_ShowroomComputerWithOther.new),
+        imageGenerationNotifierProvider.overrideWith(_History.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    final pc =
+        container.read(localGenerationProvider) as _ShowroomComputerWithOther;
+    pc.publish();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: ModelSwitcher(openChat: () {})),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(ModelSwitcher));
+    await tester.pumpAndSettle();
+
+    // 顶栏直接切换紧凑布局。
+    expect(find.byTooltip('切换紧凑布局'), findsOneWidget);
+    expect(find.byIcon(Icons.view_list_outlined), findsOneWidget);
+    await tester.tap(find.byTooltip('切换紧凑布局'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.view_agenda_outlined), findsOneWidget);
+
+    // 打开筛选弹层：顶栏无紧凑按钮和无底色全部按钮，仅保留标题与关闭图标。
+    await tester.tap(find.byTooltip('筛选'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('切换紧凑布局'), findsOneWidget);
+    expect(find.byType(SwitchListTile), findsNothing);
+    expect(find.text('显示范围'), findsOneWidget);
+    expect(find.text('常用模型'), findsOneWidget);
+    expect(find.text('其他工作流'), findsOneWidget);
+    expect(find.text('其他工作流为未绑定画布模型的电脑独立工作流'), findsOneWidget);
+    expect(find.text('查看 2 个模型'), findsOneWidget);
+
+    // 未筛选时重置禁用。
+    final resetFinder = find.widgetWithText(OutlinedButton, '重置');
+    expect(tester.widget<OutlinedButton>(resetFinder).onPressed, isNull);
+
+    // 切换到「其他工作流」后数量与重置状态更新。
+    final otherChip = find.widgetWithText(ChoiceChip, '其他工作流');
+    await tester.ensureVisible(otherChip);
+    await tester.pumpAndSettle();
+    await tester.tap(otherChip);
+    await tester.pumpAndSettle();
+    expect(find.text('查看 1 个模型'), findsOneWidget);
+    expect(tester.widget<OutlinedButton>(resetFinder).onPressed, isNotNull);
+
+    // 点击重置回到常用模型与默认计数。
+    await tester.tap(resetFinder);
+    await tester.pumpAndSettle();
+    expect(find.text('查看 2 个模型'), findsOneWidget);
+    expect(tester.widget<OutlinedButton>(resetFinder).onPressed, isNull);
+
+    // 选定 SDXL 后点击主按钮关闭弹层。
+    final sdxlChip = find.widgetWithText(ChoiceChip, 'SDXL');
+    await tester.ensureVisible(sdxlChip);
+    await tester.pumpAndSettle();
+    await tester.tap(sdxlChip);
+    await tester.pumpAndSettle();
+    expect(find.text('查看 1 个模型'), findsOneWidget);
+    await tester.tap(find.text('查看 1 个模型'));
+    await tester.pumpAndSettle();
+    expect(find.text('NovelAI'), findsNothing);
+  });
+
+  testWidgets('我的作品删除后更新为空态并解除个人封面绑定', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({
+      'studio.cover.illustrious': 'personal',
+    });
+    final database = _MockShowroomDatabase();
+    final gallery = _MockShowroomGallery();
+    when(() => database.galleryDataSource).thenReturn(gallery);
+    when(() => gallery.advancedSearch(
+      hasGeneration: true,
+      model: 'illustrious',
+      limit: -1,
+    )).thenAnswer((_) async => []);
+    when(() => gallery.getMetadataByImageIds([])).thenAnswer((_) async => {});
+    when(() => gallery.getImagesByIds([])).thenAnswer((_) async => []);
+    final container = ProviderContainer(
+      overrides: [
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        generationHistoryStorageServiceProvider.overrideWithValue(
+          _WorkStorage(),
+        ),
+        databaseManagerProvider.overrideWith((_) async => database),
+        localGenerationProvider.overrideWith(_ShowroomComputerWithDisplay.new),
+        imageGenerationNotifierProvider.overrideWith(_History.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    (container.read(localGenerationProvider) as _ShowroomComputerWithDisplay)
+        .publish();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: ModelSwitcher(openChat: () {})),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(ModelSwitcher));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('我的作品').first);
+    await tester.pumpAndSettle();
+
+    // 确认菜单顺序与展图入口可见。
+    await tester.tap(find.byTooltip('更多操作'));
+    await tester.pumpAndSettle();
+    final albumY = tester.getTopLeft(find.text('加入相簿')).dy;
+    final coverY = tester.getTopLeft(find.text('恢复公共封面')).dy;
+    final displayY = tester.getTopLeft(find.text('设为模型展图')).dy;
+    final deleteY = tester.getTopLeft(find.text('删除')).dy;
+    expect(albumY, lessThan(coverY));
+    expect(coverY, lessThan(displayY));
+    expect(displayY, lessThan(deleteY));
+
+    // 删除作品并确认弹窗。
+    await tester.tap(find.text('删除'));
+    await tester.pumpAndSettle();
+    expect(find.text('确认删除'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, '删除'));
+    await tester.pumpAndSettle();
+
+    // 列表变为居中空态且个人封面已解除。
+    expect(find.byType(SliverFillRemaining), findsOneWidget);
+    expect(find.text('这里还没有图片'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('studio.cover.illustrious'), isNull);
+  });
+
+  testWidgets('设置模型展图弹层精简标题、槽位选中后启用同步且管理态次按钮清晰', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer(
+      overrides: [
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        generationHistoryStorageServiceProvider.overrideWithValue(
+          _WorkStorage(),
+        ),
+        localGenerationProvider.overrideWith(_ShowroomComputerWithDisplay.new),
+        imageGenerationNotifierProvider.overrideWith(_History.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    final pc =
+        container.read(localGenerationProvider) as _ShowroomComputerWithDisplay;
+    pc.publish();
+    final work = container
+        .read(imageGenerationNotifierProvider)
+        .findImageById('personal')!;
+    final target = displayTarget(pc, work)!;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Column(
+                children: [
+                  TextButton(
+                    onPressed: () => editModelDisplay(
+                      context,
+                      target,
+                      image: work,
+                    ),
+                    child: const Text('open-set'),
+                  ),
+                  TextButton(
+                    onPressed: () => editModelDisplay(
+                      context,
+                      target,
+                      works: [work],
+                    ),
+                    child: const Text('open-manage'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // 设置模式：无模型名行，初始同步按钮禁用，点选槽位后启用。
+    await tester.tap(find.text('open-set'));
+    await tester.pumpAndSettle();
+    expect(find.text('设置模型展图'), findsOneWidget);
+    expect(find.text('Illustration'), findsNothing);
+    final syncBtn = find.widgetWithText(FilledButton, '同步到电脑');
+    expect(tester.widget<FilledButton>(syncBtn).onPressed, isNull);
+    expect(find.widgetWithText(OutlinedButton, '取消'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('display.slot.1')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(syncBtn).onPressed, isNotNull);
+    await tester.tap(find.widgetWithText(OutlinedButton, '取消'));
+    await tester.pumpAndSettle();
+
+    // 管理模式：恢复按钮为 OutlinedButton 次级按钮。
+    await tester.tap(find.text('open-manage'));
+    await tester.pumpAndSettle();
+    expect(find.text('管理展图'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, '恢复此位置'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, '恢复全部'), findsOneWidget);
   });
 }
 
@@ -861,4 +1111,33 @@ class _ShowroomComputer extends LocalGenerationController {
     chosen = selection;
     notifyListeners();
   }
+}
+
+class _ShowroomComputerWithOther extends _ShowroomComputer {
+  _ShowroomComputerWithOther(super.ref);
+  @override
+  Map<String, String> get canvasChoices => {
+    'illustrious': 'Illustration',
+    '#standalone': 'Standalone Workflow',
+  };
+}
+
+class _ShowroomComputerWithDisplay extends _ShowroomComputer {
+  _ShowroomComputerWithDisplay(super.ref);
+  @override
+  Map<String, dynamic>? showcase(String id) => id == 'illustrious'
+      ? {
+          ...?super.showcase(id),
+          'version': 'v1',
+          'featured': [
+            {
+              'image': 'portrait',
+              'thumbnail': 'portrait-thumb',
+              'theme': 'portrait',
+            },
+            null,
+            null,
+          ],
+        }
+      : null;
 }

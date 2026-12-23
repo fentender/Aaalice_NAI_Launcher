@@ -193,6 +193,17 @@
   "showroom_all": "すべて",
   "showroom_search": "モデル、ベース、作風で検索",
   "showroom_other": "その他のワークフロー",
+  "showroom_scope": "表示範囲",
+  "showroom_scopeCommon": "よく使うモデル",
+  "showroom_scopeOtherHint": "その他のワークフローはキャンバスモデルに紐付かないPCの独立ワークフローです",
+  "showroom_viewResults": "{count} 件のモデルを表示",
+  "@showroom_viewResults": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "studio_parent": "元作品",
   "studio_patch": "部分編集の指示",
   "studio_inherited": "元の記録と部分指示を含みます",

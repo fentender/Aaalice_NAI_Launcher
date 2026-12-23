@@ -107,6 +107,136 @@ class _LocalGalleryCategoryPanelState
     final folderSort = ref
         .watch(librarySidebarSortProvider(LibrarySidebarSection.folders))
         .sort;
+    final colors = Theme.of(context).colorScheme;
+    if (widget.modal) {
+      return GallerySidebarSurface(
+        modal: true,
+        backgroundColor: Colors.transparent,
+        footer: const GalleryScanProgressPanel(),
+        child: ListView(
+          controller: widget.scrollController,
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+          children: [
+            _buildModalCard(
+              colors: colors,
+              children: [
+                LibrarySidebarRootDropTarget<GalleryAlbum>(
+                  canDrop: (album) => album.parentId != null,
+                  onDrop: (album) async {
+                    await widget.onAlbumMove(album.id, null);
+                  },
+                  child: GallerySidebarSectionHeader(
+                    toggleKey: const ValueKey('local-gallery-albums-toggle'),
+                    icon: Icons.photo_album_outlined,
+                    title: context.l10n.localGallery_albumSectionTitle,
+                    modalCardStyle: true,
+                    trailing: const GallerySidebarSortControl(
+                      section: LibrarySidebarSection.albums,
+                    ),
+                    isExpanded: _albumsExpanded,
+                    onToggle: () =>
+                        setState(() => _albumsExpanded = !_albumsExpanded),
+                    onCreate: () => widget.onCreateAlbum(null),
+                  ),
+                ),
+                if (_albumsExpanded) ...[
+                  Divider(
+                    height: 1,
+                    thickness: 0.7,
+                    indent: 12,
+                    endIndent: 12,
+                    color: colors.onSurface.withValues(alpha: 0.10),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: GalleryAlbumTreeView(
+                      albums: widget.albumState.albums,
+                      sort: albumSort,
+                      totalImageCount: widget.galleryState.totalCount,
+                      favoriteCount: 0,
+                      selectedAlbumId: widget.albumState.selectedAlbumId,
+                      includeAllImages: false,
+                      includeFavorites: false,
+                      modalStyle: true,
+                      embedded: true,
+                      onAlbumSelected: (id) {
+                        widget.onAlbumSelected(id);
+                        widget.afterSelection?.call();
+                      },
+                      onAlbumRename: widget.onAlbumRename,
+                      onAlbumDeleteRequest: widget.onAlbumDeleteRequest,
+                      onAddAlbumRequest: widget.onAddAlbumRequest,
+                      onAlbumMove: widget.onAlbumMove,
+                      onAlbumMoveToSlot: widget.onAlbumMoveToSlot,
+                      onImagesDrop: widget.onImagesDropToAlbum,
+                      onImagesFavoriteDrop: widget.onImagesFavoriteDrop,
+                      onCreateAlbumRequest: null,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 12),
+            _buildModalCard(
+              colors: colors,
+              children: [
+                LibrarySidebarRootDropTarget<GalleryCategory>(
+                  canDrop: (category) => category.parentId != null,
+                  onDrop: (category) =>
+                      widget.onCategoryMove(category.id, null),
+                  child: GallerySidebarSectionHeader(
+                    toggleKey: const ValueKey('local-gallery-folders-toggle'),
+                    icon: Icons.folder_outlined,
+                    title: context.l10n.localGallery_folderSectionTitle,
+                    modalCardStyle: true,
+                    trailing: const GallerySidebarSortControl(
+                      section: LibrarySidebarSection.folders,
+                    ),
+                    isExpanded: _foldersExpanded,
+                    onToggle: () =>
+                        setState(() => _foldersExpanded = !_foldersExpanded),
+                    onCreate: widget.onCreateCategory,
+                  ),
+                ),
+                if (_foldersExpanded) ...[
+                  Divider(
+                    height: 1,
+                    thickness: 0.7,
+                    indent: 12,
+                    endIndent: 12,
+                    color: colors.onSurface.withValues(alpha: 0.10),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: GalleryCategoryTreeView(
+                      categories: widget.categoryState.categories,
+                      sort: folderSort,
+                      totalImageCount: widget.galleryState.totalCount,
+                      selectedCategoryId:
+                          widget.categoryState.selectedCategoryId,
+                      includeRootNodes: false,
+                      modalStyle: true,
+                      embedded: true,
+                      showScanProgress: false,
+                      onCategorySelected: (id) {
+                        widget.onCategorySelected(id);
+                        widget.afterSelection?.call();
+                      },
+                      onCategoryRename: widget.onCategoryRename,
+                      onCategoryDelete: widget.onCategoryDelete,
+                      onAddSubCategory: widget.onAddSubCategory,
+                      onCategoryMove: widget.onCategoryMove,
+                      onCategoryMoveToSlot: widget.onCategoryMoveToSlot,
+                      onImagesDrop: widget.onImagesDrop,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      );
+    }
     return GallerySidebarSurface(
       modal: widget.modal,
       footer: const GalleryScanProgressPanel(),
@@ -212,6 +342,23 @@ class _LocalGalleryCategoryPanelState
       ),
     );
   }
+
+  Widget _buildModalCard({
+    required ColorScheme colors,
+    required List<Widget> children,
+  }) => Container(
+    decoration: BoxDecoration(
+      color: colors.surfaceContainer,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: colors.onSurface.withValues(alpha: 0.06)),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: children,
+    ),
+  );
 
   void _selectAllImages() {
     widget.onCategorySelected(null);

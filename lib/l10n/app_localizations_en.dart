@@ -607,6 +607,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showroom_other => 'Other workflows';
 
   @override
+  String get showroom_scope => 'Display scope';
+
+  @override
+  String get showroom_scopeCommon => 'Common models';
+
+  @override
+  String get showroom_scopeOtherHint =>
+      'Other workflows are standalone PC workflows not bound to a canvas model';
+
+  @override
+  String showroom_viewResults(int count) {
+    return 'View $count models';
+  }
+
+  @override
   String get studio_parent => 'Parent artwork';
 
   @override

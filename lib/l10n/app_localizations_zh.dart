@@ -596,6 +596,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get showroom_other => '其他工作流';
 
   @override
+  String get showroom_scope => '显示范围';
+
+  @override
+  String get showroom_scopeCommon => '常用模型';
+
+  @override
+  String get showroom_scopeOtherHint => '其他工作流为未绑定画布模型的电脑独立工作流';
+
+  @override
+  String showroom_viewResults(int count) {
+    return '查看 $count 个模型';
+  }
+
+  @override
   String get studio_parent => '上张作品';
 
   @override
@@ -17097,6 +17111,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get showroom_other => '其他工作流程';
+
+  @override
+  String get showroom_scope => '顯示範圍';
+
+  @override
+  String get showroom_scopeCommon => '常用模型';
+
+  @override
+  String get showroom_scopeOtherHint => '其他工作流程為未綁定畫布模型的電腦獨立工作流程';
+
+  @override
+  String showroom_viewResults(int count) {
+    return '查看 $count 個模型';
+  }
 
   @override
   String get studio_parent => '上張作品';

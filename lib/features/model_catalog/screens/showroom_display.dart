@@ -94,6 +94,20 @@ Future<bool?> editModelDisplay(
   GeneratedImage? image,
   List<GeneratedImage> works = const [],
 }) {
+  final filteredWorks = works
+      .where((w) => _belongsToDisplay(model, w))
+      .toList();
+  if (context.adaptiveWindow.isCompact) {
+    return showSchemeSheet<bool>(
+      context,
+      (_) => _DisplayEditor(
+        model: model,
+        image: image,
+        works: filteredWorks,
+        compactSheet: true,
+      ),
+    );
+  }
   return AdaptivePresenter.showForm<bool>(
     context: context,
     dialogWidth: _contentWidth,
@@ -101,7 +115,7 @@ Future<bool?> editModelDisplay(
     builder: (_, scroll) => _DisplayEditor(
       model: model,
       image: image,
-      works: works.where((w) => _belongsToDisplay(model, w)).toList(),
+      works: filteredWorks,
       scroll: scroll,
     ),
   );
@@ -112,12 +126,14 @@ class _DisplayEditor extends ConsumerStatefulWidget {
     required this.model,
     required this.image,
     required this.works,
-    required this.scroll,
+    this.scroll,
+    this.compactSheet = false,
   });
   final ShowroomModel model;
   final GeneratedImage? image;
   final List<GeneratedImage> works;
   final ScrollController? scroll;
+  final bool compactSheet;
   @override
   ConsumerState<_DisplayEditor> createState() => _DisplayEditorState();
 }
@@ -303,10 +319,21 @@ class _DisplayEditorState extends ConsumerState<_DisplayEditor> {
   }
 
   Widget preview(int i) {
+    final colors = CreationTheme.of(context).colorScheme;
     final position = positions[i];
     if (position == null) {
-      return const ImageViewportSurface(
-        child: Icon(Icons.add_photo_alternate_outlined),
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.surfaceContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Center(
+          child: Icon(
+            Icons.add_photo_alternate_outlined,
+            size: 28,
+            color: colors.onSurfaceVariant.withValues(alpha: 0.72),
+          ),
+        ),
       );
     }
     if (position.work case final work?) return picture(i, position, work.bytes);
@@ -316,12 +343,34 @@ class _DisplayEditorState extends ConsumerState<_DisplayEditor> {
           .sample(position.sample!['thumbnail'] as String),
       builder: (context, result) {
         if (result.hasError) {
-          return Icon(
-            Icons.broken_image_outlined,
-            semanticLabel: context.l10n.localGallery_progressiveLoadError,
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.surfaceContainer,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Center(
+              child: Icon(
+                Icons.broken_image_outlined,
+                color: colors.onSurfaceVariant,
+                semanticLabel: context.l10n.localGallery_progressiveLoadError,
+              ),
+            ),
           );
         }
-        if (!result.hasData) return const Icon(Icons.image_outlined);
+        if (!result.hasData) {
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.surfaceContainer,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Center(
+              child: Icon(
+                Icons.image_outlined,
+                color: colors.onSurfaceVariant.withValues(alpha: 0.65),
+              ),
+            ),
+          );
+        }
         return picture(i, position, result.requireData);
       },
     );
@@ -329,6 +378,7 @@ class _DisplayEditorState extends ConsumerState<_DisplayEditor> {
 
   Widget slot(int i) {
     final name = _positionName(context.l10n, i);
+    final colors = CreationTheme.of(context).colorScheme;
     final selectedHere = selected == i;
     final item = Semantics(
       label: name,
@@ -336,6 +386,7 @@ class _DisplayEditorState extends ConsumerState<_DisplayEditor> {
       button: true,
       child: InkWell(
         key: ValueKey('display.slot.$i'),
+        borderRadius: BorderRadius.circular(12),
         onTap: () => select(i),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
@@ -351,12 +402,12 @@ class _DisplayEditorState extends ConsumerState<_DisplayEditor> {
                   alignment: Alignment.topLeft,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: Colors.black54,
-                      borderRadius: BorderRadius.circular(8),
+                      color: Colors.black.withValues(alpha: 0.58),
+                      borderRadius: BorderRadius.circular(6),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
+                        horizontal: 7,
                         vertical: 3,
                       ),
                       child: FittedBox(
@@ -365,7 +416,8 @@ class _DisplayEditorState extends ConsumerState<_DisplayEditor> {
                           child: Text(
                             name,
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
                               color: ImageViewportSurface.foreground,
                             ),
                           ),
@@ -375,18 +427,19 @@ class _DisplayEditorState extends ConsumerState<_DisplayEditor> {
                   ),
                 ),
               ),
-              if (selectedHere)
-                IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: CreationTheme.of(context).colorScheme.primary,
-                        width: 2,
-                      ),
+              IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: selectedHere
+                          ? colors.primary
+                          : colors.onSurface.withValues(alpha: 0.08),
+                      width: selectedHere ? 2 : 1,
                     ),
                   ),
                 ),
+              ),
             ],
           ),
         ),
@@ -415,137 +468,291 @@ class _DisplayEditorState extends ConsumerState<_DisplayEditor> {
     );
   }
 
+  Widget _secondaryButton({
+    required ColorScheme colors,
+    required String label,
+    required VoidCallback? onPressed,
+    double minHeight = 45,
+    double radius = 12,
+    double horizontalPadding = 18,
+  }) {
+    final enabled = onPressed != null;
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        minimumSize: Size(0, minHeight),
+        padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+        backgroundColor: enabled
+            ? colors.surfaceContainer
+            : colors.surfaceContainer.withValues(alpha: 0.45),
+        foregroundColor: colors.onSurface,
+        disabledForegroundColor: colors.onSurfaceVariant.withValues(
+          alpha: 0.45,
+        ),
+        side: BorderSide(
+          color: enabled
+              ? colors.onSurface.withValues(alpha: 0.14)
+              : colors.onSurface.withValues(alpha: 0.06),
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+        ),
+        textStyle: TextStyle(
+          fontSize: minHeight >= 44 ? 15 : 13,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      child: Text(label),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = CreationTheme.of(context);
     final colors = theme.colorScheme;
+    final canSync = !syncing && changed;
     return PopScope(
       canPop: !syncing,
       child: Theme(
         data: theme,
         child: Material(
-          color: overlaySurfaceColor(colors),
-          child: ContentSizedAdaptiveForm(
-            scrollController: widget.scroll,
-            content: [
-              Row(
+          color: schemePanelColor(colors),
+          child: SafeArea(
+            top: false,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Text(
-                      managing
-                          ? l.showroom_manageDisplay
-                          : l.showroom_displayTitle,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      18,
+                      widget.compactSheet ? 9 : 14,
+                      10,
+                      6,
+                    ),
+                    child: Column(
+                      children: [
+                        if (widget.compactSheet) ...[
+                          Container(
+                            width: 35,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: colors.onSurfaceVariant.withValues(
+                                alpha: 0.50,
+                              ),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                        ],
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                managing
+                                    ? l.showroom_manageDisplay
+                                    : l.showroom_displayTitle,
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: l.common_close,
+                              icon: Icon(
+                                Icons.close,
+                                color: colors.onSurfaceVariant,
+                              ),
+                              onPressed: syncing
+                                  ? null
+                                  : () => Navigator.maybePop(context),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      controller: widget.scroll,
+                      padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          AbsorbPointer(
+                            absorbing: syncing,
+                            child: _DisplayLayout([
+                              for (var i = 0; i < 3; i++) slot(i),
+                            ]),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            l.showroom_pickPosition,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                          if (managing) ...[
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                _secondaryButton(
+                                  colors: colors,
+                                  label: l.showroom_restoreSlot,
+                                  minHeight: 36,
+                                  radius: 10,
+                                  horizontalPadding: 14,
+                                  onPressed: syncing || isDefault(selected!)
+                                      ? null
+                                      : () => setState(
+                                          () => restore(selected!),
+                                        ),
+                                ),
+                                _secondaryButton(
+                                  colors: colors,
+                                  label: l.showroom_restoreAll,
+                                  minHeight: 36,
+                                  radius: 10,
+                                  horizontalPadding: 14,
+                                  onPressed:
+                                      syncing ||
+                                          List.generate(
+                                            3,
+                                            isDefault,
+                                          ).every((v) => v)
+                                      ? null
+                                      : () => setState(() {
+                                          for (var i = 0; i < 3; i++) {
+                                            restore(i);
+                                          }
+                                        }),
+                                ),
+                              ],
+                            ),
+                            if (widget.works.isNotEmpty) ...[
+                              const SizedBox(height: 16),
+                              Text(
+                                l.showroom_mine,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              SizedBox(
+                                height: 96,
+                                child: ListView.separated(
+                                  scrollDirection: Axis.horizontal,
+                                  itemCount: widget.works.length,
+                                  separatorBuilder: (_, _) =>
+                                      const SizedBox(width: 8),
+                                  itemBuilder: (_, i) {
+                                    final image = widget.works[i];
+                                    return InkWell(
+                                      key: ValueKey('display.work.${image.id}'),
+                                      borderRadius: BorderRadius.circular(12),
+                                      onTap: syncing
+                                          ? null
+                                          : () => setState(() {
+                                              positions[selected!] =
+                                                  _Position.local(image);
+                                              changed = true;
+                                            }),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: ImageViewportSurface(
+                                          child: Image.memory(
+                                            image.bytes,
+                                            width: 96,
+                                            height: 96,
+                                            fit: BoxFit.cover,
+                                            cacheWidth: 256,
+                                            semanticLabel:
+                                                '${l.showroom_mine} ${i + 1}',
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                          ],
+                          if (error != null) ...[
+                            const SizedBox(height: 10),
+                            Text(
+                              error!,
+                              style: TextStyle(color: colors.error),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ),
-                  IconButton(
-                    tooltip: l.common_close,
-                    icon: Icon(Icons.close, color: colors.onSurfaceVariant),
-                    onPressed: syncing
-                        ? null
-                        : () => Navigator.maybePop(context),
-                  ),
-                ],
-              ),
-              Text(
-                widget.model.name,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: colors.onSurface,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 16),
-              AbsorbPointer(
-                absorbing: syncing,
-                child: _DisplayLayout([for (var i = 0; i < 3; i++) slot(i)]),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                l.showroom_pickPosition,
-                style: TextStyle(color: colors.onSurfaceVariant),
-              ),
-              if (managing) ...[
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    TextButton(
-                      onPressed: syncing || isDefault(selected!)
-                          ? null
-                          : () => setState(() => restore(selected!)),
-                      child: Text(l.showroom_restoreSlot),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        top: BorderSide(
+                          color: colors.onSurface.withValues(alpha: 0.08),
+                        ),
+                      ),
                     ),
-                    TextButton(
-                      onPressed:
-                          syncing || List.generate(3, isDefault).every((v) => v)
-                          ? null
-                          : () => setState(() {
-                              for (var i = 0; i < 3; i++) {
-                                restore(i);
-                              }
-                            }),
-                      child: Text(l.showroom_restoreAll),
-                    ),
-                  ],
-                ),
-                if (widget.works.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(l.showroom_mine, style: const TextStyle(fontSize: 16)),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 96,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: widget.works.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (_, i) {
-                        final image = widget.works[i];
-                        return InkWell(
-                          key: ValueKey('display.work.${image.id}'),
-                          onTap: syncing
-                              ? null
-                              : () => setState(() {
-                                  positions[selected!] = _Position.local(image);
-                                  changed = true;
-                                }),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: ImageViewportSurface(
-                              child: Image.memory(
-                                image.bytes,
-                                width: 96,
-                                height: 96,
-                                fit: BoxFit.cover,
-                                cacheWidth: 256,
-                                semanticLabel: '${l.showroom_mine} ${i + 1}',
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+                      child: Row(
+                        spacing: 12,
+                        children: [
+                          _secondaryButton(
+                            colors: colors,
+                            label: l.common_cancel,
+                            onPressed: syncing
+                                ? null
+                                : () => Navigator.maybePop(context),
+                          ),
+                          Expanded(
+                            child: FilledButton(
+                              onPressed: canSync ? sync : null,
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(0, 45),
+                                backgroundColor: colors.primary,
+                                foregroundColor: colors.onPrimary,
+                                disabledBackgroundColor: colors.onSurface
+                                    .withValues(alpha: 0.08),
+                                disabledForegroundColor: colors.onSurfaceVariant
+                                    .withValues(alpha: 0.52),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                textStyle: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
+                              child: syncing
+                                  ? const SizedBox.square(
+                                      dimension: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : Text(l.showroom_syncDisplay),
                             ),
                           ),
-                        );
-                      },
+                        ],
+                      ),
                     ),
                   ),
                 ],
-              ],
-              if (error != null)
-                Text(error!, style: TextStyle(color: colors.error)),
-              AdaptiveFormFooter(
-                cancelEnabled: !syncing,
-                primary: FilledButton(
-                  onPressed: syncing || !changed ? null : sync,
-                  child: syncing
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(l.showroom_syncDisplay),
-                ),
               ),
-            ],
+            ),
           ),
         ),
       ),

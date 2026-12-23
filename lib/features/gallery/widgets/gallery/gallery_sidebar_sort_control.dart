@@ -19,17 +19,61 @@ class GallerySidebarSortControl extends ConsumerWidget {
     final preference = ref.watch(librarySidebarSortProvider(section));
     final l10n = context.l10n;
     final sort = preference.sort;
-    return Material(
-      type: MaterialType.transparency,
-      borderRadius: BorderRadius.circular(8),
-      child: PopupMenuButton<LibrarySidebarSort>(
+    final colors = Theme.of(context).colorScheme;
+    return MenuAnchor(
+      crossAxisUnconstrained: false,
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(controlSurfaceColor(colors)),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        shadowColor: WidgetStatePropertyAll(
+          colors.shadow.withValues(alpha: 0.28),
+        ),
+        elevation: const WidgetStatePropertyAll(4),
+        side: WidgetStatePropertyAll(
+          BorderSide(color: colors.onSurface.withValues(alpha: 0.16)),
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 6)),
+        maximumSize: WidgetStatePropertyAll(
+          Size(
+            (MediaQuery.sizeOf(context).width - 24).clamp(160.0, 360.0),
+            (MediaQuery.sizeOf(context).height - 48).clamp(160.0, 480.0),
+          ),
+        ),
+      ),
+      menuChildren: _menuItems(context, ref, l10n, sort, colors),
+      builder: (context, controller, _) => IconButton(
         key: ValueKey('sidebar-sort-${section.name}'),
-        enabled: !preference.isSaving,
         tooltip: '${l10n.sidebarSort_title}: ${_label(l10n, sort)}',
-        color: overlaySurfaceColor(Theme.of(context).colorScheme),
-        surfaceTintColor: Colors.transparent,
-        position: PopupMenuPosition.under,
-        onSelected: (value) async {
+        onPressed: preference.isSaving
+            ? null
+            : () => controller.isOpen ? controller.close() : controller.open(),
+        style: IconButton.styleFrom(
+          fixedSize: const Size(40, 40),
+          minimumSize: const Size(40, 40),
+          padding: EdgeInsets.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          hoverColor: colors.onSurface.withValues(alpha: 0.10),
+        ),
+        icon: ExcludeSemantics(child: _SortModeIcon(sort: sort)),
+      ),
+    );
+  }
+
+  List<Widget> _menuItems(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    LibrarySidebarSort sort,
+    ColorScheme colors,
+  ) => [
+    for (final value in LibrarySidebarSort.values)
+      MenuItemButton(
+        key: ValueKey('sidebar-sort-option-${value.name}'),
+        onPressed: () async {
           final owner = ref.read(librarySidebarSortProvider(section).notifier);
           try {
             await owner.setSort(value);
@@ -48,44 +92,24 @@ class GallerySidebarSortControl extends ConsumerWidget {
             }
           }
         },
-        itemBuilder: (_) => _menuItems(l10n, sort),
-        style: IconButton.styleFrom(
-          fixedSize: const Size(44, 48),
-          padding: EdgeInsets.zero,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          hoverColor: Theme.of(
-            context,
-          ).colorScheme.onSurface.withValues(alpha: 0.10),
+        style: MenuItemButton.styleFrom(
+          foregroundColor: sort == value ? colors.primary : colors.onSurface,
+          minimumSize: const Size(160, 42),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
         ),
-        icon: ExcludeSemantics(child: _SortModeIcon(sort: sort)),
-      ),
-    );
-  }
-
-  List<PopupMenuEntry<LibrarySidebarSort>> _menuItems(
-    AppLocalizations l10n,
-    LibrarySidebarSort sort,
-  ) => [
-    for (final value in LibrarySidebarSort.values)
-      PopupMenuItem(
-        key: ValueKey('sidebar-sort-option-${value.name}'),
-        value: value,
+        leadingIcon: SizedBox(
+          width: 20,
+          child: sort == value
+              ? Icon(Icons.check_rounded, size: 18, color: colors.primary)
+              : null,
+        ),
         child: Semantics(
           selected: sort == value,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 24,
-                  child: sort == value
-                      ? const Icon(Icons.check, size: 18)
-                      : null,
-                ),
-                const SizedBox(width: 8),
-                Expanded(child: Text(_label(l10n, value))),
-              ],
+          child: Text(
+            _label(l10n, value),
+            style: TextStyle(
+              fontWeight: sort == value ? FontWeight.w600 : FontWeight.w400,
+              color: sort == value ? colors.primary : colors.onSurface,
             ),
           ),
         ),

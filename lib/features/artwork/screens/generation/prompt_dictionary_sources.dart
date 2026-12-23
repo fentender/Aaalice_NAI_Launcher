@@ -95,6 +95,9 @@ class DictionaryRulesPage extends ConsumerWidget {
   }
 }
 
+const dictionaryPageInset = 14.0;
+const dictionaryCompactBreakpoint = 350.0;
+
 class DictionarySearch extends StatelessWidget {
   const DictionarySearch({
     super.key,
@@ -107,12 +110,213 @@ class DictionarySearch extends StatelessWidget {
   final TextEditingController? controller;
 
   @override
-  Widget build(BuildContext context) => TextField(
-    controller: controller,
-    decoration: InputDecoration(
-      hintText: hint,
-      prefixIcon: const Icon(Icons.search),
-    ),
-    onChanged: onChanged,
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final radius = BorderRadius.circular(11);
+    return TextField(
+      controller: controller,
+      onChanged: onChanged,
+      style: const TextStyle(fontSize: 14),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
+        prefixIcon: const Icon(Icons.search, size: 20),
+        prefixIconColor: colors.onSurfaceVariant,
+        prefixIconConstraints: const BoxConstraints.tightFor(
+          width: 40,
+          height: 40,
+        ),
+        constraints: const BoxConstraints(minHeight: 40),
+        isDense: true,
+        filled: true,
+        fillColor: colors.surfaceContainer,
+        border: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide(
+            color: colors.primary.withValues(alpha: .55),
+            width: 1,
+          ),
+        ),
+        contentPadding: const EdgeInsets.fromLTRB(0, 9, 12, 9),
+      ),
+    );
+  }
+}
+
+class DictionaryActionButton extends StatelessWidget {
+  const DictionaryActionButton({
+    super.key,
+    required this.tooltip,
+    required this.label,
+    required this.onPressed,
+    this.icon = Icons.add,
+    this.dropdown = false,
+  });
+
+  final String tooltip;
+  final String label;
+  final VoidCallback onPressed;
+  final IconData icon;
+  final bool dropdown;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final compact =
+        MediaQuery.sizeOf(context).width <= dictionaryCompactBreakpoint;
+    final content = compact
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 20),
+              if (dropdown) const Icon(Icons.expand_more, size: 15),
+            ],
+          )
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 3,
+            children: [
+              Icon(icon, size: 18),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  height: 1.1,
+                ),
+              ),
+              if (dropdown) const Icon(Icons.expand_more, size: 16),
+            ],
+          );
+    return Tooltip(
+      message: tooltip,
+      child: FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: colors.primary,
+          foregroundColor: colors.onPrimary,
+          elevation: 0,
+          minimumSize: Size(compact ? (dropdown ? 48 : 40) : 0, 40),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? (dropdown ? 8 : 0) : (dropdown ? 10 : 12),
+          ),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          visualDensity: VisualDensity.standard,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(11),
+          ),
+        ),
+        child: content,
+      ),
+    );
+  }
+}
+
+class DictionaryChip extends StatelessWidget {
+  const DictionaryChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String label;
+  final bool selected;
+  final ValueChanged<bool> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return FilterChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: onSelected,
+      showCheckmark: false,
+      elevation: 0,
+      pressElevation: 0,
+      shape: const StadiumBorder(),
+      backgroundColor: colors.surfaceContainer,
+      selectedColor: colors.primary.withValues(alpha: .14),
+      side: selected
+          ? BorderSide(color: colors.primary.withValues(alpha: .50))
+          : BorderSide.none,
+      labelStyle: TextStyle(
+        fontSize: 13,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+        color: selected ? colors.primary : colors.onSurfaceVariant,
+      ),
+      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: const VisualDensity(horizontal: 0, vertical: -1),
+    );
+  }
+}
+
+class DictionaryCategoryButton extends StatelessWidget {
+  const DictionaryCategoryButton({
+    super.key,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip,
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: const Icon(Icons.tune, size: 16),
+        label: Text(
+          context.l10n.common_category,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: colors.onSurface,
+          backgroundColor: colors.surfaceContainerHigh,
+          side: BorderSide(color: colors.onSurface.withValues(alpha: .16)),
+          minimumSize: const Size(0, 32),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          visualDensity: VisualDensity.standard,
+          textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            height: 1.1,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class DictionaryDivider extends StatelessWidget {
+  const DictionaryDivider({super.key});
+
+  @override
+  Widget build(BuildContext context) => Divider(
+    height: 1,
+    thickness: 0.7,
+    indent: dictionaryPageInset,
+    endIndent: dictionaryPageInset,
+    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .14),
   );
 }

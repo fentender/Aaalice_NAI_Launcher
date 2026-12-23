@@ -6,6 +6,7 @@ import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/adaptive/interaction_policy.dart';
 import '../../data/models/gallery/gallery_album.dart';
 import '../../data/models/gallery/gallery_tree_drop_slot.dart';
+import '../../../../shared/themes/core/layered_surface_style.dart';
 import '../../../../shared/widgets/common/context_menu_anchor.dart';
 import '../../../../shared/widgets/common/inline_rename_field.dart';
 import '../../../../shared/widgets/common/menu_action_label.dart';
@@ -26,6 +27,8 @@ class GalleryAlbumTreeView extends StatefulWidget {
   final int favoriteCount;
   final String? selectedAlbumId;
   final bool includeAllImages;
+  final bool includeFavorites;
+  final bool modalStyle;
   final bool embedded;
   final LibrarySidebarSort sort;
   final ValueChanged<String?> onAlbumSelected;
@@ -52,6 +55,8 @@ class GalleryAlbumTreeView extends StatefulWidget {
     this.favoriteCount = 0,
     this.selectedAlbumId,
     this.includeAllImages = true,
+    this.includeFavorites = true,
+    this.modalStyle = false,
     this.embedded = false,
     required this.onAlbumSelected,
     this.onAlbumRename,
@@ -109,17 +114,21 @@ class _GalleryAlbumTreeViewState extends State<GalleryAlbumTreeView> {
             isSelected: widget.selectedAlbumId == null,
             onTap: () => widget.onAlbumSelected(null),
           ),
-        _wrapFavoriteDropTarget(
-          GallerySidebarFavoritesItem(
-            key: const ValueKey('local-gallery-favorites'),
-            label: context.l10n.common_favorite,
-            count: widget.favoriteCount,
-            isSelected: widget.selectedAlbumId == 'favorites',
-            onTap: () => widget.onAlbumSelected('favorites'),
+        if (widget.includeFavorites)
+          _wrapFavoriteDropTarget(
+            GallerySidebarFavoritesItem(
+              key: const ValueKey('local-gallery-favorites'),
+              label: context.l10n.common_favorite,
+              count: widget.favoriteCount,
+              isSelected: widget.selectedAlbumId == 'favorites',
+              onTap: () => widget.onAlbumSelected('favorites'),
+            ),
           ),
-        ),
         if (widget.albums.isEmpty)
-          _EmptyAlbumHint(onCreate: widget.onCreateAlbumRequest),
+          _EmptyAlbumHint(
+            onCreate: widget.onCreateAlbumRequest,
+            compact: widget.modalStyle,
+          ),
         ..._buildRootNodes(),
       ],
     );
@@ -198,6 +207,7 @@ class _GalleryAlbumTreeViewState extends State<GalleryAlbumTreeView> {
       count: album.imageCount,
       depth: depth,
       isSelected: widget.selectedAlbumId == album.id,
+      modalStyle: widget.modalStyle,
       hasChildren: children.isNotEmpty,
       isExpanded: isExpanded,
       onExpand: () => setState(
@@ -466,22 +476,27 @@ class _GalleryAllImagesItemState extends State<GalleryAllImagesItem> {
 }
 
 class _EmptyAlbumHint extends StatelessWidget {
-  const _EmptyAlbumHint({required this.onCreate});
+  const _EmptyAlbumHint({required this.onCreate, this.compact = false});
 
   final VoidCallback? onCreate;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 14 : 16,
+        vertical: compact ? 18 : 12,
+      ),
       child: Row(
         children: [
           Expanded(
             child: Text(
               context.l10n.localGallery_albumEmptyHint,
+              textAlign: compact && onCreate == null ? TextAlign.center : null,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: compact ? 13 : 12,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
@@ -506,6 +521,7 @@ class _AlbumItem extends StatefulWidget {
     required this.isSelected,
     required this.onTap,
     this.depth = 0,
+    this.modalStyle = false,
     this.hasChildren = false,
     this.isExpanded = false,
     this.onExpand,
@@ -521,6 +537,7 @@ class _AlbumItem extends StatefulWidget {
   final int count;
   final bool isSelected;
   final int depth;
+  final bool modalStyle;
   final bool hasChildren;
   final bool isExpanded;
   final VoidCallback onTap;
@@ -547,13 +564,175 @@ class _AlbumItemState extends State<_AlbumItem> {
 
   void _stopEditing() => setState(() => _isEditing = false);
 
+  void _handleAction(_AlbumAction action) {
+    switch (action) {
+      case _AlbumAction.rename:
+        setState(() => _isEditing = true);
+      case _AlbumAction.addSubAlbum:
+        widget.onAddSubAlbum?.call();
+      case _AlbumAction.moveUp:
+        widget.onMoveUp?.call();
+      case _AlbumAction.moveToRoot:
+        widget.onMoveToRoot?.call();
+      case _AlbumAction.delete:
+        widget.onDelete?.call();
+    }
+  }
+
+  Widget _buildMoreMenu(BuildContext context, ThemeData theme) {
+    final colors = theme.colorScheme;
+    if (widget.modalStyle) {
+      final itemStyle = MenuItemButton.styleFrom(
+        foregroundColor: colors.onSurface,
+        minimumSize: const Size(148, 42),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+      );
+      return MenuAnchor(
+        crossAxisUnconstrained: false,
+        style: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(controlSurfaceColor(colors)),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+          shadowColor: WidgetStatePropertyAll(
+            colors.shadow.withValues(alpha: 0.28),
+          ),
+          elevation: const WidgetStatePropertyAll(4),
+          side: WidgetStatePropertyAll(
+            BorderSide(color: colors.onSurface.withValues(alpha: 0.16)),
+          ),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(vertical: 6),
+          ),
+        ),
+        menuChildren: [
+          if (widget.onRename != null)
+            MenuItemButton(
+              style: itemStyle,
+              leadingIcon: const Icon(Icons.edit_outlined, size: 18),
+              onPressed: () => _handleAction(_AlbumAction.rename),
+              child: Text(context.l10n.common_rename),
+            ),
+          if (widget.onAddSubAlbum != null)
+            MenuItemButton(
+              style: itemStyle,
+              leadingIcon: const Icon(Icons.create_new_folder_outlined, size: 18),
+              onPressed: () => _handleAction(_AlbumAction.addSubAlbum),
+              child: Text(context.l10n.localGallery_createSubAlbum),
+            ),
+          if (widget.onMoveUp != null)
+            MenuItemButton(
+              style: itemStyle,
+              leadingIcon: const Icon(Icons.arrow_upward_rounded, size: 18),
+              onPressed: () => _handleAction(_AlbumAction.moveUp),
+              child: Text(context.l10n.localGallery_moveAlbumUp),
+            ),
+          if (widget.depth > 0 && widget.onMoveToRoot != null)
+            MenuItemButton(
+              style: itemStyle,
+              leadingIcon: const Icon(Icons.drive_file_move_outline, size: 18),
+              onPressed: () => _handleAction(_AlbumAction.moveToRoot),
+              child: Text(context.l10n.localGallery_moveAlbumToRoot),
+            ),
+          if (widget.onDelete != null)
+            MenuItemButton(
+              style: MenuItemButton.styleFrom(
+                foregroundColor: colors.error,
+                iconColor: colors.error,
+                minimumSize: const Size(148, 42),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+              ),
+              leadingIcon: Icon(
+                Icons.delete_outline,
+                size: 18,
+                color: colors.error,
+              ),
+              onPressed: () => _handleAction(_AlbumAction.delete),
+              child: Text(context.l10n.common_delete),
+            ),
+        ],
+        builder: (context, controller, _) => IconButton(
+          tooltip: context.l10n.common_moreActions,
+          onPressed: () =>
+              controller.isOpen ? controller.close() : controller.open(),
+          icon: Icon(
+            Icons.more_vert_rounded,
+            size: 18,
+            color: colors.onSurfaceVariant,
+          ),
+          style: IconButton.styleFrom(
+            minimumSize: const Size(40, 40),
+            fixedSize: const Size(40, 40),
+            padding: EdgeInsets.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+        ),
+      );
+    }
+    return PopupMenuButton<_AlbumAction>(
+      tooltip: context.l10n.common_moreActions,
+      onSelected: _handleAction,
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          value: _AlbumAction.rename,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.edit),
+            title: Text(context.l10n.common_rename),
+          ),
+        ),
+        PopupMenuItem(
+          value: _AlbumAction.addSubAlbum,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.create_new_folder),
+            title: Text(context.l10n.localGallery_createSubAlbum),
+          ),
+        ),
+        if (widget.onMoveUp != null)
+          PopupMenuItem(
+            value: _AlbumAction.moveUp,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.arrow_upward),
+              title: Text(context.l10n.localGallery_moveAlbumUp),
+            ),
+          ),
+        if (widget.depth > 0)
+          PopupMenuItem(
+            value: _AlbumAction.moveToRoot,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.drive_file_move_outline),
+              title: Text(context.l10n.localGallery_moveAlbumToRoot),
+            ),
+          ),
+        PopupMenuItem(
+          value: _AlbumAction.delete,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              Icons.delete_outline,
+              color: colors.error,
+            ),
+            title: Text(context.l10n.common_delete),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final interactionPolicy = context.interactionPolicy;
-    final isTouch = interactionPolicy.touchAvailable;
+    final isTouch = interactionPolicy.touchAvailable || widget.modalStyle;
     const controlExtent = 48.0;
-    final indent = (12.0 + widget.depth * 16.0).clamp(12.0, 44.0).toDouble();
+    final indent = widget.modalStyle
+        ? (12.0 + widget.depth * 18.0).clamp(12.0, 48.0).toDouble()
+        : (12.0 + widget.depth * 16.0).clamp(12.0, 44.0).toDouble();
 
     final row = Row(
       children: [
@@ -566,22 +745,20 @@ class _AlbumItemState extends State<_AlbumItem> {
             icon: Icon(
               widget.isExpanded ? Icons.expand_more : Icons.chevron_right,
               size: 18,
-              color: theme.colorScheme.outline,
+              color: colors.outline,
             ),
             padding: EdgeInsets.zero,
-            constraints: const BoxConstraints.tightFor(
-              width: controlExtent,
-              height: controlExtent,
+            constraints: BoxConstraints.tightFor(
+              width: widget.modalStyle ? 32 : controlExtent,
+              height: widget.modalStyle ? 40 : controlExtent,
             ),
           )
-        else
+        else if (!widget.modalStyle)
           const SizedBox.square(dimension: controlExtent),
         Icon(
           widget.icon,
           size: 18,
-          color: widget.isSelected
-              ? theme.colorScheme.primary
-              : theme.colorScheme.onSurfaceVariant,
+          color: widget.isSelected ? colors.primary : colors.onSurfaceVariant,
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -599,22 +776,24 @@ class _AlbumItemState extends State<_AlbumItem> {
               : Text(
                   widget.label,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: widget.modalStyle ? 14 : 13,
                     fontWeight: widget.isSelected
                         ? FontWeight.w600
                         : FontWeight.w500,
-                    color: widget.isSelected
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.onSurface,
+                    color: widget.isSelected ? colors.primary : colors.onSurface,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
         ),
+        const SizedBox(width: 6),
         Text(
           widget.count.toString(),
           style: TextStyle(
-            fontSize: 11,
-            color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.72),
+            fontSize: widget.modalStyle ? 12 : 11,
+            fontFeatures: const [FontFeature.tabularFigures()],
+            color: widget.isSelected
+                ? colors.primary.withValues(alpha: 0.85)
+                : colors.onSurfaceVariant.withValues(alpha: 0.72),
           ),
         ),
         if (isTouch &&
@@ -622,70 +801,7 @@ class _AlbumItemState extends State<_AlbumItem> {
                 widget.onAddSubAlbum != null ||
                 widget.onMoveToRoot != null ||
                 widget.onDelete != null))
-          PopupMenuButton<_AlbumAction>(
-            tooltip: context.l10n.common_moreActions,
-            onSelected: (action) {
-              switch (action) {
-                case _AlbumAction.rename:
-                  setState(() => _isEditing = true);
-                case _AlbumAction.addSubAlbum:
-                  widget.onAddSubAlbum?.call();
-                case _AlbumAction.moveUp:
-                  widget.onMoveUp?.call();
-                case _AlbumAction.moveToRoot:
-                  widget.onMoveToRoot?.call();
-                case _AlbumAction.delete:
-                  widget.onDelete?.call();
-              }
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: _AlbumAction.rename,
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.edit),
-                  title: Text(context.l10n.common_rename),
-                ),
-              ),
-              PopupMenuItem(
-                value: _AlbumAction.addSubAlbum,
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.create_new_folder),
-                  title: Text(context.l10n.localGallery_createSubAlbum),
-                ),
-              ),
-              if (widget.onMoveUp != null)
-                PopupMenuItem(
-                  value: _AlbumAction.moveUp,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.arrow_upward),
-                    title: Text(context.l10n.localGallery_moveAlbumUp),
-                  ),
-                ),
-              if (widget.depth > 0)
-                PopupMenuItem(
-                  value: _AlbumAction.moveToRoot,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.drive_file_move_outline),
-                    title: Text(context.l10n.localGallery_moveAlbumToRoot),
-                  ),
-                ),
-              PopupMenuItem(
-                value: _AlbumAction.delete,
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    Icons.delete_outline,
-                    color: theme.colorScheme.error,
-                  ),
-                  title: Text(context.l10n.common_delete),
-                ),
-              ),
-            ],
-          ),
+          _buildMoreMenu(context, theme),
       ],
     );
 
@@ -700,25 +816,35 @@ class _AlbumItemState extends State<_AlbumItem> {
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
               : const Duration(milliseconds: 150),
-          margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+          margin: EdgeInsets.symmetric(
+            horizontal: widget.modalStyle ? 8 : 8,
+            vertical: widget.modalStyle ? 2 : 1,
+          ),
           decoration: BoxDecoration(
             color: widget.isSelected
-                ? theme.colorScheme.primaryContainer
+                ? (widget.modalStyle
+                      ? colors.primary.withValues(alpha: 0.14)
+                      : colors.primaryContainer)
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
+            border: widget.modalStyle && widget.isSelected
+                ? Border.all(color: colors.primary.withValues(alpha: 0.50))
+                : null,
+            borderRadius: BorderRadius.circular(widget.modalStyle ? 10 : 8),
           ),
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(
               onTap: widget.onTap,
-              hoverColor: theme.colorScheme.onSurface.withValues(alpha: 0.07),
-              borderRadius: BorderRadius.circular(8),
+              hoverColor: colors.onSurface.withValues(alpha: 0.07),
+              borderRadius: BorderRadius.circular(widget.modalStyle ? 10 : 8),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: controlExtent),
+                constraints: BoxConstraints(
+                  minHeight: widget.modalStyle ? 46 : controlExtent,
+                ),
                 child: Padding(
                   padding: EdgeInsets.only(
                     left: indent,
-                    right: isTouch ? 0 : 8,
+                    right: isTouch ? 2 : 8,
                   ),
                   child: row,
                 ),

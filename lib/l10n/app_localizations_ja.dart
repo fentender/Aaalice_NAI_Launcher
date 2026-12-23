@@ -600,6 +600,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get showroom_other => 'その他のワークフロー';
 
   @override
+  String get showroom_scope => '表示範囲';
+
+  @override
+  String get showroom_scopeCommon => 'よく使うモデル';
+
+  @override
+  String get showroom_scopeOtherHint =>
+      'その他のワークフローはキャンバスモデルに紐付かないPCの独立ワークフローです';
+
+  @override
+  String showroom_viewResults(int count) {
+    return '$count 件のモデルを表示';
+  }
+
+  @override
   String get studio_parent => '元作品';
 
   @override
