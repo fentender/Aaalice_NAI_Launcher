@@ -3894,6 +3894,41 @@
   "modelServices_vertexCredentialImported": "Credential imported",
   "modelServices_vertexCredentialReadFailed": "Couldn't read the selected file",
   "modelServices_vertexCredentialCleared": "Credential removed",
+  "modelServices_xaiAuthApiKey": "API key",
+  "modelServices_xaiAuthOAuth": "xAI account",
+  "modelServices_xaiOAuthSignedIn": "Signed in to xAI",
+  "modelServices_xaiOAuthSignedInAs": "Signed in as {account}",
+  "@modelServices_xaiOAuthSignedInAs": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "modelServices_xaiOAuthSignedOut": "Not signed in. Use your xAI subscription quota.",
+  "modelServices_xaiOAuthNeedsReauth": "Session expired. Sign in to xAI again.",
+  "modelServices_xaiOAuthSignIn": "Sign in with xAI",
+  "modelServices_xaiOAuthReSignIn": "Sign in again",
+  "modelServices_xaiOAuthSignOut": "Sign out",
+  "modelServices_xaiOAuthSignedOutToast": "Signed out of xAI",
+  "modelServices_xaiOAuthSignedInToast": "Signed in to xAI",
+  "modelServices_xaiOAuthDialogTitle": "Sign in to xAI",
+  "modelServices_xaiOAuthDialogHint": "Open the authorization page in your browser and confirm, or enter this code:",
+  "modelServices_xaiOAuthCopyCode": "Copy code",
+  "modelServices_xaiOAuthCodeCopied": "Code copied",
+  "modelServices_xaiOAuthOpenBrowser": "Open xAI sign-in",
+  "modelServices_xaiOAuthWaiting": "Waiting for browser confirmation…",
+  "modelServices_xaiOAuthOpenFailed": "Couldn't open browser automatically. Visit {url}",
+  "@modelServices_xaiOAuthOpenFailed": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "modelServices_xaiOAuthExpired": "Authorization code expired. Try again.",
+  "modelServices_xaiOAuthDenied": "Authorization was cancelled. Try again.",
+  "modelServices_xaiOAuthRetry": "Get new code",
   "modelServices_vertexProjectId": "Project ID",
   "modelServices_vertexProjectIdHint": "Leave empty to use the project in the credential",
   "modelServices_vertexLocation": "Location",

@@ -3926,6 +3926,41 @@
   "modelServices_vertexCredentialImported": "憑據已匯入",
   "modelServices_vertexCredentialReadFailed": "無法讀取所選檔案",
   "modelServices_vertexCredentialCleared": "憑據已清除",
+  "modelServices_xaiAuthApiKey": "API Key",
+  "modelServices_xaiAuthOAuth": "xAI 帳號",
+  "modelServices_xaiOAuthSignedIn": "已登入 xAI 帳號",
+  "modelServices_xaiOAuthSignedInAs": "已登入：{account}",
+  "@modelServices_xaiOAuthSignedInAs": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "modelServices_xaiOAuthSignedOut": "未登入 xAI 帳號，可使用訂閱額度呼叫",
+  "modelServices_xaiOAuthNeedsReauth": "登入已過期，請重新登入 xAI 帳號",
+  "modelServices_xaiOAuthSignIn": "登入 xAI 帳號",
+  "modelServices_xaiOAuthReSignIn": "重新登入",
+  "modelServices_xaiOAuthSignOut": "登出",
+  "modelServices_xaiOAuthSignedOutToast": "已登出 xAI 帳號",
+  "modelServices_xaiOAuthSignedInToast": "已完成 xAI 帳號登入",
+  "modelServices_xaiOAuthDialogTitle": "登入 xAI 帳號",
+  "modelServices_xaiOAuthDialogHint": "開啟瀏覽器完成授權，或在授權頁面輸入以下驗證碼：",
+  "modelServices_xaiOAuthCopyCode": "複製驗證碼",
+  "modelServices_xaiOAuthCodeCopied": "驗證碼已複製",
+  "modelServices_xaiOAuthOpenBrowser": "開啟 xAI 授權頁",
+  "modelServices_xaiOAuthWaiting": "正在等待瀏覽器確認授權…",
+  "modelServices_xaiOAuthOpenFailed": "無法自動開啟瀏覽器，請手動前往 {url}",
+  "@modelServices_xaiOAuthOpenFailed": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "modelServices_xaiOAuthExpired": "驗證碼已過期，請重試",
+  "modelServices_xaiOAuthDenied": "已取消授權，請重試",
+  "modelServices_xaiOAuthRetry": "重新取得驗證碼",
   "modelServices_vertexProjectId": "專案 ID",
   "modelServices_vertexProjectIdHint": "留空則使用憑據中的專案",
   "modelServices_vertexLocation": "區域",

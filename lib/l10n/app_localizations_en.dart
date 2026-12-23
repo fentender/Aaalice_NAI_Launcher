@@ -8167,6 +8167,79 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modelServices_vertexCredentialCleared => 'Credential removed';
 
   @override
+  String get modelServices_xaiAuthApiKey => 'API key';
+
+  @override
+  String get modelServices_xaiAuthOAuth => 'xAI account';
+
+  @override
+  String get modelServices_xaiOAuthSignedIn => 'Signed in to xAI';
+
+  @override
+  String modelServices_xaiOAuthSignedInAs(String account) {
+    return 'Signed in as $account';
+  }
+
+  @override
+  String get modelServices_xaiOAuthSignedOut =>
+      'Not signed in. Use your xAI subscription quota.';
+
+  @override
+  String get modelServices_xaiOAuthNeedsReauth =>
+      'Session expired. Sign in to xAI again.';
+
+  @override
+  String get modelServices_xaiOAuthSignIn => 'Sign in with xAI';
+
+  @override
+  String get modelServices_xaiOAuthReSignIn => 'Sign in again';
+
+  @override
+  String get modelServices_xaiOAuthSignOut => 'Sign out';
+
+  @override
+  String get modelServices_xaiOAuthSignedOutToast => 'Signed out of xAI';
+
+  @override
+  String get modelServices_xaiOAuthSignedInToast => 'Signed in to xAI';
+
+  @override
+  String get modelServices_xaiOAuthDialogTitle => 'Sign in to xAI';
+
+  @override
+  String get modelServices_xaiOAuthDialogHint =>
+      'Open the authorization page in your browser and confirm, or enter this code:';
+
+  @override
+  String get modelServices_xaiOAuthCopyCode => 'Copy code';
+
+  @override
+  String get modelServices_xaiOAuthCodeCopied => 'Code copied';
+
+  @override
+  String get modelServices_xaiOAuthOpenBrowser => 'Open xAI sign-in';
+
+  @override
+  String get modelServices_xaiOAuthWaiting =>
+      'Waiting for browser confirmation…';
+
+  @override
+  String modelServices_xaiOAuthOpenFailed(String url) {
+    return 'Couldn\'t open browser automatically. Visit $url';
+  }
+
+  @override
+  String get modelServices_xaiOAuthExpired =>
+      'Authorization code expired. Try again.';
+
+  @override
+  String get modelServices_xaiOAuthDenied =>
+      'Authorization was cancelled. Try again.';
+
+  @override
+  String get modelServices_xaiOAuthRetry => 'Get new code';
+
+  @override
   String get modelServices_vertexProjectId => 'Project ID';
 
   @override

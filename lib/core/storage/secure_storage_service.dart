@@ -421,6 +421,46 @@ class SecureStorageService {
     }
   }
 
+  // ==================== Prompt Assistant xAI OAuth ====================
+
+  String _promptAssistantXaiOAuthKey(String providerId) =>
+      '${StorageKeys.promptAssistantXaiOAuthPrefix}$providerId';
+
+  Future<void> savePromptAssistantXaiOAuthSession(
+    String providerId,
+    String sessionJson,
+  ) async {
+    final key = _promptAssistantXaiOAuthKey(providerId);
+    // 先落盘再更新内存缓存，避免轮换后的 refresh_token 写入失败时掩盖错误。
+    await _storage.write(key: key, value: sessionJson);
+    _memoryCache[key] = sessionJson;
+  }
+
+  Future<String?> getPromptAssistantXaiOAuthSession(String providerId) async {
+    final key = _promptAssistantXaiOAuthKey(providerId);
+    final cached = _memoryCache[key];
+    if (cached != null) return cached;
+    try {
+      final value = await _storage.read(key: key);
+      if (value != null) {
+        _memoryCache[key] = value;
+      }
+      return value;
+    } catch (e) {
+      AppLogger.w(
+        'Failed to read prompt assistant xAI OAuth session: $e',
+        'SecureStorage',
+      );
+      return null;
+    }
+  }
+
+  Future<void> deletePromptAssistantXaiOAuthSession(String providerId) async {
+    final key = _promptAssistantXaiOAuthKey(providerId);
+    await _storage.delete(key: key);
+    _memoryCache.remove(key);
+  }
+
   // ==================== Agent Web Access ====================
 
   Future<void> saveAgentWebAccessExaApiKey(String apiKey) async {

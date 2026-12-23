@@ -245,4 +245,47 @@ void main() {
       }
     });
   });
+
+  group('xAI OAuth 认证模式', () {
+    test('旧配置缺失 xaiAuthMode 时默认回落为 apiKey', () {
+      final json = ProviderPreset.xai.createConfig().toJson()
+        ..remove('xaiAuthMode');
+      final decoded = ProviderConfig.fromJson(json);
+      expect(decoded.isXai, isTrue);
+      expect(decoded.effectiveXaiAuthMode, XaiAuthMode.apiKey);
+      expect(decoded.isXaiOAuth, isFalse);
+    });
+
+    test('xAI 预设支持 oauth 模式往返序列化', () {
+      final config = ProviderPreset.xai.createConfig().copyWith(
+        xaiAuthMode: XaiAuthMode.oauth,
+      );
+      final json = config.toJson();
+      expect(json['xaiAuthMode'], 'oauth');
+
+      final decoded = ProviderConfig.fromJson(
+        jsonDecode(jsonEncode(json)) as Map<String, dynamic>,
+      );
+      expect(decoded.isXai, isTrue);
+      expect(decoded.xaiAuthMode, XaiAuthMode.oauth);
+      expect(decoded.isXaiOAuth, isTrue);
+    });
+
+    test('非 xAI 预设忽略并清理 xaiAuthMode', () {
+      final openaiJson = ProviderPreset.openaiResponses.createConfig().toJson()
+        ..['xaiAuthMode'] = 'oauth';
+      final decoded = ProviderConfig.fromJson(openaiJson);
+      expect(decoded.isXai, isFalse);
+      expect(decoded.xaiAuthMode, isNull);
+      expect(decoded.isXaiOAuth, isFalse);
+      expect(decoded.toJson().containsKey('xaiAuthMode'), isFalse);
+
+      final switched = ProviderPreset.xai
+          .createConfig()
+          .copyWith(xaiAuthMode: XaiAuthMode.oauth)
+          .copyWith(preset: ProviderPreset.openaiResponses);
+      expect(switched.xaiAuthMode, isNull);
+      expect(switched.isXaiOAuth, isFalse);
+    });
+  });
 }

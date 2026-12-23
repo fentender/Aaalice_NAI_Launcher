@@ -6,18 +6,24 @@ import 'openai_responses_adapter.dart';
 import 'prompt_assistant_adapter.dart';
 import 'vertex/vertex_access_tokens.dart';
 import 'vertex/vertex_gemini_transport.dart';
+import 'xai/xai_oauth_token_manager.dart';
 
 final _vertexGeminiAdapter = GeminiGenerateContentAdapter(
   transport: VertexGeminiTransport(VertexAccessTokens.shared),
 );
 
 /// 单次补全与 Agent 两条请求路径共用的协议分发。
-PromptAssistantProviderAdapter providerAdapterFor(ProviderConfig provider) {
+PromptAssistantProviderAdapter providerAdapterFor(
+  ProviderConfig provider, {
+  XaiOAuthTokenManager? xaiOAuthTokenManager,
+}) {
   switch (provider.protocol) {
     case ProviderProtocol.openaiChatCompletions:
       return const OpenAiChatCompletionsAdapter();
     case ProviderProtocol.openaiResponses:
-      return const OpenAiResponsesAdapter();
+      return provider.isXaiOAuth
+          ? OpenAiResponsesAdapter(xaiOAuthTokenManager: xaiOAuthTokenManager)
+          : const OpenAiResponsesAdapter();
     case ProviderProtocol.anthropicMessages:
       return const AnthropicMessagesAdapter();
     case ProviderProtocol.geminiGenerateContent:

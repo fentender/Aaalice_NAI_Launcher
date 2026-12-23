@@ -14555,6 +14555,132 @@ abstract class AppLocalizations {
   /// **'Credential removed'**
   String get modelServices_vertexCredentialCleared;
 
+  /// No description provided for @modelServices_xaiAuthApiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get modelServices_xaiAuthApiKey;
+
+  /// No description provided for @modelServices_xaiAuthOAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'xAI account'**
+  String get modelServices_xaiAuthOAuth;
+
+  /// No description provided for @modelServices_xaiOAuthSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in to xAI'**
+  String get modelServices_xaiOAuthSignedIn;
+
+  /// No description provided for @modelServices_xaiOAuthSignedInAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as {account}'**
+  String modelServices_xaiOAuthSignedInAs(String account);
+
+  /// No description provided for @modelServices_xaiOAuthSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Not signed in. Use your xAI subscription quota.'**
+  String get modelServices_xaiOAuthSignedOut;
+
+  /// No description provided for @modelServices_xaiOAuthNeedsReauth.
+  ///
+  /// In en, this message translates to:
+  /// **'Session expired. Sign in to xAI again.'**
+  String get modelServices_xaiOAuthNeedsReauth;
+
+  /// No description provided for @modelServices_xaiOAuthSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with xAI'**
+  String get modelServices_xaiOAuthSignIn;
+
+  /// No description provided for @modelServices_xaiOAuthReSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again'**
+  String get modelServices_xaiOAuthReSignIn;
+
+  /// No description provided for @modelServices_xaiOAuthSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get modelServices_xaiOAuthSignOut;
+
+  /// No description provided for @modelServices_xaiOAuthSignedOutToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out of xAI'**
+  String get modelServices_xaiOAuthSignedOutToast;
+
+  /// No description provided for @modelServices_xaiOAuthSignedInToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in to xAI'**
+  String get modelServices_xaiOAuthSignedInToast;
+
+  /// No description provided for @modelServices_xaiOAuthDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to xAI'**
+  String get modelServices_xaiOAuthDialogTitle;
+
+  /// No description provided for @modelServices_xaiOAuthDialogHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the authorization page in your browser and confirm, or enter this code:'**
+  String get modelServices_xaiOAuthDialogHint;
+
+  /// No description provided for @modelServices_xaiOAuthCopyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get modelServices_xaiOAuthCopyCode;
+
+  /// No description provided for @modelServices_xaiOAuthCodeCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied'**
+  String get modelServices_xaiOAuthCodeCopied;
+
+  /// No description provided for @modelServices_xaiOAuthOpenBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open xAI sign-in'**
+  String get modelServices_xaiOAuthOpenBrowser;
+
+  /// No description provided for @modelServices_xaiOAuthWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for browser confirmation…'**
+  String get modelServices_xaiOAuthWaiting;
+
+  /// No description provided for @modelServices_xaiOAuthOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open browser automatically. Visit {url}'**
+  String modelServices_xaiOAuthOpenFailed(String url);
+
+  /// No description provided for @modelServices_xaiOAuthExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorization code expired. Try again.'**
+  String get modelServices_xaiOAuthExpired;
+
+  /// No description provided for @modelServices_xaiOAuthDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorization was cancelled. Try again.'**
+  String get modelServices_xaiOAuthDenied;
+
+  /// No description provided for @modelServices_xaiOAuthRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Get new code'**
+  String get modelServices_xaiOAuthRetry;
+
   /// No description provided for @modelServices_vertexProjectId.
   ///
   /// In en, this message translates to:

@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'assistant_execution_settings.dart';
 import 'vertex_target.dart';
+import 'xai_auth_mode.dart';
+
+export 'xai_auth_mode.dart';
 
 enum AssistantTaskType {
   llm,
@@ -592,6 +595,9 @@ class ProviderConfig {
   /// 仅 [ProviderPreset.googleVertex] 使用。
   final VertexTarget? vertex;
 
+  /// 仅 [ProviderPreset.xai] 使用。
+  final XaiAuthMode? xaiAuthMode;
+
   const ProviderConfig({
     this.modelReasoningFormats = const {},
     this.modelReasoningFormatIds = const {},
@@ -605,9 +611,17 @@ class ProviderConfig {
     this.enabled = true,
     this.allowImageInput = false,
     this.vertex,
+    this.xaiAuthMode,
   });
 
   bool get isVertex => preset == ProviderPreset.googleVertex;
+
+  bool get isXai => preset == ProviderPreset.xai;
+
+  XaiAuthMode get effectiveXaiAuthMode =>
+      isXai ? (xaiAuthMode ?? XaiAuthMode.apiKey) : XaiAuthMode.apiKey;
+
+  bool get isXaiOAuth => isXai && effectiveXaiAuthMode == XaiAuthMode.oauth;
 
   VertexTarget get vertexTarget => vertex ?? const VertexTarget();
 
@@ -625,7 +639,10 @@ class ProviderConfig {
     bool? enabled,
     bool? allowImageInput,
     VertexTarget? vertex,
+    XaiAuthMode? xaiAuthMode,
+    bool clearXaiAuthMode = false,
   }) {
+    final resolvedPreset = clearPreset ? null : preset ?? this.preset;
     return ProviderConfig(
       modelReasoningFormats:
           modelReasoningFormats ?? this.modelReasoningFormats,
@@ -636,11 +653,14 @@ class ProviderConfig {
       name: name ?? this.name,
       type: type ?? this.type,
       protocol: protocol ?? this.protocol,
-      preset: clearPreset ? null : preset ?? this.preset,
+      preset: resolvedPreset,
       baseUrl: baseUrl ?? this.baseUrl,
       enabled: enabled ?? this.enabled,
       allowImageInput: allowImageInput ?? this.allowImageInput,
       vertex: vertex ?? this.vertex,
+      xaiAuthMode: clearXaiAuthMode || resolvedPreset != ProviderPreset.xai
+          ? null
+          : xaiAuthMode ?? this.xaiAuthMode,
     );
   }
 
@@ -655,6 +675,7 @@ class ProviderConfig {
     'allowImageInput': allowImageInput,
     'concurrency': concurrency.toJson(),
     if (vertex case final vertex?) 'vertex': vertex.toJson(),
+    if (isXai && xaiAuthMode != null) 'xaiAuthMode': xaiAuthMode!.name,
     if (modelReasoningFormats.isNotEmpty)
       'modelReasoningFormats': modelReasoningFormats.map(
         (id, format) => MapEntry(id, format.name),
@@ -683,6 +704,8 @@ class ProviderConfig {
     };
     final ids = json['modelReasoningFormatIds'];
     final rawVertex = json['vertex'];
+    final resolvedPreset =
+        preset ?? _inferPreset(type, json['id'] as String?, protocol);
     return ProviderConfig(
       modelReasoningFormats: formats,
       modelReasoningFormatIds: {
@@ -697,7 +720,7 @@ class ProviderConfig {
       name: json['name'] as String,
       type: type,
       protocol: protocol,
-      preset: preset ?? _inferPreset(type, json['id'] as String?, protocol),
+      preset: resolvedPreset,
       baseUrl: json['baseUrl'] as String? ?? '',
       enabled: json['enabled'] as bool? ?? true,
       allowImageInput:
@@ -707,6 +730,9 @@ class ProviderConfig {
           ? VertexTarget.fromJson(rawVertex)
           : preset == ProviderPreset.googleVertex
           ? const VertexTarget()
+          : null,
+      xaiAuthMode: resolvedPreset == ProviderPreset.xai
+          ? XaiAuthMode.fromName(json['xaiAuthMode'] as String?)
           : null,
     );
   }
@@ -1201,6 +1227,7 @@ class PromptAssistantConfigState {
   final TaskRoutingConfig routing;
   final List<PromptRuleTemplate> rules;
   final Map<String, bool> providerHasApiKey;
+  final Map<String, XaiOAuthSessionSummary> providerXaiOAuthSessions;
 
   const PromptAssistantConfigState({
     this.responseTimeoutSeconds = defaultResponseTimeoutSeconds,
@@ -1213,6 +1240,7 @@ class PromptAssistantConfigState {
     required this.routing,
     required this.rules,
     required this.providerHasApiKey,
+    this.providerXaiOAuthSessions = const {},
   });
 
   factory PromptAssistantConfigState.defaults() {
@@ -1292,6 +1320,7 @@ class PromptAssistantConfigState {
     TaskRoutingConfig? routing,
     List<PromptRuleTemplate>? rules,
     Map<String, bool>? providerHasApiKey,
+    Map<String, XaiOAuthSessionSummary>? providerXaiOAuthSessions,
   }) {
     return PromptAssistantConfigState(
       responseTimeoutSeconds:
@@ -1306,6 +1335,8 @@ class PromptAssistantConfigState {
       routing: routing ?? this.routing,
       rules: rules ?? this.rules,
       providerHasApiKey: providerHasApiKey ?? this.providerHasApiKey,
+      providerXaiOAuthSessions:
+          providerXaiOAuthSessions ?? this.providerXaiOAuthSessions,
     );
   }
 

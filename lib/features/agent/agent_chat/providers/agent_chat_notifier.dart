@@ -35,6 +35,7 @@ import '../../prompt_assistant/models/agent_protocol.dart';
 import '../../../prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
 import '../../../prompt/prompt_assistant/providers/web_access_provider.dart';
 import '../../../prompt/prompt_assistant/services/prompt_assistant_service.dart';
+import '../../../prompt/prompt_assistant/services/provider_adapters/xai/xai_oauth_token_manager.dart';
 import '../../../prompt/providers/fixed_tags_provider.dart';
 import '../../../settings/providers/share_image_settings_provider.dart';
 import '../../../prompt/providers/tag_library_page_provider.dart';
@@ -315,6 +316,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
 
     _client = AgentApiClient(
       ref.read(promptAssistantDioProvider),
+      xaiOAuthTokenManager: ref.read(xaiOAuthTokenManagerProvider),
       reasoningRejectionHint: () => lookupAppLocalizations(
         ref.read(localeNotifierProvider),
       ).promptAssistant_reasoningRejectedHint,

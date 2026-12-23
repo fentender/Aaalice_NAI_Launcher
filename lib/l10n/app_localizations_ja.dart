@@ -7964,6 +7964,76 @@ class AppLocalizationsJa extends AppLocalizations {
   String get modelServices_vertexCredentialCleared => '認証情報を削除しました';
 
   @override
+  String get modelServices_xaiAuthApiKey => 'API キー';
+
+  @override
+  String get modelServices_xaiAuthOAuth => 'xAI アカウント';
+
+  @override
+  String get modelServices_xaiOAuthSignedIn => 'xAI アカウントにサインイン済み';
+
+  @override
+  String modelServices_xaiOAuthSignedInAs(String account) {
+    return '$account でサインイン済み';
+  }
+
+  @override
+  String get modelServices_xaiOAuthSignedOut =>
+      '未サインインです。xAI のサブスクリプション枠を利用できます。';
+
+  @override
+  String get modelServices_xaiOAuthNeedsReauth =>
+      'セッションの有効期限が切れました。再度サインインしてください。';
+
+  @override
+  String get modelServices_xaiOAuthSignIn => 'xAI でサインイン';
+
+  @override
+  String get modelServices_xaiOAuthReSignIn => '再サインイン';
+
+  @override
+  String get modelServices_xaiOAuthSignOut => 'サインアウト';
+
+  @override
+  String get modelServices_xaiOAuthSignedOutToast => 'xAI からサインアウトしました';
+
+  @override
+  String get modelServices_xaiOAuthSignedInToast => 'xAI にサインインしました';
+
+  @override
+  String get modelServices_xaiOAuthDialogTitle => 'xAI にサインイン';
+
+  @override
+  String get modelServices_xaiOAuthDialogHint =>
+      'ブラウザで認証ページを開いて承認するか、次のコードを入力してください：';
+
+  @override
+  String get modelServices_xaiOAuthCopyCode => 'コードをコピー';
+
+  @override
+  String get modelServices_xaiOAuthCodeCopied => 'コードをコピーしました';
+
+  @override
+  String get modelServices_xaiOAuthOpenBrowser => 'xAI 認証ページを開く';
+
+  @override
+  String get modelServices_xaiOAuthWaiting => 'ブラウザでの承認を待っています…';
+
+  @override
+  String modelServices_xaiOAuthOpenFailed(String url) {
+    return 'ブラウザを自動で開けませんでした。手動で $url を開いてください';
+  }
+
+  @override
+  String get modelServices_xaiOAuthExpired => '認証コードの有効期限が切れました。やり直してください。';
+
+  @override
+  String get modelServices_xaiOAuthDenied => '認証がキャンセルされました。やり直してください。';
+
+  @override
+  String get modelServices_xaiOAuthRetry => '新しいコードを取得';
+
+  @override
   String get modelServices_vertexProjectId => 'プロジェクト ID';
 
   @override

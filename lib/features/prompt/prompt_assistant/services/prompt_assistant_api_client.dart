@@ -11,16 +11,19 @@ import 'assistant_request_scheduler.dart';
 import 'provider_adapters/prompt_assistant_adapter.dart';
 import 'provider_adapters/provider_adapter_registry.dart';
 import 'provider_adapters/reasoning_rejection.dart';
+import 'provider_adapters/xai/xai_oauth_token_manager.dart';
 
 class PromptAssistantApiClient {
   PromptAssistantApiClient({
     required Dio dio,
     this.reasoningRejectionHint,
+    this.xaiOAuthTokenManager,
     this.imageUploadMaxBytes = promptAssistantImageUploadMaxBytes,
   }) : _dio = dio;
 
   final Dio _dio;
   final String Function()? reasoningRejectionHint;
+  final XaiOAuthTokenManager? xaiOAuthTokenManager;
   final int imageUploadMaxBytes;
   final Map<String, Set<CancelToken>> _cancelTokens = {};
   final scheduler = AssistantRequestScheduler();
@@ -52,7 +55,10 @@ class PromptAssistantApiClient {
     required String? apiKey,
   }) {
     final defaults = provider.preset?.defaultModelNames ?? const [];
-    return providerAdapterFor(provider)
+    return providerAdapterFor(
+          provider,
+          xaiOAuthTokenManager: xaiOAuthTokenManager,
+        )
         .fetchModels(dio: _dio, provider: provider, apiKey: apiKey)
         .then((models) => models.isEmpty ? defaults : models);
   }
@@ -89,6 +95,7 @@ class PromptAssistantApiClient {
         cancelToken: cancelToken,
         request: () => providerAdapterFor(
           uploadRequest.provider,
+          xaiOAuthTokenManager: xaiOAuthTokenManager,
         ).complete(dio: _dio, request: uploadRequest, cancelToken: cancelToken),
       );
       cancelToken.throwIfCancelled();

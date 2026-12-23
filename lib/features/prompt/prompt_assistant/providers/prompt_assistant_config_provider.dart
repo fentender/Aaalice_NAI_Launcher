@@ -12,6 +12,8 @@ import '../../data/models/prompt_assistant/vertex_target.dart';
 import '../models/assistant_model_capability.dart';
 import '../services/provider_adapters/vertex/vertex_credential.dart';
 import '../services/provider_adapters/vertex/vertex_credential_check.dart';
+import '../services/provider_adapters/xai/xai_oauth_session.dart';
+import '../services/provider_adapters/xai/xai_oauth_token_manager.dart';
 
 final promptAssistantConfigProvider =
     NotifierProvider<PromptAssistantConfigNotifier, PromptAssistantConfigState>(
@@ -22,12 +24,33 @@ class PromptAssistantConfigNotifier
     extends Notifier<PromptAssistantConfigState> {
   LocalStorageService get _local => ref.read(localStorageServiceProvider);
   SecureStorageService get _secure => ref.read(secureStorageServiceProvider);
+  XaiOAuthTokenManager get _xaiOAuth => ref.read(xaiOAuthTokenManagerProvider);
 
   @override
   PromptAssistantConfigState build() {
     final initial = _loadInitial();
+    final xaiOAuth = _xaiOAuth;
+    xaiOAuth.addListener(_onXaiOAuthSessionChanged);
+    ref.onDispose(() => xaiOAuth.removeListener(_onXaiOAuthSessionChanged));
     Future<void>.microtask(() => _loadApiKeys(initial));
     return initial;
+  }
+
+  void _onXaiOAuthSessionChanged(
+    String providerId,
+    XaiOAuthSessionSummary summary,
+  ) {
+    if (!ref.mounted) return;
+    if (!state.providers.any((provider) => provider.id == providerId)) return;
+    final next = Map<String, XaiOAuthSessionSummary>.from(
+      state.providerXaiOAuthSessions,
+    );
+    if (summary.signedIn) {
+      next[providerId] = summary;
+    } else {
+      next.remove(providerId);
+    }
+    state = state.copyWith(providerXaiOAuthSessions: next);
   }
 
   PromptAssistantConfigState _loadInitial() {
@@ -47,10 +70,18 @@ class PromptAssistantConfigNotifier
   Future<void> _loadApiKeys(PromptAssistantConfigState initial) async {
     if (!ref.mounted) return;
     final keyMap = <String, bool>{};
+    final oauthMap = <String, XaiOAuthSessionSummary>{};
     for (final provider in initial.providers) {
       final key = await _secure.getPromptAssistantApiKey(provider.id);
       if (!ref.mounted) return;
       keyMap[provider.id] = key != null && key.isNotEmpty;
+      if (provider.isXai) {
+        final summary = await _xaiOAuth.loadSummary(provider.id);
+        if (!ref.mounted) return;
+        if (summary.signedIn) {
+          oauthMap[provider.id] = summary;
+        }
+      }
     }
     if (!ref.mounted) return;
     final merged = <String, bool>{
@@ -60,7 +91,18 @@ class PromptAssistantConfigNotifier
             keyMap[provider.id] ??
             false,
     };
-    state = state.copyWith(providerHasApiKey: merged);
+    final mergedOAuth = <String, XaiOAuthSessionSummary>{
+      for (final provider in state.providers)
+        if (provider.isXai)
+          if ((state.providerXaiOAuthSessions[provider.id] ??
+                  oauthMap[provider.id])
+              case final summary? when summary.signedIn)
+            provider.id: summary,
+    };
+    state = state.copyWith(
+      providerHasApiKey: merged,
+      providerXaiOAuthSessions: mergedOAuth,
+    );
   }
 
   Future<void> _save() async {
@@ -128,6 +170,36 @@ class PromptAssistantConfigNotifier
     );
     if (provider.vertexTarget == next) return;
     await upsertProvider(provider.copyWith(vertex: next));
+  }
+
+  Future<void> setXaiAuthMode(String providerId, XaiAuthMode mode) async {
+    if (!ref.mounted) return;
+    final provider = state.providers
+        .where((item) => item.id == providerId)
+        .firstOrNull;
+    if (provider == null || !provider.isXai) return;
+    if (provider.effectiveXaiAuthMode == mode) return;
+    await upsertProvider(provider.copyWith(xaiAuthMode: mode));
+  }
+
+  Future<void> saveXaiOAuthSession(
+    String providerId,
+    XaiOAuthSession session,
+  ) async {
+    if (!ref.mounted) return;
+    final provider = state.providers
+        .where((item) => item.id == providerId)
+        .firstOrNull;
+    if (provider == null || !provider.isXai) return;
+    await _xaiOAuth.saveAuthorizedSession(providerId, session);
+    if (!ref.mounted) return;
+    if (provider.effectiveXaiAuthMode != XaiAuthMode.oauth) {
+      await setXaiAuthMode(providerId, XaiAuthMode.oauth);
+    }
+  }
+
+  Future<void> signOutXaiOAuth(String providerId) async {
+    await _xaiOAuth.clear(providerId);
   }
 
   Future<void> setResponseTimeoutSeconds(int seconds) async {
@@ -235,13 +307,18 @@ class PromptAssistantConfigNotifier
     }
     final keys = Map<String, bool>.from(state.providerHasApiKey)
       ..remove(providerId);
+    final oauthSessions = Map<String, XaiOAuthSessionSummary>.from(
+      state.providerXaiOAuthSessions,
+    )..remove(providerId);
     state = state.copyWith(
       providers: providers,
       models: models,
       routing: routing,
       providerHasApiKey: keys,
+      providerXaiOAuthSessions: oauthSessions,
     );
     await _secure.deletePromptAssistantApiKey(providerId);
+    await _xaiOAuth.clear(providerId);
     await _save();
   }
 

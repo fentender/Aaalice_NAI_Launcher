@@ -3894,6 +3894,41 @@
   "modelServices_vertexCredentialImported": "認証情報を読み込みました",
   "modelServices_vertexCredentialReadFailed": "選択したファイルを読み込めませんでした",
   "modelServices_vertexCredentialCleared": "認証情報を削除しました",
+  "modelServices_xaiAuthApiKey": "API キー",
+  "modelServices_xaiAuthOAuth": "xAI アカウント",
+  "modelServices_xaiOAuthSignedIn": "xAI アカウントにサインイン済み",
+  "modelServices_xaiOAuthSignedInAs": "{account} でサインイン済み",
+  "@modelServices_xaiOAuthSignedInAs": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "modelServices_xaiOAuthSignedOut": "未サインインです。xAI のサブスクリプション枠を利用できます。",
+  "modelServices_xaiOAuthNeedsReauth": "セッションの有効期限が切れました。再度サインインしてください。",
+  "modelServices_xaiOAuthSignIn": "xAI でサインイン",
+  "modelServices_xaiOAuthReSignIn": "再サインイン",
+  "modelServices_xaiOAuthSignOut": "サインアウト",
+  "modelServices_xaiOAuthSignedOutToast": "xAI からサインアウトしました",
+  "modelServices_xaiOAuthSignedInToast": "xAI にサインインしました",
+  "modelServices_xaiOAuthDialogTitle": "xAI にサインイン",
+  "modelServices_xaiOAuthDialogHint": "ブラウザで認証ページを開いて承認するか、次のコードを入力してください：",
+  "modelServices_xaiOAuthCopyCode": "コードをコピー",
+  "modelServices_xaiOAuthCodeCopied": "コードをコピーしました",
+  "modelServices_xaiOAuthOpenBrowser": "xAI 認証ページを開く",
+  "modelServices_xaiOAuthWaiting": "ブラウザでの承認を待っています…",
+  "modelServices_xaiOAuthOpenFailed": "ブラウザを自動で開けませんでした。手動で {url} を開いてください",
+  "@modelServices_xaiOAuthOpenFailed": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "modelServices_xaiOAuthExpired": "認証コードの有効期限が切れました。やり直してください。",
+  "modelServices_xaiOAuthDenied": "認証がキャンセルされました。やり直してください。",
+  "modelServices_xaiOAuthRetry": "新しいコードを取得",
   "modelServices_vertexProjectId": "プロジェクト ID",
   "modelServices_vertexProjectIdHint": "空欄の場合は認証情報のプロジェクトを使用",
   "modelServices_vertexLocation": "リージョン",

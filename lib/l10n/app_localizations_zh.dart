@@ -7844,6 +7844,73 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modelServices_vertexCredentialCleared => '凭据已清除';
 
   @override
+  String get modelServices_xaiAuthApiKey => 'API Key';
+
+  @override
+  String get modelServices_xaiAuthOAuth => 'xAI 账号';
+
+  @override
+  String get modelServices_xaiOAuthSignedIn => '已登录 xAI 账号';
+
+  @override
+  String modelServices_xaiOAuthSignedInAs(String account) {
+    return '已登录：$account';
+  }
+
+  @override
+  String get modelServices_xaiOAuthSignedOut => '未登录 xAI 账号，可使用订阅额度调用';
+
+  @override
+  String get modelServices_xaiOAuthNeedsReauth => '登录已过期，请重新登录 xAI 账号';
+
+  @override
+  String get modelServices_xaiOAuthSignIn => '登录 xAI 账号';
+
+  @override
+  String get modelServices_xaiOAuthReSignIn => '重新登录';
+
+  @override
+  String get modelServices_xaiOAuthSignOut => '退出登录';
+
+  @override
+  String get modelServices_xaiOAuthSignedOutToast => '已退出 xAI 登录';
+
+  @override
+  String get modelServices_xaiOAuthSignedInToast => '已完成 xAI 账号登录';
+
+  @override
+  String get modelServices_xaiOAuthDialogTitle => '登录 xAI 账号';
+
+  @override
+  String get modelServices_xaiOAuthDialogHint => '打开浏览器完成授权，或在授权页面输入以下验证码：';
+
+  @override
+  String get modelServices_xaiOAuthCopyCode => '复制验证码';
+
+  @override
+  String get modelServices_xaiOAuthCodeCopied => '验证码已复制';
+
+  @override
+  String get modelServices_xaiOAuthOpenBrowser => '打开 xAI 授权页';
+
+  @override
+  String get modelServices_xaiOAuthWaiting => '正在等待浏览器确认授权…';
+
+  @override
+  String modelServices_xaiOAuthOpenFailed(String url) {
+    return '无法自动打开浏览器，请手动访问 $url';
+  }
+
+  @override
+  String get modelServices_xaiOAuthExpired => '验证码已过期，请重试';
+
+  @override
+  String get modelServices_xaiOAuthDenied => '已取消授权，请重试';
+
+  @override
+  String get modelServices_xaiOAuthRetry => '重新获取验证码';
+
+  @override
   String get modelServices_vertexProjectId => '项目 ID';
 
   @override
@@ -22581,6 +22648,73 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get modelServices_vertexCredentialCleared => '憑據已清除';
+
+  @override
+  String get modelServices_xaiAuthApiKey => 'API Key';
+
+  @override
+  String get modelServices_xaiAuthOAuth => 'xAI 帳號';
+
+  @override
+  String get modelServices_xaiOAuthSignedIn => '已登入 xAI 帳號';
+
+  @override
+  String modelServices_xaiOAuthSignedInAs(String account) {
+    return '已登入：$account';
+  }
+
+  @override
+  String get modelServices_xaiOAuthSignedOut => '未登入 xAI 帳號，可使用訂閱額度呼叫';
+
+  @override
+  String get modelServices_xaiOAuthNeedsReauth => '登入已過期，請重新登入 xAI 帳號';
+
+  @override
+  String get modelServices_xaiOAuthSignIn => '登入 xAI 帳號';
+
+  @override
+  String get modelServices_xaiOAuthReSignIn => '重新登入';
+
+  @override
+  String get modelServices_xaiOAuthSignOut => '登出';
+
+  @override
+  String get modelServices_xaiOAuthSignedOutToast => '已登出 xAI 帳號';
+
+  @override
+  String get modelServices_xaiOAuthSignedInToast => '已完成 xAI 帳號登入';
+
+  @override
+  String get modelServices_xaiOAuthDialogTitle => '登入 xAI 帳號';
+
+  @override
+  String get modelServices_xaiOAuthDialogHint => '開啟瀏覽器完成授權，或在授權頁面輸入以下驗證碼：';
+
+  @override
+  String get modelServices_xaiOAuthCopyCode => '複製驗證碼';
+
+  @override
+  String get modelServices_xaiOAuthCodeCopied => '驗證碼已複製';
+
+  @override
+  String get modelServices_xaiOAuthOpenBrowser => '開啟 xAI 授權頁';
+
+  @override
+  String get modelServices_xaiOAuthWaiting => '正在等待瀏覽器確認授權…';
+
+  @override
+  String modelServices_xaiOAuthOpenFailed(String url) {
+    return '無法自動開啟瀏覽器，請手動前往 $url';
+  }
+
+  @override
+  String get modelServices_xaiOAuthExpired => '驗證碼已過期，請重試';
+
+  @override
+  String get modelServices_xaiOAuthDenied => '已取消授權，請重試';
+
+  @override
+  String get modelServices_xaiOAuthRetry => '重新取得驗證碼';
 
   @override
   String get modelServices_vertexProjectId => '專案 ID';

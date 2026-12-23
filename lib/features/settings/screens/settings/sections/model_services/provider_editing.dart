@@ -56,6 +56,9 @@ Future<String?> showProviderEditor(
   if (current.isVertex != next.isVertex) {
     await notifier.setProviderApiKey(id, '');
   }
+  if (current.isXai && !next.isXai) {
+    await notifier.signOutXaiOAuth(id);
+  }
   await notifier.upsertProvider(next);
   if (result.apiKey.trim().isNotEmpty) {
     await (next.isVertex

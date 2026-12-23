@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../../shared/themes/core/layered_surface_style.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../../../prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
@@ -13,12 +14,20 @@ import '../../../../../prompt/prompt_assistant/services/provider_adapters/vertex
 import '../../../../../../shared/widgets/common/themed_confirm_dialog.dart';
 import '../../widgets/settings_card.dart';
 import 'vertex_target_fields.dart';
+import 'xai_oauth_login_dialog.dart';
 
 /// 地址与密钥在失焦、回车、切换服务商或离开页面时提交；密钥只写入安全存储，不回显。
 class ProviderConnectionCard extends ConsumerStatefulWidget {
-  const ProviderConnectionCard({super.key, required this.provider});
+  const ProviderConnectionCard({
+    super.key,
+    required this.provider,
+    this.xaiOAuthLaunchUri,
+    this.xaiOAuthPollDelay,
+  });
 
   final ProviderConfig provider;
+  final XaiOAuthUriLauncher? xaiOAuthLaunchUri;
+  final XaiOAuthDelayFn? xaiOAuthPollDelay;
 
   @override
   ConsumerState<ProviderConnectionCard> createState() =>
@@ -200,6 +209,47 @@ class _ProviderConnectionCardState
     );
   }
 
+  Future<void> _setXaiAuthMode(XaiAuthMode mode) async {
+    await _commit();
+    if (!mounted) return;
+    await _config.setXaiAuthMode(_providerId, mode);
+    _remote.forget(_providerId);
+  }
+
+  Future<void> _signInXaiOAuth() async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final providerId = _providerId;
+    await _commit();
+    if (!mounted || providerId != _providerId) return;
+    final session = await showXaiOAuthLoginDialog(
+      context,
+      launchUri: widget.xaiOAuthLaunchUri,
+      delay: widget.xaiOAuthPollDelay,
+    );
+    if (session == null || !mounted || providerId != _providerId) return;
+    await _config.saveXaiOAuthSession(providerId, session);
+    _remote.forget(providerId);
+    messenger?.showSnackBar(
+      SnackBar(content: Text(l10n.modelServices_xaiOAuthSignedInToast)),
+    );
+  }
+
+  Future<void> _signOutXaiOAuth() async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final confirmed = await ThemedConfirmDialog.showDelete(
+      context: context,
+      itemName: l10n.modelServices_xaiAuthOAuth,
+    );
+    if (!confirmed || !mounted) return;
+    await _config.signOutXaiOAuth(_providerId);
+    _remote.forget(_providerId);
+    messenger?.showSnackBar(
+      SnackBar(content: Text(l10n.modelServices_xaiOAuthSignedOutToast)),
+    );
+  }
+
   Future<void> _checkConnection() async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.maybeOf(context);
@@ -231,6 +281,15 @@ class _ProviderConnectionCardState
         (state) => state.providerHasApiKey[provider.id] ?? false,
       ),
     );
+    final xaiOAuthSummary = provider.isXai
+        ? ref.watch(
+            promptAssistantConfigProvider.select(
+              (state) =>
+                  state.providerXaiOAuthSessions[provider.id] ??
+                  XaiOAuthSessionSummary.signedOut,
+            ),
+          )
+        : XaiOAuthSessionSummary.signedOut;
     final keyOptional = !(provider.preset?.requiresApiKey ?? true);
 
     return SettingsCard(
@@ -241,7 +300,40 @@ class _ProviderConnectionCardState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextField(
+            if (provider.isXai) ...[
+              Wrap(
+                key: const ValueKey('model-services-xai-auth-mode'),
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(
+                    key: const ValueKey('model-services-xai-mode-api-key'),
+                    label: Text(l10n.modelServices_xaiAuthApiKey),
+                    selected: !provider.isXaiOAuth,
+                    onSelected: (selected) {
+                      if (selected) _setXaiAuthMode(XaiAuthMode.apiKey);
+                    },
+                  ),
+                  ChoiceChip(
+                    key: const ValueKey('model-services-xai-mode-oauth'),
+                    label: Text(l10n.modelServices_xaiAuthOAuth),
+                    selected: provider.isXaiOAuth,
+                    onSelected: (selected) {
+                      if (selected) _setXaiAuthMode(XaiAuthMode.oauth);
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (provider.isXaiOAuth)
+              _XaiOAuthConnectionSection(
+                summary: xaiOAuthSummary,
+                onSignIn: _signInXaiOAuth,
+                onSignOut: _signOutXaiOAuth,
+              )
+            else
+              TextField(
               key: const ValueKey('model-services-api-key'),
               controller: _keyController,
               focusNode: _keyFocus,
@@ -370,6 +462,100 @@ class _ProviderConnectionCardState
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _XaiOAuthConnectionSection extends StatelessWidget {
+  const _XaiOAuthConnectionSection({
+    required this.summary,
+    required this.onSignIn,
+    required this.onSignOut,
+  });
+
+  final XaiOAuthSessionSummary summary;
+  final VoidCallback onSignIn;
+  final VoidCallback onSignOut;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final statusText = !summary.signedIn
+        ? l10n.modelServices_xaiOAuthSignedOut
+        : summary.needsReauth
+        ? l10n.modelServices_xaiOAuthNeedsReauth
+        : summary.accountLabel != null
+        ? l10n.modelServices_xaiOAuthSignedInAs(summary.accountLabel!)
+        : l10n.modelServices_xaiOAuthSignedIn;
+    final statusIcon = !summary.signedIn
+        ? Icons.account_circle_outlined
+        : summary.needsReauth
+        ? Icons.warning_amber_rounded
+        : Icons.verified_user_outlined;
+    final statusColor = summary.needsReauth
+        ? theme.colorScheme.error
+        : summary.signedIn
+        ? theme.colorScheme.primary
+        : theme.colorScheme.onSurfaceVariant;
+
+    return Container(
+      key: const ValueKey('model-services-xai-oauth-panel'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: controlSurfaceColor(theme.colorScheme),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(statusIcon, size: 20, color: statusColor),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  statusText,
+                  key: const ValueKey('model-services-xai-oauth-status'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: summary.needsReauth
+                        ? theme.colorScheme.error
+                        : theme.colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.tonalIcon(
+                key: const ValueKey('model-services-xai-oauth-signin'),
+                onPressed: onSignIn,
+                icon: const Icon(Icons.login_rounded),
+                label: Text(
+                  summary.signedIn
+                      ? l10n.modelServices_xaiOAuthReSignIn
+                      : l10n.modelServices_xaiOAuthSignIn,
+                ),
+              ),
+              if (summary.signedIn)
+                TextButton.icon(
+                  key: const ValueKey('model-services-xai-oauth-signout'),
+                  onPressed: onSignOut,
+                  icon: const Icon(Icons.logout_rounded),
+                  label: Text(l10n.modelServices_xaiOAuthSignOut),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

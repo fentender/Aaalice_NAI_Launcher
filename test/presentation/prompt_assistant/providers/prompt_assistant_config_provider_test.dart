@@ -11,6 +11,7 @@ import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt
 import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/vertex_target.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/services/provider_adapters/vertex/vertex_credential.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/services/provider_adapters/xai/xai_oauth_session.dart';
 
 import '../services/provider_adapters/vertex/vertex_test_support.dart';
 
@@ -18,6 +19,7 @@ class _MockLocalStorageService extends Mock implements LocalStorageService {}
 
 class _MemorySecureStorage extends SecureStorageService {
   final keys = <String, String>{};
+  final xaiOAuthSessions = <String, String>{};
 
   @override
   Future<String?> getPromptAssistantApiKey(String providerId) async =>
@@ -32,6 +34,20 @@ class _MemorySecureStorage extends SecureStorageService {
   @override
   Future<void> deletePromptAssistantApiKey(String providerId) async =>
       keys.remove(providerId);
+
+  @override
+  Future<String?> getPromptAssistantXaiOAuthSession(String providerId) async =>
+      xaiOAuthSessions[providerId];
+
+  @override
+  Future<void> savePromptAssistantXaiOAuthSession(
+    String providerId,
+    String sessionJson,
+  ) async => xaiOAuthSessions[providerId] = sessionJson;
+
+  @override
+  Future<void> deletePromptAssistantXaiOAuthSession(String providerId) async =>
+      xaiOAuthSessions.remove(providerId);
 }
 
 const _relay = ProviderConfig(
@@ -553,6 +569,62 @@ void main() {
         decoded.providers.singleWhere((p) => p.id == 'vertex').vertex,
         const VertexTarget(projectId: 'p-1', location: 'europe-west4'),
       );
+    });
+  });
+
+  group('xAI OAuth', () {
+    ProviderConfig xai() => read().providers.singleWhere((p) => p.id == 'xai');
+
+    setUp(() async {
+      await notifier.upsertProvider(ProviderPreset.xai.createConfig());
+    });
+
+    test('OAuth 登录、模式切换与退出保留静态 API Key', () async {
+      await notifier.setProviderApiKey('xai', 'xai-static-key');
+      await notifier.saveXaiOAuthSession(
+        'xai',
+        XaiOAuthSession(
+          accessToken: 'acc-1',
+          refreshToken: 'ref-1',
+          expiresAt: DateTime.utc(2026, 12, 24, 6),
+          accountLabel: 'alice@example.com',
+        ),
+      );
+
+      expect(xai().isXaiOAuth, isTrue);
+      expect(read().providerHasApiKey['xai'], isTrue);
+      expect(
+        read().providerXaiOAuthSessions['xai'],
+        const XaiOAuthSessionSummary(
+          signedIn: true,
+          accountLabel: 'alice@example.com',
+        ),
+      );
+
+      await notifier.setXaiAuthMode('xai', XaiAuthMode.apiKey);
+      expect(xai().isXaiOAuth, isFalse);
+      expect(secure.keys['xai'], 'xai-static-key');
+      expect(secure.xaiOAuthSessions['xai'], isNotNull);
+
+      await notifier.signOutXaiOAuth('xai');
+      expect(read().providerXaiOAuthSessions.containsKey('xai'), isFalse);
+      expect(secure.xaiOAuthSessions.containsKey('xai'), isFalse);
+      expect(secure.keys['xai'], 'xai-static-key');
+    });
+
+    test('删除 xAI 服务商同步清理 OAuth 会话与状态', () async {
+      await notifier.saveXaiOAuthSession(
+        'xai',
+        XaiOAuthSession(
+          accessToken: 'acc-1',
+          refreshToken: 'ref-1',
+          expiresAt: DateTime.utc(2026, 12, 24, 6),
+        ),
+      );
+
+      await notifier.deleteProvider('xai');
+      expect(read().providerXaiOAuthSessions.containsKey('xai'), isFalse);
+      expect(secure.xaiOAuthSessions.containsKey('xai'), isFalse);
     });
   });
 }

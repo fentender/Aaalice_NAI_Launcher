@@ -18,6 +18,7 @@ import '../providers/prompt_assistant_config_provider.dart';
 import 'assistant_cancellation.dart';
 import 'prompt_assistant_api_client.dart';
 import 'provider_adapters/prompt_assistant_adapter.dart';
+import 'provider_adapters/xai/xai_oauth_token_manager.dart';
 
 final promptAssistantDioProvider = Provider<Dio>((ref) {
   // 监听代理设置变化触发重建：默认适配器在创建 HttpClient 时才读取
@@ -39,6 +40,7 @@ final promptAssistantServiceProvider = Provider<PromptAssistantService>((ref) {
   final dio = ref.watch(promptAssistantDioProvider);
   final client = PromptAssistantApiClient(
     dio: dio,
+    xaiOAuthTokenManager: ref.watch(xaiOAuthTokenManagerProvider),
     reasoningRejectionHint: () => lookupAppLocalizations(
       ref.read(localeNotifierProvider),
     ).promptAssistant_reasoningRejectedHint,

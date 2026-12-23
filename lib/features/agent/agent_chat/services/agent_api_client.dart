@@ -3,13 +3,19 @@ import 'package:dio/dio.dart';
 import '../../prompt_assistant/models/agent_protocol.dart';
 import '../../../prompt/prompt_assistant/services/provider_adapters/provider_adapter_registry.dart';
 import '../../../prompt/prompt_assistant/services/provider_adapters/reasoning_rejection.dart';
+import '../../../prompt/prompt_assistant/services/provider_adapters/xai/xai_oauth_token_manager.dart';
 
 /// Agent HTTP 请求分发。
 class AgentApiClient {
-  AgentApiClient(this._dio, {this.reasoningRejectionHint});
+  AgentApiClient(
+    this._dio, {
+    this.reasoningRejectionHint,
+    this.xaiOAuthTokenManager,
+  });
 
   final Dio _dio;
   final String Function()? reasoningRejectionHint;
+  final XaiOAuthTokenManager? xaiOAuthTokenManager;
   final Map<String, CancelToken> _cancelTokens = {};
 
   void cancel(String sessionId) {
@@ -24,7 +30,10 @@ class AgentApiClient {
     _cancelTokens.remove(cancelSessionId)?.cancel('replaced by new request');
     final cancelToken = CancelToken();
     _cancelTokens[cancelSessionId] = cancelToken;
-    return providerAdapterFor(request.provider)
+    return providerAdapterFor(
+          request.provider,
+          xaiOAuthTokenManager: xaiOAuthTokenManager,
+        )
         .completeAgent(dio: _dio, request: request, cancelToken: cancelToken)
         .map((event) {
           if (event case AgentWireError(

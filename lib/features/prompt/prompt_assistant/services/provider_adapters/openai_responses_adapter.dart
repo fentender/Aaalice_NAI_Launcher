@@ -10,32 +10,55 @@ import 'openai_chat_completions_adapter.dart';
 import 'prompt_assistant_adapter.dart';
 import 'reasoning_payload.dart';
 import 'reasoning_rejection.dart';
+import 'xai/xai_oauth_token_manager.dart';
 
 class OpenAiResponsesAdapter extends PromptAssistantProviderAdapter {
-  const OpenAiResponsesAdapter();
+  const OpenAiResponsesAdapter({this.xaiOAuthTokenManager});
+
+  final XaiOAuthTokenManager? xaiOAuthTokenManager;
 
   @override
   Future<List<String>> fetchModels({
     required Dio dio,
     required ProviderConfig provider,
     required String? apiKey,
-  }) {
-    return const OpenAiChatCompletionsAdapter().fetchModels(
+  }) => _withAuthRetry(
+    dio: dio,
+    provider: provider,
+    staticApiKey: apiKey,
+    action: (bearerToken) => const OpenAiChatCompletionsAdapter().fetchModels(
       dio: dio,
       provider: provider,
-      apiKey: apiKey,
-    );
-  }
+      apiKey: bearerToken,
+    ),
+  );
 
   @override
   Future<String> complete({
     required Dio dio,
     required PromptAssistantRequest request,
     required CancelToken cancelToken,
+  }) => _withAuthRetry(
+    dio: dio,
+    provider: request.provider,
+    staticApiKey: request.apiKey,
+    action: (bearerToken) => _completeOnce(
+      dio: dio,
+      request: request,
+      bearerToken: bearerToken,
+      cancelToken: cancelToken,
+    ),
+  );
+
+  Future<String> _completeOnce({
+    required Dio dio,
+    required PromptAssistantRequest request,
+    required String? bearerToken,
+    required CancelToken cancelToken,
   }) async {
     final headers = <String, dynamic>{'Content-Type': 'application/json'};
-    if (request.apiKey != null && request.apiKey!.trim().isNotEmpty) {
-      headers['Authorization'] = 'Bearer ${request.apiKey!.trim()}';
+    if (bearerToken != null && bearerToken.trim().isNotEmpty) {
+      headers['Authorization'] = 'Bearer ${bearerToken.trim()}';
     }
 
     final response = await dio.post<dynamic>(
@@ -66,6 +89,39 @@ class OpenAiResponsesAdapter extends PromptAssistantProviderAdapter {
     );
 
     return _extractResponseContent(checkedProviderResponse(response));
+  }
+
+  Future<T> _withAuthRetry<T>({
+    required Dio dio,
+    required ProviderConfig provider,
+    required String? staticApiKey,
+    required Future<T> Function(String? bearerToken) action,
+  }) async {
+    if (!provider.isXaiOAuth) {
+      return action(staticApiKey);
+    }
+    final manager = _requireXaiOAuthManager();
+    final token = await manager.accessToken(dio, provider.id);
+    try {
+      return await action(token);
+    } on DioException catch (error) {
+      if (error.response?.statusCode != 401) rethrow;
+      manager.invalidateAccessToken(provider.id);
+      final refreshed = await manager.accessToken(
+        dio,
+        provider.id,
+        forceRefresh: true,
+      );
+      return action(refreshed);
+    }
+  }
+
+  XaiOAuthTokenManager _requireXaiOAuthManager() {
+    final manager = xaiOAuthTokenManager;
+    if (manager == null) {
+      throw StateError('xAI OAuth token manager is not configured');
+    }
+    return manager;
   }
 
   @override
@@ -255,28 +311,55 @@ class OpenAiResponsesAdapter extends PromptAssistantProviderAdapter {
     );
 
     try {
-      final stream = agentStreamPost(
-        dio,
-        endpoint: _resolveEndpoint(request.provider),
-        payload: payload,
-        headers: _agentHeaders(
-          request.apiKey,
-          provider: request.provider,
-          sessionId: request.sessionId,
-        ),
-        cancelToken: cancelToken,
-      );
-      await for (final chunk in stream) {
-        parser.push(chunk);
-        if (pending.isNotEmpty) {
-          yield* Stream.fromIterable(List.of(pending));
-          pending.clear();
+      var attempt = 0;
+      while (true) {
+        final bearerToken = request.provider.isXaiOAuth
+            ? await _requireXaiOAuthManager().accessToken(
+                dio,
+                request.provider.id,
+                forceRefresh: attempt > 0,
+              )
+            : request.apiKey;
+        var emittedAnyChunk = false;
+        try {
+          final stream = agentStreamPost(
+            dio,
+            endpoint: _resolveEndpoint(request.provider),
+            payload: payload,
+            headers: _agentHeaders(
+              bearerToken,
+              provider: request.provider,
+              sessionId: request.sessionId,
+            ),
+            cancelToken: cancelToken,
+          );
+          await for (final chunk in stream) {
+            emittedAnyChunk = true;
+            parser.push(chunk);
+            if (pending.isNotEmpty) {
+              yield* Stream.fromIterable(List.of(pending));
+              pending.clear();
+            }
+          }
+          parser.close();
+          if (pending.isNotEmpty) {
+            yield* Stream.fromIterable(List.of(pending));
+            pending.clear();
+          }
+          break;
+        } on DioException catch (error) {
+          if (request.provider.isXaiOAuth &&
+              !emittedAnyChunk &&
+              attempt == 0 &&
+              error.response?.statusCode == 401) {
+            _requireXaiOAuthManager().invalidateAccessToken(
+              request.provider.id,
+            );
+            attempt++;
+            continue;
+          }
+          rethrow;
         }
-      }
-      parser.close();
-      if (pending.isNotEmpty) {
-        yield* Stream.fromIterable(List.of(pending));
-        pending.clear();
       }
     } on Object catch (error) {
       if (pending.isNotEmpty) {

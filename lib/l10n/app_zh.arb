@@ -3926,6 +3926,41 @@
   "modelServices_vertexCredentialImported": "凭据已导入",
   "modelServices_vertexCredentialReadFailed": "无法读取所选文件",
   "modelServices_vertexCredentialCleared": "凭据已清除",
+  "modelServices_xaiAuthApiKey": "API Key",
+  "modelServices_xaiAuthOAuth": "xAI 账号",
+  "modelServices_xaiOAuthSignedIn": "已登录 xAI 账号",
+  "modelServices_xaiOAuthSignedInAs": "已登录：{account}",
+  "@modelServices_xaiOAuthSignedInAs": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "modelServices_xaiOAuthSignedOut": "未登录 xAI 账号，可使用订阅额度调用",
+  "modelServices_xaiOAuthNeedsReauth": "登录已过期，请重新登录 xAI 账号",
+  "modelServices_xaiOAuthSignIn": "登录 xAI 账号",
+  "modelServices_xaiOAuthReSignIn": "重新登录",
+  "modelServices_xaiOAuthSignOut": "退出登录",
+  "modelServices_xaiOAuthSignedOutToast": "已退出 xAI 登录",
+  "modelServices_xaiOAuthSignedInToast": "已完成 xAI 账号登录",
+  "modelServices_xaiOAuthDialogTitle": "登录 xAI 账号",
+  "modelServices_xaiOAuthDialogHint": "打开浏览器完成授权，或在授权页面输入以下验证码：",
+  "modelServices_xaiOAuthCopyCode": "复制验证码",
+  "modelServices_xaiOAuthCodeCopied": "验证码已复制",
+  "modelServices_xaiOAuthOpenBrowser": "打开 xAI 授权页",
+  "modelServices_xaiOAuthWaiting": "正在等待浏览器确认授权…",
+  "modelServices_xaiOAuthOpenFailed": "无法自动打开浏览器，请手动访问 {url}",
+  "@modelServices_xaiOAuthOpenFailed": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "modelServices_xaiOAuthExpired": "验证码已过期，请重试",
+  "modelServices_xaiOAuthDenied": "已取消授权，请重试",
+  "modelServices_xaiOAuthRetry": "重新获取验证码",
   "modelServices_vertexProjectId": "项目 ID",
   "modelServices_vertexProjectIdHint": "留空则使用凭据中的项目",
   "modelServices_vertexLocation": "区域",

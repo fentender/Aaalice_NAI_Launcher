@@ -11,6 +11,7 @@ import '../../../prompt/prompt_assistant/providers/prompt_assistant_config_provi
 import '../../../prompt/prompt_assistant/services/prompt_assistant_api_client.dart';
 import '../../../prompt/prompt_assistant/services/provider_adapters/prompt_assistant_adapter.dart';
 import '../../../prompt/prompt_assistant/services/prompt_assistant_service.dart';
+import '../../../prompt/prompt_assistant/services/provider_adapters/xai/xai_oauth_token_manager.dart';
 import 'defined_agent_tool.dart';
 import 'generation_workspace_path_resolver.dart';
 import 'agent_resource_resolver.dart';
@@ -247,6 +248,7 @@ class GenerationInterrogationService {
   }) async {
     final apiClient = PromptAssistantApiClient(
       dio: _ref.read(promptAssistantDioProvider),
+      xaiOAuthTokenManager: _ref.read(xaiOAuthTokenManagerProvider),
     );
     const sessionId = 'agent_interrogate';
     void cancel(String? _) =>
