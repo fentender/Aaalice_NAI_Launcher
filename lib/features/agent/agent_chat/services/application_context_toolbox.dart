@@ -15,15 +15,11 @@ import 'defined_agent_tool.dart';
 import 'online_gallery_view_json.dart';
 import 'toolbox_json.dart';
 
-typedef AgentDraftSnapshotLoader =
-    Future<List<Map<String, dynamic>>> Function();
-
 /// Read-only application state and authoritative navigation commands.
 class ApplicationContextToolbox {
-  ApplicationContextToolbox(this._ref, {this.loadDrafts});
+  ApplicationContextToolbox(this._ref);
 
   final Ref _ref;
-  final AgentDraftSnapshotLoader? loadDrafts;
 
   List<AgentTool> tools() => [_readContext(), _navigate()];
 
@@ -31,7 +27,7 @@ class ApplicationContextToolbox {
     name: 'get_application_context',
     label: 'Get Application Context',
     description:
-        'Read the current destination, gallery filters, selected generated image, local drafts, and queue state. '
+        'Read the current destination, gallery filters, selected generated image, and queue state. '
         'online_gallery is keyed like browse_online_gallery parameters; date_start, date_end, artist_hunt and quick_tag_cloud are filters only the gallery page can set.',
     parameters: toolboxObject(),
     executeFn: (_, __) async {
@@ -90,7 +86,6 @@ class ApplicationContextToolbox {
                 'height': selectedGenerated.height,
               },
         'detail': null,
-        'drafts': loadDrafts == null ? const [] : await loadDrafts!(),
         'queue': {
           'panel_visible': _ref.read(shellPanelProvider) == ShellPanel.queue,
           'status': execution.status.name,

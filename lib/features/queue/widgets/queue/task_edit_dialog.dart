@@ -351,7 +351,7 @@ class _TaskEditDialogState extends ConsumerState<TaskEditDialog> {
   void _saveTask() {
     final updatedTask = widget.task.copyWith(
       prompt: _promptController.text.trim(),
-      // 不更新 negativePrompt，执行时会使用主界面设置
+      // 负向提示词及其入队时冻结的输入不参与本次编辑。
     );
 
     ref.read(replicationQueueNotifierProvider.notifier).updateTask(updatedTask);
@@ -391,7 +391,6 @@ class _TaskEditDialogState extends ConsumerState<TaskEditDialog> {
       case DuplicateTaskStatus.startedBeforeSaved:
         showEnqueueFailureToast(context, outcome.enqueue!);
       case DuplicateTaskStatus.notFound:
-      case DuplicateTaskStatus.nothingToGenerate:
       case DuplicateTaskStatus.invalidSnapshot:
         AppToast.error(
           context,

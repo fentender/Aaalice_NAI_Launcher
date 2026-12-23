@@ -371,7 +371,6 @@ extension _StudioDetail on _StudioEditorState {
     final pinned =
         index.isEven &&
             pc != null &&
-            pc.usesComputer &&
             (isCanvas ||
                 pc.selection == work.image.computerReceipt?.canvas?.model)
         ? pc.pinnedTerms.map(PromptAudit.normalize).toSet()

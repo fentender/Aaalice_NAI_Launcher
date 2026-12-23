@@ -57,12 +57,11 @@ class _DesktopCanvasParametersState
     final available =
         !workflow.isEnhance &&
         !workflow.isUpscale &&
-        (!pc.usesComputer ||
-            pc
+        pc
                     .canvasDraft(pc.canvasOperation(workflow, params))
                     ?.model
                     .canvas !=
-                null);
+                null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -85,12 +84,7 @@ class _DesktopCanvasParametersState
             builder: (_, scroll) => ListView(
               controller: scroll,
               shrinkWrap: true,
-              children: [
-                if (pc.usesComputer)
-                  const LocalCanvasParameters()
-                else
-                  const Img2ImgPanel(),
-              ],
+              children: const [LocalCanvasParameters()],
             ),
           ),
         ),

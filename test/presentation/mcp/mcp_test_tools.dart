@@ -49,12 +49,16 @@ class FakeAgentTool extends AgentTool {
 AgentToolRegistry fakeToolRegistry(
   List<AgentTool> tools, {
   AgentPermissionMode mode = AgentPermissionMode.askBeforeSensitiveActions,
+  Map<String, AgentToolPermissionDescriptor> descriptors = const {},
 }) {
   return AgentToolRegistry(
     tools: tools,
     catalog: AgentToolPermissionCatalog(
       toolNames: tools.map((tool) => tool.name),
-      descriptors: tools.map((tool) => describeAgentToolPermission(tool.name)),
+      descriptors: tools.map(
+        (tool) =>
+            descriptors[tool.name] ?? describeAgentToolPermission(tool.name),
+      ),
     ),
     policy: agentPermissionPolicy(
       safeMode: mode == AgentPermissionMode.safe,
@@ -72,11 +76,7 @@ BeforeToolCallContext fakeBeforeToolCallContext({
   required Map<String, dynamic> args,
   required List<AgentTool> tools,
 }) {
-  final toolCall = ToolCallContent(
-    id: callId,
-    name: toolName,
-    arguments: args,
-  );
+  final toolCall = ToolCallContent(id: callId, name: toolName, arguments: args);
   return BeforeToolCallContext(
     assistantMessage: AssistantMessage(
       content: [toolCall],
@@ -84,10 +84,6 @@ BeforeToolCallContext fakeBeforeToolCallContext({
     ),
     toolCall: toolCall,
     args: args,
-    context: AgentContext(
-      systemPrompt: '',
-      messages: const [],
-      tools: tools,
-    ),
+    context: AgentContext(systemPrompt: '', messages: const [], tools: tools),
   );
 }

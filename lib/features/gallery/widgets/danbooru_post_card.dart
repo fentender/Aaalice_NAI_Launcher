@@ -452,9 +452,11 @@ class _DanbooruPostCardState extends ConsumerState<DanbooruPostCard> {
           );
           final EnqueueResult result;
           try {
-            result = await ref
-                .read(replicationQueueNotifierProvider.notifier)
-                .add(task);
+            final queue = ref.read(replicationQueueNotifierProvider.notifier);
+            result = await queue.add(queue.preparePromptTask(task));
+          } on FormatException catch (error) {
+            if (mounted) showEnqueuePreparationToast(context, error);
+            return;
           } catch (error, stackTrace) {
             AppLogger.e(
               'Failed to add a gallery post to the queue',

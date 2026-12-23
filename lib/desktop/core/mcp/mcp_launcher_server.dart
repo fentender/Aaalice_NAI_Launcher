@@ -38,13 +38,11 @@ final class McpLauncherServer extends mcp.MCPServer with mcp.ToolsSupport {
   static const String _logTag = 'McpServer';
 
   static const String _instructions =
-      'Images: prepare_generation with the whole request inline (prompt, '
-      'size, count, seed, characters; page untouched), then '
-      'submit_generation; embed top-level display_markdown in the final '
-      'answer. Without save_path images point at the launcher gallery '
-      'original; pass save_path only to inline one from your working '
-      'directory. Paid calls and deletes wait for launcher approval; never '
-      'retry pending calls.';
+      'Retrieve saved images with get_recent_images and display selected '
+      'resource_ref values with display_images. Embed top-level display_markdown '
+      'in the final answer. To start or resume the existing queue, call '
+      'prepare_generation_queue_execution and confirm the same preparation ID. '
+      'Protected actions wait for launcher approval.';
 
   final String sessionId;
   final McpToolExecutor _executor;

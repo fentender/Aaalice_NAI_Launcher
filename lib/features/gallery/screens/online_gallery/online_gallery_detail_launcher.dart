@@ -527,7 +527,7 @@ class OnlineGalleryDetailLauncher {
     if (prompt.isEmpty && negativePrompt.isEmpty && !hasCharacterPrompt) return;
     final queueNotifier = ref.read(replicationQueueNotifierProvider.notifier);
     try {
-      final result = await queueNotifier.add(
+      final task = queueNotifier.preparePromptTask(
         ReplicationTask.create(
           prompt: prompt,
           negativePrompt: negativePrompt,
@@ -545,6 +545,7 @@ class OnlineGalleryDetailLauncher {
           ],
         ),
       );
+      final result = await queueNotifier.add(task);
       // 对话框挂在根导航器上，可能比持有 ref 的组件存活更久
       if (!dialogContext.mounted || !context.mounted) return;
       final count = ref.read(
@@ -557,6 +558,8 @@ class OnlineGalleryDetailLauncher {
           count,
         ),
       );
+    } on FormatException catch (error) {
+      if (dialogContext.mounted) showEnqueuePreparationToast(dialogContext, error);
     } catch (error, stack) {
       AppLogger.e(
         'Failed to add QuickTagCloud entry to queue',

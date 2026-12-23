@@ -1,14 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
-import '../../../../queue/data/models/queue/replication_task.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../providers/generation/image_workflow_controller.dart';
-import '../../../../queue/data/computer_queue_snapshot.dart';
 import '../../../providers/generation/local_generation_controller.dart';
-import '../../../../../desktop/presentation/providers/krita/krita_bridge_notifier.dart';
 import '../../../../queue/providers/replication_queue_provider.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
 import '../../../../queue/widgets/queue/enqueue_result_toast.dart';
@@ -20,24 +16,7 @@ Future<void> generateWithProtection(BuildContext context, WidgetRef ref) async {
     await computer.restore();
     if (!context.mounted || computer.phase == LocalPhase.failed) return;
   }
-  if (computer.usesComputer) {
-    await submitComputerGeneration(context, ref);
-    return;
-  }
-  final currentParams = ref.read(generationParamsNotifierProvider);
-  if (ref.read(generationCooldownProvider).isActive) {
-    return;
-  }
-  if (PlatformCapabilities.current.supportsKritaBridge &&
-      ref.read(kritaBridgeNotifierProvider).isBridgeGenerating) {
-    AppToast.warning(context, context.l10n.kritaBridge_busyGenerating);
-    return;
-  }
-  if (currentParams.prompt.isEmpty) {
-    AppToast.warning(context, context.l10n.generation_pleaseInputPrompt);
-    return;
-  }
-  await submitGenerationWithProtection(context, ref);
+  await submitComputerGeneration(context, ref);
 }
 
 Future<void> submitComputerGeneration(
@@ -70,21 +49,9 @@ Future<void> enqueueComputerGeneration(
   BuildContext context,
   WidgetRef ref,
 ) async {
-  final params = ref.read(generationParamsNotifierProvider);
-  final workflow = ref.read(imageWorkflowControllerProvider);
-  final computer = ref.read(localGenerationProvider);
   final queue = ref.read(replicationQueueNotifierProvider.notifier);
   try {
-    final snapshot = computer.prepareQueuedCanvas(workflow, params);
-    final result = await queue.add(
-      ReplicationTask.create(
-        prompt: params.prompt,
-        negativePrompt: params.negativePrompt,
-        applyNegativePrompt: true,
-        generationSnapshot: snapshot,
-        source: ReplicationTaskSource.local,
-      ),
-    );
+    final result = await queue.addCurrentCanvas();
     if (context.mounted) {
       showEnqueueResultToast(
         context,
@@ -94,22 +61,11 @@ Future<void> enqueueComputerGeneration(
     }
   } on FormatException catch (error) {
     if (context.mounted) {
-      AppToast.warning(
-        context,
-        '${context.l10n.localImage_invalid} · ${error.message}',
-      );
+      showEnqueuePreparationToast(context, error);
     }
   } catch (_) {
     if (context.mounted) {
       showEnqueueErrorToast(context);
     }
   }
-}
-
-Future<void> submitGenerationWithProtection(
-  BuildContext context,
-  WidgetRef ref, {
-  VoidCallback? closePromptEditor,
-}) async {
-  if (closePromptEditor != null) closePromptEditor();
 }

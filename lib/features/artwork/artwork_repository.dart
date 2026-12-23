@@ -2,9 +2,7 @@ import 'package:uuid/uuid.dart';
 import 'creation_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../generation/data/datasources/remote/local_image_api.dart';
-import '../prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
 import '../gallery/data/models/gallery/nai_image_metadata.dart';
-import '../generation/data/models/image/image_params.dart';
 import '../gallery/services/generation_history_storage_service.dart';
 import '../generation/providers/image_generation_provider.dart';
 import '../gallery/providers/generation/generated_image_metadata_provider.dart';
@@ -112,9 +110,8 @@ class StudioWork {
 
   String? get selected {
     final binding = progress?.binding;
-    if (binding != null) return binding.workflow == null ? '' : binding.model;
-    return image.computerReceipt?.canvas?.model ??
-        (metadata?.importableModel == null ? null : '');
+    if (binding != null) return binding.workflow == null ? null : binding.model;
+    return image.computerReceipt?.canvas?.model;
   }
 
   LocalImageModel? versionWorkflow(
@@ -175,15 +172,10 @@ final class ArtworkVersion {
     fields: changes.effectiveFields,
   );
   final LocalImageModel? workflow;
-  String get parameterKey => workflow == null
-      ? 'novel:${base?.model}:${base?.action.name}'
-      : 'computer:${workflow!.id}';
+  String? get parameterKey =>
+      workflow == null ? null : 'computer:${workflow!.id}';
 
-  late final ImageParams? base = _novel();
   late final CreationParameters? parameters = _parameters();
-  late final ImageParams? novel = base == null
-      ? null
-      : parameters!.applyTo(base!);
 
   LocalWorkflowDraft _computerDraft() {
     final draft = LocalWorkflowDraft(workflow!);
@@ -196,86 +188,29 @@ final class ArtworkVersion {
   }
 
   CreationParameters? _parameters() {
-    final cloud = base;
-    final current = workflow != null
-        ? _computerDraft().parameters
-        : cloud == null
-        ? null
-        : CreationParameters.cloud(
-            cloud,
-            count: cloud.nSamples,
-            fixedSize: progress?.mask != null,
-          );
-    if (current == null) return null;
+    if (workflow == null) return null;
+    final current = _computerDraft().parameters;
     final saved = progress?.parameters[parameterKey];
     return saved == null ? current : current.restore(saved);
   }
 
-  ImageParams? _novel() {
-    if (binding?.workflow != null || workflow != null) return null;
-    var base = effective.novelVersion(work.image, work.metadata);
-    if (binding case final target?) {
-      base =
-          base?.copyWith(model: target.model) ??
-          ImageParams(
-            model: target.model,
-            prompt: effective.fields[0],
-            negativePrompt: effective.fields[1],
-          );
-      if (work.operation == 'img2img') {
-        base = base.copyWith(
-          action: ImageGenerationAction.img2img,
-          sourceImage: progress?.reference ?? work.image.bytes,
-        );
-      }
-    }
-    if (progress?.mask != null) {
-      return base?.copyWith(
-        action: ImageGenerationAction.infill,
-        sourceImage: work.image.bytes,
-        maskImage: progress!.mask,
-        width: work.image.width,
-        height: work.image.height,
-      );
-    }
-    if (progress?.reference != null) {
-      return base?.copyWith(
-        action: ImageGenerationAction.img2img,
-        sourceImage: progress!.reference,
-      );
-    }
-    return base;
-  }
-
-  FixedTagUsageSnapshot get fixed =>
-      work.metadata?.fixedTagUsageSnapshot ?? const FixedTagUsageSnapshot();
-
-  bool available(LocalGenerationController computer, bool generating) =>
-      (workflow != null || novel != null) &&
+  bool available(LocalGenerationController computer) =>
+      workflow != null &&
       (progress?.references.length ?? 0) <= 1 &&
       !computer.busy &&
       !computer.hasJob &&
-      !generating &&
       workflow == work.versionWorkflow(computer);
 
   Future<GenerationOutcome> submit(
     ProviderContainer container, {
-    required Future<bool> Function(ImageParams params) confirmCost,
     required void Function() onSubmitted,
     bool agent = false,
     void Function(GenerationTask)? onTask,
   }) async {
-    final cloud = novel;
-    if (cloud != null && !await confirmCost(cloud)) {
-      return const GenerationCancelledBeforeStart();
-    }
     final computer = container.read(localGenerationProvider);
     if (binding != work.progress?.binding ||
         progress != work.progress ||
-        !available(
-          computer,
-          container.read(imageGenerationNotifierProvider).isBusy,
-        )) {
+        !available(computer)) {
       return const GenerationBusy();
     }
     final image = work.image;
@@ -292,32 +227,17 @@ final class ArtworkVersion {
     }
 
     final task = GenerationTask(
-      cloud == null ? GenerationChannel.computer : GenerationChannel.novelAI,
       onStarted: started,
       creation: project,
     );
     onTask?.call(task);
-    final outcome = cloud == null
-        ? await computer.generateFromArtwork(
-            _request,
-            origin: work.origin(
-              effective,
-              project: project,
-              revision: revision,
-            ),
-            task: task,
-            agent: agent,
-          )
-        : await container
-              .read(imageGenerationNotifierProvider.notifier)
-              .generateArtwork(cloud, fixed, task: task);
+    final outcome = await computer.generateFromArtwork(
+      _request,
+      origin: work.origin(effective, project: project, revision: revision),
+      task: task,
+      agent: agent,
+    );
     await accepted;
-    // 电脑收取时按持久化的来源登记，包括重启后重试的任务。
-    if (cloud != null &&
-        outcome is GenerationRunCompleted &&
-        outcome.images.isNotEmpty) {
-      await store.append(image.id, project, revision, outcome.images);
-    }
     return outcome;
   }
 
@@ -345,7 +265,6 @@ Future<GenerationOutcome> submitArtworkOperation(
   final project = entry?.token ?? const Uuid().v4();
   Future<void>? accepted;
   final task = GenerationTask(
-    GenerationChannel.computer,
     creation: project,
     onStarted: () {
       if (store.enabled && (entry == null || entry.pending)) {

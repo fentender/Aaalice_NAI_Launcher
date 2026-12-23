@@ -1,4 +1,3 @@
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +7,7 @@ import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/desktop/presentation/providers/krita/krita_bridge_notifier.dart';
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
@@ -21,7 +21,7 @@ import 'package:nai_launcher/features/generation/widgets/generation/auto_save_to
 import '../../../../../helpers/ink_expectations.dart';
 
 void main() {
-  testWidgets('画布底栏仅保留生成操作与费用，数量在一级控件编辑', (tester) async {
+  testWidgets('画布底栏保留生成操作，数量在一级控件编辑', (tester) async {
     final storage = _MemoryLocalStorageService({
       StorageKeys.autoSaveImages: false,
       StorageKeys.showRandomPromptTools: true,
@@ -120,9 +120,7 @@ void main() {
         final primaryRect = tester.getRect(
           find.byKey(const ValueKey('generation-footer-primary-action')),
         );
-        final actionFinders = <Finder>[
-          find.byType(RandomModeToggle),
-        ];
+        final actionFinders = <Finder>[find.byType(RandomModeToggle)];
         final actionRects = actionFinders.map(tester.getRect).toList();
         final reason =
             'width=${scenario.width}, textScale=${scenario.textScale}';
@@ -211,7 +209,7 @@ void main() {
       ProviderScope(
         overrides: _footerOverrides(
           storage: storage,
-          imageGeneration: _TestImageGenerationNotifier.new,
+          computer: _TestComputer.new,
         ),
         child: Consumer(
           builder: (context, ref, _) {
@@ -247,106 +245,109 @@ void main() {
     final idlePrimaryRect = tester.getRect(primaryFinder);
 
     final generationNotifier =
-        container.read(imageGenerationNotifierProvider.notifier)
-            as _TestImageGenerationNotifier;
+        container.read(localGenerationProvider) as _TestComputer;
     generationNotifier.setGenerating(true);
     await tester.pumpAndSettle();
 
     expect(find.text('取消'), findsOneWidget);
+    expect(find.textContaining('2 / 5'), findsOneWidget);
     expect(tester.getSize(layoutFinder), idleLayoutSize);
     expect(tester.getRect(primaryFinder), idlePrimaryRect);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'large-text batch controls keep cancel and skip reachable at each width',
-    (tester) async {
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      for (final width in [320.0, 475.0, 600.0, 840.0, 1180.0, 1600.0]) {
-        final notifier = await _pumpLargeTextBatchControls(tester, width);
-        notifier.setBatchGenerating();
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: 'width=$width');
-        final primary = tester.getRect(
-          find.byKey(const ValueKey('generation-footer-primary-action')),
-        );
-        final bounds = tester.getRect(
-          find.byKey(const ValueKey('generation-footer-adaptive-layout')),
-        );
-        expect(bounds.inflate(0.01).contains(primary.topLeft), isTrue);
-        expect(bounds.inflate(0.01).contains(primary.bottomRight), isTrue);
-        final skip = find.text('跳过当前批次 1/2');
-        expect(skip.hitTestable(), findsOneWidget);
-        expect(find.text('取消').hitTestable(), findsOneWidget);
-        await tester.tap(skip);
-        expect(notifier.skipCount, 1);
-        await tester.tap(find.text('取消'));
-        expect(notifier.cancelCount, 1);
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: 'width=$width');
-        await tester.pumpWidget(const SizedBox.shrink());
-      }
-    },
-  );
-  testWidgets('preparing footer offers a cancel entry instead of a dead tap', (
+  testWidgets('large-text computer task keeps cancel reachable at each width', (
     tester,
   ) async {
-    final storage = _MemoryLocalStorageService({
-      StorageKeys.autoSaveImages: false,
-      StorageKeys.showRandomPromptTools: true,
-    });
-    late ProviderContainer container;
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final primaryFinder = find.byKey(
+      const ValueKey('generation-footer-primary-action'),
+    );
+    for (final width in [320.0, 475.0, 600.0, 840.0, 1180.0, 1600.0]) {
+      final notifier = await _pumpLargeTextBatchControls(tester, width);
+      final idlePrimary = tester.getRect(primaryFinder);
+      notifier.setGenerating(true);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'width=$width');
+      final primary = tester.getRect(primaryFinder);
+      expect(primary, idlePrimary, reason: 'width=$width');
+      final bounds = tester.getRect(
+        find.byKey(const ValueKey('generation-footer-adaptive-layout')),
+      );
+      expect(bounds.inflate(0.01).contains(primary.topLeft), isTrue);
+      expect(bounds.inflate(0.01).contains(primary.bottomRight), isTrue);
+      expect(find.text('取消').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('取消'));
+      expect(notifier.cancelCount, 1);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'width=$width');
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+  testWidgets(
+    'submission disables generation until the computer accepts the task',
+    (tester) async {
+      final storage = _MemoryLocalStorageService({
+        StorageKeys.autoSaveImages: false,
+        StorageKeys.showRandomPromptTools: true,
+      });
+      late ProviderContainer container;
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: _footerOverrides(
-          storage: storage,
-          imageGeneration: _TestImageGenerationNotifier.new,
-        ),
-        child: Consumer(
-          builder: (context, ref, _) {
-            container = ProviderScope.containerOf(context);
-            return const MaterialApp(
-              locale: Locale('zh'),
-              supportedLocales: AppLocalizations.supportedLocales,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              home: Scaffold(
-                body: Align(
-                  alignment: Alignment.topLeft,
-                  child: SizedBox(
-                    width: 475,
-                    height: 180,
-                    child: GenerationControls(compact: true),
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: _footerOverrides(
+            storage: storage,
+            computer: _TestComputer.new,
+          ),
+          child: Consumer(
+            builder: (context, ref, _) {
+              container = ProviderScope.containerOf(context);
+              return const MaterialApp(
+                locale: Locale('zh'),
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                home: Scaffold(
+                  body: Align(
+                    alignment: Alignment.topLeft,
+                    child: SizedBox(
+                      width: 475,
+                      height: 180,
+                      child: GenerationControls(compact: true),
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
-      ),
-    );
-    await tester.pump();
+      );
+      await tester.pump();
 
-    expect(find.text('生成 1 张'), findsOneWidget);
+      expect(find.text('生成 1 张'), findsOneWidget);
 
-    final notifier =
-        container.read(imageGenerationNotifierProvider.notifier)
-            as _TestImageGenerationNotifier;
-    notifier.setPreparing();
-    // 转圈是无限动画，只能定量 pump，不能 pumpAndSettle。
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
+      final notifier = container.read(localGenerationProvider) as _TestComputer;
+      notifier.setPreparing();
+      // 转圈是无限动画，只能定量 pump，不能 pumpAndSettle。
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
 
-    expect(find.text('取消'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.byIcon(Icons.stop_circle_outlined), findsNothing);
+      expect(find.text('取消').hitTestable(), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsWidgets);
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        isNull,
+      );
 
-    await tester.tap(find.text('取消'));
-    await tester.pump();
+      notifier.setGenerating(true);
+      await tester.pumpAndSettle();
 
-    expect(notifier.cancelCount, 1);
-    expect(tester.takeException(), isNull);
-  });
+      await tester.tap(find.text('取消'));
+      await tester.pump();
+
+      expect(notifier.cancelCount, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('batch settings desktop form follows its content height', (
     tester,
@@ -490,9 +491,7 @@ void main() {
     ]) {
       await tester.pumpWidget(
         ProviderScope(
-          overrides: _footerOverrides(
-            storage: storage,
-          ),
+          overrides: _footerOverrides(storage: storage),
           child: MaterialApp(
             locale: const Locale('zh'),
             supportedLocales: AppLocalizations.supportedLocales,
@@ -515,8 +514,7 @@ void main() {
       );
       await tester.pump();
 
-      final reason =
-          'width=${scenario.width}, textScale=${scenario.textScale}';
+      final reason = 'width=${scenario.width}, textScale=${scenario.textScale}';
       final primaryRect = tester.getRect(
         find.byKey(const ValueKey('generation-footer-primary-action')),
       );
@@ -544,7 +542,6 @@ void main() {
     }
   });
 }
-
 
 Future<void> _pumpBatchSettingsForm(WidgetTester tester) async {
   tester.view.devicePixelRatio = 1;
@@ -574,7 +571,7 @@ Future<void> _pumpBatchSettingsForm(WidgetTester tester) async {
 Finder _batchOption(String value) =>
     find.ancestor(of: find.text(value), matching: find.byType(SurfaceInkWell));
 
-Future<_TestImageGenerationNotifier> _pumpLargeTextBatchControls(
+Future<_TestComputer> _pumpLargeTextBatchControls(
   WidgetTester tester,
   double width,
 ) async {
@@ -584,10 +581,7 @@ Future<_TestImageGenerationNotifier> _pumpLargeTextBatchControls(
     StorageKeys.showRandomPromptTools: true,
   });
   final container = ProviderContainer(
-    overrides: _footerOverrides(
-      storage: storage,
-      imageGeneration: _TestImageGenerationNotifier.new,
-    ),
+    overrides: _footerOverrides(storage: storage, computer: _TestComputer.new),
   );
   addTearDown(container.dispose);
   await tester.pumpWidget(
@@ -617,49 +611,42 @@ Future<_TestImageGenerationNotifier> _pumpLargeTextBatchControls(
     ),
   );
   await tester.pump();
-  return container.read(imageGenerationNotifierProvider.notifier)
-      as _TestImageGenerationNotifier;
+  return container.read(localGenerationProvider) as _TestComputer;
 }
 
+class _TestComputer extends LocalGenerationController {
+  _TestComputer(super.ref);
 
-
-
-
-
-class _TestImageGenerationNotifier extends ImageGenerationNotifier {
+  LocalPhase _testPhase = LocalPhase.idle;
   int cancelCount = 0;
-  int skipCount = 0;
-
-  void setBatchGenerating() {
-    state = const ImageGenerationState(
-      status: GenerationStatus.generating,
-      currentImage: 1,
-      totalImages: 2,
-    );
-  }
 
   @override
-  void skipCurrentRequest() {
-    skipCount++;
-  }
-
+  LocalPhase get phase => _testPhase;
   @override
-  ImageGenerationState build() => const ImageGenerationState();
+  bool get busy => _testPhase != LocalPhase.idle;
+  @override
+  bool get canCancel => _testPhase == LocalPhase.running;
 
   void setGenerating(bool value) {
-    state = ImageGenerationState(
-      status: value ? GenerationStatus.generating : GenerationStatus.idle,
-    );
+    _testPhase = value ? LocalPhase.running : LocalPhase.idle;
+    progress = value
+        ? (ComputerProgress()
+            ..stage = 'sampling'
+            ..step = 2
+            ..total = 5)
+        : null;
+    notifyListeners();
   }
 
   void setPreparing() {
-    state = const ImageGenerationState(isSubmitting: true);
+    _testPhase = LocalPhase.submitting;
+    notifyListeners();
   }
 
   @override
-  void cancel() {
-    cancelCount += 1;
-    state = const ImageGenerationState();
+  Future<void> cancel() async {
+    cancelCount++;
+    setGenerating(false);
   }
 }
 
@@ -694,18 +681,11 @@ class _TestQueueExecutionNotifier extends QueueExecutionNotifier {
   QueueExecutionState build() => const QueueExecutionState();
 }
 
-
-
-/// tier 3 且带配额，才会让 Opus 徽章真正占位（默认模型 V5 有配额上限）。
-
-
-
 List<Override> _footerOverrides({
   required LocalStorageService storage,
-  ImageGenerationNotifier Function()? imageGeneration,
+  LocalGenerationController Function(Ref)? computer,
 }) => [
-  if (imageGeneration != null)
-    imageGenerationNotifierProvider.overrideWith(imageGeneration),
+  if (computer != null) localGenerationProvider.overrideWith(computer),
   localStorageServiceProvider.overrideWith((ref) => storage),
   kritaBridgeNotifierProvider.overrideWith(_TestKritaBridgeNotifier.new),
   replicationQueueNotifierProvider.overrideWith(

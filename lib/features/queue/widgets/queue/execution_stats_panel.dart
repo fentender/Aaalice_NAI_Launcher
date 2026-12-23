@@ -408,7 +408,10 @@ class _ExecutionStatsPanelState extends ConsumerState<ExecutionStatsPanel>
       return SizedBox(
         width: double.infinity,
         child: FilledButton.icon(
-          onPressed: notifier.resume,
+          onPressed: () async {
+            final result = await notifier.resume();
+            if (context.mounted) showQueueStartResult(context, result);
+          },
           icon: const Icon(Icons.play_arrow_rounded),
           label: Text(l10n.queue_resumeExecution),
         ),
@@ -423,21 +426,10 @@ class _ExecutionStatsPanelState extends ConsumerState<ExecutionStatsPanel>
             : () async {
                 final result = await notifier.startQueue();
                 if (!context.mounted) return;
-                switch (result) {
-                  case QueueStartResult.started:
-                    widget.onQueueStarted?.call();
-                    return;
-                  case QueueStartResult.empty:
-                    AppToast.warning(context, l10n.queue_noTasksToStart);
-                    return;
-                  case QueueStartResult.busy:
-                    AppToast.warning(context, l10n.queue_generationBusy);
-                    return;
-                  case QueueStartResult.authRequired:
-                    return;
-                  case QueueStartResult.channelMismatch:
-                    AppToast.warning(context, l10n.localImageQueueUsesNovelAI);
-                    return;
+                if (result == QueueStartResult.started) {
+                  widget.onQueueStarted?.call();
+                } else {
+                  showQueueStartResult(context, result);
                 }
               },
         icon: const Icon(Icons.play_arrow_rounded),
@@ -501,4 +493,19 @@ class _ExecutionStatsPanelState extends ConsumerState<ExecutionStatsPanel>
     }
     return l10n.queue_estimatedTime(timeStr);
   }
+}
+
+void showQueueStartResult(BuildContext context, QueueStartResult result) {
+  final l = context.l10n;
+  final message = switch (result) {
+    QueueStartResult.started => null,
+    QueueStartResult.empty => l.queue_noTasksToStart,
+    QueueStartResult.busy => l.queue_generationBusy,
+    QueueStartResult.missingWorkflow => l.localImageQueueMissingWorkflow,
+    QueueStartResult.offline => l.localImage_offline,
+    QueueStartResult.wrongComputer => l.localImageQueueWrongComputer,
+    QueueStartResult.notIdle || QueueStartResult.recoveryPending => l.queue_paused,
+    QueueStartResult.notPaused || QueueStartResult.queueChanged => null,
+  };
+  if (message != null) AppToast.warning(context, message);
 }

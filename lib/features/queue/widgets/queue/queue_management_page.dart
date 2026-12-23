@@ -74,12 +74,14 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
               tooltip: executionState.isPaused
                   ? l10n.queue_resume
                   : l10n.queue_pause,
-              onPressed: () {
-                if (executionState.isPaused) {
-                  ref.read(queueExecutionNotifierProvider.notifier).resume();
-                } else {
-                  ref.read(queueExecutionNotifierProvider.notifier).pause();
+              onPressed: () async {
+                final queue = ref.read(queueExecutionNotifierProvider.notifier);
+                if (!executionState.isPaused) {
+                  await queue.pause();
+                  return;
                 }
+                final result = await queue.resume();
+                if (context.mounted) showQueueStartResult(context, result);
               },
               isHighlighted: executionState.isPaused,
             ),
@@ -621,7 +623,10 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
     try {
       result = await ref
           .read(replicationQueueNotifierProvider.notifier)
-          .add(ReplicationTask.create(prompt: prompt));
+          .addCurrentCanvas();
+    } on FormatException catch (error) {
+      if (mounted) showEnqueuePreparationToast(context, error);
+      return;
     } catch (error, stackTrace) {
       AppLogger.e(
         'Failed to add the current prompt to the queue',

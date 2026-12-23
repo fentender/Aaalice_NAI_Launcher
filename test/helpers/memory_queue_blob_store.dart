@@ -5,6 +5,9 @@ import 'dart:typed_data';
 import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store.dart';
 import 'package:nai_launcher/core/storage/storage_file_system.dart';
 import 'package:path/path.dart' as p;
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/queue/data/computer_queue_snapshot.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 
 /// 只存在于内存的文件系统，供队列图片存储的 provider 测试使用。
 class MemoryStorageFileSystem extends StorageFileSystem {
@@ -72,4 +75,50 @@ ReplicationQueueBlobStore memoryQueueBlobStore([
   resolveDirectory: () async => memoryQueueBlobDirectory,
   fileSystem: fileSystem ?? MemoryStorageFileSystem(),
   worker: <T>(FutureOr<T> Function() task, {String? debugName}) async => task(),
+);
+
+/// 构造与电脑入队入口一致的索引和待落盘媒体。
+Map<String, dynamic> computerQueueSnapshotFixture(ImageParams params) =>
+    encodeComputerQueueSnapshot(
+      (
+        workflow: params.maskImage != null
+            ? 'inpaint'
+            : params.sourceImage != null
+            ? 'img2img'
+            : 'txt2img',
+        strictMask: false,
+        inputs: {
+          'positive': params.prompt,
+          'negative': params.negativePrompt,
+          if (params.sourceImage case final image?) 'image': image,
+          if (params.maskImage case final mask?) 'mask': mask,
+          if (params.sourceImage != null) 'strength': params.strength,
+          if (params.sourceImage != null) 'noise': params.noise,
+        },
+        outputs: ['result'],
+      ),
+      'pc',
+      ImageParams(
+        prompt: params.prompt,
+        negativePrompt: params.negativePrompt,
+      ).toJson(),
+      const {'prompt': 'positive', 'negative_prompt': 'negative'},
+    );
+
+ReplicationTask computerQueueTask({
+  required String prompt,
+  String negativePrompt = '',
+  bool applyNegativePrompt = false,
+  List<ReplicationCharacterPromptSnapshot>? characterPrompts,
+  Map<String, dynamic>? generationSnapshot,
+}) => ReplicationTask.create(
+  prompt: prompt,
+  negativePrompt: negativePrompt,
+  applyNegativePrompt: applyNegativePrompt,
+  characterPrompts: characterPrompts,
+  generationSnapshot:
+      generationSnapshot ??
+      computerQueueSnapshotFixture(
+        ImageParams(prompt: prompt, negativePrompt: negativePrompt),
+      ),
 );

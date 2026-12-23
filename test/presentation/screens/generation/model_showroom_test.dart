@@ -15,8 +15,6 @@ import 'package:nai_launcher/features/model_catalog/model_recommendations.dart';
 import 'package:nai_launcher/features/artwork/artwork_repository.dart';
 import 'package:nai_launcher/features/artwork/studio_draft.dart';
 import 'package:nai_launcher/features/artwork/creation_store.dart';
-import 'package:nai_launcher/features/generation/data/models/image/image_params.dart'
-    show ImageParams;
 import 'package:nai_launcher/features/generation/providers/generation/local_workflow_draft.dart';
 import 'package:nai_launcher/features/generation/providers/generation/creation_parameters.dart';
 import 'package:nai_launcher/features/gallery/storage/generation_history_box_storage.dart';
@@ -49,7 +47,7 @@ void main() {
   tearDownAll(() async {
     await Hive.close();
   });
-  test('作品按回执身份或已确认的 NovelAI 型号匹配，排除缺来源和失败预览', () {
+  test('作品按电脑回执身份匹配，排除旧云端来源和失败预览', () {
     const cloud = ImageModels.animeDiffusionV4Full;
     GeneratedImage work({
       String? model,
@@ -79,21 +77,14 @@ void main() {
             }),
     );
     final pc = work(model: 'abc', software: 'NovelAI');
-    expect(showroomMatches(pc, 'abc', cloud), isTrue);
-    expect(showroomMatches(pc, 'def', cloud), isFalse);
-    expect(showroomMatches(pc, '', cloud), isFalse);
-    expect(
-      showroomMatches(work(model: 'abc', failed: true), 'abc', cloud),
-      isFalse,
-    );
-    expect(showroomMatches(work(), '', cloud), isFalse);
+    expect(showroomMatches(pc, 'abc'), isTrue);
+    expect(showroomMatches(pc, 'def'), isFalse);
+    expect(showroomMatches(pc, ''), isFalse);
+    expect(showroomMatches(work(model: 'abc', failed: true), 'abc'), isFalse);
+    expect(showroomMatches(work(), ''), isFalse);
     final nai = work(software: 'NovelAI');
-    expect(showroomMatches(nai, '', cloud), isTrue);
-    expect(
-      showroomMatches(nai, '', ImageModels.animeDiffusionV45Full),
-      isFalse,
-    );
-    expect(showroomMatches(nai, 'abc', cloud), isFalse);
+    expect(showroomMatches(nai, ''), isFalse);
+    expect(showroomMatches(nai, 'abc'), isFalse);
   });
 
   test('外部图选择模型后按项目复开，实际请求携带原图，旧快照不再提交', () async {
@@ -117,7 +108,7 @@ void main() {
     final draft = StudioDraft(['trees', 'fog']);
     final work = StudioWork(photo, null, draft, draft);
     expect(work.selected, isNull);
-    expect(work.version(draft, pc).available(pc, false), isFalse);
+    expect(work.version(draft, pc).available(pc), isFalse);
     final repository = container.read(artworkRepositoryProvider);
     await repository.save(
       work,
@@ -133,13 +124,11 @@ void main() {
     expect(version.workflow!.id, 'redraw');
     expect(reopened.model, isEmpty);
     expect(reopened.image.computerReceipt, isNull);
-    expect(version.novel, isNull);
-    Future<GenerationOutcome> submit() => version.submit(
-      container,
-      confirmCost: (_) async => fail('cloud'),
-      onSubmitted: () {},
-    );
+    var accepted = 0;
+    Future<GenerationOutcome> submit() =>
+        version.submit(container, onSubmitted: () => accepted++);
     expect(await submit(), isA<GenerationRunCompleted>());
+    expect(accepted, 1);
     expect(pc.last!.workflow, 'redraw');
     expect(pc.last!.inputs['image'], photo.bytes);
     expect(pc.last!.inputs['text_1'], 'trees');
@@ -153,9 +142,11 @@ void main() {
       CreationEdit.parameters,
     );
     expect(await submit(), isA<GenerationBusy>());
-    final cloud = reopened.version(draft, pc).novel!;
-    expect(cloud.sourceImage, photo.bytes);
-    expect(cloud.action.name, 'img2img');
+    expect(accepted, 1);
+    final unavailable = reopened.version(draft, pc);
+    expect(unavailable.workflow, isNull);
+    expect(unavailable.available(pc), isFalse);
+    expect(pc.last!.workflow, 'redraw');
     expect(pc.selection, isEmpty);
   });
 
@@ -169,8 +160,7 @@ void main() {
     addTearDown(container.dispose);
     final pc = container.read(localGenerationProvider) as _ShowroomComputer;
     pc.publish();
-    const params = ImageParams();
-    final options = ModelOptions(pc, 'txt2img', params);
+    final options = ModelOptions(pc, 'txt2img');
     var current = true;
     final applied = <String>[];
     var generated = 0;
@@ -179,7 +169,7 @@ void main() {
       instruction: instruction,
       current: () => current,
       parameters: () =>
-          CreationParameters.cloud(params, count: 1, locks: {'model'}),
+          CreationParameters.local(pc.models.first, const {}, locks: {'model'}),
       options: options,
       recommend: (items) => cards = items,
       describe: () => {},
@@ -189,7 +179,6 @@ void main() {
         applied.add(id);
         return true;
       },
-      estimate: (_) async => 0,
       generate: (_) async {
         generated++;
         return const GenerationRunCompleted();
@@ -207,7 +196,7 @@ void main() {
     );
     expect(
       describeAgentToolPermission('submit_generation_target').mayConsumeAnlas,
-      isTrue,
+      isFalse,
     );
     await preview.execute('1', {
       'items': [
@@ -259,6 +248,8 @@ void main() {
     );
     addTearDown(container.dispose);
     final pc = container.read(localGenerationProvider) as _ShowroomComputer;
+    pc.seededAvailable = true;
+    await pc.selectCanvas('seeded');
     late WidgetRef ref;
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -293,7 +284,7 @@ void main() {
     final action = command.tools().first;
     final blocked = await action.execute('locked', {'model': 'illustrious'});
     expect(blocked.isError, isTrue);
-    expect(pc.selection, isEmpty);
+    expect(pc.selection, 'seeded');
     final switched = await action.execute('explicit', {
       'model': 'illustrious',
       'explicit_locked': ['model'],
@@ -306,21 +297,21 @@ void main() {
     expect(pc.last, isNull);
     await tester.pumpAndSettle();
     pc.toggleModelLock();
-    await pc.selectCanvas('');
-    final params = container.read(generationParamsNotifierProvider);
-    final original = CreationParameters.cloud(params, count: 1);
-    pc.applyParameters(null, original.change({'seed': 98}));
+    await pc.selectCanvas('seeded');
+    final draft = pc.canvasDraft('txt2img')!;
+    pc.applyParameters(draft, draft.parameters.change({'seed': 98}));
     final changed = container.read(generationParamsNotifierProvider);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(ModelSwitcher));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('使用'));
+    await tester.tap(find.text('使用').first);
     await tester.pumpAndSettle();
     expect(find.textContaining('种子'), findsOneWidget);
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
-    expect(pc.selection, isEmpty);
+    expect(pc.selection, 'seeded');
     expect(container.read(generationParamsNotifierProvider), changed);
+    expect(draft.parameters.values['seed'], 98);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
   });
@@ -405,7 +396,7 @@ void main() {
     expect(store.find('A')!.revision, greaterThan(initial.revision));
     await store.append('A', 'token', initial.revision, [photo('B')]);
     expect(store.find('A')!.current, 'A');
-    final old = await send('切到 NovelAI');
+    final old = await send('切到 Illustrious');
     await previewVersion('V2');
     expect(old.available, isTrue);
     await tap(find.widgetWithText(FilledButton, '编辑'));
@@ -481,11 +472,13 @@ void main() {
     final database = _MockShowroomDatabase();
     final gallery = _MockShowroomGallery();
     when(() => database.galleryDataSource).thenReturn(gallery);
-    when(() => gallery.advancedSearch(
-      hasGeneration: true,
-      model: 'illustrious',
-      limit: -1,
-    )).thenAnswer((_) async => []);
+    when(
+      () => gallery.advancedSearch(
+        hasGeneration: true,
+        model: 'illustrious',
+        limit: -1,
+      ),
+    ).thenAnswer((_) async => []);
     when(() => gallery.getMetadataByImageIds([])).thenAnswer((_) async => {});
     when(() => gallery.getImagesByIds([])).thenAnswer((_) async => []);
     final container = ProviderContainer(
@@ -528,7 +521,7 @@ void main() {
     expect(pc.canvasLocks, isEmpty);
     await tap(find.byType(ModelSwitcher));
     expect(find.text('对比'), findsNothing);
-    await tap(find.byTooltip('收藏').last);
+    await tap(find.byTooltip('收藏'));
     await tap(find.byTooltip('搜索'));
     await tester.enterText(find.byType(TextField).first, 'sdxl');
     await tester.pumpAndSettle();
@@ -541,7 +534,6 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(pc.chosen, isNull);
-    await tap(find.byTooltip('收藏'));
     await tap(find.text('我的收藏'));
     expect(pc.chosen, isNull);
     final model = ShowroomModel('illustrious', 'test', {
@@ -561,7 +553,7 @@ void main() {
     }, pc.models);
     expect(model.averageMs, isNull);
     await tap(find.byTooltip('关闭'));
-    expect(find.byIcon(Icons.favorite_rounded), findsNWidgets(2));
+    expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
     await tap(find.byTooltip('刷新'));
     await tap(find.text('分类'));
     await tap(find.widgetWithText(ChoiceChip, '生成速度'));
@@ -616,7 +608,10 @@ void main() {
         path = prefs.getString(coverKey);
       }
       if (path == null) {
-        final files = directory.listSync(recursive: true).map((f) => f.path).toList();
+        final files = directory
+            .listSync(recursive: true)
+            .map((f) => f.path)
+            .toList();
         fail('cover stayed null; dirFiles=$files; filePath=${work().filePath}');
       }
       await tester.pumpAndSettle();
@@ -643,9 +638,11 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byTooltip('个人封面'), findsNothing);
-    Finder visibleSample(String resource) => find.byWidgetPredicate(
-      (widget) => widget is ShowroomSample && widget.resource == resource,
-    ).hitTestable();
+    Finder visibleSample(String resource) => find
+        .byWidgetPredicate(
+          (widget) => widget is ShowroomSample && widget.resource == resource,
+        )
+        .hitTestable();
     final deck = find.byType(PageView);
     await tester.ensureVisible(deck);
     await tester.pumpAndSettle();
@@ -714,6 +711,7 @@ void main() {
     addTearDown(container.dispose);
     final pc =
         container.read(localGenerationProvider) as _ShowroomComputerWithOther;
+    pc.seededAvailable = true;
     pc.publish();
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -788,11 +786,13 @@ void main() {
     final database = _MockShowroomDatabase();
     final gallery = _MockShowroomGallery();
     when(() => database.galleryDataSource).thenReturn(gallery);
-    when(() => gallery.advancedSearch(
-      hasGeneration: true,
-      model: 'illustrious',
-      limit: -1,
-    )).thenAnswer((_) async => []);
+    when(
+      () => gallery.advancedSearch(
+        hasGeneration: true,
+        model: 'illustrious',
+        limit: -1,
+      ),
+    ).thenAnswer((_) async => []);
     when(() => gallery.getMetadataByImageIds([])).thenAnswer((_) async => {});
     when(() => gallery.getImagesByIds([])).thenAnswer((_) async => []);
     final container = ProviderContainer(
@@ -885,19 +885,13 @@ void main() {
               builder: (context) => Column(
                 children: [
                   TextButton(
-                    onPressed: () => editModelDisplay(
-                      context,
-                      target,
-                      image: work,
-                    ),
+                    onPressed: () =>
+                        editModelDisplay(context, target, image: work),
                     child: const Text('open-set'),
                   ),
                   TextButton(
-                    onPressed: () => editModelDisplay(
-                      context,
-                      target,
-                      works: [work],
-                    ),
+                    onPressed: () =>
+                        editModelDisplay(context, target, works: [work]),
                     child: const Text('open-manage'),
                   ),
                 ],
@@ -1038,11 +1032,26 @@ class _ShowroomComputer extends LocalGenerationController {
   @override
   String get selection => chosen ?? '';
   @override
-  bool get usesComputer => selection.isNotEmpty;
+  Map<String, String> get canvasChoices => {
+    'illustrious': 'Illustration',
+    if (seededAvailable) 'seeded': 'Seeded',
+  };
   @override
-  Map<String, String> get canvasChoices => {'illustrious': 'Illustration'};
-  @override
-  List<LocalImageModel> get models => [_model, _redraw];
+  List<LocalImageModel> get models => [
+    _model,
+    _redraw,
+    if (seededAvailable) _seeded,
+  ];
+  bool seededAvailable = false;
+  late final _seeded = LocalImageModel.fromJson({
+    ..._model.toJson(),
+    'id': 'seeded',
+    'canvas': {..._model.canvas!.toJson(), 'model': 'seeded'},
+    'inputs': [
+      ..._model.inputs,
+      {'id': 'seed', 'name': 'Seed', 'type': 'integer', 'default': -1},
+    ],
+  });
   @override
   bool get connected => true;
   late final _redraw = LocalImageModel.fromJson({
@@ -1073,6 +1082,7 @@ class _ShowroomComputer extends LocalGenerationController {
     bool agent = false,
   }) async {
     last = prepare();
+    task?.start(id: 'artwork-job');
     return const GenerationRunCompleted();
   }
 
@@ -1117,7 +1127,7 @@ class _ShowroomComputerWithOther extends _ShowroomComputer {
   _ShowroomComputerWithOther(super.ref);
   @override
   Map<String, String> get canvasChoices => {
-    'illustrious': 'Illustration',
+    ...super.canvasChoices,
     '#standalone': 'Standalone Workflow',
   };
 }

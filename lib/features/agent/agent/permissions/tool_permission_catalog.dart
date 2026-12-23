@@ -152,9 +152,6 @@ AgentToolPermissionDescriptor describeAgentToolPermission(String toolName) {
     'get_recent_images',
     'inspect_images',
     'display_images',
-    'inspect_generation_preparation',
-    'get_manual_inpaint_draft',
-    'list_manual_inpaint_drafts',
     'get_prompt_state',
     'get_skill_diagnostics',
     'read_skill',
@@ -170,23 +167,11 @@ AgentToolPermissionDescriptor describeAgentToolPermission(String toolName) {
     'read',
     'interrogate_image',
   };
-  const charged = {
-    'submit_generation_target',
-    'generate_image',
-    'queue_image_task',
-    'submit_generation',
-    'submit_manual_inpaint_draft',
-    'start_generation_queue',
-    'resume_generation_queue',
-    'upscale_image',
-  };
   const destructive = {
     'delete_fixed_tag',
     'delete_tag_library_entry',
     'delete_precise_reference_entry',
     'delete_vibe_library_entry',
-    'cancel_generation_preparation',
-    'cancel_manual_inpaint_draft',
     'remove_character',
     'remove_active_precise_reference',
     'remove_active_vibe',
@@ -228,13 +213,11 @@ AgentToolPermissionDescriptor describeAgentToolPermission(String toolName) {
       AgentPermissionDomain.preciseRefLibrary,
     String() when toolName.contains('inpaint') => AgentPermissionDomain.inpaint,
     'upscale_image' => AgentPermissionDomain.generation,
-    'queue_image_task' ||
     'get_generation_status' => AgentPermissionDomain.generationQueue,
     String() when toolName.contains('generation_queue') =>
       AgentPermissionDomain.generationQueue,
     String()
         when toolName.contains('generation') ||
-            toolName == 'generate_image' ||
             toolName == 'get_recent_images' ||
             toolName == 'inspect_images' ||
             toolName == 'display_images' ||
@@ -289,7 +272,6 @@ AgentToolPermissionDescriptor describeAgentToolPermission(String toolName) {
     'submit_generation_target' ||
     'cancel_local_generation_task' ||
     'deliver_local_generation_images' ||
-    'load_inpaint_draft_into_panel' ||
     'copy_generated_image_to_clipboard' ||
     'send_generated_image_to_krita' => AgentPermissionOperation.execute,
     _ when isDelete => AgentPermissionOperation.delete,
@@ -302,7 +284,6 @@ AgentToolPermissionDescriptor describeAgentToolPermission(String toolName) {
     toolName: toolName,
     domain: domain,
     operation: operation,
-    mayConsumeAnlas: charged.contains(toolName),
     deletesStoredData:
         storedDataDeletions.contains(toolName) ||
         toolName.startsWith('delete_'),

@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:nai_launcher/features/agent/agent/agent_types.dart';
+import 'package:nai_launcher/features/agent/agent/permissions/permissions.dart';
 import 'package:nai_launcher/features/agent/agent/audit/audit_sink.dart';
 import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_image_observation_ledger.dart';
@@ -195,8 +196,8 @@ void main() {
 
     final charged = full.call(
       'w4',
-      'generate_image',
-      arguments: const {'preparation_id': 'prep-1'},
+      'upscale_image',
+      arguments: const {'save_path': 'upscale-1.png'},
     );
     await pumpEventQueue();
     expect(full.coordinator.current?.toolCallId, 'w4');
@@ -216,19 +217,19 @@ void main() {
 
       final charged = autopilot.call(
         'a1',
-        'generate_image',
-        arguments: const {'preparation_id': 'prep-1'},
+        'upscale_image',
+        arguments: const {'save_path': 'upscale-1.png'},
       );
       await pumpEventQueue();
       expect(autopilot.coordinator.current, isNull);
       expect((await charged).isError, isNot(isTrue));
-      expect(autopilot.executed, ['generate_image']);
+      expect(autopilot.executed, ['upscale_image']);
 
       autopilot.chargeConfirmThreshold = 24;
       final costly = autopilot.call(
         'a2',
-        'generate_image',
-        arguments: const {'preparation_id': 'prep-2'},
+        'upscale_image',
+        arguments: const {'save_path': 'upscale-2.png'},
       );
       await pumpEventQueue();
       expect(autopilot.coordinator.current?.request.estimatedAnlas, 24);
@@ -240,7 +241,7 @@ void main() {
       expect(autopilot.coordinator.current?.toolCallId, 'a3');
       autopilot.coordinator.resolve('a3', false);
       expect((await deletion).isError, isTrue);
-      expect(autopilot.executed, ['generate_image']);
+      expect(autopilot.executed, ['upscale_image']);
     },
   );
 
@@ -251,143 +252,118 @@ void main() {
     );
   });
 
-  for (final cost in [0, 24]) {
-    test('two calls return a displayable image at cost $cost', () async {
-      var generations = 0;
-      var reads = 0;
-      var writes = 0;
-      final bytes = Uint8List.fromList(
-        img.encodePng(img.Image(width: 64, height: 64)),
-      );
-      final reference = {
-        'version': 1,
-        'kind': 'generatedImage',
-        'source': 'generation_history',
-        'resourceId': 'new-image',
-      };
-      final tools = McpExternalToolSurface.filter(
-        fakeToolRegistry([
-          FakeAgentTool(
-            name: 'prepare_generation',
-            runner: (args, signal) async => agentToolJsonResult({
-              'ok': true,
-              'status': 'prepared',
-              'operation': 'generate',
-              'preparation_id': 'prep-1',
-              'estimated_anlas': cost,
-              'confirmation_required': cost != 0,
-              'auto_start': true,
-              'parameters': {
-                'prompt': 'long prompt,' * 1000,
-                'width': 64,
-                'height': 64,
-              },
-            }),
-          ),
-          FakeAgentTool(
-            name: 'submit_generation',
-            parameters: const {
-              'type': 'object',
-              'properties': {
-                'preparation_id': {'type': 'string'},
-                'confirmed': {'type': 'boolean', 'const': true},
-              },
-              'required': ['preparation_id'],
-              'additionalProperties': false,
-            },
-            runner: (args, signal) async {
-              expect(args, {
-                'preparation_id': 'prep-1',
-                if (cost > 0) 'confirmed': true,
-              });
-              generations++;
-              return agentToolJsonResult({
-                'ok': true,
-                'images': [
-                  {'resource_ref': reference},
-                ],
-              });
-            },
-          ),
-        ], mode: AgentPermissionMode.fullAccess),
-      ).tools;
-      final pipeline = _Harness(
-        mode: AgentPermissionMode.fullAccess,
-        toolOverrides: tools,
-        estimatedAnlas: cost,
-        imageResponses: McpImageResponseService(
-          resolve: (ref) async {
-            reads++;
-            return ResolvedAgentResource(
-              reference: ref,
-              label: 'new image',
-              bytes: bytes,
-            );
-          },
-          shouldStripMetadata: () => true,
-          writeDisplayFile: (image) async {
-            writes++;
-            return File(p.join(Directory.systemTemp.path, 'new-display.png'));
-          },
-          publishDisplayImage:
-              (bytes, {required mimeType, required metadataStripped}) =>
-                  McpImageDisplayLink(
-                    Uri.parse('http://127.0.0.1:20624/mcp/images/new.png'),
-                    DateTime.utc(2026, 9, 16),
-                  ),
+  test('history lookup and display return a sanitized visible image', () async {
+    var displays = 0;
+    var reads = 0;
+    var writes = 0;
+    final bytes = Uint8List.fromList(
+      img.encodePng(img.Image(width: 64, height: 64)),
+    );
+    final reference = {
+      'version': 1,
+      'kind': 'generatedImage',
+      'source': 'generation_history',
+      'resourceId': 'new-image',
+    };
+    final tools = McpExternalToolSurface.filter(
+      fakeToolRegistry([
+        FakeAgentTool(
+          name: 'get_recent_images',
+          runner: (args, signal) async => agentToolJsonResult({
+            'ok': true,
+            'images': [
+              {'resource_ref': reference},
+            ],
+          }),
         ),
-      );
-      addTearDown(pipeline.dispose);
-      final preparation = await pipeline.call('prepare', 'prepare_generation');
-      expect(generations, 0);
-      expect(jsonEncode(preparation.structuredContent).length, lessThan(500));
-      final next = preparation.structuredContent!['next_action'] as Map;
-      final pending = pipeline.call(
-        'submit',
-        next['tool'] as String,
-        arguments: Map<String, dynamic>.from(next['arguments'] as Map),
-      );
-      if (cost > 0) {
-        await pumpEventQueue();
-        expect(generations, 0);
-        expect(pipeline.coordinator.current?.request.estimatedAnlas, cost);
-        pipeline.coordinator.resolve('submit', true);
-      }
-      final result = await pending;
-      expect(result.isError, isFalse);
-      expect(generations, 1);
-      expect(reads, 1);
-      expect(writes, 1);
-      expect(result.content.where((c) => c.isImage), hasLength(1));
-      final descriptor =
-          (result.structuredContent!['images'] as List).single as Map;
-      expect(
-        descriptor['display_markdown'],
-        descriptor['display_file_markdown'],
-      );
-      expect(descriptor['display_markdown'], contains('new-display.png'));
-      expect(
-        result.structuredContent!['display_markdown'],
-        descriptor['display_markdown'],
-      );
-      expect(
-        (result.content.lastWhere((c) => c.isText) as TextContent).text,
-        descriptor['display_markdown'],
-      );
-      expect(
-        descriptor['display_url_markdown'],
-        contains('/mcp/images/new.png'),
-      );
-      expect(
-        result.structuredContent!['display_instructions'].toString().length,
-        lessThan(600),
-      );
-      expect(
-        pipeline.auditIds.where((id) => id.endsWith('.result')),
-        hasLength(2),
-      );
-    });
-  }
+        FakeAgentTool(
+          name: 'display_images',
+          parameters: const {
+            'type': 'object',
+            'properties': {
+              'resource_refs': {'type': 'array'},
+            },
+            'required': ['resource_refs'],
+            'additionalProperties': false,
+          },
+          runner: (args, signal) async {
+            expect(args, {
+              'resource_refs': [reference],
+            });
+            displays++;
+            return agentToolJsonResult({
+              'ok': true,
+              'images': [
+                {'resource_ref': reference},
+              ],
+            });
+          },
+        ),
+      ], mode: AgentPermissionMode.fullAccess),
+    ).tools;
+    final pipeline = _Harness(
+      mode: AgentPermissionMode.fullAccess,
+      toolOverrides: tools,
+      imageResponses: McpImageResponseService(
+        resolve: (ref) async {
+          reads++;
+          return ResolvedAgentResource(
+            reference: ref,
+            label: 'new image',
+            bytes: bytes,
+          );
+        },
+        shouldStripMetadata: () => true,
+        writeDisplayFile: (image) async {
+          writes++;
+          return File(p.join(Directory.systemTemp.path, 'new-display.png'));
+        },
+        publishDisplayImage:
+            (bytes, {required mimeType, required metadataStripped}) =>
+                McpImageDisplayLink(
+                  Uri.parse('http://127.0.0.1:20624/mcp/images/new.png'),
+                  DateTime.utc(2026, 9, 16),
+                ),
+      ),
+    );
+    addTearDown(pipeline.dispose);
+    final recent = await pipeline.call('recent', 'get_recent_images');
+    expect(displays, 0);
+    final images = recent.structuredContent!['images'] as List;
+    final result = await pipeline.call(
+      'display',
+      'display_images',
+      arguments: {
+        'resource_refs': [(images.single as Map)['resource_ref']],
+      },
+    );
+    expect(result.isError, isFalse);
+    expect(displays, 1);
+    expect(reads, 1);
+    expect(writes, 1);
+    expect(result.content.where((c) => c.isImage), hasLength(1));
+    final descriptor =
+        (result.structuredContent!['images'] as List).single as Map;
+    expect(descriptor['display_markdown'], descriptor['display_file_markdown']);
+    expect(descriptor['display_markdown'], contains('new-display.png'));
+    expect(
+      result.structuredContent!['display_markdown'],
+      descriptor['display_markdown'],
+    );
+    expect(
+      (result.content.lastWhere((c) => c.isText) as TextContent).text,
+      descriptor['display_markdown'],
+    );
+    expect(descriptor['display_url_markdown'], contains('/mcp/images/new.png'));
+    expect(
+      result.structuredContent!['display_instructions'].toString().length,
+      lessThan(600),
+    );
+    expect(
+      pipeline.auditIds.where((id) => id.endsWith('.result')),
+      hasLength(2),
+    );
+  });
 
   test(
     'tools/call sends sanitized full-resolution ImageContent on the wire',
@@ -732,29 +708,41 @@ class _Harness {
             runner: _runner('remove_character'),
           ),
           FakeAgentTool(
-            name: 'generate_image',
+            name: 'upscale_image',
             parameters: const {
               'type': 'object',
               'properties': {
-                'preparation_id': {'type': 'string'},
+                'save_path': {'type': 'string'},
               },
               'additionalProperties': false,
             },
-            runner: _runner('generate_image'),
+            runner: _runner('upscale_image'),
           ),
         ];
     coordinator = McpApprovalCoordinator(
       auditSink: audit,
       estimateAnlas: (_, args) async =>
-          args['preparation_id'] is String ? estimatedAnlas : null,
+          args['save_path'] is String ? estimatedAnlas : null,
       describeFileTargets: (_, _) => const [],
       chargeConfirmThreshold: () => chargeConfirmThreshold,
       isMounted: () => true,
       timeout: timeout,
     );
-    coordinator.configure(fakeToolRegistry(tools, mode: mode));
+    final registry = fakeToolRegistry(
+      tools,
+      mode: mode,
+      descriptors: const {
+        'upscale_image': AgentToolPermissionDescriptor(
+          toolName: 'upscale_image',
+          domain: AgentPermissionDomain.generation,
+          operation: AgentPermissionOperation.update,
+          mayConsumeAnlas: true,
+        ),
+      },
+    );
+    coordinator.configure(registry);
     executor = LauncherMcpToolExecutor(
-      registry: () => fakeToolRegistry(tools, mode: mode),
+      registry: () => registry,
       approvals: coordinator,
       auditSink: audit,
       imageResponses:

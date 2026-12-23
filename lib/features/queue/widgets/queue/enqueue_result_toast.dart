@@ -60,3 +60,9 @@ void showEnqueueResultToast(
 /// 入队抛出意外错误时的提示，不带异常原文。
 void showEnqueueErrorToast(BuildContext context) =>
     AppToast.error(context, context.l10n.queue_enqueueUnexpectedError);
+
+void showEnqueuePreparationToast(BuildContext context, FormatException error) =>
+    AppToast.warning(
+      context,
+      '${context.l10n.localImage_invalid} · ${error.message}',
+    );

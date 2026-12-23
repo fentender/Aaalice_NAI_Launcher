@@ -1095,8 +1095,11 @@ class AppLocalizationsJa extends AppLocalizations {
       '選択中のモデルでは、この操作がパソコンから公開されていません。';
 
   @override
-  String get localImageQueueUsesNovelAI =>
-      '次のタスクは NovelAI を使用します。続行するにはチャンネルを切り替えてください。';
+  String get localImageQueueMissingWorkflow =>
+      '先頭のタスクに PC ワークフローのスナップショットがありません。';
+
+  @override
+  String get localImageQueueWrongComputer => 'このタスクをキューに追加したときの PC に接続してください。';
 
   @override
   String get localImage_code => 'PC の接続コード';

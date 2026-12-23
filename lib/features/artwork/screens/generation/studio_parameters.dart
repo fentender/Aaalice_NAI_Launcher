@@ -14,16 +14,11 @@ extension _StudioParameters on _StudioEditorState {
     if (saving || !flush() || !await persist() || !mounted) return;
     final target = work;
     final progress = target.progress;
-    final cloud = target.selected == ''
-        ? binding?.model ?? target.metadata?.importableModel
-        : null;
     await openModelShowroom(
       context,
       current: target.selected,
-      cloudModel: cloud ?? const ImageParams().model,
-      apply: (page, id, model, {recipe}) => bindModel(
+      apply: (page, id, {recipe}) => bindModel(
         id,
-        model,
         recipe: recipe,
         current: () =>
             mounted &&
@@ -37,8 +32,7 @@ extension _StudioParameters on _StudioEditorState {
   }
 
   Future<bool> bindModel(
-    String id,
-    String cloud, {
+    String id, {
     required bool Function() current,
     DisplayRecipe? recipe,
     BuildContext? page,
@@ -47,24 +41,18 @@ extension _StudioParameters on _StudioEditorState {
     final pc = ref.read(localGenerationProvider);
     if (pc.busy || pc.hasJob) return false;
     final before = work.version(doc, pc);
-    final local = id.isEmpty
-        ? null
-        : matchWorkflow(
-            pc,
-            id,
-            work.operation,
-            preferred: recipe?.workflow.id ?? before.workflow?.id,
-          );
-    if (id.isNotEmpty && (local == null || doc.fields.length > 2)) {
+    final local = matchWorkflow(
+      pc,
+      id,
+      work.operation,
+      preferred: recipe?.workflow.id ?? before.workflow?.id,
+    );
+    if (local == null || doc.fields.length > 2) {
       return ModelChange.unavailable(page);
     }
-    final next = (model: id.isEmpty ? cloud : id, workflow: local?.id);
+    final next = (model: id, workflow: local.id);
     final after = work.version(doc, pc, candidate: next);
-    final parameters = after.parameters;
-    if (parameters == null ||
-        after.base != null && !canUseCloud(after.base!, work.operation)) {
-      return ModelChange.unavailable(page);
-    }
+    final parameters = after.parameters!;
     final change = ModelChange.prepare(before.parameters, parameters);
     var nextDoc = doc;
     var nextParameters = change.parameters;
@@ -92,7 +80,7 @@ extension _StudioParameters on _StudioEditorState {
         !current() ||
         pc.busy ||
         pc.hasJob ||
-        local != null && !pc.models.contains(local)) {
+        !pc.models.contains(local)) {
       return false;
     }
     refreshParameters(() {
@@ -104,7 +92,7 @@ extension _StudioParameters on _StudioEditorState {
       }
       parameterEdits = {
         ...parameterEdits,
-        after.parameterKey: nextParameters.encode(),
+        after.parameterKey!: nextParameters.encode(),
       };
       edit = CreationEdit.parameters;
     });
@@ -124,7 +112,8 @@ extension _StudioParameters on _StudioEditorState {
     final edits = parameterEdits;
     final key = version.parameterKey;
     return (next) {
-      if (!mounted ||
+      if (key == null ||
+          !mounted ||
           target != work ||
           edits != parameterEdits ||
           work.version(doc, ref.read(localGenerationProvider)).parameterKey !=
@@ -141,7 +130,6 @@ extension _StudioParameters on _StudioEditorState {
     final parameters = canvasParameters(version);
     final name =
         version.workflow?.canvas?.name ??
-        version.base?.model ??
         binding?.model ??
         (work.model.isEmpty ? context.l10n.generation_model : work.model);
     final locked = parameters?.locks.contains('model') ?? false;
@@ -205,7 +193,6 @@ extension _StudioParameters on _StudioEditorState {
         ? referenceLimit(
             computer,
             work.selected,
-            version.base,
             preferred:
                 binding?.workflow ?? work.image.computerReceipt?.workflow,
           )
@@ -271,7 +258,6 @@ extension _StudioParameters on _StudioEditorState {
     final options = ModelOptions(
       pc,
       target.operation,
-      version().base ?? const ImageParams(),
       localAllowed: doc.fields.length == 2,
     );
     bool current() =>
@@ -322,11 +308,9 @@ extension _StudioParameters on _StudioEditorState {
           key: ObjectKey(items),
           items: items,
           selected: target.selected,
-          cloudModel: version().base?.model ?? const ImageParams().model,
           current: current,
-          apply: (page, id, cloud, {recipe}) => bindModel(
+          apply: (page, id, {recipe}) => bindModel(
             id,
-            cloud,
             recipe: recipe,
             current: () => page.mounted && current(),
             page: page,
@@ -335,8 +319,7 @@ extension _StudioParameters on _StudioEditorState {
         );
       }),
       selectModel: (model) async {
-        final chosen = ImageModels.supportedModels.contains(model) ? '' : model;
-        if (!await bindModel(chosen, model, current: current) ||
+        if (!await bindModel(model, current: current) ||
             !mounted ||
             commandId != id ||
             work != target) {
@@ -348,12 +331,12 @@ extension _StudioParameters on _StudioEditorState {
         revision = store.find(target.image.id)?.revision;
         if (!current()) return false;
         refreshParameters(() => commandStatus = l.creation_updated);
-        await recordModelUse(chosen);
+        await recordModelUse(model);
         return current();
       },
       describe: () => {
         'image': target.image.id,
-        'model': version().workflow?.canvas?.model ?? version().base?.model,
+        'model': version().workflow?.canvas?.model,
         'operation': target.operation,
         'prompts': doc.effectiveFields,
         'locked_terms': [
@@ -362,7 +345,7 @@ extension _StudioParameters on _StudioEditorState {
         ],
       },
       parameters: () => version().parameters,
-      apply: (p) => applied(changeParameters(version().parameterKey, p)),
+      apply: (p) => applied(changeParameters(version().parameterKey!, p)),
       editPrompt: (positive, negative) async {
         final terms = resourcesFor(0);
         await terms.load();
@@ -380,11 +363,11 @@ extension _StudioParameters on _StudioEditorState {
         if (!update(next)) return false;
         return applied(persist());
       },
-      estimate: (_) async => 0,
       generate: (signal) async {
+        if (!current()) return const GenerationCancelledBeforeStart();
         GenerationTask? task;
         void cancel(String? _) {
-          if (task != null) unawaited(task!.cancel());
+          if (task case final active?) unawaited(active.cancel());
         }
 
         signal?.addListener(cancel);
@@ -392,8 +375,10 @@ extension _StudioParameters on _StudioEditorState {
           return await version().submit(
             container,
             agent: true,
-            confirmCost: (_) async => current(),
-            onTask: (value) => task = value,
+            onTask: (value) {
+              task = value;
+              if (signal?.aborted == true) unawaited(value.cancel());
+            },
             onSubmitted: () {
               if (mounted && work == target) {
                 refreshParameters(

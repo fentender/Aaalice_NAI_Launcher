@@ -11,8 +11,6 @@ import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_image_observation_ledger.dart';
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
 import 'package:nai_launcher/desktop/presentation/mcp/services/mcp_external_tool_registry_factory.dart';
-import 'package:nai_launcher/desktop/presentation/mcp/services/mcp_image_tool_descriptions.dart';
-import 'package:nai_launcher/desktop/presentation/mcp/services/mcp_tool_session_scope.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 
 final _refProvider = Provider<Ref>((ref) => ref);
@@ -79,20 +77,16 @@ void main() {
     }
   });
 
-  test('external precise reference library schemas include outfit', () {
-    final tools = factory.build(AgentPermissionMode.fullAccess).tools;
-    for (final name in [
-      'list_precise_reference_library',
-      'create_precise_reference_entry',
-      'update_precise_reference_entry',
-    ]) {
-      final tool = tools.singleWhere((tool) => tool.name == name);
-      expect(tool.parameters['properties']['type']['enum'], [
-        'character',
-        'style',
-        'characterAndStyle',
-        'costume',
-      ]);
+  test('external MCP does not expose retired precise reference tools', () {
+    for (final mode in AgentPermissionMode.values) {
+      final names = factory.build(mode).tools.map((tool) => tool.name);
+      for (final name in [
+        'list_precise_reference_library',
+        'create_precise_reference_entry',
+        'update_precise_reference_entry',
+      ]) {
+        expect(names, isNot(contains(name)), reason: mode.name);
+      }
     }
   });
 
@@ -182,12 +176,7 @@ void main() {
   test('external image tools use full-resolution path-free contracts', () {
     final tools = factory.build(AgentPermissionMode.fullAccess).tools;
     expect(tools.map((tool) => tool.name), contains('display_images'));
-    for (final name in [
-      'generate_image',
-      'submit_generation',
-      'display_images',
-      'inspect_images',
-    ]) {
+    for (final name in ['display_images', 'inspect_images']) {
       final tool = tools.singleWhere((tool) => tool.name == name);
       expect(tool.description, contains('full-resolution MCP ImageContent'));
       expect(tool.description, contains('top-level display_markdown'));
@@ -196,11 +185,7 @@ void main() {
       expect(tool.description, isNot(contains('workspace-relative')));
       expect(tool.description, isNot(contains('NOT shown to the user')));
     }
-    for (final name in [
-      'generate_image',
-      'submit_generation',
-      'display_images',
-    ]) {
+    for (final name in ['display_images']) {
       expect(
         tools.singleWhere((tool) => tool.name == name).description,
         contains('its own turn'),
@@ -226,93 +211,25 @@ void main() {
     );
     expect(display.description, contains('Cherry Studio'));
     expect(display.description, contains('HTTP reference'));
-    for (final name in [
-      'generate_image',
-      'submit_generation',
-      'display_images',
-      'inspect_images',
-    ]) {
+    for (final name in ['display_images', 'inspect_images']) {
       expect(
         tools.singleWhere((tool) => tool.name == name).description.length,
         lessThan(1200),
       );
     }
-    final generate = tools.singleWhere((tool) => tool.name == 'generate_image');
-    expect(generate.description, contains('ONLY prepares'));
-    expect(generate.parameters['required'], isNot(contains('prompt')));
-    for (final name in [
-      'prepare_generation',
-      'update_generation_preparation',
-      'generate_image',
-      'queue_image_task',
-    ]) {
-      final tool = tools.singleWhere((tool) => tool.name == name);
-      expect(
-        tool.parameters['properties']['include_parameters']['type'],
-        'boolean',
-      );
-    }
-    final context = tools.singleWhere(
-      (tool) => tool.name == 'get_application_context',
-    );
-    expect(
-      context.parameters['properties']['include_draft_details']['type'],
-      'boolean',
-    );
-    final submit = tools.singleWhere(
-      (tool) => tool.name == 'submit_generation',
-    );
-    expect(
-      submit.parameters['properties']['include_display_file']['type'],
-      'boolean',
-    );
-    expect(submit.description, contains('no status/history/display call'));
   });
 
-  test('create_inpaint_mask sends MCP clients to inspect_images', () {
-    final tool = factory
-        .build(AgentPermissionMode.fullAccess)
-        .tools
-        .singleWhere((tool) => tool.name == 'create_inpaint_mask');
-
-    expect(tool.description, contains('inspect_images'));
-    expect(tool.description, contains('resource_ref'));
-    expect(tool.description, contains('full resolution'));
-    expect(tool.description, isNot(contains('read tool')));
-    expect(
-      tool.parameters['properties']['regions']['maxItems'],
-      16,
-      reason: 'the description override must keep the authored mask schema',
-    );
-  });
-
-  test('page editors tell MCP clients they are not generation steps', () {
+  test('existing queue controls require the preparation and confirmation', () {
     final tools = factory.build(AgentPermissionMode.fullAccess).tools;
-    for (final entry in mcpToolDescriptionSuffixes.entries) {
-      final tool = tools.singleWhere((tool) => tool.name == entry.key);
-      expect(tool.description, endsWith(entry.value), reason: entry.key);
-      expect(
-        tool.description,
-        contains('prepare_generation'),
-        reason: entry.key,
-      );
-    }
-    final prepare = tools.singleWhere(
-      (tool) => tool.name == 'prepare_generation',
-    );
-    expect(prepare.description, contains('leave the launcher page untouched'));
-    expect(prepare.description, contains('do not edit the page first'));
-    for (final name in [
-      'generate_image',
-      'submit_generation',
-      'display_images',
-      'inspect_images',
-    ]) {
-      expect(
-        tools.singleWhere((tool) => tool.name == name).description,
-        isNot(contains('not a generation step')),
-        reason: name,
-      );
+    final names = tools.map((tool) => tool.name);
+    expect(names, contains('prepare_generation_queue_execution'));
+    for (final name in ['start_generation_queue', 'resume_generation_queue']) {
+      final tool = tools.singleWhere((tool) => tool.name == name);
+      expect(tool.parameters['required'], [
+        'queue_preparation_id',
+        'confirmed',
+      ]);
+      expect(tool.parameters['properties']['confirmed']['const'], true);
     }
   });
 
@@ -331,51 +248,17 @@ void main() {
 
   test('one client never inherits another observation', () async {
     final ledger = AgentImageObservationLedger();
-    final scoped = McpExternalToolRegistryFactory(
-      ref: container.read(_refProvider),
-      supportDir: root,
-      workspaceDir: root.path,
-      isHostAlive: () => true,
-      observationLedger: ledger,
-    );
-    final tools = {
-      for (final tool in scoped.build(AgentPermissionMode.fullAccess).tools)
-        tool.name: tool,
-    };
     final source = File('${root.path}/source.png');
     await source.writeAsBytes(_png(512, 512));
     ledger.recordToolResult('session-a', _observedImage(source.path));
 
-    // 只有 subtract 的选区在台账门禁之后、估价之前失败，断言因此收在门禁本身。
-    Future<Object?> maskAs(String sessionId) async {
-      final result = await McpToolSessionScope.run(
-        sessionId,
-        () => tools['create_inpaint_mask']!.execute('mask-$sessionId', {
-          'source_image': 'source.png',
-          'prompt': 'fix the hand',
-          'focused': false,
-          'preview': false,
-          'regions': const [
-            {
-              'shape': 'rect',
-              'mode': 'subtract',
-              'x': 0.4,
-              'y': 0.4,
-              'width': 0.2,
-              'height': 0.2,
-            },
-          ],
-        }),
-      );
-      return result.details['code'];
-    }
-
-    expect(await maskAs('session-b'), 'image_not_observed');
-    expect(await maskAs('session-a'), 'empty_mask');
+    bool observed(String owner) =>
+        ledger.hasObserved(owner, paths: [source.path], sourceLongSide: 512);
+    expect(observed('session-b'), isFalse);
+    expect(observed('session-a'), isTrue);
 
     ledger.retainSessions(const ['session-b']);
-
-    expect(await maskAs('session-a'), 'image_not_observed');
+    expect(observed('session-a'), isFalse);
   });
 
   test('full access exposes write operations', () {

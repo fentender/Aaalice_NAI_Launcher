@@ -33,7 +33,7 @@ import '../../../model_catalog/model_selection.dart';
 import 'result_comparison.dart';
 
 LocalWorkflowDraft? studioInpaintDraft(LocalGenerationController pc) {
-  final draft = pc.usesComputer ? pc.canvasDraft('inpaint') : null;
+  final draft = pc.canvasDraft('inpaint');
   return draft?.model.canvas?.operation == 'inpaint' ? draft : null;
 }
 
@@ -295,7 +295,6 @@ class _RetouchState extends ConsumerState<_Retouch> {
         parameters: () => parameters,
         apply: (_) async => false,
         editPrompt: (_, _) async => false,
-        estimate: (_) async => 0,
         generate: (_) async => const GenerationCancelledBeforeStart(),
       );
       setState(() {

@@ -11,7 +11,6 @@ void main() {
     parameters: () => null,
     apply: (_) async => false,
     editPrompt: (_, _) async => false,
-    estimate: (_) async => 0,
     generate: (_) async => outcome,
     fixedOperation: 'generation',
   );
@@ -26,16 +25,10 @@ void main() {
           'generation_failed',
           'CUDA out of memory',
         ),
-        (const GenerationBusy(), 'generation_page_busy', 'Another generation'),
         (
-          const GenerationAuthRequired(),
-          'generation_not_started',
-          'authentication is required',
-        ),
-        (
-          const GenerationCooldownActive(),
-          'generation_not_started',
-          'interval has not elapsed',
+          const GenerationBusy(),
+          'generation_page_busy',
+          'The computer is busy',
         ),
         (
           const GenerationRunCancelled(),
@@ -45,22 +38,18 @@ void main() {
         (
           const GenerationDisposed(),
           'generation_interrupted',
-          'Generation was interrupted',
+          'Generation did not complete',
         ),
       ];
 
       for (final (outcome, expectedCode, expectedText) in cases) {
-        final tool = buildCommand(outcome)
-            .tools()
-            .firstWhere((t) => t.name == 'submit_generation_target');
+        final tool = buildCommand(
+          outcome,
+        ).tools().firstWhere((t) => t.name == 'submit_generation_target');
         final result = await tool.execute('call-${outcome.runtimeType}', {});
         expect(result.isError, isTrue, reason: '${outcome.runtimeType}');
         final payload = result.details as Map<String, dynamic>;
-        expect(
-          payload['code'],
-          expectedCode,
-          reason: '${outcome.runtimeType}',
-        );
+        expect(payload['code'], expectedCode, reason: '${outcome.runtimeType}');
         expect(
           payload['message'],
           contains(expectedText),

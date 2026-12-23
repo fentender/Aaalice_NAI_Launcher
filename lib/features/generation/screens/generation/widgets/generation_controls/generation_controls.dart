@@ -5,14 +5,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:nai_launcher/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/shared/utils/localization_extension.dart';
-import 'package:nai_launcher/features/generation/providers/generation/image_generation_selectors.dart';
 import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/desktop/presentation/providers/krita/krita_bridge_notifier.dart';
 import 'package:nai_launcher/features/generation/screens/generation/handlers/generation_action_handlers.dart';
-import 'package:nai_launcher/shared/widgets/common/app_toast.dart';
 import 'generate_button.dart';
 import '../../../../../prompt/screens/generation/widgets/generation_controls/random_mode_toggle.dart';
 import '../local_generation_panel.dart';
@@ -32,21 +29,11 @@ class GenerationControls extends ConsumerStatefulWidget {
 class _GenerationControlsState extends ConsumerState<GenerationControls> {
   @override
   Widget build(BuildContext context) {
-    final batchStatus = ref.watch(
-      imageGenerationNotifierProvider.select(selectGenerationButtonViewData),
-    );
-    final cooldownState = ref.watch(generationCooldownProvider);
     final isKritaGenerating =
         PlatformCapabilities.current.supportsKritaBridge &&
         ref.watch(kritaBridgeNotifierProvider).isBridgeGenerating;
-    final isLauncherGenerating = batchStatus.isGenerating;
     final computer = ref.watch(localGenerationProvider);
-    final usesComputer = computer.usesComputer;
-    final isGenerating =
-        isLauncherGenerating || isKritaGenerating || computer.busy;
-
-    // 生成中常驻显示取消入口（与移动端一致）
-    final showCancel = isLauncherGenerating || computer.canCancel;
+    final isGenerating = isKritaGenerating || computer.busy;
 
     final randomMode = ref.watch(randomPromptModeProvider);
     final showRandomTools = ref.watch(randomPromptToolsVisibilityProvider);
@@ -59,18 +46,13 @@ class _GenerationControlsState extends ConsumerState<GenerationControls> {
     final compact = widget.compact;
     final params = ref.watch(generationParamsNotifierProvider);
     final workflow = ref.watch(imageWorkflowControllerProvider);
-    final int? count = usesComputer
-        ? computer
-                  .canvasDraft(computer.canvasOperation(workflow, params))
-                  ?.parameters
-                  .values['batch_size']
-              as int?
-        : params.nSamples * ref.watch(imagesPerRequestProvider);
-    
-    final leftActions = <Widget>[
-      if (usesComputer || computer.hasJob || computer.trackingAgent)
-        const LocalCanvasTaskStatus(),
-    ];
+    final count =
+        computer
+                .canvasDraft(computer.canvasOperation(workflow, params))
+                ?.parameters
+                .values['batch_size']
+            as int?;
+
     final rightActions = <Widget>[
       if (showRandomTools)
         RandomModeToggle(enabled: randomMode, compact: compact),
@@ -78,54 +60,31 @@ class _GenerationControlsState extends ConsumerState<GenerationControls> {
 
     // 由子控件的实际布局尺寸决定是否换行，而不是把 compact 或文本
     // 缩放直接等同于窄布局。这样能放下时始终保持单行和主按钮几何居中。
-    return _GenerationControlsLayout(
-      leftActions: leftActions,
+    final controls = _GenerationControlsLayout(
+      leftActions: compact ? const [] : const [LocalCanvasTaskStatus()],
       primaryAction: SizedBox(
         key: const ValueKey('generation-footer-primary-action'),
         child: GenerateButtonWithCost(
           count: isUpscaleMode || workflow.isEnhance ? null : count ?? 1,
           height: 48,
           isGenerating: isGenerating,
-          showCancel: showCancel,
-          batchStatus: batchStatus,
-          cooldownRemainingSeconds: usesComputer
-              ? 0
-              : cooldownState.remainingSeconds,
-          onGenerate: () => unawaited(_handleGenerate(context, ref)),
-          onCancel: computer.canCancel
-              ? computer.cancel
-              : () =>
-                    ref.read(imageGenerationNotifierProvider.notifier).cancel(),
-          onSkipCurrent: () => ref
-              .read(imageGenerationNotifierProvider.notifier)
-              .skipCurrentRequest(),
-          showCost: !isUpscaleMode && !usesComputer,
-          requiresLogin: false,
+          showCancel: computer.canCancel,
+          onGenerate: () => unawaited(generateWithProtection(context, ref)),
+          onCancel: computer.cancel,
           compact: compact,
         ),
       ),
       rightActions: rightActions,
     );
-  }
+    if (!compact) return controls;
 
-  Future<void> _handleGenerate(BuildContext context, WidgetRef ref) async {
-    final computer = ref.read(localGenerationProvider);
-    if (computer.restoringConnection) {
-      await computer.restore();
-      if (!context.mounted || computer.phase == LocalPhase.failed) return;
-    }
-    if (computer.usesComputer) {
-      await submitComputerGeneration(context, ref);
-      return;
-    }
-
-    final params = ref.read(generationParamsNotifierProvider);
-    if (params.prompt.isEmpty) {
-      AppToast.warning(context, context.l10n.generation_pleaseInputPrompt);
-      return;
-    }
-
-    await submitGenerationWithProtection(context, ref);
+    // 状态行可以增减，底部操作行只按操作本身的尺寸换行。
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.end,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [const LocalCanvasTaskStatus(), controls],
+    );
   }
 }
 

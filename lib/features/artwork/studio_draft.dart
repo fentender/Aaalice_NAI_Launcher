@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../prompt/utils/prompt_edit_document.dart';
 import '../gallery/data/models/gallery/nai_image_metadata.dart';
-import '../generation/data/models/image/image_params.dart';
 import '../generation/providers/generation/generation_models.dart';
 import 'studio_taxonomy.dart';
 
@@ -141,32 +140,6 @@ class StudioDraft {
         yield* _words(field, child, '$wrapper${span.prefix}|${span.suffix}');
       }
     }
-  }
-
-  /// 记录已包含当时实际生效的预设词。重建一次纯文本请求，绝不附带画布上的图片或参考图。
-  ImageParams? novelVersion(GeneratedImage image, NaiImageMetadata? metadata) {
-    final model = metadata?.importableModel;
-    if (image.computerReceipt != null || metadata == null || model == null) {
-      return null;
-    }
-    final base = ImageParams(model: model);
-    return base.copyWith(
-      prompt: fields[0],
-      negativePrompt: fields[1],
-      useCoords: metadata.characterUseCoords ?? false,
-      modelMode: metadata.modelMode ?? base.modelMode,
-      width: metadata.width ?? image.width,
-      height: metadata.height ?? image.height,
-      steps: metadata.steps ?? base.steps,
-      scale: metadata.scale ?? base.scale,
-      sampler: metadata.importableSampler ?? base.sampler,
-      noiseSchedule: metadata.importableNoiseSchedule ?? base.noiseSchedule,
-      cfgRescale: metadata.cfgRescale ?? base.cfgRescale,
-      qualityToggle: false,
-      ucPreset: 3,
-      omitQualityTagHint: true,
-      omitUcPresetTagHint: true,
-    );
   }
 
   StudioDraft copy({

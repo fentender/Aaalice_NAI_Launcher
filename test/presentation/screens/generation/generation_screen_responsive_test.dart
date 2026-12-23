@@ -185,7 +185,10 @@ void main() {
     );
     final precision = find.byKey(const ValueKey('creation-precision'));
     expect(precision.hitTestable(), findsOneWidget);
-    expect(tester.getCenter(precision).dy, closeTo(tester.getCenter(mode).dy, 1));
+    expect(
+      tester.getCenter(precision).dy,
+      closeTo(tester.getCenter(mode).dy, 1),
+    );
     expect(find.text('入库'), findsNothing);
     Future<void> choose(Finder button, String value) async {
       await tap(button);
@@ -248,7 +251,10 @@ void main() {
       container.read(imageWorkflowControllerProvider),
       container.read(generationParamsNotifierProvider),
     );
-    expect(find.descendant(of: count, matching: find.text('2')), findsOneWidget);
+    expect(
+      find.descendant(of: count, matching: find.text('2')),
+      findsOneWidget,
+    );
     expect(find.text('生成'), findsOneWidget);
     await choose(ratio, '9:16 ');
     expect(queued().inputs['height'], 1536);
@@ -1914,7 +1920,6 @@ void main() {
     },
   );
 
-
   testWidgets('fixed-tags state survives overlay to side-panel transition', (
     tester,
   ) async {
@@ -2151,7 +2156,6 @@ class _PreviewImages extends ImageGenerationNotifier {
   }
 }
 
-
 class _ModeAgent extends _ReviewAgent {
   @override
   String? get activeTarget => 'generation';
@@ -2364,9 +2368,6 @@ class _CanvasComputer extends LocalGenerationController {
   LocalWorkflowRequest? request;
 
   @override
-  bool get usesComputer => true;
-
-  @override
   bool get connected => true;
 
   @override
@@ -2416,8 +2417,6 @@ class _FixedLayoutModeNotifier extends GenerationLayoutModeNotifier {
   GenerationLayoutMode build() => mode;
 }
 
-
-
 class _FakeShortcutConfigNotifier extends ShortcutConfigNotifier {
   @override
   Future<ShortcutConfig> build() async => ShortcutConfig.createDefault();
@@ -2438,7 +2437,8 @@ class _PromptStateTestStorage extends LocalStorageService {
 Finder _studioScroll(Finder scope, Axis axis) => find.descendant(
   of: scope,
   matching: find.byWidgetPredicate(
-    (widget) => widget is Scrollable &&
+    (widget) =>
+        widget is Scrollable &&
         axisDirectionToAxis(widget.axisDirection) == axis,
   ),
 );

@@ -10,7 +10,6 @@ import '../../../generation/providers/image_generation_provider.dart';
 import '../../../generation/services/image_workflow_launcher.dart';
 import '../../../generation/widgets/image_editor/image_editor_types.dart';
 import 'generation_image_workflow_service.dart';
-import 'manual_inpaint_toolbox.dart';
 
 /// Production adapter over the same launchers used by image preview actions.
 /// It only needs the Ref available to the registry builder plus the root
@@ -21,16 +20,13 @@ final class ApplicationGenerationImageWorkflowLauncher
     required Ref ref,
     required NavigatorState? Function() navigator,
     required Future<void> Function() openGeneration,
-    required ManualInpaintToolbox manualInpaintToolbox,
   }) : _ref = ref,
        _navigator = navigator,
-       _openGeneration = openGeneration,
-       _manualInpaintToolbox = manualInpaintToolbox;
+       _openGeneration = openGeneration;
 
   final Ref _ref;
   final NavigatorState? Function() _navigator;
   final Future<void> Function() _openGeneration;
-  final ManualInpaintToolbox _manualInpaintToolbox;
 
   BuildContext _rootContext() {
     final context = _navigator()?.context;
@@ -63,17 +59,6 @@ final class ApplicationGenerationImageWorkflowLauncher
           reference,
         );
         return const {'started': true, 'awaiting_user': true};
-      case GenerationImageWorkflowMode.inpaint:
-        final result = await _manualInpaintToolbox.createDraftFromResource(
-          reference,
-        );
-        if (result.isError) {
-          throw StateError(
-            result.details['message']?.toString() ??
-                'Unable to open inpaint draft.',
-          );
-        }
-        return {'draft': result.details['draft']};
       case GenerationImageWorkflowMode.variations:
         await ImageWorkflowLauncher.prepareVariationsFromRef(
           _rootContext(),
@@ -84,8 +69,6 @@ final class ApplicationGenerationImageWorkflowLauncher
         if (!isCurrent()) return const {};
         await _openGeneration();
         return const {};
-      case GenerationImageWorkflowMode.director:
-        throw UnsupportedError('Director Tools is unavailable.');
       case GenerationImageWorkflowMode.enhance:
         ImageWorkflowLauncher.openEnhanceFromRef(_ref, imageBytes);
         await _openGeneration();

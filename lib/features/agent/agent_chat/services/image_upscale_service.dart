@@ -4,71 +4,49 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../agent/agent_types.dart';
 import '../../agent/harness/harness_types.dart';
-import '../../../../core/utils/app_logger.dart';
 import '../../../generation/utils/nai_resolution_adapter.dart';
-import '../../../gallery/data/services/metadata/unified_metadata_parser.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
 import 'local_generation_toolbox.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import 'agent_image_source_loader.dart';
 import 'defined_agent_tool.dart';
 import 'generation_image_read_contract.dart';
-import 'generation_preparation_runtime.dart';
 import 'generation_save_path_exporter.dart';
 import 'generation_save_path_validator.dart';
 
-enum UpscaleBackend { novelai, computer }
-
-typedef ImageUpscaleQuote = ({String key, int cost});
-
-/// 智能体与 MCP 的放大：后端与倍率只按本次参数覆盖，不写回生成页设置；
-/// 结果按衍生图登记进生成历史，携带原图自身的元数据。
+/// 等待电脑放大并登记一张明确交付的衍生图。
 final class ImageUpscaleService {
   ImageUpscaleService(
     this._ref, {
-    required this.allowComputer,
     required AgentImageSourceLoader sourceLoader,
     required GenerationSavePathValidator savePathValidator,
     required GenerationSavePathExporter exporter,
     required GenerationImageReadContract readContract,
-    required bool referencesGalleryOriginal,
   }) : _sourceLoader = sourceLoader,
        _savePathValidator = savePathValidator,
        _exporter = exporter,
-       _readContract = readContract,
-       _referencesGalleryOriginal = referencesGalleryOriginal;
+       _readContract = readContract;
 
-  static const _logTag = 'AgentUpscale';
   static const _busyTimeout = Duration(seconds: 300);
-
-  final bool allowComputer;
 
   final Ref _ref;
   final AgentImageSourceLoader _sourceLoader;
   final GenerationSavePathValidator _savePathValidator;
   final GenerationSavePathExporter _exporter;
   final GenerationImageReadContract _readContract;
-  final bool _referencesGalleryOriginal;
 
-  /// NovelAI 云端放大已移除，当前仅保留本地电脑放大，无需报价。
-  Future<ImageUpscaleQuote?> quote(Map<String, dynamic> args) async => null;
-
-  /// [quote] 是审批时报出的价格；当前仅支持本地电脑放大。
   Future<AgentToolResult> upscale(
-    String toolCallId,
     Map<String, dynamic> args,
-    ImageUpscaleQuote? quote, [
     AbortSignal? signal,
     AgentToolUpdateCallback? onUpdate,
-  ]) async {
-    final settingsResult = _resolveSettings(args);
-    if (settingsResult.errorOrNull case final rejection?) return rejection;
-    final settings = settingsResult.valueOrNull!;
-    if (settings != UpscaleBackend.computer) {
-      return agentToolError(
-        'backend_unavailable',
-        'NovelAI cloud upscale has been removed; use backend computer.',
-      );
+  ) async {
+    final backend = args['backend'];
+    if (backend != null && backend != 'computer' && backend != 'comfyui') {
+      return agentToolError('invalid_backend', 'Use the computer backend.');
+    }
+    final scale = args['scale'];
+    if (scale != null && (scale is! num || !scale.isFinite || scale <= 0)) {
+      return agentToolError('invalid_scale', 'Expected a positive scale.');
     }
     final source = await _sourceLoader.load(args);
     if (source.error case final error?) return error;
@@ -191,48 +169,10 @@ final class ImageUpscaleService {
     );
   }
 
-  HarnessResult<UpscaleBackend, AgentToolResult> _resolveSettings(
-    Map<String, dynamic> args,
-  ) {
-    final backend = args['backend'];
-    if (allowComputer &&
-        (backend == 'computer' ||
-            backend == 'comfyui' ||
-            (backend == null &&
-                _ref.read(localGenerationProvider).usesComputer))) {
-      final scale = args['scale'];
-      if (scale != null && (scale is! num || !scale.isFinite || scale <= 0)) {
-        return err(
-          agentToolError('invalid_scale', 'Expected a positive scale.'),
-        );
-      }
-      return ok(UpscaleBackend.computer);
-    }
-    if (backend != 'novelai' && (backend != null || !allowComputer)) {
-      return err(
-        agentToolError('invalid_backend', 'Specify an available backend.'),
-      );
-    }
-    if (args.containsKey('workflow') || args.containsKey('inputs')) {
-      return err(
-        agentToolError(
-          'invalid_backend',
-          'Computer inputs require backend computer.',
-        ),
-      );
-    }
-    if (args.containsKey('scale')) {
-      return err(
-        agentToolError('scale_unsupported', 'NovelAI has fixed scale.'),
-      );
-    }
-    return ok(UpscaleBackend.novelai);
-  }
-
   Future<HarnessResult<String?, AgentToolResult>> _resolveSavePath(
     Object? requested,
   ) async {
-    // 衍生图不带生成种子，{seed} 必然展开失败，付费前就拒绝。
+    // 放大结果没有生成种子，提交前拒绝无法展开的占位符。
     if (requested is String && requested.contains('{seed}')) {
       return err(
         agentToolError(
@@ -248,14 +188,9 @@ final class ImageUpscaleService {
     GeneratedImage image,
     String? savePath,
   ) {
-    final source = savePath != null
-        ? GenerationSavePathSource.caller
-        : _referencesGalleryOriginal
-        ? GenerationSavePathSource.galleryOriginal
-        : null;
-    if (source == null) return Future.value();
+    if (savePath == null) return Future.value();
     return _exporter.export(
-      source: source,
+      source: GenerationSavePathSource.caller,
       id: image.id,
       index: 1,
       total: 1,
@@ -265,21 +200,5 @@ final class ImageUpscaleService {
       template: savePath,
       originalPath: image.filePath,
     );
-  }
-
-  /// 与 DLSS 等衍生图一致：只搬原图的文本与 EXIF 块，结果已付费，搬不了也保留。
-  static Uint8List carrySourceMetadata(Uint8List source, Uint8List output) {
-    try {
-      return UnifiedMetadataParser.copySupportedMetadata(
-        source: source,
-        targetPng: output,
-      );
-    } on FormatException catch (error) {
-      AppLogger.w(
-        'Upscale result kept without source metadata: $error',
-        _logTag,
-      );
-      return output;
-    }
   }
 }

@@ -50,11 +50,11 @@ final class _ScriptedQueue extends QueueExecutionNotifier {
   }
 
   @override
-  Future<void> resume() async {
+  Future<QueueStartResult> resume({bool Function()? stillConfirmed}) async {
     calls.add('resume');
-    if (state.isPaused) {
-      state = state.copyWith(status: QueueExecutionStatus.running);
-    }
+    if (!state.isPaused) return QueueStartResult.notPaused;
+    state = state.copyWith(status: QueueExecutionStatus.running);
+    return QueueStartResult.started;
   }
 }
 
@@ -255,5 +255,4 @@ void main() {
     expect(calls, ['pause']);
     expect(tester.takeException(), isNull);
   });
-
 }

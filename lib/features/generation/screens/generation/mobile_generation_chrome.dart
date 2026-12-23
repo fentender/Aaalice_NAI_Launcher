@@ -103,7 +103,7 @@ class MobileGenerationChrome extends ConsumerWidget {
     final workflow = ref.watch(imageWorkflowControllerProvider);
     final params = ref.watch(generationParamsNotifierProvider);
     final operation = pc.canvasOperation(workflow, params);
-    final draft = pc.usesComputer ? pc.canvasDraft(operation) : null;
+    final draft = pc.canvasDraft(operation);
     final showWorkflow =
         draft != null &&
         (draft.needsWorkflowForm || pc.canvasWorkflows(operation).length > 1);
@@ -113,7 +113,7 @@ class MobileGenerationChrome extends ConsumerWidget {
         onPressed: () => LocalGenerationButton.open(context, ref),
         child: Text(l.localImage_title),
       ),
-      if (!pc.usesComputer || showWorkflow)
+      if (showWorkflow)
         MenuItemButton(
           onPressed: () => showDialog<void>(
             context: context,

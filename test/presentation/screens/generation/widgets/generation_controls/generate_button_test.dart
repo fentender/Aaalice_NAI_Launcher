@@ -2,22 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/generation/providers/generation/image_generation_selectors.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/generation_controls/generate_button.dart';
-
-const GenerationButtonViewData _idleBatchStatus = (
-  isGenerating: false,
-  isPreparing: false,
-  currentImage: 0,
-  totalImages: 0,
-);
-
-const GenerationButtonViewData _generatingBatchStatus = (
-  isGenerating: true,
-  isPreparing: false,
-  currentImage: 2,
-  totalImages: 4,
-);
 
 void main() {
   late AppLocalizations l10n;
@@ -30,12 +15,8 @@ void main() {
     WidgetTester tester, {
     required bool isGenerating,
     required bool showCancel,
-    int cooldownRemainingSeconds = 0,
-    GenerationButtonViewData batchStatus = _idleBatchStatus,
     VoidCallback? onGenerate,
     VoidCallback? onCancel,
-    VoidCallback? onSkipCurrent,
-    bool showCost = true,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -48,12 +29,8 @@ void main() {
               child: GenerateButtonWithCost(
                 isGenerating: isGenerating,
                 showCancel: showCancel,
-                batchStatus: batchStatus,
-                cooldownRemainingSeconds: cooldownRemainingSeconds,
                 onGenerate: onGenerate ?? () {},
                 onCancel: onCancel ?? () {},
-                onSkipCurrent: onSkipCurrent ?? () {},
-                showCost: showCost,
               ),
             ),
           ),
@@ -119,73 +96,6 @@ void main() {
 
     expect(cancelSize, idleSize);
   });
-
-  testWidgets('cooldown: shows countdown and disables generation', (
-    tester,
-  ) async {
-    var generateCalled = false;
-    await pumpButton(
-      tester,
-      isGenerating: false,
-      showCancel: false,
-      cooldownRemainingSeconds: 8,
-      onGenerate: () => generateCalled = true,
-    );
-
-    expect(find.text(l10n.generation_cooldownRemaining(8)), findsOneWidget);
-    expect(find.byIcon(Icons.hourglass_bottom_outlined), findsOneWidget);
-
-    final button = tester.widget<FilledButton>(find.byType(FilledButton));
-    expect(button.onPressed, isNull);
-    await tester.tap(find.byType(FilledButton));
-    expect(generateCalled, isFalse);
-  });
-
-  testWidgets(
-    'generating multiple images: shows skip-current progress and cancel',
-    (tester) async {
-      await pumpButton(
-        tester,
-        isGenerating: true,
-        showCancel: true,
-        batchStatus: _generatingBatchStatus,
-      );
-
-      expect(
-        find.text('${l10n.generation_skipCurrentBatch} 2/4'),
-        findsOneWidget,
-      );
-      expect(find.text(l10n.common_cancel), findsOneWidget);
-      expect(find.byIcon(Icons.skip_next), findsOneWidget);
-      expect(find.byIcon(Icons.stop_circle_outlined), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    'generating multiple images: skip button triggers onSkipCurrent',
-    (tester) async {
-      var skipCalled = false;
-      var cancelCalled = false;
-      await pumpButton(
-        tester,
-        isGenerating: true,
-        showCancel: true,
-        batchStatus: _generatingBatchStatus,
-        onSkipCurrent: () => skipCalled = true,
-        onCancel: () => cancelCalled = true,
-      );
-
-      await tester.tap(
-        find.widgetWithText(
-          OutlinedButton,
-          '${l10n.generation_skipCurrentBatch} 2/4',
-        ),
-      );
-
-      expect(skipCalled, isTrue);
-      expect(cancelCalled, isFalse);
-    },
-  );
 
   testWidgets(
     'generating without cancel (bridge busy): keeps generating label',

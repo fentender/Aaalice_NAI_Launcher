@@ -8,9 +8,7 @@ import 'generation_image_resource.dart';
 
 enum GenerationImageWorkflowMode {
   edit,
-  inpaint,
   variations,
-  director,
   enhance,
   upscale;
 
@@ -75,7 +73,7 @@ final class GenerationImageWorkflowService {
     if (mode == null) {
       return agentToolError(
         'invalid_mode',
-        'mode must be edit, inpaint, variations, director, enhance, or upscale.',
+        'mode must be edit, variations, enhance, or upscale.',
       );
     }
 
@@ -189,12 +187,8 @@ AgentToolResult _switchedError(AgentChatResourceReference reference) {
 String _nextStep(GenerationImageWorkflowMode mode) => switch (mode) {
   GenerationImageWorkflowMode.edit =>
     'Complete edits in the image editor, then review generation settings.',
-  GenerationImageWorkflowMode.inpaint =>
-    'Draw and confirm the manual inpaint mask, then explicitly submit the draft when ready.',
   GenerationImageWorkflowMode.variations =>
     'Review the prepared variation settings on Generation, then start manually.',
-  GenerationImageWorkflowMode.director =>
-    'Complete Director Tools, then review the resulting generation input.',
   GenerationImageWorkflowMode.enhance =>
     'Review the prepared Enhance workflow on Generation, then start manually.',
   GenerationImageWorkflowMode.upscale =>

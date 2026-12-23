@@ -273,8 +273,8 @@ class CanvasParameters extends ConsumerWidget {
   ) {
     if (workflow.isUpscale ||
         workflow.isEnhance ||
-        computer.usesComputer &&
-            (!computer.connected || computer.phase == LocalPhase.offline)) {
+        !computer.connected ||
+        computer.phase == LocalPhase.offline) {
       return null;
     }
     return computer.canvasParameters(workflow, params);
@@ -285,9 +285,8 @@ class CanvasParameters extends ConsumerWidget {
     final pc = ref.watch(localGenerationProvider);
     final workflow = ref.watch(imageWorkflowControllerProvider);
     final p = ref.watch(generationParamsNotifierProvider);
-    ref.watch(imagesPerRequestProvider);
     final operation = pc.canvasOperation(workflow, p);
-    final draft = pc.usesComputer ? pc.canvasDraft(operation) : null;
+    final draft = pc.canvasDraft(operation);
     final parameters = availableParameters(pc, workflow, p);
     final images = ref.watch(
       imageGenerationNotifierProvider.select((v) => v.panelImages),
@@ -296,8 +295,7 @@ class CanvasParameters extends ConsumerWidget {
         images.findImageById(ref.watch(generationPreviewSelectionProvider)) ??
         images.displayImages.firstOrNull;
     void change(CreationParameters next) {
-      if (!context.mounted || pc.usesComputer != (draft != null)) return;
-      if (draft != null && pc.canvasDraft(operation) != draft) return;
+      if (!context.mounted || draft == null || pc.canvasDraft(operation) != draft) return;
       if (ref.read(generationParamsNotifierProvider) != p ||
           ref.read(imageWorkflowControllerProvider) != workflow) {
         return;

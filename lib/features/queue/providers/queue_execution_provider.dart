@@ -9,21 +9,16 @@ import '../../../core/constants/storage_keys.dart';
 import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/storage/local_storage_service.dart';
 import '../storage/queue_state_storage.dart';
-import '../storage/replication_queue_blob_store.dart';
 import '../storage/replication_queue_blob_store_provider.dart';
 import '../../../core/utils/app_logger.dart';
-import '../../generation/data/models/image/image_params.dart';
 import '../data/models/queue/replication_task.dart';
-import '../data/models/queue/replication_task_generation_snapshot.dart';
 import '../data/models/queue/replication_task_status.dart';
 import '../data/models/queue/failure_handling_strategy.dart';
-import '../../generation/providers/generation/generation_error_classifier.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';
 import '../data/computer_queue_snapshot.dart';
 import '../../generation/providers/image_generation_provider.dart';
 import '../../../desktop/presentation/providers/krita/krita_bridge_notifier.dart';
 import '../../settings/providers/notification_settings_provider.dart';
-import 'queued_generation_request.dart';
 import 'replication_queue_provider.dart';
 import '../../../core/services/notification_service.dart';
 
@@ -47,7 +42,18 @@ enum QueueExecutionStatus {
   completed,
 }
 
-enum QueueStartResult { started, empty, busy, authRequired, channelMismatch }
+enum QueueStartResult {
+  started,
+  queueChanged,
+  empty,
+  busy,
+  missingWorkflow,
+  offline,
+  wrongComputer,
+  notIdle,
+  notPaused,
+  recoveryPending,
+}
 
 /// 队列被引擎自己停下的原因，只在本次运行期间提示，不持久化。
 enum QueueStopNotice { storageWriteFailed }
@@ -195,7 +201,6 @@ class QueueSettings {
 class QueueExecutionNotifier extends _$QueueExecutionNotifier {
   late final QueueStateStorage _stateStorage;
   bool _generationTriggerPending = false;
-  GenerationTask? _submission;
   ProviderSubscription<bool>? _kritaBridgeIdleWatch;
   bool _isDisposed = false;
   Future<void> _pendingStateWrite = Future.value();
@@ -205,20 +210,6 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
   QueueExecutionState build() {
     _stateStorage = ref.read(queueStateStorageProvider);
     ref.onDispose(() => _isDisposed = true);
-    // 只观察共享资源何时空闲，任务结算来自提交时绑定的回调。
-    ref.listen<ImageGenerationState>(imageGenerationNotifierProvider, (
-      previous,
-      next,
-    ) {
-      if (_submission != null) return;
-      if (previous?.isGenerating == true &&
-          next.status == GenerationStatus.completed) {
-        _triggerGenerationNotification();
-      }
-      if (previous?.isBusy == true && !next.isBusy && state.isReady) {
-        _triggerAutoGenerate();
-      }
-    });
     ref.listen(localGenerationProvider, (_, computer) {
       if (state.isReady && !computer.busy && !computer.hasJob) {
         _triggerAutoGenerate();
@@ -290,30 +281,6 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     return operation;
   }
 
-  /// 获取队列设置
-  QueueSettings _getSettings() {
-    final storage = ref.read(localStorageServiceProvider);
-    final retryCount =
-        storage.getSetting<int>(
-          StorageKeys.queueRetryCount,
-          defaultValue: 10,
-        ) ??
-        10;
-    final retryInterval =
-        storage.getSetting<double>(
-          StorageKeys.queueRetryInterval,
-          defaultValue: 1.0,
-        ) ??
-        1.0;
-    return QueueSettings(
-      retryCount: retryCount,
-      retryIntervalSeconds: retryInterval,
-      autoExecuteEnabled: state.autoExecuteEnabled,
-      taskIntervalSeconds: state.taskIntervalSeconds,
-      failureStrategy: state.failureStrategy,
-    );
-  }
-
   /// 设置自动执行模式
   Future<void> setAutoExecute(bool enabled) async {
     state = state.copyWith(autoExecuteEnabled: enabled);
@@ -334,7 +301,7 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
 
   /// 暂停执行
   ///
-  /// 已经提交给 NovelAI 的当前任务不会被取消；暂停会在该任务完成后生效。
+  /// 已经提交给电脑的当前任务会继续运行；结算后暂停推进。
   Future<void> pause() async {
     if (state.status != QueueExecutionStatus.running &&
         state.status != QueueExecutionStatus.ready) {
@@ -344,72 +311,102 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     await _saveToStorage();
   }
 
-  /// 恢复执行
-  Future<void> resume() async {
-    if (state.status != QueueExecutionStatus.paused) return;
-
-    final queueState = ref.read(replicationQueueNotifierProvider);
-    if (queueState.isEmpty) {
+  /// 恢复队列。已受理的任务沿用原编号。
+  Future<QueueStartResult> resume({bool Function()? stillConfirmed}) async {
+    if (!state.isPaused) return QueueStartResult.notPaused;
+    final computer = ref.read(localGenerationProvider);
+    final queued = ref.read(replicationQueueNotifierProvider).tasks.firstOrNull;
+    if (queuedComputerSnapshot(queued?.generationSnapshot) != null &&
+        !computer.connected &&
+        !computer.busy &&
+        !computer.hasJob) {
+      await computer.restore();
+      if (_isDisposed || !state.isPaused) return QueueStartResult.notPaused;
+    }
+    if (stillConfirmed?.call() == false) return QueueStartResult.queueChanged;
+    final firstTask = ref
+        .read(replicationQueueNotifierProvider)
+        .tasks
+        .firstOrNull;
+    if (firstTask == null) {
       state = state.copyWith(
         status: QueueExecutionStatus.idle,
         clearCurrentTaskId: true,
       );
-      return;
+      await _saveToStorage();
+      return QueueStartResult.empty;
+    }
+    final snapshot = queuedComputerSnapshot(firstTask.generationSnapshot);
+    if (snapshot == null) return QueueStartResult.missingWorkflow;
+
+    final ownsComputerJob = computer.queueTask == firstTask.id;
+    if (!ownsComputerJob) {
+      final blocked = _checkComputer(snapshot, computer);
+      if (blocked != null) return blocked;
     }
 
-    final firstTask = queueState.tasks.first;
-    final local = firstTask.generationSnapshot?['computer'] != null;
-    final computer = ref.read(localGenerationProvider);
-    if (!local && computer.usesComputer) return;
-    if (!local) return;
-
-    if (state.currentTaskId == null || state.currentTaskId != firstTask.id) {
+    if (state.currentTaskId != firstTask.id) {
       _processNextTask();
-    } else if (firstTask.status == ReplicationTaskStatus.running) {
-      // 当前请求仍在飞行时，恢复只解除“完成后暂停”，不能再次提交同一任务。
+    } else if (firstTask.status == ReplicationTaskStatus.running &&
+        ownsComputerJob) {
       state = state.copyWith(status: QueueExecutionStatus.running);
-      if (local && computer.queueTask == firstTask.id && !computer.busy) {
+      if (!computer.busy) {
         await resumeComputer();
+        if (state.isPaused) return QueueStartResult.recoveryPending;
       }
     } else {
       state = state.copyWith(status: QueueExecutionStatus.ready);
       _fillPrompt(firstTask);
     }
     await _saveToStorage();
-    if (state.status == QueueExecutionStatus.ready) {
-      _triggerAutoGenerate();
-    }
+    if (state.isReady) _triggerAutoGenerate();
+    return QueueStartResult.started;
   }
 
   /// 从任意页面启动队列。
-  Future<QueueStartResult> startQueue() async {
-    final queueState = ref.read(replicationQueueNotifierProvider);
-    if (queueState.isEmpty) return QueueStartResult.empty;
-
+  Future<QueueStartResult> startQueue({bool Function()? stillConfirmed}) async {
+    if (state.isPaused) return QueueStartResult.notIdle;
+    if (state.isRunning) return QueueStartResult.busy;
+    final queued = ref.read(replicationQueueNotifierProvider).tasks.firstOrNull;
+    if (queued == null) return QueueStartResult.empty;
+    if (queuedComputerSnapshot(queued.generationSnapshot) == null) {
+      return QueueStartResult.missingWorkflow;
+    }
     final computer = ref.read(localGenerationProvider);
-    final local =
-        queueState.tasks.first.generationSnapshot?['computer'] != null;
-    if (!local && computer.usesComputer) {
-      return QueueStartResult.channelMismatch;
+    if (!computer.connected && !computer.busy) {
+      await computer.restore();
+      if (_isDisposed || state.isRunning) return QueueStartResult.busy;
+      if (state.isPaused) return QueueStartResult.notIdle;
     }
-    if (!local) {
-      return QueueStartResult.channelMismatch;
-    }
+    if (stillConfirmed?.call() == false) return QueueStartResult.queueChanged;
 
-    final generationState = ref.read(imageGenerationNotifierProvider);
-    final isKritaGenerating =
-        PlatformCapabilities.current.supportsKritaBridge &&
-        ref.read(kritaBridgeNotifierProvider).isBridgeGenerating;
-    if (generationState.isBusy ||
-        isKritaGenerating ||
-        computer.busy ||
-        computer.hasJob) {
-      return QueueStartResult.busy;
-    }
+    final firstTask = ref
+        .read(replicationQueueNotifierProvider)
+        .tasks
+        .firstOrNull;
+    if (firstTask == null) return QueueStartResult.empty;
+    final snapshot = queuedComputerSnapshot(firstTask.generationSnapshot);
+    if (snapshot == null) return QueueStartResult.missingWorkflow;
+    final blocked = _checkComputer(snapshot, computer);
+    if (blocked != null) return blocked;
 
     prepareNextTask();
     _triggerAutoGenerate();
     return QueueStartResult.started;
+  }
+
+  QueueStartResult? _checkComputer(
+    Map snapshot,
+    LocalGenerationController computer,
+  ) {
+    if (_isKritaBridgeGenerating || computer.busy || computer.hasJob) {
+      return QueueStartResult.busy;
+    }
+    if (!computer.connected) return QueueStartResult.offline;
+    if (snapshot['target'] != computer.target) {
+      return QueueStartResult.wrongComputer;
+    }
+    return null;
   }
 
   /// 准备执行队列（填充第一项提示词）
@@ -468,70 +465,28 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
   ///
   /// 执行入口必须由队列引擎持有，不能依赖生成页 Widget 是否挂载。
   void _triggerAutoGenerate() {
-    if (_generationTriggerPending || _submission != null) return;
+    if (_generationTriggerPending) return;
     _generationTriggerPending = true;
     _runSettlement(_generateReadyTask);
   }
 
   Future<void> _generateReadyTask() async {
     final task = _currentQueueTask();
-    if (task?.generationSnapshot?['computer'] case final Map computer) {
-      try {
-        await _submitComputerTask(task!, computer);
-      } finally {
-        _generationTriggerPending = false;
-        if (!_isDisposed && state.isReady && state.currentTaskId != task!.id) {
-          _triggerAutoGenerate();
-        }
-      }
-      return;
-    }
-    if (ref.read(localGenerationProvider).usesComputer) {
-      _generationTriggerPending = false;
-      await pause();
-      return;
-    }
-    final ImageGenerationNotifier generationNotifier;
-    final _QueuedSubmission? submission;
     try {
-      try {
-        await ref
-            .read(generationCooldownProvider.notifier)
-            .waitUntilAvailable();
-
-        generationNotifier = ref.read(imageGenerationNotifierProvider.notifier);
-        // completed/error 会先于生成调用的 finally 对外可见。等待旧调用释放
-        // invocation 所有权，避免下一任务因 generate() 的并发保护而被静默丢弃。
-        await generationNotifier.waitUntilGenerationInvocationSettled();
-
-        if (!_canGenerateReadyTask()) return;
-        final current = _currentQueueTask();
-        if (current == null) return;
-        submission = await _prepareSubmission(current);
-      } finally {
-        // 快照失败结算可能立即重试或推进下一项，必须先释放触发锁。
-        _generationTriggerPending = false;
+      if (task == null || !state.isReady) return;
+      final snapshot = queuedComputerSnapshot(task.generationSnapshot);
+      if (snapshot == null) {
+        await pause();
+        return;
       }
-    } on QueueBlobReadFailedException catch (error) {
-      AppLogger.w(error.message, 'QueueExecution');
-      await _retryAfterTransientSnapshotFailure();
-      return;
-    } on FormatException catch (error, stackTrace) {
-      await _settleInvalidSnapshot(error, stackTrace);
-      return;
-    }
-    if (submission == null || _isDisposed) return;
-    // 准备参数也跨了 await，期间队列可能被暂停、被别处占用或当前任务被编辑
-    if (!_canGenerateReadyTask()) return;
-    if (!identical(_currentQueueTask(), submission.task)) {
-      _triggerAutoGenerate();
-      return;
-    }
-    // 自己先查登录：交给生成层再失败会先后弹出生成与队列两个登录提示
-    
-
-    if (await _submitToGeneration(generationNotifier, submission)) {
-      _triggerAutoGenerate();
+      await _submitComputerTask(task, snapshot);
+    } finally {
+      _generationTriggerPending = false;
+      if (!_isDisposed &&
+          state.isReady &&
+          !identical(_currentQueueTask(), task)) {
+        _triggerAutoGenerate();
+      }
     }
   }
 
@@ -561,7 +516,6 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       await _handleFailedTask(
         revision: _executionRevision,
         errorMessage: '队列任务需要连接入队时使用的电脑',
-        retryable: false,
       );
       return;
     }
@@ -639,36 +593,8 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       await _handleFailedTask(
         revision: _executionRevision,
         errorMessage: error,
-        retryable: false,
       );
     }
-  }
-
-  Future<_QueuedSubmission?> _prepareSubmission(ReplicationTask current) async {
-    final ready = current.generationSnapshot == null
-        ? (current, null)
-        : await _decodeReadyTask(current);
-    if (ready == null) return null;
-    final (task, snapshotParams) = ready;
-
-    final snapshot = task.generationSnapshot;
-    return (
-      task: task,
-      params: resolveQueuedTaskParams(
-        task,
-        base: ref.read(generationParamsNotifierProvider),
-        snapshotParams: snapshotParams,
-      ),
-      batchSizeOverride: snapshot == null
-          ? null
-          : ReplicationTaskGenerationSnapshot.decodeBatchSize(snapshot),
-      focusedOverride: queuedFocusedOverride(
-        snapshot == null
-            ? null
-            : ReplicationTaskGenerationSnapshot.decodeFocused(snapshot),
-      ),
-      preserveCharacterSnapshot: snapshot != null,
-    );
   }
 
   Future<void> _settleInvalidSnapshot(
@@ -686,7 +612,6 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       await _handleFailedTask(
         revision: _executionRevision,
         errorMessage: 'Invalid generation snapshot: ${error.message}',
-        retryable: false,
       );
     } else {
       state = state.copyWith(
@@ -697,158 +622,9 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     }
   }
 
-  /// 提交一次队列生成并等它结束；返回是否需要重新触发提交。
-  Future<bool> _submitToGeneration(
-    ImageGenerationNotifier generationNotifier,
-    _QueuedSubmission submission,
-  ) async {
-    final revision = _executionRevision;
-    final taskId = submission.task.id;
-    late final GenerationTask task;
-    bool ownsTask() =>
-        !_isDisposed &&
-        revision == _executionRevision &&
-        identical(_submission, task) &&
-        state.currentTaskId == taskId;
-    var retry = false;
-    task = GenerationTask(
-      GenerationChannel.novelAI,
-      onStarted: () {
-        if (ownsTask()) _markOwnedTaskRunning(taskId);
-      },
-      onEnded: (outcome) {
-        if (!ownsTask()) return;
-        if (outcome is! GenerationRunEnded &&
-            outcome is! GenerationCancelledBeforeStart) {
-          return;
-        }
-        _submission = null;
-        switch (outcome) {
-          case GenerationRunCompleted():
-            _runSettlement(() => _completeTask(taskId, revision));
-          case GenerationRunFailed(:final errorMessage):
-            _settleTaskFailure(errorMessage);
-          case GenerationRunCancelled(:final originalsDelivered):
-            _runSettlement(
-              () => _stopExecution(completeCurrentTask: originalsDelivered),
-            );
-          default:
-            _runSettlement(stopExecution);
-        }
-      },
-    );
-    _submission = task;
-    try {
-      final outcome = await generationNotifier.generate(
-        submission.params,
-        task: task,
-        batchSizeOverride: submission.batchSizeOverride,
-        preserveCharacterSnapshot: submission.preserveCharacterSnapshot,
-        focusedOverride: submission.focusedOverride,
-        bypassRandomPrompt: true,
-      );
-      task.finish(outcome);
-      if (ownsTask()) {
-        _submission = null;
-        if (outcome is GenerationRejected &&
-            !identical(_currentQueueTask(), submission.task)) {
-          return false;
-        }
-        retry = _settleUnenteredOutcome(outcome);
-      }
-    } catch (error, stackTrace) {
-      AppLogger.e(
-        'Queued generation threw ${error.runtimeType}',
-        null,
-        stackTrace,
-        'QueueExecution',
-      );
-      if (ownsTask()) {
-        _submission = null;
-        _settleTaskFailure(null);
-      }
-    }
-    return !_isDisposed && retry;
-  }
-
-  /// 没进入生成就结束的提交按调用结局结算；返回是否需要重新触发提交。
-  bool _settleUnenteredOutcome(GenerationOutcome outcome) {
-    switch (outcome) {
-      case GenerationBusy():
-      case GenerationDisposed():
-        return false;
-      case GenerationAuthRequired():
-        // 提交前查过登录，这里只剩两者之间失效的情况，生成层已经发布了登录提示
-        _runSettlement(pause);
-        return false;
-      case GenerationRejected(:final errorCode):
-        _settleTaskFailure(errorCode);
-        return false;
-      case GenerationCooldownActive():
-        // 冷却由提交前的等待负责，这里只需重新提交
-        return true;
-      case GenerationCancelledBeforeStart():
-      case GenerationSuperseded():
-        _runSettlement(stopExecution);
-        return false;
-      case GenerationRunEnded():
-        throw StateError('运行结果已在提交回调中结算');
-    }
-  }
-
-  void _settleTaskFailure(String? errorMessage) {
-    startExecution();
-    if (errorMessage != null && isDeterministicGenerationError(errorMessage)) {
-      _runSettlement(
-        () => _handleFailedTask(
-          revision: _executionRevision,
-          errorMessage: errorMessage,
-          retryable: false,
-        ),
-      );
-    } else {
-      _runSettlement(_onTaskError);
-    }
-  }
-
-  /// 读图片的暂时性失败按一次失败的执行结算，沿用重试次数、重试间隔与失败策略。
-  Future<void> _retryAfterTransientSnapshotFailure() async {
-    if (state.currentTaskId == null ||
-        state.status != QueueExecutionStatus.ready) {
-      return;
-    }
-    startExecution(errorMessage: QueueBlobReadFailedException.errorCode);
-    await _onTaskError(errorMessage: QueueBlobReadFailedException.errorCode);
-  }
-
-  /// 快照在后台解码，期间通知器可能被释放、队列可能暂停或被手动生成占用，
-  /// 当前任务也可能被编辑；结算后重新核对，任务被替换时改用最新任务。
-  Future<(ReplicationTask, ImageParams?)?> _decodeReadyTask(
-    ReplicationTask task,
-  ) async {
-    final blobStore = ref.read(replicationQueueBlobStoreProvider);
-    var current = task;
-    while (true) {
-      final snapshot = current.generationSnapshot;
-      if (snapshot == null) return (current, null);
-      final decoding = ReplicationTaskGenerationSnapshot.decode(
-        snapshot,
-        blobStore,
-      );
-      // 先等结算再核对，只抛出仍是当前任务的快照读取错误。
-      await decoding.then<void>((_) {}, onError: (Object _) {});
-      if (_isDisposed || !_canGenerateReadyTask()) return null;
-      final latest = _currentQueueTask();
-      if (latest == null) return null;
-      if (identical(latest, current)) return (current, await decoding);
-      current = latest;
-    }
-  }
-
   /// 就绪且没有别的生成占着时才能提交；被占用而放弃的提交在占用结束后补一次。
   bool _canGenerateReadyTask() {
-    if (state.status != QueueExecutionStatus.ready ||
-        ref.read(imageGenerationNotifierProvider).isBusy) {
+    if (!state.isReady) {
       return false;
     }
     if (!_isKritaBridgeGenerating) return true;
@@ -884,7 +660,7 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
 
   /// 开始执行队列
   ///
-  /// 当用户点击生成按钮后，由生成状态监听器自动触发
+  /// 将当前队列项标记为运行中。
   void startExecution({String? errorMessage}) {
     if (state.status != QueueExecutionStatus.ready) return;
 
@@ -910,7 +686,6 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
 
   Future<void> _stopExecution({bool completeCurrentTask = false}) async {
     _executionRevision++;
-    _submission = null;
     _generationTriggerPending = false;
     final currentTaskId = state.currentTaskId;
     state = state.copyWith(
@@ -940,20 +715,6 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
   Future<void> clearQueue() async {
     await stopExecution();
     await ref.read(replicationQueueNotifierProvider.notifier).clear();
-  }
-
-  // 提交后、进入生成前被暂停时请求照常发出，任务仍要锁成运行中，完成才能按任务结算
-  void _markOwnedTaskRunning(String taskId) {
-    if (state.currentTaskId != taskId) return;
-    if (state.isReady) {
-      startExecution();
-    } else if (state.isPaused) {
-      _runSettlement(
-        () => ref
-            .read(replicationQueueNotifierProvider.notifier)
-            .updateTaskStatus(taskId, ReplicationTaskStatus.running),
-      );
-    }
   }
 
   // 结算里的队列写入失败时不能停在运行中；只记异常类型，异常文本可能带着任务内容
@@ -1053,44 +814,10 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       (state.isRunning || state.isReady) &&
       state.currentTaskId == settledTaskId;
 
-  /// 任务错误处理
-  Future<void> _onTaskError({String? errorMessage}) async {
-    final settings = _getSettings();
-    final revision = _executionRevision;
-
-    if (state.retryCount < settings.retryCount) {
-      final taskId = state.currentTaskId;
-      // 重试
-      state = state.copyWith(retryCount: state.retryCount + 1);
-
-      // 等待重试间隔
-      await Future.delayed(settings.retryInterval);
-      if (revision != _executionRevision) return;
-
-      if (state.isPaused && taskId != null && state.currentTaskId == taskId) {
-        // 失败后已无在途请求，任务改回待执行，resume 才会重新提交而不是当作仍在生成
-        await ref
-            .read(replicationQueueNotifierProvider.notifier)
-            .resetRunningTask(taskId);
-        return;
-      }
-      if (state.status != QueueExecutionStatus.running) return;
-
-      // 重新设置为 ready 状态，等待用户再次点击或自动执行
-      state = state.copyWith(status: QueueExecutionStatus.ready);
-
-      _triggerAutoGenerate();
-    } else {
-      // 超过重试次数，根据策略处理
-      await _handleFailedTask(errorMessage: errorMessage, revision: revision);
-    }
-  }
-
   /// 处理失败任务
   Future<void> _handleFailedTask({
     required int revision,
     String? errorMessage,
-    bool retryable = true,
   }) async {
     // 结算前已被停止时任务已改回待执行，当前任务也可能属于重新开始的新会话
     if (revision != _executionRevision) return;
@@ -1101,43 +828,20 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     }
 
     final queueNotifier = ref.read(replicationQueueNotifierProvider.notifier);
-    if (!retryable) {
-      // 失败池保留任务上的错误原因，写入期间已换任务时不继续结算。
-      await queueNotifier.updateTaskStatus(
-        currentTaskId,
-        ReplicationTaskStatus.running,
-        errorMessage: errorMessage,
-      );
-      if (_isDisposed ||
-          revision != _executionRevision ||
-          state.currentTaskId != currentTaskId) {
-        return;
-      }
+    // 失败池保留快照和错误原因。
+    await queueNotifier.updateTaskStatus(
+      currentTaskId,
+      ReplicationTaskStatus.running,
+      errorMessage: errorMessage,
+    );
+    if (_isDisposed ||
+        revision != _executionRevision ||
+        state.currentTaskId != currentTaskId) {
+      return;
     }
 
     switch (state.failureStrategy) {
       case FailureHandlingStrategy.autoRetry:
-        if (!retryable) {
-          await queueNotifier.moveToFailedPool(currentTaskId);
-          break;
-        }
-        // 重新入队到末尾。执行中的任务只能通过专用结算入口移动。
-        final requeued = await queueNotifier.requeueRunningTaskForRetry(
-          currentTaskId,
-        );
-        if (revision != _executionRevision) return;
-        if (!requeued) {
-          AppLogger.e(
-            'Queue retry target no longer exists: $currentTaskId',
-            null,
-            null,
-            'QueueExecution',
-          );
-          await stopExecution();
-          return;
-        }
-        break;
-
       case FailureHandlingStrategy.skip:
         // 更新任务状态为 failed 并移入失败池
         await queueNotifier.moveToFailedPool(currentTaskId);
@@ -1266,14 +970,6 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     _saveToStorage();
   }
 }
-
-typedef _QueuedSubmission = ({
-  ReplicationTask task,
-  ImageParams params,
-  int? batchSizeOverride,
-  GenerationFocusedSnapshot? focusedOverride,
-  bool preserveCharacterSnapshot,
-});
 
 /// 队列设置 Provider（从本地存储读取）
 @riverpod

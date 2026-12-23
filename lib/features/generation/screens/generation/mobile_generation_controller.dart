@@ -6,23 +6,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/storage_keys.dart';
-import '../../../../core/platform/platform_capabilities.dart';
 import '../../../../core/storage/local_storage_service.dart';
-import '../../../../core/utils/app_logger.dart';
-import '../../../../shared/utils/localization_extension.dart';
-import '../../../queue/data/models/queue/replication_task.dart';
-import '../../../queue/data/models/queue/replication_task_generation_snapshot.dart';
 import '../../providers/generation/image_card_selection_provider.dart';
-import '../../providers/generation/image_workflow_controller.dart';
 import '../../providers/image_generation_provider.dart';
-import '../../../../desktop/presentation/providers/krita/krita_bridge_notifier.dart';
 import '../../../../shared/providers/layout_state_provider.dart';
 import '../../../../shared/providers/mobile_shell_overlay_provider.dart';
 import '../../../prompt/providers/prompt_maximize_provider.dart';
-import '../../../queue/providers/replication_queue_provider.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
 import '../../../../shared/widgets/common/drag_claim_notification.dart';
-import '../../../queue/widgets/queue/enqueue_result_toast.dart';
 import 'handlers/generation_action_handlers.dart';
 import '../../providers/generation/local_generation_controller.dart';
 import 'mobile_generation_view_data.dart';
@@ -376,28 +366,7 @@ class MobileGenerationController extends ChangeNotifier
         return;
       }
     }
-    if (computer.usesComputer) {
-      await submitComputerGeneration(
-        context,
-        ref,
-        closePromptEditor: ref.read(promptMaximizeNotifierProvider)
-            ? closePromptEditor
-            : null,
-      );
-      return;
-    }
-
-    final params = ref.read(generationParamsNotifierProvider);
-    if (PlatformCapabilities.current.supportsKritaBridge &&
-        ref.read(kritaBridgeNotifierProvider).isBridgeGenerating) {
-      AppToast.warning(context, context.l10n.toast_kritaBusy);
-      return;
-    }
-    if (params.prompt.isEmpty) {
-      AppToast.info(context, context.l10n.generation_pleaseInputPrompt);
-      return;
-    }
-    await submitGenerationWithProtection(
+    await submitComputerGeneration(
       context,
       ref,
       closePromptEditor: ref.read(promptMaximizeNotifierProvider)
@@ -406,74 +375,8 @@ class MobileGenerationController extends ChangeNotifier
     );
   }
 
-  void cancelGeneration() =>
-      ref.read(imageGenerationNotifierProvider.notifier).cancel();
-
-  void skipCurrentRequest() =>
-      ref.read(imageGenerationNotifierProvider.notifier).skipCurrentRequest();
-
-  Future<void> addCurrentPromptToQueue(BuildContext context) async {
-    if (ref.read(localGenerationProvider).usesComputer) {
-      await enqueueComputerGeneration(context, ref);
-      return;
-    }
-    final params = ref.read(generationParamsNotifierProvider);
-    if (params.prompt.isEmpty) {
-      AppToast.info(context, context.l10n.generation_pleaseInputPrompt);
-      return;
-    }
-    final queuedParams = params.copyWith(nSamples: 1);
-    // 与立即生成时读取的聚焦状态一致，任务执行时不再借用生成页届时的状态
-    final workflow = ref.read(imageWorkflowControllerProvider);
-    final focused = QueuedFocusedInpaint(
-      enabled: workflow.focusedInpaintEnabled,
-      contextPadding: workflow.minimumContextMegaPixels,
-      selectionRect: workflow.focusedSelectionRect,
-      contextCrop: workflow.focusedContextCrop,
-    );
-    final batchSize = ref.read(imagesPerRequestProvider);
-    // 编码期间布局切换可能销毁本控制器，入队仍须完成，之后不再读 ref
-    final queue = ref.read(replicationQueueNotifierProvider.notifier);
-    final generationSnapshot = await ReplicationTaskGenerationSnapshot.encode(
-      queuedParams,
-      batchSize: batchSize,
-      focused: focused,
-    );
-    final task = ReplicationTask.create(
-      prompt: params.prompt,
-      negativePrompt: params.negativePrompt,
-      applyNegativePrompt: true,
-      characterPrompts: const [],
-      generationSnapshot: generationSnapshot,
-      source: ReplicationTaskSource.local,
-      seed: params.seed,
-      sampler: params.sampler,
-      steps: params.steps,
-      cfgScale: params.scale,
-      model: params.model,
-      width: params.width,
-      height: params.height,
-    );
-    final EnqueueResult result;
-    try {
-      result = await queue.add(task);
-    } catch (error, stackTrace) {
-      AppLogger.e(
-        'Failed to add the current prompt to the queue',
-        '${error.runtimeType}',
-        stackTrace,
-        'MobileGeneration',
-      );
-      if (!_disposed && context.mounted) showEnqueueErrorToast(context);
-      return;
-    }
-    if (_disposed || !context.mounted) return;
-    showEnqueueResultToast(
-      context,
-      result,
-      successMessage: context.l10n.queue_taskAdded,
-    );
-  }
+  Future<void> addCurrentPromptToQueue(BuildContext context) =>
+      enqueueComputerGeneration(context, ref);
 
   @override
   void dispose() {

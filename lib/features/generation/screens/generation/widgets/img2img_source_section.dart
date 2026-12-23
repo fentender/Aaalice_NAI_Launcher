@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../utils/focused_inpaint_utils.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../providers/generation/local_generation_controller.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
 import '../../../../../shared/widgets/common/image_picker_card/image_picker_card.dart';
 import '../../../../../shared/themes/core/layered_surface_style.dart';
@@ -21,7 +20,6 @@ class Img2ImgSourceSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final usesComputer = ref.watch(localGenerationProvider).usesComputer;
     final coordinator = ref.read(img2ImgPanelCoordinatorProvider);
     final source = data.sourceImage;
     if (source == null) {
@@ -179,15 +177,6 @@ class Img2ImgSourceSection extends ConsumerWidget {
               onPressed: () =>
                   coordinator.generateVariations(context, ref, source),
             ),
-            if (!usesComputer)
-              _OperationChip(
-                icon: workflow.isEnhance
-                    ? Icons.auto_awesome
-                    : Icons.auto_awesome_outlined,
-                label: context.l10n.img2img_enhance,
-                selected: workflow.isEnhance,
-                onPressed: () => coordinator.toggleEnhance(workflow),
-              ),
             _OperationChip(
               icon: workflow.isUpscale
                   ? Icons.zoom_out_map

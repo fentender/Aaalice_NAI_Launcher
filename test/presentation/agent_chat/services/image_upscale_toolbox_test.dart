@@ -43,32 +43,15 @@ const _sourceComment = '{"prompt":"1girl, smile","seed":42}';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('upscale_image is a charged tool in the generation domain', () {
+  test('upscale_image is a local tool in the generation domain', () {
     final descriptor = describeAgentToolPermission('upscale_image');
 
     expect(descriptor.domain, AgentPermissionDomain.generation);
     expect(descriptor.operation, AgentPermissionOperation.update);
-    expect(descriptor.mayConsumeAnlas, isTrue);
+    expect(descriptor.mayConsumeAnlas, isFalse);
     expect(descriptor.deletesStoredData, isFalse);
   });
 
-  test(
-    'external MCP cannot select a computer directly or by default',
-    () async {
-      final h = await _Harness.create(
-        source: _png(32, 32),
-        allowComputer: false,
-      );
-      addTearDown(h.dispose);
-      for (final backend in [null, 'computer', 'comfyui']) {
-        final result = await h.upscale({
-          'resource_ref': _sourceRef,
-          if (backend != null) 'backend': backend,
-        });
-        expect(_json(result)['code'], 'invalid_backend');
-      }
-    },
-  );
   test('invalid arguments are rejected before any request', () async {
     final harness = await _Harness.create(source: _png(832, 1216));
     addTearDown(harness.dispose);
@@ -191,7 +174,6 @@ void main() {
       });
       expect(_json(denied)['code'], 'invalid_workflow_request');
       expect(submitted, isEmpty);
-      expect(await h.estimate(args), 0);
       final result = await h.upscale(args);
       final payload = _json(result);
       expect(payload['task_id'], 'job', reason: payload.toString());
@@ -228,10 +210,7 @@ final class _Harness {
     required this.reconfigure,
   });
 
-  static Future<_Harness> create({
-    required Uint8List source,
-    bool allowComputer = true,
-  }) async {
+  static Future<_Harness> create({required Uint8List source}) async {
     final workspace = await Directory.systemTemp.createTemp('agent-upscale-');
     final registrar = _Registrar(workspace);
     final container = ProviderContainer(
@@ -245,7 +224,7 @@ final class _Harness {
       workspaceDir: workspace.path,
     );
     final writer = GeneratedImageExportWriter(env: pathResolver.env);
-    final toolbox = ImageUpscaleToolbox(ref, allowComputer: allowComputer);
+    final toolbox = ImageUpscaleToolbox(ref);
     void configure() => toolbox.configure(
       sourceLoader: AgentImageSourceLoader(
         resolver: _BytesResolver(ref, _withComment(source)),
@@ -257,7 +236,6 @@ final class _Harness {
       ),
       exporter: GenerationSavePathExporter(writer: writer),
       readContract: GenerationImageReadContract(pathResolver),
-      referencesGalleryOriginal: false,
     );
     configure();
     return _Harness._(
@@ -276,9 +254,6 @@ final class _Harness {
 
   /// 权限档切换重建注册表时会重新配置同一个工具箱。
   final void Function() reconfigure;
-
-  Future<int?> estimate(Map<String, dynamic> args) =>
-      toolbox.estimateAnlas(args);
 
   Future<AgentToolResult> upscale(
     Map<String, dynamic> args, {

@@ -8,6 +8,7 @@ import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store
 import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store_provider.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/replication_task_status.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_generation_snapshot.dart';
 import 'package:nai_launcher/features/queue/agent_chat/services/queue_toolbox.dart';
 import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
@@ -106,6 +107,7 @@ void main() {
       final (_, _, toolbox) = build([
         largeTask('valid'),
         ReplicationTask.create(prompt: 'corrupt', generationSnapshot: corrupt),
+        computerQueueTask(prompt: '电脑工作流'),
       ]);
 
       final inspected = await execute(toolbox, 'inspect_generation_queue');
@@ -126,6 +128,12 @@ void main() {
         'images_verified': false,
         'error': 'FormatException: Invalid queued image reference',
       });
+      final computer = pending[2]['generation_snapshot'] as Map;
+      expect(computer['workflow'], 'txt2img');
+      expect(computer['media_count'], 0);
+      for (final key in ['model', 'steps', 'target', 'inputs']) {
+        expect(computer, isNot(contains(key)));
+      }
     },
   );
 
@@ -174,7 +182,7 @@ void main() {
     );
   });
 
-  group('estimation reads images without hashing them', () {
+  group('queue preparation does not open image files', () {
     const source = 64;
 
     Future<(MemoryStorageFileSystem, ReplicationTask)> storedTask(
@@ -219,67 +227,84 @@ void main() {
       );
     }
 
-    test('same-length corrupt images still get an estimate', () async {
-      final (files, task) = await storedTask('corrupt');
-      files.files.updateAll(
-        (_, bytes) => Uint8List(bytes.length)..fillRange(0, bytes.length, 7),
-      );
-      final (_, toolbox) = toolboxFor(task, memoryQueueBlobStore(files));
+    test(
+      'same-length corrupt images are left untouched by queue preparation',
+      () async {
+        final (files, task) = await storedTask('corrupt');
+        files.files.updateAll(
+          (_, bytes) => Uint8List(bytes.length)..fillRange(0, bytes.length, 7),
+        );
+        final (_, toolbox) = toolboxFor(task, memoryQueueBlobStore(files));
 
-      final prepared = await execute(
-        toolbox,
-        'prepare_generation_queue_execution',
-        {'action': 'start'},
-      );
+        final prepared = await execute(
+          toolbox,
+          'prepare_generation_queue_execution',
+          {'action': 'start'},
+        );
 
-      expect(prepared['ok'], isTrue, reason: '$prepared');
-      expect(files.files.values.single, everyElement(7));
-    });
+        expect(prepared['ok'], isTrue, reason: '$prepared');
+        expect(files.files.values.single, everyElement(7));
+      },
+    );
   });
 
-  test('confirmation compares task content, not task instances', () async {
-    final task = largeTask('queued');
-    final (_, queue, toolbox) = build([task, largeTask('second')]);
-    Future<Map<String, dynamic>> prepare() async {
-      final prepared = await execute(
-        toolbox,
-        'prepare_generation_queue_execution',
-        {'action': 'resume'},
-      );
-      expect(prepared['ok'], isTrue, reason: '$prepared');
-      return prepared;
-    }
+  test(
+    'confirmation compares active task content, not task instances',
+    () async {
+      for (final status in [
+        ReplicationTaskStatus.running,
+        ReplicationTaskStatus.failed,
+      ]) {
+        final task = largeTask('queued').copyWith(status: status);
+        final tasks = [
+          task,
+          if (status == ReplicationTaskStatus.failed) largeTask('second'),
+        ];
+        final (_, queue, toolbox) = build(tasks);
 
-    Future<String?> resume(Map<String, dynamic> prepared) async =>
-        (await execute(toolbox, 'resume_generation_queue', {
-              'queue_preparation_id': prepared['queue_preparation_id'],
-              'confirmed': true,
-            }))['code']
-            as String?;
+        Future<Map<String, dynamic>> prepare() async {
+          final prepared = await execute(
+            toolbox,
+            'prepare_generation_queue_execution',
+            {'action': 'resume'},
+          );
+          expect(prepared['ok'], isTrue, reason: '$status: $prepared');
+          expect(prepared['task_count'], tasks.length);
+          return prepared;
+        }
 
-    // 指纹一致才会执行动作，空闲队列的恢复动作随即返回 not_paused
-    expect(await resume(await prepare()), 'not_paused');
+        Future<String?> resume(Map<String, dynamic> prepared) async =>
+            (await execute(toolbox, 'resume_generation_queue', {
+                  'queue_preparation_id': prepared['queue_preparation_id'],
+                  'confirmed': true,
+                }))['code']
+                as String?;
 
-    final beforeReload = await prepare();
-    queue.replaceTaskForTest(
-      ReplicationTask.fromJson(
-        jsonDecode(jsonEncode(task.toJson())) as Map<String, dynamic>,
-      ),
-    );
-    expect(await resume(beforeReload), 'not_paused');
+        // 指纹核对通过后才调用恢复，空闲的执行器会返回 not_paused。
+        expect(await resume(await prepare()), 'not_paused');
+        final beforeReload = await prepare();
+        queue.replaceTaskForTest(
+          ReplicationTask.fromJson(
+            jsonDecode(jsonEncode(task.toJson())) as Map<String, dynamic>,
+          ),
+        );
+        expect(await resume(beforeReload), 'not_paused');
+        expect(await resume(beforeReload), 'preparation_not_found');
 
-    final beforeEdit = await prepare();
-    queue.replaceTaskForTest(
-      task.copyWith(
-        generationSnapshot: ReplicationTaskGenerationSnapshot.withTaskText(
-          largeSnapshot,
-          prompt: 'changed',
-          negativePrompt: '',
-        ),
-      ),
-    );
-    expect(await resume(beforeEdit), 'queue_changed');
-  });
+        final beforeEdit = await prepare();
+        queue.replaceTaskForTest(
+          task.copyWith(
+            generationSnapshot: ReplicationTaskGenerationSnapshot.withTaskText(
+              largeSnapshot,
+              prompt: 'changed',
+              negativePrompt: '',
+            ),
+          ),
+        );
+        expect(await resume(beforeEdit), 'queue_changed');
+      }
+    },
+  );
 }
 
 class _SeededQueue extends ReplicationQueueNotifier {

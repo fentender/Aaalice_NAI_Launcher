@@ -16,7 +16,6 @@ import '../../studio_library.dart';
 final dictionaryModelProvider = Provider.autoDispose<String?>((ref) {
   final params = ref.watch(generationParamsNotifierProvider);
   final computer = ref.watch(localGenerationProvider);
-  if (!computer.usesComputer) return params.model;
   final workflow = ref.watch(imageWorkflowControllerProvider);
   return computer
       .canvasDraft(computer.canvasOperation(workflow, params))

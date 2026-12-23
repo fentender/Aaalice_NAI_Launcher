@@ -9,18 +9,15 @@ import 'package:flutter_riverpod/misc.dart';
 
 import '../../../core/utils/app_logger.dart';
 import '../utils/inpaint_mask_utils.dart';
-import '../../../core/platform/platform_capabilities.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../../gallery/data/models/gallery/nai_image_metadata.dart';
 import '../../gallery/data/models/metadata/metadata_import_options.dart';
 import '../../gallery/data/services/image_metadata_service.dart';
 import '../providers/generation/image_workflow_controller.dart';
-import '../providers/generation/local_generation_controller.dart';
 import '../screens/generation/handlers/generation_action_handlers.dart';
 import '../providers/generation/image_workflow_geometry_helpers.dart';
 import '../providers/generation/workflow_panel_reveal_provider.dart';
 import '../providers/image_generation_provider.dart';
-import '../../../desktop/presentation/providers/krita/krita_bridge_notifier.dart';
 import '../../prompt/providers/quality_preset_provider.dart';
 import '../../gallery/utils/metadata_import_applier.dart';
 import '../../prompt/utils/prompt_preset_import_utils.dart';
@@ -80,25 +77,15 @@ class ImageWorkflowLauncher {
 
     final params = read(generationParamsNotifierProvider);
     final isInpaint = mode == ImageEditorMode.inpaint;
-    final novelAiInpaint =
-        isInpaint && !read(localGenerationProvider).usesComputer;
     final result = await ImageEditorScreen.show(
       context,
       initialImage: imageBytes,
       existingMask: isInpaint ? params.maskImage : null,
-      existingFocusRect: novelAiInpaint ? workflow.focusedSelectionRect : null,
       initialMinimumContextMegaPixels: isInpaint
           ? workflow.minimumContextMegaPixels
           : 88.0,
-      // 聚焦外扩在编辑器里由取景框表示，不走选区式聚焦
-      initialFocusedInpaintEnabled:
-          novelAiInpaint &&
-          workflow.focusedInpaintEnabled &&
-          workflow.focusedContextCrop == null,
-      focusedInpaintCostConfig: null,
       showMaskExport: isInpaint,
-      supportsFocusOutpaint: novelAiInpaint,
-      existingFrameRect: novelAiInpaint ? workflow.focusedContextCrop : null,
+      supportsFocusOutpaint: false,
       mode: mode,
       title: mode == ImageEditorMode.edit
           ? context.l10n.img2img_editImage
@@ -368,29 +355,7 @@ class ImageWorkflowLauncher {
   ) async {
     await prepareVariations(context, ref, imageBytes);
     if (!context.mounted) return;
-    if (ref.read(localGenerationProvider).usesComputer) {
-      await submitComputerGeneration(context, ref);
-      return;
-    }
-    if (PlatformCapabilities.current.supportsKritaBridge &&
-        ref.read(kritaBridgeNotifierProvider).isBridgeGenerating) {
-      AppToast.warning(context, context.l10n.toast_kritaBusy);
-      return;
-    }
-    final cooldownState = ref.read(generationCooldownProvider);
-    if (cooldownState.isActive) {
-      AppToast.info(
-        context,
-        context.l10n.generation_cooldownRemaining(
-          cooldownState.remainingSeconds,
-        ),
-      );
-      return;
-    }
-    AppToast.info(context, context.l10n.img2img_variationsStarted);
-
-    final currentParams = ref.read(generationParamsNotifierProvider);
-    ref.read(imageGenerationNotifierProvider.notifier).generate(currentParams);
+    await submitComputerGeneration(context, ref);
   }
 
   static void _applyVariationMetadata(

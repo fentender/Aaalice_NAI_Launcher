@@ -3,9 +3,7 @@ import 'dart:typed_data';
 
 import 'generation_models.dart';
 
-enum GenerationChannel { novelAI, computer }
-
-/// 所有渠道都能报告阶段，只有返回采样进度的渠道才提供百分比。
+/// 工作流可以报告阶段和采样进度。
 enum GenerationStage { preparing, queued, running, collecting, ended }
 
 typedef GenerationProgress = ({
@@ -14,12 +12,11 @@ typedef GenerationProgress = ({
   double progress,
 });
 
-/// 对象身份限定一次提交。远端编号只在对应渠道受理后可用。
+/// 对象身份限定一次提交。电脑受理后可取得任务编号。
 final class GenerationTask {
-  GenerationTask(this.channel, {this.onStarted, this.onEnded, this.creation});
+  GenerationTask({this.onStarted, this.onEnded, this.creation});
   final String? creation;
 
-  final GenerationChannel channel;
   final void Function()? onStarted;
   final void Function(GenerationOutcome)? onEnded;
   String? remoteId;
@@ -29,16 +26,22 @@ final class GenerationTask {
   bool get started => _started;
   GenerationOutcome? _outcome;
   GenerationOutcome? get outcome => _outcome;
+  bool _cancellationRequested = false;
+  bool get cancellationRequested => _cancellationRequested;
   FutureOr<void> Function()? _cancel;
 
-  void bindCancel(FutureOr<void> Function() action) {
+  Future<void> bindCancel(FutureOr<void> Function() action) async {
+    if (_outcome != null) return;
     _cancel = action;
+    if (_cancellationRequested) await action();
   }
 
   bool get canCancel => _cancel != null && _outcome == null;
 
   Future<void> cancel() async {
-    if (canCancel) await _cancel!();
+    if (_outcome != null) return;
+    _cancellationRequested = true;
+    await _cancel?.call();
   }
 
   void start({String? id}) {

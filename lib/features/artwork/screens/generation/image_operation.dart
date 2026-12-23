@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/themes/creation_theme.dart';
@@ -87,12 +86,11 @@ class _ImageOperationState extends ConsumerState<_ImageOperation> {
     failure = null;
   }
 
-  Future<GeneratedImage?> executeComputer(bool agent) async {
+  Future<GenerationOutcome> executeComputer(bool agent, AbortSignal? signal) async {
     if (!pc.connected ||
         !models.contains(model) ||
         agent && !model!.agentRunnable) {
-      failure = context.l10n.studio_unavailable;
-      return null;
+      return GenerationRejected(context.l10n.studio_unavailable);
     }
     final draft = LocalWorkflowDraft(model!)..applyParameters(parameters!);
     final request = draft.snapshot({
@@ -100,18 +98,16 @@ class _ImageOperationState extends ConsumerState<_ImageOperation> {
       'prompt': prompts.text,
       'negative_prompt': widget.work.draft.effectiveFields[1],
     });
-    final outcome = await submitArtworkOperation(
+    return submitArtworkOperation(
       ProviderScope.containerOf(context, listen: false),
       widget.work,
       request,
       agent: agent,
-      onTask: (value) => setState(() => task = value),
+      onTask: (value) {
+        setState(() => task = value);
+        if (signal?.aborted == true) unawaited(value.cancel());
+      },
     );
-    if (outcome is GenerationRunFailed) failure = outcome.errorMessage;
-    if (mounted && outcome is GenerationRejected) failure = outcome.errorCode;
-    return outcome is GenerationRunCompleted
-        ? outcome.images.firstOrNull
-        : null;
   }
 
   Future<GenerationOutcome> execute({
@@ -119,7 +115,9 @@ class _ImageOperationState extends ConsumerState<_ImageOperation> {
     AbortSignal? signal,
   }) async {
     if (running) return const GenerationBusy();
-    void stop(String? reason) => task?.cancel();
+    void stop(String? reason) {
+      if (task case final active?) unawaited(active.cancel());
+    }
     throwIfAborted(signal);
     signal?.addListener(stop);
     setState(() {
@@ -127,16 +125,18 @@ class _ImageOperationState extends ConsumerState<_ImageOperation> {
       failure = null;
     });
     try {
-      final result = await executeComputer(agent);
-      if (result != null) {
-        if (mounted) unawaited(showResult(result));
-        return GenerationRunCompleted(images: [result]);
+      final outcome = await executeComputer(agent, signal);
+      switch (outcome) {
+        case GenerationRunCompleted(:final images):
+          if (mounted && images.isNotEmpty) unawaited(showResult(images.first));
+        case GenerationRunFailed(:final errorMessage):
+          failure = errorMessage;
+        case GenerationRejected(:final errorCode):
+          failure = errorCode;
+        default:
+          break;
       }
-      if (failure != null) return GenerationRunFailed(failure!);
-      return const GenerationRunCancelled();
-    } on DioException catch (error) {
-      if (!CancelToken.isCancel(error)) rethrow;
-      return const GenerationRunCancelled();
+      return outcome;
     } on FormatException catch (error) {
       failure = error.message;
       return GenerationRunFailed(failure!);
@@ -195,7 +195,6 @@ class _ImageOperationState extends ConsumerState<_ImageOperation> {
       parameters: () => parameters,
       apply: (_) async => false,
       editPrompt: (_, _) async => false,
-      estimate: (_) async => 0,
       generate: (signal) => execute(agent: true, signal: signal),
     );
     setState(() => status = l.creation_working);

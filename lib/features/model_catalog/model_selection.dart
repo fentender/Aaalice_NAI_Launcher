@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/constants/api_constants.dart';
 import '../../shared/utils/localization_extension.dart';
 import '../generation/data/datasources/remote/local_image_api.dart';
-import '../generation/data/models/image/image_params.dart';
 import '../generation/providers/generation/creation_parameters.dart';
 import '../generation/providers/generation/image_workflow_controller.dart';
 import '../generation/providers/generation/local_generation_controller.dart';
@@ -29,14 +27,17 @@ LocalImageModel? matchWorkflow(
 /// 画布只绑定图生图的单个 image 输入。角色参考和 Vibe 有各自独立的协议。
 int referenceLimit(
   LocalGenerationController computer,
-  String? model,
-  ImageParams? cloud, {
+  String? model, {
   String? preferred,
 }) {
-  if (model == null) return 0;
-  if (model.isEmpty) return cloud != null && canUseCloud(cloud, 'img2img') ? 1 : 0;
+  if (model == null || model.isEmpty) return 0;
   if (!computer.connected) return 0;
-  final workflow = matchWorkflow(computer, model, 'img2img', preferred: preferred);
+  final workflow = matchWorkflow(
+    computer,
+    model,
+    'img2img',
+    preferred: preferred,
+  );
   return workflow?.canvas?.bindings['image'] == null ? 0 : 1;
 }
 
@@ -228,12 +229,9 @@ class ModelChange {
   }
 }
 
-bool canUseCloud(ImageParams params, String operation) => false;
-
 Future<bool> selectCanvasModel(
   WidgetRef ref,
-  String id,
-  String cloud, {
+  String id, {
   BuildContext? context,
   required bool Function() current,
   VoidCallback? onApplied,
@@ -253,44 +251,23 @@ Future<bool> selectCanvasModel(
     return true;
   }
   final before = pc.canvasParameters(flow, input);
-  final original = pc.usesComputer ? pc.canvasDraft(operation) : null;
-  final next = input.copyWith(model: cloud);
-  LocalImageModel? workflow;
-  CreationParameters destination;
-  if (id.isEmpty) {
-    if (!ImageModels.visibleModels(
-          current: input.model,
-        ).contains(ImageModels.selectorModel(cloud)) ||
-        !canUseCloud(next, operation) ||
-        false) {
-      return ModelChange.unavailable(context);
-    }
-    destination = CreationParameters.cloud(
-      next,
-      count: input.nSamples * ref.read(imagesPerRequestProvider),
-      fixedSize: flow.focusedInpaintEnabled,
-    );
-  } else {
-    if (recipe != null && source != id && pc.canvasLocks.contains('model')) {
-      return ModelChange.unavailable(context, context?.l10n.studio_locked);
-    }
-    workflow = matchWorkflow(
-      pc,
-      id,
-      operation,
-      preferred: recipe?.workflow.id ?? original?.model.id,
-    );
-    if (workflow == null ||
-        flow.focusedInpaintEnabled ||
-        flow.isOutpaint) {
-      return ModelChange.unavailable(context);
-    }
-    destination = LocalWorkflowDraft(workflow).parameters;
+  final original = pc.canvasDraft(operation);
+  if (recipe != null && source != id && pc.canvasLocks.contains('model')) {
+    return ModelChange.unavailable(context, context?.l10n.studio_locked);
   }
+  final workflow = matchWorkflow(
+    pc,
+    id,
+    operation,
+    preferred: recipe?.workflow.id ?? original?.model.id,
+  );
+  if (workflow == null || flow.focusedInpaintEnabled || flow.isOutpaint) {
+    return ModelChange.unavailable(context);
+  }
+  final destination = LocalWorkflowDraft(workflow).parameters;
   final change = ModelChange.prepare(
     before,
     destination.withLocks(pc.canvasLocks),
-    omitsCharacters: false,
   );
   CreationParameters parameters;
   try {
@@ -305,20 +282,12 @@ Future<bool> selectCanvasModel(
       pc.selection != source ||
       ref.read(generationParamsNotifierProvider) != input ||
       ref.read(imageWorkflowControllerProvider) != flow ||
-      workflow != null && !pc.models.contains(workflow)) {
+      !pc.models.contains(workflow)) {
     return false;
   }
-  if (id.isEmpty && input.model != cloud) {
-    ref
-        .read(generationParamsNotifierProvider.notifier)
-        .updateModel(cloud, persist: false, followDefaults: false);
-  }
   final save = pc.selectCanvas(id);
-  if (workflow != null) pc.selectWorkflow(operation, workflow.id);
-  pc.applyParameters(
-    workflow == null ? null : pc.canvasDraft(operation)!,
-    parameters,
-  );
+  pc.selectWorkflow(operation, workflow.id);
+  pc.applyParameters(pc.canvasDraft(operation)!, parameters);
   if (recipe != null) {
     final editor = ref.read(generationParamsNotifierProvider.notifier);
     if (recipe.prompt('prompt') case final prompt?) editor.updatePrompt(prompt);

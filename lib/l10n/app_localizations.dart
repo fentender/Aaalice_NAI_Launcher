@@ -2201,11 +2201,17 @@ abstract class AppLocalizations {
   /// **'The computer has not published this operation for the selected model.'**
   String get localImageUnsupportedOperation;
 
-  /// No description provided for @localImageQueueUsesNovelAI.
+  /// No description provided for @localImageQueueMissingWorkflow.
   ///
   /// In en, this message translates to:
-  /// **'The next queued task uses NovelAI. Switch channels to continue.'**
-  String get localImageQueueUsesNovelAI;
+  /// **'The first queued task has no computer workflow snapshot.'**
+  String get localImageQueueMissingWorkflow;
+
+  /// No description provided for @localImageQueueWrongComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the computer used when this task was queued.'**
+  String get localImageQueueWrongComputer;
 
   /// No description provided for @localImage_code.
   ///

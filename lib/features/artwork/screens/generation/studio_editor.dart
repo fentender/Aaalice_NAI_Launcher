@@ -60,7 +60,6 @@ import '../../../generation/providers/image_generation_provider.dart';
 import 'studio_button.dart';
 import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
 import 'studio_translations.dart';
-import '../../../../core/constants/api_constants.dart';
 import '../../../model_catalog/model_selection.dart';
 import '../../../model_catalog/model_recommendations.dart';
 import '../../../model_catalog/screens/model_candidates.dart';
@@ -102,14 +101,9 @@ part 'studio_parameters.dart';
 class _PromptPreview {
   _PromptPreview(WidgetRef ref, ImageParams params) {
     final pc = ref.read(localGenerationProvider);
-    if (pc.usesComputer) {
-      final expanded = pc.canvasPrompts(params);
-      positive = expanded.positive;
-      negative = expanded.negative;
-      return;
-    }
-    positive = params.prompt;
-    negative = params.negativePrompt;
+    final expanded = pc.canvasPrompts(params);
+    positive = expanded.positive;
+    negative = expanded.negative;
   }
 
   late final String positive;
@@ -141,7 +135,7 @@ Future<bool> confirmStudioPrompt(
       for (final item
           in (negative ? fixed.negativeEnabledEntries : fixed.enabledEntries))
         if (has(item.content)) '${l.promptToken_fixedTags} · ${item.name}',
-      if (pc.usesComputer && !negative && pc.pinnedTerms.any(has)) l.studio_pin,
+      if (!negative && pc.pinnedTerms.any(has)) l.studio_pin,
     ];
     final indices = [
       for (final e in expanded.asMap().entries)
@@ -346,7 +340,6 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     if (isCanvas) {
       final pc = ref.read(localGenerationProvider);
       final params = ref.read(generationParamsNotifierProvider);
-      if (!pc.usesComputer) return studioModel(params.model);
       final operation = pc.canvasOperation(
         ref.read(imageWorkflowControllerProvider),
         params,
@@ -362,7 +355,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     if (v.workflow case final local?) {
       return studioModel(local.canvas?.model, workflow: local.id);
     }
-    return studioModel(v.base?.model);
+    return studioModel(work.metadata?.importableModel);
   }
 
   List<StudioPreset> get allPresets => ref
@@ -814,7 +807,6 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
           int capacity() => referenceLimit(
             pc,
             selected,
-            work.version(doc, pc).base,
             preferred:
                 binding?.workflow ?? work.image.computerReceipt?.workflow,
           );
@@ -880,12 +872,8 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     final pc = ref.read(localGenerationProvider);
     final version = work.version(doc, pc);
     final workflow = version.workflow;
-    final novel = version.novel;
     if (generate) {
-      if (!version.available(
-        pc,
-        ref.read(imageGenerationNotifierProvider).isBusy,
-      )) {
+      if (!version.available(pc)) {
         AppToast.warning(context, l.studio_unavailable);
         return;
       }
@@ -895,13 +883,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
           title: Text(l.generation_generate),
           content: Text(
             [
-              if (novel != null) ...[
-                novel.sourceImage == null
-                    ? l.studio_cloudText
-                    : l.creation_imageCost,
-                '${novel.model} · ${novel.width} × ${novel.height} · ${novel.steps} · ${novel.sampler}',
-              ] else
-                workflow!.name,
+              workflow!.name,
               for (final entry in doc.effectiveFields.asMap().entries)
                 '${scope(entry.key)} · ${side(entry.key)}\n${entry.value.isEmpty ? l.common_emptyValue : entry.value}',
             ].join('\n\n'),
@@ -941,7 +923,6 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         final sourceId = work.image.id;
         final outcome = await version.submit(
           ProviderScope.containerOf(context, listen: false),
-          confirmCost: (_) async => true,
           onSubmitted: () {
             // 已提交的是版本快照，等待回执时允许继续编辑同一作品。
             if (mounted) {
@@ -1436,9 +1417,6 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     }
 
     final pc = ref.watch(localGenerationProvider);
-    final generating = ref.watch(
-      imageGenerationNotifierProvider.select((s) => s.isBusy),
-    );
     final version = work.version(doc, pc);
     final task = versionTask;
     final project = versionsStore.find(work.image.id)?.token;
@@ -1452,15 +1430,11 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         : retrieving && pc.canCancel
         ? pc.cancel
         : null;
-    final ready = !active && version.available(pc, generating);
-    final usesComputer =
-        version.workflow != null ||
-        (version.base == null && work.image.computerReceipt != null);
+    final ready = !active && version.available(pc);
     final savingDraft = task == null && (saving || writing != null);
-    final otherTaskActive = !active && (generating || pc.busy);
+    final otherTaskActive = !active && pc.busy;
     final noModelRecord =
         version.workflow == null &&
-        version.base == null &&
         binding == null &&
         work.model.isEmpty &&
         work.image.computerReceipt == null;
@@ -1514,9 +1488,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
           CanvasTaskStatus(
             busy: active || savingDraft,
             busyMessage: savingDraft ? l.common_saving : null,
-            trackLauncher: task?.channel == GenerationChannel.novelAI,
-            computer: ownsComputerTask || usesComputer && !pc.connected
-                ? pc : null,
+            computer: ownsComputerTask || !pc.connected ? pc : null,
             idleMessage: status,
             idleConfirmation: saved ? l.creation_saved : null,
           ),

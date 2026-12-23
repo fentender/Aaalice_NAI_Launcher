@@ -1087,7 +1087,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get localImageUnsupportedOperation => '电脑没有为当前模型发布此操作。';
 
   @override
-  String get localImageQueueUsesNovelAI => '下一条队列任务使用 NovelAI。请手动切换渠道后继续。';
+  String get localImageQueueMissingWorkflow => '队首任务缺少电脑工作流快照，无法执行。';
+
+  @override
+  String get localImageQueueWrongComputer => '请连接该任务入队时使用的电脑。';
 
   @override
   String get localImage_code => '电脑连接码';
@@ -15749,7 +15752,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get localImageUnsupportedOperation => '電腦沒有為目前的模型發佈此操作。';
 
   @override
-  String get localImageQueueUsesNovelAI => '下一個佇列任務使用 NovelAI。請手動切換管道後繼續。';
+  String get localImageQueueMissingWorkflow => '隊首任務缺少電腦工作流快照，無法執行。';
+
+  @override
+  String get localImageQueueWrongComputer => '請連線至該任務加入佇列時使用的電腦。';
 
   @override
   String get localImage_code => '電腦連線碼';

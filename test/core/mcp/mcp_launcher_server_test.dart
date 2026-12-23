@@ -112,9 +112,13 @@ void main() {
         result['instructions'],
         isNot(contains('get_application_context')),
       );
-      expect(result['instructions'], contains('submit_generation'));
-      expect(result['instructions'], contains('launcher gallery original'));
-      expect(result['instructions'], contains('whole request inline'));
+      expect(
+        result['instructions'],
+        contains('prepare_generation_queue_execution'),
+      );
+      expect(result['instructions'], contains('get_recent_images'));
+      expect(result['instructions'], contains('display_images'));
+      expect(result['instructions'], contains('display_markdown'));
       expect((result['instructions'] as String).length, lessThan(400));
     },
   );

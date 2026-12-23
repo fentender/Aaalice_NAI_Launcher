@@ -27,7 +27,6 @@ import '../../../../core/utils/locale_provider.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/models/agent/agent_settings.dart';
 import '../../../generation/data/models/interaction/user_question.dart';
-import '../../../generation/data/models/inpaint/inpaint_draft.dart';
 import '../../agent_settings/providers/agent_settings_provider.dart';
 import '../models/agent_chat_compaction_outcome.dart';
 import '../models/agent_chat_slash_syntax.dart';
@@ -39,7 +38,6 @@ import '../../../prompt/prompt_assistant/services/prompt_assistant_service.dart'
 import '../../../prompt/providers/fixed_tags_provider.dart';
 import '../../../settings/providers/share_image_settings_provider.dart';
 import '../../../prompt/providers/tag_library_page_provider.dart';
-import '../../../../shared/router/app_navigation.dart';
 import '../services/agent_api_client.dart';
 import '../services/agent_chat_auto_retry.dart';
 import '../services/agent_chat_draft_controller.dart';
@@ -52,9 +50,7 @@ import '../services/agent_system_prompt.dart';
 import '../services/agent_prepared_file_targets.dart';
 import '../services/agent_resource_resolver.dart';
 import '../services/agent_workspace_directory.dart';
-import '../services/generation_preparation_runtime.dart';
 import '../services/image_upscale_toolbox.dart';
-import '../services/manual_inpaint_toolbox.dart';
 import '../../../queue/agent_chat/services/queue_toolbox.dart';
 import '../services/agent_tool_permission_controller.dart';
 import '../services/agent_tool_registry_builder.dart';
@@ -124,16 +120,13 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
   AgentToolPermissionController? _permissionController;
   AgentUserQuestionController? _questionController;
   late AgentToolRegistryBuilder _toolRegistryBuilder;
-  late ManualInpaintToolbox _manualInpaintToolbox;
+  final _queueControlRuntime = QueueControlRuntime();
   late final ImageUpscaleToolbox _imageUpscaleToolbox = ImageUpscaleToolbox(
     ref,
   );
   late AgentApiClient _client;
   final Map<String, HarnessSkill> _skills = {};
   final List<SkillDiagnostic> _skillDiagnostics = [];
-  final GenerationPreparationRuntime _generationPreparationRuntime =
-      GenerationPreparationRuntime();
-  final QueueControlRuntime _queueControlRuntime = QueueControlRuntime();
   Future<void>? _initializing;
   bool _usesPresetSkills = false;
   bool _runtimeReady = false;
@@ -224,35 +217,20 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       imageProjectDirectory: _resolveCurrentImageProjectDirectory,
     );
     if (!ref.mounted) return;
-    _manualInpaintToolbox = ManualInpaintToolbox(
-      ref,
-      supportDirectory: _supportDir,
-      workspaceDir: _workspaceDir.path,
-      navigator: () => ref
-          .read(appNavigationProvider)
-          .routerDelegate
-          .navigatorKey
-          .currentState,
-      activeSessionId: () => state.activeSessionId,
-      onDraftChanged: _recordManualInpaintDraftUpdate,
-    );
-    AgentResourceResolver createResourceResolver() => AgentResourceResolver(
-      ref,
-      loadInpaintDraftImage: _manualInpaintToolbox.loadDraftImage,
-    );
+    final resourceResolver = AgentResourceResolver.withDraftHistory(ref, _supportDir);
     _draftController = AgentChatDraftController(
       resourceStore: resourceDraftStore,
       localStorage: _local,
       readState: () => state,
       writeState: (next) => state = next,
-      createResourceResolver: createResourceResolver,
+      createResourceResolver: () => resourceResolver,
       isMounted: () => ref.mounted,
     );
     _draftControllerInitialized = true;
     _permissionController = AgentToolPermissionController(
       auditSink: auditSink,
-      estimateAnlas: _estimatePreparedAnlas,
-      describeFileTargets: _describePreparedFileTargets,
+      estimateAnlas: (_, __) async => 0,
+      describeFileTargets: preparedFileTargets,
       chargeConfirmThreshold: () =>
           ref.read(shareImageSettingsProvider).effectiveHighAnlasCostThreshold,
       onApprovalChanged: (request) {
@@ -289,9 +267,8 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       skills: _skills,
       skillDiagnostics: _skillDiagnostics,
       reloadSkills: reloadSkills,
-      generationRuntime: _generationPreparationRuntime,
+      resourceResolver: resourceResolver,
       queueRuntime: _queueControlRuntime,
-      manualInpaintToolbox: _manualInpaintToolbox,
       imageUpscaleToolbox: _imageUpscaleToolbox,
       messages: () =>
           _sessionControllerValue?.agent?.state.messages ?? const [],
@@ -1050,28 +1027,6 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
   // 会话管理
   // -------------------------------------------------------------------------
 
-  Future<int?> _estimatePreparedAnlas(
-    String toolName,
-    Map<String, dynamic> args,
-  ) {
-    if (toolName == 'submit_generation_target') {
-      final target = _creationCommand;
-      return target != null && target.available
-          ? target.estimate(null)
-          : Future.value(-1);
-    }
-    return Future.value(0);
-  }
-
-  List<String> _describePreparedFileTargets(
-    String toolName,
-    Map<String, dynamic> args,
-  ) => preparedFileTargets(
-    toolName,
-    args,
-    generationRuntime: _generationPreparationRuntime,
-  );
-
   Future<void> addPendingResource(AgentChatResourceReference reference) async {
     await ensureInitialized();
     await _draftController.addPendingResource(reference);
@@ -1119,11 +1074,6 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     if (!_draftControllerInitialized) return Future<bool>.value(true);
     return _draftController.validatePendingResourcesForSend();
   }
-
-  Future<void> _recordManualInpaintDraftUpdate(
-    String ownerSessionId,
-    InpaintDraft draft,
-  ) => _sessionController.recordManualInpaintDraftUpdate(ownerSessionId, draft);
 
   Future<ResolvedAgentResource?> resolveResourcePreview(
     AgentChatResourceReference reference,

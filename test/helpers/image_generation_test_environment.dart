@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 
 /// 为生成 notifier 准备临时 Hive 盒子与 mocktail 回退值，每个用例前把每次请求张数复位为 1。
 void setUpImageGenerationTestEnvironment() {
@@ -41,4 +43,70 @@ Future<void> pollUntil(bool Function() condition, {String? reason}) async {
     await Future<void>.delayed(const Duration(milliseconds: 5));
   }
   fail(reason ?? 'Condition not met within timeout');
+}
+
+class ReferenceWorkflowComputer extends LocalGenerationController {
+  ReferenceWorkflowComputer(super.ref, {this.generating = false});
+
+  final bool generating;
+
+  @override
+  bool get busy => generating;
+  @override
+  bool get canCancel => generating;
+  @override
+  LocalPhase get phase => generating ? LocalPhase.running : LocalPhase.idle;
+
+  @override
+  String selection = 'dasiwa-moss-twilightkiss';
+  @override
+  bool get connected => true;
+
+  @override
+  final models = [
+    for (final (model, op) in [
+      ('dasiwa-moss-twilightkiss', 'txt2img'),
+      ('illustrious', 'txt2img'),
+      ('illustrious', 'img2img'),
+    ])
+      LocalImageModel.fromJson({
+        'id': '$model-$op',
+        'name': model,
+        'description': '',
+        'canvas': {
+          'model': model,
+          'name': model == 'illustrious' ? 'Illustrious' : model,
+          'operation': op,
+          'bindings': {if (op == 'img2img') 'image': 'image'},
+        },
+        'inputs': [
+          if (op == 'img2img')
+            {'id': 'image', 'name': 'Image', 'type': 'image', 'required': true}
+          else
+            for (final id in ['width', 'height'])
+              {
+                'id': id,
+                'name': id,
+                'type': 'integer',
+                'default': 1024,
+                'required': false,
+              },
+        ],
+        'outputs': [
+          {'id': 'result', 'name': 'Image', 'type': 'image', 'default': true},
+        ],
+      }),
+  ];
+
+  @override
+  Future<void> selectCanvas(String value) async {
+    selection = value;
+    notifyListeners();
+  }
+
+  @override
+  List<LocalImageModel> canvasWorkflows(String operation) => [
+    for (final m in models)
+      if (m.canvas!.model == selection && m.canvas!.operation == operation) m,
+  ];
 }

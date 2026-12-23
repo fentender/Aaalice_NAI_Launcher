@@ -83,12 +83,8 @@ class AgentToolPermissionController {
     final args = context.args is Map<String, dynamic>
         ? Map<String, dynamic>.from(context.args as Map<String, dynamic>)
         : const <String, dynamic>{};
-    final isNonBillingPreparation =
-        (context.toolCall.name == 'generate_image' ||
-            context.toolCall.name == 'queue_image_task') &&
-        args['preparation_id'] is! String;
     int? estimatedAnlas;
-    if (!isNonBillingPreparation && descriptor.mayConsumeAnlas) {
+    if (descriptor.mayConsumeAnlas) {
       estimatedAnlas = await _estimateAnlas(context.toolCall.name, args);
     }
     final fileTargets = _describeFileTargets(context.toolCall.name, args);
@@ -97,7 +93,6 @@ class AgentToolPermissionController {
       policy: permissionPolicy,
       toolName: context.toolCall.name,
       estimatedAnlas: estimatedAnlas,
-      isNonBillingPreparation: isNonBillingPreparation,
       fileTargets: fileTargets,
     );
     _toolDecisions[context.toolCall.id] = decision;
@@ -129,7 +124,6 @@ class AgentToolPermissionController {
     final completer = Completer<bool>();
     _approvalCompleter = completer;
     _activeApprovalToolCallId = context.toolCall.id;
-    estimatedAnlas ??= await _estimateAnlas(context.toolCall.name, args);
     _onApprovalChanged(
       AgentToolApprovalRequest(
         toolCallId: context.toolCall.id,
@@ -178,17 +172,14 @@ class AgentToolPermissionController {
     required AgentPermissionPolicy policy,
     required String toolName,
     required int? estimatedAnlas,
-    required bool isNonBillingPreparation,
     required List<String> fileTargets,
   }) {
-    final decision = isNonBillingPreparation
-        ? AgentPermissionDecision.allow
-        : catalog.decide(
-            toolName: toolName,
-            policy: policy,
-            estimatedAnlas: estimatedAnlas,
-            chargeConfirmThreshold: _chargeConfirmThreshold(),
-          );
+    final decision = catalog.decide(
+      toolName: toolName,
+      policy: policy,
+      estimatedAnlas: estimatedAnlas,
+      chargeConfirmThreshold: _chargeConfirmThreshold(),
+    );
     if (fileTargets.isEmpty || toolName == 'save_generated_image') {
       return decision;
     }

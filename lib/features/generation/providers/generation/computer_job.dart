@@ -74,8 +74,9 @@ final class ComputerJob {
             },
       outputs: request.outputs,
     );
-    await _save();
   }
+
+  Future<void> persistAccepted() => _save();
 
   Stream<Map<String, dynamic>> track(LocalImageApi api) async* {
     final remote = id!;

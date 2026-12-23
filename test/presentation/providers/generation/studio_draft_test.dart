@@ -1,10 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:nai_launcher/features/artwork/artwork_repository.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
-import 'package:nai_launcher/features/generation/data/models/image/image_params.dart'
-    show ImageParams;
-import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
 import 'dart:typed_data';
 import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,25 +10,6 @@ import '../../../helpers/random_preset_generator_fixture.dart';
 import 'package:nai_launcher/features/artwork/studio_presets.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
-
-class _VersionGeneration extends ImageGenerationNotifier {
-  GenerationOutcome result = const GenerationRunCompleted();
-  @override
-  ImageGenerationState build() => const ImageGenerationState();
-
-  void occupy() =>
-      state = const ImageGenerationState(status: GenerationStatus.generating);
-
-  @override
-  Future<GenerationOutcome> generateArtwork(
-    ImageParams params,
-    FixedTagUsageSnapshot fixed, {
-    required GenerationTask task,
-  }) async {
-    if (result.enteredGeneration) task.start();
-    return task.finish(result);
-  }
-}
 
 void main() {
   const winter = StudioPreset('winter', '冬日来信', [
@@ -308,57 +283,7 @@ void main() {
     expect(StudioDraft(doc.fields).reconcile(presets, a).fields, doc.fields);
   });
 
-  test('版本提交只在本次受理时回调，确认期间变忙、冷却、鉴权失败均留在编辑页', () async {
-    const meta = NaiImageMetadata(
-      model: 'nai-diffusion-4-5-full',
-      prompt: 'snow',
-    );
-    final image = GeneratedImage(
-      id: 'source',
-      width: 832,
-      height: 1216,
-      bytes: Uint8List(0),
-      metadata: meta,
-    );
-    final draft = StudioDraft.record(image, meta);
-    final generation = _VersionGeneration();
-    final container = ProviderContainer(
-      overrides: [
-        imageGenerationNotifierProvider.overrideWith(() => generation),
-      ],
-    );
-    addTearDown(container.dispose);
-    final version = StudioWork(
-      image,
-      meta,
-      draft,
-      draft,
-    ).version(draft, container.read(localGenerationProvider));
-    int accepted = 0;
-    Future<GenerationOutcome> submit({bool occupy = false}) => version.submit(
-      container,
-      confirmCost: (params) async {
-        expect(params.prompt, 'snow');
-        if (occupy) generation.occupy();
-        return true;
-      },
-      onSubmitted: () => accepted++,
-    );
-    for (final rejection in [
-      const GenerationCooldownActive(),
-      const GenerationAuthRequired(),
-    ]) {
-      generation.result = rejection;
-      expect(await submit(), same(rejection));
-      expect(accepted, 0);
-    }
-    generation.result = const GenerationRunCompleted();
-    expect(await submit(), isA<GenerationRunCompleted>());
-    expect(accepted, 1);
-    expect(await submit(occupy: true), isA<GenerationBusy>());
-    expect(accepted, 1);
-  });
-  test('NovelAI 从作品重建单张文本请求，保留分角色正负词与坐标，不携带图片', () {
+  test('历史作品保留分角色正负词，提示词编辑不改原记录', () {
     const meta = NaiImageMetadata(
       model: 'nai-diffusion-4-5-full',
       prompt: 'snow, portrait',
@@ -388,12 +313,15 @@ void main() {
       metadata: meta,
     );
     final source = StudioDraft.record(image, meta);
-    final result = source
-        .replaceField(2, 'wool coat')!
-        .novelVersion(image, meta)!;
-    expect(result.prompt, 'snow, portrait');
-    expect(result.sourceImage, isNull);
-    expect(result.nSamples, 1);
+    final result = source.replaceField(2, 'wool coat')!;
+    expect(result.fields, [
+      'snow, portrait',
+      'blur',
+      'wool coat',
+      'ribbon',
+      'black hair',
+      'hat',
+    ]);
     expect(source.fields[2], 'red coat');
   });
   test('识别键盘自动格式化的同词，只从负向原文删除该独立词，复杂语法保持人工处理', () {

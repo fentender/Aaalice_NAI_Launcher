@@ -193,7 +193,7 @@ class OnlineGallerySelectionActions {
 
     if (selectedPosts.isEmpty) return;
 
-    final tasks = <ReplicationTask>[];
+    final candidates = <ReplicationTask>[];
     final postKeyByTaskId = <String, String>{};
     var preparationFailureCount = 0;
     const concurrency = 4;
@@ -215,7 +215,7 @@ class OnlineGallerySelectionActions {
       for (var index = 0; index < batch.length; index++) {
         final task = resolved[index].task;
         if (task == null) continue;
-        tasks.add(task);
+        candidates.add(task);
         postKeyByTaskId[task.id] = batch[index].stableKey;
       }
       preparationFailureCount += resolved
@@ -224,6 +224,14 @@ class OnlineGallerySelectionActions {
     }
 
     if (!context.mounted) return;
+    final tasks = <ReplicationTask>[];
+    for (final candidate in candidates) {
+      try {
+        tasks.add(queueNotifier.preparePromptTask(candidate));
+      } on FormatException {
+        preparationFailureCount++;
+      }
+    }
     if (tasks.isEmpty) {
       AppToast.warning(
         context,

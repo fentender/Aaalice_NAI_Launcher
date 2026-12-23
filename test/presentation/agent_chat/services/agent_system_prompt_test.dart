@@ -20,7 +20,7 @@ void main() {
     expect(prompt, contains('E:/exports'));
     expect(prompt, contains('CURRENT_SKILL'));
     expect(prompt, contains('Web access is disabled'));
-    expect(prompt, contains('prepare_generation first'));
+    expect(prompt, contains('list_local_generation_workflows'));
     expect(prompt, contains('application permission gate is authoritative'));
   });
 
@@ -82,13 +82,9 @@ void main() {
       expect(online, contains('CUSTOM SKILL'));
       expect(offline, contains('Web access is disabled'));
       expect(offline, isNot(contains('First use web_search')));
-      expect(online, contains('exactly zero'));
-      expect(online, contains('without asking for confirmation'));
-      expect(online, contains('page-state removals'));
-      expect(online, contains('Permanently deleting saved data'));
-      expect(online, contains('paid/unknown-cost submissions still need'));
-      expect(online, contains('In Autopilot, paid submissions below'));
-      expect(online, contains('never repeat a paid call'));
+      expect(online, contains('prepare_generation_queue_execution'));
+      expect(online, contains('queue_preparation_id and confirmed: true'));
+      expect(online, contains('approval UI for protected actions'));
     },
   );
   test('does not inspect or repeat direct generation output by default', () {
@@ -101,39 +97,13 @@ void main() {
     expect(
       prompt,
       contains(
-        'Do not call get_recent_images, read, inspect_images, or '
-        'display_images merely to inspect or repeat that same output.',
+        'Images already delivered to chat do not need to be displayed again.',
       ),
     );
+    expect(prompt, contains('Use the exact returned resource_ref'));
     expect(
       prompt,
-      contains(
-        'Only retrieve it again when the user explicitly asks to reopen, '
-        'compare, inspect, or analyze the image, or when you need '
-        'coordinates for create_inpaint_mask.',
-      ),
-    );
-    // 量坐标必须走 read：图片展示通道是缩略图，够看不够量。
-    expect(
-      prompt,
-      contains(
-        'inspect_images and display_images return small previews that are too '
-        'coarse to measure a region from.',
-      ),
-    );
-    expect(
-      prompt,
-      contains(
-        'path is the exact workspace-relative argument for read, while '
-        'resource_ref is an application-owned identity',
-      ),
-    );
-    expect(
-      prompt,
-      contains(
-        'Never turn resource_ref/resourceId into a path, filename, or '
-        'extension.',
-      ),
+      contains('the exact path for read. Never derive one from the other.'),
     );
   });
 
@@ -144,18 +114,11 @@ void main() {
       skillBlock: '',
     );
 
+    expect(prompt, contains('inspect_images is private visual inspection'));
     expect(
       prompt,
       contains(
-        'inspect_images is private visual inspection: the model receives the '
-        'images but the user does not.',
-      ),
-    );
-    expect(
-      prompt,
-      contains(
-        'Do not say or imply that the user can see an image unless '
-        'display_images succeeded with user_visible=true',
+        'use display_images with resource_ref values and check user_visible',
       ),
     );
   });
@@ -167,22 +130,13 @@ void main() {
       skillBlock: '',
     );
 
+    expect(prompt, contains('act on the canvas source slot'));
     expect(
       prompt,
-      contains(
-        'those are one-shot overrides for that single transaction and leave '
-        'the page untouched',
-      ),
-    );
-    expect(
-      prompt,
-      contains(
-        'Use the source-image tools whenever the user should see the image '
-        'sitting in the Image2Image panel.',
-      ),
+      contains('Use attachments and stable app resource_ref values'),
     );
     expect(prompt, contains('set_generation_source_image'));
     expect(prompt, contains('clear_generation_source_image'));
-    expect(prompt, contains('update_generation_source_settings'));
+    expect(prompt, isNot(contains('update_generation_source_settings')));
   });
 }

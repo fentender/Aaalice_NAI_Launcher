@@ -677,7 +677,6 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
         ref.watch(
           localGenerationProvider.select(
             (pc) =>
-                pc.usesComputer &&
                 (!pc.connected || pc.phase == LocalPhase.offline),
           ),
         );
@@ -895,7 +894,6 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
   }) {
     final imageBytes = image.bytes;
     final canUseAsInput = image.canUseAsGenerationInput;
-    final usesComputer = ref.watch(localGenerationProvider).usesComputer;
     final isFailedSnapshot = image.isFailedStreamSnapshot;
     final transparencyStyle = ref.watch(previewTransparencyNotifierProvider);
     final cardSelection = ref.watch(generationImageCardSelectionProvider);
@@ -979,12 +977,6 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
       onImageToImage: canUseAsInput
           ? () => _sendPreviewImageToImageToImage(context, image)
           : null,
-      onVibeTransfer: canUseAsInput && !usesComputer
-          ? () => unawaited(_sendPreviewImageToVibeTransfer(context, image))
-          : null,
-      onPreciseReference: canUseAsInput && !usesComputer
-          ? () => unawaited(_sendPreviewImageToPreciseReference(context, image))
-          : null,
       onSaveToPreciseRefLibrary: null,
       onEditImage: canUseAsInput
           ? () => ImageWorkflowLauncher.openEditor(
@@ -1005,9 +997,6 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
             )
           : null,
       onDirectorTools: null,
-      onEnhance: canUseAsInput && !usesComputer
-          ? () => openImageOperation(ref, image, enhance: true)
-          : null,
       onUpscale: canUseAsInput ? () => openImageOperation(ref, image) : null,
       // Krita 桥接只在桌面可用，移动端菜单里出现这一项点了只会提示未连接
       onSendToKrita:
@@ -1116,16 +1105,6 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
     ImageWorkflowLauncher.openImageToImage(ref, image.bytes);
     AppToast.success(context, context.l10n.drop_addedToImg2Img);
   }
-
-  Future<void> _sendPreviewImageToVibeTransfer(
-    BuildContext context,
-    GeneratedImage image,
-  ) async {}
-
-  Future<void> _sendPreviewImageToPreciseReference(
-    BuildContext context,
-    GeneratedImage image,
-  ) async {}
 
   /// 在文件夹中定位图片。已保存的图片直接定位原文件，未保存时先保存再定位。
   Future<void> _openImageInExplorer(

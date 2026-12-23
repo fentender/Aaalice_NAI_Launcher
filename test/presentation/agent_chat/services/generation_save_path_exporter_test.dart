@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as image_lib;
 import 'package:nai_launcher/features/agent/agent/harness/env/dart_io_execution_env.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/generated_image_export_writer.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/generation_preparation_runtime.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_read_contract.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_save_path_exporter.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/image_resource_action_service.dart';
 import 'package:path/path.dart' as p;

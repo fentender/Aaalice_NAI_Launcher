@@ -10,14 +10,9 @@ import '../../../../features/agent/agent_chat/services/agent_resource_resolver.d
 import '../../../../features/agent/agent_chat/services/agent_tool_registry_builder.dart';
 import '../../../../features/agent/agent_chat/services/agent_user_question_controller.dart';
 import '../../../../features/agent/agent_chat/services/defined_agent_tool.dart';
-import '../../../../features/agent/agent_chat/services/generation_preparation_runtime.dart';
-import '../../../../features/agent/agent_chat/services/image_upscale_toolbox.dart';
-import '../../../../features/agent/agent_chat/services/manual_inpaint_toolbox.dart';
 import '../../../../features/queue/agent_chat/services/queue_toolbox.dart';
 import '../../../../features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../../features/settings/providers/share_image_settings_provider.dart';
-import '../../../../shared/router/app_navigation.dart';
-import 'mcp_compact_tool_response.dart';
 import 'mcp_image_response_service.dart';
 import 'mcp_image_tool_descriptions.dart';
 import 'mcp_tool_session_scope.dart';
@@ -72,12 +67,8 @@ abstract final class McpExternalToolSurface {
     );
   }
 
-  static String? _descriptionFor(AgentTool tool) {
-    final override = mcpImageToolDescriptions[tool.name];
-    if (override != null) return override;
-    final suffix = mcpToolDescriptionSuffixes[tool.name];
-    return suffix == null ? null : '${tool.description}$suffix';
-  }
+  static String? _descriptionFor(AgentTool tool) =>
+      mcpImageToolDescriptions[tool.name];
 
   static Map<String, dynamic> _parametersFor(
     String name,
@@ -86,18 +77,6 @@ abstract final class McpExternalToolSurface {
     ...parameters,
     'properties': {
       ...parameters['properties'] as Map<String, dynamic>,
-      if (mcpPreparationToolNames.contains(name))
-        'include_parameters': {
-          'type': 'boolean',
-          'description':
-              'Return the full prepared snapshot instead of a compact summary. Default false.',
-        },
-      if (name == 'get_application_context')
-        'include_draft_details': {
-          'type': 'boolean',
-          'description':
-              'Include full draft parameter snapshots. Default false.',
-        },
       if (McpImageResponseService.displayTools.contains(name)) ...{
         'include_display_file': {
           'type': 'boolean',
@@ -124,25 +103,8 @@ class McpExternalToolRegistryFactory {
     required bool Function() isHostAlive,
     AgentImageObservationLedger? observationLedger,
     McpImageDisplayPublisher? publishDisplayImage,
-  }) : _isHostAlive = isHostAlive,
-       generationRuntime = GenerationPreparationRuntime(),
-       queueRuntime = QueueControlRuntime(),
-       imageUpscaleToolbox = ImageUpscaleToolbox(ref, allowComputer: false),
-       manualInpaintToolbox = ManualInpaintToolbox(
-         ref,
-         supportDirectory: supportDir,
-         workspaceDir: workspaceDir,
-         navigator: () => ref
-             .read(appNavigationProvider)
-             .routerDelegate
-             .navigatorKey
-             .currentState,
-         activeSessionId: _resolveSessionId,
-       ) {
-    final resolver = AgentResourceResolver(
-      ref,
-      loadInpaintDraftImage: manualInpaintToolbox.loadDraftImage,
-    );
+  }) : _isHostAlive = isHostAlive {
+    final resolver = AgentResourceResolver.withDraftHistory(ref, supportDir);
     imageResponses = McpImageResponseService(
       resolve: resolver.resolve,
       validate: resolver.validateImageResource,
@@ -160,21 +122,14 @@ class McpExternalToolRegistryFactory {
       skills: const {},
       skillDiagnostics: const [],
       reloadSkills: () async => 0,
-      generationRuntime: generationRuntime,
-      queueRuntime: queueRuntime,
-      manualInpaintToolbox: manualInpaintToolbox,
-      imageUpscaleToolbox: imageUpscaleToolbox,
+      resourceResolver: resolver,
+      queueRuntime: QueueControlRuntime(),
       activeSessionId: _resolveSessionId,
       observationLedger: observationLedger,
       isMounted: _isHostAlive,
       messages: () => const [],
       questionController: AgentUserQuestionController(onChanged: (_) {}),
       prepareImageExport: imageResponses.prepareExportImage,
-      // 内置聊天有自己的预览，只有外部客户端需要一个不过期的文件引用。
-      referencesGalleryOriginal: true,
-      observationGuidance:
-          'Call inspect_images with the image resource_ref first; it returns '
-          'the full-resolution image.',
     );
   }
 
@@ -186,10 +141,6 @@ class McpExternalToolRegistryFactory {
       McpToolSessionScope.currentSessionId ?? _unscopedSessionId;
 
   final bool Function() _isHostAlive;
-  final GenerationPreparationRuntime generationRuntime;
-  final QueueControlRuntime queueRuntime;
-  final ManualInpaintToolbox manualInpaintToolbox;
-  final ImageUpscaleToolbox imageUpscaleToolbox;
   late final AgentToolRegistryBuilder _builder;
   late final McpImageResponseService imageResponses;
 

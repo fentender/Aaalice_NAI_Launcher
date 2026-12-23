@@ -6,6 +6,20 @@ import '../../generation/providers/generation/local_generation_controller.dart';
 import '../../generation/providers/generation/image_workflow_models.dart';
 import '../../generation/providers/generation/local_workflow_draft.dart';
 
+Map? queuedComputerSnapshot(Map<String, dynamic>? snapshot) {
+  if (snapshot == null) return null;
+  final computer = snapshot['computer'];
+  if (computer is! Map ||
+      computer['target'] is! String ||
+      computer['workflow'] is! String ||
+      computer['inputs'] is! Map ||
+      computer['outputs'] is! List ||
+      snapshot[SnapshotBlobSlots.computerMedia] is! List) {
+    return null;
+  }
+  return computer;
+}
+
 extension ComputerQueueSnapshot on LocalGenerationController {
   Map<String, dynamic> prepareQueuedCanvas(
     ImageWorkflowState workflow,
@@ -62,7 +76,10 @@ Future<LocalWorkflowRequest> decodeComputerQueueSnapshot(
   Map<String, dynamic> snapshot,
   ReplicationQueueBlobStore store,
 ) async {
-  final computer = snapshot['computer'] as Map;
+  final computer = queuedComputerSnapshot(snapshot);
+  if (computer == null) {
+    throw const FormatException('队列任务缺少电脑工作流快照');
+  }
   final refs = [
     for (final item in snapshot[SnapshotBlobSlots.computerMedia] as List)
       QueueBlobRef.parse((item as Map)[SnapshotBlobSlots.computerBytes]),

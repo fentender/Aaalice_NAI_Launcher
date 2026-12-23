@@ -5,72 +5,38 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../agent/agent_types.dart';
 import '../../data/models/agent/agent_settings.dart';
 import '../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
+import '../../../generation/providers/generation/image_workflow_controller.dart';
+import '../../../generation/providers/generation/local_generation_controller.dart';
+import '../../../generation/providers/image_generation_provider.dart';
 import 'agent_resource_resolver.dart';
-import 'generated_image_export_writer.dart';
-import 'generation_execution_service.dart';
 import 'generation_history_service.dart';
 import 'generation_image_read_contract.dart';
 import 'generation_interrogation_service.dart';
-import 'generation_preparation_runtime.dart';
-import 'generation_preparation_service.dart';
-import 'generation_queue_task_service.dart';
-import 'generation_save_path_exporter.dart';
-import 'generation_settings_service.dart';
 import 'generation_source_image_toolbox.dart';
 import 'generation_status_service.dart';
 import 'generation_tool_definitions.dart';
 import 'generation_tool_limits.dart';
 import 'generation_workspace_path_resolver.dart';
-import 'image_resource_action_service.dart';
 
-/// 生成 / 反推工具集的稳定入口。
-///
-/// Tool 声明和各项业务实现按职责拆分；此类只负责保持构造参数及 [tools]
-/// 公共契约，并装配共享的 preparation runtime、资源解析器与工作区路径策略。
+/// 反推、画布状态与生成历史工具。
 class GenerationToolbox {
   GenerationToolbox(
     Ref ref, {
     String? workspaceDir,
     bool allowOutsideWorkspace = false,
-    GenerationPreparationRuntime? runtime,
     AgentResourceResolver? resourceResolver,
     Uint8List? Function(int index)? readAttachedImage,
-    ImageResourceExportPreparer? prepareImageExport,
-    bool referencesGalleryOriginal = false,
   }) {
-    final preparationRuntime = runtime ?? GenerationPreparationRuntime();
     final resolver = resourceResolver ?? AgentResourceResolver(ref);
     final pathResolver = GenerationWorkspacePathResolver(
       workspaceDir: workspaceDir,
       allowOutsideWorkspace: allowOutsideWorkspace,
     );
     final imageReadContract = GenerationImageReadContract(pathResolver);
-    final exportWriter = GeneratedImageExportWriter(env: pathResolver.env);
     final history = GenerationHistoryService(
       ref,
       imageReadContract: imageReadContract,
       maxRecentImageLimit: maxRecentImageLimit,
-    );
-    final execution = GenerationExecutionService(
-      ref,
-      imageReadContract: imageReadContract,
-      exporter: GenerationSavePathExporter(
-        writer: exportWriter,
-        prepareExport: prepareImageExport,
-      ),
-    );
-    final queue = GenerationQueueTaskService(ref);
-    final preparation = GenerationPreparationService(
-      ref,
-      runtime: preparationRuntime,
-      resourceResolver: resolver,
-      pathResolver: pathResolver,
-      exportWriter: exportWriter,
-      maxGenerateCount: maxGenerateCount,
-      anlasEstimator: null,
-      executeGeneration: execution.generate,
-      executeQueue: queue.queueTask,
-      referencesGalleryOriginal: referencesGalleryOriginal,
     );
     _definitions = GenerationToolDefinitions(
       interrogation: GenerationInterrogationService(
@@ -79,12 +45,24 @@ class GenerationToolbox {
         resourceResolver: resolver,
         readAttachedImage: readAttachedImage,
       ),
-      preparation: preparation,
       status: GenerationStatusService(
         ref,
         generatedImageReference: imageReadContract.resourceReference,
       ),
-      settings: GenerationSettingsService(ref),
+      settings: () {
+        final computer = ref.read(localGenerationProvider);
+        final workflow = ref.read(imageWorkflowControllerProvider);
+        final params = ref.read(generationParamsNotifierProvider);
+        final operation = computer.canvasOperation(workflow, params);
+        final draft = computer.canvasDraft(operation);
+        return {
+          'operation': operation,
+          'connected': computer.connected,
+          'model': computer.selection,
+          'workflow': draft?.model.id,
+          'parameters': draft?.parameters.withLocks(computer.canvasLocks).encode(),
+        };
+      },
       history: history,
     );
     _sourceImage = GenerationSourceImageToolbox(

@@ -127,36 +127,13 @@ class LocalGenerationController extends ChangeNotifier {
     ImageWorkflowState workflow,
     ImageParams params,
   ) {
-    if (usesComputer) {
-      final draft = canvasDraft(canvasOperation(workflow, params));
-      if (draft == null || draft.model.canvas == null) return null;
-      return draft.parameters.withLocks(_canvasLocks);
-    }
-    return CreationParameters.cloud(
-      params,
-      count: params.nSamples * _ref.read(imagesPerRequestProvider),
-      locks: _canvasLocks,
-      fixedSize: workflow.focusedInpaintEnabled,
-    );
+    final draft = canvasDraft(canvasOperation(workflow, params));
+    if (draft == null || draft.model.canvas == null) return null;
+    return draft.parameters.withLocks(_canvasLocks);
   }
 
-  void applyParameters(
-    LocalWorkflowDraft? draft,
-    CreationParameters parameters,
-  ) {
-    if (draft != null) {
-      draft.applyParameters(parameters);
-    } else {
-      final current = _ref.read(generationParamsNotifierProvider);
-      final next = parameters.applyTo(current);
-      final count = next.nSamples;
-      final requests = _ref
-          .read(imagesPerRequestProvider.notifier)
-          .requestsForTotal(count);
-      _ref
-          .read(generationParamsNotifierProvider.notifier)
-          .applyCreationParameters(next.copyWith(nSamples: requests));
-    }
+  void applyParameters(LocalWorkflowDraft draft, CreationParameters parameters) {
+    draft.applyParameters(parameters);
     _canvasLocks = parameters.locks;
     notifyListeners();
   }
@@ -197,7 +174,6 @@ class LocalGenerationController extends ChangeNotifier {
   String get target => _connection.target!;
   bool get canCancel =>
       _phase == LocalPhase.pending || _phase == LocalPhase.running;
-  bool get usesComputer => true;
 
   /// 选择保存在本机。
   String? get selection => _selection;
@@ -262,7 +238,6 @@ class LocalGenerationController extends ChangeNotifier {
 
   bool acceptsSchemePrompt(String? workflow, {
     required bool needsNegative,
-    bool needsCharacters = false,
   }) {
     final model = workflow == null
         ? canvasDraft('txt2img')?.model
@@ -360,7 +335,7 @@ class LocalGenerationController extends ChangeNotifier {
         editor.updateNegativePrompt(prompt);
       }
     }
-    if (canvas?.operation == 'upscale' && usesComputer) {
+    if (canvas?.operation == 'upscale') {
       notifyListeners();
     } else {
       await selectCanvas(
@@ -452,10 +427,12 @@ class LocalGenerationController extends ChangeNotifier {
   ({String positive, String negative}) canvasPrompts(
     ImageParams params, {
     LocalImageModel? workflow,
-    bool withCharacters = false,
   }) {
+    final resolved = _ref.read(resolvedCanvasPromptProvider);
+    if (resolved != null && resolved == ResolvedCanvasPrompt.textOf(params)) {
+      return resolved;
+    }
     final effective = effectivePromptParams(params);
-    final resolved = _ref.read(resolvedCanvasPromptProvider) == ResolvedCanvasPrompt.textOf(params);
     final current =
         workflow ??
         canvasDraft(
@@ -469,11 +446,11 @@ class LocalGenerationController extends ChangeNotifier {
     final aliases = _ref.read(aliasResolverServiceProvider.notifier);
     String expand(List<String> parts) => parts
         .where((part) => part.trim().isNotEmpty)
-        .map((part) => resolved ? part : aliases.resolveAliases(part))
+        .map(aliases.resolveAliases)
         .join(', ');
     final positive = expand([
       effective.prompt,
-      if (!resolved) ...pinnedTerms.where(
+      ...pinnedTerms.where(
         (term) =>
             !effective.prompt.split(',').map((s) => s.trim()).contains(term),
       ),
@@ -482,8 +459,8 @@ class LocalGenerationController extends ChangeNotifier {
       effective.negativePrompt,
     ]);
     return (
-      positive: resolved ? positive : fixedTags.expand(positive, 0),
-      negative: resolved ? negative : fixedTags.expand(negative, 1),
+      positive: fixedTags.expand(positive, 0),
+      negative: fixedTags.expand(negative, 1),
     );
   }
 
@@ -554,12 +531,14 @@ class LocalGenerationController extends ChangeNotifier {
     GenerationTask? task,
     bool agent = false,
   }) async {
-    final run = task ?? GenerationTask(GenerationChannel.computer);
+    final run = task ?? GenerationTask();
     if (busy || hasJob) return run.finish(const GenerationBusy());
     if (!connected) return run.finish(const GenerationRejected('电脑未连接'));
     return _execute(run, association, () async {
+      if (run.cancellationRequested) return false;
       _results = const {};
       final request = await prepare();
+      if (run.cancellationRequested) return false;
       final canvas = models
           .where((m) => m.id == request.workflow)
           .firstOrNull
@@ -577,6 +556,7 @@ class LocalGenerationController extends ChangeNotifier {
         source == null ? null : _connection.resources[source],
         agent: agent,
       );
+      return true;
     });
   }
 
@@ -584,12 +564,13 @@ class LocalGenerationController extends ChangeNotifier {
     required ComputerSettlement settle,
     GenerationTask? task,
   }) async {
-    final run = task ?? GenerationTask(GenerationChannel.computer);
+    final run = task ?? GenerationTask();
     if (busy) return run.finish(const GenerationBusy());
     return _execute(run, _association(settle), () async {
       if (!connected && _job.id != null) {
         await _connectSaved((await _connection.saved())!);
       }
+      return true;
     }, resuming: true);
   }
 
@@ -603,23 +584,32 @@ class LocalGenerationController extends ChangeNotifier {
   Future<GenerationOutcome> _execute(
     GenerationTask run,
     ({String id, ComputerSettlement settle})? association,
-    Future<void> Function() begin, {
+    Future<bool> Function() begin, {
     bool resuming = false,
   }) async {
     GenerationOutcome? terminal;
     await _run(resuming ? LocalPhase.pending : LocalPhase.submitting, () async {
-      await begin();
+      final submitted = await begin();
       if (!_ref.mounted) return;
+      if (!submitted) {
+        terminal = const GenerationCancelledBeforeStart();
+        return;
+      }
       final id = _job.id;
       if (id == null) {
         terminal = const GenerationRejected('未收到电脑任务编号，请先查看电脑队列');
         return;
       }
-      run.bindCancel(() async {
-        if (_job.id == id && canCancel) await cancel();
-      });
       progress = ComputerProgress();
       _setPhase(LocalPhase.pending);
+      final cancellation = run.bindCancel(() async {
+        if (_job.id == id && canCancel) await cancel();
+      });
+      try {
+        if (!resuming) await _job.persistAccepted();
+      } finally {
+        await cancellation;
+      }
       run.start(id: id);
       await for (final result in _job.track(_api!)) {
         if (!_ref.mounted) return;

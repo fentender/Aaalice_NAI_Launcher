@@ -1244,45 +1244,27 @@ extension _StudioPanel on _StudioEditorState {
   Widget rawUsage() {
     final pc = ref.watch(localGenerationProvider);
     final negative = field.isOdd;
-    if (isCanvas && !pc.usesComputer) {
-      final target = negative
-          ? PromptTokenCountTarget.negative
-          : PromptTokenCountTarget.positive;
-      return PromptTokenCountAsyncBar(
-        usage: ref.watch(promptTokenUsageProvider(target)),
-      );
-    }
-    // 电脑工作流及无绑定的原图没有分词器信息，沿用画布当前模型的估算口径。
+    // 电脑工作流没有分词器信息，沿用画布当前模型的估算口径。
     final current = ref.watch(generationParamsNotifierProvider);
-    final ImageParams params;
-    final bool computer;
+    final ({String positive, String negative}) prompt;
     if (isCanvas) {
-      final prompt = pc.canvasPrompts(current);
-      params = ImageParams(
-        model: current.model,
-        prompt: prompt.positive,
-        negativePrompt: prompt.negative,
-      );
-      computer = true;
+      prompt = pc.canvasPrompts(current);
     } else {
       final draft = doc.replaceField(field, session!.controller.text) ?? doc;
-      final version = work.version(draft, pc, candidate: binding);
-      final base = version.base;
-      computer = base == null;
-      params =
-          base ??
-          ImageParams(
-            model: current.model,
-            prompt: version.effective.fields[0],
-            negativePrompt: version.effective.fields[1],
-          );
+      final fields = draft.effectiveFields;
+      prompt = (positive: fields[0], negative: fields[1]);
     }
+    final params = ImageParams(
+      model: current.model,
+      prompt: prompt.positive,
+      negativePrompt: prompt.negative,
+    );
     return PromptTokenCountAsyncBar(
       usage: ref.watch(
         preparedPromptUsageProvider((
           params: params,
           negative: negative,
-          computer: computer,
+          computer: true,
         )),
       ),
     );

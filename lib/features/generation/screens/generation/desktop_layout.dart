@@ -8,14 +8,12 @@ import '../../../../core/platform/platform_capabilities.dart';
 import '../../../settings/shortcuts/default_shortcuts.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../core/windowing/workspace_side_panel_contract.dart';
-import '../../../queue/data/models/queue/replication_task.dart';
 import '../../../agent/agent_chat/providers/agent_chat_dock_provider.dart';
 import '../../providers/image_generation_provider.dart';
 import '../../providers/generation/preview_selection_provider.dart';
 import '../../../../desktop/presentation/providers/krita/krita_bridge_notifier.dart';
 import '../../../../shared/providers/layout_state_provider.dart';
 import '../../../prompt/providers/prompt_maximize_provider.dart';
-import '../../../queue/providers/replication_queue_provider.dart';
 import '../../../../shared/router/app_routes.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
 import '../../../../shared/widgets/common/owned_scroll_controller.dart';
@@ -84,7 +82,7 @@ class _DesktopGenerationLayoutState
   Map<String, VoidCallback> _buildShortcuts() => <String, VoidCallback>{
     // 生成图像
     ShortcutIds.generateImage: () {
-      if (!_isBusy && !ref.read(generationCooldownProvider).isActive) {
+      if (!_isBusy) {
         unawaited(generateWithProtection(context, ref));
       }
     },
@@ -93,24 +91,13 @@ class _DesktopGenerationLayoutState
       final computer = ref.read(localGenerationProvider);
       if (computer.canCancel) {
         unawaited(computer.cancel());
-      } else if (ref.read(imageGenerationNotifierProvider).isGenerating) {
-        ref.read(imageGenerationNotifierProvider.notifier).cancel();
       } else if (ref.read(generationPreviewSelectionProvider) != null) {
         ref.read(generationPreviewSelectionProvider.notifier).clear();
       }
     },
     // 加入队列
     ShortcutIds.addToQueue: () {
-      if (ref.read(localGenerationProvider).usesComputer) {
-        unawaited(enqueueComputerGeneration(context, ref));
-        return;
-      }
-      final currentParams = ref.read(generationParamsNotifierProvider);
-      if (currentParams.prompt.isNotEmpty) {
-        final task = ReplicationTask.create(prompt: currentParams.prompt);
-        ref.read(replicationQueueNotifierProvider.notifier).add(task);
-        AppToast.success(context, context.l10n.queue_taskAdded);
-      }
+      unawaited(enqueueComputerGeneration(context, ref));
     },
     // 随机提示词
     ShortcutIds.randomPrompt: () {

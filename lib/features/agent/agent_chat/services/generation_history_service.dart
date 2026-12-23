@@ -47,8 +47,7 @@ class GenerationHistoryService {
     if (report.isEmpty) {
       return agentToolError(
         'no_saved_images',
-        'No saved images yet. generate_image results and queue outputs '
-            'appear here after they are saved.',
+        'No saved images yet. These results appear after they are saved.',
       );
     }
     return agentToolJsonResult({'ok': true, 'images': report});

@@ -373,15 +373,8 @@ class _CreationHomeState extends ConsumerState<_CreationPage> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final pc = ref.watch(localGenerationProvider);
-    final generating = ref.watch(
-      imageGenerationNotifierProvider.select((state) => state.isBusy),
-    );
-    final cloud = ref
-        .read(imageGenerationNotifierProvider.notifier)
-        .creationTask;
     final local = pc.creationTask;
     final tasks = <String, String>{
-      if (generating && cloud != null) cloud: l.generation_generating,
       if (pc.hasJob && local != null)
         local: switch (pc.phase) {
           LocalPhase.pending => l.comfyWorkflow_queued,

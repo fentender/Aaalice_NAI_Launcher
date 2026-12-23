@@ -5,13 +5,10 @@ import '../../../../../shared/utils/localization_extension.dart';
 import '../../../providers/generation/generation_panel_expansion_provider.dart';
 import '../../../providers/generation/generation_params_selectors.dart';
 import '../../../providers/generation/image_workflow_controller.dart';
-import '../../../providers/generation/local_generation_controller.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../../../shared/widgets/common/collapsible_image_panel.dart';
 import '../../../../../shared/widgets/common/decoded_memory_image.dart';
 import '../../../../../shared/widgets/common/themed_divider.dart';
-import 'img2img_adjustment_section.dart';
-import 'img2img_panel_coordinator.dart';
 import 'img2img_panel_data.dart';
 import 'img2img_source_section.dart';
 
@@ -34,7 +31,6 @@ class _Img2ImgPanelState extends ConsumerState<Img2ImgPanel> {
       generationParamsNotifierProvider.select(selectImg2ImgPanelViewData),
     );
     final workflow = ref.watch(imageWorkflowControllerProvider);
-    final usesComputer = ref.watch(localGenerationProvider).usesComputer;
     final data = Img2ImgPanelData(params: params, workflow: workflow);
     final isExpanded = ref.watch(
       generationPanelExpansionProvider.select(
@@ -83,19 +79,6 @@ class _Img2ImgPanelState extends ConsumerState<Img2ImgPanel> {
           children: [
             const ThemedDivider(),
             Img2ImgSourceSection(data: data),
-            if (data.hasSourceImage && !usesComputer) ...[
-              const SizedBox(height: 16),
-              if (workflow.isUpscale)
-                const SizedBox.shrink()
-              else
-                Img2ImgAdjustmentSection(data: data),
-              const SizedBox(height: 12),
-              TextButton.icon(
-                onPressed: ref.read(img2ImgPanelCoordinatorProvider).clear,
-                icon: const Icon(Icons.clear, size: 18),
-                label: Text(context.l10n.img2img_clearSettings),
-              ),
-            ],
           ],
         ),
       ),

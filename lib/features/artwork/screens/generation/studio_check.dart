@@ -308,7 +308,7 @@ extension _StudioCheck on _StudioEditorState {
         title: Text(l.studio_request),
         children: [
           ListTile(
-            title: Text(v?.workflow?.name ?? v?.base?.model ?? reviewModel),
+            title: Text(v?.workflow?.name ?? reviewModel),
             subtitle: Text(
               [
                 if (parameters != null) ...[

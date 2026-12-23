@@ -4,6 +4,7 @@ import 'dart:ui';
 import '../../../storage/replication_queue_blob_store.dart';
 import '../../../../generation/utils/focused_inpaint_utils.dart';
 import '../../../../generation/data/models/image/image_params.dart';
+import '../../computer_queue_snapshot.dart';
 import 'replication_task_snapshot_blobs.dart';
 
 export 'replication_task_snapshot_blobs.dart' show PendingSnapshotBlob;
@@ -138,8 +139,8 @@ abstract final class ReplicationTaskGenerationSnapshot {
   /// 只改写提示词，图片槽位保持不变。
   static Map<String, dynamic> withTaskText(
     Map<String, dynamic> snapshot, {
-    required String prompt,
-    required String negativePrompt,
+    String? prompt,
+    String? negativePrompt,
   }) {
     _checkVersion(snapshot);
     if (snapshot['computer'] case final Map computer) {
@@ -149,8 +150,11 @@ abstract final class ReplicationTaskGenerationSnapshot {
           ...computer,
           'inputs': {
             ...computer['inputs'] as Map,
-            if (computer['promptField'] case final String id) id: prompt,
-            if (computer['negativeField'] case final String id)
+            if (computer['promptField'] case final String id
+                when prompt != null)
+              id: prompt,
+            if (computer['negativeField'] case final String id
+                when negativePrompt != null)
               id: negativePrompt,
           },
         },
@@ -166,7 +170,10 @@ abstract final class ReplicationTaskGenerationSnapshot {
     }
     return Map<String, dynamic>.of(snapshot)
       ..['params'] = params
-          .copyWith(prompt: prompt, negativePrompt: negativePrompt)
+          .copyWith(
+            prompt: prompt ?? params.prompt,
+            negativePrompt: negativePrompt ?? params.negativePrompt,
+          )
           .toJson();
   }
 
@@ -197,12 +204,29 @@ abstract final class ReplicationTaskGenerationSnapshot {
   }
 
   /// 只看索引给出摘要，不读图片文件，图片已被回收的已完成任务同样可用；
-  /// `index_valid` 只说明索引结构，引用的图片要到估价或执行时才校验。
+  /// `index_valid` 只说明索引结构，引用的图片到执行时才校验。
   static Map<String, dynamic> describe(Map<String, dynamic> snapshot) {
     try {
       _checkVersion(snapshot);
       for (final value in SnapshotBlobSlots.values(snapshot)) {
         if (value is! PendingSnapshotBlob) QueueBlobRef.parse(value);
+      }
+      if (snapshot.containsKey('computer')) {
+        final computer = queuedComputerSnapshot(snapshot);
+        if (computer == null) {
+          throw const FormatException('Invalid computer workflow snapshot');
+        }
+        return {
+          'schema_version': snapshot['schemaVersion'],
+          'index_valid': true,
+          'images_verified': false,
+          'workflow': computer['workflow'],
+          'input_count': (computer['inputs'] as Map).length,
+          'output_count': (computer['outputs'] as List).length,
+          'media_count':
+              (snapshot[SnapshotBlobSlots.computerMedia] as List).length,
+          if (computer['strictMask'] == true) 'strict_mask': true,
+        };
       }
       final params = ImageParams.fromJson(
         Map<String, dynamic>.from(snapshot['params'] as Map),
@@ -366,9 +390,6 @@ abstract final class ReplicationTaskGenerationSnapshot {
       inpaintMaskExpansionIterations:
           transient['inpaintMaskExpansionIterations'] as int? ?? 0,
       isOutpaint: transient['isOutpaint'] == true,
-      
-      
-      
     );
   }
 

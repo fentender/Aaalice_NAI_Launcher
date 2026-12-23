@@ -4,11 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/agent/agent/agent.dart';
 import 'package:nai_launcher/features/agent/agent/audit/audit_sink.dart';
 import 'package:nai_launcher/features/agent/agent/permissions/permissions.dart';
-import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_state.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_prepared_file_targets.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_tool_permission_controller.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/generation_preparation_runtime.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_tool_registry_builder.dart';
 
 void main() {
@@ -244,33 +242,18 @@ void main() {
       expect(approval, isNull);
     });
 
-    test('a prepared save path reaches the approval request', () async {
-      final runtime = GenerationPreparationRuntime();
-      final prepared = runtime.add(
-        GenerationPreparation(
-          kind: GenerationPreparationKind.generate,
-          baseParams: const ImageParams(prompt: 'test'),
-          params: const ImageParams(prompt: 'test'),
-          batchSize: 1,
-          count: 1,
-          autoStart: false,
-          estimatedAnlas: 0,
-          billing: null,
-          arguments: const {'prompt': 'test'},
-          savePath: r'D:\art\out.png',
-        ),
-      );
+    test('an explicit save path reaches the approval request', () async {
       AgentToolApprovalRequest? approval;
       final controller = _controller(
         mode: AgentAccessMode.askBeforeWrite,
         estimate: 0,
         onApproval: (value) => approval = value,
         describeFileTargets: (toolName, args) =>
-            preparedFileTargets(toolName, args, generationRuntime: runtime),
+            preparedFileTargets(toolName, args),
       );
 
       final pending = controller.beforeToolCall(
-        _context('ask-save', preparationId: prepared.id),
+        _context('ask-save', savePath: r'D:\art\out.png'),
         null,
       );
       await Future<void>.delayed(Duration.zero);
@@ -281,7 +264,7 @@ void main() {
       expect(controller.takeDecision('ask-save'), AgentPermissionDecision.ask);
     });
 
-    test('full access writes a prepared save path without asking', () async {
+    test('full access writes an explicit save path without asking', () async {
       AgentToolApprovalRequest? approval;
       final controller = _controller(
         mode: AgentAccessMode.allowWrite,
@@ -376,7 +359,7 @@ void main() {
       final pending = controller.beforeToolCall(_context('unknown'), null);
       await Future<void>.delayed(Duration.zero);
 
-      expect(approval?.toolName, 'submit_generation');
+      expect(approval?.toolName, 'upscale_image');
       expect(approval?.estimatedAnlas, isNull);
       controller.resolveApproval('unknown', false);
       expect((await pending)?.block, isTrue);
@@ -453,9 +436,14 @@ AgentToolPermissionController _controller({
   AgentChargeApproval chargeApproval = AgentChargeApproval.confirmEach,
   int? Function()? chargeConfirmThreshold,
 }) {
-  final descriptor = describeAgentToolPermission('submit_generation');
+  const descriptor = AgentToolPermissionDescriptor(
+    toolName: 'upscale_image',
+    domain: AgentPermissionDomain.generation,
+    operation: AgentPermissionOperation.update,
+    mayConsumeAnlas: true,
+  );
   final catalog = AgentToolPermissionCatalog(
-    toolNames: const ['submit_generation'],
+    toolNames: const ['upscale_image'],
     descriptors: [descriptor],
   );
   final controller = AgentToolPermissionController(
@@ -480,14 +468,11 @@ AgentToolPermissionController _controller({
   return controller;
 }
 
-BeforeToolCallContext _context(
-  String id, {
-  String preparationId = 'prepared',
-}) {
+BeforeToolCallContext _context(String id, {String? savePath}) {
   final toolCall = ToolCallContent(
     id: id,
-    name: 'submit_generation',
-    arguments: {'preparation_id': preparationId, 'confirmed': true},
+    name: 'upscale_image',
+    arguments: {if (savePath != null) 'save_path': savePath},
   );
   final assistant = AssistantMessage(
     content: [toolCall],

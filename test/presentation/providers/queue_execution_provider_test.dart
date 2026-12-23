@@ -1,18 +1,13 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nai_launcher/core/storage/secure_storage_service.dart';
-import 'package:nai_launcher/features/generation/data/models/image/image_params.dart'
-    show ImageParams;
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
-import 'package:nai_launcher/features/queue/data/models/queue/replication_task_status.dart';
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:nai_launcher/features/queue/storage/queue_state_storage.dart';
@@ -43,7 +38,7 @@ void main() {
         );
         await request.response.close();
       });
-      final task = ReplicationTask.create(prompt: 'pending');
+      final task = computerQueueTask(prompt: 'pending');
       final storage = _ComputerStorage();
       final saved = {
         'theworld.connection': jsonEncode({
@@ -64,7 +59,6 @@ void main() {
       });
       final container = buildControlledQueueContainer(
         [task],
-        TestImageGenerationNotifier(),
         extraOverrides: [
           secureStorageServiceProvider.overrideWithValue(storage),
         ],
@@ -87,19 +81,16 @@ void main() {
     });
   }
 
-  test('非电脑任务启动队列时返回 channelMismatch', () async {
+  test('非电脑任务启动队列时返回 missingWorkflow', () async {
     final task = ReplicationTask.create(prompt: 'legacy');
-    final container = buildControlledQueueContainer(
-      [task],
-      TestImageGenerationNotifier(),
-    );
+    final container = buildControlledQueueContainer([task]);
     addTearDown(container.dispose);
 
     final result = await container
         .read(queueExecutionNotifierProvider.notifier)
         .startQueue();
 
-    expect(result, QueueStartResult.channelMismatch);
+    expect(result, QueueStartResult.missingWorkflow);
     expect(
       container.read(queueExecutionNotifierProvider).status,
       QueueExecutionStatus.idle,
@@ -149,82 +140,16 @@ void main() {
     );
   });
 
-  group('生成在准备阶段就结束的队列提交', () {
-    for (final stale in ['取消', '成功']) {
-      test('上一次以$stale结束后在准备阶段被取消，与运行中被取消一样停止队列', () {
-        driveQueueRun(
-          (async) {
-            final run = QueueRun(
-              async,
-              prompts: ['first', 'second'],
-              localStorage: queueRetries(3),
-              autoStart: false,
-            );
-            unawaited(
-              run.generation.generate(const ImageParams(prompt: 'manual')),
-            );
-            run.flush();
-            if (stale == '取消') {
-              run.generation.emitCancelled(0);
-            } else {
-              run.generation.complete(0);
-            }
-            run.generation.settle(0);
-            run.flush();
-            run.generation.endNextPreparation = () {
-              run.generation.cancel();
-              return null;
-            };
-            run.execution.startQueue();
-            run.flush();
-            return run;
-          },
-          (run) {
-            expect(run.state.status, QueueExecutionStatus.idle);
-            expect(
-              run.container
-                  .read(replicationQueueNotifierProvider)
-                  .tasks
-                  .first
-                  .status,
-              ReplicationTaskStatus.pending,
-            );
-            run.elapse(const Duration(seconds: 2));
-            expect(run.started, ['manual']);
-          },
-        );
-      });
-    }
-  });
+  test('停止后当前任务解锁', () async {
+    final task = computerQueueTask(prompt: 'first');
+    final container = buildContainer(task);
+    addTearDown(container.dispose);
+    final execution = container.read(queueExecutionNotifierProvider.notifier);
+    final queue = container.read(replicationQueueNotifierProvider.notifier);
+    execution.prepareNextTask();
+    expect(await queue.remove(task.id), isFalse);
 
-  group('执行引擎的当前任务锁定', () {
-    T? settled<T>(QueueRun run, Future<T> future) {
-      T? value;
-      future.then((result) => value = result);
-      run.flush();
-      return value;
-    }
-
-    QueueRun submittedButPreparing(FakeAsync async) {
-      final run = QueueRun(
-        async,
-        prompts: ['first', 'second', 'third'],
-        autoStart: false,
-      );
-      run.generation.preparationGate = Completer<void>();
-      run.execution.startQueue();
-      run.flush();
-      return run;
-    }
-
-    test('停止后当前任务解锁', () {
-      driveQueueRun(submittedButPreparing, (run) {
-        run.execution.stopExecution();
-        run.flush();
-        expect(settled(run, run.queue.remove(run.tasks[0].id)), isTrue);
-        run.generation.preparationGate!.complete();
-        run.flush();
-      });
-    });
+    await execution.stopExecution();
+    expect(await queue.remove(task.id), isTrue);
   });
 }

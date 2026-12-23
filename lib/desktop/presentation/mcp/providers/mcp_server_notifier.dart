@@ -355,11 +355,7 @@ class McpServerNotifier extends Notifier<McpServerState> {
       final approvals = McpApprovalCoordinator(
         auditSink: auditSink,
         estimateAnlas: (_, __) async => 0,
-        describeFileTargets: (toolName, args) => preparedFileTargets(
-          toolName,
-          args,
-          generationRuntime: factory.generationRuntime,
-        ),
+        describeFileTargets: preparedFileTargets,
         chargeConfirmThreshold: () => ref
             .read(shareImageSettingsProvider)
             .effectiveHighAnlasCostThreshold,

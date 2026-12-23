@@ -16,6 +16,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../features/generation/providers/generation/image_workflow_controller.dart';
 import '../../../features/generation/providers/image_generation_provider.dart';
 import '../../../features/queue/providers/replication_queue_provider.dart';
+import '../../../features/queue/widgets/queue/enqueue_result_toast.dart';
 import '../../../features/prompt/providers/reverse_prompt_provider.dart';
 import '../../router/app_routes.dart';
 import '../../../features/gallery/services/image_metadata_import_workflow.dart';
@@ -254,16 +255,22 @@ class GlobalDropActionCoordinator {
         }
         return;
       }
-      queueNotifier.add(ReplicationTask.create(prompt: metadata.prompt));
+      final task = queueNotifier.preparePromptTask(
+        ReplicationTask.create(prompt: metadata.prompt),
+      );
+      final result = await queueNotifier.add(task);
       if (context.mounted) {
         final displayPrompt = metadata.prompt.length > 50
             ? '${metadata.prompt.substring(0, 50)}...'
             : metadata.prompt;
-        AppToast.success(
+        showEnqueueResultToast(
           context,
-          context.l10n.toast_addedToQueue(displayPrompt),
+          result,
+          successMessage: context.l10n.toast_addedToQueue(displayPrompt),
         );
       }
+    } on FormatException catch (error) {
+      if (context.mounted) showEnqueuePreparationToast(context, error);
     } catch (error) {
       if (kDebugMode) {
         AppLogger.d('Error adding to queue: $error', 'DropHandler');

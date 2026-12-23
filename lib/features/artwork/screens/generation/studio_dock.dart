@@ -19,7 +19,6 @@ import '../../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../model_catalog/screens/model_showroom.dart';
 import 'reference_images.dart';
 import '../../../generation/providers/generation/image_workflow_controller.dart';
-import '../../../generation/data/models/image/image_params.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import 'creation_actions.dart';
 import '../../../generation/services/image_workflow_launcher.dart';
@@ -131,12 +130,6 @@ class StudioDock extends ConsumerWidget {
               busy: executing,
               computer: pc,
               waitingForConnection: pc.restoringConnection,
-              busyMessage: data.batchStatus.isPreparing ? l.common_loading : null,
-              idleMessage: data.cooldownRemainingSeconds > 0 && !pc.usesComputer
-                  ? l.generation_cooldownRemaining(
-                      data.cooldownRemainingSeconds,
-                    )
-                  : null,
             ),
             if (pc.trackingAgent) const AgentComputerProgress(),
           ],
@@ -161,10 +154,7 @@ class _CanvasSubmit extends ConsumerWidget {
     final workflow = ref.watch(imageWorkflowControllerProvider);
     final params = ref.watch(generationParamsNotifierProvider);
     final l = context.l10n;
-    final canCancel =
-        pc.canCancel ||
-        data.isLauncherGenerating ||
-        data.batchStatus.isPreparing;
+    final canCancel = pc.canCancel;
     final active = data.isExecuting(pc);
     final hasWorkflow =
         pc.connected &&
@@ -173,14 +163,11 @@ class _CanvasSubmit extends ConsumerWidget {
         !active &&
         !pc.hasJob &&
         !pc.restoringConnection &&
-        (pc.usesComputer ? hasWorkflow : data.cooldownRemainingSeconds == 0);
-    final batch = data.batchStatus;
+        hasWorkflow;
     return CreationSubmitButton(
       key: const ValueKey('studio-generate'),
       onPressed: canCancel
-          ? pc.canCancel
-                ? pc.cancel
-                : controller.cancelGeneration
+          ? pc.cancel
           : canGenerate
           ? () => controller.generate(context)
           : null,
@@ -188,16 +175,6 @@ class _CanvasSubmit extends ConsumerWidget {
       label: canCancel ? l.common_cancel : l.generation_generate,
       busy: active || pc.restoringConnection,
       reserveAccessory: false,
-      accessory:
-          canCancel &&
-              batch.currentImage > 0 &&
-              batch.totalImages > batch.currentImage
-          ? IconButton(
-              tooltip: l.generation_skipCurrentBatch,
-              onPressed: controller.skipCurrentRequest,
-              icon: const Icon(Icons.skip_next),
-            )
-          : null,
     );
   }
 }
@@ -406,15 +383,11 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
   int referenceCapacity(
     LocalGenerationController pc,
     ImageWorkflowState workflow,
-    ImageParams params,
   ) => workflow.mode == ImageWorkflowMode.base
       ? referenceLimit(
           pc,
-          pc.usesComputer ? pc.selection : '',
-          params,
-          preferred: pc.usesComputer
-              ? pc.canvasDraft('img2img')?.model.id
-              : null,
+          pc.selection,
+          preferred: pc.canvasDraft('img2img')?.model.id,
         )
       : 0;
 
@@ -423,7 +396,7 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
     final params = ref.read(generationParamsNotifierProvider);
     final workflow = ref.read(imageWorkflowControllerProvider);
     final model = pc.selection;
-    final limit = referenceCapacity(pc, workflow, params);
+    final limit = referenceCapacity(pc, workflow);
     if (limit > 0) {
       final result = await pickReferences(
         ref,
@@ -434,7 +407,7 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
             model == pc.selection &&
             ref.read(generationParamsNotifierProvider) == params &&
             ref.read(imageWorkflowControllerProvider) == workflow &&
-            referenceCapacity(pc, workflow, params) == limit,
+            referenceCapacity(pc, workflow) == limit,
       );
       if (result != null && mounted) {
         ImageWorkflowLauncher.openImageToImage(ref, result.single);
@@ -448,7 +421,7 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
       builder: (context) => AlertDialog(
         title: Text(l.studio_ref),
         content: Text(
-          pc.usesComputer && !pc.connected
+          !pc.connected
               ? l.localImage_offline
               : l.localImageUnsupportedOperation,
         ),
@@ -468,9 +441,7 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
     final pc = ref.watch(localGenerationProvider);
     final workflow = ref.watch(imageWorkflowControllerProvider);
     final p = ref.watch(generationParamsNotifierProvider);
-    final draft = pc.usesComputer
-        ? pc.canvasDraft(pc.canvasOperation(workflow, p))
-        : null;
+    final draft = pc.canvasDraft(pc.canvasOperation(workflow, p));
     final source = workflow.mode == ImageWorkflowMode.base
         ? p.sourceImage
         : null;
@@ -485,7 +456,7 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
           onEditPrompt: widget.onEditPrompt,
           reference: ReferenceButton(
             count: source == null ? 0 : 1,
-            onPressed: referenceCapacity(pc, workflow, p) > 0
+            onPressed: referenceCapacity(pc, workflow) > 0
                 ? reference
                 : null,
           ),

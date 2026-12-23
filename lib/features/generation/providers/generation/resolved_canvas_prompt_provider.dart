@@ -23,5 +23,10 @@ class ResolvedCanvasPrompt extends Notifier<CanvasPromptText?> {
     return null;
   }
 
-  void useResolved(ImageParams params) => state = textOf(params);
+  void useResolved(ImageParams params) {
+    state = textOf(params);
+    ref
+        .read(generationParamsNotifierProvider.notifier)
+        .applyCreationParameters(params);
+  }
 }

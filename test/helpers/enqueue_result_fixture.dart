@@ -2,6 +2,10 @@ import 'dart:io';
 
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
+import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+
+import 'memory_queue_blob_store.dart';
 
 enum EnqueueFixture {
   saved,
@@ -45,6 +49,24 @@ class ResultQueueNotifier extends ReplicationQueueNotifier {
 
   @override
   ReplicationQueueState build() => const ReplicationQueueState();
+
+  @override
+  Future<EnqueueResult> addCurrentCanvas() {
+    final params = ref.read(generationParamsNotifierProvider);
+    return add(
+      computerQueueTask(
+        prompt: params.prompt,
+        negativePrompt: params.negativePrompt,
+      ),
+    );
+  }
+
+  @override
+  ReplicationTask preparePromptTask(ReplicationTask task) => task.copyWith(
+    generationSnapshot: computerQueueSnapshotFixture(
+      ImageParams(prompt: task.prompt, negativePrompt: task.negativePrompt),
+    ),
+  );
 
   @override
   Future<EnqueueResult> add(ReplicationTask task) => addAll([task]);

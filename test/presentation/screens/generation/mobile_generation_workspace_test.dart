@@ -14,7 +14,6 @@ import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/features/prompt/services/prompt_token_counter_service.dart';
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/studio_editor.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/prompt_assistant_overlay.dart';
@@ -34,6 +33,7 @@ import 'package:nai_launcher/features/generation/screens/generation/widgets/prev
 import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_input.dart';
 import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_input_controller.dart';
 
+import '../../../helpers/image_generation_test_environment.dart';
 import '../../../helpers/memory_local_storage.dart';
 
 void main() {
@@ -64,6 +64,7 @@ void main() {
             prompt: prompt,
             maximized: maximized,
             generating: generating,
+            computer: true,
           ),
         );
         await tester.pump();
@@ -104,8 +105,8 @@ void main() {
           }
           expect(tester.takeException(), isNull);
         }
+        await tester.pumpWidget(const SizedBox.shrink());
       }
-      await tester.pumpWidget(const SizedBox.shrink());
     });
   }
 
@@ -310,7 +311,6 @@ void main() {
     final change = selectCanvasModel(
       canvas as WidgetRef,
       'dasiwa-moss-twilightkiss',
-      container.read(generationParamsNotifierProvider).model,
       context: canvas,
       current: () => true,
     );
@@ -426,7 +426,9 @@ Widget _workspace({
         (ref, arg) async => StudioLibrary(StudioLibrary.template, const []),
       ),
       if (computer)
-        localGenerationProvider.overrideWith(_ReferenceComputer.new),
+        localGenerationProvider.overrideWith(
+          (ref) => ReferenceWorkflowComputer(ref, generating: generating),
+        ),
       imageGenerationNotifierProvider.overrideWith(_IdleGeneration.new),
       queueExecutionNotifierProvider.overrideWith(_IdleQueue.new),
       shortcutConfigNotifierProvider.overrideWith(_DefaultShortcuts.new),
@@ -438,10 +440,8 @@ Widget _workspace({
           ),
         ),
       preparedPromptUsageProvider.overrideWith(
-        (ref, request) async => PromptTokenUsage(
-          usedTokens: request.negative ? 2 : 8,
-          limit: 512,
-        ),
+        (ref, request) async =>
+            PromptTokenUsage(usedTokens: request.negative ? 2 : 8, limit: 512),
       ),
     ],
     child: MaterialApp(
@@ -504,65 +504,6 @@ class _WorkspaceController extends Mock implements MobileGenerationController {
 
   @override
   bool get showGestureHint => false;
-}
-
-class _ReferenceComputer extends LocalGenerationController {
-  _ReferenceComputer(super.ref);
-
-  @override
-  String selection = 'dasiwa-moss-twilightkiss';
-  @override
-  bool get usesComputer => true;
-  @override
-  bool get connected => true;
-
-  @override
-  final models = [
-    for (final (model, op) in [
-      ('dasiwa-moss-twilightkiss', 'txt2img'),
-      ('illustrious', 'txt2img'),
-      ('illustrious', 'img2img'),
-    ])
-      LocalImageModel.fromJson({
-        'id': '$model-$op',
-        'name': model,
-        'description': '',
-        'canvas': {
-          'model': model,
-          'name': model == 'illustrious' ? 'Illustrious' : model,
-          'operation': op,
-          'bindings': {if (op == 'img2img') 'image': 'image'},
-        },
-        'inputs': [
-          if (op == 'img2img')
-            {'id': 'image', 'name': 'Image', 'type': 'image', 'required': true}
-          else
-            for (final id in ['width', 'height'])
-              {
-                'id': id,
-                'name': id,
-                'type': 'integer',
-                'default': 1024,
-                'required': false,
-              },
-        ],
-        'outputs': [
-          {'id': 'result', 'name': 'Image', 'type': 'image', 'default': true},
-        ],
-      }),
-  ];
-
-  @override
-  Future<void> selectCanvas(String value) async {
-    selection = value;
-    notifyListeners();
-  }
-
-  @override
-  List<LocalImageModel> canvasWorkflows(String operation) => [
-    for (final m in models)
-      if (m.canvas!.model == selection && m.canvas!.operation == operation) m,
-  ];
 }
 
 class _IdleGeneration extends ImageGenerationNotifier {

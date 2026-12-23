@@ -1,9 +1,6 @@
 import 'dart:math' as math;
 
-import '../../../../core/constants/api_constants.dart';
 import '../../data/datasources/remote/local_image_api.dart';
-import '../../data/models/image/image_params.dart';
-import '../../utils/nai_resolution_adapter.dart';
 
 typedef Pixels = (int, int);
 
@@ -15,7 +12,6 @@ class CreationParameters {
     this.values,
     this.mode,
     this.locks,
-    this.novel,
     this.fixedSize,
   );
 
@@ -24,7 +20,6 @@ class CreationParameters {
   final Map<String, Object> values;
   final String? mode;
   final Set<String> locks;
-  final bool novel;
   final bool fixedSize;
 
   bool get hasPrecisionFields =>
@@ -58,149 +53,9 @@ class CreationParameters {
       },
       model.creationModes.isEmpty ? null : mode ?? 'daily',
       locks,
-      false,
       strict || !fields.containsKey('width') || !fields.containsKey('height'),
     );
   }
-
-  factory CreationParameters.cloud(
-    ImageParams p, {
-    required int count,
-    Set<String> locks = const {},
-    bool fixedSize = false,
-  }) {
-    final caps = p.capabilities;
-    final defaults = ImageParams(model: p.model);
-    final fields = <String, Map<String, dynamic>>{};
-    final values = <String, Object>{};
-    void field(
-      String key,
-      Object value,
-      Object initial, {
-      num? min,
-      num? max,
-      num? step,
-      List<String>? choices,
-    }) {
-      fields[key] = {
-        'id': key,
-        'default': initial,
-        'type': switch (value) {
-          int() => 'integer',
-          double() => 'number',
-          bool() => 'boolean',
-          _ => 'choice',
-        },
-        if (min != null) 'min': min,
-        if (max != null) 'max': max,
-        if (step != null) 'step': step,
-        if (choices != null) 'choices': choices,
-      };
-      values[key] = value;
-    }
-
-    field(
-      'width',
-      p.width,
-      defaults.width,
-      min: 64,
-      max: NaiResolutionAdapter.generationMaxSide,
-      step: 64,
-    );
-    field(
-      'height',
-      p.height,
-      defaults.height,
-      min: 64,
-      max: NaiResolutionAdapter.generationMaxSide,
-      step: 64,
-    );
-    field('batch_size', count, 1, min: 1);
-    field('seed', p.seed, -1, min: -1, max: 4294967295);
-    if (!p.usesFixedSettings) {
-      field('steps', p.steps, caps.defaultSteps, min: 1, max: 50);
-      field(
-        'sampler',
-        p.effectiveSampler,
-        defaults.effectiveSampler,
-        choices: Samplers.allSamplers
-            .map((s) => Samplers.resolveForModel(s, p.model))
-            .toSet()
-            .toList(),
-      );
-      if (caps.supportsNoiseSchedule) {
-        field(
-          'scheduler',
-          p.effectiveNoiseSchedule,
-          defaults.effectiveNoiseSchedule,
-          choices: NoiseSchedules.all
-              .where(
-                (s) =>
-                    s != NoiseSchedules.native ||
-                    caps.allowsNativeNoiseSchedule,
-              )
-              .toList(),
-        );
-      }
-      if (p.showsCfgRescaleOption && caps.supportsCfgRescale) {
-        field('cfg_rescale', p.cfgRescale, defaults.cfgRescale, min: 0, max: 1);
-      }
-    }
-    field('cfg', p.scale, caps.defaultScale, min: 1, max: 20);
-    if (!p.usesFixedSettings && caps.supportsVarietyPlus) {
-      field('variety_plus', p.varietyPlus, defaults.varietyPlus);
-    }
-    if (p.isV3Model) field('decrisp', p.decrisp, defaults.decrisp);
-    if (p.showsSmeaOptions && p.action == ImageGenerationAction.generate) {
-      field('smea_auto', p.smeaAuto, defaults.smeaAuto);
-      field('smea', p.smea, defaults.smea);
-      field('smea_dyn', p.smeaDyn, defaults.smeaDyn);
-    }
-    if (p.sourceImage != null) {
-      final masked = p.maskImage != null;
-      field(
-        'strength',
-        masked ? p.inpaintStrength : p.strength,
-        masked ? defaults.inpaintStrength : defaults.strength,
-        min: 0,
-        max: 1,
-      );
-      if (!masked) field('noise', p.noise, defaults.noise, min: 0, max: 1);
-    }
-    return CreationParameters._(
-      fields,
-      const {},
-      values,
-      null,
-      locks,
-      true,
-      fixedSize,
-    );
-  }
-
-  ImageParams applyTo(ImageParams p) => p.copyWith(
-    width: fixedSize ? p.width : values['width'] as int,
-    height: fixedSize ? p.height : values['height'] as int,
-    seed: values['seed'] as int,
-    nSamples: values['batch_size'] as int,
-    steps: values['steps'] as int? ?? p.steps,
-    scale: (values['cfg'] as num).toDouble(),
-    sampler: values['sampler'] as String? ?? p.sampler,
-    noiseSchedule: values['scheduler'] as String? ?? p.noiseSchedule,
-    cfgRescale: (values['cfg_rescale'] as num?)?.toDouble() ?? p.cfgRescale,
-    smeaAuto: values['smea_auto'] as bool? ?? p.smeaAuto,
-    smea: values['smea'] as bool? ?? p.smea,
-    smeaDyn: values['smea_dyn'] as bool? ?? p.smeaDyn,
-    varietyPlus: values['variety_plus'] as bool? ?? p.varietyPlus,
-    decrisp: values['decrisp'] as bool? ?? p.decrisp,
-    strength: p.maskImage != null
-        ? p.strength
-        : (values['strength'] as num?)?.toDouble() ?? p.strength,
-    inpaintStrength: p.maskImage == null
-        ? p.inpaintStrength
-        : (values['strength'] as num?)?.toDouble() ?? p.inpaintStrength,
-    noise: (values['noise'] as num?)?.toDouble() ?? p.noise,
-  );
 
   Map<String, Object> encode() => {
     'values': values,
@@ -223,7 +78,6 @@ class CreationParameters {
       },
       modes.containsKey(storedMode) ? storedMode : mode,
       Set<String>.from(saved['locks'] as List),
-      novel,
       fixedSize,
     );
   }
@@ -270,20 +124,9 @@ class CreationParameters {
   }
 
   bool validSize(int w, int h) =>
-      w > 0 &&
-      h > 0 &&
-      valid('width', w) &&
-      valid('height', h) &&
-      (!novel || NaiResolutionAdapter.isGenerationCompatible(w, h));
+      w > 0 && h > 0 && valid('width', w) && valid('height', h);
 
   Pixels nearest(int w, int h) {
-    if (novel) {
-      final size = NaiResolutionAdapter.findClosestResolution(
-        math.max(1, w),
-        math.max(1, h),
-      );
-      return (size.width, size.height);
-    }
     int snap(String id, int value) {
       final field = fields[id]!;
       final origin = field['min'] as int? ?? 0;
@@ -355,7 +198,7 @@ class CreationParameters {
           recommended.entries.any((e) => values[e.key] != e.value));
 
   CreationParameters withLocks(Set<String> next) =>
-      CreationParameters._(fields, modes, values, mode, next, novel, fixedSize);
+      CreationParameters._(fields, modes, values, mode, next, fixedSize);
 
   CreationParameters toggle(String key) {
     final next = {...locks};
@@ -419,7 +262,6 @@ class CreationParameters {
       next,
       nextMode,
       locks,
-      novel,
       fixedSize,
     );
   }

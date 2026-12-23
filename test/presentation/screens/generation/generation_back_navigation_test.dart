@@ -21,6 +21,8 @@ import 'package:nai_launcher/features/generation/screens/generation/generation_s
 import 'package:nai_launcher/features/generation/screens/generation/mobile_layout.dart';
 import 'package:nai_launcher/features/generation/screens/generation/web_style_layout.dart';
 
+import '../../../helpers/image_generation_test_environment.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory hiveDirectory;
@@ -116,7 +118,11 @@ void main() {
   });
 
   testWidgets('精调遮住预览多选时返回键先取消精调', (tester) async {
-    final container = await _pumpGeneration(tester, const Size(360, 760));
+    final container = await _pumpGeneration(
+      tester,
+      const Size(360, 760),
+      computer: ReferenceWorkflowComputer.new,
+    );
     container.read(generationImageCardSelectionProvider.notifier).enter();
     await tester.pump();
     final precision = find.byKey(const ValueKey('creation-precision'));
@@ -201,12 +207,14 @@ void main() {
 
 Future<ProviderContainer> _pumpGeneration(
   WidgetTester tester,
-  Size size,
-) async {
+  Size size, {
+  LocalGenerationController Function(Ref)? computer,
+}) async {
   await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final container = ProviderContainer(
     overrides: [
+      if (computer != null) localGenerationProvider.overrideWith(computer),
       studioLibraryProvider.overrideWith(
         (ref, target) async => StudioLibrary(StudioLibrary.template, const []),
       ),
@@ -232,9 +240,9 @@ Future<ProviderContainer> _pumpGeneration(
     ),
   );
   await tester.pumpAndSettle();
-  final computer = container.read(localGenerationProvider);
-  expect(computer.restoringConnection, isFalse);
-  expect(computer.phase, LocalPhase.idle);
+  final controller = container.read(localGenerationProvider);
+  expect(controller.restoringConnection, isFalse);
+  expect(controller.phase, LocalPhase.idle);
   return container;
 }
 

@@ -5,7 +5,6 @@ import '../../../agent/agent/agent_types.dart';
 import '../../../../core/utils/isolate_pool.dart';
 import '../../../../core/utils/json_utf8_stream.dart';
 import '../../data/models/queue/replication_task.dart';
-import '../../data/models/queue/replication_task_status.dart';
 import '../../providers/queue_execution_provider.dart';
 import '../../providers/replication_queue_provider.dart';
 import '../../../agent/agent_chat/services/defined_agent_tool.dart';
@@ -19,7 +18,6 @@ class QueueControlPreparation {
     required this.kind,
     required this.taskIds,
     required this.taskFingerprints,
-    required this.estimatedAnlas,
   }) : id = const Uuid().v4(),
        createdAt = DateTime.now();
 
@@ -28,7 +26,6 @@ class QueueControlPreparation {
   final QueueControlPreparationKind kind;
   final List<String> taskIds;
   final List<String> taskFingerprints;
-  final int estimatedAnlas;
 }
 
 class QueueControlRuntime {
@@ -73,7 +70,7 @@ class QueueToolbox {
     description:
         'Inspect queue execution state and safe summaries of pending, failed, and completed tasks. '
         'Snapshot summaries are read from the stored index only: index_valid reports its structure, '
-        'and referenced images are not checked until the queue is estimated or executed.',
+        'and referenced images are not checked until the queue is executed.',
     parameters: toolboxObject(
       properties: {
         'include_completed': {'type': 'boolean'},
@@ -190,7 +187,7 @@ class QueueToolbox {
     name: 'prepare_generation_queue_execution',
     label: 'Prepare Generation Queue Execution',
     description:
-        'Prepare queue start or resume and return an exact current estimated Anlas total. No task is started.',
+        'Capture the active queue, including the current task, for a start or resume confirmation. No task is started.',
     parameters: toolboxObject(
       properties: {
         'action': {
@@ -206,16 +203,15 @@ class QueueToolbox {
       final kind = QueueControlPreparationKind.values.firstWhere(
         (value) => value.name == params['action'],
       );
-      final tasks = _pendingTasks();
+      final tasks = _activeTasks().toList();
       if (tasks.isEmpty) {
         return agentToolError('queue_empty', 'Queue is empty.');
       }
-      const estimate = 0;
       final fingerprints = await _taskFingerprints(tasks);
-      if (!_samePendingTasks(tasks)) {
+      if (!_sameActiveTasks(tasks)) {
         return agentToolError(
           'queue_changed',
-          'Queue changed during estimation; prepare it again.',
+          'Queue changed during preparation; prepare it again.',
         );
       }
       final preparation = _runtime.add(
@@ -223,7 +219,6 @@ class QueueToolbox {
           kind: kind,
           taskIds: tasks.map((task) => task.id).toList(),
           taskFingerprints: fingerprints,
-          estimatedAnlas: estimate,
         ),
       );
       return agentToolJsonResult({
@@ -231,7 +226,6 @@ class QueueToolbox {
         'queue_preparation_id': preparation.id,
         'action': kind.name,
         'task_count': tasks.length,
-        'estimated_anlas': estimate,
         'confirmation_required': true,
       });
     },
@@ -241,18 +235,7 @@ class QueueToolbox {
     name: 'start_generation_queue',
     label: 'Start Generation Queue',
     kind: QueueControlPreparationKind.start,
-    action: () async {
-      final result = await _ref
-          .read(queueExecutionNotifierProvider.notifier)
-          .startQueue();
-      return switch (result) {
-        QueueStartResult.started => null,
-        QueueStartResult.empty => 'queue_empty',
-        QueueStartResult.busy => 'queue_busy',
-        QueueStartResult.authRequired => 'authentication_required',
-        QueueStartResult.channelMismatch => 'queue_requires_novelai_channel',
-      };
-    },
+    action: (queue, current) => queue.startQueue(stillConfirmed: current),
   );
 
   DefinedAgentTool _pause() => DefinedAgentTool(
@@ -274,13 +257,7 @@ class QueueToolbox {
     name: 'resume_generation_queue',
     label: 'Resume Generation Queue',
     kind: QueueControlPreparationKind.resume,
-    action: () async {
-      if (!_ref.read(queueExecutionNotifierProvider).isPaused) {
-        return 'not_paused';
-      }
-      await _ref.read(queueExecutionNotifierProvider.notifier).resume();
-      return null;
-    },
+    action: (queue, current) => queue.resume(stillConfirmed: current),
   );
 
   DefinedAgentTool _stop() => DefinedAgentTool(
@@ -369,7 +346,11 @@ class QueueToolbox {
     required String name,
     required String label,
     required QueueControlPreparationKind kind,
-    required Future<String?> Function() action,
+    required Future<QueueStartResult> Function(
+      QueueExecutionNotifier,
+      bool Function(),
+    )
+    action,
   }) => DefinedAgentTool(
     name: name,
     label: label,
@@ -398,7 +379,7 @@ class QueueToolbox {
           'Prepare this queue action again.',
         );
       }
-      final currentTasks = _pendingTasks();
+      final currentTasks = _activeTasks().toList();
       if (!_sameList(
             currentTasks.map((task) => task.id).toList(),
             preparation.taskIds,
@@ -407,22 +388,56 @@ class QueueToolbox {
             await _taskFingerprints(currentTasks),
             preparation.taskFingerprints,
           ) ||
-          !_samePendingTasks(currentTasks)) {
+          !_sameActiveTasks(currentTasks)) {
         return agentToolError(
           'queue_changed',
-          'Queue changed after estimation; prepare it again.',
+          'Queue changed after preparation; prepare it again.',
         );
       }
-      final error = await action();
-      return error == null
-          ? agentToolJsonResult({
-              'ok': true,
-              'status': kind == QueueControlPreparationKind.start
-                  ? 'running'
-                  : 'resumed',
-              'estimated_anlas': preparation.estimatedAnlas,
-            })
-          : agentToolError(error, 'Queue action could not be completed.');
+      final notifier = _ref.read(queueExecutionNotifierProvider.notifier);
+      final (code, message) = switch (await action(
+        notifier,
+        () => _sameActiveTasks(currentTasks),
+      )) {
+        QueueStartResult.started => (null, null),
+        QueueStartResult.queueChanged => (
+          'queue_changed',
+          'Queue changed after preparation. Prepare it again.',
+        ),
+        QueueStartResult.empty => ('queue_empty', 'The queue is empty.'),
+        QueueStartResult.busy => (
+          'queue_busy',
+          'The computer or queue is busy.',
+        ),
+        QueueStartResult.missingWorkflow => (
+          'missing_computer_workflow',
+          'The first task has no computer workflow snapshot.',
+        ),
+        QueueStartResult.offline => (
+          'computer_offline',
+          'The computer is disconnected.',
+        ),
+        QueueStartResult.wrongComputer => (
+          'wrong_computer',
+          'Connect to the computer used to enqueue the first task.',
+        ),
+        QueueStartResult.notIdle => ('queue_paused', 'The queue is paused.'),
+        QueueStartResult.notPaused => (
+          'not_paused',
+          'The queue is not paused.',
+        ),
+        QueueStartResult.recoveryPending => (
+          'recovery_pending',
+          'The queue is paused while its computer task awaits recovery.',
+        ),
+      };
+      if (code != null) return agentToolError(code, message!);
+      return agentToolJsonResult({
+        'ok': true,
+        'execution': queueExecutionJson(
+          _ref.read(queueExecutionNotifierProvider),
+        ),
+      });
     },
   );
 
@@ -435,15 +450,12 @@ class QueueToolbox {
     ].where((task) => task.id == id).firstOrNull;
   }
 
-  List<ReplicationTask> _pendingTasks() => _ref
-      .read(replicationQueueNotifierProvider)
-      .tasks
-      .where((task) => task.status == ReplicationTaskStatus.pending)
-      .toList();
+  List<ReplicationTask> _activeTasks() =>
+      _ref.read(replicationQueueNotifierProvider).tasks;
 
   // 任务对象不可变，任何修改都会换实例；按引用比较即可确认等待期间队列未变
-  bool _samePendingTasks(List<ReplicationTask> expected) {
-    final current = _pendingTasks();
+  bool _sameActiveTasks(List<ReplicationTask> expected) {
+    final current = _activeTasks();
     if (current.length != expected.length) return false;
     for (var index = 0; index < current.length; index++) {
       if (!identical(current[index], expected[index])) return false;

@@ -14,6 +14,7 @@ import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store
 import 'package:nai_launcher/features/queue/storage/replication_queue_storage.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
+import 'package:nai_launcher/features/queue/data/computer_queue_snapshot.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_generation_snapshot.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_status.dart';
 import 'package:nai_launcher/features/queue/data/services/replication_queue_persistence.dart';
@@ -41,7 +42,7 @@ void main() {
       final notifier = container.read(
         replicationQueueNotifierProvider.notifier,
       );
-      final task = ReplicationTask.create(
+      final task = computerQueueTask(
         prompt: '',
         negativePrompt: 'lowres',
         applyNegativePrompt: true,
@@ -82,8 +83,8 @@ void main() {
       final notifier = container.read(
         replicationQueueNotifierProvider.notifier,
       );
-      final pendingTask = ReplicationTask.create(prompt: 'pending');
-      final runningTask = ReplicationTask.create(prompt: 'running');
+      final pendingTask = computerQueueTask(prompt: 'pending');
+      final runningTask = computerQueueTask(prompt: 'running');
 
       await notifier.addAll([pendingTask, runningTask]);
       await notifier.updateTaskStatus(
@@ -114,14 +115,14 @@ void main() {
   );
 
   test('retrying a failed task never jumps ahead of a running task', () async {
-    final failedTask = ReplicationTask.create(
+    final failedTask = computerQueueTask(
       prompt: 'retry me',
     ).copyWith(status: ReplicationTaskStatus.failed);
     final stateStorage = _MemoryQueueStateStorage()..failedTasks = [failedTask];
     final container = _buildContainer(stateStorage: stateStorage);
     addTearDown(container.dispose);
     final notifier = container.read(replicationQueueNotifierProvider.notifier);
-    final runningTask = ReplicationTask.create(prompt: 'in flight');
+    final runningTask = computerQueueTask(prompt: 'in flight');
 
     await notifier.add(runningTask);
     await notifier.updateTaskStatus(
@@ -140,8 +141,8 @@ void main() {
     final container = _buildContainer(queueStorage: queueStorage);
     addTearDown(container.dispose);
     final notifier = container.read(replicationQueueNotifierProvider.notifier);
-    final firstTask = ReplicationTask.create(prompt: 'first');
-    final secondTask = ReplicationTask.create(prompt: 'second');
+    final firstTask = computerQueueTask(prompt: 'first');
+    final secondTask = computerQueueTask(prompt: 'second');
 
     final firstWrite = notifier.add(firstTask);
     await queueStorage.firstWriteStarted.future;
@@ -167,7 +168,7 @@ void main() {
         replicationQueueNotifierProvider.notifier,
       );
 
-      final addFuture = notifier.add(ReplicationTask.create(prompt: 'stale'));
+      final addFuture = notifier.add(computerQueueTask(prompt: 'stale'));
       await queueStorage.firstWriteStarted.future;
       final clearFuture = notifier.clear();
       queueStorage.releaseFirstWrite.complete();
@@ -184,11 +185,12 @@ void main() {
     final container = _buildContainer(blobs: blobs);
     addTearDown(container.dispose);
     final notifier = container.read(replicationQueueNotifierProvider.notifier);
-    final task = ReplicationTask.create(
+    final task = computerQueueTask(
       prompt: 'before',
-      generationSnapshot: await ReplicationTaskGenerationSnapshot.encode(
+      generationSnapshot: computerQueueSnapshotFixture(
         ImageParams(
           prompt: 'before',
+          negativePrompt: 'frozen negative',
           strength: 0.37,
           sourceImage: _bytes(2048, 1),
         ),
@@ -215,13 +217,14 @@ void main() {
         .read(replicationQueueNotifierProvider)
         .tasks
         .single;
-    final params = await ReplicationTaskGenerationSnapshot.decode(
+    final request = await decodeComputerQueueSnapshot(
       updated.generationSnapshot!,
       container.read(replicationQueueBlobStoreProvider),
     );
-    expect(params.prompt, 'after');
-    expect(params.strength, 0.37);
-    expect(params.sourceImage, _bytes(2048, 1));
+    expect(request.inputs['positive'], 'after');
+    expect(request.inputs['negative'], 'frozen negative');
+    expect(request.inputs['strength'], 0.37);
+    expect(request.inputs['image'], _bytes(2048, 1));
     expect(blobs.writes, writes);
   });
 
@@ -230,7 +233,7 @@ void main() {
     final container = _buildContainer(queueStorage: queueStorage);
     addTearDown(container.dispose);
     final notifier = container.read(replicationQueueNotifierProvider.notifier);
-    final task = ReplicationTask.create(prompt: 'original');
+    final task = computerQueueTask(prompt: 'original');
     await notifier.add(task);
 
     queueStorage.failNextSave = true;
@@ -248,7 +251,7 @@ void main() {
 
   test('duplicate failures report why', () async {
     final empty = ReplicationTask.create(prompt: '  ');
-    final broken = ReplicationTask.create(
+    final broken = computerQueueTask(
       prompt: 'broken',
       generationSnapshot: const {'schemaVersion': 99},
     );
@@ -264,7 +267,7 @@ void main() {
     );
     expect(
       (await notifier.duplicateTask(empty.id)).result,
-      DuplicateTaskStatus.nothingToGenerate,
+      DuplicateTaskStatus.invalidSnapshot,
     );
     expect(
       (await notifier.duplicateTask(broken.id)).result,
@@ -272,7 +275,7 @@ void main() {
     );
     await notifier.addAll([
       for (var index = 2; index < kMaxQueueCapacity; index++)
-        ReplicationTask.create(prompt: 'filler $index'),
+        computerQueueTask(prompt: 'filler $index'),
     ]);
     expect(
       (await notifier.duplicateTask(broken.id)).result,
@@ -288,7 +291,7 @@ void main() {
       final notifier = container.read(
         replicationQueueNotifierProvider.notifier,
       );
-      final task = ReplicationTask.create(prompt: 'kept');
+      final task = computerQueueTask(prompt: 'kept');
 
       queueStorage.gate = Completer<void>();
       final adding = notifier.add(task);
@@ -318,7 +321,7 @@ void main() {
         final notifier = container.read(
           replicationQueueNotifierProvider.notifier,
         );
-        final task = ReplicationTask.create(prompt: 'finished');
+        final task = computerQueueTask(prompt: 'finished');
 
         // 第一次保存失败，第二次带着它落地，第三次落地时它已完成离开队列
         queueStorage.gate = Completer<void>();
@@ -347,8 +350,8 @@ void main() {
       final notifier = container.read(
         replicationQueueNotifierProvider.notifier,
       );
-      final started = ReplicationTask.create(prompt: 'started');
-      final waiting = ReplicationTask.create(prompt: 'waiting');
+      final started = computerQueueTask(prompt: 'started');
+      final waiting = computerQueueTask(prompt: 'waiting');
 
       queueStorage.gate = Completer<void>();
       final adding = notifier.addAll([started, waiting]);
@@ -382,7 +385,7 @@ void main() {
         final notifier = container.read(
           replicationQueueNotifierProvider.notifier,
         );
-        final started = ReplicationTask.create(prompt: 'started');
+        final started = computerQueueTask(prompt: 'started');
 
         queueStorage.gate = Completer<void>();
         final adding = notifier.add(started);
@@ -414,7 +417,7 @@ void main() {
       final notifier = container.read(
         replicationQueueNotifierProvider.notifier,
       );
-      final task = ReplicationTask.create(prompt: 'withdrawn');
+      final task = computerQueueTask(prompt: 'withdrawn');
 
       final result = await notifier.add(task);
 
@@ -457,7 +460,7 @@ void main() {
         final notifier = container.read(
           replicationQueueNotifierProvider.notifier,
         );
-        final task = ReplicationTask.create(prompt: 'withdrawn');
+        final task = computerQueueTask(prompt: 'withdrawn');
 
         final adding = notifier.add(task);
         if (expectedError == 'none') {
@@ -503,7 +506,7 @@ void main() {
         final notifier = container.read(
           replicationQueueNotifierProvider.notifier,
         );
-        final task = ReplicationTask.create(prompt: 'removed');
+        final task = computerQueueTask(prompt: 'removed');
 
         queueStorage.gate = Completer<void>();
         final adding = notifier.add(task);
@@ -537,7 +540,7 @@ void main() {
         final notifier = container.read(
           replicationQueueNotifierProvider.notifier,
         );
-        final task = ReplicationTask.create(prompt: 'invalid snapshot');
+        final task = computerQueueTask(prompt: 'invalid snapshot');
 
         // 无效快照先被标成运行中再进失败池，三次队列保存全部失败
         queueStorage.gate = Completer<void>();
@@ -578,7 +581,7 @@ void main() {
       final notifier = container.read(
         replicationQueueNotifierProvider.notifier,
       );
-      final task = ReplicationTask.create(prompt: 'completed');
+      final task = computerQueueTask(prompt: 'completed');
 
       queueStorage.gate = Completer<void>();
       final adding = notifier.add(task);
@@ -628,7 +631,7 @@ void main() {
         final notifier = container.read(
           replicationQueueNotifierProvider.notifier,
         );
-        final task = ReplicationTask.create(prompt: 'put back');
+        final task = computerQueueTask(prompt: 'put back');
 
         queueStorage.gate = Completer<void>();
         final adding = notifier.add(task);
@@ -666,7 +669,7 @@ void main() {
       final notifier = container.read(
         replicationQueueNotifierProvider.notifier,
       );
-      final earlier = ReplicationTask.create(prompt: 'earlier');
+      final earlier = computerQueueTask(prompt: 'earlier');
       await notifier.add(earlier);
       await notifier.updateTaskStatus(
         earlier.id,
@@ -693,7 +696,7 @@ void main() {
         final notifier = container.read(
           replicationQueueNotifierProvider.notifier,
         );
-        final task = ReplicationTask.create(prompt: 'first enqueue');
+        final task = computerQueueTask(prompt: 'first enqueue');
         final error = StateError('private save error');
         final originalStack = StackTrace.fromString('original save stack');
         queueStorage
@@ -743,8 +746,8 @@ void main() {
         final notifier = container.read(
           replicationQueueNotifierProvider.notifier,
         );
-        final first = ReplicationTask.create(prompt: 'first batch');
-        final second = ReplicationTask.create(prompt: 'second batch');
+        final first = computerQueueTask(prompt: 'first batch');
+        final second = computerQueueTask(prompt: 'second batch');
         queueStorage.gate = Completer<void>();
 
         final addingFirst = notifier.add(first);
@@ -800,8 +803,8 @@ void main() {
           final notifier = container.read(
             replicationQueueNotifierProvider.notifier,
           );
-          final first = ReplicationTask.create(prompt: 'first');
-          final second = ReplicationTask.create(prompt: 'second');
+          final first = computerQueueTask(prompt: 'first');
+          final second = computerQueueTask(prompt: 'second');
 
           queueStorage.gate = Completer<void>();
           final addingFirst = notifier.add(first);
@@ -841,17 +844,19 @@ void main() {
         final notifier = container.read(
           replicationQueueNotifierProvider.notifier,
         );
-        final kept = ReplicationTask.create(prompt: 'kept');
+        final kept = computerQueueTask(prompt: 'kept');
         await notifier.add(kept);
         // 计算出 NaN 的参数，jsonEncode 抛出的是 Error 而不是存储异常
-        final broken = ReplicationTask.create(
+        final broken = computerQueueTask(
           prompt: 'broken',
           generationSnapshot: {
-            'schemaVersion': ReplicationTaskGenerationSnapshot.schemaVersion,
+            ...computerQueueSnapshotFixture(
+              const ImageParams(prompt: 'broken'),
+            ),
             'params': {'scale': double.nan},
           },
         );
-        final sibling = ReplicationTask.create(prompt: 'sibling');
+        final sibling = computerQueueTask(prompt: 'sibling');
 
         await notifier
             .addAll([broken, sibling])
@@ -872,7 +877,7 @@ void main() {
           [kept.id],
         );
         expect(queueStorage.tasks.map((t) => t.id), [kept.id]);
-        final later = ReplicationTask.create(prompt: 'later');
+        final later = computerQueueTask(prompt: 'later');
         expect((await notifier.add(later)).outcome, EnqueueOutcome.saved);
         expect(await notifier.remove(kept.id), isTrue);
         expect(queueStorage.tasks.map((t) => t.id), [later.id]);
@@ -887,7 +892,7 @@ void main() {
         final notifier = container.read(
           replicationQueueNotifierProvider.notifier,
         );
-        final task = ReplicationTask.create(prompt: 'removed immediately');
+        final task = computerQueueTask(prompt: 'removed immediately');
         Future<bool>? removing;
         final subscription = container.listen(
           replicationQueueNotifierProvider,
@@ -922,7 +927,7 @@ void main() {
       final notifier = container.read(
         replicationQueueNotifierProvider.notifier,
       );
-      final task = ReplicationTask.create(prompt: 'kept');
+      final task = computerQueueTask(prompt: 'kept');
       await notifier.add(task);
       Matcher typed(String causeType) => throwsA(
         isA<ReplicationQueueWriteException>()
@@ -952,9 +957,9 @@ void main() {
         blobStore: memoryQueueBlobStore(),
         liveState: () => (tasks: const [], failedTasks: const []),
       );
-      final pending = ReplicationTask.create(
+      final pending = computerQueueTask(
         prompt: 'pending',
-        generationSnapshot: await ReplicationTaskGenerationSnapshot.encode(
+        generationSnapshot: computerQueueSnapshotFixture(
           ImageParams(prompt: 'pending', sourceImage: _bytes(16, 40)),
         ),
       );
@@ -973,9 +978,9 @@ void main() {
     addTearDown(container.dispose);
     final notifier = container.read(replicationQueueNotifierProvider.notifier);
     await notifier.add(
-      ReplicationTask.create(
+      computerQueueTask(
         prompt: 'copy',
-        generationSnapshot: await ReplicationTaskGenerationSnapshot.encode(
+        generationSnapshot: computerQueueSnapshotFixture(
           ImageParams(prompt: 'copy', noise: 0.29, sourceImage: _bytes(64, 2)),
         ),
       ),
@@ -1002,12 +1007,12 @@ void main() {
       jsonEncode(original.generationSnapshot),
     );
     expect(blobs.writes, writes);
-    final params = await ReplicationTaskGenerationSnapshot.decode(
+    final request = await decodeComputerQueueSnapshot(
       tasks.last.generationSnapshot!,
       container.read(replicationQueueBlobStoreProvider),
     );
-    expect(params.noise, 0.29);
-    expect(params.sourceImage, _bytes(64, 2));
+    expect(request.inputs['noise'], 0.29);
+    expect(request.inputs['image'], _bytes(64, 2));
   });
 
   group('enqueue', () {
@@ -1022,13 +1027,13 @@ void main() {
       final notifier = container.read(
         replicationQueueNotifierProvider.notifier,
       );
-      final pending = await ReplicationTaskGenerationSnapshot.encode(
+      final pending = computerQueueSnapshotFixture(
         ImageParams(prompt: 'refs', sourceImage: _bytes(512, 3)),
       );
 
       expect(
         (await notifier.add(
-          ReplicationTask.create(prompt: 'refs', generationSnapshot: pending),
+          computerQueueTask(prompt: 'refs', generationSnapshot: pending),
         )).queuedTaskIds,
         hasLength(1),
       );
@@ -1057,30 +1062,26 @@ void main() {
       final notifier = container.read(
         replicationQueueNotifierProvider.notifier,
       );
-      final params = ImageParams(
-        prompt: 'same',
-        sourceImage: _bytes(4096, 4),
-      );
-      final shared = await ReplicationTaskGenerationSnapshot.encode(params);
+      final params = ImageParams(prompt: 'same', sourceImage: _bytes(4096, 4));
+      final shared = computerQueueSnapshotFixture(params);
 
       expect(
         (await notifier.addAll([
           for (var index = 0; index < 25; index++)
-            ReplicationTask.create(prompt: 'same', generationSnapshot: shared),
+            computerQueueTask(prompt: 'same', generationSnapshot: shared),
         ])).queuedTaskIds,
         hasLength(25),
       );
       for (var index = 0; index < 25; index++) {
         expect(
           (await notifier.add(
-            ReplicationTask.create(
+            computerQueueTask(
               prompt: 'same',
-              generationSnapshot:
-                  await ReplicationTaskGenerationSnapshot.encode(
-                    params.copyWith(
-                      sourceImage: Uint8List.fromList(params.sourceImage!),
-                    ),
-                  ),
+              generationSnapshot: computerQueueSnapshotFixture(
+                params.copyWith(
+                  sourceImage: Uint8List.fromList(params.sourceImage!),
+                ),
+              ),
             ),
           )).queuedTaskIds,
           hasLength(1),
@@ -1104,9 +1105,9 @@ void main() {
         replicationQueueNotifierProvider.notifier,
       );
 
-      final task = ReplicationTask.create(
+      final task = computerQueueTask(
         prompt: 'fails',
-        generationSnapshot: await ReplicationTaskGenerationSnapshot.encode(
+        generationSnapshot: computerQueueSnapshotFixture(
           ImageParams(prompt: 'fails', sourceImage: _bytes(32, 6)),
         ),
       );
@@ -1135,9 +1136,9 @@ void main() {
       final notifier = container.read(
         replicationQueueNotifierProvider.notifier,
       );
-      final task = ReplicationTask.create(
+      final task = computerQueueTask(
         prompt: 'crashed',
-        generationSnapshot: await ReplicationTaskGenerationSnapshot.encode(
+        generationSnapshot: computerQueueSnapshotFixture(
           ImageParams(prompt: 'crashed', sourceImage: _bytes(32, 8)),
         ),
       );
@@ -1170,9 +1171,9 @@ void main() {
         final store = container.read(replicationQueueBlobStoreProvider);
 
         final result = await notifier.add(
-          ReplicationTask.create(
+          computerQueueTask(
             prompt: 'rolled back',
-            generationSnapshot: await ReplicationTaskGenerationSnapshot.encode(
+            generationSnapshot: computerQueueSnapshotFixture(
               ImageParams(prompt: 'rolled back', sourceImage: _bytes(32, 7)),
             ),
           ),
@@ -1213,14 +1214,14 @@ void main() {
       final notifier = container.read(
         replicationQueueNotifierProvider.notifier,
       );
-      await notifier.add(ReplicationTask.create(prompt: 'already queued'));
-      final imageTask = ReplicationTask.create(
+      await notifier.add(computerQueueTask(prompt: 'already queued'));
+      final imageTask = computerQueueTask(
         prompt: 'image',
-        generationSnapshot: await ReplicationTaskGenerationSnapshot.encode(
+        generationSnapshot: computerQueueSnapshotFixture(
           ImageParams(prompt: 'image', sourceImage: _bytes(32, 9)),
         ),
       );
-      final textTask = ReplicationTask.create(prompt: 'text');
+      final textTask = computerQueueTask(prompt: 'text');
 
       final adding = notifier.addAll([imageTask, textTask]);
       late final EnqueueResult result;
@@ -1268,9 +1269,9 @@ void main() {
         );
 
         final adding = notifier.add(
-          ReplicationTask.create(
+          computerQueueTask(
             prompt: 'late',
-            generationSnapshot: await ReplicationTaskGenerationSnapshot.encode(
+            generationSnapshot: computerQueueSnapshotFixture(
               ImageParams(prompt: 'late', sourceImage: _bytes(32, 8)),
             ),
           ),
@@ -1278,7 +1279,7 @@ void main() {
         await hashing.future;
         await notifier.addAll([
           for (var index = 0; index < kMaxQueueCapacity; index++)
-            ReplicationTask.create(prompt: 'filler $index'),
+            computerQueueTask(prompt: 'filler $index'),
         ]);
         release.complete();
 
@@ -1296,9 +1297,9 @@ void main() {
 
   group('image file collection', () {
     Future<ReplicationTask> imageTask(String prompt, int seed) async =>
-        ReplicationTask.create(
+        computerQueueTask(
           prompt: prompt,
-          generationSnapshot: await ReplicationTaskGenerationSnapshot.encode(
+          generationSnapshot: computerQueueSnapshotFixture(
             ImageParams(prompt: prompt, sourceImage: _bytes(256, seed)),
           ),
         );
@@ -1336,7 +1337,7 @@ void main() {
         ReplicationTaskGenerationSnapshot.describe(
           completed.generationSnapshot!,
         ),
-        containsPair('has_source_image', true),
+        containsPair('media_count', 1),
       );
     });
 
@@ -1410,8 +1411,8 @@ void main() {
       final notifier = container.read(
         replicationQueueNotifierProvider.notifier,
       );
-      final retried = ReplicationTask.create(prompt: 'retry');
-      final next = ReplicationTask.create(prompt: 'next');
+      final retried = computerQueueTask(prompt: 'retry');
+      final next = computerQueueTask(prompt: 'next');
       await notifier.addAll([retried, next]);
       await notifier.updateTaskStatus(
         retried.id,
@@ -1533,9 +1534,9 @@ void main() {
         replicationQueueNotifierProvider.notifier,
       );
       await notifier.add(
-        ReplicationTask.create(
+        computerQueueTask(
           prompt: 'dropped',
-          generationSnapshot: await ReplicationTaskGenerationSnapshot.encode(
+          generationSnapshot: computerQueueSnapshotFixture(
             ImageParams(prompt: 'dropped', sourceImage: _bytes(40, 50)),
           ),
         ),
@@ -1558,7 +1559,7 @@ void main() {
     });
 
     test('a snapshot from a newer version keeps every image', () async {
-      final newer = ReplicationTask.create(
+      final newer = computerQueueTask(
         prompt: 'newer',
         generationSnapshot: const {'schemaVersion': 3},
       );
@@ -1573,7 +1574,7 @@ void main() {
       final blobs = MemoryStorageFileSystem();
       final store = memoryQueueBlobStore(blobs);
       final kept = (await store.put([_bytes(24, 51)]))..release();
-      final future = ReplicationTask.create(
+      final future = computerQueueTask(
         prompt: 'future slot',
         generationSnapshot: {
           'schemaVersion': ReplicationTaskGenerationSnapshot.schemaVersion,
@@ -1592,9 +1593,9 @@ void main() {
         replicationQueueNotifierProvider.notifier,
       );
       await notifier.add(
-        ReplicationTask.create(
+        computerQueueTask(
           prompt: 'dropped',
-          generationSnapshot: await ReplicationTaskGenerationSnapshot.encode(
+          generationSnapshot: computerQueueSnapshotFixture(
             ImageParams(prompt: 'dropped', sourceImage: _bytes(40, 52)),
           ),
         ),
@@ -1644,7 +1645,7 @@ void main() {
         id: 'fixed-id',
         prompt: 'size',
         createdAt: DateTime.utc(2026, 11, 1),
-        generationSnapshot: await ReplicationTaskGenerationSnapshot.encode(
+        generationSnapshot: computerQueueSnapshotFixture(
           ImageParams(
             prompt: 'size',
             sourceImage: _bytes(imageBytes, 20),

@@ -8,8 +8,15 @@ import '../../agent/resources/agent_chat_resource_reference_codec.dart';
 import '../../../../core/utils/display_thumbnail_utils.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import 'generation_image_resource.dart';
-import 'generation_preparation_runtime.dart';
 import 'generation_workspace_path_resolver.dart';
+
+enum GenerationSavePathSource {
+  caller('caller'),
+  galleryOriginal('gallery_original');
+
+  const GenerationSavePathSource(this.wireName);
+  final String wireName;
+}
 
 /// Defines the only model-visible bridge between an application-owned
 /// generated image and the file-system `read` tool.

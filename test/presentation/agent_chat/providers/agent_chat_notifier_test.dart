@@ -560,7 +560,6 @@ User instructions.
         parameters: () => null,
         apply: (_) async => false,
         editPrompt: (_, _) async => false,
-        estimate: (_) async => 0,
         generate: (_) => throw StateError('不应生成'),
       );
       await _selectChatModel(container);

@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../helpers/memory_queue_blob_store.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store.dart';
@@ -15,6 +16,7 @@ import 'package:nai_launcher/features/queue/storage/replication_queue_storage.da
 import 'package:nai_launcher/core/storage/storage_file_system.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
+import 'package:nai_launcher/features/queue/data/computer_queue_snapshot.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_generation_snapshot.dart';
 import 'package:nai_launcher/features/queue/data/services/replication_queue_snapshot_migration.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
@@ -113,10 +115,7 @@ void main() {
     expect(
       storedNames(),
       [
-        for (final bytes in [
-          _fullParams.sourceImage!,
-          _fullParams.maskImage!,
-        ])
+        for (final bytes in [_fullParams.sourceImage!, _fullParams.maskImage!])
           sha256.convert(bytes).toString(),
       ]..sort(),
     );
@@ -487,7 +486,7 @@ void main() {
     }) async {
       final existing = ReplicationTask.create(
         prompt: 'existing',
-        generationSnapshot: await ReplicationTaskGenerationSnapshot.encode(
+        generationSnapshot: computerQueueSnapshotFixture(
           ImageParams(prompt: 'existing', sourceImage: _bytes(64, 30)),
         ),
       );
@@ -514,8 +513,7 @@ void main() {
           .add(
             ReplicationTask.create(
               prompt: 'interrupted',
-              generationSnapshot:
-                  await ReplicationTaskGenerationSnapshot.encode(_fullParams),
+              generationSnapshot: computerQueueSnapshotFixture(_fullParams),
             ),
           );
       expect(result.outcome, EnqueueOutcome.withdrawn);
@@ -538,11 +536,11 @@ void main() {
           tasks.single.generationSnapshot!,
         ),
       ]);
-      final restored = await ReplicationTaskGenerationSnapshot.decode(
+      final restored = await decodeComputerQueueSnapshot(
         tasks.single.generationSnapshot!,
         store(),
       );
-      expect(restored.sourceImage, _bytes(64, 30));
+      expect(restored.inputs['image'], _bytes(64, 30));
     }
 
     test('a failed rename leaves neither the task nor its files', () async {

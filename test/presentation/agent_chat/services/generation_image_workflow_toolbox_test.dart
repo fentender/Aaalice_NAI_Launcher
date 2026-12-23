@@ -9,33 +9,36 @@ import 'package:nai_launcher/features/agent/agent_chat/services/generation_image
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_workflow_toolbox.dart';
 
 void main() {
-  test('dispatches all six modes and only opens preparation UI', () async {
-    final launcher = _RecordingLauncher();
-    final service = GenerationImageWorkflowService(
-      loadResource: (_) async => GenerationWorkflowResourceSnapshot(
-        status: GenerationWorkflowResourceStatus.ready,
-        bytes: Uint8List.fromList([1, 2, 3]),
-      ),
-      launcher: launcher,
-    );
-    final tool = GenerationImageWorkflowToolbox(service).tools().single;
-    expect(tool.parameters['additionalProperties'], isFalse);
+  test(
+    'dispatches each available mode and only opens preparation UI',
+    () async {
+      final launcher = _RecordingLauncher();
+      final service = GenerationImageWorkflowService(
+        loadResource: (_) async => GenerationWorkflowResourceSnapshot(
+          status: GenerationWorkflowResourceStatus.ready,
+          bytes: Uint8List.fromList([1, 2, 3]),
+        ),
+        launcher: launcher,
+      );
+      final tool = GenerationImageWorkflowToolbox(service).tools().single;
+      expect(tool.parameters['additionalProperties'], isFalse);
 
-    for (final mode in GenerationImageWorkflowMode.values) {
-      final result = await tool.execute('call-${mode.name}', {
-        'resource_ref': _encodedRef(mode.name),
-        'mode': mode.name,
-      });
+      for (final mode in GenerationImageWorkflowMode.values) {
+        final result = await tool.execute('call-${mode.name}', {
+          'resource_ref': _encodedRef(mode.name),
+          'mode': mode.name,
+        });
 
-      expect(result.isError, isFalse, reason: mode.name);
-      expect(result.details['mode'], mode.name);
-      expect(result.details['submitted'], isFalse);
-      expect(result.details['next_step'], isNotEmpty);
-    }
+        expect(result.isError, isFalse, reason: mode.name);
+        expect(result.details['mode'], mode.name);
+        expect(result.details['submitted'], isFalse);
+        expect(result.details['next_step'], isNotEmpty);
+      }
 
-    expect(launcher.opened, GenerationImageWorkflowMode.values);
-    expect(launcher.submitCount, 0);
-  });
+      expect(launcher.opened, GenerationImageWorkflowMode.values);
+      expect(launcher.submitCount, 0);
+    },
+  );
 
   test(
     'rejects failed snapshot, missing resource, and generating resource',

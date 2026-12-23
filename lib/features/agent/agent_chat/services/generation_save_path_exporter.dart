@@ -5,14 +5,12 @@ import '../../agent/harness/harness_types.dart';
 import '../../agent/harness/tools/image.dart';
 import 'generated_image_export_writer.dart';
 import 'generation_image_read_contract.dart';
-import 'generation_preparation_runtime.dart';
 import 'generation_save_path_template.dart';
 import 'image_resource_action_service.dart';
 
-/// Writes finished images to the target chosen at preparation time, or points
+/// Writes finished images to the explicit target, or points
 /// at the gallery original when no copy is needed.
-/// Failures are outcomes, never throws: the generation is already paid for and
-/// must not be repeated because a file could not be written.
+/// File failures are reported separately from generation results.
 final class GenerationSavePathExporter {
   GenerationSavePathExporter({
     required GeneratedImageExportWriter writer,

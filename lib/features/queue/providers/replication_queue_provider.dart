@@ -4,6 +4,11 @@ import '../storage/replication_queue_blob_store_provider.dart';
 import '../storage/replication_queue_storage.dart';
 import '../storage/queue_state_storage.dart';
 import '../../../core/utils/app_logger.dart';
+import '../../generation/data/models/image/image_params.dart';
+import '../../generation/providers/generation/image_workflow_controller.dart';
+import '../../generation/providers/generation/local_generation_controller.dart';
+import '../../generation/providers/image_generation_provider.dart';
+import '../data/computer_queue_snapshot.dart';
 import '../data/models/queue/replication_task.dart';
 import '../data/models/queue/replication_task_generation_snapshot.dart';
 import '../data/models/queue/replication_task_status.dart';
@@ -24,7 +29,6 @@ enum DuplicateTaskStatus {
   added,
   queueFull,
   notFound,
-  nothingToGenerate,
   invalidSnapshot,
 
   saveFailed,
@@ -196,6 +200,43 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
     List<ReplicationTask>.unmodifiable(state.failedTasks),
   );
 
+  Future<EnqueueResult> addCurrentCanvas() async {
+    final params = ref.read(generationParamsNotifierProvider);
+    final workflow = ref.read(imageWorkflowControllerProvider);
+    final computer = ref.read(localGenerationProvider);
+    return add(
+      ReplicationTask.create(
+        prompt: params.prompt,
+        negativePrompt: params.negativePrompt,
+        applyNegativePrompt: true,
+        source: ReplicationTaskSource.local,
+        generationSnapshot: computer.prepareQueuedCanvas(workflow, params),
+      ),
+    );
+  }
+
+  ReplicationTask preparePromptTask(ReplicationTask task) {
+    final computer = ref.read(localGenerationProvider);
+    if (!computer.connected) throw const FormatException('电脑未连接');
+    if (task.prompt.trim().isEmpty && task.negativePrompt.trim().isEmpty) {
+      throw const FormatException('缺少可提交的正向或负向提示词');
+    }
+    if (!computer.acceptsSchemePrompt(
+      null,
+      needsNegative: task.negativePrompt.trim().isNotEmpty,
+    )) {
+      throw const FormatException('当前电脑工作流不接受此提示词');
+    }
+    final negative = task.applyNegativePrompt
+        ? task.negativePrompt
+        : ref.read(generationParamsNotifierProvider).negativePrompt;
+    final snapshot = computer.prepareQueuedCanvas(
+      const ImageWorkflowState(),
+      ImageParams(prompt: task.prompt, negativePrompt: negative),
+    );
+    return task.copyWith(generationSnapshot: snapshot);
+  }
+
   /// 存储失败按实际去向返回，其余错误撤回始终待执行的任务并补写索引后原样抛出。
   Future<EnqueueResult> add(ReplicationTask task) async {
     if (state.isFull) return const EnqueueResult.saved([]);
@@ -211,6 +252,11 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
 
   /// 先落盘快照图片再进入状态；图片落盘失败时状态不变。
   Future<EnqueueResult> _enqueue(List<ReplicationTask> tasks) async {
+    if (tasks.any(
+      (task) => queuedComputerSnapshot(task.generationSnapshot) == null,
+    )) {
+      throw const FormatException('队列任务缺少电脑工作流快照');
+    }
     if (!ReplicationQueuePersistence.needsIntern(tasks)) return _append(tasks);
     final clearRevision = _clearRevision;
     final InternedTasks interned;
@@ -560,13 +606,15 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
       if (ReplicationTaskGenerationSnapshot.isPending(generationSnapshot)) {
         return false;
       }
-      if (previousTask.prompt != updatedTask.prompt ||
-          previousTask.negativePrompt != updatedTask.negativePrompt) {
+      final promptChanged = previousTask.prompt != updatedTask.prompt;
+      final negativeChanged =
+          previousTask.negativePrompt != updatedTask.negativePrompt;
+      if (promptChanged || negativeChanged) {
         try {
           generationSnapshot = ReplicationTaskGenerationSnapshot.withTaskText(
             generationSnapshot,
-            prompt: updatedTask.prompt,
-            negativePrompt: updatedTask.negativePrompt,
+            prompt: promptChanged ? updatedTask.prompt : null,
+            negativePrompt: negativeChanged ? updatedTask.negativePrompt : null,
           );
         } on FormatException {
           return false;
@@ -605,12 +653,8 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
 
   /// 移入失败任务池
   Future<void> moveToFailedPool(String taskId) async {
-    final task = state.tasks.firstWhere(
-      (t) => t.id == taskId,
-      orElse: () => ReplicationTask.create(prompt: ''),
-    );
-
-    if (!_hasGeneratableContent(task)) return;
+    final task = state.tasks.where((task) => task.id == taskId).firstOrNull;
+    if (task == null) return;
 
     _noteLeftPending(taskId);
     final failedTask = task.copyWith(
@@ -639,7 +683,9 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
       startedAt: null,
       completedAt: null,
     );
-    if (!_hasGeneratableContent(retriedTask)) return false;
+    if (queuedComputerSnapshot(retriedTask.generationSnapshot) == null) {
+      return false;
+    }
 
     final tasks = List<ReplicationTask>.from(state.tasks);
     tasks.insert(state.lockedPrefixLength, retriedTask);
@@ -667,7 +713,9 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
       startedAt: null,
       completedAt: null,
     );
-    if (!_hasGeneratableContent(requeuedTask)) return false;
+    if (queuedComputerSnapshot(requeuedTask.generationSnapshot) == null) {
+      return false;
+    }
 
     state = state.copyWith(
       tasks: [...state.tasks, requeuedTask],
@@ -804,19 +852,15 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
     }
     final task = state.tasks[taskIndex];
 
-    if (!_hasGeneratableContent(task)) {
-      return (result: DuplicateTaskStatus.nothingToGenerate, enqueue: null);
+    final snapshot = task.generationSnapshot;
+    if (queuedComputerSnapshot(snapshot) == null) {
+      return (result: DuplicateTaskStatus.invalidSnapshot, enqueue: null);
     }
-
-    Map<String, dynamic>? generationSnapshot;
-    if (task.generationSnapshot != null) {
-      try {
-        generationSnapshot = ReplicationTaskGenerationSnapshot.clone(
-          task.generationSnapshot!,
-        );
-      } on FormatException {
-        return (result: DuplicateTaskStatus.invalidSnapshot, enqueue: null);
-      }
+    final Map<String, dynamic> generationSnapshot;
+    try {
+      generationSnapshot = ReplicationTaskGenerationSnapshot.clone(snapshot!);
+    } on FormatException {
+      return (result: DuplicateTaskStatus.invalidSnapshot, enqueue: null);
     }
     final newTask = ReplicationTask.create(
       prompt: task.prompt,
@@ -849,20 +893,6 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
       },
       enqueue: enqueue,
     );
-  }
-
-  bool _hasGeneratableContent(ReplicationTask task) {
-    if (task.prompt.trim().isNotEmpty) return true;
-    if (task.applyNegativePrompt && task.negativePrompt.trim().isNotEmpty) {
-      return true;
-    }
-    return task.characterPrompts?.any(
-          (character) =>
-              character.enabled &&
-              (character.prompt.trim().isNotEmpty ||
-                  character.negativePrompt.trim().isNotEmpty),
-        ) ??
-        false;
   }
 }
 

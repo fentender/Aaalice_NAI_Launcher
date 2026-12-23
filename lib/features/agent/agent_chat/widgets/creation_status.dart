@@ -62,12 +62,10 @@ Future<void> sendCanvasInstruction(
           key: ObjectKey(items),
           items: items,
           selected: ref.read(localGenerationProvider).selection ?? '',
-          cloudModel: ref.read(generationParamsNotifierProvider).model,
           current: current,
-          apply: (page, id, model, {recipe}) => selectCanvasModel(
+          apply: (page, id, {recipe}) => selectCanvasModel(
             ref,
             id,
-            model,
             recipe: recipe,
             context: page,
             current: () => page.mounted && current(),

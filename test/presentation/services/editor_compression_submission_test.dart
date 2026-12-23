@@ -6,7 +6,7 @@ import 'package:image/image.dart' as img;
 import 'package:nai_launcher/core/utils/decoded_image_size.dart';
 import 'package:nai_launcher/features/generation/utils/inpaint_mask_utils.dart';
 import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
-import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
 import 'package:nai_launcher/features/generation/services/image_workflow_launcher.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/controllers/editor_canvas_resize_controller.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/controllers/editor_compression_controller.dart';
@@ -26,7 +26,7 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test(
-    'a fixed frame whose last mask pixel disappears during export never submits a whole image',
+    'a fixed frame whose last mask pixel disappears retains its inpaint mode and mask',
     () async {
       const size = Size(2048, 2048);
       final editor = _openEditor(size, mode: ImageEditorMode.inpaint);
@@ -68,12 +68,10 @@ void main() {
         hasPixels ? mask : null,
       );
       final params = container.read(generationParamsNotifierProvider);
-      final outcome = await container
-          .read(imageGenerationNotifierProvider.notifier)
-          .generate(params);
-      final state = container.read(imageGenerationNotifierProvider);
-      expect(outcome, isA<GenerationRejected>());
-      expect(state.status, GenerationStatus.idle);
+      final workflow = container.read(imageWorkflowControllerProvider);
+      expect(workflow.isInpaint, isTrue);
+      expect(workflow.focusedInpaintEnabled, isTrue);
+      expect(params.maskImage, same(mask));
     },
   );
 

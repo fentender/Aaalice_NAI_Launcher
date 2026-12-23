@@ -1,5 +1,3 @@
-import '../../core/constants/api_constants.dart';
-import '../generation/data/models/image/image_params.dart';
 import '../generation/providers/generation/local_generation_controller.dart';
 import 'model_catalog.dart';
 import 'model_selection.dart';
@@ -10,16 +8,13 @@ typedef SuggestedModel = ({ShowroomModel model, String reason, String? sample});
 class ModelOptions {
   ModelOptions(
     LocalGenerationController pc,
-    String operation,
-    ImageParams params, {
+    String operation, {
     bool localAllowed = true,
-    int canvasCharacters = 0,
   }) {
     if (localAllowed && pc.connected) {
       for (final entry in pc.canvasChoices.entries) {
         final workflow = matchWorkflow(pc, entry.key, operation);
-        if (workflow == null ||
-            !workflow.agentRunnable) {
+        if (workflow == null || !workflow.agentRunnable) {
           continue;
         }
         models[entry.key] = ShowroomModel(
@@ -30,27 +25,7 @@ class ModelOptions {
         );
       }
     }
-    for (final id in ImageModels.supportedModels) {
-      final cloud = params.copyWith(model: id);
-      if (canUseCloud(cloud, operation) &&
-          canvasCharacters <= cloud.capabilities.maxCharacters) {
-        final caps = cloud.capabilities;
-        cloudCapabilities[id] = {
-          'max_characters': caps.maxCharacters,
-          'inpainting': caps.hasInpaintingVariant,
-          'vibe': caps.supportsVibeTransfer,
-          'precise_reference': caps.preciseReference.supported,
-        };
-        models[id] = ShowroomModel(
-          id,
-          ImageModels.modelDisplayNames[id] ?? id,
-          null,
-          const [],
-        );
-      }
-    }
   }
-  final cloudCapabilities = <String, Map<String, Object>>{};
   final models = <String, ShowroomModel>{};
 
   List<Map<String, Object?>> describe() => [
@@ -58,7 +33,6 @@ class ModelOptions {
       {
         'id': m.id,
         'name': m.name,
-        if (cloudCapabilities[m.id] case final caps?) 'capabilities': caps,
         if (m.profile.isNotEmpty) 'profile': m.profile,
         if (m.operations.isNotEmpty) 'operations': m.operations.toList(),
         if (m.averageMs != null) 'average_ms': m.averageMs,

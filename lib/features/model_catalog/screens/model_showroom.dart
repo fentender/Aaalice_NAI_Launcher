@@ -12,7 +12,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../core/constants/api_constants.dart';
 import '../../../core/utils/decoded_image_size.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/adaptive/adaptive_form_footer.dart';
@@ -25,7 +24,6 @@ import '../../../shared/widgets/common/app_toast.dart';
 import '../../../shared/widgets/common/themed_confirm_dialog.dart';
 import '../../../shared/widgets/common/image_detail/file_image_detail_data.dart';
 import '../../../shared/widgets/common/image_detail/image_detail_viewer.dart';
-import '../../gallery/data/models/gallery/nai_image_metadata.dart';
 import '../../gallery/data/services/gallery/gallery_path_utils.dart';
 import '../../gallery/data/services/image_metadata_service.dart';
 import '../../gallery/data/services/metadata/local_generation_metadata.dart';
@@ -88,25 +86,18 @@ class ModelSwitcher extends ConsumerWidget {
     final pc = ref.watch(localGenerationProvider);
     final locked = pc.canvasLocks.contains('model');
     final selected = pc.selection ?? '';
-    final model = ref.watch(
-      generationParamsNotifierProvider.select((p) => p.model),
-    );
-    final name = pc.usesComputer
-        ? pc.showcase(selected)?['profile']?['name'] as String? ??
-              pc.canvasChoices[selected] ??
-              selected
-        : ImageModels.modelDisplayNames[model] ?? 'NovelAI';
+    final name = pc.showcase(selected)?['profile']?['name'] as String? ??
+        pc.canvasChoices[selected] ??
+        selected;
     return InkWell(
       onLongPress: pc.toggleModelLock,
       onTap: () => openModelShowroom(
         context,
         current: selected,
-        cloudModel: model,
         openChat: openChat,
-        apply: (page, id, cloud, {recipe}) => selectCanvasModel(
+        apply: (page, id, {recipe}) => selectCanvasModel(
           ref,
           id,
-          cloud,
           recipe: recipe,
           context: page,
           current: () =>
@@ -186,17 +177,11 @@ class ModelSwitcher extends ConsumerWidget {
 
 const _contentWidth = 620.0;
 
-/// 电脑记录只按回执中的画布身份归属。缺少来源的导入图不归入云端。
-bool showroomMatches(GeneratedImage image, String id, String cloudModel) {
+/// 根据电脑回执中的画布模型或独立工作流归档作品。
+bool showroomMatches(GeneratedImage image, String id) {
   if (image.kind != GeneratedImageKind.completed) return false;
   final receipt = image.computerReceipt;
-  if (receipt != null) {
-    return _receiptModelId(receipt) == id;
-  }
-  final metadata = image.metadata;
-  return id.isEmpty &&
-      metadata?.software == 'NovelAI' &&
-      metadata?.importableModel == cloudModel;
+  return receipt != null && _receiptModelId(receipt) == id;
 }
 
 String _receiptModelId(LocalGenerationReceipt receipt) =>
@@ -205,8 +190,7 @@ String _receiptModelId(LocalGenerationReceipt receipt) =>
 typedef ApplyModel =
     Future<bool> Function(
       BuildContext context,
-      String id,
-      String cloudModel, {
+      String id, {
       DisplayRecipe? recipe,
     });
 
@@ -221,23 +205,21 @@ MaterialPageRoute<T> _showroomRoute<T>({required WidgetBuilder builder}) =>
 Future<void> openModelShowroom(
   BuildContext context, {
   required String? current,
-  required String cloudModel,
   required ApplyModel apply,
   VoidCallback? openChat,
 }) async {
   final chat = await Navigator.push<bool>(
     context,
     _showroomRoute(
-      builder: (_) => _Showroom(current, cloudModel, apply, openChat != null),
+      builder: (_) => _Showroom(current, apply, openChat != null),
     ),
   );
   if (chat == true && context.mounted) openChat!();
 }
 
 class _Showroom extends ConsumerStatefulWidget {
-  const _Showroom(this.current, this.cloudModel, this.apply, this.canChat);
+  const _Showroom(this.current, this.apply, this.canChat);
   final String? current;
-  final String cloudModel;
   final ApplyModel apply;
   final bool canChat;
   @override
@@ -302,7 +284,6 @@ class _ShowroomState extends ConsumerState<_Showroom> {
 
   Future<void> choose(
     ShowroomModel model, {
-    String? cloud,
     DisplayRecipe? recipe,
   }) async {
     final pc = ref.read(localGenerationProvider);
@@ -314,7 +295,6 @@ class _ShowroomState extends ConsumerState<_Showroom> {
       final ok = await widget.apply(
         context,
         id,
-        cloud ?? widget.cloudModel,
         recipe: recipe,
       );
       if (!ok) return;
@@ -385,7 +365,6 @@ class _ShowroomState extends ConsumerState<_Showroom> {
           pc.showcase(entry.key),
           pc.models,
         ),
-      ShowroomModel('', 'NovelAI', null, const []),
     ];
     final models = results(all);
     final history = ref.watch(
@@ -416,7 +395,7 @@ class _ShowroomState extends ConsumerState<_Showroom> {
                       final works = history
                           .where(
                             (item) =>
-                                showroomMatches(item, m.id, widget.cloudModel),
+                                showroomMatches(item, m.id),
                           )
                           .toList();
                       return card(
@@ -832,7 +811,7 @@ class _ShowroomState extends ConsumerState<_Showroom> {
     final current = widget.current == m.id;
     final l = context.l10n;
     final liked = favorites.contains(m.id);
-    final timed = m.id.isNotEmpty && !m.id.startsWith('#');
+    final timed = !m.id.startsWith('#');
     final largeText = MediaQuery.textScalerOf(context).scale(13) > 18;
     final inline =
         !timed && MediaQuery.sizeOf(context).width >= 390 && !largeText;
@@ -939,12 +918,9 @@ class _ShowroomState extends ConsumerState<_Showroom> {
                   ),
                 ),
               ),
-              if (m.id.isEmpty || m.family.isNotEmpty)
+              if (m.family.isNotEmpty)
                 Text(
-                  m.id.isEmpty
-                      ? ImageModels.modelDisplayNames[widget.cloudModel] ??
-                            widget.cloudModel
-                      : m.family,
+                  m.family,
                   maxLines: largeText && !compact ? null : 1,
                   overflow: largeText && !compact
                       ? TextOverflow.visible
@@ -1022,7 +998,6 @@ class _ShowroomState extends ConsumerState<_Showroom> {
           if (!compact && thumbnails.isNotEmpty) _BrowseDisplay(thumbnails),
           if (!compact &&
               thumbnails.isEmpty &&
-              m.id.isNotEmpty &&
               !m.id.startsWith('#'))
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 14),

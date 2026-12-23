@@ -4,7 +4,7 @@ import 'package:nai_launcher/features/agent/agent/permissions/permissions.dart';
 void main() {
   test('production toolbox names receive semantic permission metadata', () {
     expect(
-      describeAgentToolPermission('queue_image_task').domain,
+      describeAgentToolPermission('prepare_generation_queue_execution').domain,
       AgentPermissionDomain.generationQueue,
     );
     expect(

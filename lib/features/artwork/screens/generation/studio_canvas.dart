@@ -30,7 +30,7 @@ extension _CanvasEditing on _StudioEditorState {
     );
     return {
       ...StudioSelection.keys(fixed.expand('', index)),
-      if (index == 0 && pc.usesComputer)
+      if (index == 0)
         ...pc.pinnedTerms.map(PromptAudit.normalize),
     };
   }
@@ -119,14 +119,8 @@ extension _CanvasEditing on _StudioEditorState {
     if (!flush()) return;
     final current = ref.read(generationParamsNotifierProvider);
     final computer = ref.read(localGenerationProvider);
-    final local = isCanvas && computer.usesComputer;
     final fields = doc.effectiveFields;
-    final novel = !isCanvas
-        ? work.version(doc, computer, candidate: binding).novel
-        : null;
-    final localText = local
-        ? computer.canvasPrompts(current, withCharacters: false)
-        : null;
+    final localText = isCanvas ? computer.canvasPrompts(current) : null;
     final characters = <CharacterPromptInfo>[];
     if (!isCanvas) {
       final positions =
@@ -158,8 +152,8 @@ extension _CanvasEditing on _StudioEditorState {
     }
     final draft = doc.copy(
       fields: [
-        novel?.prompt ?? localText?.positive ?? fields[0],
-        novel?.negativePrompt ?? localText?.negative ?? fields[1],
+        localText?.positive ?? fields[0],
+        localText?.negative ?? fields[1],
         for (final c in characters) ...[c.prompt, c.negativePrompt ?? ''],
       ],
       links: const {},
@@ -168,26 +162,17 @@ extension _CanvasEditing on _StudioEditorState {
       AppToast.info(context, context.l10n.scheme_noPrompt);
       return;
     }
-    final record = novel != null
-        ? NaiImageMetadata(
-            model: novel.model,
-            width: novel.width,
-            height: novel.height,
-            steps: novel.steps,
-            scale: novel.scale,
-            cfgRescale: novel.cfgRescale,
-            sampler: novel.effectiveSampler,
-            noiseSchedule: novel.noiseSchedule,
-            seed: novel.seed,
-          )
-        : null;
     await saveAsScheme(
       context,
       PromptSchemeSource(
         draft: draft,
-        record: record,
+        record: !isCanvas && work.image.computerReceipt == null &&
+                work.progress?.binding?.workflow == null &&
+                work.metadata?.importableModel != null
+            ? work.metadata
+            : null,
         workflow:
-            local &&
+            isCanvas &&
                 computer.canvasOperation(
                       ref.read(imageWorkflowControllerProvider),
                       current,

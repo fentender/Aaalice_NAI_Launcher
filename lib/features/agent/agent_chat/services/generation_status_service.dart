@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../agent/resources/agent_chat_resource_reference.dart';
 import '../../agent/resources/agent_chat_resource_reference_codec.dart';
 import '../../../generation/providers/image_generation_provider.dart';
+import '../../../generation/providers/generation/local_generation_controller.dart';
 import '../../../queue/providers/queue_execution_provider.dart';
 import '../../../queue/providers/replication_queue_provider.dart';
 
@@ -16,14 +17,31 @@ class GenerationStatusService {
   _generatedImageReference;
   Map<String, dynamic> statusJson() {
     final gen = _ref.read(imageGenerationNotifierProvider);
+    final computer = _ref.read(localGenerationProvider);
+    final progress = computer.progress;
     final queue = _ref.read(replicationQueueNotifierProvider);
     final execution = _ref.read(queueExecutionNotifierProvider);
     return {
       'generation': {
-        'status': gen.status.name,
-        'progress': (gen.progress * 100).round(),
-        'image': '${gen.currentImage}/${gen.totalImages}',
-        if (gen.errorMessage != null) 'error': gen.errorMessage,
+        'status': computer.phase.name,
+        'connected': computer.connected,
+        'has_pending_job': computer.hasJob,
+        if (computer.error != null) 'error': computer.error,
+        if (computer.busy && progress != null)
+          'progress': {
+            'stage': progress.stage,
+            if (progress.step != null) 'step': progress.step,
+            if (progress.total != null) 'total': progress.total,
+          },
+        'assistant_tasks': [
+          for (final entry in computer.watching.entries)
+            {
+              'task_id': entry.key,
+              'stage': entry.value.stage,
+              if (entry.value.step != null) 'step': entry.value.step,
+              if (entry.value.total != null) 'total': entry.value.total,
+            },
+        ],
         'recent_images': [
           for (final image in gen.history.take(5))
             if (image.filePath != null)
@@ -41,8 +59,4 @@ class GenerationStatusService {
       },
     };
   }
-
-  // -------------------------------------------------------------------------
-  // get/update_generation_settings
-  // -------------------------------------------------------------------------
 }

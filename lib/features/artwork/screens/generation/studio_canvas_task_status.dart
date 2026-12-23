@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../generation/providers/generation/image_generation_selectors.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
-import '../../../generation/providers/image_generation_provider.dart';
 
 class CanvasTaskStatus extends ConsumerWidget {
   const CanvasTaskStatus({
@@ -15,7 +13,6 @@ class CanvasTaskStatus extends ConsumerWidget {
     this.idleMessage,
     this.idleConfirmation,
     this.busyMessage,
-    this.trackLauncher = true,
   });
 
   final bool busy;
@@ -24,23 +21,12 @@ class CanvasTaskStatus extends ConsumerWidget {
   final String? idleMessage;
   final String? idleConfirmation;
   final String? busyMessage;
-  final bool trackLauncher;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pc = computer;
     final l = context.l10n;
     final colors = Theme.of(context).colorScheme;
-    final launcher = trackLauncher
-        ? ref.watch(
-            imageGenerationNotifierProvider.select(
-              (state) => (state.status, selectGenerationProgress(state)),
-            ),
-          )
-        : null;
-    final launcherProgress = launcher?.$1 == GenerationStatus.generating
-        ? launcher!.$2
-        : null;
     final task = pc?.progress;
     final recoveryPending = pc != null && pc.hasJob && !pc.busy;
     final String? message = task != null
@@ -65,33 +51,16 @@ class CanvasTaskStatus extends ConsumerWidget {
                 LocalPhase.saving => l.common_save,
                 LocalPhase.connecting => l.common_loading,
                 LocalPhase.submitting => l.comfyWorkflow_uploadingImage,
-                _ =>
-                  launcherProgress != null && launcherProgress > 0
-                      ? l.generation_progress(
-                          (launcherProgress * 100).toInt().toString(),
-                        )
-                      : l.generation_generating,
+                _ => l.generation_generating,
               }
         : pc?.phase == LocalPhase.offline
         ? l.localImage_offline
         : pc?.error ??
               (pc?.phase == LocalPhase.failed ? l.localImage_failed : null) ??
-              (pc?.usesComputer == true && !pc!.connected
-                  ? l.localImage_offline
-                  : null) ??
-              (recoveryPending
-                  ? l.queue_pending
-                  : null) ??
-              idleMessage ??
-              (launcher?.$1 == GenerationStatus.error &&
-                      pc?.usesComputer != true
-                  ? l.generation_generationFailed
-                  : null);
-    final progress = task?.total != null
-        ? task!.step! / task.total!
-        : pc?.usesComputer != true && busyMessage == null
-        ? launcherProgress
-        : null;
+              (pc != null && !pc.connected ? l.localImage_offline : null) ??
+              (recoveryPending ? l.queue_pending : null) ??
+              idleMessage;
+    final progress = task?.total != null ? task!.step! / task.total! : null;
     final style = Theme.of(context).textTheme.labelSmall!;
     final confirmation = busy || waitingForConnection ||
             recoveryPending || pc?.error != null

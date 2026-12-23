@@ -8,9 +8,8 @@ import '../../../generation/providers/generation/creation_parameters.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import 'defined_agent_tool.dart';
 import 'toolbox_json.dart';
-import 'generation_execution_service.dart';
 
-/// 仅在发起指令的这一轮可用。每次工具调用及费用审批返回后重新核对目标。
+/// 仅在发起指令的这一轮可用。每次调用工具时重新核对目标。
 class CreationCommand {
   CreationCommand({
     required this.instruction,
@@ -20,7 +19,6 @@ class CreationCommand {
     required this.parameters,
     required this.apply,
     required this.editPrompt,
-    required this.estimate,
     required this.generate,
     this.selectModel,
     this.options,
@@ -44,7 +42,6 @@ class CreationCommand {
   final Future<bool> Function(CreationParameters) apply;
   final Future<bool> Function(String?, String?) editPrompt;
   final Future<bool> Function(String)? selectModel;
-  final Future<int> Function(Object?) estimate;
   final Future<GenerationOutcome> Function(AbortSignal?) generate;
   bool _submitted = false;
   bool _advice = false;
@@ -285,7 +282,23 @@ class CreationCommand {
       _submitted = true;
       final outcome = await generate(signal);
       if (outcome is! GenerationRunCompleted) {
-        return agentGenerationOutcomeError(outcome)!;
+        final (code, message) = switch (outcome) {
+          GenerationBusy() => ('generation_page_busy', 'The computer is busy.'),
+          GenerationRejected(:final errorCode) => (
+            'generation_failed',
+            errorCode,
+          ),
+          GenerationRunFailed(:final errorMessage) => (
+            'generation_failed',
+            errorMessage,
+          ),
+          GenerationCancelledBeforeStart() || GenerationRunCancelled() => (
+            'generation_cancelled',
+            'Generation was cancelled.',
+          ),
+          _ => ('generation_interrupted', 'Generation did not complete.'),
+        };
+        return agentToolError(code, message);
       }
       return agentToolJsonResult({
         'ok': true,

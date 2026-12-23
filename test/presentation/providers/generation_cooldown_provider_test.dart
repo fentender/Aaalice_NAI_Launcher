@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/settings/providers/share_image_settings_provider.dart';
 
@@ -89,30 +88,5 @@ void main() {
     addTearDown(container.dispose);
 
     expect(container.read(generationCooldownProvider).remainingSeconds, 13);
-  });
-
-  test('image generation rejects a second start during cooldown', () async {
-    final now = DateTime.utc(2026, 7, 27, 12);
-    final container = ProviderContainer(
-      overrides: [
-        generationCooldownClockProvider.overrideWithValue(() => now),
-      ],
-    );
-    addTearDown(container.dispose);
-
-    final settings = container.read(shareImageSettingsProvider.notifier);
-    await settings.setProtectionMode(true);
-    await settings.setLimitGenerationInterval(true);
-    await settings.setGenerationIntervalSeconds(10);
-    container.read(generationCooldownProvider.notifier).tryStartGeneration();
-
-    await container
-        .read(imageGenerationNotifierProvider.notifier)
-        .generate(const ImageParams(prompt: '1girl'));
-
-    expect(
-      container.read(imageGenerationNotifierProvider).status,
-      GenerationStatus.idle,
-    );
   });
 }

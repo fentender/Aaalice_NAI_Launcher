@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/constants/api_constants.dart';
 import '../../../generation/providers/generation/image_workflow_controller.dart';
 import '../../../model_catalog/model_selection.dart';
 import '../../../model_catalog/model_recommendations.dart';
@@ -45,7 +44,7 @@ CreationCommand? canvasCommand(
   final editor = ref.read(canvasPromptBindingProvider);
   final notifier = ref.read(generationParamsNotifierProvider.notifier);
   var selection = pc.selection;
-  var draft = pc.usesComputer ? pc.canvasDraft(operation) : null;
+  var draft = pc.canvasDraft(operation)!;
   var snapshot = pc.canvasParameters(workflow, params)!;
   bool current() =>
       mounted() &&
@@ -53,7 +52,7 @@ CreationCommand? canvasCommand(
       ref.read(generationParamsNotifierProvider) == params &&
       ref.read(imageWorkflowControllerProvider) == workflow &&
       ref.read(generationPreviewSelectionProvider) == selected &&
-      (!pc.usesComputer || pc.canvasDraft(operation) == draft) &&
+      pc.canvasDraft(operation) == draft &&
       jsonEncode(pc.canvasParameters(workflow, params)?.encode()) ==
           jsonEncode(snapshot.encode());
   void capture() {
@@ -65,8 +64,6 @@ CreationCommand? canvasCommand(
   final options = ModelOptions(
     pc,
     operation,
-    params,
-    canvasCharacters: 0,
     localAllowed: !workflow.focusedInpaintEnabled && !workflow.isOutpaint,
   );
   return CreationCommand(
@@ -84,7 +81,7 @@ CreationCommand? canvasCommand(
     parameters: () => snapshot,
     describe: () => {
       'target': 'canvas',
-      'model': pc.usesComputer ? selection : params.model,
+      'model': selection,
       'operation': operation,
       'positive': params.prompt,
       'negative': params.negativePrompt,
@@ -96,22 +93,19 @@ CreationCommand? canvasCommand(
       return true;
     },
     selectModel: (id) async {
-      final cloud = ImageModels.supportedModels.contains(id);
-      final chosen = cloud ? '' : id;
       if (!await selectCanvasModel(
         ref,
-        chosen,
-        cloud ? id : params.model,
+        id,
         current: current,
         onApplied: () {
-          selection = chosen;
-          draft = cloud ? null : pc.canvasDraft(operation);
+          selection = id;
+          draft = pc.canvasDraft(operation)!;
           capture();
         },
       )) {
         return false;
       }
-      await recordModelUse(chosen);
+      await recordModelUse(id);
       return current();
     },
     editPrompt: (positive, negative) async {
@@ -124,9 +118,8 @@ CreationCommand? canvasCommand(
       capture();
       return true;
     },
-    estimate: (_) async => 0,
     generate: (signal) {
-      final task = GenerationTask(GenerationChannel.computer);
+      final task = GenerationTask();
       return CreationCommand.run(
         task,
         signal,

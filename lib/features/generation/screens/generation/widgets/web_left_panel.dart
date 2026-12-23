@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
-import '../../../providers/generation/local_generation_controller.dart';
 import '../../../../../shared/providers/layout_state_provider.dart';
 import '../../../../gallery/widgets/raster_cache/raster_cache_boundary.dart';
 import 'collapsed_panel.dart';
 import 'generation_controls/generation_controls.dart';
 import 'generation_workspace_header.dart';
-import 'img2img_panel.dart';
 import 'local_canvas_parameters.dart';
 import '../../../../prompt/screens/generation/widgets/prompt_input.dart';
 import '../../../../prompt/screens/generation/widgets/prompt_input_controller.dart';
@@ -91,8 +89,6 @@ class _WebLeftPanelState extends ConsumerState<WebLeftPanel> {
   }
 
   Widget _buildExpanded(BuildContext context, ThemeData theme) {
-    final computer = ref.watch(localGenerationProvider);
-    final usesComputer = computer.usesComputer;
 
     return Column(
       children: [
@@ -122,22 +118,12 @@ class _WebLeftPanelState extends ConsumerState<WebLeftPanel> {
                 ),
                 const SizedBox(height: 10),
 
-                // 角色区：内联在主提示词正下方（官网式，内容常显）
-                if (!usesComputer) const SizedBox.shrink(),
                 const SizedBox(height: 10),
 
                 // 功能面板：反推 / 图生图 / 风格迁移 / 精准参考
                 const ReversePromptPanel(),
                 const SizedBox(height: 8),
-                if (usesComputer)
-                  const LocalCanvasParameters()
-                else ...[
-                  const Img2ImgPanel(),
-                  const SizedBox(height: 8),
-                  const SizedBox.shrink(),
-                  const SizedBox(height: 8),
-                  const SizedBox.shrink(),
-                ],
+                const LocalCanvasParameters(),
               ],
             ),
           ),

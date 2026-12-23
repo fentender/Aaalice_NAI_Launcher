@@ -11,6 +11,8 @@ import '../../../../shared/database/database_providers.dart';
 import '../../../gallery/data/models/online_gallery/gallery_item.dart';
 import '../../../prompt/providers/fixed_tags_provider.dart';
 import '../../../generation/providers/image_generation_provider.dart';
+import '../../../generation/data/services/inpaint_draft_file_repository.dart';
+import '../../../generation/data/services/inpaint_draft_repository.dart';
 import '../../../gallery/providers/online_gallery_provider.dart';
 import '../../../prompt/providers/tag_library_page_provider.dart';
 import 'generation_image_resource.dart';
@@ -50,6 +52,26 @@ typedef InpaintDraftImageLoader =
 /// Resolves validated stable resource references through application owners.
 class AgentResourceResolver {
   AgentResourceResolver(this._ref, {this.loadInpaintDraftImage});
+
+  /// 旧会话引用的草稿图片仍可读取。
+  factory AgentResourceResolver.withDraftHistory(Ref ref, Directory support) {
+    final drafts = InpaintDraftFileRepository(
+      rootDirectory: Directory(
+        '${support.path}${Platform.pathSeparator}agent'
+        '${Platform.pathSeparator}inpaint-drafts-v1',
+      ),
+    );
+    return AgentResourceResolver(
+      ref,
+      loadInpaintDraftImage: (id, {required mask}) async {
+        try {
+          return mask ? await drafts.readMask(id) : await drafts.readSource(id);
+        } on InpaintDraftNotFoundException {
+          return null;
+        }
+      },
+    );
+  }
 
   final Ref _ref;
   final InpaintDraftImageLoader? loadInpaintDraftImage;

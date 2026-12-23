@@ -3,11 +3,9 @@ part of 'model_showroom.dart';
 enum _WorkMenuAction { album, cover, display, delete }
 
 extension _ModelPages on _ShowroomState {
-  String coverKey(ShowroomModel m, String? cloud) =>
-      'studio.cover.${m.id.isEmpty ? 'novel.${cloud ?? widget.cloudModel}' : m.id}';
+  String coverKey(ShowroomModel m) => 'studio.cover.${m.id}';
 
-  String? personalCover(ShowroomModel m, {String? cloud}) =>
-      prefs?.getString(coverKey(m, cloud));
+  String? personalCover(ShowroomModel m) => prefs?.getString(coverKey(m));
 
   Widget personalImage(
     ShowroomModel m,
@@ -45,16 +43,14 @@ extension _ModelPages on _ShowroomState {
 
   Future<List<GalleryImageRecord>> _archivedWorks(
     ShowroomModel model,
-    String cloud,
     List<GeneratedImage> recent,
   ) async {
     if (model.id.startsWith('#')) return const [];
     final database = await ref.read(databaseManagerProvider.future);
     final gallery = database.galleryDataSource!;
-    final isCloud = model.id.isEmpty;
     final ids = await gallery.advancedSearch(
       hasGeneration: true,
-      model: isCloud ? null : model.id,
+      model: model.id,
       limit: -1,
     );
     final metadata = await gallery.getMetadataByImageIds(ids);
@@ -62,18 +58,8 @@ extension _ModelPages on _ShowroomState {
       for (final item in recent)
         if (item.filePath case final path?) galleryFilePathKey(path),
     };
-    bool matches(GalleryMetadataRecord? record) {
-      if (record == null) return false;
-      if (!isCloud) {
-        return record.software == 'ComfyUI' && record.model == model.id;
-      }
-      return record.software == 'NovelAI' &&
-          NaiImageMetadata(
-            model: record.model,
-            source: record.source,
-            software: record.software,
-          ).importableModel == cloud;
-    }
+    bool matches(GalleryMetadataRecord? record) =>
+        record?.software == 'ComfyUI' && record?.model == model.id;
 
     final records = await gallery.getImagesByIds([
       for (final id in ids)
@@ -82,7 +68,7 @@ extension _ModelPages on _ShowroomState {
     final archived = <GalleryImageRecord>[];
     for (final record in records) {
       if (paths.contains(galleryFilePathKey(record.filePath))) continue;
-      if (isCloud || await _hasModelReceipt(record.filePath, model.id)) {
+      if (await _hasModelReceipt(record.filePath, model.id)) {
         archived.add(record);
       }
     }
@@ -183,7 +169,6 @@ extension _ModelPages on _ShowroomState {
   Future<void> _deleteWork(
     BuildContext page, {
     required ShowroomModel model,
-    required String? cloud,
     required String coverKey,
     required GeneratedImage? image,
     required GalleryImageRecord? entry,
@@ -229,7 +214,7 @@ extension _ModelPages on _ShowroomState {
       ])).single;
       if (!result.fileIsGone) return;
     }
-    final currentCover = personalCover(model, cloud: cloud);
+    final currentCover = personalCover(model);
     if (currentCover != null &&
         (currentCover == image?.id ||
             (path != null && currentCover == path))) {
@@ -240,12 +225,11 @@ extension _ModelPages on _ShowroomState {
 
   Future<void> openWorks(
     ShowroomModel m,
-    List<GeneratedImage> works, {
-    String? cloud,
-  }) async {
+    List<GeneratedImage> works,
+  ) async {
     final l = context.l10n;
-    final archive = _archivedWorks(m, cloud ?? widget.cloudModel, works);
-    final key = coverKey(m, cloud);
+    final archive = _archivedWorks(m, works);
+    final key = coverKey(m);
     final visibleWorks = List<GeneratedImage>.of(works);
     final removedSavedPaths = <String>{};
     final id = await Navigator.push<String>(
@@ -258,7 +242,7 @@ extension _ModelPages on _ShowroomState {
               future: archive,
               builder: (page, snapshot) => StatefulBuilder(
                 builder: (page, refresh) {
-                  final cover = personalCover(m, cloud: cloud);
+                  final cover = personalCover(m);
                   final saved = (snapshot.data ?? const <GalleryImageRecord>[])
                       .where((e) => !removedSavedPaths.contains(e.filePath))
                       .toList();
@@ -330,7 +314,6 @@ extension _ModelPages on _ShowroomState {
                                 page,
                                 m,
                                 visibleWorks,
-                                cloud: cloud,
                                 image: image,
                                 entry: entry,
                                 cover: cover,
@@ -369,7 +352,6 @@ extension _ModelPages on _ShowroomState {
     BuildContext page,
     ShowroomModel m,
     List<GeneratedImage> works, {
-    required String? cloud,
     required GeneratedImage? image,
     required GalleryImageRecord? entry,
     required String? cover,
@@ -497,7 +479,6 @@ extension _ModelPages on _ShowroomState {
                   await _deleteWork(
                     page,
                     model: m,
-                    cloud: cloud,
                     coverKey: coverKey,
                     image: image,
                     entry: entry,
@@ -696,8 +677,6 @@ extension _ModelPages on _ShowroomState {
 
   Future<void> openDetails(ShowroomModel m, List<GeneratedImage> works) async {
     final l = context.l10n;
-    var cloud = widget.cloudModel;
-    var matching = works;
     final action = await Navigator.push<String>(
       context,
       _showroomRoute(
@@ -732,55 +711,9 @@ extension _ModelPages on _ShowroomState {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          if (m.id.isEmpty) ...[
-                            const SizedBox(height: 12),
-                            Text(l.showroom_cloudInfo),
-                            const SizedBox(height: 12),
-                            DropdownButtonFormField<String>(
-                              initialValue: ImageModels.selectorModel(cloud),
-                              isExpanded: true,
-                              items: [
-                                for (final id in ImageModels.visibleModels(
-                                  current: cloud,
-                                ))
-                                  DropdownMenuItem(
-                                    value: id,
-                                    child: Text(
-                                      ImageModels.modelDisplayNames[id] ?? id,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                              ],
-                              onChanged: (v) {
-                                if (v != null) {
-                                  rebuild(() {
-                                    cloud =
-                                        v ==
-                                            ImageModels.selectorModel(
-                                              widget.cloudModel,
-                                            )
-                                        ? widget.cloudModel
-                                        : v;
-                                    matching = ref
-                                        .read(imageGenerationNotifierProvider)
-                                        .mergedPanelImages
-                                        .where(
-                                          (image) => showroomMatches(
-                                            image,
-                                            m.id,
-                                            cloud,
-                                          ),
-                                        )
-                                        .toList();
-                                  });
-                                }
-                              },
-                            ),
-                          ] else ...[
-                            ...modelInfo(m),
-                            if (m.operations.isNotEmpty)
-                              section(m.operations.map(label).join(' · ')),
-                          ],
+                          ...modelInfo(m),
+                          if (m.operations.isNotEmpty)
+                            section(m.operations.map(label).join(' · ')),
                           if (m.editable)
                             ListTile(
                               contentPadding: EdgeInsets.zero,
@@ -793,7 +726,7 @@ extension _ModelPages on _ShowroomState {
                                 final saved = await editModelDisplay(
                                   page,
                                   m,
-                                  works: matching,
+                                  works: works,
                                 );
                                 if (saved != true ||
                                     !page.mounted ||
@@ -848,11 +781,11 @@ extension _ModelPages on _ShowroomState {
     if (!mounted) return;
     switch (action) {
       case 'works':
-        await openWorks(m, matching, cloud: cloud);
+        await openWorks(m, works);
       case 'chat':
         Navigator.pop(context, true);
       case 'use':
-        await choose(m, cloud: cloud);
+        await choose(m);
     }
   }
 

@@ -384,17 +384,13 @@ class _PrecisionState extends State<_Precision> {
   ) {
     final start =
         min + (draft.fields[id]!['exclusive_min'] == true ? (step ?? 0) : 0);
-    // 云端 CFG 的滑动刻度沿用 0.1，精确输入和本地工作流仍按字段本身校验。
-    final interval = draft.novel && id == 'cfg' ? 0.1 : step;
-    final ticks = interval == null
-        ? null
-        : ((max - start) / interval + 1e-8).floor();
+    final ticks = step == null ? null : ((max - start) / step + 1e-8).floor();
     if (start >= max || ticks == 0) return const SizedBox.shrink();
-    final end = ticks == null ? max : start + ticks * interval!;
+    final end = ticks == null ? max : start + ticks * step!;
     num snap(double value) {
-      final snapped = interval == null
+      final snapped = step == null
           ? value
-          : start + ((value - start) / interval).round() * interval;
+          : start + ((value - start) / step).round() * step;
       return draft.fields[id]!['type'] == 'integer'
           ? snapped.round()
           : double.parse(snapped.toStringAsPrecision(12));

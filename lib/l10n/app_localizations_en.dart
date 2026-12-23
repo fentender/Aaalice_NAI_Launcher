@@ -1118,8 +1118,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'The computer has not published this operation for the selected model.';
 
   @override
-  String get localImageQueueUsesNovelAI =>
-      'The next queued task uses NovelAI. Switch channels to continue.';
+  String get localImageQueueMissingWorkflow =>
+      'The first queued task has no computer workflow snapshot.';
+
+  @override
+  String get localImageQueueWrongComputer =>
+      'Connect to the computer used when this task was queued.';
 
   @override
   String get localImage_code => 'Computer pairing code';

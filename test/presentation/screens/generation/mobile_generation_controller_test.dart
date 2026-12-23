@@ -70,9 +70,7 @@ void main() {
 
   for (final childClaimsDrag in [false, true]) {
     testWidgets(
-      childClaimsDrag
-          ? '子组件认领拖拽后上滑不再打开 Agent'
-          : '未被子组件认领的上滑会打开 Agent',
+      childClaimsDrag ? '子组件认领拖拽后上滑不再打开 Agent' : '未被子组件认领的上滑会打开 Agent',
       (tester) async {
         final storage = _MemoryLocalStorageService({
           StorageKeys.mobileGenerationGestureHintCompleted: true,
@@ -457,9 +455,6 @@ class _QueueTestComputer extends LocalGenerationController {
   _QueueTestComputer(super.ref);
 
   @override
-  bool get usesComputer => true;
-
-  @override
   bool get connected => true;
 
   @override
@@ -486,7 +481,12 @@ class _QueueTestComputer extends LocalGenerationController {
           },
         },
         'inputs': [
-          {'id': 'prompt', 'name': 'Prompt', 'type': 'string', 'required': false},
+          {
+            'id': 'prompt',
+            'name': 'Prompt',
+            'type': 'string',
+            'required': false,
+          },
           {
             'id': 'negative_prompt',
             'name': 'Negative',

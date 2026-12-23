@@ -6,6 +6,7 @@ import '../../agent/agent_types.dart';
 import '../../agent/harness/env/dart_io_execution_env.dart';
 import '../../agent/harness/harness_types.dart';
 import '../../../generation/providers/generation/generation_params_notifier.dart';
+import '../../../generation/providers/generation/local_generation_controller.dart';
 import 'defined_agent_tool.dart';
 import '../../agent/harness/skills.dart';
 import '../../agent/private_data_guard.dart';
@@ -43,7 +44,7 @@ class PromptToolbox {
         executeFn: (_, __) async {
           final params = _ref.read(generationParamsNotifierProvider);
           return agentToolJsonResult({
-            'model': params.model,
+            'model': _ref.read(localGenerationProvider).selection,
             'positive_prompt': params.prompt,
             'negative_prompt': params.negativePrompt,
           });
@@ -55,10 +56,7 @@ class PromptToolbox {
         description:
             'Write the main positive prompt. mode: "replace" '
             '(default), "append" (add at the end), or "prepend" (add at the '
-            'beginning). Content should be English danbooru-style tags '
-            'separated by commas. Use NovelAI emphasis syntax — {tag} / '
-            '[tag] on every model, 1.3::tag :: numeric on V4+ — never '
-            '(tag:1.2) which is Stable Diffusion syntax.',
+            'beginning). Follow the selected workflow’s prompt syntax.',
         parameters: const {
           'type': 'object',
           'properties': {
@@ -81,7 +79,7 @@ class PromptToolbox {
         name: 'set_negative_prompt',
         label: 'Set Negative Prompt',
         description:
-            'Write the negative prompt (Undesired Content). mode: '
+            'Write the canvas negative prompt. mode: '
             '"replace" (default), "append", or "prepend".',
         parameters: const {
           'type': 'object',

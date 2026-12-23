@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/api_constants.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../model_recommendations.dart';
 import '../model_selection.dart';
@@ -14,14 +13,12 @@ class ModelCandidates extends StatefulWidget {
     required this.current,
     required this.apply,
     required this.selected,
-    required this.cloudModel,
     required this.close,
   });
   final List<SuggestedModel> items;
   final bool Function() current;
   final ApplyModel apply;
   final String? selected;
-  final String cloudModel;
   final VoidCallback close;
   @override
   State<ModelCandidates> createState() => _ModelCandidatesState();
@@ -33,15 +30,9 @@ class _ModelCandidatesState extends State<ModelCandidates> {
   Future<void> choose(String id) async {
     if (applying || !widget.current()) return;
     setState(() => applying = true);
-    final cloud = ImageModels.supportedModels.contains(id);
-    final selected = cloud ? '' : id;
     try {
-      if (await widget.apply(
-        context,
-        selected,
-        cloud ? id : widget.cloudModel,
-      )) {
-        await recordModelUse(selected);
+      if (await widget.apply(context, id)) {
+        await recordModelUse(id);
         if (mounted) widget.close();
       }
     } finally {
@@ -77,7 +68,6 @@ class _ModelCandidatesState extends State<ModelCandidates> {
                       onTap: () => openModelShowroom(
                         context,
                         current: widget.selected,
-                        cloudModel: widget.cloudModel,
                         apply: widget.apply,
                       ),
                       child: Padding(

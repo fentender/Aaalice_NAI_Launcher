@@ -2,20 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
-import 'package:nai_launcher/features/generation/providers/generation/image_generation_selectors.dart';
 import 'package:nai_launcher/shared/widgets/common/themed_button.dart';
 
-/// 集成价格徽章的生成按钮
+/// 生成与取消共用的画布主按钮
 class GenerateButtonWithCost extends ConsumerWidget {
   final bool isGenerating;
   final bool showCancel;
-  final GenerationButtonViewData batchStatus;
-  final int cooldownRemainingSeconds;
   final VoidCallback onGenerate;
   final VoidCallback onCancel;
-  final VoidCallback onSkipCurrent;
-  final bool showCost;
-  final bool requiresLogin;
   final bool compact;
   final int? count;
 
@@ -26,45 +20,14 @@ class GenerateButtonWithCost extends ConsumerWidget {
     super.key,
     required this.isGenerating,
     required this.showCancel,
-    required this.batchStatus,
-    this.cooldownRemainingSeconds = 0,
     required this.onGenerate,
     required this.onCancel,
-    required this.onSkipCurrent,
-    this.showCost = true,
-    this.requiresLogin = false,
     this.compact = false,
     this.count,
     this.height = 48,
   });
 
-  bool get _canSkipCurrentBatch =>
-      showCancel &&
-      batchStatus.currentImage > 0 &&
-      batchStatus.totalImages > batchStatus.currentImage;
-
-  /// 已提交但还没开跑，此时按钮必须立刻反馈，否则点击会被静默吞掉。
-  bool get _isPreparing => batchStatus.isPreparing;
-
-  bool get _showCancelAction => showCancel || _isPreparing;
-
-  String _progressText() =>
-      '${batchStatus.currentImage}/${batchStatus.totalImages}';
-
   String _generateLabelText(BuildContext context) {
-    if (requiresLogin && !isGenerating) {
-      return context.l10n.auth_login;
-    }
-    if (isGenerating) {
-      return batchStatus.totalImages > 1
-          ? _progressText()
-          : context.l10n.generation_generating;
-    }
-    if (cooldownRemainingSeconds > 0) {
-      return context.l10n.generation_cooldownRemaining(
-        cooldownRemainingSeconds,
-      );
-    }
     return count == null
         ? context.l10n.generation_generate
         : context.l10n.creation_generateCount(count!);
@@ -72,42 +35,9 @@ class GenerateButtonWithCost extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final primaryButton = _buildPrimaryButton(context);
-
-    final skipButton = ThemedButton(
-      onPressed: onSkipCurrent,
-      icon: const Icon(Icons.skip_next),
-      label: Text(
-        '${context.l10n.generation_skipCurrentBatch} ${_progressText()}',
-        textAlign: TextAlign.center,
-      ),
-      style: ThemedButtonStyle.outlined,
-    );
-    final largeText = MediaQuery.textScalerOf(context).scale(14) > 18.2;
-
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: height),
-      child: !_canSkipCurrentBatch
-          ? primaryButton
-          : largeText
-          ? LayoutBuilder(
-              builder: (context, constraints) => Column(
-                mainAxisSize: MainAxisSize.min,
-                // 控制栏先测量自然宽度，再分配最终宽度；测量时不能横向拉伸。
-                crossAxisAlignment: constraints.hasBoundedWidth
-                    ? CrossAxisAlignment.stretch
-                    : CrossAxisAlignment.center,
-                children: [
-                  skipButton,
-                  const SizedBox(height: 8),
-                  primaryButton,
-                ],
-              ),
-            )
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [skipButton, const SizedBox(width: 8), primaryButton],
-            ),
+      child: _buildPrimaryButton(context),
     );
   }
 
@@ -122,9 +52,9 @@ class GenerateButtonWithCost extends ConsumerWidget {
       ),
     );
     // Krita 占用时启动器自身没有可取消的任务，只能转圈禁用等待。
-    final isLoading = isGenerating && !_showCancelAction;
+    final isLoading = isGenerating && !showCancel;
 
-    final buttonTheme = _showCancelAction ? cancelTheme : theme;
+    final buttonTheme = showCancel ? cancelTheme : theme;
     final effectiveTheme = compact
         ? buttonTheme.copyWith(
             filledButtonTheme: FilledButtonThemeData(
@@ -150,47 +80,42 @@ class GenerateButtonWithCost extends ConsumerWidget {
           : const Duration(milliseconds: 160),
       curve: Curves.easeOut,
       child: ThemedButton(
-        onPressed: _showCancelAction
+        onPressed: showCancel
             ? onCancel
-            : requiresLogin
-            ? onGenerate
-            : isGenerating || cooldownRemainingSeconds > 0
+            : isGenerating
             ? null
             : onGenerate,
-        isLoading: isLoading,
         label: IndexedStack(
-          index: _showCancelAction ? 1 : 0,
+          index: showCancel
+              ? 2
+              : isLoading
+              ? 1
+              : 0,
           alignment: Alignment.center,
           children: [
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (!isLoading) ...[
-                  Icon(
-                    requiresLogin
-                        ? Icons.login_rounded
-                        : cooldownRemainingSeconds > 0
-                        ? Icons.hourglass_bottom_outlined
-                        : Icons.auto_awesome,
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                Text(
-                  showCancel
-                      ? context.l10n.generation_generate
-                      : _generateLabelText(context),
-                ),
-                if (showCost && !requiresLogin)
-                  const SizedBox.shrink(),
+                const Icon(Icons.auto_awesome),
+                const SizedBox(width: 8),
+                Text(_generateLabelText(context)),
               ],
             ),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (_isPreparing)
-                  const GenerateButtonSpinner()
-                else
-                  const Icon(Icons.stop_circle_outlined),
+                TickerMode(
+                  enabled: isLoading,
+                  child: const GenerateButtonSpinner(),
+                ),
+                const SizedBox(width: 8),
+                Text(context.l10n.generation_generating),
+              ],
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.stop_circle_outlined),
                 const SizedBox(width: 8),
                 Text(context.l10n.common_cancel),
               ],

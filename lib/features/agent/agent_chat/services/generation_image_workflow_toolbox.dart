@@ -13,9 +13,8 @@ final class GenerationImageWorkflowToolbox {
       label: 'Open Generation Image Workflow',
       description:
           'Prepare or open one real application image workflow for a generated '
-          'image. This tool only opens UI or prepares controller state; it never '
-          'starts generation or spends Anlas. The user must review and explicitly '
-          'start any paid operation.',
+          'image. This tool opens UI or prepares controller state; the user '
+          'reviews the result and starts the selected workflow manually.',
       parameters: const {
         'type': 'object',
         'properties': {
@@ -24,9 +23,7 @@ final class GenerationImageWorkflowToolbox {
             'type': 'string',
             'enum': [
               'edit',
-              'inpaint',
               'variations',
-              'director',
               'enhance',
               'upscale',
             ],
