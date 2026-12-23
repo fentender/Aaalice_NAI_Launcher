@@ -75,6 +75,23 @@ typedef LocalVideoOutput = ({String resource, String filename});
 typedef ComputerSettlement =
     Future<void> Function(String owner, GenerationOutcome outcome);
 
+GenerationOutcome localGenerationFallbackOutcome({
+  required String? jobId,
+  required LocalPhase phase,
+  required String? error,
+}) {
+  final offlineFallback = phase == LocalPhase.offline ? '电脑未上线' : null;
+  if (jobId == null) {
+    return GenerationRejected(
+      error ?? offlineFallback ?? '未收到电脑任务编号，请先查看电脑队列',
+    );
+  }
+  return GenerationRunFailed(
+    error ?? offlineFallback ?? '电脑离线',
+    recoverable: true,
+  );
+}
+
 class LocalGenerationController extends ChangeNotifier {
   LocalGenerationController(this._ref);
 
@@ -674,9 +691,11 @@ class LocalGenerationController extends ChangeNotifier {
     if (!_ref.mounted) return run.finish(const GenerationDisposed());
     final outcome =
         terminal ??
-        (_job.id == null
-            ? GenerationRejected(_error ?? '未收到电脑任务编号，请先查看电脑队列')
-            : GenerationRunFailed(_error ?? '电脑离线', recoverable: true));
+        localGenerationFallbackOutcome(
+          jobId: _job.id,
+          phase: _phase,
+          error: _error,
+        );
     // 离线或收取失败保留编号，下次只收取，不重新提交。
     if (terminal != null || _job.id == null) {
       await _finish(outcome, association);

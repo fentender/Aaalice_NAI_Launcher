@@ -64,7 +64,7 @@ class AgentChatPanelCoordinator {
           .setRightPanelExpanded(false),
       loadEarlierHistory: () =>
           _ref.read(agentChatNotifierProvider.notifier).loadEarlierHistory(),
-      newSession: () => _notifier.newSession(),
+      newSession: () => _newSession(context),
       selectSession: (sessionId) => _notifier.switchSession(sessionId),
       renameSession: (sessionId) => _renameSession(context, sessionId),
       deleteSession: (sessionId) => _deleteSession(context, sessionId),
@@ -538,6 +538,19 @@ class AgentChatPanelCoordinator {
     await _notifier.deleteSession(sessionId);
   }
 
+  Future<void> _newSession(BuildContext context) async {
+    final state = _ref.read(agentChatNotifierProvider);
+    if (!state.initialized) {
+      await _notifier.ensureInitialized();
+      if (!_isMounted() || !context.mounted) return;
+    }
+    if (!_ref.read(agentChatNotifierProvider).routeReady) {
+      AppToast.info(context, context.l10n.agentChat_newChatNeedSetup);
+      return;
+    }
+    await _notifier.newSession();
+  }
+
   Future<void> _handleMoreAction(
     BuildContext context,
     AgentChatState state,
@@ -545,7 +558,7 @@ class AgentChatPanelCoordinator {
   ) async {
     switch (action) {
       case AgentChatMoreAction.newSession:
-        await _notifier.newSession();
+        await _newSession(context);
       case AgentChatMoreAction.rename:
         await _renameSession(context, state.activeSessionId);
       case AgentChatMoreAction.compact:

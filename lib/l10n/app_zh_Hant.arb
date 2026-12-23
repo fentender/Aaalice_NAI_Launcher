@@ -957,6 +957,8 @@
   "agentChat_approvalFileTarget": "將寫入檔案：{path}",
   "@agentChat_approvalFileTarget": {"placeholders": {"path": {"type": "String"}}},
   "agentChat_needSetup": "未設定聊天模型。請先在設定中新增支援工具呼叫的供應商。",
+  "agentChat_newChatNeedSetup": "未設定聊天模型，無法建立新對話。請先前往設定新增供應商。",
+  "agentChat_openSettings": "設定智慧體",
   "agentChat_heroTitle": "今天想做什麼？",
   "agentChat_heroSubtitle": "準備生成角色提示詞、整理靈感或最佳化設定。",
   "agentChat_moreActions": "更多操作",

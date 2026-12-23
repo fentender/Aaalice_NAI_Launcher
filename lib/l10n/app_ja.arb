@@ -969,6 +969,8 @@
   "agentChat_approvalFileTarget": "ファイルを書き込みます：{path}",
   "@agentChat_approvalFileTarget": {"placeholders": {"path": {"type": "String"}}},
   "agentChat_needSetup": "チャットモデルが未設定です。先に設定でツール呼び出しに対応したプロバイダーを追加してください。",
+  "agentChat_newChatNeedSetup": "チャットモデルが未設定のため、新しいチャットを作成できません。先に設定でプロバイダーを追加してください。",
+  "agentChat_openSettings": "エージェントを設定",
   "agentChat_heroTitle": "今日は何をしますか？",
   "agentChat_heroSubtitle": "キャラクタープロンプトの準備、アイデアの整理、設定の調整ができます。",
   "agentChat_moreActions": "操作メニュー",

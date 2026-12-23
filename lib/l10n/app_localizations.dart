@@ -5189,6 +5189,18 @@ abstract class AppLocalizations {
   /// **'No chat model configured. Add a provider with tool-calling support in Settings first.'**
   String get agentChat_needSetup;
 
+  /// No description provided for @agentChat_newChatNeedSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'No chat model configured, so a new chat cannot be created. Add a provider in Settings first.'**
+  String get agentChat_newChatNeedSetup;
+
+  /// No description provided for @agentChat_openSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure agent'**
+  String get agentChat_openSettings;
+
   /// No description provided for @agentChat_heroTitle.
   ///
   /// In en, this message translates to:

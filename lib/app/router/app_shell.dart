@@ -71,6 +71,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     debugLabel: 'main-shell-panel-overlay',
   );
   final Map<int, bool> _branchCanHandlePop = <int, bool>{};
+  final Map<int, bool> _branchHasNestedRoute = <int, bool>{};
   final Map<int, FocusScopeNode> _branchFocusScopes = <int, FocusScopeNode>{};
   ProviderSubscription<AuthPromptRequest?>? _authPromptSubscription;
   late final TimingsCallback _frameTimingsCallback;
@@ -300,7 +301,11 @@ class _MainShellState extends ConsumerState<MainShell> {
         // 由 Shell 把当前分支的返回能力提升到根路由，再交还对应 Navigator。
         return NotificationListener<NavigationNotification>(
           onNotification: (notification) {
-            _recordBranchCanHandlePop(index, notification.canHandlePop);
+            _recordBranchNavigationState(
+              index,
+              canHandlePop: notification.canHandlePop,
+              branchNavigator: branchNavigator,
+            );
             return false;
           },
           child: NavigatorPopHandler<void>(
@@ -355,6 +360,8 @@ class _MainShellState extends ConsumerState<MainShell> {
                   .toDouble();
           final sizeClass = WindowSizeClass.fromWidth(safeUsableWidth);
           final branchCanHandlePop = _branchCanHandlePop[currentIndex] ?? false;
+          final branchHasNestedRoute =
+              _branchHasNestedRoute[currentIndex] ?? false;
           return AndroidRootBackGuard(
             enabled:
                 PlatformCapabilities.current.isAndroid &&
@@ -375,7 +382,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                 : MobileShell(
                     library: _library,
                     navigationShell: widget.navigationShell,
-                    branchCanHandlePop: branchCanHandlePop,
+                    branchHasNestedRoute: branchHasNestedRoute,
                     content: shortcutEnabledContent,
                     panelOverlayKey: _panelOverlayKey,
                   ),
@@ -385,11 +392,32 @@ class _MainShellState extends ConsumerState<MainShell> {
     );
   }
 
-  void _recordBranchCanHandlePop(int index, bool canHandlePop) {
-    if (_branchCanHandlePop[index] == canHandlePop) return;
+  void _recordBranchNavigationState(
+    int index, {
+    required bool canHandlePop,
+    required GlobalKey<NavigatorState> branchNavigator,
+  }) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _branchCanHandlePop[index] == canHandlePop) return;
-      setState(() => _branchCanHandlePop[index] = canHandlePop);
+      if (!mounted) return;
+      final navigator = branchNavigator.currentState;
+      var hasNestedRoute = false;
+      if (navigator != null) {
+        // DrawerController adds a LocalHistoryEntry to the root route, which
+        // makes Navigator.canPop() return true even though no sub-page was
+        // pushed. Inspect the top route without popping anything.
+        navigator.popUntil((route) {
+          hasNestedRoute = route is PageRoute && !route.isFirst;
+          return true;
+        });
+      }
+      if (_branchCanHandlePop[index] == canHandlePop &&
+          _branchHasNestedRoute[index] == hasNestedRoute) {
+        return;
+      }
+      setState(() {
+        _branchCanHandlePop[index] = canHandlePop;
+        _branchHasNestedRoute[index] = hasNestedRoute;
+      });
     });
   }
 

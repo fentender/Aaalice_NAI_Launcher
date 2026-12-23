@@ -34,7 +34,7 @@ class MobileGenerationChrome extends ConsumerWidget {
   final OwnedViewportOffset historyViewport;
   final Widget body;
 
-  PreferredSizeWidget? _buildAppBar(BuildContext context, double width, bool canTune) {
+  PreferredSizeWidget? _buildAppBar(BuildContext context, double width) {
     if (controller.agentOpen || data.isPromptMaximized) return null;
     return AppBar(
       titleSpacing: 12,
@@ -49,7 +49,7 @@ class MobileGenerationChrome extends ConsumerWidget {
           builder: (context, ref, _) => MenuAnchor(
             key: const ValueKey('studio-tools'),
             crossAxisUnconstrained: false,
-            menuChildren: _settings(context, ref, width, canTune),
+            menuChildren: _settings(context, ref, width),
             builder: (context, menu, _) => IconButton(
               icon: const Icon(Icons.tune_rounded),
               tooltip: context.l10n.creation_generationSettings,
@@ -99,7 +99,6 @@ class MobileGenerationChrome extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     double width,
-    bool canTune,
   ) {
     final l = context.l10n;
     final pc = ref.watch(localGenerationProvider);
@@ -135,12 +134,6 @@ class MobileGenerationChrome extends ConsumerWidget {
           ),
         ),
       divider,
-      MenuItemButton(
-        key: const ValueKey('creation-precision-menu'),
-        onPressed: canTune ? controller.openParameterDrawer : null,
-        leadingIcon: const Icon(Icons.tune),
-        child: Text(l.creation_precision),
-      ),
       if (!pc.usesComputer || showWorkflow)
         MenuItemButton(
           onPressed: () => showDialog<void>(
@@ -211,7 +204,7 @@ class MobileGenerationChrome extends ConsumerWidget {
           drawerEdgeDragWidth: precisionDrawerDragWidth(context),
           endDrawer: _buildHistoryDrawer(context),
           onEndDrawerChanged: controller.handleDrawerChanged,
-          appBar: _buildAppBar(context, box.maxWidth, canTune),
+          appBar: _buildAppBar(context, box.maxWidth),
           body: body,
         ),
       ),

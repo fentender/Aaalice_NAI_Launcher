@@ -2707,6 +2707,13 @@ class AppLocalizationsJa extends AppLocalizations {
       'チャットモデルが未設定です。先に設定でツール呼び出しに対応したプロバイダーを追加してください。';
 
   @override
+  String get agentChat_newChatNeedSetup =>
+      'チャットモデルが未設定のため、新しいチャットを作成できません。先に設定でプロバイダーを追加してください。';
+
+  @override
+  String get agentChat_openSettings => 'エージェントを設定';
+
+  @override
   String get agentChat_heroTitle => '今日は何をしますか？';
 
   @override

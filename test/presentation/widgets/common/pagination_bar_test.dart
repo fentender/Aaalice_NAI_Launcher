@@ -105,7 +105,7 @@ void main() {
         StatefulShellRoute.indexedStack(
           builder: (context, state, navigationShell) => MobileShell(
             navigationShell: navigationShell,
-            branchCanHandlePop: false,
+            branchHasNestedRoute: false,
             content: Scaffold(
               body: const SizedBox.expand(),
               bottomNavigationBar: PaginationBar(

@@ -277,18 +277,8 @@ class AgentChatHeader extends StatelessWidget {
     ),
   );
 
-  void _openAgentSettings(BuildContext context) {
-    final callback = viewData.onOpenSettings;
-    if (callback != null) {
-      callback();
-      return;
-    }
-    if (viewData.fullScreen) {
-      SettingsScreen.openAgentSection(context);
-      return;
-    }
-    context.go('${AppRoutes.settings}?section=agent');
-  }
+  void _openAgentSettings(BuildContext context) =>
+      openAgentChatSettings(context, viewData);
 
   AgentChatSessionPicker _sessionSelector(BuildContext context) {
     final state = viewData.state;
@@ -354,6 +344,22 @@ class _HeaderIconButton extends StatelessWidget {
       height: context.interactionPolicy.minimumControlExtent,
     ),
   );
+}
+
+void openAgentChatSettings(
+  BuildContext context,
+  AgentChatPanelViewData viewData,
+) {
+  final callback = viewData.onOpenSettings;
+  if (callback != null) {
+    callback();
+    return;
+  }
+  if (viewData.fullScreen) {
+    SettingsScreen.openAgentSection(context);
+    return;
+  }
+  context.go('${AppRoutes.settings}?section=agent');
 }
 
 String agentPermissionModeLabel(

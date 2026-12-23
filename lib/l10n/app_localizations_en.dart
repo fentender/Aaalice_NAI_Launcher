@@ -2771,6 +2771,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'No chat model configured. Add a provider with tool-calling support in Settings first.';
 
   @override
+  String get agentChat_newChatNeedSetup =>
+      'No chat model configured, so a new chat cannot be created. Add a provider in Settings first.';
+
+  @override
+  String get agentChat_openSettings => 'Configure agent';
+
+  @override
   String get agentChat_heroTitle => 'What would you like to do today?';
 
   @override

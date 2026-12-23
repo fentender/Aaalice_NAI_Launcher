@@ -622,9 +622,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsOneWidget);
 
+    final navBarRectBefore = tester.getRect(find.byType(NavigationBar));
     await tester.tap(find.text('打开详情'));
     await tester.pumpAndSettle();
     expect(find.text('分支详情'), findsOneWidget);
+    // 分支根局部 PopScope（例如精调/历史抽屉）不应隐藏底栏或改变画布高度。
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(tester.getRect(find.byType(NavigationBar)), navBarRectBefore);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -632,6 +636,22 @@ void main() {
     expect(find.text('分支详情'), findsNothing);
     expect(find.text('打开详情'), findsOneWidget);
     expect(find.text('再滑一次或按返回键退出应用'), findsNothing);
+
+    final bodyRectBeforeDrawer = tester.getRect(find.byType(Scaffold).at(1));
+    await tester.tap(find.text('打开抽屉'));
+    await tester.pumpAndSettle();
+    expect(find.text('分支抽屉'), findsOneWidget);
+    // Scaffold.drawer adds a LocalHistoryEntry to the root route; bottom nav
+    // must remain visible and the underlying scaffold must not resize.
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(tester.getRect(find.byType(NavigationBar)), navBarRectBefore);
+    expect(tester.getRect(find.byType(Scaffold).at(1)), bodyRectBeforeDrawer);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('分支抽屉'), findsNothing);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(tester.getRect(find.byType(Scaffold).at(1)), bodyRectBeforeDrawer);
 
     await tester.binding.handlePopRoute();
     await tester.pump();
@@ -764,24 +784,43 @@ class _BranchDetailPage extends StatefulWidget {
 }
 
 class _BranchDetailPageState extends State<_BranchDetailPage> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
   bool _showDetail = false;
+  bool _drawerOpen = false;
 
   @override
   Widget build(BuildContext context) {
     return PopScope<void>(
-      canPop: !_showDetail,
+      canPop: !_showDetail && !_drawerOpen,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _showDetail) {
+        if (didPop) return;
+        if (_drawerOpen) {
+          _scaffoldKey.currentState?.closeDrawer();
+        } else if (_showDetail) {
           setState(() => _showDetail = false);
         }
       },
-      child: Center(
-        child: _showDetail
-            ? const Text('分支详情')
-            : FilledButton(
-                onPressed: () => setState(() => _showDetail = true),
-                child: const Text('打开详情'),
-              ),
+      child: Scaffold(
+        key: _scaffoldKey,
+        onDrawerChanged: (open) => setState(() => _drawerOpen = open),
+        drawer: const Drawer(child: Center(child: Text('分支抽屉'))),
+        body: Center(
+          child: _showDetail
+              ? const Text('分支详情')
+              : Wrap(
+                  spacing: 8,
+                  children: [
+                    FilledButton(
+                      onPressed: () => setState(() => _showDetail = true),
+                      child: const Text('打开详情'),
+                    ),
+                    FilledButton(
+                      onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+                      child: const Text('打开抽屉'),
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
   }

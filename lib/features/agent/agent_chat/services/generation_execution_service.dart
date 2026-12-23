@@ -9,6 +9,43 @@ import 'generation_image_read_contract.dart';
 import 'generation_preparation_runtime.dart';
 import 'generation_save_path_exporter.dart';
 
+/// 只按这次调用的结局判断，状态里可能还留着上一次生成的终态与结果。
+AgentToolResult? agentGenerationOutcomeError(GenerationOutcome outcome) {
+  return switch (outcome) {
+    GenerationRunCompleted() => null,
+    GenerationBusy() => agentToolError(
+      'generation_page_busy',
+      'Another generation started first. Check get_generation_status.',
+    ),
+    GenerationAuthRequired() => agentToolError(
+      'generation_not_started',
+      'Generation was not started: authentication is required.',
+    ),
+    GenerationCooldownActive() => agentToolError(
+      'generation_not_started',
+      'Generation was not started: the generation interval has not elapsed.',
+    ),
+    GenerationRejected(:final errorCode) => agentToolError(
+      'generation_failed',
+      'Generation failed: $errorCode.',
+    ),
+    GenerationRunFailed(:final errorMessage) => agentToolError(
+      'generation_failed',
+      'Generation failed: $errorMessage.',
+    ),
+    GenerationCancelledBeforeStart() ||
+    GenerationSuperseded() ||
+    GenerationRunCancelled() => agentToolError(
+      'generation_cancelled',
+      'Generation was cancelled.',
+    ),
+    GenerationDisposed() => agentToolError(
+      'generation_interrupted',
+      'Generation was interrupted. Check get_generation_status.',
+    ),
+  };
+}
+
 class GenerationExecutionService {
   GenerationExecutionService(
     this._ref, {
@@ -107,7 +144,7 @@ class GenerationExecutionService {
               'get_generation_status for the latest state.',
         );
       }
-      if (_unsuccessfulResult(outcome) case final error?) return error;
+      if (agentGenerationOutcomeError(outcome) case final error?) return error;
       final images = (outcome as GenerationRunCompleted).images;
       if (images.isEmpty) {
         return agentToolError(
@@ -128,44 +165,6 @@ class GenerationExecutionService {
       AppLogger.w('Agent generation failed: $error', 'AgentChat');
       return agentToolError('generation_failed', 'Generation failed to start.');
     }
-  }
-
-  /// 只按这次调用的结局判断，状态里可能还留着上一次生成的终态与结果。
-  AgentToolResult? _unsuccessfulResult(GenerationOutcome outcome) {
-    return switch (outcome) {
-      GenerationRunCompleted() => null,
-      GenerationBusy() => agentToolError(
-        'generation_page_busy',
-        'Another generation started first. Check get_generation_status.',
-      ),
-      GenerationAuthRequired() => agentToolError(
-        'generation_not_started',
-        'Generation was not started: authentication is required.',
-      ),
-      GenerationCooldownActive() => agentToolError(
-        'generation_not_started',
-        'Generation was not started: the generation interval has not '
-            'elapsed.',
-      ),
-      GenerationRejected(:final errorCode) => agentToolError(
-        'generation_failed',
-        'Generation failed: $errorCode.',
-      ),
-      GenerationRunFailed(:final errorMessage) => agentToolError(
-        'generation_failed',
-        'Generation failed: $errorMessage.',
-      ),
-      GenerationCancelledBeforeStart() ||
-      GenerationSuperseded() ||
-      GenerationRunCancelled() => agentToolError(
-        'generation_cancelled',
-        'Generation was cancelled.',
-      ),
-      GenerationDisposed() => agentToolError(
-        'generation_interrupted',
-        'Generation was interrupted. Check get_generation_status.',
-      ),
-    };
   }
 
   /// 按 preparation 选定的落盘来源逐张处理；失败只记在该图的结果里。

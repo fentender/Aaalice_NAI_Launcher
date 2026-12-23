@@ -14,6 +14,7 @@ import '../../../../shared/adaptive/interaction_policy.dart';
 import '../../../../shared/widgets/common/draggable_memory_image.dart';
 import '../models/agent_chat_prompt_envelope.dart';
 import '../providers/agent_chat_notifier.dart';
+import 'agent_chat_header.dart';
 import 'agent_chat_panel_controller.dart';
 import 'agent_chat_panel_view_data.dart';
 import 'agent_chat_history.dart';
@@ -385,19 +386,21 @@ class AgentChatMessages extends StatelessWidget {
                 ),
                 textAlign: TextAlign.center,
               ),
-              if (viewData.onOpenSettings != null) ...[
-                SizedBox(height: compact ? 14 : 22),
-                FilledButton.icon(
-                  key: const ValueKey('agent-chat-open-settings'),
-                  onPressed: viewData.onOpenSettings,
-                  icon: const Icon(Icons.tune_rounded, size: 18),
-                  label: Text(context.l10n.promptAssistant_assistantSettings),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                  ),
+              SizedBox(height: compact ? 14 : 22),
+              FilledButton.icon(
+                key: const ValueKey('agent-chat-open-settings'),
+                onPressed: () => openAgentChatSettings(context, viewData),
+                icon: const Icon(Icons.settings_outlined, size: 18),
+                label: Text(
+                  context.l10n.agentChat_openSettings,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ],
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                ),
+              ),
             ],
           ),
         ),

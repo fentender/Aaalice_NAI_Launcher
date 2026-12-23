@@ -24,14 +24,14 @@ class MobileShell extends ConsumerWidget {
 
   final StatefulNavigationShell navigationShell;
   final AppBranch library;
-  final bool branchCanHandlePop;
+  final bool branchHasNestedRoute;
   final Widget content;
 
   const MobileShell({
     super.key,
     required this.navigationShell,
     this.library = AppBranch.localGallery,
-    required this.branchCanHandlePop,
+    required this.branchHasNestedRoute,
     required this.content,
     this.panelOverlayKey,
   });
@@ -54,11 +54,11 @@ class MobileShell extends ConsumerWidget {
         (overlays) => overlays.isNotEmpty,
       ),
     );
-    // 根路由上的模态层与当前分支内的页面、抽屉共用底栏可见规则。
+    // 根路由模态层与分支内子页面隐藏底栏；分支根内的抽屉/局部拦截不改变底栏和画布高度。
     final hideNavigation =
         keyboardVisible ||
         coveredByRootRoute ||
-        branchCanHandlePop ||
+        branchHasNestedRoute ||
         shellOverlayActive ||
         activePanel != null;
 

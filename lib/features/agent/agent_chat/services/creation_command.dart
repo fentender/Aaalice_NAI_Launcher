@@ -9,6 +9,7 @@ import '../../../generation/providers/image_generation_provider.dart';
 import 'defined_agent_tool.dart';
 import 'toolbox_json.dart';
 import 'generation_anlas_estimator.dart';
+import 'generation_execution_service.dart';
 
 /// 仅在发起指令的这一轮可用。每次工具调用及费用审批返回后重新核对目标。
 class CreationCommand {
@@ -285,10 +286,7 @@ class CreationCommand {
       _submitted = true;
       final outcome = await generate(signal);
       if (outcome is! GenerationRunCompleted) {
-        return agentToolError(
-          'generation_incomplete',
-          outcome.runtimeType.toString(),
-        );
+        return agentGenerationOutcomeError(outcome)!;
       }
       return agentToolJsonResult({
         'ok': true,

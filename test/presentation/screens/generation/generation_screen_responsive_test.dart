@@ -2005,6 +2005,11 @@ void main() {
           reason: reason,
         );
         expect(
+          find.byKey(const ValueKey('creation-precision-menu')),
+          findsNothing,
+          reason: reason,
+        );
+        expect(
           find.byKey(const ValueKey('generation-add-current-to-queue')),
           findsNothing,
         );

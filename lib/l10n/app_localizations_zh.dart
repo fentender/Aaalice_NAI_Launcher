@@ -2675,6 +2675,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get agentChat_needSetup => '未配置聊天模型。请先在设置中添加支持工具调用的供应商。';
 
   @override
+  String get agentChat_newChatNeedSetup => '未配置聊天模型，无法新建会话。请先前往设置添加供应商。';
+
+  @override
+  String get agentChat_openSettings => '配置智能体';
+
+  @override
   String get agentChat_heroTitle => '今天想做什么？';
 
   @override
@@ -19190,6 +19196,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get agentChat_needSetup => '未設定聊天模型。請先在設定中新增支援工具呼叫的供應商。';
+
+  @override
+  String get agentChat_newChatNeedSetup => '未設定聊天模型，無法建立新對話。請先前往設定新增供應商。';
+
+  @override
+  String get agentChat_openSettings => '設定智慧體';
 
   @override
   String get agentChat_heroTitle => '今天想做什麼？';

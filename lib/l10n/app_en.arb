@@ -977,6 +977,8 @@
   "agentChat_approvalFileTarget": "Will write file: {path}",
   "@agentChat_approvalFileTarget": {"placeholders": {"path": {"type": "String"}}},
   "agentChat_needSetup": "No chat model configured. Add a provider with tool-calling support in Settings first.",
+  "agentChat_newChatNeedSetup": "No chat model configured, so a new chat cannot be created. Add a provider in Settings first.",
+  "agentChat_openSettings": "Configure agent",
   "agentChat_heroTitle": "What would you like to do today?",
   "agentChat_heroSubtitle": "Prepare character prompts, organize ideas, or fine-tune settings.",
   "agentChat_moreActions": "More actions",
