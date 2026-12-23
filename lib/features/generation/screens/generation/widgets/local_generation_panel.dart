@@ -246,8 +246,12 @@ class LocalCanvasTaskStatus extends ConsumerWidget {
           Text(switch (computer.phase) {
             LocalPhase.pending => l.comfyWorkflow_queued,
             LocalPhase.running => l.comfyWorkflow_processing,
-            LocalPhase.saving => l.common_save,
-            LocalPhase.submitting => l.comfyWorkflow_uploadingImage,
+            LocalPhase.downloading => l.comfyWorkflow_downloading,
+            LocalPhase.saving => l.common_saving,
+            LocalPhase.submitting =>
+              computer.uploadingImage
+                  ? l.comfyWorkflow_uploadingImage
+                  : l.comfyWorkflow_submitting,
             _ => l.common_loading,
           }),
         ],
@@ -292,10 +296,7 @@ class LocalCanvasRecoveryActions extends ConsumerWidget {
     }
     return Wrap(
       children: [
-        TextButton(
-          onPressed: resume,
-          child: Text(l.localImage_resume),
-        ),
+        TextButton(onPressed: resume, child: Text(l.localImage_resume)),
         TextButton(
           onPressed: () => resume(forget: true),
           child: Text(l.localImage_abandon),

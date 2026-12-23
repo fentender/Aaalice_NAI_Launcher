@@ -11,7 +11,12 @@ import 'package:image/image.dart' as img;
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/studio_editor.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/creation_command.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_read_contract.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_workspace_path_resolver.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/local_generation_toolbox.dart';
 import 'package:nai_launcher/features/model_catalog/model_recommendations.dart';
+import 'package:nai_launcher/features/model_catalog/model_selection.dart';
 import 'package:nai_launcher/features/artwork/artwork_repository.dart';
 import 'package:nai_launcher/features/artwork/studio_draft.dart';
 import 'package:nai_launcher/features/artwork/creation_store.dart';
@@ -34,10 +39,16 @@ import 'package:nai_launcher/features/gallery/services/generation_history_storag
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
+
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
+import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/model_catalog/screens/model_showroom.dart';
 import '../../../helpers/memory_local_storage.dart';
+
+final _refProvider = Provider<Ref>((ref) => ref);
+
+Ref _makeRef(ProviderContainer container) => container.read(_refProvider);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -232,6 +243,140 @@ void main() {
     expect(generated, 1);
     current = false;
     expect((await preview.execute('6', {'items': []})).isError, isTrue);
+  });
+
+  test('普通助手修改共享画布正负提示词后只提交一次且使用新值', () async {
+    final container = ProviderContainer(
+      overrides: [
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        localGenerationProvider.overrideWith(_SharedCanvasComputer.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    final ref = _makeRef(container);
+    final params = container.read(generationParamsNotifierProvider.notifier);
+    params.updatePrompt('旧正向');
+    params.updateNegativePrompt('旧负向');
+    final toolbox = LocalGenerationToolbox(
+      ref,
+      resolver: AgentResourceResolver(ref),
+      readAttachedImage: (_) => null,
+      readContract: GenerationImageReadContract(
+        GenerationWorkspacePathResolver(),
+      ),
+    );
+    final run = toolbox.tools().firstWhere(
+      (tool) => tool.name == 'run_local_generation_workflow',
+    );
+
+    final result = await run.execute('shared-canvas-prompts', {
+      'model': 'illustration',
+      'inputs': {'text_1': '新正向', 'text_2': '新负向'},
+    });
+
+    final computer =
+        container.read(localGenerationProvider) as _SharedCanvasComputer;
+    expect(result.isError, isFalse, reason: result.details.toString());
+    expect(computer.submissions, hasLength(1));
+    expect(computer.submissions.single['text_1'], '新正向');
+    expect(computer.submissions.single['text_2'], '新负向');
+  });
+
+  test('普通助手检测到用户并发改词时拒绝提交且保留用户状态', () async {
+    final container = ProviderContainer(
+      overrides: [
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        localGenerationProvider.overrideWith(_SharedCanvasComputer.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    final ref = _makeRef(container);
+    final computer =
+        container.read(localGenerationProvider) as _SharedCanvasComputer;
+    computer.externalPromptDuringSelection = '用户并发提示词';
+    final run =
+        LocalGenerationToolbox(
+          ref,
+          resolver: AgentResourceResolver(ref),
+          readAttachedImage: (_) => null,
+          readContract: GenerationImageReadContract(
+            GenerationWorkspacePathResolver(),
+          ),
+        ).tools().firstWhere(
+          (tool) => tool.name == 'run_local_generation_workflow',
+        );
+
+    final result = await run.execute('shared-canvas-race', {
+      'model': 'illustration',
+      'inputs': {'text_1': 'Agent prompt'},
+    });
+
+    expect(result.isError, isTrue);
+    expect(result.details['code'], 'target_changed');
+    expect(container.read(generationParamsNotifierProvider).prompt, '用户并发提示词');
+    expect(computer.submissions, isEmpty);
+  });
+
+  test('共享画布已写入的新提示词在提交失败后仍保留', () async {
+    final container = ProviderContainer(
+      overrides: [
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        localGenerationProvider.overrideWith(_SharedCanvasComputer.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    final ref = _makeRef(container);
+    final computer =
+        container.read(localGenerationProvider) as _SharedCanvasComputer;
+    computer.failSubmission = true;
+    final run =
+        LocalGenerationToolbox(
+          ref,
+          resolver: AgentResourceResolver(ref),
+          readAttachedImage: (_) => null,
+          readContract: GenerationImageReadContract(
+            GenerationWorkspacePathResolver(),
+          ),
+        ).tools().firstWhere(
+          (tool) => tool.name == 'run_local_generation_workflow',
+        );
+
+    final result = await run.execute('shared-canvas-timeout', {
+      'model': 'illustration',
+      'inputs': {'text_1': '超时后仍保留'},
+    });
+
+    expect(result.isError, isTrue);
+    expect(container.read(generationParamsNotifierProvider).prompt, '超时后仍保留');
+  });
+
+  test('切换本地 # 工作流返回实际工作流和参数，不误报 target_changed', () async {
+    final container = ProviderContainer(
+      overrides: [
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        localGenerationProvider.overrideWith(_StandaloneComputer.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    final pc = container.read(localGenerationProvider) as _StandaloneComputer;
+    final workflow = container.read(imageWorkflowControllerProvider);
+    final input = container.read(generationParamsNotifierProvider);
+
+    final outcome = await selectCanvasModelForAgent(
+      pc: pc,
+      workflow: workflow,
+      input: input,
+      mounted: () => true,
+      currentWorkflow: () => container.read(imageWorkflowControllerProvider),
+      currentParameters: () => container.read(generationParamsNotifierProvider),
+      request: const ModelSwitchRequest(modelId: '#standalone'),
+      current: () => true,
+    );
+
+    expect(outcome.ok, isTrue, reason: outcome.message);
+    expect(outcome.modelId, '#standalone');
+    expect(outcome.workflowId, 'standalone');
+    expect(outcome.parameters, isNotNull);
   });
 
   testWidgets('画布助手从已确认目标切换，旧轮失效，冲突取消不改配置', (tester) async {
@@ -1019,7 +1164,13 @@ class _ShowroomComputer extends LocalGenerationController {
         'required': true,
         'agent': true,
       },
-      {'id': 'text_2', 'name': 'Negative', 'type': 'text', 'required': false},
+      {
+        'id': 'text_2',
+        'name': 'Negative',
+        'type': 'text',
+        'required': false,
+        'agent': true,
+      },
     ],
     'outputs': [
       {'id': 'result', 'name': 'Image', 'type': 'image', 'default': true},
@@ -1130,6 +1281,64 @@ class _ShowroomComputer extends LocalGenerationController {
     chosen = selection;
     notifyListeners();
   }
+}
+
+class _SharedCanvasComputer extends _ShowroomComputer {
+  _SharedCanvasComputer(this.testRef) : super(testRef);
+
+  final Ref testRef;
+  String? externalPromptDuringSelection;
+  bool failSubmission = false;
+
+  final submissions = <Map<String, dynamic>>[];
+
+  @override
+  Future<List<LocalImageModel>> agentModels() async => models;
+
+  @override
+  Future<String> agentSubmit(
+    LocalImageModel model,
+    Map<String, dynamic> inputs, {
+    List<String>? outputs,
+  }) async {
+    if (failSubmission) throw const FormatException('simulated timeout');
+    submissions.add(Map<String, dynamic>.from(inputs));
+    return 'shared-canvas-job';
+  }
+
+  @override
+  Future<void> selectCanvas(String value) async {
+    await super.selectCanvas(value);
+    final prompt = externalPromptDuringSelection;
+    if (prompt != null) {
+      testRef
+          .read(generationParamsNotifierProvider.notifier)
+          .updatePrompt(prompt);
+      externalPromptDuringSelection = null;
+    }
+  }
+}
+
+class _StandaloneComputer extends _ShowroomComputer {
+  _StandaloneComputer(super.ref);
+
+  late final _standalone = LocalImageModel.fromJson({
+    'id': 'standalone',
+    'name': 'Standalone',
+    'description': '',
+    'inputs': [
+      {'id': 'prompt', 'name': 'Prompt', 'type': 'text', 'agent': true},
+    ],
+    'outputs': [
+      {'id': 'result', 'name': 'Image', 'type': 'image', 'default': true},
+    ],
+  });
+
+  @override
+  Map<String, String> get canvasChoices => {'#standalone': 'Standalone'};
+
+  @override
+  List<LocalImageModel> get models => [_standalone];
 }
 
 class _ShowroomComputerWithOther extends _ShowroomComputer {

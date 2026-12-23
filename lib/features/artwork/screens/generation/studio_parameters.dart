@@ -51,7 +51,8 @@ extension _StudioParameters on _StudioEditorState {
       return ModelChange.unavailable(page);
     }
     final next = (model: id, workflow: local.id);
-    final after = work.version(doc, pc, candidate: next);
+    final beforeDoc = doc;
+    final after = work.version(beforeDoc, pc, candidate: next);
     final parameters = after.parameters!;
     final change = ModelChange.prepare(before.parameters, parameters);
     var nextDoc = doc;
@@ -97,6 +98,137 @@ extension _StudioParameters on _StudioEditorState {
       edit = CreationEdit.parameters;
     });
     return persist();
+  }
+
+  /// Agent 专用模型切换。沿用作品当前版本的目标与锁，成功后才提交绑定。
+  Future<ModelSwitchOutcome> bindModelForAgent(
+    String id, {
+    required ModelSwitchRequest request,
+    required bool Function() current,
+  }) async {
+    if (!current() || saving) {
+      return ModelSwitchOutcome.error(
+        'target_changed',
+        'The artwork target changed before the model switch started.',
+      );
+    }
+    final pc = ref.read(localGenerationProvider);
+    if (pc.busy || pc.hasJob) {
+      return ModelSwitchOutcome.error(
+        'generation_busy',
+        'The computer is busy. Finish the current generation first.',
+      );
+    }
+    final before = work.version(doc, pc);
+    if (before.parameters?.locks.contains('model') == true &&
+        !request.explicitLocked.contains('model')) {
+      return ModelSwitchOutcome.error(
+        'model_locked',
+        'The artwork model is locked. Unlock it before switching models.',
+        details: {
+          'locked': ['model'],
+        },
+      );
+    }
+    final local = matchWorkflow(
+      pc,
+      id,
+      work.operation,
+      preferred: before.workflow?.id,
+    );
+    if (local == null || doc.fields.length > 2) {
+      return ModelSwitchOutcome.error(
+        'model_unavailable',
+        'The requested model is unavailable for this artwork operation.',
+        details: {'model': id, 'operation': work.operation},
+      );
+    }
+    final next = (model: id, workflow: local.id);
+    final beforeDoc = doc;
+    final beforeBinding = binding;
+    final beforeEdits = parameterEdits;
+    final beforeEdit = edit;
+    final beforeCandidates = candidates;
+    final beforeFailed = failed;
+    final beforeWork = work;
+    final beforeField = field;
+    final beforeSessionText = session?.controller.text;
+    final after = work.version(beforeDoc, pc, candidate: next);
+    final currentParameters = before.parameters;
+    final resolved = ModelChange.resolveForAgent(
+      currentParameters,
+      after.parameters!,
+      locks: currentParameters?.locks ?? const {},
+      request: request,
+    );
+    if (!resolved.ok) return resolved;
+    if (!current() || pc.busy || pc.hasJob || !pc.models.contains(local)) {
+      return ModelSwitchOutcome.error(
+        'target_changed',
+        'The artwork target changed before the model switch was applied.',
+      );
+    }
+    final nextDoc = beforeDoc.reconcile(allPresets, modelKey);
+    final nextEdits = {
+      ...beforeEdits,
+      after.parameterKey!: resolved.parameters!.encode(),
+    };
+    refreshParameters(() {
+      candidates = null;
+      binding = next;
+      doc = nextDoc;
+      if (session != null && session!.controller.text != doc.fields[field]) {
+        session!.controller.text = doc.fields[field];
+      }
+      parameterEdits = nextEdits;
+      edit = CreationEdit.parameters;
+    });
+    if (!await persist()) {
+      if (mounted &&
+          work == beforeWork &&
+          field == beforeField &&
+          work.version(doc, pc).workflow?.id == next.workflow &&
+          doc == nextDoc &&
+          parameterEdits == nextEdits &&
+          binding == next &&
+          edit == CreationEdit.parameters &&
+          candidates == null &&
+          (session == null || session!.controller.text == doc.fields[field])) {
+        refreshParameters(() {
+          candidates = beforeCandidates;
+          binding = beforeBinding;
+          doc = beforeDoc;
+          parameterEdits = beforeEdits;
+          edit = beforeEdit;
+          failed = beforeFailed;
+          if (session != null &&
+              session!.controller.text != doc.fields[field]) {
+            session!.controller.text = beforeSessionText ?? doc.fields[field];
+          }
+        });
+      }
+      return ModelSwitchOutcome.error(
+        'target_changed',
+        'The artwork model switch could not be saved because the target changed.',
+      );
+    }
+    if (!mounted ||
+        work.version(doc, pc).workflow?.id != next.workflow ||
+        doc != nextDoc ||
+        parameterEdits != nextEdits ||
+        binding != next ||
+        edit != CreationEdit.parameters) {
+      return ModelSwitchOutcome.error(
+        'target_changed',
+        'The artwork target changed before the model switch was confirmed.',
+      );
+    }
+    return ModelSwitchOutcome.ok(
+      parameters: work.version(doc, pc).parameters,
+      autoAdjusted: resolved.autoAdjusted,
+      modelId: work.version(doc, pc).workflow?.canvas?.model,
+      workflowId: work.version(doc, pc).workflow?.id,
+    );
   }
 
   CreationParameters? canvasParameters(ArtworkVersion version) {
@@ -333,6 +465,43 @@ extension _StudioParameters on _StudioEditorState {
         refreshParameters(() => commandStatus = l.creation_updated);
         await recordModelUse(model);
         return current();
+      },
+      switchModel: (request) async {
+        final outcome = await bindModelForAgent(
+          request.modelId,
+          request: request,
+          current: current,
+        );
+        if (outcome.ok) {
+          final actualVersion = version();
+          final actualParameters = canvasParameters(actualVersion);
+          if (!mounted ||
+              work != target ||
+              actualVersion.workflow?.canvas?.model != outcome.modelId ||
+              actualVersion.workflow?.id != outcome.workflowId ||
+              actualParameters == null ||
+              outcome.parameters == null ||
+              jsonEncode(actualParameters.encode()) !=
+                  jsonEncode(outcome.parameters!.encode())) {
+            return ModelSwitchOutcome.error(
+              'target_changed',
+              'The artwork target changed before the model switch was confirmed.',
+            );
+          }
+          expected = doc;
+          workflow = actualVersion.workflow;
+          edits = parameterEdits;
+          revision = store.find(target.image.id)?.revision;
+          if (!current()) {
+            return ModelSwitchOutcome.error(
+              'target_changed',
+              'The artwork target changed after switching models.',
+            );
+          }
+          refreshParameters(() => commandStatus = l.creation_updated);
+          await recordModelUse(outcome.modelId ?? request.modelId);
+        }
+        return outcome;
       },
       describe: () => {
         'image': target.image.id,

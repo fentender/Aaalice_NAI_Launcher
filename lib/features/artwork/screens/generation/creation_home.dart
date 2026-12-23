@@ -377,8 +377,13 @@ class _CreationHomeState extends ConsumerState<_CreationPage> {
     final tasks = <String, String>{
       if (pc.hasJob && local != null)
         local: switch (pc.phase) {
+          LocalPhase.submitting =>
+            pc.uploadingImage
+                ? l.comfyWorkflow_uploadingImage
+                : l.comfyWorkflow_submitting,
           LocalPhase.pending => l.comfyWorkflow_queued,
           LocalPhase.running => l.generation_generating,
+          LocalPhase.downloading => l.comfyWorkflow_downloading,
           LocalPhase.saving => l.common_saving,
           LocalPhase.failed => l.localImage_failed,
           LocalPhase.offline => l.studio_offline,

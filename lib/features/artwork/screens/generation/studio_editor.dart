@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/foundation.dart' show listEquals;
 import '../../../generation/providers/generation/image_workflow_controller.dart';
 import '../../../agent/agent_chat/services/canvas_command.dart';

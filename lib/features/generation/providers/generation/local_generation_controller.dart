@@ -64,6 +64,7 @@ enum LocalPhase {
   submitting,
   pending,
   running,
+  downloading,
   saving,
   done,
   offline,
@@ -81,9 +82,7 @@ GenerationOutcome localGenerationFallbackOutcome({
 }) {
   final offlineFallback = phase == LocalPhase.offline ? '电脑未上线' : null;
   if (jobId == null) {
-    return GenerationRejected(
-      error ?? offlineFallback ?? '未收到电脑任务编号，请先查看电脑队列',
-    );
+    return GenerationRejected(error ?? offlineFallback ?? '未收到电脑任务编号，请先查看电脑队列');
   }
   return GenerationRunFailed(
     error ?? offlineFallback ?? '电脑离线',
@@ -101,6 +100,8 @@ class LocalGenerationController extends ChangeNotifier {
   late final _delivery = ComputerDelivery(_ref, _connection);
   LocalImageApi? get _api => _connection.api;
   LocalPhase _phase = LocalPhase.idle;
+  bool _uploadingImage = false;
+  bool get uploadingImage => _uploadingImage;
   String? _error;
   ComputerProgress? progress;
   final _watching = <String, ComputerProgress>{};
@@ -132,7 +133,10 @@ class LocalGenerationController extends ChangeNotifier {
     return draft.parameters.withLocks(_canvasLocks);
   }
 
-  void applyParameters(LocalWorkflowDraft draft, CreationParameters parameters) {
+  void applyParameters(
+    LocalWorkflowDraft draft,
+    CreationParameters parameters,
+  ) {
     draft.applyParameters(parameters);
     _canvasLocks = parameters.locks;
     notifyListeners();
@@ -246,9 +250,7 @@ class LocalGenerationController extends ChangeNotifier {
   bool hasReceiptWorkflow(LocalGenerationReceipt receipt) =>
       models.any((model) => model.id == receipt.workflow);
 
-  bool acceptsSchemePrompt(String? workflow, {
-    required bool needsNegative,
-  }) {
+  bool acceptsSchemePrompt(String? workflow, {required bool needsNegative}) {
     final model = workflow == null
         ? canvasDraft('txt2img')?.model
         : models.where((model) => model.id == workflow).firstOrNull;
@@ -476,9 +478,7 @@ class LocalGenerationController extends ChangeNotifier {
             !effective.prompt.split(',').map((s) => s.trim()).contains(term),
       ),
     ]);
-    final negative = expand([
-      effective.negativePrompt,
-    ]);
+    final negative = expand([effective.negativePrompt]);
     return (
       positive: fixedTags.expand(positive, 0),
       negative: fixedTags.expand(negative, 1),
@@ -567,6 +567,12 @@ class LocalGenerationController extends ChangeNotifier {
       final source = canvas?.operation == 'upscale'
           ? request.inputs[canvas!.bindings['image']] as Uint8List?
           : null;
+      final resource = source == null ? null : _connection.resources[source];
+      final uploadsImage = _hasInlineImageUpload(request, canvas, resource);
+      if (_uploadingImage != uploadsImage) {
+        _uploadingImage = uploadsImage;
+        if (_ref.mounted) notifyListeners();
+      }
       await _job.submit(
         _api!,
         request,
@@ -574,7 +580,7 @@ class LocalGenerationController extends ChangeNotifier {
         association?.id,
         origin,
         source == null ? null : _sourceInfo(source),
-        source == null ? null : _connection.resources[source],
+        resource,
         agent: agent,
       );
       return true;
@@ -647,7 +653,7 @@ class LocalGenerationController extends ChangeNotifier {
             );
           case 'completed':
             run.stage = GenerationStage.collecting;
-            _setPhase(LocalPhase.saving);
+            _setPhase(LocalPhase.downloading);
             final delivered = await _delivery.collect(
               result['outputs'] as Map<String, dynamic>,
               result['output_names'] as Map<String, dynamic>,
@@ -662,6 +668,7 @@ class LocalGenerationController extends ChangeNotifier {
                   : null,
               _job.comparison,
               '$target/job/$id',
+              onSaving: () => _setPhase(LocalPhase.saving),
             );
             _results = delivered.outputs;
             terminal = delivered;
@@ -943,8 +950,28 @@ class LocalGenerationController extends ChangeNotifier {
     if (phase != LocalPhase.pending && phase != LocalPhase.running) {
       progress = null;
     }
+    if (phase != LocalPhase.submitting) {
+      _uploadingImage = false;
+    }
     _phase = phase;
     _error = error;
     notifyListeners();
+  }
+
+  static bool _containsInlineBytes(Object? value) => switch (value) {
+    Uint8List() => true,
+    final List items => items.any(_containsInlineBytes),
+    _ => false,
+  };
+
+  static bool _hasInlineImageUpload(
+    LocalWorkflowRequest request,
+    LocalCanvasOperation? canvas,
+    String? resource,
+  ) {
+    final reusedKey = resource == null ? null : canvas?.bindings['image'];
+    return request.inputs.entries.any(
+      (entry) => entry.key != reusedKey && _containsInlineBytes(entry.value),
+    );
   }
 }

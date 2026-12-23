@@ -11,6 +11,13 @@ import '../../agent/agent_types.dart';
 import '../../agent/harness/tools/image.dart';
 import '../../../../core/utils/display_thumbnail_utils.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
+import '../../../generation/providers/generation/image_workflow_controller.dart';
+import '../../../generation/providers/image_generation_provider.dart';
+import '../../../generation/providers/generation/local_workflow_draft.dart';
+import '../../../generation/data/datasources/remote/local_image_api.dart';
+import '../../../artwork/canvas_prompt_state.dart';
+import '../../../prompt/providers/studio_presets.dart';
+import '../../../model_catalog/model_selection.dart';
 import 'agent_resource_resolver.dart';
 import 'defined_agent_tool.dart';
 import 'generation_image_read_contract.dart';
@@ -161,6 +168,8 @@ final class LocalGenerationToolbox {
   ) async {
     try {
       return await run();
+    } on _SharedCanvasPreparationException catch (error) {
+      return agentToolError(error.code, error.message, details: error.details);
     } on FormatException catch (error) {
       return agentToolError('invalid_workflow_request', error.message);
     } on GenerationImageResourceException catch (error) {
@@ -211,7 +220,7 @@ final class LocalGenerationToolbox {
     AbortSignal? signal,
   ) async {
     final models = await _computer.agentModels();
-    final model = models.where((item) => item.id == args['model']).firstOrNull;
+    var model = models.where((item) => item.id == args['model']).firstOrNull;
     if (model == null) {
       return agentToolError(
         'workflow_unavailable',
@@ -251,12 +260,232 @@ final class LocalGenerationToolbox {
       }
     }
     throwIfAborted(signal);
+    final shared = await _prepareSharedCanvas(model, inputs);
+    if (shared != null) {
+      model = shared.model;
+      inputs
+        ..clear()
+        ..addAll(shared.request.inputs);
+    }
+    throwIfAborted(signal);
     final id = await _computer.agentSubmit(
       model,
       inputs,
       outputs: (args['outputs'] as List?)?.cast<String>(),
     );
     return agentToolJsonResult({'ok': true, 'task_id': id});
+  }
+
+  /// 文生图工作流由普通助手提交时，先写入共享画布，再复用画布快照提交。
+  /// 带源图、蒙版或中间媒体的请求继续走独立工作流，避免污染全局画布。
+  Future<({LocalImageModel model, LocalWorkflowRequest request})?>
+  _prepareSharedCanvas(
+    LocalImageModel requested,
+    Map<String, dynamic> inputs,
+  ) async {
+    final canvas = requested.canvas;
+    if (canvas == null || canvas.operation != 'txt2img') return null;
+    if (inputs.values.any((value) => value is Uint8List || value is Map)) {
+      return null;
+    }
+    final promptKey = canvas.bindings['prompt'];
+    final negativeKey = canvas.bindings['negative_prompt'];
+    final positive = promptKey == null ? null : inputs[promptKey];
+    final negative = negativeKey == null ? null : inputs[negativeKey];
+    if (positive != null && positive is! String ||
+        negative != null && negative is! String) {
+      throw const _SharedCanvasPreparationException(
+        'invalid_input',
+        'Canvas prompt inputs must be strings.',
+      );
+    }
+    final workflow = _ref.read(imageWorkflowControllerProvider);
+    final params = _ref.read(generationParamsNotifierProvider);
+    final computer = _computer;
+    if (computer.canvasOperation(workflow, params) != 'txt2img') return null;
+    final initialWorkflow = workflow;
+    final initialParams = params;
+    final initialSelection = computer.selection;
+    final initialDraft = computer.canvasDraft('txt2img');
+    final initialCanvasParameters = computer.canvasParameters(
+      initialWorkflow,
+      initialParams,
+    );
+    final targetWorkflow = requested;
+    // 这次操作允许自己更新提示词，因此不能把初始 ImageParams 当成整个
+    // 操作期间的固定版本。每次受控写入后推进预期快照，外部并发写入仍会
+    // 因为不匹配当前预期快照而被拒绝。
+    var expectedParams = initialParams;
+    var expectedWorkflow = initialWorkflow;
+    var expectedSelection = initialSelection;
+    bool targetCurrent() =>
+        _ref.mounted &&
+        _ref.read(imageWorkflowControllerProvider) == expectedWorkflow &&
+        _ref.read(generationParamsNotifierProvider) == expectedParams &&
+        computer.selection == expectedSelection;
+    bool switchedTargetCurrent() =>
+        _ref.mounted &&
+        _ref.read(imageWorkflowControllerProvider) == expectedWorkflow &&
+        _ref.read(generationParamsNotifierProvider) == expectedParams &&
+        computer.selection == expectedSelection;
+    Future<void> rollbackModel() async {
+      if (!switchedTargetCurrent() ||
+          initialSelection == null ||
+          initialDraft == null ||
+          initialCanvasParameters == null) {
+        return;
+      }
+      computer.selectWorkflow('txt2img', initialDraft.model.id);
+      final restored = computer.canvasDraft('txt2img');
+      if (restored != null) {
+        computer.applyParameters(restored, initialCanvasParameters);
+      }
+      await computer.selectCanvas(initialSelection);
+    }
+
+    final prompts = _ref.read(canvasPromptProvider.notifier);
+    final preflight = prompts.checkPromptsEdit(
+      positive: positive,
+      negative: negative,
+    );
+    if (preflight.violation != null) {
+      throw _SharedCanvasPreparationException(
+        'locked_terms_violation',
+        preflight.violation!.describe(),
+        {
+          'locked_terms': [
+            ...preflight.violation!.removedTerms,
+            ...preflight.violation!.lockedGroups,
+          ],
+        },
+      );
+    }
+    final targetModelKey = studioModel(
+      targetWorkflow.canvas?.model,
+      workflow: targetWorkflow.id,
+    );
+    final targetPromptPreflight = prompts
+        .currentSnapshot()
+        .draft
+        .checkPromptsEdit(
+          positive: positive,
+          negative: negative,
+          fixedTerms: (index) => CanvasPromptNotifier.canvasFixedTerms(
+            _ref,
+            index,
+            modelKey: targetModelKey,
+          ),
+          protectIncomplete: true,
+        );
+    if (targetPromptPreflight.violation != null) {
+      throw _SharedCanvasPreparationException(
+        'locked_terms_violation',
+        targetPromptPreflight.violation!.describe(),
+        {
+          'locked_terms': [
+            ...targetPromptPreflight.violation!.removedTerms,
+            ...targetPromptPreflight.violation!.lockedGroups,
+          ],
+        },
+      );
+    }
+    final bindings = canvas.bindings.values.toSet();
+    final patch = <String, Object>{
+      for (final entry in inputs.entries)
+        if (!bindings.contains(entry.key) && entry.value is Object)
+          entry.key: entry.value as Object,
+    };
+    final switched = await selectCanvasModelForAgent(
+      pc: computer,
+      workflow: initialWorkflow,
+      input: initialParams,
+      mounted: () => _ref.mounted,
+      currentWorkflow: () => _ref.read(imageWorkflowControllerProvider),
+      currentParameters: () => _ref.read(generationParamsNotifierProvider),
+      request: ModelSwitchRequest(modelId: canvas.model, patch: patch),
+      current: targetCurrent,
+      preferredWorkflowId: targetWorkflow.id,
+    );
+    if (!switched.ok) {
+      throw _SharedCanvasPreparationException(
+        switched.code ?? 'model_switch_failed',
+        switched.message ?? 'The shared canvas model could not be updated.',
+        switched.details,
+      );
+    }
+    if (!_ref.mounted) {
+      throw const _SharedCanvasPreparationException(
+        'target_changed',
+        'The shared canvas was disposed before submission.',
+      );
+    }
+    expectedParams = _ref.read(generationParamsNotifierProvider);
+    expectedWorkflow = _ref.read(imageWorkflowControllerProvider);
+    expectedSelection = targetWorkflow.canvas?.model;
+    if (!switchedTargetCurrent()) {
+      throw const _SharedCanvasPreparationException(
+        'target_changed',
+        'The shared canvas changed before prompt editing.',
+      );
+    }
+    final check = prompts.checkPromptsEdit(
+      positive: positive,
+      negative: negative,
+    );
+    if (check.violation != null) {
+      await rollbackModel();
+      throw _SharedCanvasPreparationException(
+        'locked_terms_violation',
+        check.violation!.describe(),
+        {
+          'locked_terms': [
+            ...check.violation!.removedTerms,
+            ...check.violation!.lockedGroups,
+          ],
+        },
+      );
+    }
+    if (positive != null || negative != null) {
+      final applied = prompts.applyAgentEdit(
+        positive: positive,
+        negative: negative,
+      );
+      if (!applied.ok) {
+        await rollbackModel();
+        throw _SharedCanvasPreparationException(
+          'locked_terms_violation',
+          applied.violation!.describe(),
+          {
+            'locked_terms': [
+              ...applied.violation!.removedTerms,
+              ...applied.violation!.lockedGroups,
+            ],
+          },
+        );
+      }
+      expectedParams = _ref.read(generationParamsNotifierProvider);
+    }
+    if (!switchedTargetCurrent()) {
+      throw const _SharedCanvasPreparationException(
+        'target_changed',
+        'The shared canvas changed before submission.',
+      );
+    }
+    final currentWorkflow = _ref.read(imageWorkflowControllerProvider);
+    final currentParams = _ref.read(generationParamsNotifierProvider);
+    final request = computer.prepareCanvas(currentWorkflow, currentParams);
+    final actualModel = computer.models
+        .where((item) => item.id == request.workflow)
+        .firstOrNull;
+    if (actualModel == null ||
+        actualModel.id != targetWorkflow.id ||
+        actualModel.canvas?.model != canvas.model) {
+      throw const _SharedCanvasPreparationException(
+        'target_changed',
+        'The shared canvas model changed before submission.',
+      );
+    }
+    return (model: actualModel, request: request);
   }
 
   Future<Object?> _input(
@@ -361,4 +590,16 @@ final class LocalGenerationToolbox {
     }
     return AgentToolResult(content: content, details: details);
   }
+}
+
+final class _SharedCanvasPreparationException implements Exception {
+  const _SharedCanvasPreparationException(
+    this.code,
+    this.message, [
+    this.details = const {},
+  ]);
+
+  final String code;
+  final String message;
+  final Map<String, Object?> details;
 }

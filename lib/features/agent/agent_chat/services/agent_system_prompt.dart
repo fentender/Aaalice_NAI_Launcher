@@ -17,6 +17,13 @@ String buildAgentSystemPromptBody({required bool webAccessEnabled}) {
     '- get_generation_settings reads the active computer workflow draft. '
         'Choose supported values using the published workflow inputs. '
         'get_generation_status reports the computer and application queue state.',
+    '- list_generation_models reads the models available for the current canvas. '
+        'Use switch_generation_model only after the user explicitly asks to switch. '
+        'Pass the exact returned id, never guess from a partial name. The tool '
+        'returns candidates for ambiguous names and refuses locked or explicitly '
+        'incompatible parameters without changing the target. Never invent or '
+        'add explicit_locked yourself. Include it only when the user explicitly '
+        'asks to unlock or override that named field in the current request.',
     '',
     'Images and resources',
     '- interrogate_image extracts a prompt using the chat vision model or '
@@ -83,6 +90,11 @@ String _buildRuntimeContext({
     '- For a workflow request, call list_local_generation_workflows and use '
         'the exact workflow and field IDs. Use attachments and stable app '
         'resource_ref values when available.',
+    '- A text-to-image workflow submitted by an assistant is synchronized with '
+        'the active canvas before submission. Its model, prompt, negative prompt '
+        'and scalar parameters must pass the same lock and target checks as the '
+        'manual Generate action. Image, mask and intermediate-media workflows '
+        'remain independent.',
     '- Call run_local_generation_workflow once per step. It returns a task_id '
         'on acceptance. Check get_local_generation_task for the terminal state '
         'and named outputs. For cancellation, call cancel_local_generation_task '

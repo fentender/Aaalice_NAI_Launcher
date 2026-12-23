@@ -33,6 +33,8 @@ String agentToolLabel(BuildContext context, String toolName) {
     'get_generation_status' => l10n.agentChat_toolGenerationStatus,
     'get_generation_settings' => l10n.agentChat_toolGetGenerationSettings,
     'update_generation_settings' => l10n.agentChat_toolUpdateGenerationSettings,
+    'list_generation_models' => l10n.agentChat_toolListGenerationModels,
+    'switch_generation_model' => l10n.agentChat_toolSwitchGenerationModel,
     'get_generation_source_image' =>
       l10n.agentChat_toolGetGenerationSourceImage,
     'set_generation_source_image' =>
@@ -99,6 +101,8 @@ IconData agentToolIcon(String toolName) => switch (toolName) {
   'inspect_images' => Icons.visibility_outlined,
   'display_images' => Icons.photo_library_outlined,
   'get_generation_settings' || 'update_generation_settings' => Icons.tune,
+  'list_generation_models' ||
+  'switch_generation_model' => Icons.model_training_outlined,
   String() when toolName.contains('generation_source') =>
     Icons.photo_filter_outlined,
   'get_prompt_state' ||

@@ -4529,6 +4529,18 @@ abstract class AppLocalizations {
   /// **'Update generation settings'**
   String get agentChat_toolUpdateGenerationSettings;
 
+  /// No description provided for @agentChat_toolListGenerationModels.
+  ///
+  /// In en, this message translates to:
+  /// **'List available models'**
+  String get agentChat_toolListGenerationModels;
+
+  /// No description provided for @agentChat_toolSwitchGenerationModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch generation model'**
+  String get agentChat_toolSwitchGenerationModel;
+
   /// No description provided for @agentChat_toolGetGenerationSourceImage.
   ///
   /// In en, this message translates to:
@@ -19003,6 +19015,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Uploading image...'**
   String get comfyWorkflow_uploadingImage;
+
+  /// No description provided for @comfyWorkflow_submitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitting task...'**
+  String get comfyWorkflow_submitting;
+
+  /// No description provided for @comfyWorkflow_downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading results...'**
+  String get comfyWorkflow_downloading;
 
   /// No description provided for @comfyWorkflow_queued.
   ///

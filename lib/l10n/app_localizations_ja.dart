@@ -2350,6 +2350,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get agentChat_toolUpdateGenerationSettings => '生成設定を更新';
 
   @override
+  String get agentChat_toolListGenerationModels => '利用可能なモデル一覧';
+
+  @override
+  String get agentChat_toolSwitchGenerationModel => '生成モデルを切り替え';
+
+  @override
   String get agentChat_toolGetGenerationSourceImage => 'i2i の元画像を表示';
 
   @override
@@ -10473,6 +10479,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get comfyWorkflow_uploadingImage => '画像をアップロードしています...';
+
+  @override
+  String get comfyWorkflow_submitting => 'タスクを送信中...';
+
+  @override
+  String get comfyWorkflow_downloading => '結果をダウンロード中...';
 
   @override
   String get comfyWorkflow_queued => 'キューに入れられました...';

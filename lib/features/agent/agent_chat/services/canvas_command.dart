@@ -45,10 +45,15 @@ CreationCommand? canvasCommand(
       pc.canvasDraft(operation) == draft &&
       jsonEncode(pc.canvasParameters(workflow, params)?.encode()) ==
           jsonEncode(snapshot.encode());
-  void capture() {
-    params = ref.read(generationParamsNotifierProvider);
-    snapshot = pc.canvasParameters(workflow, params)!;
+  bool capture() {
+    if (!mounted()) return false;
+    final nextParams = ref.read(generationParamsNotifierProvider);
+    final nextSnapshot = pc.canvasParameters(workflow, nextParams);
+    if (nextSnapshot == null) return false;
+    params = nextParams;
+    snapshot = nextSnapshot;
     updated();
+    return true;
   }
 
   final options = ModelOptions(
@@ -84,24 +89,82 @@ CreationCommand? canvasCommand(
     },
     apply: (next) async {
       pc.applyParameters(draft, next);
-      capture();
-      return true;
+      return capture();
     },
     selectModel: (id) async {
+      var captured = false;
       if (!await selectCanvasModel(
-        ref,
-        id,
-        current: current,
-        onApplied: () {
-          selection = id;
-          draft = pc.canvasDraft(operation)!;
-          capture();
-        },
-      )) {
+            ref,
+            id,
+            current: current,
+            onApplied: () {
+              selection = id;
+              final nextDraft = pc.canvasDraft(operation);
+              if (nextDraft == null) return;
+              draft = nextDraft;
+              captured = capture();
+            },
+          ) ||
+          !captured) {
         return false;
       }
       await recordModelUse(id);
       return current();
+    },
+    switchModel: (request) async {
+      final outcome = await selectCanvasModelForAgent(
+        pc: pc,
+        workflow: workflow,
+        input: params,
+        mounted: mounted,
+        currentWorkflow: () => ref.read(imageWorkflowControllerProvider),
+        currentParameters: () => ref.read(generationParamsNotifierProvider),
+        request: request,
+        current: current,
+      );
+      if (!outcome.ok) return outcome;
+      final modelId = outcome.modelId;
+      final workflowId = outcome.workflowId;
+      if (modelId == null || workflowId == null) {
+        return ModelSwitchOutcome.error(
+          'target_changed',
+          'The canvas model switch returned no confirmed target.',
+        );
+      }
+      final activeWorkflow = ref.read(imageWorkflowControllerProvider);
+      final activeParams = ref.read(generationParamsNotifierProvider);
+      final activeOperation = pc.canvasOperation(activeWorkflow, activeParams);
+      final actualDraft = pc.canvasDraft(activeOperation);
+      final actualParameters = actualDraft?.parameters.withLocks(
+        pc.canvasLocks,
+      );
+      if (!mounted() ||
+          activeOperation != operation ||
+          pc.selection != modelId ||
+          actualDraft == null ||
+          actualDraft.model.id != workflowId ||
+          actualParameters == null ||
+          outcome.parameters == null ||
+          jsonEncode(actualParameters.encode()) !=
+              jsonEncode(outcome.parameters!.encode())) {
+        return ModelSwitchOutcome.error(
+          'target_changed',
+          'The canvas target changed before the model switch was captured.',
+        );
+      }
+      selection = modelId;
+      draft = actualDraft;
+      params = activeParams;
+      snapshot = actualParameters;
+      updated();
+      if (!current()) {
+        return ModelSwitchOutcome.error(
+          'target_changed',
+          'The canvas target changed after the model switch was captured.',
+        );
+      }
+      await recordModelUse(modelId);
+      return outcome;
     },
     editPrompt: (positive, negative) async {
       final applied = canvasPrompts.applyAgentEdit(
@@ -111,8 +174,7 @@ CreationCommand? canvasCommand(
       if (!applied.ok) {
         throw LockedTermsException(applied.violation!);
       }
-      capture();
-      return true;
+      return capture();
     },
     generate: (signal) {
       final task = GenerationTask();

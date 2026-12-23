@@ -2331,6 +2331,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get agentChat_toolUpdateGenerationSettings => '更新生成设置';
 
   @override
+  String get agentChat_toolListGenerationModels => '查看可用模型';
+
+  @override
+  String get agentChat_toolSwitchGenerationModel => '切换生图模型';
+
+  @override
   String get agentChat_toolGetGenerationSourceImage => '查看图生图源图';
 
   @override
@@ -10326,6 +10332,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get comfyWorkflow_uploadingImage => '正在上传图像...';
 
   @override
+  String get comfyWorkflow_submitting => '正在提交任务...';
+
+  @override
+  String get comfyWorkflow_downloading => '正在下载结果...';
+
+  @override
   String get comfyWorkflow_queued => '排队中...';
 
   @override
@@ -17135,6 +17147,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get agentChat_toolUpdateGenerationSettings => '更新生成設定';
+
+  @override
+  String get agentChat_toolListGenerationModels => '檢視可用模型';
+
+  @override
+  String get agentChat_toolSwitchGenerationModel => '切換生圖模型';
 
   @override
   String get agentChat_toolGetGenerationSourceImage => '檢視圖生圖來源圖';
@@ -25130,6 +25148,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get comfyWorkflow_uploadingImage => '正在上傳影象...';
+
+  @override
+  String get comfyWorkflow_submitting => '正在提交任務...';
+
+  @override
+  String get comfyWorkflow_downloading => '正在下載結果...';
 
   @override
   String get comfyWorkflow_queued => '排隊中...';

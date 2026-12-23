@@ -2404,6 +2404,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Update generation settings';
 
   @override
+  String get agentChat_toolListGenerationModels => 'List available models';
+
+  @override
+  String get agentChat_toolSwitchGenerationModel => 'Switch generation model';
+
+  @override
   String get agentChat_toolGetGenerationSourceImage =>
       'View Image2Image source';
 
@@ -10747,6 +10753,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get comfyWorkflow_uploadingImage => 'Uploading image...';
+
+  @override
+  String get comfyWorkflow_submitting => 'Submitting task...';
+
+  @override
+  String get comfyWorkflow_downloading => 'Downloading results...';
 
   @override
   String get comfyWorkflow_queued => 'Queued...';

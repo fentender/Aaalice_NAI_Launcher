@@ -47,8 +47,9 @@ final class ComputerDelivery {
     Map<String, dynamic> names,
     LocalGenerationReceipt? receipt,
     Uint8List? source,
-    String batchId,
-  ) async {
+    String batchId, {
+    void Function()? onSaving,
+  }) async {
     // 输出名称取自本次任务，工作流重新发布或下架后仍能恢复同一组结果。
     final groups = outputs.map(
       (key, value) => MapEntry(
@@ -68,6 +69,7 @@ final class ComputerDelivery {
       resources,
       receipt: receipt,
       source: source,
+      onSaving: onSaving,
     );
     if (groups.length == 1 && images.length == groups.values.single.length) {
       return GenerationRunCompleted(images: images);
@@ -102,6 +104,7 @@ final class ComputerDelivery {
     LocalGenerationReceipt? receipt,
     Uint8List? source,
     String? batchId,
+    void Function()? onSaving,
   }) async {
     if (resources.isEmpty) return const [];
     // 全部下载成功后再登记，避免网络中断后恢复任务时重复写入前几张。
@@ -111,6 +114,7 @@ final class ComputerDelivery {
       if (api != connection.api) throw const FormatException('已更换电脑连接');
       downloads.add((bytes, receipt ?? connection.receipts[id]));
     }
+    onSaving?.call();
     final generation = _ref.read(imageGenerationNotifierProvider.notifier);
     final images = await generation.registerBatch(
       downloads,

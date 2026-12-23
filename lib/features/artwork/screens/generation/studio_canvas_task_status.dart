@@ -48,9 +48,13 @@ class CanvasTaskStatus extends ConsumerWidget {
               switch (pc?.phase) {
                 LocalPhase.pending => l.comfyWorkflow_queued,
                 LocalPhase.running => l.comfyWorkflow_processing,
-                LocalPhase.saving => l.common_save,
+                LocalPhase.downloading => l.comfyWorkflow_downloading,
+                LocalPhase.saving => l.common_saving,
                 LocalPhase.connecting => l.common_loading,
-                LocalPhase.submitting => l.comfyWorkflow_uploadingImage,
+                LocalPhase.submitting =>
+                  (pc?.uploadingImage ?? false)
+                      ? l.comfyWorkflow_uploadingImage
+                      : l.comfyWorkflow_submitting,
                 _ => l.generation_generating,
               }
         : pc?.phase == LocalPhase.offline
@@ -62,8 +66,8 @@ class CanvasTaskStatus extends ConsumerWidget {
               idleMessage;
     final progress = task?.total != null ? task!.step! / task.total! : null;
     final style = Theme.of(context).textTheme.labelSmall!;
-    final confirmation = busy || waitingForConnection ||
-            recoveryPending || pc?.error != null
+    final confirmation =
+        busy || waitingForConnection || recoveryPending || pc?.error != null
         ? null
         : idleConfirmation;
     return SizedBox(
