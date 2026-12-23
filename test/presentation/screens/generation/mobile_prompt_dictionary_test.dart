@@ -16,6 +16,7 @@ import 'package:nai_launcher/features/artwork/studio_draft.dart';
 import 'package:nai_launcher/features/artwork/studio_presets.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt/random_preset.dart';
 import 'package:nai_launcher/features/prompt/providers/random_preset_provider.dart';
+import 'package:nai_launcher/features/prompt/schemes/prompt_scheme_list.dart';
 import 'package:nai_launcher/features/prompt/schemes/prompt_scheme_store.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/shared/themes/presets/grunge_collage_theme.dart';
@@ -37,6 +38,8 @@ void main() {
     WidgetTester tester, {
     required Size size,
     bool populated = false,
+    bool withCover = false,
+    double textScale = 1.0,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -45,6 +48,7 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
+    final sampleCover = withCover ? _onePixelPng() : null;
     final storage = MemoryLocalStorage();
     if (populated) {
       storage.values['promptSchemeShelf'] = jsonEncode({
@@ -65,8 +69,8 @@ void main() {
           ).toJson(),
         ],
       });
-      storage.values['studio.presets'] = const StudioShelf(
-        categories: [
+      storage.values['studio.presets'] = StudioShelf(
+        categories: const [
           PresetCategory('pcat-1', '画风', '57344'),
           PresetCategory('pcat-2', '光线', '57344'),
           PresetCategory('pcat-3', '角色装束', '57344'),
@@ -75,11 +79,12 @@ void main() {
           'preset-1': StudioPreset(
             'preset-1',
             '电影感胶片',
-            ['film grain, Kodak Portra, soft shadow', ''],
+            const ['film grain, Kodak Portra, soft shadow', ''],
+            cover: sampleCover,
             favorite: true,
-            categories: {'pcat-1', 'pcat-2'},
+            categories: const {'pcat-1', 'pcat-2'},
           ),
-          'preset-2': StudioPreset(
+          'preset-2': const StudioPreset(
             'preset-2',
             '清透逆光',
             ['backlight, rim light, atmospheric', ''],
@@ -107,6 +112,12 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           theme: GrungeCollageTheme.dark,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
           home: const MobilePromptDictionary(),
         ),
       ),
@@ -178,12 +189,17 @@ void main() {
       findsNothing,
     );
     final presetSearchRect = tester.getRect(find.byType(DictionarySearch));
+    final presetToggleRect = tester.getRect(
+      find.byKey(const ValueKey('preset-view-toggle')),
+    );
     final presetNewRect = tester.getRect(
       find.byKey(const ValueKey('dictionary-new-preset')),
     );
     final presetDividerRect = tester.getRect(find.byType(DictionaryDivider));
     expect(presetSearchRect.top, schemeSearchRect.top);
     expect(presetSearchRect.left, 14.0);
+    expect(presetSearchRect.width, schemeSearchRect.width);
+    expect(presetToggleRect, schemeToggleRect);
     expect(presetNewRect.right, 376.0);
     expect(presetNewRect.height, closeTo(40.0, 0.5));
     expect(presetDividerRect.top, schemeDividerRect.top);
@@ -257,7 +273,11 @@ void main() {
       ),
       findsNothing,
     );
-    expect(tester.getRect(find.byType(DictionarySearch)).width, greaterThanOrEqualTo(220));
+    expect(find.byKey(const ValueKey('preset-view-toggle')), findsOneWidget);
+    expect(
+      tester.getRect(find.byType(DictionarySearch)).width,
+      greaterThanOrEqualTo(180),
+    );
     expect(tester.takeException(), isNull);
 
     // 词库 tab + 菜单对齐
@@ -334,7 +354,113 @@ void main() {
     expect(find.byType(DictionaryDivider), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('预设默认 2 列封面优先大卡片、不显示提示词正文、支持搜索提示词与紧凑列表切换', (tester) async {
+    await pumpPage(
+      tester,
+      size: const Size(390, 844),
+      populated: true,
+      withCover: true,
+    );
+    await switchTab(tester, '预设');
+
+    // 默认网格态，2 列并排且卡片尺寸一致
+    expect(
+      find.byKey(const PageStorageKey('dictionary-preset-grid')),
+      findsOneWidget,
+    );
+    final preset1Rect = tester.getRect(find.text('电影感胶片'));
+    final preset2Rect = tester.getRect(find.text('清透逆光'));
+    expect(preset1Rect.top, closeTo(preset2Rect.top, 0.5));
+    expect(preset2Rect.left, greaterThan(preset1Rect.right));
+
+    // 有封面时拉满卡片视觉区（远大于旧 60x60 缩略图）
+    final coverImage = find.byType(Image);
+    expect(coverImage, findsOneWidget);
+    final imageWidget = tester.widget<Image>(coverImage);
+    expect(imageWidget.fit, BoxFit.cover);
+    final coverRect = tester.getRect(coverImage);
+    expect(coverRect.width, closeTo(175.0, 1.0));
+    expect(coverRect.height, greaterThan(150.0));
+
+    // 卡片外部不显示提示词正文，无封面卡片正常展示名称与分类角标
+    expect(find.textContaining('film grain'), findsNothing);
+    expect(find.textContaining('backlight'), findsNothing);
+    expect(find.text('画风 +1'), findsOneWidget);
+
+    // 搜索仍可按提示词内容命中
+    await tester.enterText(find.byType(DictionarySearch), 'film grain');
+    await tester.pumpAndSettle();
+    expect(find.text('电影感胶片'), findsOneWidget);
+    expect(find.text('清透逆光'), findsNothing);
+    await tester.enterText(find.byType(DictionarySearch), '');
+    await tester.pumpAndSettle();
+
+    // 切换到紧凑列表态：去掉提示词正文，保留分类与缩略图
+    await tester.tap(find.byKey(const ValueKey('preset-view-toggle')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const PageStorageKey('dictionary-preset-list')),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('网格'), findsOneWidget);
+    expect(find.textContaining('film grain'), findsNothing);
+    expect(find.textContaining('backlight'), findsNothing);
+    expect(find.text('画风 · 光线'), findsOneWidget);
+    expect(tester.getRect(find.byType(Image)).width, closeTo(54.0, 0.5));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('收藏页中预设与方案均复用 2 列大卡片且不显示提示词正文', (tester) async {
+    await pumpPage(
+      tester,
+      size: const Size(390, 844),
+      populated: true,
+      withCover: true,
+    );
+    await switchTab(tester, '收藏');
+
+    expect(find.text('电影感胶片'), findsOneWidget);
+    expect(find.text('月泉驿站黄昏'), findsOneWidget);
+    expect(find.byType(PromptSchemeCard), findsOneWidget);
+    expect(find.byType(PromptSchemeRow), findsNothing);
+    expect(find.textContaining('film grain'), findsNothing);
+
+    final coverRect = tester.getRect(find.byType(Image));
+    expect(coverRect.width, closeTo(175.0, 1.0));
+    expect(coverRect.height, greaterThan(150.0));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('320 极窄屏与 1.3 倍字号下预设和收藏大卡片无溢出', (tester) async {
+    await pumpPage(
+      tester,
+      size: const Size(320, 720),
+      populated: true,
+      withCover: true,
+      textScale: 1.3,
+    );
+
+    await switchTab(tester, '预设');
+    expect(find.byKey(const ValueKey('preset-view-toggle')), findsOneWidget);
+    expect(find.text('电影感胶片'), findsOneWidget);
+    expect(find.text('清透逆光'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const ValueKey('preset-view-toggle')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await switchTab(tester, '收藏');
+    expect(find.byType(PromptSchemeCard), findsOneWidget);
+    expect(find.text('电影感胶片'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
+
+Uint8List _onePixelPng() => base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=',
+);
 
 List<RandomPreset> _sampleLibraries() => [
   RandomPreset.create(name: '场景光影词库').copyWith(

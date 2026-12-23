@@ -30,7 +30,6 @@ import 'prompt_dictionary_manage.dart';
 import 'prompt_dictionary_presets.dart';
 import 'prompt_dictionary_sources.dart';
 import 'studio_icons.dart';
-import 'studio_presets.dart';
 
 class MobilePromptDictionary extends StatelessWidget {
   const MobilePromptDictionary({super.key});
@@ -57,6 +56,7 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
   final picked = <String>{};
   int tab = 0;
   bool multi = false;
+  bool compactPresets = false;
   Set<String> saved = const {}, hidden = const {};
 
   Future<void> _loadFavorites() async {
@@ -185,14 +185,21 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
                             onChanged: (_) => setState(() {}),
                           ),
                         ),
-                        if (tab == 1)
+                        if (tab == 1) ...[
+                          DictionaryViewToggle(
+                            key: const ValueKey('preset-view-toggle'),
+                            compact: compactPresets,
+                            onPressed: () => setState(
+                              () => compactPresets = !compactPresets,
+                            ),
+                          ),
                           DictionaryActionButton(
                             key: const ValueKey('dictionary-new-preset'),
                             tooltip: l.config_newPreset,
                             label: l.common_new,
                             onPressed: () => editDictionaryPreset(ref),
-                          )
-                        else if (tab == 2)
+                          ),
+                        ] else if (tab == 2)
                           _addLibrary(),
                       ],
                     ),
@@ -487,20 +494,62 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
         ),
         const DictionaryDivider(),
         Expanded(
-          child: ListView(
-            key: const PageStorageKey('dictionary-preset-list'),
-            padding: const EdgeInsets.fromLTRB(
-              dictionaryPageInset,
-              4,
-              dictionaryPageInset,
-              dictionaryPageInset,
-            ),
-            children: [
-              for (final p in list)
-                if ((active.isEmpty || p.categories.any(active.contains)) &&
-                    _matchesPreset(p))
-                  _presetTile(p, shelf),
-            ],
+          child: Builder(
+            builder: (context) {
+              final matches = list
+                  .where(
+                    (p) =>
+                        (active.isEmpty || p.categories.any(active.contains)) &&
+                        _matchesPreset(p),
+                  )
+                  .toList();
+              if (compactPresets) {
+                return ListView.separated(
+                  key: const PageStorageKey('dictionary-preset-list'),
+                  padding: const EdgeInsets.fromLTRB(
+                    dictionaryPageInset,
+                    4,
+                    dictionaryPageInset,
+                    16,
+                  ),
+                  itemCount: matches.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (_, index) =>
+                      _presetCompactRow(matches[index], shelf),
+                );
+              }
+              return LayoutBuilder(
+                builder: (context, bounds) {
+                  final grid = dictionaryGridMetrics(
+                    context,
+                    bounds.maxWidth - dictionaryPageInset * 2,
+                    bounds.maxHeight,
+                  );
+                  return GridView.builder(
+                    key: const PageStorageKey('dictionary-preset-grid'),
+                    padding: const EdgeInsets.fromLTRB(
+                      dictionaryPageInset,
+                      10,
+                      dictionaryPageInset,
+                      16,
+                    ),
+                    itemCount: matches.length,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: grid.columns,
+                      crossAxisSpacing: grid.spacing,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: grid.aspectRatio,
+                      mainAxisExtent: grid.shortLandscape
+                          ? dictionaryCompactRowHeight
+                          : null,
+                    ),
+                    itemBuilder: (_, index) => grid.shortLandscape
+                        ? _presetCompactRow(matches[index], shelf)
+                        : _presetCard(matches[index], shelf),
+                  );
+                },
+              );
+            },
           ),
         ),
       ],
@@ -509,6 +558,11 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
 
   bool _matchesPreset(StudioPreset p) =>
       matches('${p.name} ${p.fields.join(' ')}');
+
+  List<PresetCategory> _presetCategories(StudioPreset p, StudioShelf shelf) => [
+    for (final c in shelf.categories)
+      if (p.categories.contains(c.id)) c,
+  ];
 
   Widget _favorites(
     List<StudioPreset> list,
@@ -530,184 +584,449 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
             )
             .toList();
     final selection = entries.where((e) => picked.contains(e.key)).toList();
-    final favorites = list.where((p) => p.favorite && _matchesPreset(p));
-    final schemes = ref.watch(promptSchemeShelfProvider).schemes.where(
-      (scheme) =>
-          scheme.favorite && [scheme.name, ...scheme.draft.fields].any(matches),
-    );
-    return ListView(
+    final favorites = list
+        .where((p) => p.favorite && _matchesPreset(p))
+        .toList();
+    final schemes = ref
+        .watch(promptSchemeShelfProvider)
+        .schemes
+        .where(
+          (scheme) =>
+              scheme.favorite &&
+              [scheme.name, ...scheme.draft.fields].any(matches),
+        )
+        .toList();
+    return CustomScrollView(
       key: const PageStorageKey('dictionary-favorites-list'),
-      padding: const EdgeInsets.fromLTRB(
-        dictionaryPageInset,
-        6,
-        dictionaryPageInset,
-        dictionaryPageInset,
-      ),
-      children: [
+      slivers: [
         if (entries.isNotEmpty)
-          Row(
-            children: [
-              Expanded(child: _heading(l.tagLibrary_tags)),
-              TextButton(
-                onPressed: () => setState(() {
-                  multi = !multi;
-                  picked.clear();
-                }),
-                child: Text(multi ? l.common_cancel : l.common_multiSelect),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              dictionaryPageInset,
+              6,
+              dictionaryPageInset,
+              0,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: _heading(l.tagLibrary_tags)),
+                      TextButton(
+                        onPressed: () => setState(() {
+                          multi = !multi;
+                          picked.clear();
+                        }),
+                        child: Text(
+                          multi ? l.common_cancel : l.common_multiSelect,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 7,
+                    runSpacing: 7,
+                    children: [
+                      for (final e in entries)
+                        DictionaryChip(
+                          label: e.value,
+                          selected: multi && picked.contains(e.key),
+                          onSelected: (on) {
+                            if (!multi) {
+                              showDictionaryPickedActions(ref, [e.key]);
+                              return;
+                            }
+                            setState(() {
+                              if (on) {
+                                picked.add(e.key);
+                              } else {
+                                picked.remove(e.key);
+                              }
+                            });
+                          },
+                        ),
+                    ],
+                  ),
+                  if (selection.isNotEmpty)
+                    DictionaryPresetActions(
+                      terms: selection.map((e) => e.key).toList(),
+                    ),
+                ],
               ),
-            ],
+            ),
           ),
-        Wrap(
-          spacing: 7,
-          runSpacing: 7,
-          children: [
-            for (final e in entries)
-              DictionaryChip(
-                label: e.value,
-                selected: multi && picked.contains(e.key),
-                onSelected: (on) {
-                  if (!multi) {
-                    showDictionaryPickedActions(ref, [e.key]);
-                    return;
-                  }
-                  setState(() {
-                    if (on) {
-                      picked.add(e.key);
-                    } else {
-                      picked.remove(e.key);
-                    }
-                  });
-                },
-              ),
-          ],
-        ),
-        if (selection.isNotEmpty)
-          DictionaryPresetActions(terms: selection.map((e) => e.key).toList()),
         if (favorites.isNotEmpty) ...[
-          if (entries.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            const Divider(height: 1),
-          ],
-          _heading(l.studio_preset),
-          for (final preset in favorites) _presetTile(preset, shelf),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              dictionaryPageInset,
+              entries.isNotEmpty ? 10 : 6,
+              dictionaryPageInset,
+              0,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (entries.isNotEmpty) const Divider(height: 1),
+                  _heading(l.studio_preset),
+                ],
+              ),
+            ),
+          ),
+          _favoriteCardGrid(
+            count: favorites.length,
+            itemBuilder: (index, shortLandscape) => shortLandscape
+                ? _presetCompactRow(favorites[index], shelf)
+                : _presetCard(favorites[index], shelf),
+          ),
         ],
         if (schemes.isNotEmpty) ...[
-          if (entries.isNotEmpty && favorites.isEmpty) ...[
-            const SizedBox(height: 10),
-            const Divider(height: 1),
-          ],
-          _heading(l.scheme_title),
-          for (final scheme in schemes) PromptSchemeRow(scheme),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              dictionaryPageInset,
+              entries.isNotEmpty || favorites.isNotEmpty ? 10 : 6,
+              dictionaryPageInset,
+              0,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (entries.isNotEmpty || favorites.isNotEmpty)
+                    const Divider(height: 1),
+                  _heading(l.scheme_title),
+                ],
+              ),
+            ),
+          ),
+          _favoriteCardGrid(
+            count: schemes.length,
+            itemBuilder: (index, shortLandscape) => shortLandscape
+                ? PromptSchemeRow(schemes[index])
+                : PromptSchemeCard(schemes[index]),
+          ),
         ],
+        const SliverPadding(padding: EdgeInsets.only(bottom: 16)),
       ],
     );
   }
 
-  Widget _presetTile(StudioPreset p, StudioShelf shelf) {
-    final l = context.l10n;
-    return _divided(
-      InkWell(
-        onTap: () => editDictionaryPreset(ref, preset: p),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          child: Row(
-            spacing: 8,
-            children: [
-              if (p.cover?.isNotEmpty == true) presetCover(p, size: 60),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 3,
-                  children: [
-                    Text(
-                      p.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                      ),
-                    ),
-                    Text(
-                      p.fields
-                          .where((text) => text.trim().isNotEmpty)
-                          .join(' · '),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (p.categories.isNotEmpty)
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: [
-                          for (final c in shelf.categories)
-                            if (p.categories.contains(c.id))
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                spacing: 4,
-                                children: [
-                                  categoryIcon(context, c.icon, size: 15),
-                                  Flexible(child: Text(c.name)),
-                                ],
-                              ),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: p.favorite ? l.common_unfavorite : l.common_favorite,
-                icon: Icon(
-                  p.favorite ? Icons.favorite : Icons.favorite_border,
-                  color: p.favorite
-                      ? Theme.of(context).colorScheme.primary
-                      : null,
-                ),
-                onPressed: () => saveCreation(
-                  context,
-                  () => ref
-                      .read(studioShelfProvider.notifier)
-                      .change((s) => s.put(p.copy(favorite: !p.favorite))),
-                ),
-              ),
-              PopupMenuButton<_PresetMenu>(
-                icon: const Icon(Icons.more_horiz),
-                tooltip: l.common_moreActions,
-                onSelected: (action) {
-                  switch (action) {
-                    case _PresetMenu.edit:
-                      editDictionaryPreset(ref, preset: p);
-                    case _PresetMenu.duplicate:
-                      editDictionaryPreset(
-                        ref,
-                        preset: StudioPreset.create(
-                          p.name,
-                          p.fields,
-                        ).copy(cover: p.cover, categories: p.categories),
-                      );
-                    case _PresetMenu.delete:
-                      dictionaryPresetContext(ref).delete(ref, p);
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: _PresetMenu.edit,
-                    child: Text(l.common_edit),
-                  ),
-                  PopupMenuItem(
-                    value: _PresetMenu.duplicate,
-                    child: Text(l.studio_saveAs),
-                  ),
-                  PopupMenuItem(
-                    value: _PresetMenu.delete,
-                    child: Text(l.common_delete),
-                  ),
-                ],
-              ),
-            ],
+  Widget _favoriteCardGrid({
+    required int count,
+    required Widget Function(int index, bool shortLandscape) itemBuilder,
+  }) => SliverLayoutBuilder(
+    builder: (context, constraints) {
+      final grid = dictionaryGridMetrics(
+        context,
+        constraints.crossAxisExtent - dictionaryPageInset * 2,
+        constraints.viewportMainAxisExtent,
+      );
+      return SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: dictionaryPageInset),
+        sliver: SliverGrid(
+          delegate: SliverChildBuilderDelegate(
+            (_, index) => itemBuilder(index, grid.shortLandscape),
+            childCount: count,
+          ),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: grid.columns,
+            crossAxisSpacing: grid.spacing,
+            mainAxisSpacing: 12,
+            childAspectRatio: grid.aspectRatio,
+            mainAxisExtent: grid.shortLandscape
+                ? dictionaryCompactRowHeight
+                : null,
           ),
         ),
+      );
+    },
+  );
+
+  Widget _presetCard(StudioPreset p, StudioShelf shelf) {
+    final categories = _presetCategories(p, shelf);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: InkWell(
+            onTap: () => editDictionaryPreset(ref, preset: p),
+            borderRadius: BorderRadius.circular(dictionaryCardRadius),
+            child: _presetCoverBox(p, categories),
+          ),
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                onTap: () => editDictionaryPreset(ref, preset: p),
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 2),
+                  child: Text(
+                    p.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            _presetFavoriteButton(p, inCard: true),
+            _presetMoreMenu(p, inCard: true),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _presetCoverBox(
+    StudioPreset p,
+    List<PresetCategory> categories, {
+    bool compact = false,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    final cover = p.cover;
+    final hasCover = cover != null && cover.isNotEmpty;
+    final radius = BorderRadius.circular(
+      compact ? dictionaryCompactCoverRadius : dictionaryCardRadius,
+    );
+    return ClipRRect(
+      borderRadius: radius,
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: colors.surfaceContainerHigh),
+        child: hasCover
+            ? Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.memory(
+                    cover,
+                    fit: BoxFit.cover,
+                    cacheWidth: compact ? 128 : 480,
+                    gaplessPlayback: true,
+                    frameBuilder: (_, child, frame, _) => frame == null
+                        ? ColoredBox(
+                            color: colors.surfaceContainerHigh,
+                            child: Center(
+                              child: Icon(
+                                Icons.collections_outlined,
+                                size: compact ? 20 : 28,
+                                color: colors.onSurfaceVariant.withValues(
+                                  alpha: .55,
+                                ),
+                              ),
+                            ),
+                          )
+                        : child,
+                  ),
+                  if (!compact && categories.isNotEmpty)
+                    PositionedDirectional(
+                      top: 8,
+                      start: 8,
+                      end: 8,
+                      child: Align(
+                        alignment: AlignmentDirectional.topStart,
+                        child: _presetCategoryBadge(categories, onCover: true),
+                      ),
+                    ),
+                ],
+              )
+            : Stack(
+                fit: StackFit.expand,
+                children: [
+                  Center(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: compact
+                            ? Colors.transparent
+                            : colors.onSurface.withValues(alpha: .06),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.all(compact ? 0 : 12),
+                        child: IconTheme.merge(
+                          data: IconThemeData(
+                            color: colors.onSurfaceVariant.withValues(
+                              alpha: .80,
+                            ),
+                          ),
+                          child: categories.isNotEmpty
+                              ? categoryIcon(
+                                  context,
+                                  categories.first.icon,
+                                  size: compact ? 22 : 28,
+                                )
+                              : Icon(
+                                  Icons.collections_outlined,
+                                  size: compact ? 22 : 28,
+                                ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (!compact && categories.isNotEmpty)
+                    PositionedDirectional(
+                      top: 8,
+                      start: 8,
+                      end: 8,
+                      child: Align(
+                        alignment: AlignmentDirectional.topStart,
+                        child: _presetCategoryBadge(categories, onCover: false),
+                      ),
+                    ),
+                ],
+              ),
       ),
+    );
+  }
+
+  Widget _presetCategoryBadge(
+    List<PresetCategory> categories, {
+    required bool onCover,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    final first = categories.first;
+    final label = categories.length > 1
+        ? '${first.name} +${categories.length - 1}'
+        : first.name;
+    final fg = onCover ? Colors.white : colors.onSurfaceVariant;
+    final bg = onCover
+        ? Colors.black.withValues(alpha: .60)
+        : colors.surfaceContainerHighest.withValues(alpha: .88);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 3,
+          children: [
+            IconTheme.merge(
+              data: IconThemeData(color: fg),
+              child: categoryIcon(context, first.icon, size: 12),
+            ),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: fg,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  height: 1.15,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _presetCompactRow(StudioPreset p, StudioShelf shelf) {
+    final categories = _presetCategories(p, shelf);
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(vertical: 6),
+      leading: SizedBox.square(
+        dimension: 54,
+        child: _presetCoverBox(p, categories, compact: true),
+      ),
+      title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: categories.isEmpty
+          ? null
+          : Text(
+              categories.map((c) => c.name).join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [_presetFavoriteButton(p), _presetMoreMenu(p)],
+      ),
+      onTap: () => editDictionaryPreset(ref, preset: p),
+    );
+  }
+
+  Widget _presetFavoriteButton(StudioPreset p, {bool inCard = false}) {
+    final l = context.l10n;
+    final compactWidth =
+        MediaQuery.sizeOf(context).width <= dictionaryCompactBreakpoint;
+    final width = compactWidth ? 34.0 : 36.0;
+    return IconButton(
+      tooltip: p.favorite ? l.common_unfavorite : l.common_favorite,
+      iconSize: inCard ? (compactWidth ? 18 : 20) : null,
+      style: inCard
+          ? IconButton.styleFrom(
+              fixedSize: Size(width, 40),
+              minimumSize: Size(width, 40),
+              padding: EdgeInsets.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.standard,
+            )
+          : null,
+      icon: Icon(
+        p.favorite ? Icons.favorite : Icons.favorite_border,
+        color: p.favorite ? Theme.of(context).colorScheme.primary : null,
+      ),
+      onPressed: () => saveCreation(
+        context,
+        () => ref
+            .read(studioShelfProvider.notifier)
+            .change((s) => s.put(p.copy(favorite: !p.favorite))),
+      ),
+    );
+  }
+
+  Widget _presetMoreMenu(StudioPreset p, {bool inCard = false}) {
+    final l = context.l10n;
+    final compactWidth =
+        MediaQuery.sizeOf(context).width <= dictionaryCompactBreakpoint;
+    final width = compactWidth ? 34.0 : 36.0;
+    return PopupMenuButton<_PresetMenu>(
+      icon: const Icon(Icons.more_horiz),
+      iconSize: inCard ? (compactWidth ? 18 : 20) : null,
+      padding: inCard ? EdgeInsets.zero : const EdgeInsets.all(8.0),
+      style: inCard
+          ? IconButton.styleFrom(
+              fixedSize: Size(width, 40),
+              minimumSize: Size(width, 40),
+              padding: EdgeInsets.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.standard,
+            )
+          : null,
+      tooltip: l.common_moreActions,
+      onSelected: (action) {
+        switch (action) {
+          case _PresetMenu.edit:
+            editDictionaryPreset(ref, preset: p);
+          case _PresetMenu.duplicate:
+            editDictionaryPreset(
+              ref,
+              preset: StudioPreset.create(
+                p.name,
+                p.fields,
+              ).copy(cover: p.cover, categories: p.categories),
+            );
+          case _PresetMenu.delete:
+            dictionaryPresetContext(ref).delete(ref, p);
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(value: _PresetMenu.edit, child: Text(l.common_edit)),
+        PopupMenuItem(
+          value: _PresetMenu.duplicate,
+          child: Text(l.studio_saveAs),
+        ),
+        PopupMenuItem(value: _PresetMenu.delete, child: Text(l.common_delete)),
+      ],
     );
   }
 
@@ -718,7 +1037,4 @@ class _DictionaryState extends ConsumerState<_DictionaryPage> {
       style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
     ),
   );
-
-  Widget _divided(Widget child) =>
-      Column(children: [child, const Divider(height: 1)]);
 }

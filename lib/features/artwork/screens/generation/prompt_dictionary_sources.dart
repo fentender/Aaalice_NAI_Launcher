@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -96,6 +98,71 @@ class DictionaryRulesPage extends ConsumerWidget {
 
 const dictionaryPageInset = 14.0;
 const dictionaryCompactBreakpoint = 350.0;
+const dictionaryMinGridCardWidth = 216.0;
+const dictionaryCompactRowHeight = 76.0;
+const dictionaryCardRadius = 15.0;
+const dictionaryCompactCoverRadius = 10.0;
+
+({int columns, double spacing, double aspectRatio, bool shortLandscape})
+dictionaryGridMetrics(
+  BuildContext context,
+  double maxWidth,
+  double maxHeight,
+) {
+  final compactWidth =
+      MediaQuery.sizeOf(context).width <= dictionaryCompactBreakpoint;
+  final spacing = compactWidth ? 9.0 : 12.0;
+  final columns = math.max(
+    2,
+    (maxWidth + spacing) ~/ (dictionaryMinGridCardWidth + spacing),
+  );
+  final aspectRatio = compactWidth ? .71 : .75;
+  final cardWidth = (maxWidth - (columns - 1) * spacing) / columns;
+  final shortLandscape =
+      MediaQuery.orientationOf(context) == Orientation.landscape &&
+      maxHeight < cardWidth / aspectRatio;
+  return (
+    columns: columns,
+    spacing: spacing,
+    aspectRatio: aspectRatio,
+    shortLandscape: shortLandscape,
+  );
+}
+
+class DictionaryViewToggle extends StatelessWidget {
+  const DictionaryViewToggle({
+    super.key,
+    required this.compact,
+    required this.onPressed,
+  });
+
+  final bool compact;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+    return IconButton(
+      tooltip: compact ? l.common_grid : l.common_list,
+      onPressed: onPressed,
+      icon: Icon(
+        compact ? Icons.grid_view : Icons.format_list_bulleted,
+        size: 20,
+      ),
+      style: IconButton.styleFrom(
+        backgroundColor: colors.surfaceContainer,
+        foregroundColor: colors.onSurface,
+        fixedSize: const Size.square(40),
+        minimumSize: const Size.square(40),
+        padding: EdgeInsets.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.standard,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+      ),
+    );
+  }
+}
 
 class DictionarySearch extends StatelessWidget {
   const DictionarySearch({

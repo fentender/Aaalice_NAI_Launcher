@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -48,9 +46,6 @@ class PromptSchemeList extends ConsumerStatefulWidget {
 }
 
 class _PromptSchemeListState extends ConsumerState<PromptSchemeList> {
-  static const _minGridCardWidth = 216.0;
-  static const _rowHeight = 76.0;
-
   final filters = <String>{};
   String query = '';
   bool compact = false;
@@ -58,7 +53,6 @@ class _PromptSchemeListState extends ConsumerState<PromptSchemeList> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final colors = Theme.of(context).colorScheme;
     final shelf = ref.watch(promptSchemeShelfProvider);
     final active = filters.where(shelf.categories.containsKey).toSet();
     final matches = shelf.schemes
@@ -71,9 +65,6 @@ class _PromptSchemeListState extends ConsumerState<PromptSchemeList> {
               ].any((part) => PromptAudit.normalize(part).contains(query)),
         )
         .toList();
-    const inset = dictionaryPageInset;
-    final compactWidth =
-        MediaQuery.sizeOf(context).width <= dictionaryCompactBreakpoint;
     return Column(
       children: [
         Padding(
@@ -88,25 +79,9 @@ class _PromptSchemeListState extends ConsumerState<PromptSchemeList> {
                       setState(() => query = PromptAudit.normalize(value)),
                 ),
               ),
-              IconButton(
-                tooltip: compact ? l.common_grid : l.common_list,
+              DictionaryViewToggle(
+                compact: compact,
                 onPressed: () => setState(() => compact = !compact),
-                icon: Icon(
-                  compact ? Icons.grid_view : Icons.format_list_bulleted,
-                  size: 20,
-                ),
-                style: IconButton.styleFrom(
-                  backgroundColor: colors.surfaceContainer,
-                  foregroundColor: colors.onSurface,
-                  fixedSize: const Size.square(40),
-                  minimumSize: const Size.square(40),
-                  padding: EdgeInsets.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  visualDensity: VisualDensity.standard,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                ),
               ),
               DictionaryActionButton(
                 key: const ValueKey('scheme-new-button'),
@@ -179,19 +154,11 @@ class _PromptSchemeListState extends ConsumerState<PromptSchemeList> {
                 )
               : LayoutBuilder(
                   builder: (context, bounds) {
-                    final spacing = compactWidth ? 9.0 : 12.0;
-                    final width = bounds.maxWidth - inset * 2;
-                    final columns = math.max(
-                      2,
-                      (width + spacing) ~/ (_minGridCardWidth + spacing),
+                    final grid = dictionaryGridMetrics(
+                      context,
+                      bounds.maxWidth - dictionaryPageInset * 2,
+                      bounds.maxHeight,
                     );
-                    final aspectRatio = compactWidth ? .71 : .75;
-                    final cardWidth =
-                        (width - (columns - 1) * spacing) / columns;
-                    final shortLandscape =
-                        MediaQuery.orientationOf(context) ==
-                            Orientation.landscape &&
-                        bounds.maxHeight < cardWidth / aspectRatio;
 
                     return GridView.builder(
                       padding: const EdgeInsets.fromLTRB(
@@ -202,15 +169,17 @@ class _PromptSchemeListState extends ConsumerState<PromptSchemeList> {
                       ),
                       itemCount: matches.length,
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: columns,
-                        crossAxisSpacing: spacing,
+                        crossAxisCount: grid.columns,
+                        crossAxisSpacing: grid.spacing,
                         mainAxisSpacing: 12,
-                        childAspectRatio: aspectRatio,
-                        mainAxisExtent: shortLandscape ? _rowHeight : null,
+                        childAspectRatio: grid.aspectRatio,
+                        mainAxisExtent: grid.shortLandscape
+                            ? dictionaryCompactRowHeight
+                            : null,
                       ),
-                      itemBuilder: (_, index) => shortLandscape
+                      itemBuilder: (_, index) => grid.shortLandscape
                           ? PromptSchemeRow(matches[index])
-                          : _SchemeCard(matches[index]),
+                          : PromptSchemeCard(matches[index]),
                     );
                   },
                 ),
@@ -262,8 +231,8 @@ class _FavoriteButton extends ConsumerWidget {
   );
 }
 
-class _SchemeCard extends StatelessWidget {
-  const _SchemeCard(this.scheme);
+class PromptSchemeCard extends StatelessWidget {
+  const PromptSchemeCard(this.scheme, {super.key});
   final PromptScheme scheme;
 
   @override
@@ -273,7 +242,7 @@ class _SchemeCard extends StatelessWidget {
       Expanded(
         child: InkWell(
           onTap: () => openPromptScheme(context, scheme),
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(dictionaryCardRadius),
           child: _SchemeCover(scheme),
         ),
       ),
@@ -313,7 +282,9 @@ class _SchemeCover extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final cover = scheme.cover;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(compact ? 10 : 15),
+      borderRadius: BorderRadius.circular(
+        compact ? dictionaryCompactCoverRadius : dictionaryCardRadius,
+      ),
       child: DecoratedBox(
         decoration: BoxDecoration(color: colors.surfaceContainerHigh),
         child: cover == null
