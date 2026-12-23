@@ -78,11 +78,21 @@ class ProxySettingsNotifier extends _$ProxySettingsNotifier {
     await storage.deleteSetting(StorageKeys.proxyManualPort);
   }
 
+  /// 重新检测系统代理，同时更新应用路由和设置页使用的地址。
+  void refreshSystemProxy() {
+    if (!state.enabled || state.mode != ProxyMode.auto) return;
+    final previousAddress = SystemProxyHttpOverrides.appliedProxyAddress;
+    SystemProxyHttpOverrides.applyProxyAddress(state.effectiveProxyAddress);
+    // 系统代理变化不会改变已保存的设置，主动通知订阅方重新读取生效地址。
+    if (previousAddress != SystemProxyHttpOverrides.appliedProxyAddress) {
+      ref.notifyListeners();
+    }
+  }
+
   void _applySettings(ProxySettings settings) {
     // 先更新实际路由，再通知依赖这些设置的客户端重建。
     SystemProxyHttpOverrides.applyProxyAddress(settings.effectiveProxyAddress);
     state = settings;
-    ref.invalidate(detectedSystemProxyProvider);
   }
 }
 
@@ -92,7 +102,9 @@ class ProxySettingsNotifier extends _$ProxySettingsNotifier {
 @riverpod
 String? currentProxyAddress(Ref ref) {
   final settings = ref.watch(proxySettingsNotifierProvider);
-  return settings.effectiveProxyAddress;
+  if (!settings.enabled) return null;
+  if (settings.mode == ProxyMode.manual) return settings.effectiveProxyAddress;
+  return SystemProxyHttpOverrides.appliedProxyAddress;
 }
 
 /// 检测到的系统代理地址
@@ -100,5 +112,8 @@ String? currentProxyAddress(Ref ref) {
 /// 用于在 UI 中显示当前系统代理配置
 @riverpod
 String? detectedSystemProxy(Ref ref) {
-  return ProxyService.getSystemProxyAddress();
+  final settings = ref.watch(proxySettingsNotifierProvider);
+  return settings.mode == ProxyMode.auto
+      ? ref.watch(currentProxyAddressProvider)
+      : null;
 }

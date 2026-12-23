@@ -10,6 +10,7 @@ import 'package:window_manager/window_manager.dart';
 import '../features/prompt/autocomplete/cooccurrence_data_pack_provider.dart';
 import '../features/gallery/cache/gallery_cache_manager.dart';
 import '../features/gallery/cache/local_gallery_thumbnail_provider.dart';
+import '../core/network/proxy_settings_provider.dart';
 import '../core/utils/app_background_return.dart';
 import '../core/utils/app_lifecycle_visibility.dart';
 import '../core/utils/app_logger.dart';
@@ -94,6 +95,11 @@ class _AppBootstrapEffectsState extends ConsumerState<AppBootstrapEffects>
     final visible = AppLifecycleVisibility.isVisible(state);
     final returnedToView = _backgroundReturn.returnedToView(state);
     LocalGalleryThumbnailProvider.setAppLifecycleState(state);
+
+    if (state == AppLifecycleState.resumed &&
+        PlatformCapabilities.current.isDesktop) {
+      ref.read(proxySettingsNotifierProvider.notifier).refreshSystemProxy();
+    }
 
     if (returnedToView) {
       unawaited(_restoreCloudBackupConnection());

@@ -46,13 +46,18 @@ final class AgentImageSourceLoader {
         : null;
   }
 
-  Future<AgentImageSource> load(Map<String, dynamic> params) async {
+  Future<AgentImageSource> load(
+    Map<String, dynamic> params, {
+    AbortSignal? signal,
+  }) async {
+    throwIfAborted(signal);
     if (rejectSelection(params) case final rejection?) {
       return AgentImageSource._(error: rejection);
     }
     final source = params['resource_ref'] != null
         ? await _loadReference(params['resource_ref'])
-        : await _loadFile((params['image_path'] as String).trim());
+        : await _loadFile((params['image_path'] as String).trim(), signal);
+    throwIfAborted(signal);
     final bytes = source.bytes;
     if (bytes != null && NaiResolutionAdapter.readImageSize(bytes) == null) {
       return AgentImageSource.failed(
@@ -91,16 +96,17 @@ final class AgentImageSourceLoader {
     }
   }
 
-  Future<AgentImageSource> _loadFile(String rawPath) async {
+  Future<AgentImageSource> _loadFile(String rawPath, AbortSignal? signal) async {
     final String resolved;
     try {
       resolved = await _pathResolver.resolveLocalImagePath(rawPath);
-    } on Object {
+    } on StateError {
       return AgentImageSource.failed(
         'image_path_not_permitted',
         'Image path is not permitted.',
       );
     }
+    throwIfAborted(signal);
     final file = File(resolved);
     if (!file.existsSync()) {
       return AgentImageSource.failed(
@@ -110,7 +116,7 @@ final class AgentImageSourceLoader {
     }
     try {
       return AgentImageSource._(bytes: await file.readAsBytes());
-    } on Object catch (error) {
+    } on FileSystemException catch (error) {
       return AgentImageSource.failed(
         'source_unreadable',
         PrivateDataGuard.redactAbsolutePaths('$error'),

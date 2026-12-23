@@ -252,7 +252,7 @@ void main() {
 
     expect(find.text('反推'), findsOneWidget);
     expect(find.text('图生图'), findsOneWidget);
-    expect(find.text('风格迁移'), findsOneWidget);
+    expect(find.text('风格迁移'), findsNothing);
   });
 
   testWidgets('linked Ctrl rapid clicks toggle bulk selection on every click', (

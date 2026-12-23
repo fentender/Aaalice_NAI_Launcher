@@ -10,6 +10,7 @@ import '../services/creation_command.dart';
 import '../services/creation_images.dart';
 import '../../agent/context_usage.dart';
 import '../../agent/audit/jsonl_audit_sink.dart';
+import '../../agent/permissions/agent_permission.dart';
 import '../../agent/harness/compaction/compaction.dart';
 import '../../agent/harness/harness_types.dart';
 import '../../agent/harness/harness_messages.dart';
@@ -360,7 +361,24 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
   Future<BeforeToolCallResult?> _beforeToolCall(
     BeforeToolCallContext context,
     AbortSignal? signal,
-  ) => _permissionController!.beforeToolCall(context, signal);
+  ) async {
+    final command = _creationCommand;
+    if (context.toolCall.name == 'submit_generation_target' && command != null) {
+      final reason = command.available
+          ? command.submissionBlock
+          : 'The creation target changed or is no longer available.';
+      if (reason != null) {
+        await _permissionController!.writeAudit(
+          id: '${context.toolCall.id}.decision',
+          summary: 'submit_generation_target rejected',
+          result: AgentPermissionDecision.block,
+          error: reason,
+        );
+        return BeforeToolCallResult(block: true, reason: reason);
+      }
+    }
+    return _permissionController!.beforeToolCall(context, signal);
+  }
 
   bool resolveToolApproval(String toolCallId, bool approved) =>
       _permissionController?.resolveApproval(toolCallId, approved) ?? false;
@@ -374,6 +392,8 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
   }
 
   CreationCommand? _creationCommand;
+  bool _artworkConversation = false;
+  ({String target, CreationCommand? Function() create})? _artworkBinding;
   // 目标映射只在本次运行有效。会话与未发消息仍由原会话控制器保存。
   final _sessionTargets = <String, String?>{};
   bool _changingTarget = false;
@@ -384,6 +404,8 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
         ref.read(agentSettingsProvider).settings.chat.permissionMode;
     final registry = _toolRegistryBuilder.build(
       creation: _creationCommand,
+      artwork: isArtworkTarget(activeTarget),
+      artworkConversation: _artworkConversation,
       fullAccess: fullAccess,
       permissionMode: permissionMode,
     );
@@ -1084,6 +1106,18 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
 
   String? get activeTarget => _sessionTargets[state.activeSessionId];
 
+  void Function() bindArtworkChat(
+    String target,
+    CreationCommand? Function() create,
+  ) {
+    final binding = _artworkBinding = (target: target, create: create);
+    return () {
+      if (_artworkBinding == binding) clearArtworkBinding();
+    };
+  }
+
+  void clearArtworkBinding() => _artworkBinding = null;
+
   List<AgentChatSessionSummary> get sessionsForActiveTarget {
     final target = activeTarget;
     return state.sessions
@@ -1377,10 +1411,11 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     bool followUp = false,
     Future<void> Function()? onAccepted,
   }) async {
-    if (state.sessionTransitioning) {
+    if (_changingTarget || state.sessionTransitioning) {
       return false;
     }
     await ensureInitialized();
+    final dispatchSessionId = state.activeSessionId;
     final previousDispatch = _sendDispatch;
     final dispatchDone = Completer<void>();
     _sendDispatch = dispatchDone.future;
@@ -1391,9 +1426,14 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
 
     try {
       await previousDispatch;
-      if (state.sessionTransitioning || imageTargetCurrent?.call() == false) {
+      if (_changingTarget ||
+          state.sessionTransitioning ||
+          state.activeSessionId != dispatchSessionId ||
+          imageTargetCurrent?.call() == false) {
         return false;
       }
+      final target = activeTarget;
+      final artwork = isArtworkTarget(target);
       if (creation != null &&
           (_runActive ||
               !creation.available ||
@@ -1401,11 +1441,11 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
               state.pendingResources.isNotEmpty)) {
         return false;
       }
-      final dispatchSessionId = state.activeSessionId;
       if (!await validatePendingResourcesForSend()) return false;
       await _pendingThinking[_sessionController.session];
       if (creation != null && !creation.available) return false;
-      if (state.sessionTransitioning ||
+      if (_changingTarget ||
+          state.sessionTransitioning ||
           state.activeSessionId != dispatchSessionId) {
         return false;
       }
@@ -1420,7 +1460,22 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
         state.pendingResources,
       );
       final invokedSkill = _invokedSkill(message);
-      final creationContext = creation?.contextPrefix;
+      final binding = _artworkBinding;
+      final artworkCommand =
+          artwork &&
+              creation == null &&
+              binding?.target == target &&
+              !_runActive &&
+              !_sessionController.hasSuspendedRun
+          ? binding!.create()
+          : null;
+      final command = creation ?? artworkCommand;
+      final creationContext =
+          command?.contextPrefix ??
+          (artwork && creation == null && !_runActive
+              ? 'This conversation is about ${target!}. The artwork editor is '
+                    'unavailable. Ask the user to reopen the same artwork for edits.'
+              : null);
       final promptMessage =
           attachedResources.isEmpty &&
               invokedSkill == null &&
@@ -1454,7 +1509,8 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       }
 
       ownsRun = true;
-      _creationCommand = creation;
+      _creationCommand = command;
+      _artworkConversation = artwork && creation == null;
       _preparingRun = true;
       _autoRetry.beginRun();
       state = state.copyWith(
@@ -1493,7 +1549,10 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       agent.setSystemPrompt(
         await _buildSystemPrompt(settingsOverride: agentSettings),
       );
-      if (imageTargetCurrent?.call() == false) return false;
+      if (imageTargetCurrent?.call() == false ||
+          command != null && !command.available) {
+        return false;
+      }
       final resumeSuspendedRun = _sessionController.hasSuspendedRun;
       AgentChatSuspendedRecovery? recovery;
       if (resumeSuspendedRun) {
@@ -1594,6 +1653,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
   }
 
   void _releaseCreationCommand() {
+    _artworkConversation = false;
     if (_creationCommand == null) return;
     _creationCommand = null;
     if (!ref.mounted) return;
@@ -1763,8 +1823,10 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     }
   }
 
-  Future<void> _handleEvent(AgentEvent event, AbortSignal signal) =>
-      _eventController.handle(event, signal);
+  Future<void> _handleEvent(AgentEvent event, AbortSignal signal) {
+    _creationCommand?.observeEdit(event);
+    return _eventController.handle(event, signal);
+  }
 
   bool resolveUserQuestions(
     String toolCallId,

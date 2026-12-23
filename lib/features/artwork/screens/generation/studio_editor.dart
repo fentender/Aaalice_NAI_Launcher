@@ -60,6 +60,7 @@ import '../../studio_draft.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import 'studio_button.dart';
 import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
+import '../../../agent/agent_chat/widgets/agent_chat_entry_button.dart';
 import 'studio_translations.dart';
 import '../../../model_catalog/model_selection.dart';
 import '../../../model_catalog/model_recommendations.dart';
@@ -160,8 +161,8 @@ Future<bool> confirmStudioPrompt(
                 : '⚠  ${l.studio_conflicts}',
             style: TextStyle(
               color: audit.conflicts.isEmpty
-                  ? Colors.greenAccent
-                  : Colors.amber,
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.tertiary,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -319,6 +320,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
       _work?.progress?.parameters ?? const {};
   late ModelBinding? binding = _work?.progress?.binding;
   int commandId = 0;
+  VoidCallback? _releaseArtworkChat;
   int libraryRequest = 0;
   bool expanded = false, multi = false;
   bool loadingLibrary = false, libraryFailed = false;
@@ -501,6 +503,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
 
   @override
   void dispose() {
+    _releaseArtworkChat?.call();
     if (lifecycle != null) versionsStore.removeListener(receivedVersion);
     lifecycle?.dispose();
     pendingSave?.cancel();
@@ -697,6 +700,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
 
   late final versionsStore = ref.read(artworkRepositoryProvider).store;
   bool switching = false;
+  bool editingMask = false;
 
   void receivedVersion() {
     final current = versionsStore.find(work.image.id);
@@ -704,6 +708,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         current.edit != CreationEdit.version ||
         current.parents[current.current] != work.image.id ||
         switching ||
+        editingMask ||
         dirty ||
         writing != null ||
         failed) {
@@ -713,7 +718,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   }
 
   Future<void> switchVersion(String id, {int? receipt}) async {
-    if (switching || work.image.id == id) return;
+    if (switching || editingMask || work.image.id == id) return;
     switching = true;
     try {
       final image = await versionsStore.image(id);
@@ -827,18 +832,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
           references = result;
           edit = CreationEdit.reference;
         case _EditAction.mask:
-          if (!await persist() || !mounted) return;
-          final bytes = await editStudioImage(
-            context,
-            ref,
-            work.image,
-            project: work,
-            prompt: doc,
-          );
-          if (!mounted || bytes == null) return;
-          mask = bytes.mask;
-          strictMask = bytes.strict;
-          edit = CreationEdit.mask;
+          return editMask();
         case _EditAction.removeMask:
           mask = null;
           edit = CreationEdit.restored;
@@ -854,6 +848,32 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     }
     setState(() {});
     await persist(confirm: true);
+  }
+
+  Future<void> editMask() async {
+    if (switching || editingMask) return;
+    // 蒙版草稿和原图属于同一版本，直到保存完成才允许切换。
+    editingMask = true;
+    try {
+      if (!await persist() || !mounted) return;
+      final bytes = await editStudioImage(
+        context,
+        ref,
+        work.image,
+        project: work,
+        prompt: doc,
+      );
+      if (!mounted || bytes == null) return;
+      setState(() {
+        mask = bytes.mask;
+        strictMask = bytes.strict;
+        edit = CreationEdit.mask;
+      });
+      await persist(confirm: true);
+    } finally {
+      editingMask = false;
+      if (mounted) receivedVersion();
+    }
   }
 
   Future<void> save({bool generate = false}) async {
@@ -955,13 +975,32 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   }
 
   Future<void> openArtworkAssistant() async {
-    if (!flush()) return;
-    final imageId = work.image.id;
-    if (await activateChat(ref, artworkTarget(imageId)) &&
-        mounted &&
-        work.image.id == imageId) {
-      widget.openChat();
+    if (isCanvas) {
+      if (await activateChat(ref, newImageTarget) && mounted) widget.openChat();
+      return;
     }
+    if (!flush()) return;
+    final target = work;
+    if (!await activateChat(ref, artworkTarget(target.image.id)) ||
+        !mounted ||
+        work != target ||
+        switching) {
+      return;
+    }
+    bindArtworkAssistant(target);
+    widget.openChat();
+  }
+
+  void bindArtworkAssistant(StudioWork target) {
+    if (!mainEditor || widget.promptOnly) return;
+    _releaseArtworkChat?.call();
+    _releaseArtworkChat = ref
+        .read(agentChatNotifierProvider.notifier)
+        .bindArtworkChat(artworkTarget(target.image.id), () {
+          if (!mounted || switching || work != target) return null;
+          final command = artworkCommand('', attachReferences: false);
+          return command.available ? command : null;
+        });
   }
 
   Future<void> ask(String goal, {bool command = false}) async {
@@ -989,6 +1028,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
       AppToast.warning(context, l.studio_composer);
       return;
     }
+    bindArtworkAssistant(target);
     if (command && mainEditor && goal.trim().isNotEmpty) {
       if (!await persist() || !mounted || !current()) return;
       if (instruction.text == goal) {
@@ -1123,7 +1163,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     ];
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: _surface,
+      backgroundColor: overlaySurfaceColor(Theme.of(context).colorScheme),
       useSafeArea: true,
       builder: (ctx) => SafeArea(
         child: ListView(
@@ -1176,7 +1216,9 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
                   selected.localEdit
                       ? side(e.key)
                       : '${scope(e.key)} · ${side(e.key)}',
-                  style: const TextStyle(color: _muted),
+                  style: TextStyle(
+                    color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 SelectableText(e.value),
               ],
@@ -1330,9 +1372,13 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   Widget suggestion(StudioWord word, String replacement) => Row(
     children: [
       Expanded(child: StudioTagLabel(word.span.raw, label: word.label)),
-      const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 6),
-        child: Icon(Icons.arrow_forward, size: 16, color: _muted),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Icon(
+          Icons.arrow_forward,
+          size: 16,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
       ),
       Expanded(child: StudioTagLabel(replacement, label: replacement)),
     ],
@@ -1461,7 +1507,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
             CreationStatus(
               message: commandStatus!,
               target: artworkTarget(work.image.id),
-              open: widget.openChat,
+              open: openArtworkAssistant,
             ),
           assistant(singleLinePreview: singleLinePreview),
           const SizedBox(height: 8),
@@ -1638,7 +1684,13 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
                           checking ? l.studio_check : groupName(widget.group!),
                         ),
                   actions: [
-                    if (mainEditor) GeneralAssistant(open: widget.openChat),
+                    if (mainEditor && isCanvas)
+                      GeneralAssistant(open: widget.openChat),
+                    if (mainEditor && !isCanvas)
+                      AgentChatEntryButton(
+                        target: artworkTarget(work.image.id),
+                        onPressed: openArtworkAssistant,
+                      ),
                     if (!mainEditor)
                       IconButton(
                         tooltip: l.studio_record,

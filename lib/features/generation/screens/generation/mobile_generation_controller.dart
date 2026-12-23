@@ -27,6 +27,13 @@ class MobileGenerationController extends ChangeNotifier
         mobileShellOverlayNotifierProvider.notifier,
       ) {
     WidgetsBinding.instance.addObserver(this);
+    _promptMaximizeSubscription = ref.listenManual(
+      promptMaximizeNotifierProvider,
+      (_, maximized) {
+        // 跳转其他分支时，外壳会直接退出最大化。
+        if (!maximized) _setOverlay(MobileShellOverlay.promptEditor, false);
+      },
+    );
     final storage = ref.read(localStorageServiceProvider);
     showGestureHint =
         !(storage.getSetting<bool>(
@@ -52,6 +59,7 @@ class MobileGenerationController extends ChangeNotifier
 
   final WidgetRef ref;
   final MobileShellOverlayNotifier shellOverlayNotifier;
+  late final ProviderSubscription<bool> _promptMaximizeSubscription;
   final GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>();
   final FocusScopeNode agentFocusScope = FocusScopeNode(
     debugLabel: 'Mobile agent chat',
@@ -380,6 +388,7 @@ class MobileGenerationController extends ChangeNotifier
 
   @override
   void dispose() {
+    _promptMaximizeSubscription.close();
     agentFocusScope.dispose();
     _disposed = true;
     gestureHintTimer?.cancel();

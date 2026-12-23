@@ -6,8 +6,9 @@ import '../providers/agent_chat_notifier.dart';
 import 'agent_chat_entry_button.dart';
 import 'agent_chat_panel.dart';
 
+export '../services/creation_command.dart' show artworkTarget;
+
 const newImageTarget = 'generation';
-String artworkTarget(String id) => 'artwork:$id';
 
 class AssistantHost extends InheritedWidget {
   const AssistantHost({super.key, required this.open, required super.child});
@@ -46,10 +47,10 @@ void openCanvasChat(BuildContext context) {
 
 Future<bool> activateChat(WidgetRef ref, String? target) async {
   final context = ref.context;
-  final active = await ref
-      .read(agentChatNotifierProvider.notifier)
-      .activateTarget(target);
+  final chat = ref.read(agentChatNotifierProvider.notifier);
+  final active = await chat.activateTarget(target);
   if (!context.mounted) return false;
+  if (active) chat.clearArtworkBinding();
   if (!active) AppToast.info(context, context.l10n.studio_composer);
   return active;
 }

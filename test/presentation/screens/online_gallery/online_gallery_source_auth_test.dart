@@ -35,6 +35,8 @@ import 'package:nai_launcher/features/gallery/widgets/danbooru_post_card.dart';
 import 'package:nai_launcher/features/gallery/widgets/gelbooru_credentials_dialog.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
+import '../../../helpers/enqueue_result_fixture.dart';
+
 void main() {
   setUp(() {
     VisibilityDetectorController.instance.updateInterval = Duration.zero;
@@ -2858,7 +2860,9 @@ class _AuthenticatedGelbooruAuth extends GelbooruAuth {
   Future<void> ensureInitialized() async {}
 }
 
-class _TestReplicationQueueNotifier extends ReplicationQueueNotifier {
+class _TestReplicationQueueNotifier extends ResultQueueNotifier {
+  _TestReplicationQueueNotifier() : super(EnqueueFixture.saved);
+
   @override
   ReplicationQueueState build() =>
       const ReplicationQueueState(isLoading: false);

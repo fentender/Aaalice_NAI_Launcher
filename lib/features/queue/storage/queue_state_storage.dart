@@ -42,7 +42,10 @@ class QueueExecutionStateData {
     'skippedCount': skippedCount,
     'autoExecuteEnabled': autoExecuteEnabled,
     'taskIntervalSeconds': taskIntervalSeconds,
-    'failureStrategy': failureStrategy.index,
+    'failureStrategy': switch (failureStrategy) {
+      FailureHandlingStrategy.skip => 1,
+      FailureHandlingStrategy.pauseAndWait => 2,
+    },
     'isPaused': isPaused,
     'currentTaskId': currentTaskId,
     'failedTaskIds': failedTaskIds,
@@ -56,8 +59,10 @@ class QueueExecutionStateData {
       autoExecuteEnabled: json['autoExecuteEnabled'] as bool? ?? false,
       taskIntervalSeconds:
           (json['taskIntervalSeconds'] as num?)?.toDouble() ?? 0.0,
-      failureStrategy:
-          FailureHandlingStrategy.values[json['failureStrategy'] as int? ?? 1],
+      // 沿用存储中的编号；曾保存为 0 的自动重试按原有实际行为跳过。
+      failureStrategy: json['failureStrategy'] == 2
+          ? FailureHandlingStrategy.pauseAndWait
+          : FailureHandlingStrategy.skip,
       isPaused: json['isPaused'] as bool? ?? false,
       currentTaskId: json['currentTaskId'] as String?,
       failedTaskIds:

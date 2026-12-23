@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:typed_data';
 
+import 'package:collection/collection.dart';
+
 import '../generation/data/datasources/remote/local_image_api.dart';
 import 'showroom_cache.dart';
 
@@ -29,15 +31,29 @@ final class ModelCatalog {
   final LinkedHashMap<String, Uint8List> _bytes;
   final _pending = <String, Future<Uint8List>>{};
 
-  static List<LocalImageModel> _visibleModels(List<LocalImageModel> all) =>
-      List.unmodifiable(
-        all.where(
-          (model) => !model.inputs.any(
-            (field) =>
-                field['required'] == true && field['display'] == 'hidden',
-          ),
-        ),
-      );
+  static List<LocalImageModel> _visibleModels(
+    List<LocalImageModel> all, {
+    ModelCatalog? existing,
+  }) {
+    // 展图和其他工作流的变动也会改变目录版本。未变更的工作流继续持有原草稿。
+    final previous = {
+      for (final m in existing?.models ?? const <LocalImageModel>[]) m.id: m,
+    };
+    final visible = <LocalImageModel>[];
+    for (final model in all) {
+      if (model.inputs.any(
+        (field) => field['required'] == true && field['display'] == 'hidden',
+      )) {
+        continue;
+      }
+      final old = previous[model.id];
+      final unchanged =
+          old != null &&
+          const DeepCollectionEquality().equals(old.toJson(), model.toJson());
+      visible.add(unchanged ? old : model);
+    }
+    return List.unmodifiable(visible);
+  }
 
   /// 仅从本地持久化快照构建只读目录，供启动/重连前秒开展示。
   static Future<ModelCatalog?> fromCache(
@@ -84,7 +100,6 @@ final class ModelCatalog {
       );
     }
 
-    final visible = _visibleModels(response.models);
     final version = response.version ?? '';
     final sameContent =
         existing != null &&
@@ -97,7 +112,9 @@ final class ModelCatalog {
 
     final next = ModelCatalog._(
       api,
-      sameContent ? existing.models : visible,
+      sameContent
+          ? existing.models
+          : _visibleModels(response.models, existing: existing),
       showcase: sameContent
           ? existing.showcase
           : Map.unmodifiable(response.showcase),
@@ -108,42 +125,20 @@ final class ModelCatalog {
     );
     api.showcase = Map<String, Map<String, dynamic>>.from(next.showcase);
 
-    if (effectiveCache != null) {
-      if (!sameContent && effectivePeer != null && effectivePeer.isNotEmpty) {
-        unawaited(
-          effectiveCache.saveCatalog(
-            effectivePeer,
-            version: next.version,
-            models: next.models,
-            showcase: next.showcase,
-          ),
-        );
-      }
-      if (!sameContent) {
-        unawaited(effectiveCache.pruneSamples(next.referencedResources));
-      }
+    if (!sameContent &&
+        effectiveCache != null &&
+        effectivePeer != null &&
+        effectivePeer.isNotEmpty) {
+      unawaited(
+        effectiveCache.saveCatalog(
+          effectivePeer,
+          version: next.version,
+          models: next.models,
+          showcase: next.showcase,
+        ),
+      );
     }
     return next;
-  }
-
-  /// 当前目录所有有效模型引用的全部展图/样片资源键。
-  Set<String> get referencedResources {
-    final keys = <String>{};
-    for (final card in showcase.values) {
-      for (final sample in (card['samples'] as List? ?? const [])) {
-        if (sample is Map) {
-          if (sample['image'] case final String id) keys.add(id);
-          if (sample['thumbnail'] case final String id) keys.add(id);
-        }
-      }
-      for (final slot in (card['featured'] as List? ?? const [])) {
-        if (slot is Map) {
-          if (slot['image'] case final String id) keys.add(id);
-          if (slot['thumbnail'] case final String id) keys.add(id);
-        }
-      }
-    }
-    return keys;
   }
 
   void _storeBytes(String resource, Uint8List bytes) {

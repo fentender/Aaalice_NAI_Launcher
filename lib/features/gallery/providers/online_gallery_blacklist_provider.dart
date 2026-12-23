@@ -95,8 +95,6 @@ class OnlineGalleryBlacklistState {
 class OnlineGalleryBlacklistNotifier
     extends Notifier<OnlineGalleryBlacklistState> {
   static const Duration _startupSyncMinInterval = Duration(minutes: 30);
-  static const Duration _authWaitStep = Duration(milliseconds: 500);
-  static const int _authWaitMaxRounds = 24;
 
   late LocalStorageService _storage;
   late OnlineGalleryBlacklistRepository _repository;
@@ -272,8 +270,8 @@ class OnlineGalleryBlacklistNotifier
   Future<void> syncOnStartup() async {
     await ensureInitialized();
     if (!ref.mounted || !state.autoSyncOnStartup) return;
-    final auth = await _waitAuthReadyForStartup();
-    if (!ref.mounted || !auth.isLoggedIn) return;
+    await ref.read(danbooruAuthProvider.notifier).ensureInitialized();
+    if (!ref.mounted || !ref.read(danbooruAuthProvider).isLoggedIn) return;
     final hasRelevantPendingDeletion =
         _store.pendingRemoteDeletions.any(state.remoteTags.contains) ||
         (state.lastSyncAt == null && _store.pendingRemoteDeletions.isNotEmpty);
@@ -295,7 +293,9 @@ class OnlineGalleryBlacklistNotifier
   }) async {
     await ensureInitialized();
     if (!ref.mounted) return null;
-    final operation = _beginRemoteOperation(GalleryBlacklistSyncPhase.pulling);
+    final operation = await _beginRemoteOperation(
+      GalleryBlacklistSyncPhase.pulling,
+    );
     if (operation == null) return null;
     final (generation, accountKey, cancelToken) = operation;
     try {
@@ -370,7 +370,7 @@ class OnlineGalleryBlacklistNotifier
   Future<GalleryBlacklistPushPreview?> preparePushToCloud() async {
     await ensureInitialized();
     if (!ref.mounted) return null;
-    final operation = _beginRemoteOperation(
+    final operation = await _beginRemoteOperation(
       GalleryBlacklistSyncPhase.preparingPush,
     );
     if (operation == null) return null;
@@ -431,7 +431,9 @@ class OnlineGalleryBlacklistNotifier
       await _setSyncError('Blacklist changed; review the cloud diff again');
       return false;
     }
-    final operation = _beginRemoteOperation(GalleryBlacklistSyncPhase.pushing);
+    final operation = await _beginRemoteOperation(
+      GalleryBlacklistSyncPhase.pushing,
+    );
     if (operation == null) return false;
     final (generation, accountKey, cancelToken) = operation;
     final targetTags = immutableTagSet(_store.desiredTags);
@@ -528,16 +530,6 @@ class OnlineGalleryBlacklistNotifier
   String? _accountKey(DanbooruAuthState? auth) {
     final user = auth?.user;
     return user == null ? null : 'danbooru:${user.id}';
-  }
-
-  Future<DanbooruAuthState> _waitAuthReadyForStartup() async {
-    var auth = ref.read(danbooruAuthProvider);
-    for (var i = 0; i < _authWaitMaxRounds && auth.isLoading; i++) {
-      await Future<void>.delayed(_authWaitStep);
-      if (!ref.mounted) return auth;
-      auth = ref.read(danbooruAuthProvider);
-    }
-    return auth;
   }
 
   Future<T> _enqueueMutation<T>(Future<T> Function() action) async {
@@ -637,9 +629,11 @@ class OnlineGalleryBlacklistNotifier
     );
   }
 
-  (int, String, CancelToken)? _beginRemoteOperation(
+  Future<(int, String, CancelToken)?> _beginRemoteOperation(
     GalleryBlacklistSyncPhase phase,
-  ) {
+  ) async {
+    await ref.read(danbooruAuthProvider.notifier).ensureInitialized();
+    if (!ref.mounted) return null;
     final auth = ref.read(danbooruAuthProvider);
     final accountKey = _accountKey(auth);
     if (!auth.isLoggedIn ||
@@ -712,7 +706,9 @@ class OnlineGalleryBlacklistNotifier
   }
 
   Future<void> _syncIncrementally() async {
-    final operation = _beginRemoteOperation(GalleryBlacklistSyncPhase.pushing);
+    final operation = await _beginRemoteOperation(
+      GalleryBlacklistSyncPhase.pushing,
+    );
     if (operation == null) return;
     _incrementalSyncRequested = false;
     final (generation, accountKey, cancelToken) = operation;

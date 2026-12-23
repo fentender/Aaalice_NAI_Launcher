@@ -231,14 +231,16 @@ class _ImageOperationState extends ConsumerState<_ImageOperation> {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          ParameterChoice<bool>(
-            value: enhance,
-            options: {false: l.workspace_upscale, true: l.workspace_enhance},
-            changed: (value) => setState(() {
-              enhance = value;
-              select(pc.canvasDraft(operation)?.model);
-            }),
-          ),
+          if (pc.canvasWorkflows('enhance').isNotEmpty &&
+              pc.canvasWorkflows('upscale').isNotEmpty)
+            ParameterChoice<bool>(
+              value: enhance,
+              options: {false: l.workspace_upscale, true: l.workspace_enhance},
+              changed: (value) => setState(() {
+                enhance = value;
+                select(pc.canvasDraft(operation)?.model);
+              }),
+            ),
           if (model != null && models.contains(model))
             ParameterChoice<LocalImageModel>(
               value: model!,

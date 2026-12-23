@@ -14,6 +14,7 @@ import '../../desktop/presentation/mcp/widgets/mcp_approval_banner.dart';
 import '../../shared/providers/layout_state_provider.dart';
 import '../../shared/widgets/navigation/main_nav_rail.dart';
 import '../../shared/router/app_branch.dart';
+import '../../features/settings/screens/settings/settings_screen.dart';
 import '../../features/settings/widgets/common/update_notice_banner.dart';
 import 'global_status_banners.dart';
 import 'shell_panel_dismiss_scope.dart';
@@ -244,8 +245,8 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                             ),
                             onQueueStarted: () => widget.navigationShell
                                 .goBranch(AppBranch.generation.index),
-                            onOpenAgentSettings: () => widget.navigationShell
-                                .goBranch(AppBranch.settings.index),
+                            onOpenAgentSettings: () =>
+                                SettingsScreen.openAgentSection(context),
                             onPopOutAgent: _popOutAgent,
                           ),
                         ),
@@ -253,8 +254,8 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                           key: const ValueKey('desktop-floating-agent-layer'),
                           child: AgentChatFloatingLayer(
                             onDock: _dockFloatingAgent,
-                            onOpenSettings: () => widget.navigationShell
-                                .goBranch(AppBranch.settings.index),
+                            onOpenSettings: () =>
+                                SettingsScreen.openAgentSection(context),
                           ),
                         ),
                         const McpApprovalOverlay(

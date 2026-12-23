@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/constants/api_constants.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
@@ -58,6 +59,7 @@ void main() {
       test(
         'random apply honors formatting=$enabled and spaces=$spaces',
         () async {
+          FlutterSecureStorage.setMockInitialValues({});
           final container = createContainer();
           await container
               .read(imageGenerationNotifierProvider.notifier)

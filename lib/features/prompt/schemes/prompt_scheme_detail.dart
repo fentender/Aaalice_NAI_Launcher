@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/platform/image_file_picker.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../../../shared/widgets/common/app_toast.dart';
+import '../../../shared/widgets/common/themed_confirm_dialog.dart';
 import '../../artwork/screens/generation/creation_actions.dart';
 import '../../artwork/screens/generation/studio_translations.dart';
 import '../../artwork/studio_catalog.dart';
@@ -61,24 +62,12 @@ class _PromptSchemeDetailState extends ConsumerState<PromptSchemeDetail> {
   }
 
   Future<void> delete(PromptScheme scheme) async {
-    final l = context.l10n;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await ThemedConfirmDialog.showDelete(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l.scheme_delete),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l.common_cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l.common_delete),
-          ),
-        ],
-      ),
+      itemName: scheme.name,
+      title: context.l10n.scheme_delete,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     final remove = store;
     final navigator = Navigator.of(context);
     final deleted = await saveCreation(context, () => remove.delete(scheme.id));

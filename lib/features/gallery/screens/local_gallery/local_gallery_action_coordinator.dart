@@ -13,6 +13,7 @@ import 'package:path/path.dart' as path;
 import '../../mosaic/mosaic_derivative_registry.dart';
 import '../../../../core/platform/platform_capabilities.dart';
 import '../../../agent/agent/resources/agent_chat_resource_reference.dart';
+import '../../../artwork/studio_draft.dart';
 import '../../../../shared/database/database_providers.dart';
 import '../../../../mobile/core/services/android_media_store_service.dart';
 import '../../../../core/services/file_export_service.dart';
@@ -493,6 +494,7 @@ class LocalGalleryActionCoordinator {
           computerReceipt != null || metadata?.hasData == true,
       hasPrompt: hasGalleryPositivePrompt(metadata),
       hasSchemePrompt: hasGallerySchemePrompt(metadata),
+      hasTransferablePrompt: hasGalleryMainPrompt(metadata),
       hasSeed: metadata?.seed != null,
       isKritaConnected:
           PlatformCapabilities.current.supportsKritaBridge &&
@@ -537,6 +539,14 @@ class LocalGalleryActionCoordinator {
       case LocalImageContextAction.removeFromAlbum:
         await removeSelectedFromAlbum({record.path});
       case LocalImageContextAction.sendToTextToImage:
+        await ImageSendActionDispatcher.handle(
+          context: _context(),
+          ref: _ref,
+          action: request.action,
+          fileName: path.basename(record.path),
+          loadBytes: () => File(record.path).readAsBytes(),
+          indexedMetadata: availableMetadata,
+        );
       case LocalImageContextAction.importMetadata:
         await importImageMetadata(record);
       case LocalImageContextAction.saveAsScheme:
@@ -545,10 +555,6 @@ class LocalGalleryActionCoordinator {
         await _sendToImg2Img(record, onSent);
       case LocalImageContextAction.sendToReversePrompt:
         await _sendToReversePrompt(record, onSent);
-      case LocalImageContextAction.sendToStyleTransfer:
-      case LocalImageContextAction.sendToPreciseReference:
-      case LocalImageContextAction.saveToPreciseRefLibrary:
-        break;
       case LocalImageContextAction.sendToKrita:
         await _sendToKrita(record);
       case LocalImageContextAction.upscale:
@@ -561,8 +567,6 @@ class LocalGalleryActionCoordinator {
           fileName: path.basename(record.path),
           loadBytes: () => File(record.path).readAsBytes(),
         );
-      case LocalImageContextAction.shareToDiscord:
-        break;
       case LocalImageContextAction.createWatermark:
         await WatermarkEditorLauncher.openForLocalPath(
           context: _context(),
@@ -742,6 +746,14 @@ class LocalGalleryActionCoordinator {
         read: _ref.read,
         metadata: metadata,
       );
+    } on LockedTermsException {
+      if (_mounted()) {
+        AppToast.warning(_context(), _context().l10n.studio_protected);
+      }
+    } on CanvasParameterLockException {
+      if (_mounted()) {
+        AppToast.warning(_context(), _context().l10n.studio_protected);
+      }
     } catch (error, stackTrace) {
       AppLogger.e('导入图片元数据失败', error, stackTrace, 'LocalGallery');
       if (_mounted()) {

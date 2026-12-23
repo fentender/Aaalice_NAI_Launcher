@@ -84,18 +84,6 @@ void sendHistoryImageToImageToImage(
   AppToast.success(context, context.l10n.drop_addedToImg2Img);
 }
 
-Future<void> sendHistoryImageToVibeTransfer(
-  BuildContext context,
-  WidgetRef ref,
-  GeneratedImage image,
-) async {}
-
-Future<void> sendHistoryImageToPreciseReference(
-  BuildContext context,
-  WidgetRef ref,
-  GeneratedImage image,
-) async {}
-
 /// 显示保存到词库对话框
 Future<void> showSaveHistoryImageToLibraryDialog(
   BuildContext context,

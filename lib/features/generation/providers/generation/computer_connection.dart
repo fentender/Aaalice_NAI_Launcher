@@ -37,7 +37,10 @@ final class ComputerConnection {
     code = data['code'] as String;
     target = data['target'] as String?;
     // 重连期间先挂上本地目录快照，保证模型展厅秒开且无需等网络。
-    cachedCatalog = await ModelCatalog.fromCache(_cache, _peerKeyFor(address));
+    cachedCatalog ??= await ModelCatalog.fromCache(
+      _cache,
+      _peerKeyFor(address),
+    );
     if (cachedCatalog != null) onCached?.call();
     await _open(address, code);
     if (_closed) return;
@@ -46,12 +49,6 @@ final class ComputerConnection {
 
   Future<bool> connect(String nextAddress, String nextCode) async {
     final changed = address != nextAddress || code != nextCode;
-    if (changed) {
-      cachedCatalog = await ModelCatalog.fromCache(
-        _cache,
-        _peerKeyFor(nextAddress),
-      );
-    }
     await _open(nextAddress, nextCode);
     if (_closed) return false;
     await _save(changed ? const Uuid().v4() : target ?? const Uuid().v4());
@@ -70,10 +67,11 @@ final class ComputerConnection {
     final next = LocalImageApi(nextAddress, nextCode);
     final peerKey = _peerKeyFor(nextAddress);
     final samePeer = address == nextAddress && code == nextCode;
-    final baseline = samePeer
-        ? (catalog ?? cachedCatalog)
-        : (cachedCatalog?.peerKey == peerKey ? cachedCatalog : null);
     try {
+      // 换电脑时等待新连接成功后再替换目录，失败不能污染原电脑的离线快照。
+      final baseline = samePeer
+          ? activeCatalog
+          : await ModelCatalog.fromCache(_cache, peerKey);
       final loaded = await ModelCatalog.load(
         next,
         existing: baseline,

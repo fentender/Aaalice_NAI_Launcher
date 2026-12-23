@@ -167,13 +167,13 @@ void main() {
     final count = _sliderNode('重试次数');
     expect(find.text(count.value), findsOneWidget);
     final before = int.parse(RegExp(r'\d+').firstMatch(count.value)![0]!);
+    expect(count.increasedValue, '最多 ${before + 1} 次');
     tester.semantics.increase(
       find.semantics.byPredicate(
         (node) => node.flagsCollection.isSlider && node.label == '重试次数',
       ),
     );
     await tester.pumpAndSettle();
-    expect(count.increasedValue, '最多 ${before + 1} 次');
     expect(storage.values[StorageKeys.queueRetryCount], before + 1);
   });
 

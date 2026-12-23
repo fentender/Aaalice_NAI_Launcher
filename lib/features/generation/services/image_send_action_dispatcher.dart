@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -15,8 +14,16 @@ import '../../../desktop/presentation/screens/dlss/dlss_enhancement_panel.dart';
 import '../../settings/screens/watermark/watermark_editor_launcher.dart';
 import '../../../desktop/presentation/utils/krita_send_helper.dart';
 import '../../../shared/widgets/common/app_toast.dart';
+import '../../artwork/studio_draft.dart';
+import '../../gallery/data/models/gallery/nai_image_metadata.dart';
+import '../../gallery/data/services/image_metadata_service.dart';
+import '../../gallery/data/services/metadata/comfy_generation_metadata.dart';
+import '../../gallery/data/services/metadata/local_generation_metadata.dart';
+import '../../gallery/utils/local_gallery_metadata_resolver.dart';
 import '../../gallery/widgets/gallery/local_image_context_menu.dart';
 import '../../gallery/services/image_metadata_import_workflow.dart';
+import '../data/datasources/remote/local_image_api.dart';
+import 'generation_prompt_transfer_service.dart';
 import 'image_workflow_launcher.dart';
 
 /// Dispatches the reusable "send image to..." actions shared by image menus.
@@ -29,6 +36,7 @@ class ImageSendActionDispatcher {
     required LocalImageContextAction action,
     required String fileName,
     required Future<Uint8List> Function() loadBytes,
+    NaiImageMetadata? indexedMetadata,
   }) async {
     try {
       final bytes = await loadBytes();
@@ -41,6 +49,7 @@ class ImageSendActionDispatcher {
         case LocalImageContextAction.removeFromAlbum:
           return;
         case LocalImageContextAction.sendToTextToImage:
+          await _sendPrompts(context, ref, bytes, indexedMetadata);
         case LocalImageContextAction.importMetadata:
           await _importMetadata(context, ref, bytes);
         case LocalImageContextAction.sendToImg2Img:
@@ -60,10 +69,6 @@ class ImageSendActionDispatcher {
             context,
             context.l10n.localGallery_sentToReversePrompt,
           );
-        case LocalImageContextAction.sendToStyleTransfer:
-        case LocalImageContextAction.sendToPreciseReference:
-        case LocalImageContextAction.saveToPreciseRefLibrary:
-          break;
         case LocalImageContextAction.sendToKrita:
           await KritaSendHelper.sendImageBytes(
             context,
@@ -75,8 +80,6 @@ class ImageSendActionDispatcher {
           await ImageWorkflowLauncher.openUpscale(ref, bytes);
         case LocalImageContextAction.dlssEnhance:
           await showDlssEnhancement(context, bytes);
-        case LocalImageContextAction.shareToDiscord:
-          await _shareToDiscord(context, ref, bytes, fileName);
         case LocalImageContextAction.createWatermark:
           await WatermarkEditorLauncher.open(
             context: context,
@@ -98,6 +101,10 @@ class ImageSendActionDispatcher {
         case LocalImageContextAction.delete:
           return;
       }
+    } on LockedTermsException {
+      if (context.mounted) {
+        AppToast.warning(context, context.l10n.studio_protected);
+      }
     } catch (error, stackTrace) {
       AppLogger.e(
         'Image send action failed',
@@ -108,6 +115,45 @@ class ImageSendActionDispatcher {
       if (context.mounted) {
         AppToast.error(context, context.l10n.localGallery_sendFailed('$error'));
       }
+    }
+  }
+
+  static Future<void> _sendPrompts(
+    BuildContext context,
+    WidgetRef ref,
+    Uint8List bytes,
+    NaiImageMetadata? indexedMetadata,
+  ) async {
+    final receipt = _readReceipt(bytes);
+    final metadata = receipt != null
+        ? ComfyGenerationMetadata.fromReceipt(receipt)
+        : await ImageMetadataService().getMetadataFromBytes(bytes) ??
+              indexedMetadata;
+    if (!context.mounted) return;
+    if (!hasGalleryMainPrompt(metadata)) {
+      AppToast.warning(context, context.l10n.metadataImport_noDataFound);
+      return;
+    }
+    final record = metadata!;
+    ref
+        .read(generationPromptTransferServiceProvider)
+        .replaceImagePrompts(
+          positive: receipt != null ? record.prompt : record.mainPrompt,
+          negative: receipt != null
+              ? record.negativePrompt
+              : record.mainNegativePrompt,
+          resolved: receipt != null,
+        );
+    context.go(AppRoutes.generation);
+    AppToast.success(context, context.l10n.localGallery_promptsSent);
+  }
+
+  static LocalGenerationReceipt? _readReceipt(Uint8List bytes) {
+    try {
+      return LocalGenerationMetadata.read(bytes);
+    } on FormatException catch (error) {
+      AppLogger.w('无法读取电脑生图回执：${error.message}', 'ImageSendAction');
+      return null;
     }
   }
 
@@ -151,11 +197,4 @@ class ImageSendActionDispatcher {
       bytes: bytes,
     );
   }
-
-  static Future<void> _shareToDiscord(
-    BuildContext context,
-    WidgetRef ref,
-    Uint8List bytes,
-    String fileName,
-  ) async {}
 }

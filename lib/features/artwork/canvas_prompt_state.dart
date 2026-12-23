@@ -1,11 +1,17 @@
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/storage/secure_storage_service.dart';
 import '../generation/providers/generation/generation_params_notifier.dart';
+import '../generation/providers/generation/generation_settings_notifiers.dart';
 import '../generation/providers/generation/image_workflow_controller.dart';
 import '../generation/providers/generation/local_generation_controller.dart';
 import '../prompt/providers/fixed_tags_provider.dart';
+import '../prompt/providers/prompt_config_provider.dart';
+import '../prompt/services/prompt_formatting_policy.dart';
+import '../prompt/utils/prompt_edit_document.dart';
 import 'studio_draft.dart';
+import 'studio_library.dart';
 import 'studio_presets.dart';
 import 'studio_selection.dart';
 
@@ -45,6 +51,7 @@ final canvasPromptProvider =
 /// 画布提示词与锁定状态的唯一所有者。
 class CanvasPromptNotifier extends Notifier<CanvasPromptSnapshot?> {
   bool _restoring = false;
+  ({StudioDraft before, StudioDraft after})? _randomEdit;
 
   static String? canvasModelKey(Ref ref) {
     final pc = ref.read(localGenerationProvider);
@@ -220,6 +227,109 @@ class CanvasPromptNotifier extends Notifier<CanvasPromptSnapshot?> {
     } finally {
       _restoring = false;
     }
+  }
+
+  StudioDraft? randomUndoFor(StudioDraft draft) =>
+      _randomEdit?.after == draft ? _randomEdit?.before : null;
+
+  /// 面板、骰子和抽卡共用画布选库。未选库时使用生成页的全局配方。
+  Future<String?> drawRandom({
+    int field = 0,
+    int? group,
+    int? seed,
+    String? model,
+    bool Function()? current,
+  }) async {
+    if (!ref.read(randomPromptToolsVisibilityProvider)) return null;
+    final snapshot = sync();
+    final baseline = state;
+    final draft = snapshot.draft;
+    final sourceModel = ref.read(generationParamsNotifierProvider).model;
+    final recipeModel = model ?? sourceModel;
+    final terms = StudioResources(ref.read(secureStorageServiceProvider), 0);
+    await terms.load();
+    if (!ref.mounted) return null;
+    final hidden = terms.hidden;
+
+    final recipe = draft.libraryId;
+    final StudioLibrary? library;
+    final StudioDraft drawSource;
+    final List<String> tags;
+    if (recipe == null) {
+      final policy = ref.read(promptFormattingPolicyProvider);
+      final result = await ref
+          .read(promptConfigNotifierProvider.notifier)
+          .generateRandomPrompt(model: recipeModel, seed: seed);
+      library = null;
+      drawSource = draft;
+      final prompt = policy.apply(result.mergedPrompt, convertSdSyntax: false);
+      tags = PromptEditDocument.parse(prompt)
+          .where(
+            (span) =>
+                span.complete &&
+                !span.disabled &&
+                !StudioSelection.keys(span.raw).any(hidden.contains),
+          )
+          .map((span) => span.raw)
+          .toSet()
+          .toList();
+    } else {
+      final provider = studioLibraryProvider((
+        library: recipe,
+        model: recipeModel,
+      ));
+      final subscription = ref.listen(provider, (_, _) {});
+      try {
+        final loaded = await ref.read(provider.future);
+        if (!ref.mounted) return null;
+        library = loaded;
+        drawSource = draft.useLibrary(loaded);
+        tags = await loaded.draw(
+          drawSource,
+          field,
+          group: group,
+          seed: seed,
+          hidden: hidden,
+        );
+        if (!ref.mounted ||
+            !identical(subscription.read().asData?.value, loaded)) {
+          return null;
+        }
+      } finally {
+        subscription.close();
+      }
+    }
+
+    if (!ref.mounted ||
+        (current != null && !current()) ||
+        !identical(state, baseline) ||
+        ref.read(generationParamsNotifierProvider).model != sourceModel ||
+        !ref.read(randomPromptToolsVisibilityProvider) ||
+        tags.isEmpty) {
+      return null;
+    }
+    final fixed = fixedTermsFor(field, modelKey: snapshot.model);
+    final updated = library == null
+        ? drawSource.checkFieldEdit(
+            field,
+            tags.join(', '),
+            fixedTerms: (_) => fixed,
+            protectIncomplete: true,
+          ).draft
+        : library.applyDraw(drawSource, field, tags, fixed: fixed);
+    if (updated == null ||
+        updated.presetFields[field] == snapshot.published[field] ||
+        updated.effectiveFields[field] == draft.effectiveFields[field]) {
+      return null;
+    }
+    commit(updated);
+    final applied = _readValues()[field];
+    if (applied != updated.presetFields[field] ||
+        applied == snapshot.published[field]) {
+      return null;
+    }
+    _randomEdit = (before: draft, after: updated);
+    return applied;
   }
 
   void _writeChangedParams(List<String> previous, List<String> next) {

@@ -10,6 +10,7 @@ import 'package:hive_ce/hive.dart' show HiveError;
 import '../../agent/agent_types.dart';
 import '../../agent/harness/tools/image.dart';
 import '../../../../core/utils/display_thumbnail_utils.dart';
+import '../../../generation/data/datasources/remote/local_image_api.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
 import 'agent_resource_resolver.dart';
 import 'defined_agent_tool.dart';
@@ -64,7 +65,9 @@ final class LocalGenerationToolbox {
       description:
           'Submit one published computer workflow. Use exact field IDs from '
           'list_local_generation_workflows. Omit optional fields to use their '
-          'defaults. Returns task_id when accepted.',
+          'defaults. Returns task_id when accepted. On submission_unconfirmed '
+          'use get_local_generation_task with the returned task_id. '
+          'Do not submit the same request again.',
       parameters: toolboxObject(
         properties: {
           'model': {'type': 'string', 'description': 'Workflow ID.'},
@@ -161,6 +164,13 @@ final class LocalGenerationToolbox {
   ) async {
     try {
       return await run();
+    } on UnconfirmedImageSubmission catch (pending) {
+      return agentToolError(
+        'submission_unconfirmed',
+        'The computer may have accepted the request. Check the original '
+            'task with get_local_generation_task. Do not resubmit.',
+        details: {'task_id': pending.requestId},
+      );
     } on FormatException catch (error) {
       return agentToolError('invalid_workflow_request', error.message);
     } on GenerationImageResourceException catch (error) {
@@ -179,7 +189,7 @@ final class LocalGenerationToolbox {
       final response = error.response;
       final detail = response?.data;
       final message = switch (response?.statusCode) {
-        400 || 502 when detail is String => detail,
+        400 || 409 || 424 || 502 when detail is String => detail,
         404 => 'Task or resource no longer available on the computer.',
         null => 'Unable to reach the computer.',
         final status => 'Computer request failed (HTTP $status).',

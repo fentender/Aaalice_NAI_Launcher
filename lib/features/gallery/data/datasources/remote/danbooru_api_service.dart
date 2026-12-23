@@ -40,19 +40,27 @@ class DanbooruApiService {
   static const String _wikiPageDetailEndpoint = '/wiki_pages';
 
   final Dio _dio;
-  String? _authHeader;
+  final String? Function()? _readAuthHeader;
+  String? _staticAuthHeader;
 
-  DanbooruApiService(this._dio);
+  DanbooruApiService(this._dio, {String? Function()? readAuthHeader})
+    : _readAuthHeader = readAuthHeader;
+
+  String? get _authHeader =>
+      _readAuthHeader == null ? _staticAuthHeader : _readAuthHeader();
 
   void setAuthHeader(String? authHeader) {
-    _authHeader = authHeader;
+    _staticAuthHeader = authHeader;
   }
 
-  Map<String, String> _getHeaders() => {
-    'Accept': 'application/json',
-    'User-Agent': 'NAI-Launcher/1.0',
-    if (_authHeader != null) 'Authorization': _authHeader!,
-  };
+  Map<String, String> _getHeaders() {
+    final authHeader = _authHeader;
+    return {
+      'Accept': 'application/json',
+      'User-Agent': 'NAI-Launcher/1.0',
+      if (authHeader != null) 'Authorization': authHeader,
+    };
+  }
 
   String _buildAuthHeader(DanbooruCredentials credentials) {
     final credentialsStr = '${credentials.username}:${credentials.apiKey}';
@@ -77,35 +85,37 @@ class DanbooruApiService {
 
   // ==================== 用户认证 ====================
 
-  Future<DanbooruUser?> verifyCredentials(
-    DanbooruCredentials credentials,
-  ) async {
-    final authHeader = _buildAuthHeader(credentials);
-    final response = await _dio.get(
-      '$_baseUrl$_profileEndpoint',
-      options: Options(
-        receiveTimeout: _timeout,
-        sendTimeout: _timeout,
-        headers: {..._getHeaders(), 'Authorization': authHeader},
-      ),
-    );
-
-    if (response.statusCode == 200 && response.data is Map<String, dynamic>) {
-      return DanbooruUser.fromJson(response.data as Map<String, dynamic>);
-    }
-    return null;
-  }
-
-  Future<(DanbooruUser?, bool)> verifyCredentialsWithErrorType(
+  /// 只有明确的 HTTP 401 表示凭据失效。其余验证失败可以重试。
+  Future<(DanbooruUser?, bool retryable)> verifyCredentialsWithErrorType(
     DanbooruCredentials credentials,
   ) async {
     try {
-      final user = await verifyCredentials(credentials);
-      return (user, false);
+      final response = await _dio.get<String>(
+        '$_baseUrl$_profileEndpoint',
+        options: Options(
+          receiveTimeout: _timeout,
+          sendTimeout: _timeout,
+          headers: {
+            ..._getHeaders(),
+            'Authorization': _buildAuthHeader(credentials),
+          },
+          // 先读取状态码，避免非 JSON 的错误页干扰 401 判定。
+          responseType: ResponseType.plain,
+          validateStatus: (_) => true,
+          followRedirects: false,
+        ),
+      );
+      if (response.statusCode == 401) return (null, false);
+      final body = response.data;
+      if (response.statusCode != 200 || body == null) return (null, true);
+      final profile = jsonDecode(body);
+      if (profile is! Map<String, dynamic>) return (null, true);
+      return (DanbooruUser.fromJson(profile), false);
     } on DioException catch (e) {
-      if (e.response?.statusCode == 401) return (null, false);
+      return (null, e.response?.statusCode != 401);
+    } on FormatException {
       return (null, true);
-    } catch (_) {
+    } on TypeError {
       return (null, true);
     }
   }
@@ -728,13 +738,9 @@ DanbooruApiService danbooruApiService(Ref ref) {
   addNetworkFailureDiagnostics(dio, scope: 'Danbooru API');
   ref.onDispose(dio.close);
 
-  final service = DanbooruApiService(dio);
-
-  // 监听认证状态变化并更新 auth header
-  ref.watch(danbooruAuthProvider);
-  service.setAuthHeader(
-    ref.read(danbooruAuthProvider.notifier).getAuthHeader(),
+  return DanbooruApiService(
+    dio,
+    readAuthHeader: () =>
+        ref.read(danbooruAuthProvider.notifier).getAuthHeader(),
   );
-
-  return service;
 }

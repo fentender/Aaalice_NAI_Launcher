@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/adaptive/adaptive_presenter.dart';
 import '../../../../shared/themes/theme_extension.dart';
 
 class AgentChatSessionOption {
@@ -42,19 +43,15 @@ class AgentChatSessionPicker extends StatefulWidget {
   final Future<void> Function(String id) onDelete;
 
   Future<void> showHistory(BuildContext context) async {
-    await showModalBottomSheet<void>(
+    await AdaptivePresenter.showPicker<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-      builder: (sheetContext) => FractionallySizedBox(
-        heightFactor: 0.78,
-        child: _pickerBody(
-          onClose: () => Navigator.of(sheetContext).pop(),
-          showClose: true,
-          dense: false,
-        ),
+      initialChildSize: 0.78,
+      width: 480,
+      maxCenteredHeight: 520,
+      builder: (context, scrollController) => _pickerBody(
+        onClose: () => Navigator.of(context).pop(),
+        dense: false,
+        scrollController: scrollController,
       ),
     );
   }
@@ -62,7 +59,7 @@ class AgentChatSessionPicker extends StatefulWidget {
   Widget _pickerBody({
     required VoidCallback onClose,
     required bool dense,
-    bool showClose = false,
+    ScrollController? scrollController,
   }) => _AgentChatSessionPickerBody(
     sessions: sessions,
     activeSessionId: activeSessionId,
@@ -71,8 +68,8 @@ class AgentChatSessionPicker extends StatefulWidget {
     onRename: onRename,
     onDelete: onDelete,
     onClose: onClose,
-    showClose: showClose,
     dense: dense,
+    scrollController: scrollController,
   );
 
   @override
@@ -234,8 +231,8 @@ class _AgentChatSessionPickerBody extends StatefulWidget {
     required this.onRename,
     required this.onDelete,
     required this.onClose,
-    required this.showClose,
     required this.dense,
+    this.scrollController,
   });
 
   final List<AgentChatSessionOption> sessions;
@@ -245,8 +242,8 @@ class _AgentChatSessionPickerBody extends StatefulWidget {
   final Future<void> Function(String id) onRename;
   final Future<void> Function(String id) onDelete;
   final VoidCallback onClose;
-  final bool showClose;
   final bool dense;
+  final ScrollController? scrollController;
 
   @override
   State<_AgentChatSessionPickerBody> createState() =>
@@ -280,14 +277,14 @@ class _AgentChatSessionPickerBodyState
           Padding(
             padding: widget.dense
                 ? const EdgeInsets.fromLTRB(12, 8, 8, 4)
-                : EdgeInsets.fromLTRB(12, widget.showClose ? 0 : 12, 8, 8),
+                : const EdgeInsets.fromLTRB(12, 12, 8, 8),
             child: Row(
               children: [
                 Expanded(
                   child: TextField(
                     key: const ValueKey('agent-chat-session-search'),
                     controller: _searchController,
-                    autofocus: true,
+                    autofocus: widget.dense,
                     onChanged: (value) => setState(() => _query = value),
                     decoration: InputDecoration(
                       isDense: widget.dense,
@@ -311,7 +308,7 @@ class _AgentChatSessionPickerBodyState
                     ),
                   ),
                 ),
-                if (widget.showClose) ...[
+                if (!widget.dense) ...[
                   const SizedBox(width: 4),
                   IconButton(
                     tooltip: MaterialLocalizations.of(
@@ -326,15 +323,22 @@ class _AgentChatSessionPickerBodyState
           ),
           Expanded(
             child: filtered.isEmpty
-                ? Center(
-                    child: Text(
-                      l10n.agentChat_untitled,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                ? ListView(
+                    controller: widget.scrollController,
+                    primary: false,
+                    padding: const EdgeInsets.all(12),
+                    children: [
+                      Text(
+                        l10n.agentChat_untitled,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
+                    ],
                   )
                 : ListView.builder(
+                    controller: widget.scrollController,
                     primary: false,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     itemCount: filtered.length,

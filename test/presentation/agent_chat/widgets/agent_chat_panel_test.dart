@@ -687,17 +687,21 @@ void main() {
       await tester.tap(image, buttons: kSecondaryMouseButton);
       await tester.pump();
       for (final label in [
-        'Send to Text to Image',
+        'Send prompts only',
         'Send to Image2Image',
         'Send to Reverse Prompt',
+        'Send to Krita',
+        'Upscale',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      for (final label in [
         'Send to Vibe Transfer',
         'Send to Precise Reference',
         'Save to Precise Ref Library',
-        'Send to Krita',
-        'Upscale',
         'Share to Discord',
       ]) {
-        expect(find.text(label), findsOneWidget, reason: label);
+        expect(find.text(label), findsNothing, reason: label);
       }
       await tester.tapAt(Offset.zero);
       await tester.pump();

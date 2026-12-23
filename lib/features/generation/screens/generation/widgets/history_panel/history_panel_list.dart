@@ -46,13 +46,9 @@ class HistoryPanelList extends StatelessWidget {
     required this.onFullscreen,
     required this.onReversePrompt,
     required this.onImageToImage,
-    required this.onVibeTransfer,
-    required this.onPreciseReference,
-    required this.onSaveToPreciseRefLibrary,
     required this.onEditImage,
     required this.onInpaint,
     required this.onGenerateVariations,
-    required this.onDirectorTools,
     required this.onEnhance,
     required this.onUpscale,
     required this.onSendToKrita,
@@ -92,13 +88,9 @@ class HistoryPanelList extends StatelessWidget {
   final void Function(GeneratedImage image) onFullscreen;
   final void Function(GeneratedImage image) onReversePrompt;
   final void Function(GeneratedImage image) onImageToImage;
-  final void Function(GeneratedImage image) onVibeTransfer;
-  final void Function(GeneratedImage image) onPreciseReference;
-  final void Function(GeneratedImage image) onSaveToPreciseRefLibrary;
   final void Function(GeneratedImage image) onEditImage;
   final void Function(GeneratedImage image) onInpaint;
   final void Function(GeneratedImage image) onGenerateVariations;
-  final void Function(GeneratedImage image) onDirectorTools;
   final void Function(GeneratedImage image) onEnhance;
   final void Function(GeneratedImage image) onUpscale;
   final void Function(GeneratedImage image) onSendToKrita;
@@ -334,13 +326,9 @@ class HistoryPanelList extends StatelessWidget {
         onFullscreen: () => onFullscreen(image),
         onReversePrompt: () => onReversePrompt(image),
         onImageToImage: () => onImageToImage(image),
-        onVibeTransfer: () => onVibeTransfer(image),
-        onPreciseReference: () => onPreciseReference(image),
-        onSaveToPreciseRefLibrary: () => onSaveToPreciseRefLibrary(image),
         onEditImage: () => onEditImage(image),
         onInpaint: () => onInpaint(image),
         onGenerateVariations: () => onGenerateVariations(image),
-        onDirectorTools: () => onDirectorTools(image),
         onEnhance: () => onEnhance(image),
         onUpscale: () => onUpscale(image),
         onSendToKrita: () => onSendToKrita(image),

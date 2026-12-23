@@ -79,7 +79,7 @@ class OnlineGalleryDetailFavoriteService {
 
   Future<bool> addFavorite(Object postOrId) async {
     final postId = _danbooruFavoritePostId(postOrId);
-    if (postId == null || !_danbooruAuth().isLoggedIn) return false;
+    if (postId == null || !await _ensureDanbooruLogin()) return false;
     final key = 'danbooru:$postId';
     state = state.copyWith(
       favoriteLoadingPostKeys: {...state.favoriteLoadingPostKeys, key},
@@ -104,7 +104,7 @@ class OnlineGalleryDetailFavoriteService {
 
   Future<bool> removeFavorite(Object postOrId) async {
     final postId = _danbooruFavoritePostId(postOrId);
-    if (postId == null || !_danbooruAuth().isLoggedIn) return false;
+    if (postId == null || !await _ensureDanbooruLogin()) return false;
     final key = 'danbooru:$postId';
     state = state.copyWith(
       favoriteLoadingPostKeys: {...state.favoriteLoadingPostKeys, key},
@@ -199,11 +199,14 @@ class OnlineGalleryDetailFavoriteService {
           ? removeFavorite(postOrId)
           : addFavorite(postOrId);
     }
-    if (postOrId.sourceId == GallerySourceId.danbooru &&
-        _danbooruAuth().isLoggedIn) {
-      return _remoteFavoriteKeys().contains(postOrId.stableKey)
-          ? removeFavorite(postOrId)
-          : addFavorite(postOrId);
+    if (postOrId.sourceId == GallerySourceId.danbooru) {
+      final loggedIn = await _ensureDanbooruLogin();
+      if (!_ref.mounted) return false;
+      if (loggedIn) {
+        return _remoteFavoriteKeys().contains(postOrId.stableKey)
+            ? removeFavorite(postOrId)
+            : addFavorite(postOrId);
+      }
     }
     final key = postOrId.stableKey;
     state = state.copyWith(
@@ -281,6 +284,11 @@ class OnlineGalleryDetailFavoriteService {
       return postOrId.sourceId == GallerySourceId.danbooru ? postOrId.id : null;
     }
     return postOrId is int ? postOrId : null;
+  }
+
+  Future<bool> _ensureDanbooruLogin() async {
+    await _ref.read(danbooruAuthProvider.notifier).ensureInitialized();
+    return _ref.mounted && _danbooruAuth().isLoggedIn;
   }
 
   void _syncMembership() {

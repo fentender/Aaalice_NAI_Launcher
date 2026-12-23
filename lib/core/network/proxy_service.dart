@@ -154,26 +154,20 @@ class ProxyService {
   }
 
   /// 创建测试用的 Dio 实例
-  static Dio _createTestDio({String? proxyAddress, Duration? timeout}) {
+  static Dio _createTestDio(String proxyAddress) {
     final dio = Dio(
       BaseOptions(
-        connectTimeout: timeout ?? const Duration(seconds: 10),
-        receiveTimeout: timeout ?? const Duration(seconds: 10),
+        connectTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 10),
         followRedirects: true,
         validateStatus: (status) => status != null && status < 500,
       ),
     );
 
-    if (proxyAddress != null && proxyAddress.isNotEmpty) {
-      dio.httpClientAdapter = IOHttpClientAdapter(
-        createHttpClient: () {
-          final client = HttpClient();
-          client.findProxy = (uri) => 'PROXY $proxyAddress';
-          client.badCertificateCallback = (cert, host, port) => true;
-          return client;
-        },
-      );
-    }
+    dio.httpClientAdapter = IOHttpClientAdapter(
+      createHttpClient: () =>
+          HttpClient()..findProxy = (_) => 'PROXY $proxyAddress',
+    );
 
     return dio;
   }
@@ -191,7 +185,7 @@ class ProxyService {
     String proxyAddress,
   ) async {
     final stopwatch = Stopwatch()..start();
-    final dio = _createTestDio(proxyAddress: proxyAddress);
+    final dio = _createTestDio(proxyAddress);
 
     try {
       final testUrls = [
@@ -211,34 +205,6 @@ class ProxyService {
         }
       }
       return ProxyTestResult.failure('无法连接到测试服务器');
-    } on DioException catch (e) {
-      return ProxyTestResult.failure(_getErrorMessage(e));
-    } catch (e) {
-      return ProxyTestResult.failure('测试失败: $e');
-    } finally {
-      dio.close();
-    }
-  }
-
-  /// 测试 NovelAI 连接
-  static Future<ProxyTestResult> testNovelAIConnection({
-    String? proxyAddress,
-    Duration? timeout,
-  }) async {
-    final stopwatch = Stopwatch()..start();
-    final dio = _createTestDio(
-      proxyAddress: proxyAddress,
-      timeout: timeout ?? const Duration(seconds: 5),
-    );
-
-    try {
-      final response = await dio.get('https://novelai.net');
-      if (response.statusCode == 200 ||
-          response.statusCode == 307 ||
-          response.statusCode == 302) {
-        return ProxyTestResult.success(stopwatch.elapsedMilliseconds);
-      }
-      return ProxyTestResult.failure('HTTP ${response.statusCode}');
     } on DioException catch (e) {
       return ProxyTestResult.failure(_getErrorMessage(e));
     } catch (e) {

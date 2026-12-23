@@ -152,10 +152,11 @@ class OnlineGalleryLifecycleService {
           'Danbooru',
         );
         if (_disposed) return;
-        _danbooruAuthReady = true;
-        final scope = currentDanbooruAuthScope;
-        if (scope != state.danbooruAuthScope) {
-          state = state.copyWith(danbooruAuthScope: scope);
+        if (_danbooruAuthReady) {
+          _handleAuthenticationChanged(sourceId);
+        } else {
+          _danbooruAuthReady = true;
+          state = state.copyWith(danbooruAuthScope: currentDanbooruAuthScope);
         }
         return;
       case GallerySourceId.gelbooru:

@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../prompt/autocomplete/autocomplete_settings.dart'
     as completion_settings;
+import '../../../../core/constants/storage_keys.dart';
 import '../../../../core/storage/local_storage_service.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../gallery/data/models/metadata/metadata_import_options.dart';
@@ -219,12 +220,14 @@ class RandomPromptMode extends _$RandomPromptMode {
   LocalStorageService get _storage => ref.read(localStorageServiceProvider);
 
   @override
-  bool build() => _storage.getRandomPromptMode();
+  bool build() =>
+      ref.watch(randomPromptToolsVisibilityProvider) &&
+      _storage.getRandomPromptMode();
 
   void toggle() => set(!state);
 
   void set(bool value) {
-    state = value;
+    state = value && ref.read(randomPromptToolsVisibilityProvider);
     _storage.setRandomPromptMode(value);
   }
 }
@@ -290,6 +293,15 @@ class GenerationStreamPreviewSettings
     return operation;
   }
 }
+
+/// 队列只重试读取已有任务的状态，次数按连续查询失败计算。
+final queueStatusRetrySettingsProvider = Provider.autoDispose((ref) {
+  final storage = ref.watch(localStorageServiceProvider);
+  return (
+    count: storage.getSetting<int>(StorageKeys.queueRetryCount) ?? 10,
+    interval: storage.getSetting<double>(StorageKeys.queueRetryInterval) ?? 1.0,
+  );
+});
 
 /// 每次请求生成图片数量设置 Notifier（1-4张）
 @Riverpod(keepAlive: true)

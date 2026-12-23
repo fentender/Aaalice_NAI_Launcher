@@ -66,7 +66,8 @@ class GenerationSourceImageToolbox {
     ),
     // 写生成页 UI 状态，不能与同批工具并发。
     executionModeOverride: ToolExecutionMode.sequential,
-    executeFn: (_, params) => _setSourceImage(params),
+    executeWithControl: (_, params, signal, _) =>
+        _setSourceImage(params, signal),
   );
 
   DefinedAgentTool _clear() => DefinedAgentTool(
@@ -80,26 +81,40 @@ class GenerationSourceImageToolbox {
     executionModeOverride: ToolExecutionMode.sequential,
     executeFn: (_, __) async {
       final had = _params.sourceImage != null;
-      if (had) _workflow.clearSourceImage();
+      _workflow.clearSourceImage();
       return agentToolJsonResult({'cleared': had, ..._stateJson()});
     },
   );
 
-  Future<AgentToolResult> _setSourceImage(Map<String, dynamic> params) async {
+  Future<AgentToolResult> _setSourceImage(
+    Map<String, dynamic> params,
+    AbortSignal? signal,
+  ) async {
     final selectionError = _sourceLoader.rejectSelection(params);
     if (selectionError != null) return selectionError;
 
-    final source = await _sourceLoader.load(params);
-    if (source.error case final error?) return error;
-
-    final bytes = source.bytes!;
-
-    await _workflow.replaceSourceImageAsync(bytes);
-    _workflow.setPanelExpanded(true);
+    AgentImageSource? source;
+    final committed = await _workflow.loadSourceImage(
+      (request) async {
+        final loaded = await _sourceLoader.load(params, signal: request);
+        source = loaded;
+        return loaded.bytes;
+      },
+      signal: signal,
+      expandPanel: true,
+    );
+    throwIfAborted(signal);
+    if (!committed) {
+      return source?.error ??
+          agentToolError(
+            'source_changed',
+            'The source slot was cleared or another image replaced this request.',
+          );
+    }
+    final reference = source!.encodedReference;
 
     return agentToolJsonResult({
-      if (source.encodedReference != null)
-        'resource_ref': source.encodedReference,
+      if (reference != null) 'resource_ref': reference,
       ..._stateJson(),
     });
   }

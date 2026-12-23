@@ -168,9 +168,15 @@ class PromptInputCoordinator {
 
   Future<void> generateRandomPrompt() async {
     try {
-      await _ref
+      final applied = await _ref
           .read(imageGenerationNotifierProvider.notifier)
-          .generateAndApplyRandomPrompt();
+          .generateAndApplyRandomPrompt(current: _mounted);
+      if (applied.isEmpty && _mounted()) {
+        final context = _context();
+        if (context.mounted) {
+          AppToast.warning(context, context.l10n.randomManager_generationFailed);
+        }
+      }
     } catch (error) {
       _showRandomError(error);
     }

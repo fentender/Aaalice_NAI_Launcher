@@ -1,25 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/constants/api_constants.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../data/models/image/image_params.dart';
 import '../../../providers/image_generation_provider.dart';
-import '../../../providers/generation/generation_request_resolution.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
 import '../../../../../shared/widgets/common/themed_dropdown.dart';
 import '../../../../../shared/widgets/common/model_family_icon.dart';
-import '../../../../../shared/widgets/common/themed_input.dart';
 import '../../../../../shared/widgets/common/themed_slider.dart';
 import 'generation_toggle_button.dart';
 import 'model_option_controls.dart';
-import 'size_selector.dart';
-
-/// 生成参数分节控件集
-///
-/// 从 ParameterPanel 拆出的可组合单元：经典布局的参数面板与
-/// 官网式布局的一体滚动列/参数抽屉共用同一份控件，避免双份维护。
 
 /// 参数分节标题
 class ParamSectionTitle extends StatelessWidget {
@@ -81,71 +71,6 @@ class ModelSection extends ConsumerWidget {
             }
           },
         ),
-      ],
-    );
-  }
-}
-
-/// 尺寸设置分节（标题 + 尺寸选择器）
-class SizeSection extends ConsumerWidget {
-  const SizeSection({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final size = ref.watch(
-      generationParamsNotifierProvider.select(
-        (params) => (
-          width: params.width,
-          height: params.height,
-          supportsE2eUpscale: params.capabilities.supportsE2eUpscale,
-          e2eUpscale: params.e2eUpscale,
-          outputSize: params.outputSize,
-        ),
-      ),
-    );
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            ParamSectionTitle(context.l10n.generation_imageSize),
-            const Spacer(),
-            // 端到端 ×2 放大：模型按基础分辨率生成，服务端输出边长翻倍
-            if (size.supportsE2eUpscale)
-              GenerationToggleButton(
-                label: '×${E2eUpscale.factor}',
-                isEnabled: size.e2eUpscale,
-                onChanged: (value) {
-                  ref
-                      .read(generationParamsNotifierProvider.notifier)
-                      .updateE2eUpscale(value);
-                },
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        SizeSelector(
-          width: size.width,
-          height: size.height,
-          requestGeometry: ref.watch(generationPageRequestGeometryProvider),
-          onChanged: (width, height) {
-            ref
-                .read(generationParamsNotifierProvider.notifier)
-                .updateSize(width, height);
-          },
-        ),
-        if (size.supportsE2eUpscale && size.e2eUpscale) ...[
-          const SizedBox(height: 6),
-          Text(
-            context.l10n.generation_e2eUpscaleHint(
-              '${size.outputSize.$1}×${size.outputSize.$2}',
-            ),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
       ],
     );
   }
@@ -398,183 +323,7 @@ class CfgScaleSection extends ConsumerWidget {
   }
 }
 
-/// 种子分节（标题 + 输入框 + 复制/清空/锁定）
-class SeedSection extends ConsumerStatefulWidget {
-  const SeedSection({super.key});
-
-  @override
-  ConsumerState<SeedSection> createState() => _SeedSectionState();
-}
-
-class _SeedSectionState extends ConsumerState<SeedSection> {
-  late final TextEditingController _seedController;
-  late final FocusNode _seedFocusNode;
-
-  @override
-  void initState() {
-    super.initState();
-    _seedController = TextEditingController();
-    _seedFocusNode = FocusNode();
-  }
-
-  @override
-  void dispose() {
-    _seedController.dispose();
-    _seedFocusNode.dispose();
-    super.dispose();
-  }
-
-  void _syncSeedController(int seed) {
-    final nextText = resolveSeedFieldSyncText(
-      currentText: _seedController.text,
-      seed: seed,
-      hasFocus: _seedFocusNode.hasFocus,
-    );
-    if (nextText == null) {
-      return;
-    }
-
-    _seedController.value = _seedController.value.copyWith(
-      text: nextText,
-      selection: TextSelection.collapsed(offset: nextText.length),
-      composing: TextRange.empty,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final seed = ref.watch(
-      generationParamsNotifierProvider.select((params) => params.seed),
-    );
-
-    _syncSeedController(seed);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ParamSectionTitle(context.l10n.generation_seed),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: ThemedInput(
-                controller: _seedController,
-                focusNode: _seedFocusNode,
-                hintText: context.l10n.generation_seedRandom,
-                keyboardType: TextInputType.number,
-                onChanged: (value) {
-                  // 清空输入框时自动变成随机 (-1)
-                  final newSeed = value.isEmpty
-                      ? -1
-                      : (int.tryParse(value) ?? -1);
-                  if (newSeed != seed) {
-                    ref
-                        .read(generationParamsNotifierProvider.notifier)
-                        .updateSeed(newSeed);
-                  }
-                },
-                suffixIcon: seed == -1
-                    ? null
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // 复制按钮
-                          _SeedIconButton(
-                            icon: Icons.copy_rounded,
-                            tooltip: context.l10n.common_copy,
-                            onPressed: () {
-                              Clipboard.setData(
-                                ClipboardData(text: seed.toString()),
-                              );
-                              AppToast.success(
-                                context,
-                                context.l10n.common_copied,
-                              );
-                            },
-                          ),
-                          // 清空按钮
-                          _SeedIconButton(
-                            icon: Icons.clear_rounded,
-                            tooltip: context.l10n.common_clear,
-                            onPressed: () {
-                              _seedController.clear();
-                              ref
-                                  .read(
-                                    generationParamsNotifierProvider.notifier,
-                                  )
-                                  .updateSeed(-1);
-                            },
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                      ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            // 种子锁定按钮
-            IconButton(
-              icon: Icon(
-                ref
-                        .watch(generationParamsNotifierProvider.notifier)
-                        .isSeedLocked
-                    ? Icons.lock
-                    : Icons.lock_open,
-                size: 20,
-              ),
-              onPressed: () {
-                // 先同步输入框的值到 state（防止用户输入后 state 未更新）
-                final inputText = _seedController.text.trim();
-                final inputSeed = inputText.isEmpty
-                    ? -1
-                    : (int.tryParse(inputText) ?? -1);
-                if (inputSeed !=
-                    ref.read(generationParamsNotifierProvider).seed) {
-                  ref
-                      .read(generationParamsNotifierProvider.notifier)
-                      .updateSeed(inputSeed);
-                }
-
-                ref
-                    .read(generationParamsNotifierProvider.notifier)
-                    .toggleSeedLock();
-                // 更新输入框显示
-                final newSeed = ref.read(generationParamsNotifierProvider).seed;
-                _seedController.text = newSeed == -1 ? '' : newSeed.toString();
-                // 锁定状态存于 notifier 而非 state，同值种子不会触发
-                // select 重建，需手动刷新图标/背景
-                setState(() {});
-              },
-              tooltip:
-                  ref
-                      .watch(generationParamsNotifierProvider.notifier)
-                      .isSeedLocked
-                  ? context.l10n.generation_seedUnlock
-                  : context.l10n.generation_seedLock,
-              style: IconButton.styleFrom(
-                backgroundColor:
-                    ref
-                        .watch(generationParamsNotifierProvider.notifier)
-                        .isSeedLocked
-                    ? theme.colorScheme.primary.withValues(alpha: 0.15)
-                    : Colors.transparent,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
 /// 高级采样选项内容（V3: SMEA；V4: CFG Rescale），不含折叠容器
-///
-/// 经典布局包在「高级选项」ExpansionTile 里；
-/// 官网式布局在参数抽屉内平铺展示。
-/// 两处都按 [ImageParamsExtension.hasAdvancedSamplingOptions] 决定是否渲染。
 class AdvancedSamplingOptions extends ConsumerWidget {
   const AdvancedSamplingOptions({super.key});
 
@@ -878,53 +627,6 @@ class _SmeaOptions extends StatelessWidget {
           const SizedBox(width: 4),
           Text(label, style: TextStyle(fontSize: 13, color: color)),
         ],
-      ),
-    );
-  }
-}
-
-/// 种子输入框内的图标按钮
-class _SeedIconButton extends StatefulWidget {
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  const _SeedIconButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-  });
-
-  @override
-  State<_SeedIconButton> createState() => _SeedIconButtonState();
-}
-
-class _SeedIconButtonState extends State<_SeedIconButton> {
-  bool _isHovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return MouseRegion(
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      cursor: SystemMouseCursors.click,
-      child: Tooltip(
-        message: widget.tooltip,
-        child: GestureDetector(
-          onTap: widget.onPressed,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Icon(
-              widget.icon,
-              size: 18,
-              color: _isHovered
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.onSurface.withValues(alpha: 0.5),
-            ),
-          ),
-        ),
       ),
     );
   }

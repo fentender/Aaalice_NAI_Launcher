@@ -12,13 +12,9 @@ enum LocalImageContextAction {
   sendToTextToImage,
   sendToImg2Img,
   sendToReversePrompt,
-  sendToStyleTransfer,
-  sendToPreciseReference,
-  saveToPreciseRefLibrary,
   sendToKrita,
   upscale,
   dlssEnhance,
-  shareToDiscord,
   createWatermark,
   createMosaic,
   importMetadata,
@@ -46,16 +42,9 @@ class LocalImageContextMenu {
     LocalImageContextAction.sendToImg2Img => ImageCardActionId.imageToImage,
     LocalImageContextAction.sendToReversePrompt =>
       ImageCardActionId.reversePrompt,
-    LocalImageContextAction.sendToStyleTransfer =>
-      ImageCardActionId.vibeTransfer,
-    LocalImageContextAction.sendToPreciseReference =>
-      ImageCardActionId.preciseReference,
-    LocalImageContextAction.saveToPreciseRefLibrary =>
-      ImageCardActionId.saveToPreciseRefLibrary,
     LocalImageContextAction.sendToKrita => ImageCardActionId.sendToKrita,
     LocalImageContextAction.upscale => ImageCardActionId.upscale,
     LocalImageContextAction.dlssEnhance => ImageCardActionId.dlssEnhance,
-    LocalImageContextAction.shareToDiscord => ImageCardActionId.shareDiscord,
     LocalImageContextAction.createWatermark =>
       ImageCardActionId.createWatermark,
     LocalImageContextAction.createMosaic => ImageCardActionId.createMosaic,
@@ -74,6 +63,7 @@ class LocalImageContextMenu {
     required bool hasImportableMetadata,
     required bool hasPrompt,
     bool? hasSchemePrompt,
+    bool? hasTransferablePrompt,
     required bool hasSeed,
     required bool isKritaConnected,
     bool inAlbum = false,
@@ -94,6 +84,7 @@ class LocalImageContextMenu {
         hasImportableMetadata: hasImportableMetadata,
         hasPrompt: hasPrompt,
         hasSchemePrompt: hasSchemePrompt,
+        hasTransferablePrompt: hasTransferablePrompt,
         hasSeed: hasSeed,
         isKritaConnected: isKritaConnected,
         inAlbum: inAlbum,
@@ -112,6 +103,7 @@ class LocalImageContextMenu {
     required bool hasImportableMetadata,
     required bool hasPrompt,
     bool? hasSchemePrompt,
+    bool? hasTransferablePrompt,
     required bool hasSeed,
     required bool isKritaConnected,
     bool inAlbum = false,
@@ -135,11 +127,8 @@ class LocalImageContextMenu {
         isKritaConnected: isKritaConnected,
       ).where((action) => switch (action.id) {
         ImageCardActionId.sendToKrita => platform.supportsKritaBridge,
-        ImageCardActionId.sendToGeneration => !platform.isMobile || hasImportableMetadata,
-        ImageCardActionId.imageToImage ||
-        ImageCardActionId.vibeTransfer ||
-        ImageCardActionId.preciseReference ||
-        ImageCardActionId.saveToPreciseRefLibrary => !platform.isMobile,
+        ImageCardActionId.sendToGeneration => hasTransferablePrompt ?? hasPrompt,
+        ImageCardActionId.imageToImage => !platform.isMobile,
         _ => true,
       }),
       action(
@@ -232,7 +221,7 @@ class LocalImageContextMenu {
       action(
         value: LocalImageContextAction.sendToTextToImage,
         icon: Icons.text_fields,
-        label: context.l10n.onlineGallery_sendToTextToImage,
+        label: context.l10n.localGallery_sendPromptsOnly,
       ),
       action(
         value: LocalImageContextAction.sendToImg2Img,
@@ -243,21 +232,6 @@ class LocalImageContextMenu {
         value: LocalImageContextAction.sendToReversePrompt,
         icon: Icons.manage_search_rounded,
         label: context.l10n.localGallery_sendToReversePrompt,
-      ),
-      action(
-        value: LocalImageContextAction.sendToStyleTransfer,
-        icon: Icons.palette_outlined,
-        label: context.l10n.localGallery_sendToStyleTransfer,
-      ),
-      action(
-        value: LocalImageContextAction.sendToPreciseReference,
-        icon: Icons.center_focus_strong,
-        label: context.l10n.localGallery_sendToPreciseReference,
-      ),
-      action(
-        value: LocalImageContextAction.saveToPreciseRefLibrary,
-        icon: Icons.bookmark_add_outlined,
-        label: context.l10n.localGallery_saveToPreciseRefLibrary,
       ),
       action(
         value: LocalImageContextAction.sendToKrita,
@@ -276,11 +250,6 @@ class LocalImageContextMenu {
           icon: Icons.auto_awesome,
           label: context.l10n.dlss_menu,
         ),
-      action(
-        value: LocalImageContextAction.shareToDiscord,
-        icon: Icons.send_rounded,
-        label: context.l10n.discordShare_action,
-      ),
       if (watermarkEnabled)
         action(
           value: LocalImageContextAction.createWatermark,

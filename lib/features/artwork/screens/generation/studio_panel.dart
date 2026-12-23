@@ -1,47 +1,5 @@
 part of 'studio_editor.dart';
 
-/// 两种画布对同一个字段按词库分组替换，未命中词和受保护的词原样保留。
-StudioDraft? _mergeDraw(
-  StudioDraft doc,
-  int field,
-  StudioLibrary source,
-  List<String> tags, {
-  required bool Function(StudioWord word) fixed,
-  Set<String> reserved = const {},
-}) {
-  if (tags.isEmpty) return doc;
-  final groups = tags
-      .map((t) => source.locate(StudioSelection.keys(t).first))
-      .toSet();
-  final current = doc.words.where((w) => w.field == field);
-  final remove = current
-      .where(
-        (w) =>
-            groups.contains(doc.group(w)) &&
-            !doc.locked(w) &&
-            !fixed(w) &&
-            w.span.complete &&
-            w.wrapper.isEmpty &&
-            !w.span.disabled &&
-            w.span.raw == w.label &&
-            source.locate(w.normalized) != source.other,
-      )
-      .toSet();
-  final keep = {
-    ...reserved,
-    for (final w in current)
-      if (!remove.contains(w)) w.normalized,
-  };
-  final add = tags
-      .where((raw) => !StudioSelection.keys(raw).any(keep.contains))
-      .toList();
-  if (add.isEmpty) return doc;
-  return _editTags(doc, field, remove, (editor) {
-    if (remove.isNotEmpty) editor.deleteSelected();
-    editor.insert(add.join(', '));
-  }, matchGroup: doc.group);
-}
-
 extension _StudioPanel on _StudioEditorState {
   void resetPanel() {
     libraryRequest++;
@@ -140,45 +98,68 @@ extension _StudioPanel on _StudioEditorState {
     await loadLibrary(value, selectLibrary: true);
   }
 
-  Future<bool> randomize([int? group, bool Function()? currentTarget]) async {
+  Future<bool> randomize({
+    int? group,
+    int? targetField,
+    bool Function()? currentTarget,
+  }) async {
     if (!flush() || library == null || loadingLibrary || libraryFailed) {
       return false;
     }
     final snapshot = doc;
-    final index = field;
+    final index = targetField ?? field;
+    final request = libraryRequest;
+    bool current() =>
+        mounted &&
+        libraryRequest == request &&
+        doc == snapshot &&
+        (targetField != null || field == index) &&
+        (currentTarget?.call() ?? true) &&
+        flush() &&
+        doc == snapshot;
+    if (isCanvas) {
+      return await ref.read(canvasPromptProvider.notifier).drawRandom(
+            field: index,
+            group: group,
+            current: current,
+          ) !=
+          null;
+    }
     final terms = resourcesFor(group ?? library!.other);
     final source = library!;
     await terms.load();
-    if (!mounted || doc != snapshot || field != index) return false;
+    if (!current()) return false;
     final tags = await source.draw(
       snapshot,
       index,
       group: group,
       hidden: terms.hidden,
     );
-    if (!mounted ||
-        doc != snapshot ||
-        field != index ||
-        !flush() ||
-        doc != snapshot) {
-      return false;
-    }
-    if (currentTarget != null && !currentTarget()) return false;
-    final next = _mergeDraw(
+    if (!current()) return false;
+    final next = source.applyDraw(
       snapshot,
       index,
-      source,
       tags,
-      fixed: fixed,
-      reserved: isCanvas ? canvasTerms(index) : const {},
+      fixed: {
+        for (final word in snapshot.words)
+          if (word.field == index && fixed(word)) word.normalized,
+      },
     );
-    if (identical(next, snapshot)) return true;
-    if (!update(next)) return false;
+    if (next == null ||
+        next.effectiveFields[index] == snapshot.effectiveFields[index] ||
+        !update(next)) {
+      return false;
+    }
     refresh(() {
       beforeRandom = snapshot;
       afterRandom = doc;
     });
     return true;
+  }
+
+  Future<void> drawFromPanel({int? group}) async {
+    if (await randomize(group: group) || !mounted) return;
+    AppToast.warning(context, context.l10n.randomManager_generationFailed);
   }
 
   Future<PresetContext?> presetContext() async {
@@ -980,9 +961,16 @@ extension _StudioPanel on _StudioEditorState {
       context,
       library?.preset ?? StudioLibrary.template,
     );
+    final undo = isCanvas
+        ? ref.read(canvasPromptProvider.notifier).randomUndoFor(doc)
+        : afterRandom == doc
+        ? beforeRandom
+        : null;
     final canUndo =
-        afterRandom == doc &&
+        undo != null &&
         (session == null || session!.controller.text == doc.fields[field]);
+    final showDraw = !isCanvas || ref.watch(randomPromptToolsVisibilityProvider);
+    final showRandomActions = showDraw || canUndo;
     return LayoutBuilder(
       builder: (ctx, box) {
         final colors = Theme.of(ctx).colorScheme;
@@ -994,25 +982,27 @@ extension _StudioPanel on _StudioEditorState {
         const checkLabel = TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
         final libraryWidth =
             singleLineTextWidth(ctx, name, label) + 16 + padding.horizontal + 2;
-        final shuffleWidth =
-            singleLineTextWidth(ctx, l.studio_shuffle, label) +
-            21 +
-            padding.horizontal +
-            47;
+        final shuffleWidth = showDraw
+            ? singleLineTextWidth(ctx, l.studio_shuffle, label) +
+                  21 + padding.horizontal + 47
+            : canUndo
+            ? 44.0
+            : 0.0;
         final checkWidth = isPreset
             ? 0.0
             : singleLineTextWidth(ctx, l.studio_check, checkLabel) +
                   20 +
                   padding.horizontal +
                   2;
+        final buttonCount = 1 + (isPreset ? 0 : 1) + (showRandomActions ? 1 : 0);
         final extra = max(
           0.0,
           (box.maxWidth -
                   libraryWidth -
                   shuffleWidth -
                   checkWidth -
-                  (isPreset ? gap : gap * 2)) /
-              (isPreset ? 2 : 3),
+                  gap * (buttonCount - 1)) /
+              buttonCount,
         );
         final height = max(
           44.0,
@@ -1049,20 +1039,21 @@ extension _StudioPanel on _StudioEditorState {
                   ),
                 ),
               ),
-              SizedBox(
+              if (showRandomActions) SizedBox(
                 width: shuffleWidth + extra,
                 height: height,
                 child: Material(
                   color: controlSurfaceColor(colors),
                   shape: shape,
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Expanded(
+                      if (showDraw) Expanded(
                         child: TextButton(
                           onPressed:
                               library == null || loadingLibrary || libraryFailed
                               ? null
-                              : () => randomize(),
+                              : drawFromPanel,
                           style: buttonStyle,
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -1074,7 +1065,7 @@ extension _StudioPanel on _StudioEditorState {
                           ),
                         ),
                       ),
-                      _splitLine(colors),
+                      if (showDraw) _splitLine(colors),
                       IconButton(
                         key: const ValueKey('studio-undo-random'),
                         tooltip: l.common_undo,
@@ -1082,7 +1073,7 @@ extension _StudioPanel on _StudioEditorState {
                           minimumSize: const Size(44, 44),
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        onPressed: canUndo ? () => update(beforeRandom) : null,
+                        onPressed: canUndo ? () => update(undo) : null,
                         icon: const Icon(Icons.undo, size: 19),
                       ),
                     ],
@@ -1308,6 +1299,7 @@ extension _StudioPanel on _StudioEditorState {
     final l = context.l10n;
     final locked = doc.groupLocked(field, index);
     final canDraw = library!.canDrawGroup(doc, field, index);
+    final showDraw = !isCanvas || ref.watch(randomPromptToolsVisibilityProvider);
     final actionStyle = IconButton.styleFrom(
       minimumSize: const Size(44, 44),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1358,11 +1350,11 @@ extension _StudioPanel on _StudioEditorState {
                 color: locked ? colors.primary : colors.onSurfaceVariant,
               ),
             ),
-            IconButton(
+            if (showDraw) IconButton(
               style: actionStyle,
               tooltip: l.onlineGallery_random,
               onPressed: canDraw && !loadingLibrary && !libraryFailed
-                  ? () => randomize(index)
+                  ? () => drawFromPanel(group: index)
                   : null,
               icon: const Icon(Icons.casino_outlined, size: 20),
             ),

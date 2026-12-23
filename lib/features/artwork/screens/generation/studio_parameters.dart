@@ -237,11 +237,11 @@ extension _StudioParameters on _StudioEditorState {
     );
   }
 
-  Future<void> sendInstruction(String goal, {List<AgentTool>? only}) async {
-    if (isCanvas) {
-      await requestCanvasTool(goal, only!);
-      return;
-    }
+  CreationCommand artworkCommand(
+    String goal, {
+    List<AgentTool>? only,
+    bool attachReferences = true,
+  }) {
     final pc = ref.read(localGenerationProvider);
     final store = ref.read(artworkRepositoryProvider).store;
     final container = ProviderScope.containerOf(context, listen: false);
@@ -250,6 +250,7 @@ extension _StudioParameters on _StudioEditorState {
     final images = references;
     final originalMask = mask;
     final targetField = field;
+    final targetSession = ref.read(agentChatNotifierProvider).activeSessionId;
     var expected = doc;
     var edits = parameterEdits;
     var revision = store.find(target.image.id)?.revision;
@@ -260,21 +261,26 @@ extension _StudioParameters on _StudioEditorState {
       target.operation,
       localAllowed: doc.fields.length == 2,
     );
-    bool current() =>
-        mounted &&
-        commandId == id &&
-        field == targetField &&
-        work == target &&
-        references == images &&
-        mask == originalMask &&
-        doc == expected &&
-        edits == parameterEdits &&
-        (session == null || session!.controller.text == doc.fields[field]) &&
-        !saving &&
-        !dirty &&
-        writing == null &&
-        store.find(target.image.id)?.revision == revision &&
-        version().workflow == workflow;
+    bool current() {
+      final project = store.find(target.image.id);
+      return mounted &&
+          !switching &&
+          commandId == id &&
+          ref.read(agentChatNotifierProvider).activeSessionId == targetSession &&
+          field == targetField &&
+          work == target &&
+          references == images &&
+          mask == originalMask &&
+          doc == expected &&
+          edits == parameterEdits &&
+          (session == null || session!.controller.text == doc.fields[field]) &&
+          !saving &&
+          !dirty &&
+          writing == null &&
+          project?.revision == revision &&
+          (project == null || project.current == target.image.id) &&
+          version().workflow == workflow;
+    }
     final l = context.l10n;
     Future<bool> applied(Future<bool> save) async {
       final intended = doc;
@@ -294,9 +300,11 @@ extension _StudioParameters on _StudioEditorState {
       return true;
     }
 
-    final command = CreationCommand(
+    return CreationCommand(
       instruction: goal,
-      references: only == null && originalMask == null ? images : const [],
+      references: attachReferences && only == null && originalMask == null
+          ? images
+          : const [],
       onlyTools: only,
       promptTools: only == null
           ? (available) => creationTools(available, () => applied(persist()))
@@ -421,6 +429,16 @@ extension _StudioParameters on _StudioEditorState {
         }
       },
     );
+  }
+
+  Future<void> sendInstruction(String goal, {List<AgentTool>? only}) async {
+    if (isCanvas) {
+      await requestCanvasTool(goal, only!);
+      return;
+    }
+    final command = artworkCommand(goal, only: only);
+    final id = commandId;
+    final l = context.l10n;
     refreshParameters(() {
       candidates = null;
       commandStatus = l.creation_working;

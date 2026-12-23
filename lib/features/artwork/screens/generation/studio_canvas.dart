@@ -80,16 +80,28 @@ extension _CanvasEditing on _StudioEditorState {
 
   Future<void> shuffleCanvas() async {
     if (canvasState.shuffling || loadingLibrary) return;
+    if (!ref.read(randomPromptToolsVisibilityProvider)) {
+      AppToast.info(context, context.l10n.randomPromptToolsHiddenHint);
+      return;
+    }
     canvasState.shuffling = true;
     try {
       readCanvas(mutate: true);
-      if (library == null) await loadLibrary(doc.libraryId);
-      if (!mounted) return;
-      if (library == null) {
-        AppToast.warning(context, context.l10n.studioPicker_failed);
-        return;
+      final prompt = await ref
+          .read(imageGenerationNotifierProvider.notifier)
+          .generateAndApplyRandomPrompt(current: () => mounted);
+      if (mounted && prompt.isEmpty) {
+        AppToast.warning(context, context.l10n.randomManager_generationFailed);
       }
-      await randomize();
+    } on LibraryUnavailable {
+      if (mounted) AppToast.warning(context, context.l10n.studioPicker_failed);
+    } on Exception catch (error) {
+      if (mounted) {
+        AppToast.warning(
+          context,
+          context.l10n.tagLibrary_generateFailed(error.toString()),
+        );
+      }
     } finally {
       canvasState.shuffling = false;
     }

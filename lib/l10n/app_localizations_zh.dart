@@ -1613,6 +1613,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_generationRetrySection => '失败重试';
 
   @override
+  String get settings_generationRetryDescription =>
+      '网络暂时中断时，按下方设置重新查询电脑队列中的原任务，不重复提交生图。生成失败后可在「失败」列表手动重试。';
+
+  @override
   String get settings_generationFeedbackSection => '完成提醒';
 
   @override
@@ -6569,6 +6573,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get localGallery_importImageMetadata => '导入图片元数据';
 
   @override
+  String get localGallery_sendPromptsOnly => '仅发送提示词';
+
+  @override
+  String get localGallery_promptsSent => '已发送正负提示词，模型和参数未变';
+
+  @override
+  String get localGallery_restoreWorkflow => '恢复原图工作流和参数';
+
+  @override
   String get localGallery_copyPrompt => '复制 Prompt';
 
   @override
@@ -8489,7 +8502,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settings_proxyTrafficDisclosure =>
-      '代理启用后，NovelAI API 流量（包括认证请求）会通过系统代理或手动代理发送。只使用你信任的代理。';
+      '启用后，在线图库的认证请求等网络流量会经过系统代理或手动代理。本机和局域网内的生图电脑直接连接。只使用你信任的代理。';
 
   @override
   String get settings_proxyMode => '代理模式';
@@ -16351,6 +16364,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settings_generationRetrySection => '失敗重試';
 
   @override
+  String get settings_generationRetryDescription =>
+      '網路暫時中斷時，依下方設定重新查詢電腦佇列中的原任務，不重複提交生圖。生成失敗後可在「失敗」清單手動重試。';
+
+  @override
   String get settings_generationFeedbackSection => '完成提醒';
 
   @override
@@ -21308,6 +21325,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get localGallery_importImageMetadata => '匯入圖片後設資料';
 
   @override
+  String get localGallery_sendPromptsOnly => '僅傳送提示詞';
+
+  @override
+  String get localGallery_promptsSent => '已傳送正負提示詞，模型和參數未變';
+
+  @override
+  String get localGallery_restoreWorkflow => '還原原圖工作流程與參數';
+
+  @override
   String get localGallery_copyPrompt => '複製 Prompt';
 
   @override
@@ -23228,7 +23254,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settings_proxyTrafficDisclosure =>
-      '代理啟用後，NovelAI API 流量（包括認證請求）會透過系統代理或手動代理傳送。只使用你信任的代理。';
+      '啟用後，線上圖庫的驗證請求等網路流量會經過系統代理或手動代理。本機和區域網路內的生圖電腦直接連線。請只使用你信任的代理。';
 
   @override
   String get settings_proxyMode => '代理模式';

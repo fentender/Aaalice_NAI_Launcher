@@ -47,6 +47,7 @@ class NetworkSettingsSectionState
   @override
   Widget build(BuildContext context) {
     final proxySettings = ref.watch(proxySettingsNotifierProvider);
+    final proxyAddress = ref.watch(currentProxyAddressProvider);
     final detectedProxy = ref.watch(detectedSystemProxyProvider);
     final l10n = context.l10n;
     // 移动端读不到系统代理（ProxyService.getSystemProxyAddress 返回 null），
@@ -77,7 +78,7 @@ class NetworkSettingsSectionState
                 title: Text(l10n.settings_enableProxy),
                 subtitle: Text(
                   proxySettings.enabled
-                      ? '${l10n.settings_proxyEnabled}: ${proxySettings.effectiveProxyAddress ?? l10n.settings_proxyNotDetected}'
+                      ? '${l10n.settings_proxyEnabled}: ${proxyAddress ?? l10n.settings_proxyNotDetected}'
                       : l10n.settings_proxyDisabled,
                 ),
                 value: proxySettings.enabled,
@@ -250,8 +251,8 @@ class NetworkSettingsSectionState
 
   /// 测试代理连接
   Future<void> _testProxyConnection() async {
-    final proxySettings = ref.read(proxySettingsNotifierProvider);
-    final proxyAddress = proxySettings.effectiveProxyAddress;
+    ref.read(proxySettingsNotifierProvider.notifier).refreshSystemProxy();
+    final proxyAddress = ref.read(currentProxyAddressProvider);
     final l10n = context.l10n;
 
     if (proxyAddress == null || proxyAddress.isEmpty) {
@@ -272,7 +273,9 @@ class NetworkSettingsSectionState
       if (mounted) {
         setState(() {
           _isTesting = false;
-          if (result.success) {
+          if (proxyAddress != ref.read(currentProxyAddressProvider)) {
+            _testResult = null;
+          } else if (result.success) {
             _testResult = l10n.settings_testSuccess(result.latencyMs ?? 0);
           } else {
             _testResult = l10n.settings_testFailed(

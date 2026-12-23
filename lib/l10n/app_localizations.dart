@@ -3215,6 +3215,12 @@ abstract class AppLocalizations {
   /// **'Retry on Failure'**
   String get settings_generationRetrySection;
 
+  /// No description provided for @settings_generationRetryDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'After a temporary network error, retry checking the original job in the computer queue without submitting it again. You can retry failed generations manually from the Failed list.'**
+  String get settings_generationRetryDescription;
+
   /// No description provided for @settings_generationFeedbackSection.
   ///
   /// In en, this message translates to:
@@ -12217,6 +12223,24 @@ abstract class AppLocalizations {
   /// **'Import Image Metadata'**
   String get localGallery_importImageMetadata;
 
+  /// No description provided for @localGallery_sendPromptsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Send prompts only'**
+  String get localGallery_sendPromptsOnly;
+
+  /// No description provided for @localGallery_promptsSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompts sent. Model and settings unchanged.'**
+  String get localGallery_promptsSent;
+
+  /// No description provided for @localGallery_restoreWorkflow.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore original workflow and settings'**
+  String get localGallery_restoreWorkflow;
+
   /// No description provided for @localGallery_copyPrompt.
   ///
   /// In en, this message translates to:
@@ -15686,7 +15710,7 @@ abstract class AppLocalizations {
   /// No description provided for @settings_proxyTrafficDisclosure.
   ///
   /// In en, this message translates to:
-  /// **'When proxy is enabled, NovelAI API traffic, including authentication requests, is sent through the system or manual proxy. Use only proxies you trust.'**
+  /// **'When enabled, the system or manual proxy handles requests including online gallery authentication. Connections to image generation computers on this device or LAN are direct. Use only proxies you trust.'**
   String get settings_proxyTrafficDisclosure;
 
   /// No description provided for @settings_proxyMode.

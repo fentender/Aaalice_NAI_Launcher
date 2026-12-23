@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
+import '../../../../artwork/studio_draft.dart';
 import '../../../data/datasources/remote/local_image_api.dart';
 import '../../../../gallery/providers/generation/generated_image_metadata_provider.dart';
 import '../../../providers/generation/local_generation_controller.dart';
@@ -46,9 +47,10 @@ class PreviewInfoBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // 种子要等 PNG 元数据解析完才知道，解析期间先不占位
-    final seed =
-        image.computerReceipt?.seed ??
-        ref.watch(generatedImageMetadataProvider(image)).value?.seed;
+    final receiptSeed = image.computerReceipt?.seed;
+    final seed = receiptSeed != null && receiptSeed >= 0
+        ? receiptSeed
+        : ref.watch(generatedImageMetadataProvider(image)).value?.seed;
     return SizedBox(
       height: heightFor(context),
       child: LayoutBuilder(
@@ -126,22 +128,13 @@ class PreviewInfoBar extends ConsumerWidget {
       ],
       if (seed != null && seed >= 0)
         if (compact)
-          Flexible(
-            child: _SeedPill(
-              seed: seed,
-              compact: true,
-              receipt: image.computerReceipt,
-            ),
-          )
+          Flexible(child: _SeedPill(seed: seed, compact: true))
         else ...[
           const SizedBox(width: 6),
-          _SeedPill(seed: seed, receipt: image.computerReceipt),
+          _SeedPill(seed: seed),
         ],
-      if (image.computerReceipt case final receipt? when seed == null)
-        _InfoPill(
-          onTap: null,
-          child: _RestoreComputerParameters(receipt: receipt),
-        ),
+      if (image.computerReceipt case final receipt?)
+        _RestoreComputerParameters(receipt: receipt),
     ],
   );
 }
@@ -265,9 +258,8 @@ class _PillDivider extends StatelessWidget {
 class _SeedPill extends ConsumerWidget {
   final int seed;
   final bool compact;
-  final LocalGenerationReceipt? receipt;
 
-  const _SeedPill({required this.seed, this.compact = false, this.receipt});
+  const _SeedPill({required this.seed, this.compact = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -275,10 +267,15 @@ class _SeedPill extends ConsumerWidget {
       padding: EdgeInsets.symmetric(horizontal: compact ? 2 : 10),
       tooltip: context.l10n.generation_previewApplySeed,
       onTap: () {
-        if (receipt case final request?) {
-          _restoreComputerParameters(context, ref, request);
-        } else {
-          ref.read(generationParamsNotifierProvider.notifier).updateSeed(seed);
+        final l10n = context.l10n;
+        try {
+          if (!ref.read(localGenerationProvider).applyCanvasSeed(seed)) {
+            AppToast.warning(context, l10n.localImageUnsupportedOperation);
+          }
+        } on CanvasParameterLockException {
+          AppToast.warning(context, l10n.studio_protected);
+        } on FormatException {
+          AppToast.warning(context, l10n.localImage_invalid);
         }
       },
       child: Row(
@@ -300,7 +297,9 @@ class _RestoreComputerParameters extends ConsumerWidget {
   final LocalGenerationReceipt receipt;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => InkWell(
+  Widget build(BuildContext context, WidgetRef ref) => _InfoPill(
+    padding: const EdgeInsets.symmetric(horizontal: 14),
+    tooltip: context.l10n.localGallery_restoreWorkflow,
     onTap: () => _restoreComputerParameters(context, ref, receipt),
     child: const Icon(Icons.restore, size: 16),
   );
@@ -313,6 +312,14 @@ Future<void> _restoreComputerParameters(
 ) async {
   try {
     await ref.read(localGenerationProvider).restoreReceipt(receipt);
+  } on LockedTermsException {
+    if (context.mounted) {
+      AppToast.warning(context, context.l10n.studio_protected);
+    }
+  } on CanvasParameterLockException {
+    if (context.mounted) {
+      AppToast.warning(context, context.l10n.studio_protected);
+    }
   } on FormatException catch (error) {
     if (context.mounted) {
       AppToast.warning(

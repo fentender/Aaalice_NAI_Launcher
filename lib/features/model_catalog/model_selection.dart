@@ -93,6 +93,9 @@ class DisplayRecipe {
             (field['required'] != true || value.trim().isNotEmpty)) {
           inputs[key] = value;
         }
+      } else if (key == 'creation_mode' &&
+          workflow.creationModes.containsKey(value)) {
+        inputs[key] = value as String;
       } else if (field['type'] != 'text' && parameters.valid(key, value)) {
         inputs[key] = value as Object;
       }
@@ -115,7 +118,11 @@ class DisplayRecipe {
       fields.remove('width');
       fields.remove('height');
     }
-    return target.change(fields);
+    final tier = inputs['creation_mode'];
+    return target.change(
+      fields,
+      tier: target.modes.containsKey(tier) ? tier as String : null,
+    );
   }
 }
 
@@ -145,11 +152,18 @@ class ModelChange {
     }
     if (!from.fixedSize && from.width != null && from.height != null) {
       final w = from.width!, h = from.height!;
-      if (!target.fixedSize && target.validSize(w, h)) {
+      final recommended = target.sizes[from.ratio];
+      // 原来使用推荐画幅时，按相同比例取新工作流的推荐像素。自定义和锁定尺寸优先保留。
+      if (from.mode != null &&
+          !from.adjusted &&
+          target.mode != null &&
+          recommended != null &&
+          !locks.contains('ratio')) {
+        fields.addAll({'width': recommended.$1, 'height': recommended.$2});
+      } else if (!target.fixedSize && target.validSize(w, h)) {
         fields.addAll({'width': w, 'height': h});
-      } else if (!target.fixedSize && target.sizes[from.ratio] != null) {
-        final size = target.sizes[from.ratio]!;
-        fields.addAll({'width': size.$1, 'height': size.$2});
+      } else if (recommended != null) {
+        fields.addAll({'width': recommended.$1, 'height': recommended.$2});
         conflicts.add('ratio');
       } else if (from.ratio != target.ratio &&
           (!target.fixedSize ||
@@ -159,9 +173,17 @@ class ModelChange {
         conflicts.add('ratio');
       }
     }
+    const shared = {'batch_size', 'seed', 'strength', 'denoise', 'noise'};
     for (final entry in from.values.entries) {
       final key = entry.key;
       if (CreationParameters.dimensions.contains(key)) continue;
+      // 同名的工作流专属字段未必有相同语义。只迁移跨模型共用的画面选择。
+      if (!shared.contains(key) && from.fields[key]?['random_seed'] != true) {
+        if (locks.contains(key) && entry.value != target.values[key]) {
+          conflicts.add(key);
+        }
+        continue;
+      }
       if (target.valid(key, entry.value)) {
         fields[key] = entry.value;
       } else if (locks.contains(key) || entry.value != from.defaults[key]) {
@@ -181,8 +203,6 @@ class ModelChange {
         'ratio' => l.creation_ratio,
         'characters' => l.studio_character,
         'seed' => l.generation_seed,
-        'steps' => l.generation_stepsLabel,
-        'sampler' => l.generation_sampler,
         _ => parameters.fields[key]?['name'] ?? key,
       },
     );

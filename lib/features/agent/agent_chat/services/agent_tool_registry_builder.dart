@@ -109,6 +109,8 @@ class AgentToolRegistryBuilder {
 
   AgentToolRegistry build({
     CreationCommand? creation,
+    bool artwork = false,
+    bool artworkConversation = false,
     required bool fullAccess,
     required AgentPermissionMode permissionMode,
   }) {
@@ -187,9 +189,8 @@ class AgentToolRegistryBuilder {
     );
     final tools = <AgentTool>[
       ...UserQuestionToolbox(_questionController).tools(),
-      if (creation != null)
-        ...creation.tools()
-      else ...[
+      if (creation != null) ...creation.tools(),
+      if (creation == null || artworkConversation) ...[
         ...PromptToolbox(
           _ref,
           skills: _skills,
@@ -234,7 +235,7 @@ class AgentToolRegistryBuilder {
             loadGateway: () => _ref.read(webAccessGatewayProvider),
           ).tools(),
       ],
-    ];
+    ].where((tool) => !artwork || !_canvasToolNames.contains(tool.name)).toList();
     final catalog = AgentToolPermissionCatalog(
       toolNames: tools.map((tool) => tool.name),
       descriptors: tools.map((tool) => describeAgentToolPermission(tool.name)),
@@ -271,4 +272,17 @@ class AgentToolRegistryBuilder {
     return mode != AgentAccessMode.readOnly ||
         descriptor.operation == AgentPermissionOperation.read;
   }
+
+  static const _canvasToolNames = {
+    'get_prompt_state',
+    'set_positive_prompt',
+    'set_negative_prompt',
+    'get_generation_settings',
+    'get_generation_source_image',
+    'set_generation_source_image',
+    'clear_generation_source_image',
+    'open_generation_image_workflow',
+    'select_generated_image',
+    'deliver_local_generation_images',
+  };
 }

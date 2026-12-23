@@ -166,6 +166,7 @@ AgentToolPermissionDescriptor describeAgentToolPermission(String toolName) {
     'web_search',
     'read',
     'interrogate_image',
+    'suggest_local_prompts',
   };
   const destructive = {
     'delete_fixed_tag',
@@ -211,6 +212,7 @@ AgentToolPermissionDescriptor describeAgentToolPermission(String toolName) {
       AgentPermissionDomain.vibeLibrary,
     String() when toolName.contains('precise_ref') =>
       AgentPermissionDomain.preciseRefLibrary,
+    'suggest_local_prompts' => AgentPermissionDomain.inpaint,
     String() when toolName.contains('inpaint') => AgentPermissionDomain.inpaint,
     'upscale_image' => AgentPermissionDomain.generation,
     'get_generation_status' => AgentPermissionDomain.generationQueue,

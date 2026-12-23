@@ -368,6 +368,24 @@ class _PostProcessRuleEditor extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         _targetField(context, fieldIconColor),
+        if (rule.action == PostProcessAction.replace) ...[
+          const SizedBox(height: 16),
+          ThemedFormInput(
+            key: const ValueKey('replacementTag'),
+            initialValue: rule.replacementTag,
+            decoration: InputDecoration(
+              labelText: l10n.prompt_replaceHint,
+              prefixIcon: Icon(Icons.swap_horiz_rounded, color: fieldIconColor),
+            ),
+            readOnly: readOnly,
+            onChanged: (value) {
+              final replacement = value.trim();
+              onChanged(rule.copyWith(
+                replacementTag: replacement.isEmpty ? null : replacement,
+              ));
+            },
+          ),
+        ],
         const SizedBox(height: 12),
         DiySwitchCard(
           title: l10n.diy_enableRule,
@@ -426,16 +444,22 @@ class _PostProcessRuleEditor extends StatelessWidget {
         onChanged: (ids) => onChanged(rule.copyWith(targetCategoryIds: ids)),
       );
     }
+    final adding = rule.action == PostProcessAction.add;
     return ThemedFormInput(
-      initialValue: rule.targetTags.join(', '),
+      key: ValueKey(adding ? 'addTags' : 'targetTags'),
+      initialValue: (adding ? rule.addTags : rule.targetTags).join(', '),
       decoration: InputDecoration(
-        labelText: l10n.diy_targetTags,
+        labelText: adding ? l10n.diy_actionAddTags : l10n.diy_targetTags,
         hintText: l10n.diy_commaSeparatedTagsHint,
         prefixIcon: Icon(Icons.label_outline_rounded, color: iconColor),
       ),
       readOnly: readOnly,
-      onChanged: (value) =>
-          onChanged(rule.copyWith(targetTags: _splitTags(value))),
+      onChanged: (value) {
+        final tags = _splitTags(value);
+        onChanged(
+          adding ? rule.copyWith(addTags: tags) : rule.copyWith(targetTags: tags),
+        );
+      },
     );
   }
 }

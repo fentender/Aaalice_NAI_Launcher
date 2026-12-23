@@ -361,11 +361,6 @@ class _HistoryPanelState extends ConsumerState<HistoryPanel> {
           unawaited(sendHistoryImageToReversePrompt(context, ref, image)),
       onImageToImage: (image) =>
           sendHistoryImageToImageToImage(context, ref, image),
-      onVibeTransfer: (image) =>
-          unawaited(sendHistoryImageToVibeTransfer(context, ref, image)),
-      onPreciseReference: (image) =>
-          unawaited(sendHistoryImageToPreciseReference(context, ref, image)),
-      onSaveToPreciseRefLibrary: (_) {},
       onEditImage: (image) => ImageWorkflowLauncher.openEditor(
         context,
         ref,
@@ -375,7 +370,6 @@ class _HistoryPanelState extends ConsumerState<HistoryPanel> {
       onInpaint: (image) => editStudioImage(context, ref, image),
       onGenerateVariations: (image) =>
           ImageWorkflowLauncher.generateVariations(context, ref, image.bytes),
-      onDirectorTools: (_) {},
       onEnhance: (image) => openImageOperation(ref, image, enhance: true),
       onUpscale: (image) => openImageOperation(ref, image),
       onSendToKrita: (image) => KritaSendHelper.sendImageBytes(
@@ -649,28 +643,6 @@ class _HistoryPanelState extends ConsumerState<HistoryPanel> {
                 Icons.image_outlined,
                 l10n.drop_img2img,
                 () => sendHistoryImageToImageToImage(context, ref, image),
-              ),
-              action(
-                ImageCardActionId.vibeTransfer,
-                Icons.palette_outlined,
-                l10n.drop_vibeTransfer,
-                () => unawaited(
-                  sendHistoryImageToVibeTransfer(context, ref, image),
-                ),
-              ),
-              action(
-                ImageCardActionId.preciseReference,
-                Icons.center_focus_strong,
-                l10n.drop_characterReference,
-                () => unawaited(
-                  sendHistoryImageToPreciseReference(context, ref, image),
-                ),
-              ),
-              action(
-                ImageCardActionId.saveToPreciseRefLibrary,
-                Icons.bookmark_add_outlined,
-                l10n.drop_saveToPreciseRefLibrary,
-                () {},
               ),
             ],
             if (image.canSave &&

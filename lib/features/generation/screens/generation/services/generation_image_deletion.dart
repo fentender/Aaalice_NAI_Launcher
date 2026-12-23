@@ -56,6 +56,9 @@ class GenerationImageDeletion {
       for (final image in targets)
         if (image.filePath case final String path when path.isNotEmpty) path,
     }.toList();
+    final confirmedPaths = {
+      for (final image in targets) image.id: image.filePath,
+    };
 
     if (!isConfirmSkipped) {
       final outcome = await ThemedConfirmDialog.showWithOption(
@@ -90,9 +93,7 @@ class GenerationImageDeletion {
       if (!confirmed) return;
     }
 
-    final result = await generation.removeImages(
-      targets.map((image) => image.id),
-    );
+    final result = await generation.removeConfirmedImages(confirmedPaths);
     _report(overlay, l10n, result);
   }
 
