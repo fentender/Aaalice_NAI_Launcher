@@ -8,7 +8,6 @@ import 'package:path_provider/path_provider.dart';
 import '../../agent/agent.dart';
 import '../services/creation_command.dart';
 import '../services/creation_images.dart';
-import '../services/generation_anlas_estimator.dart';
 import '../../agent/context_usage.dart';
 import '../../agent/audit/jsonl_audit_sink.dart';
 import '../../agent/harness/compaction/compaction.dart';
@@ -38,11 +37,8 @@ import '../../../prompt/prompt_assistant/providers/prompt_assistant_config_provi
 import '../../../prompt/prompt_assistant/providers/web_access_provider.dart';
 import '../../../prompt/prompt_assistant/services/prompt_assistant_service.dart';
 import '../../../prompt/providers/fixed_tags_provider.dart';
-import '../../../generation/providers/precise_ref_library_provider.dart';
 import '../../../settings/providers/share_image_settings_provider.dart';
-import '../../../settings/providers/subscription_provider.dart';
 import '../../../prompt/providers/tag_library_page_provider.dart';
-import '../../../generation/providers/vibe_library_provider.dart';
 import '../../../../shared/router/app_navigation.dart';
 import '../services/agent_api_client.dart';
 import '../services/agent_chat_auto_retry.dart';
@@ -53,7 +49,6 @@ import '../services/agent_chat_session_recovery.dart';
 import '../../../prompt/prompt_assistant/models/assistant_model_capability.dart';
 import '../services/agent_stream_bridge.dart';
 import '../services/agent_system_prompt.dart';
-import '../services/agent_prepared_anlas_estimator.dart';
 import '../services/agent_prepared_file_targets.dart';
 import '../services/agent_resource_resolver.dart';
 import '../services/agent_workspace_directory.dart';
@@ -174,8 +169,6 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     for (final provider in <ProviderListenable<Object?>>[
       fixedTagsNotifierProvider,
       tagLibraryPageNotifierProvider,
-      vibeLibraryNotifierProvider,
-      preciseRefLibraryNotifierProvider,
     ]) {
       ref.listen(provider, (_, _) {
         unawaited(refreshPendingResourceAvailability());
@@ -1064,19 +1057,10 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     if (toolName == 'submit_generation_target') {
       final target = _creationCommand;
       return target != null && target.available
-          ? target.estimate(GenerationAnlasEstimator(ref))
+          ? target.estimate(null)
           : Future.value(-1);
     }
-    return estimatePreparedAnlas(
-      toolName,
-      args,
-      generationRuntime: _generationPreparationRuntime,
-      queueRuntime: _queueControlRuntime,
-      manualInpaintToolbox: _manualInpaintToolbox,
-      imageUpscaleToolbox: _imageUpscaleToolbox,
-      freshBilling: () =>
-          ref.read(subscriptionNotifierProvider.notifier).freshBillingView(),
-    );
+    return Future.value(0);
   }
 
   List<String> _describePreparedFileTargets(

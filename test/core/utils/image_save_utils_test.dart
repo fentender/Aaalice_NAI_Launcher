@@ -7,19 +7,15 @@ import 'package:image/image.dart' as img;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/constants/api_constants.dart';
 import 'package:nai_launcher/core/enums/image_model_mode.dart';
-import 'package:nai_launcher/features/generation/network/request_builders/nai_image_request_builder.dart';
 import 'package:nai_launcher/core/save_naming/image_save_naming.dart';
 import 'package:nai_launcher/features/gallery/save_naming/save_name_context.dart';
 import 'package:nai_launcher/features/generation/utils/comfyui_prompt_parser.dart';
 import 'package:nai_launcher/features/gallery/utils/image_save_utils.dart';
-import 'package:nai_launcher/features/generation/data/datasources/remote/nai_image_generation_api_service.dart';
-import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
 import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
-import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
 import 'package:nai_launcher/features/prompt/data/services/fixed_tag/fixed_tag_usage_record_store.dart';
 import 'package:nai_launcher/features/gallery/data/services/metadata/hash_calculator.dart';
 import 'package:nai_launcher/features/gallery/data/services/metadata/image_metadata_container_codec.dart';
@@ -46,9 +42,6 @@ void main() {
       expect(result.characters[0].prompt, contains('target#licking foot'));
       expect(result.characters[1].prompt, contains("holding girl's waist"));
       expect(result.characters[2].prompt, contains('source#licking foot'));
-      expect(result.characters[0].inferredGender, CharacterGender.female);
-      expect(result.characters[1].inferredGender, CharacterGender.male);
-      expect(result.characters[2].inferredGender, CharacterGender.male);
     });
 
     test('should not treat NovelAI dynamic tags as pipe character syntax', () {
@@ -648,38 +641,6 @@ void main() {
       expect(prepared.bytes, orderedEquals(webp));
     });
 
-    test('field projection keeps vibe arrays aligned without raw comment', () async {
-      const metadata = NaiImageMetadata(
-        prompt: 'projected prompt',
-        seed: 99,
-        vibeReferences: [
-          VibeReference(displayName: 'empty', vibeEncoding: '', strength: 0.1),
-          VibeReference(
-            displayName: 'kept',
-            vibeEncoding: 'encoded-vibe',
-            strength: 0.8,
-            infoExtracted: 0.4,
-          ),
-        ],
-      );
-
-      final saved = await ImageSaveUtils.saveResultImage(
-        rootPath: root.path,
-        imageBytes: plainPng,
-        preserveOriginalBytes: false,
-        naming: ImageSaveNaming.standard,
-        context: SaveNameContext(createdAt: DateTime.now()),
-        metadata: metadata,
-      );
-
-      final comment = savedComment(saved.bytes);
-      expect(comment['prompt'], 'projected prompt');
-      expect(comment['seed'], 99);
-      expect(comment['reference_image_multiple'], ['encoded-vibe']);
-      expect(comment['reference_strength_multiple'], [0.8]);
-      expect(comment['reference_information_extracted_multiple'], [0.4]);
-    });
-
     test('records the own metadata snapshot when none is passed', () async {
       const snapshot = FixedTagUsageSnapshot(
         entries: [
@@ -1145,93 +1106,4 @@ void main() {
     });
   });
 
-  group('ImageSaveUtils records the sampling values actually sent', () {
-    final sourceImage = Uint8List.fromList(
-      img.encodePng(img.Image(width: 64, height: 64)),
-    );
-    final cases = <String, ImageParams>{
-      'V5 Full Medium keeps the stored schedule out': const ImageParams(
-        prompt: '1girl',
-        model: ImageModels.animeDiffusionV5FullMedium,
-        noiseSchedule: NoiseSchedules.exponential,
-      ),
-      'V5 Curated has no schedule choice': const ImageParams(
-        prompt: '1girl',
-        model: ImageModels.animeDiffusionV5Curated,
-        noiseSchedule: NoiseSchedules.polyexponential,
-      ),
-      'V4.5 does not allow native': const ImageParams(
-        prompt: '1girl',
-        model: ImageModels.animeDiffusionV45Full,
-        noiseSchedule: NoiseSchedules.native,
-      ),
-      'V4 falls back from a stored DDIM': const ImageParams(
-        prompt: '1girl',
-        model: ImageModels.animeDiffusionV4Full,
-        sampler: Samplers.ddim,
-        smea: true,
-        smeaDyn: true,
-        smeaAuto: false,
-      ),
-      'V3 maps DDIM and drops SMEA': const ImageParams(
-        prompt: '1girl',
-        model: ImageModels.animeDiffusionV3,
-        sampler: Samplers.ddim,
-        smea: true,
-        smeaDyn: true,
-        smeaAuto: false,
-      ),
-      'V3 auto SMEA above the threshold': const ImageParams(
-        prompt: '1girl',
-        model: ImageModels.animeDiffusionV3,
-        width: 1536,
-        height: 1536,
-      ),
-      'V3 img2img never sends SMEA': ImageParams(
-        prompt: '1girl',
-        model: ImageModels.animeDiffusionV3,
-        action: ImageGenerationAction.img2img,
-        sourceImage: sourceImage,
-        width: 64,
-        height: 64,
-        smea: true,
-        smeaDyn: true,
-        smeaAuto: false,
-      ),
-    };
-
-    for (final entry in cases.entries) {
-      test(entry.key, () async {
-        final params = entry.value;
-        final request = await NAIImageRequestBuilder(
-          params: params,
-          encodeVibe: _unusedEncodeVibe,
-        ).build(
-          sampler: NAIImageGenerationApiService.mapSamplerForModel(
-            params.sampler,
-            params.model,
-          ),
-        );
-        final sent = request.requestParameters;
-
-        final commentJson = ImageSaveUtils.buildCommentJson(
-          params: params,
-          actualSeed: 7,
-        );
-
-        expect(commentJson['noise_schedule'], sent['noise_schedule']);
-        expect(commentJson['sampler'], sent['sampler']);
-        expect(commentJson['sm'], sent['sm'] ?? false);
-        expect(commentJson['sm_dyn'], sent['sm_dyn'] ?? false);
-      });
-    }
-  });
-}
-
-Future<String> _unusedEncodeVibe(
-  Uint8List image, {
-  required String model,
-  double informationExtracted = 1.0,
-}) {
-  throw StateError('vibe encoding is not expected in metadata tests');
 }

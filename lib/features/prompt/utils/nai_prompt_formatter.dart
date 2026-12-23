@@ -1,4 +1,3 @@
-import '../../character/utils/character_prompt_block_parser.dart';
 import 'prompt_literal_mask.dart';
 import 'text_space_converter.dart';
 import 'prompt_edit_document.dart';
@@ -42,24 +41,7 @@ class NaiPromptFormatter {
 
   static String _formatActive(String prompt, bool replaceUnderscores) {
     if (prompt.isEmpty) return prompt;
-
-    // Format block contents through the same path as positive tags while the
-    // shared parser protects the reserved keyword and matching boundaries.
-    var prepared = prompt;
-    final parsed = CharacterPromptBlockParser.parse(prompt);
-    for (final block in parsed.blocks.reversed) {
-      final content = prepared.substring(
-        block.contentRange.start,
-        block.contentRange.end,
-      );
-      prepared = prepared.replaceRange(
-        block.contentRange.start,
-        block.contentRange.end,
-        _formatPromptText(content, replaceUnderscores),
-      );
-    }
-
-    return _formatPromptText(prepared, replaceUnderscores);
+    return _formatPromptText(prompt, replaceUnderscores);
   }
 
   static String _formatPromptText(String prompt, bool replaceUnderscores) {

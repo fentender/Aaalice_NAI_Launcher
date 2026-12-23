@@ -1,5 +1,4 @@
 import 'package:flutter/widgets.dart';
-import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 
 import '../../core/utils/app_locale.dart';
@@ -25,20 +24,6 @@ extension LocalizationExtension on BuildContext {
         return 'ja';
       default:
         return 'en';
-    }
-  }
-
-  /// 获取 Vibe 来源类型的本地化展示名称
-  String vibeSourceTypeLabel(VibeSourceType sourceType) {
-    switch (sourceType) {
-      case VibeSourceType.png:
-        return l10n.vibe_sourceType_png;
-      case VibeSourceType.naiv4vibe:
-        return l10n.vibe_sourceType_v4vibe;
-      case VibeSourceType.naiv4vibebundle:
-        return l10n.vibe_sourceType_bundle;
-      case VibeSourceType.rawImage:
-        return l10n.vibe_sourceType_image;
     }
   }
 }

@@ -5,69 +5,18 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nai_launcher/core/constants/app_version.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/settings/data/models/auth/saved_account.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/settings/data/services/account_manager_provider.dart';
-import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:nai_launcher/features/settings/providers/theme_provider.dart';
 import 'package:nai_launcher/shared/router/app_branch.dart';
 import 'package:nai_launcher/shared/widgets/navigation/main_nav_rail.dart';
-import 'package:nai_launcher/features/settings/widgets/settings/account_profile_sheet.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-
-import '../../helpers/adaptive_panel_expectations.dart';
 
 class _MockNavigationShell extends Mock implements StatefulNavigationShell {
   @override
   String toString({DiagnosticLevel minLevel = DiagnosticLevel.info}) =>
       '_MockNavigationShell';
-}
-
-class _FakeAuthNotifier extends AuthNotifier {
-  @override
-  AuthState build() => const AuthState(status: AuthStatus.unauthenticated);
-}
-
-class _AuthenticatedAuthNotifier extends AuthNotifier {
-  @override
-  AuthState build() => const AuthState(status: AuthStatus.authenticated);
-}
-
-class _FakeAccountManagerNotifier extends AccountManagerNotifier {
-  @override
-  AccountManagerState build() => const AccountManagerState();
-}
-
-class _SavedAccountManagerNotifier extends AccountManagerNotifier {
-  @override
-  AccountManagerState build() => AccountManagerState(
-    accounts: [
-      SavedAccount.create(email: 'saved@example.com', nickname: 'Saved Alice'),
-    ],
-  );
-}
-
-final _signedInAccount = SavedAccount(
-  id: 'signed-in',
-  email: 'alice@example.com',
-  nickname: 'Signed Alice',
-  createdAt: DateTime(2026),
-);
-
-class _SignedInAuthNotifier extends AuthNotifier {
-  @override
-  AuthState build() => AuthState(
-    status: AuthStatus.authenticated,
-    accountId: _signedInAccount.id,
-  );
-}
-
-class _SignedInAccountManagerNotifier extends AccountManagerNotifier {
-  @override
-  AccountManagerState build() =>
-      AccountManagerState(accounts: [_signedInAccount]);
 }
 
 class _FakeQueueExecutionNotifier extends QueueExecutionNotifier {
@@ -154,10 +103,6 @@ void main() {
       ProviderScope(
         overrides: [
           localStorageServiceProvider.overrideWith((ref) => storage),
-          authNotifierProvider.overrideWith(_FakeAuthNotifier.new),
-          accountManagerNotifierProvider.overrideWith(
-            _FakeAccountManagerNotifier.new,
-          ),
           queueExecutionNotifierProvider.overrideWith(
             _FakeQueueExecutionNotifier.new,
           ),
@@ -179,8 +124,9 @@ void main() {
     expect(find.byIcon(Icons.settings), findsOneWidget);
     expect(find.byIcon(Icons.keyboard_double_arrow_right), findsOneWidget);
     expect(find.byKey(const Key('nav-branch-5')), findsNothing);
+    expect(find.byKey(const Key('nav-branch-4')), findsNothing);
     expect(
-      tester.getCenter(find.byKey(const Key('nav-branch-4'))).dy,
+      tester.getCenter(find.byKey(const Key('nav-branch-1'))).dy,
       lessThan(tester.getCenter(find.byKey(const Key('nav-branch-6'))).dy),
     );
     expect(
@@ -229,8 +175,8 @@ void main() {
     expect(find.text('创作'), findsOneWidget);
     expect(find.text('素材库'), findsOneWidget);
     expect(find.text('统计'), findsOneWidget);
-    expect(find.text('Discord 社群'), findsOneWidget);
-    expect(find.text('GitHub 仓库'), findsOneWidget);
+    expect(find.text('Discord 社群'), findsNothing);
+    expect(find.text('GitHub 仓库'), findsNothing);
     expect(find.text('智能体'), findsOneWidget);
     expect(find.text('队列管理'), findsOneWidget);
     expect(find.text('收起侧边栏'), findsOneWidget);
@@ -282,10 +228,6 @@ void main() {
       ProviderScope(
         overrides: [
           localStorageServiceProvider.overrideWith((ref) => storage),
-          authNotifierProvider.overrideWith(_FakeAuthNotifier.new),
-          accountManagerNotifierProvider.overrideWith(
-            _FakeAccountManagerNotifier.new,
-          ),
           queueExecutionNotifierProvider.overrideWith(
             _FakeQueueExecutionNotifier.new,
           ),
@@ -374,10 +316,6 @@ void main() {
       ProviderScope(
         overrides: [
           localStorageServiceProvider.overrideWith((ref) => storage),
-          authNotifierProvider.overrideWith(_FakeAuthNotifier.new),
-          accountManagerNotifierProvider.overrideWith(
-            _FakeAccountManagerNotifier.new,
-          ),
           queueExecutionNotifierProvider.overrideWith(
             _FakeQueueExecutionNotifier.new,
           ),
@@ -427,271 +365,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('320px、3x 字号、IME 与 SafeArea 下添加账号表单可滚动并正确返回', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(320, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    final mediaQuery = ValueNotifier(
-      const MediaQueryData(
-        size: Size(320, 900),
-        padding: EdgeInsets.fromLTRB(12, 24, 12, 20),
-        viewPadding: EdgeInsets.fromLTRB(12, 24, 12, 20),
-      ),
-    );
-    addTearDown(mediaQuery.dispose);
-    await _pumpAuthenticatedRail(tester, mediaQuery: mediaQuery);
-    await _openAddAccountForm(tester);
-
-    final surface = find.byKey(const ValueKey('adaptive-bottom-sheet'));
-    expect(surface, findsOneWidget);
-    expect(find.byKey(const Key('main-nav-add-account-form')), findsOneWidget);
-    expectPanelHeaderScrollsWithContent(tester);
-    var rect = tester.getRect(surface);
-    expect(rect.left, greaterThanOrEqualTo(12));
-    expect(rect.top, greaterThanOrEqualTo(24));
-    expect(rect.right, lessThanOrEqualTo(308));
-    expect(rect.bottom, lessThanOrEqualTo(900));
-    expect(
-      tester
-          .widget<ScrollView>(
-            find.byKey(const Key('main-nav-add-account-form')),
-          )
-          .controller,
-      isNotNull,
-    );
-    expect(tester.takeException(), isNull);
-
-    mediaQuery.value = mediaQuery.value.copyWith(
-      padding: const EdgeInsets.fromLTRB(12, 24, 12, 0),
-      viewInsets: const EdgeInsets.only(bottom: 260),
-      textScaler: const TextScaler.linear(3),
-    );
-    await tester.pumpAndSettle();
-
-    rect = tester.getRect(surface);
-    expect(rect.top, greaterThanOrEqualTo(24));
-    expect(rect.bottom, lessThanOrEqualTo(640));
-    expect(tester.takeException(), isNull);
-
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(surface, findsNothing);
-  });
-
-  for (final width in <double>[700, 1000]) {
-    testWidgets('${width.toInt()}px 下添加账号表单保持有界', (tester) async {
-      await tester.binding.setSurfaceSize(Size(width, 760));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      final mediaQuery = ValueNotifier(MediaQueryData(size: Size(width, 760)));
-      addTearDown(mediaQuery.dispose);
-      await _pumpAuthenticatedRail(tester, mediaQuery: mediaQuery);
-      await _openAddAccountForm(tester);
-
-      final surfaceKey = ValueKey(
-        width < 600 ? 'adaptive-bottom-sheet' : 'adaptive-centered-form',
-      );
-      final surface = find.byKey(surfaceKey);
-      expect(surface, findsOneWidget);
-      expect(tester.getSize(surface).width, lessThanOrEqualTo(width));
-      if (width >= 840) {
-        expect(tester.getSize(surface).width, lessThanOrEqualTo(450));
-        expect(tester.getSize(surface).width, lessThan(width));
-      }
-      expect(
-        find.byKey(const Key('main-nav-add-account-form')),
-        findsOneWidget,
-      );
-      expect(tester.takeException(), isNull);
-    });
-  }
-
-  testWidgets('未认证时侧栏及账号菜单不显示本地保存身份', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(1000, 760));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    final navigationShell = _MockNavigationShell();
-    final storage = _FakeMainNavStorage()..isExpanded = true;
-    when(() => navigationShell.currentIndex).thenReturn(0);
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          localStorageServiceProvider.overrideWith((ref) => storage),
-          authNotifierProvider.overrideWith(_FakeAuthNotifier.new),
-          accountManagerNotifierProvider.overrideWith(
-            _SavedAccountManagerNotifier.new,
-          ),
-          queueExecutionNotifierProvider.overrideWith(
-            _FakeQueueExecutionNotifier.new,
-          ),
-          replicationQueueNotifierProvider.overrideWith(
-            _FakeReplicationQueueNotifier.new,
-          ),
-        ],
-        child: MaterialApp(
-          locale: const Locale('zh'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: MainNavRail(navigationShell: navigationShell)),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Saved Alice'), findsNothing);
-    expect(find.text('登录'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('main-nav-account-menu-button')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Saved Alice'), findsNothing);
-    expect(find.text('登录'), findsNWidgets(2));
-    expect(find.text('添加账号'), findsNothing);
-    expect(find.text('管理账号'), findsNothing);
-  });
-
-  testWidgets('已登录时账号菜单在添加与退出之间提供管理账号，并打开账号资料面板', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(1000, 760));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    final navigationShell = _MockNavigationShell();
-    final storage = _FakeMainNavStorage()..isExpanded = true;
-    when(() => navigationShell.currentIndex).thenReturn(0);
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          localStorageServiceProvider.overrideWith((ref) => storage),
-          authNotifierProvider.overrideWith(_SignedInAuthNotifier.new),
-          accountManagerNotifierProvider.overrideWith(
-            _SignedInAccountManagerNotifier.new,
-          ),
-          queueExecutionNotifierProvider.overrideWith(
-            _FakeQueueExecutionNotifier.new,
-          ),
-          replicationQueueNotifierProvider.overrideWith(
-            _FakeReplicationQueueNotifier.new,
-          ),
-        ],
-        child: MaterialApp(
-          locale: const Locale('zh'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: MainNavRail(navigationShell: navigationShell)),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('main-nav-account-menu-button')));
-    await tester.pumpAndSettle();
-
-    final manage = find.byKey(const Key('main-nav-manage-accounts'));
-    expect(manage, findsOneWidget);
-    expect(
-      tester.getCenter(manage).dy,
-      greaterThan(tester.getCenter(find.text('添加账号')).dy),
-    );
-    expect(
-      tester.getCenter(manage).dy,
-      lessThan(tester.getCenter(find.text('退出登录')).dy),
-    );
-
-    await tester.tap(manage);
-    await tester.pumpAndSettle();
-
-    final sheet = tester.widget<AccountProfileBottomSheet>(
-      find.byType(AccountProfileBottomSheet),
-    );
-    expect(sheet.account.id, _signedInAccount.id);
-    expect(
-      find.byKey(const Key('account-profile-remove-button')),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-  });
-
-  const menuCases = [
-    (width: 360.0, locale: 'en', scale: 3.0, signedIn: true),
-    (width: 360.0, locale: 'ja', scale: 3.0, signedIn: true),
-    (width: 360.0, locale: 'en', scale: 3.0, signedIn: false),
-    (width: 1000.0, locale: 'en', scale: 1.0, signedIn: true),
-    (width: 1000.0, locale: 'ja', scale: 3.0, signedIn: false),
-  ];
-  for (final c in menuCases) {
-    final state = c.signedIn ? '已登录' : '未登录';
-    testWidgets(
-      '${c.width.toInt()} ${c.locale} ${c.scale}x $state账号菜单不溢出且每项可点',
-      (tester) async {
-        await tester.binding.setSurfaceSize(Size(c.width, 760));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-
-        final navigationShell = _MockNavigationShell();
-        when(() => navigationShell.currentIndex).thenReturn(0);
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              localStorageServiceProvider.overrideWith(
-                (ref) => _FakeMainNavStorage()..isExpanded = true,
-              ),
-              authNotifierProvider.overrideWith(
-                c.signedIn ? _SignedInAuthNotifier.new : _FakeAuthNotifier.new,
-              ),
-              accountManagerNotifierProvider.overrideWith(
-                c.signedIn
-                    ? _SignedInAccountManagerNotifier.new
-                    : _FakeAccountManagerNotifier.new,
-              ),
-              queueExecutionNotifierProvider.overrideWith(
-                _FakeQueueExecutionNotifier.new,
-              ),
-              replicationQueueNotifierProvider.overrideWith(
-                _FakeReplicationQueueNotifier.new,
-              ),
-            ],
-            child: MaterialApp(
-              locale: Locale(c.locale),
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: TextScaler.linear(c.scale)),
-                child: child!,
-              ),
-              home: Scaffold(
-                body: MainNavRail(navigationShell: navigationShell),
-              ),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-
-        await tester.tap(find.byKey(const Key('main-nav-account-menu-button')));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-
-        final l10n = lookupAppLocalizations(Locale(c.locale));
-        final labels = c.signedIn
-            ? [l10n.auth_addAccount, l10n.auth_manageAccounts, l10n.auth_logout]
-            : [l10n.auth_login];
-        for (final label in labels) {
-          final item = find.descendant(
-            of: find.byWidgetPredicate((widget) => widget is PopupMenuItem),
-            matching: find.text(label),
-          );
-          expect(item, findsOneWidget, reason: label);
-          await tester.ensureVisible(item);
-          await tester.pumpAndSettle();
-          expect(item.hitTestable(), findsOneWidget, reason: label);
-        }
-        expect(tester.takeException(), isNull);
-      },
-    );
-  }
-
   testWidgets('左下角一键切换深浅模式并随系统亮度反向切换', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1000, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -707,10 +380,6 @@ void main() {
       ProviderScope(
         overrides: [
           localStorageServiceProvider.overrideWith((ref) => storage),
-          authNotifierProvider.overrideWith(_FakeAuthNotifier.new),
-          accountManagerNotifierProvider.overrideWith(
-            _FakeAccountManagerNotifier.new,
-          ),
           queueExecutionNotifierProvider.overrideWith(
             _FakeQueueExecutionNotifier.new,
           ),
@@ -800,10 +469,6 @@ Future<void> _pumpAuthenticatedRail(
     ProviderScope(
       overrides: [
         localStorageServiceProvider.overrideWith((ref) => storage),
-        authNotifierProvider.overrideWith(_AuthenticatedAuthNotifier.new),
-        accountManagerNotifierProvider.overrideWith(
-          _FakeAccountManagerNotifier.new,
-        ),
         queueExecutionNotifierProvider.overrideWith(
           _FakeQueueExecutionNotifier.new,
         ),
@@ -826,13 +491,6 @@ Future<void> _pumpAuthenticatedRail(
       ),
     ),
   );
-  await tester.pumpAndSettle();
-}
-
-Future<void> _openAddAccountForm(WidgetTester tester) async {
-  await tester.tap(find.byKey(const Key('main-nav-account-menu-button')));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('添加账号'));
   await tester.pumpAndSettle();
 }
 

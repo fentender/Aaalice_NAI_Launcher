@@ -7,6 +7,4 @@ export 'fixed_tag_usage_cloud_sync_adapter.dart';
 export 'online_favorites_cloud_sync_adapter.dart';
 export 'portable_sync_record.dart';
 export 'portable_record_codec.dart';
-export 'precise_ref_cloud_sync_adapter.dart';
-export 'vibe_library_cloud_sync_adapter.dart';
 export 'user_tag_library_cloud_sync_adapter.dart';

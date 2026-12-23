@@ -8,12 +8,10 @@ import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/core/enums/image_model_mode.dart';
 import 'package:nai_launcher/features/prompt/services/prompt_token_counter_service.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_link.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt/prompt_preset_mode.dart';
-import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
 import 'package:nai_launcher/features/prompt/providers/fixed_tags_provider.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
 import 'package:nai_launcher/features/prompt/providers/prompt_token_counter_provider.dart';
@@ -73,21 +71,6 @@ void main() {
               ),
             ],
           ),
-          characters: [
-            CharacterPrompt.create(name: 'A', prompt: '<dress>'),
-            CharacterPrompt.create(
-              name: 'Positioned',
-              prompt: '<cape>',
-            ).copyWith(
-              positionMode: CharacterPositionMode.custom,
-              customPosition: const CharacterPosition(row: 0.0, column: 1.0),
-            ),
-            CharacterPrompt.create(
-              name: 'B',
-              prompt: 'ignored',
-            ).copyWith(enabled: false),
-            CharacterPrompt.create(name: 'C', prompt: ''),
-          ],
           resolveAliases: _resolveAliases,
         );
 
@@ -95,16 +78,16 @@ void main() {
           payload.mainText,
           equals('year 2025, 1girl, cinematic lighting'),
         );
-        expect(payload.extraTexts, equals(['blue dress', 'red cape']));
+        expect(payload.extraTexts, isEmpty);
         expect(
           payload.breakdown.map((item) => item.label).toList(),
-          equals(['提示词', '固定词', '角色']),
+          equals(['提示词', '固定词']),
         );
       },
     );
 
     test(
-      'negative payload should count explicit negatives, pinned tags and character negatives',
+      'negative payload should count explicit negatives and pinned tags',
       () {
         final payload = buildPromptTokenCountPayload(
           target: PromptTokenCountTarget.negative,
@@ -129,75 +112,17 @@ void main() {
               ),
             ],
           ),
-          characters: [
-            CharacterPrompt.create(
-              name: 'A',
-              prompt: '1girl',
-              negativePrompt: '<charBad>',
-            ),
-            CharacterPrompt.create(
-              name: 'B',
-              prompt: '1boy',
-              negativePrompt: 'ignored',
-            ).copyWith(enabled: false),
-          ],
           resolveAliases: _resolveAliases,
         );
 
         expect(payload.mainText, equals('bad anatomy, bad hands, text'));
-        expect(payload.extraTexts, equals(['extra fingers']));
+        expect(payload.extraTexts, isEmpty);
         expect(
           payload.breakdown.map((item) => item.label).toList(),
-          equals(['负面提示词', '负面固定词', '角色负面']),
+          equals(['负面提示词', '负面固定词']),
         );
       },
     );
-
-    test('character negative blocks follow request prompt partitioning', () {
-      String resolveNegativeAlias(String text) =>
-          text == '<alice>' ? 'girl, blue eyes, negative(red hair)' : text;
-      final fixedTags = FixedTagsState(
-        entries: [
-          FixedTagEntry.create(
-            name: 'literal fixed tag',
-            content: 'negative(fixed literal)',
-            position: FixedTagPosition.suffix,
-          ),
-        ],
-      );
-      const characters = [
-        CharacterPrompt(
-          id: 'alice',
-          name: 'Alice',
-          prompt: '<alice>',
-          negativePrompt: 'red hair',
-        ),
-      ];
-
-      final positive = buildPromptTokenCountPayload(
-        target: PromptTokenCountTarget.positive,
-        prompt: '<alice>',
-        negativePrompt: 'global uc',
-        model: api.ImageModels.animeDiffusionV45Full,
-        fixedTagsState: fixedTags,
-        characters: characters,
-        resolveAliases: resolveNegativeAlias,
-      );
-      final negative = buildPromptTokenCountPayload(
-        target: PromptTokenCountTarget.negative,
-        prompt: '<alice>',
-        negativePrompt: 'global uc',
-        model: api.ImageModels.animeDiffusionV45Full,
-        fixedTagsState: fixedTags,
-        characters: characters,
-        resolveAliases: resolveNegativeAlias,
-      );
-
-      expect(positive.mainText, 'girl, blue eyes, negative(fixed literal)');
-      expect(positive.extraTexts, ['girl, blue eyes']);
-      expect(negative.mainText, 'global uc');
-      expect(negative.extraTexts, ['red hair']);
-    });
 
     test('positive V5 payload should count the generated text block', () {
       final payload = buildPromptTokenCountPayload(
@@ -365,42 +290,6 @@ void main() {
     });
   });
 
-  test('vibe 参数变化不会触发 token 计数重新计算', () async {
-    _FakePromptTokenEncoder.callCount = 0;
-    final service = PromptTokenCounterService(
-      encoder: _FakePromptTokenEncoder(),
-    );
-    final container = ProviderContainer(
-      overrides: [
-        localStorageServiceProvider.overrideWith((ref) {
-          return _TestLocalStorageService();
-        }),
-        promptTokenCounterServiceProvider.overrideWith((ref) async => service),
-      ],
-    );
-    addTearDown(container.dispose);
-
-    await container.read(
-      promptTokenUsageProvider(PromptTokenCountTarget.positive).future,
-    );
-    final initialCallCount = _FakePromptTokenEncoder.callCount;
-
-    container
-        .read(generationParamsNotifierProvider.notifier)
-        .addVibeReference(
-          const VibeReference(
-            displayName: 'vibe',
-            vibeEncoding: 'encoded',
-            strength: 0.6,
-            infoExtracted: 0.7,
-            sourceType: VibeSourceType.naiv4vibe,
-          ),
-        );
-    await Future<void>.delayed(Duration.zero);
-
-    expect(_FakePromptTokenEncoder.callCount, initialCallCount);
-  });
-
   test('Enhance 请求状态变化会触发正面 token 重新计算', () async {
     _FakePromptTokenEncoder.callCount = 0;
     final service = PromptTokenCounterService(
@@ -528,12 +417,6 @@ void main() {
             ),
           ],
         ),
-        characters: [
-          CharacterPrompt.create(
-            name: 'A',
-            prompt: 'girl',
-          ).copyWith(negativePrompt: 'blurry'),
-        ],
         resolveAliases: (text) => text,
       );
       final heavy = api.UcPresets.v5Presets[api.UcPresetType.heavy];

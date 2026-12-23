@@ -14,7 +14,7 @@ import '../../../../features/generation/utils/nai_resolution_adapter.dart';
 import '../../../../features/generation/data/models/image/image_params.dart';
 import '../../../../features/generation/data/models/image/image_stream_chunk.dart';
 import '../../../../features/generation/providers/generation/generation_error_classifier.dart';
-import '../../../../features/generation/providers/generation/generation_request_preparation_service.dart';
+import 'package:nai_launcher/features/queue/providers/queued_generation_request.dart';
 import '../../../../features/generation/providers/generation/generation_request_resolution.dart';
 
 typedef KritaBridgeBaseParamsReader = ImageParams Function();

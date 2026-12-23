@@ -5,7 +5,6 @@ import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/features/queue/storage/queue_state_storage.dart';
 import 'package:nai_launcher/features/queue/storage/replication_queue_storage.dart';
-import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/failure_handling_strategy.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_status.dart';
@@ -52,20 +51,12 @@ void main() {
       model: 'nai-diffusion-4-full',
       width: 832,
       height: 1216,
-      characterPrompts: [
-        ReplicationCharacterPromptSnapshot.fromCharacterPrompt(
-          const CharacterPrompt(
-            id: 'character-1',
-            name: 'Alice',
-            prompt: '1girl, red hair',
-            negativePrompt: 'bad hands',
-            positionMode: CharacterPositionMode.custom,
-            customPosition: CharacterPosition(
-              mode: CharacterPositionMode.custom,
-              row: 0.25,
-              column: 0.75,
-            ),
-          ),
+      characterPrompts: const [
+        ReplicationCharacterPromptSnapshot(
+          prompt: '1girl, red hair',
+          negativePrompt: 'bad hands',
+          positionX: 0.75,
+          positionY: 0.25,
         ),
       ],
       retryCount: 1,

@@ -4,16 +4,15 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
 import 'package:nai_launcher/features/agent/agent_chat/widgets/workspace_assistant.dart';
-import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
-import 'package:nai_launcher/features/queue/data/models/queue/replication_task_generation_snapshot.dart';
-import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/replication_task_snapshot_blobs.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/prompt_maximize_provider.dart';
@@ -22,7 +21,6 @@ import 'package:nai_launcher/features/generation/screens/generation/mobile_gener
 import 'package:nai_launcher/shared/widgets/common/drag_claim_notification.dart';
 import 'package:nai_launcher/features/queue/widgets/queue/enqueue_result_toast.dart';
 
-import '../../../helpers/memory_queue_blob_store.dart';
 import '../../../helpers/enqueue_result_fixture.dart';
 import '../../../helpers/real_async_pump.dart';
 
@@ -128,6 +126,7 @@ void main() {
       ProviderScope(
         overrides: [
           localStorageServiceProvider.overrideWith((ref) => storage),
+          localGenerationProvider.overrideWith(_QueueTestComputer.new),
           replicationQueueNotifierProvider.overrideWith(
             _TestReplicationQueueNotifier.new,
           ),
@@ -158,20 +157,10 @@ void main() {
       ..updateSeed(123456)
       ..updateCfgRescale(0.42)
       ..updateUseCoords(true)
-      ..updateNSamples(4)
-      ..addCharacter(
-        const CharacterPrompt(
-          prompt: 'character prompt',
-          negativePrompt: 'character negative',
-          positionX: 0.25,
-          positionY: 0.75,
-          position: 'B4',
-        ),
-      );
+      ..updateNSamples(4);
     await tester.pump();
 
     final expected = scope.read(generationParamsNotifierProvider);
-    final expectedBatchSize = scope.read(imagesPerRequestProvider);
     await tester.tap(find.text('MOBILE_QUEUE'));
     await tester.pump();
 
@@ -184,42 +173,18 @@ void main() {
     expect(task.negativePrompt, expected.negativePrompt);
     expect(task.applyNegativePrompt, isTrue);
     expect(task.source, ReplicationTaskSource.local);
-    expect(task.seed, expected.seed);
-    expect(task.sampler, expected.sampler);
-    expect(task.steps, expected.steps);
-    expect(task.cfgScale, expected.scale);
-    expect(task.model, expected.model);
-    expect(task.width, expected.width);
-    expect(task.height, expected.height);
-    expect(task.characterPrompts, hasLength(1));
-    expect(task.characterPrompts!.single.prompt, 'character prompt');
-    expect(task.characterPrompts!.single.negativePrompt, 'character negative');
-    expect(task.characterPrompts!.single.positionX, 0.25);
-    expect(task.characterPrompts!.single.positionY, 0.75);
 
     final snapshot = task.generationSnapshot!;
+    final computer = snapshot['computer'] as Map;
+    expect(computer['target'], 'pc');
+    expect(computer['workflow'], 'test-txt2img');
+    expect(computer['inputs'], containsPair('prompt', expected.prompt));
     expect(
-      ReplicationTaskGenerationSnapshot.decodeBatchSize(snapshot),
-      expectedBatchSize,
+      computer['inputs'],
+      containsPair('negative_prompt', expected.negativePrompt),
     );
-    final decoded = await _decodeQueued(snapshot);
-    expect(decoded, expected.copyWith(nSamples: 1));
-    expect(decoded.prompt, expected.prompt);
-    expect(decoded.negativePrompt, expected.negativePrompt);
-    expect(decoded.nSamples, 1);
-    expect(decoded.model, expected.model);
-    expect(decoded.width, 1024);
-    expect(decoded.height, 768);
-    expect(decoded.steps, 35);
-    expect(decoded.scale, 6.5);
-    expect(decoded.sampler, 'k_dpmpp_2m');
-    expect(decoded.seed, 123456);
-    expect(decoded.cfgRescale, 0.42);
-    expect(decoded.useCoords, isTrue);
-    expect(decoded.characters, hasLength(1));
-    expect(decoded.characters.single.prompt, 'character prompt');
-    expect(decoded.characters.single.negativePrompt, 'character negative');
-    expect(decoded.characters.single.position, 'B4');
+    expect(computer['inputs'], containsPair('width', 832));
+    expect(computer['inputs'], containsPair('height', 1216));
     expect(find.text('已加入队列'), findsOneWidget);
     expect(scope.read(replicationQueueNotifierProvider).tasks, [task]);
     expect(tester.takeException(), isNull);
@@ -237,6 +202,7 @@ void main() {
         ProviderScope(
           overrides: [
             localStorageServiceProvider.overrideWith((ref) => storage),
+            localGenerationProvider.overrideWith(_QueueTestComputer.new),
             replicationQueueNotifierProvider.overrideWith(
               () => _TestReplicationQueueNotifier(
                 resultFor: (task) => fixture.resolve([task]),
@@ -286,6 +252,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         localStorageServiceProvider.overrideWith((ref) => storage),
+        localGenerationProvider.overrideWith(_QueueTestComputer.new),
         replicationQueueNotifierProvider.overrideWith(() => queueNotifier),
       ],
     );
@@ -319,8 +286,10 @@ void main() {
     );
 
     final snapshot = queueNotifier.addedTask!.generationSnapshot!;
+    final media = snapshot[SnapshotBlobSlots.computerMedia] as List;
+    expect(media, hasLength(1));
     expect(
-      snapshot['sourceImage'],
+      (media.single as Map)[SnapshotBlobSlots.computerBytes],
       isA<PendingSnapshotBlob>().having(
         (blob) => blob.bytes,
         'bytes',
@@ -328,51 +297,6 @@ void main() {
       ),
     );
     expect(snapshot['params'], containsPair('prompt', 'large prompt'));
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('未登录且提示词为空时直接进入登录页', (tester) async {
-    final storage = _MemoryLocalStorageService({
-      StorageKeys.mobileGenerationGestureHintCompleted: true,
-    });
-    final router = GoRouter(
-      initialLocation: '/',
-      routes: [
-        GoRoute(
-          path: '/',
-          builder: (context, state) => const _ControllerHarness(),
-        ),
-        GoRoute(
-          path: '/login',
-          name: 'login',
-          builder: (context, state) =>
-              const Scaffold(body: Text('LOGIN_SCREEN_OPENED')),
-        ),
-      ],
-    );
-    addTearDown(router.dispose);
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          authNotifierProvider.overrideWith(_UnauthenticatedAuthNotifier.new),
-          localStorageServiceProvider.overrideWith((ref) => storage),
-        ],
-        child: MaterialApp.router(
-          locale: const Locale('zh'),
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          routerConfig: router,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('MOBILE_GENERATE'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('LOGIN_SCREEN_OPENED'), findsOneWidget);
-    expect(find.text('请输入提示词'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
@@ -513,11 +437,6 @@ class _TestReplicationQueueNotifier extends ReplicationQueueNotifier {
   }
 }
 
-class _UnauthenticatedAuthNotifier extends AuthNotifier {
-  @override
-  AuthState build() => const AuthState(status: AuthStatus.unauthenticated);
-}
-
 class _MemoryLocalStorageService extends LocalStorageService {
   _MemoryLocalStorageService(this.values);
 
@@ -534,6 +453,72 @@ class _MemoryLocalStorageService extends LocalStorageService {
   }
 }
 
-// 测试里的队列直接保存待落盘快照，解码不会读取图片文件
-Future<ImageParams> _decodeQueued(Map<String, dynamic> snapshot) =>
-    ReplicationTaskGenerationSnapshot.decode(snapshot, memoryQueueBlobStore());
+class _QueueTestComputer extends LocalGenerationController {
+  _QueueTestComputer(super.ref);
+
+  @override
+  bool get usesComputer => true;
+
+  @override
+  bool get connected => true;
+
+  @override
+  String get target => 'pc';
+
+  @override
+  String? get selection => 'test-model';
+
+  @override
+  final models = [
+    for (final op in ['txt2img', 'img2img'])
+      LocalImageModel.fromJson({
+        'id': 'test-$op',
+        'name': 'Test $op',
+        'description': '',
+        'canvas': {
+          'model': 'test-model',
+          'name': 'Test Model',
+          'operation': op,
+          'bindings': {
+            'prompt': 'prompt',
+            'negative_prompt': 'negative_prompt',
+            if (op == 'img2img') 'image': 'image',
+          },
+        },
+        'inputs': [
+          {'id': 'prompt', 'name': 'Prompt', 'type': 'string', 'required': false},
+          {
+            'id': 'negative_prompt',
+            'name': 'Negative',
+            'type': 'string',
+            'required': false,
+          },
+          {
+            'id': 'width',
+            'name': 'Width',
+            'type': 'integer',
+            'default': 832,
+            'required': false,
+          },
+          {
+            'id': 'height',
+            'name': 'Height',
+            'type': 'integer',
+            'default': 1216,
+            'required': false,
+          },
+          if (op == 'img2img')
+            {'id': 'image', 'name': 'Image', 'type': 'image', 'required': true},
+        ],
+        'outputs': [
+          {'id': 'result', 'name': 'Image', 'type': 'image', 'default': true},
+        ],
+      }),
+  ];
+
+  @override
+  List<LocalImageModel> canvasWorkflows(String operation) => [
+    for (final model in models)
+      if (model.canvas?.operation == operation) model,
+  ];
+}

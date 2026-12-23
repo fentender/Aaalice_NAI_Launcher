@@ -8,13 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../core/platform/image_file_picker.dart';
 import '../../../providers/generation/generation_params_notifier.dart';
 import '../../../providers/generation/image_workflow_controller.dart';
-import '../../../providers/precise_ref_library_provider.dart';
 import '../../../services/image_workflow_launcher.dart';
-import '../../../utils/precise_ref_library_import_helper.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
 import '../../../widgets/image_editor/image_editor_screen.dart';
-import '../../precise_ref_library/widgets/precise_ref_selector_dialog.dart';
-import '../../../data/services/precise_ref_library_storage_service.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 
 final img2ImgPanelCoordinatorProvider = Provider(Img2ImgPanelCoordinator.new);
@@ -51,35 +47,9 @@ final class Img2ImgPanelCoordinator {
   Future<void> saveSourceToLibrary(
     BuildContext context,
     WidgetRef widgetRef,
-  ) async {
-    final source = ref.read(generationParamsNotifierProvider).sourceImage;
-    if (source != null) {
-      await saveBytesToPreciseRefLibrary(widgetRef, context, source);
-    }
-  }
+  ) async {}
 
-  Future<void> importSourceFromLibrary(BuildContext context) async {
-    final selected = await PreciseRefSelectorDialog.show(
-      context,
-      multiSelect: false,
-    );
-    if (selected == null || selected.isEmpty || !context.mounted) return;
-    final entry = selected.first;
-    final bytes = await ref
-        .read(preciseRefLibraryStorageServiceProvider)
-        .readImageBytes(entry.id);
-    if (!context.mounted) return;
-    if (bytes == null) {
-      AppToast.error(context, context.l10n.preciseRefLib_imageMissing);
-      return;
-    }
-    unawaited(replaceSource(bytes));
-    unawaited(
-      ref
-          .read(preciseRefLibraryNotifierProvider.notifier)
-          .recordUsage(entry.id),
-    );
-  }
+  Future<void> importSourceFromLibrary(BuildContext context) async {}
 
   Future<void> openBlankCanvas(BuildContext context) async {
     final params = ref.read(generationParamsNotifierProvider);
@@ -108,14 +78,6 @@ final class Img2ImgPanelCoordinator {
     Uint8List source,
   ) {
     ImageWorkflowLauncher.generateVariations(context, widgetRef, source);
-  }
-
-  void openDirectorTools(
-    BuildContext context,
-    WidgetRef widgetRef,
-    Uint8List source,
-  ) {
-    ImageWorkflowLauncher.openDirectorTools(context, widgetRef, source);
   }
 
   void toggleEnhance(ImageWorkflowState workflow) {

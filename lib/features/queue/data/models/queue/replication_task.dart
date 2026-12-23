@@ -1,7 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../../character/data/models/character/character_prompt.dart';
 import 'replication_task_status.dart';
 
 part 'replication_task.freezed.dart';
@@ -33,45 +32,9 @@ abstract class ReplicationCharacterPromptSnapshot
     double? positionY,
   }) = _ReplicationCharacterPromptSnapshot;
 
-  factory ReplicationCharacterPromptSnapshot.fromCharacterPrompt(
-    CharacterPrompt character,
-  ) {
-    final position = character.positionMode == CharacterPositionMode.custom
-        ? character.customPosition
-        : null;
-    return ReplicationCharacterPromptSnapshot(
-      prompt: character.prompt,
-      negativePrompt: character.negativePrompt,
-      enabled: character.enabled,
-      positionX: position?.column,
-      positionY: position?.row,
-    );
-  }
-
   factory ReplicationCharacterPromptSnapshot.fromJson(
     Map<String, dynamic> json,
   ) => _$ReplicationCharacterPromptSnapshotFromJson(json);
-
-  CharacterPrompt toCharacterPrompt({required String id, required int index}) {
-    final hasCustomPosition = positionX != null && positionY != null;
-    return CharacterPrompt(
-      id: id,
-      name: 'Character ${index + 1}',
-      prompt: prompt,
-      negativePrompt: negativePrompt,
-      positionMode: hasCustomPosition
-          ? CharacterPositionMode.custom
-          : CharacterPositionMode.aiChoice,
-      customPosition: hasCustomPosition
-          ? CharacterPosition(
-              mode: CharacterPositionMode.custom,
-              row: positionY!,
-              column: positionX!,
-            )
-          : null,
-      enabled: enabled,
-    );
-  }
 }
 
 /// 复刻任务数据模型

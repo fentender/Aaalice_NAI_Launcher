@@ -15,15 +15,11 @@ class ModelOptions {
     bool localAllowed = true,
     int canvasCharacters = 0,
   }) {
-    if (localAllowed &&
-        pc.connected &&
-        !params.hasAnyVibeReferences &&
-        !params.hasPreciseReferences) {
+    if (localAllowed && pc.connected) {
       for (final entry in pc.canvasChoices.entries) {
         final workflow = matchWorkflow(pc, entry.key, operation);
         if (workflow == null ||
-            !workflow.agentRunnable ||
-            canvasCharacters > 0 && !pc.includesCharactersFor(entry.key)) {
+            !workflow.agentRunnable) {
           continue;
         }
         models[entry.key] = ShowroomModel(

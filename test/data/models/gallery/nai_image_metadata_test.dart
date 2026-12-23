@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/constants/api_constants.dart';
 import 'package:nai_launcher/core/enums/image_model_mode.dart';
-import 'package:nai_launcher/core/enums/precise_ref_type.dart';
 import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart';
 import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
 import 'package:nai_launcher/features/gallery/data/models/metadata/metadata_import_options.dart';
@@ -14,39 +13,6 @@ import 'package:nai_launcher/features/gallery/utils/metadata_import_applier.dart
 import 'package:nai_launcher/shared/widgets/common/image_detail/image_detail_data.dart';
 
 void main() {
-  test('parses precise outfit settings from descriptions', () {
-    const types = [
-      'character_mainoutfit',
-      'character&style_anyoutfit',
-      'costume',
-      'character_and_style',
-      'character and style',
-    ];
-    final metadata = NaiImageMetadata.fromNaiComment({
-      'director_reference_images': List.filled(types.length, 'AQI='),
-      'director_reference_descriptions': [
-        for (final type in types)
-          {
-            'caption': {'base_caption': type},
-          },
-      ],
-    });
-    final references = metadata.preciseReferences;
-    expect(references.map((reference) => reference.type), [
-      PreciseRefType.character,
-      PreciseRefType.characterAndStyle,
-      PreciseRefType.costume,
-      PreciseRefType.characterAndStyle,
-      PreciseRefType.characterAndStyle,
-    ]);
-    expect(references.map((reference) => reference.preferSameOutfit), [
-      true,
-      false,
-      null,
-      null,
-      null,
-    ]);
-  });
   group('NaiImageMetadata', () {
     test('generated JSON round-trip remains compatible', () {
       const metadata = NaiImageMetadata(
@@ -795,28 +761,6 @@ void main() {
       },
     );
 
-    test('fromNaiComment should parse NovelAI Vibe array metadata', () {
-      final metadata = NaiImageMetadata.fromNaiComment({
-        'Comment': jsonEncode({
-          'prompt': '1girl',
-          'uc': 'bad hands',
-          'reference_image_multiple': ['encoded-vibe-a', 'encoded-vibe-b'],
-          'reference_strength_multiple': [2.35, -3.25],
-          'reference_information_extracted_multiple': [0.4, 0.85],
-        }),
-        'Software': 'NovelAI',
-        'Source': 'NovelAI Diffusion V4.5 4BDE2A90',
-      });
-
-      expect(metadata.vibeReferences, hasLength(2));
-      expect(metadata.vibeReferences[0].vibeEncoding, 'encoded-vibe-a');
-      expect(metadata.vibeReferences[0].strength, 2.35);
-      expect(metadata.vibeReferences[0].infoExtracted, 0.4);
-      expect(metadata.vibeReferences[1].vibeEncoding, 'encoded-vibe-b');
-      expect(metadata.vibeReferences[1].strength, -3.25);
-      expect(metadata.vibeReferences[1].infoExtracted, 0.85);
-    });
-
     test('fromNaiComment should parse official V4 centers and use_coords', () {
       final metadata = NaiImageMetadata.fromNaiComment({
         'Comment': jsonEncode({
@@ -907,38 +851,7 @@ void main() {
       expect(metadata.varietyPlus, isFalse);
     });
 
-    test('fromNaiComment should parse legacy Vibe reference shapes', () {
-      final metadata = NaiImageMetadata.fromNaiComment({
-        'Comment': jsonEncode({
-          'prompt': '1girl',
-          'uc': 'bad hands',
-          'reference_image': 'single-encoded-vibe',
-          'reference_strength': 0.25,
-          'reference_information_extracted': 0.45,
-          'vibeReferences': [
-            {
-              'displayName': 'old app vibe',
-              'vibeEncoding': 'app-encoded-vibe',
-              'strength': 0.55,
-              'infoExtracted': 0.65,
-            },
-          ],
-        }),
-        'Software': 'NovelAI',
-        'Source': 'NovelAI Diffusion V4.5 4BDE2A90',
-      });
-
-      expect(metadata.vibeReferences, hasLength(2));
-      expect(metadata.vibeReferences[0].vibeEncoding, 'single-encoded-vibe');
-      expect(metadata.vibeReferences[0].strength, 0.25);
-      expect(metadata.vibeReferences[0].infoExtracted, 0.45);
-      expect(metadata.vibeReferences[1].displayName, 'old app vibe');
-      expect(metadata.vibeReferences[1].vibeEncoding, 'app-encoded-vibe');
-      expect(metadata.vibeReferences[1].strength, 0.55);
-      expect(metadata.vibeReferences[1].infoExtracted, 0.65);
-    });
-
-    test('cached rawJson metadata should upgrade Vibe and Variety+ fields', () {
+    test('cached rawJson metadata should upgrade Variety+ field', () {
       final rawJson = jsonEncode({
         'prompt': '1girl',
         'uc': 'bad hands',
@@ -957,11 +870,6 @@ void main() {
 
       final upgraded = stale.upgradeFromRawJsonIfNeeded();
 
-      expect(upgraded.vibeReferences, hasLength(1));
-      expect(
-        upgraded.vibeReferences.single.vibeEncoding,
-        'cached-encoded-vibe',
-      );
       expect(upgraded.varietyPlus, isTrue);
     });
 
@@ -1168,52 +1076,6 @@ void main() {
       },
     );
 
-    test('fromNaiComment should parse precise reference metadata', () {
-      final referenceImage = base64Encode([1, 2, 3, 4]);
-      final metadata = NaiImageMetadata.fromNaiComment({
-        'Comment': jsonEncode({
-          'prompt': '1girl',
-          'uc': 'bad hands',
-          'director_reference_images': [referenceImage],
-          'director_reference_descriptions': [
-            {
-              'caption': {'base_caption': 'style', 'char_captions': []},
-              'legacy_uc': false,
-            },
-          ],
-          'director_reference_strengths': [0.65],
-          'director_reference_secondary_strengths': [0.2],
-        }),
-        'Software': 'NovelAI',
-        'Source': 'NovelAI Diffusion V4.5 4BDE2A90',
-      });
-
-      expect(metadata.preciseReferences, hasLength(1));
-      expect(metadata.preciseReferences[0].image, [1, 2, 3, 4]);
-      expect(metadata.preciseReferences[0].type, PreciseRefType.style);
-      expect(metadata.preciseReferences[0].strength, 0.65);
-      expect(metadata.preciseReferences[0].fidelity, 0.8);
-    });
-
-    test('fromNaiComment should preserve uncapped precise parameters', () {
-      final referenceImage = base64Encode([1, 2, 3, 4]);
-      final metadata = NaiImageMetadata.fromNaiComment({
-        'Comment': jsonEncode({
-          'prompt': '1girl',
-          'uc': 'bad hands',
-          'director_reference_images': [referenceImage],
-          'director_reference_strengths': [2.65],
-          'director_reference_secondary_strengths': [3.2],
-        }),
-        'Software': 'NovelAI',
-        'Source': 'NovelAI Diffusion V4.5 4BDE2A90',
-      });
-
-      expect(metadata.preciseReferences, hasLength(1));
-      expect(metadata.preciseReferences[0].strength, 2.65);
-      expect(metadata.preciseReferences[0].fidelity, closeTo(-2.2, 1e-12));
-    });
-
     test('fromNaiComment should parse structured negative fixed tags', () {
       final metadata = NaiImageMetadata.fromNaiComment({
         'prompt': '1girl',
@@ -1240,20 +1102,6 @@ void main() {
       expect(metadata.varietyPlus, isTrue);
     });
 
-    test('fromNaiComment should parse string-list Vibe metadata', () {
-      final metadata = NaiImageMetadata.fromNaiComment({
-        'prompt': '1girl',
-        'uc': 'bad hands',
-        'reference_image_multiple': ['encoded-a', 'encoded-b'],
-        'reference_strength_multiple': [0.25, 0.75],
-        'reference_information_extracted_multiple': [0.4, 0.8],
-      });
-
-      expect(metadata.vibeReferences, hasLength(2));
-      expect(metadata.vibeReferences.first.vibeEncoding, equals('encoded-a'));
-      expect(metadata.vibeReferences.first.strength, equals(0.25));
-      expect(metadata.vibeReferences.last.infoExtracted, equals(0.8));
-    });
   });
 
   group('Real PNG metadata drag flow', () {

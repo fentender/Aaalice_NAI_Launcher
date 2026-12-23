@@ -160,31 +160,6 @@ class _CloudSyncContentSelectionBodyState
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
-                _selectionGroup(
-                  key: 'optional-resources',
-                  title: context.l10n.cloudSync_optionalResources,
-                  children: [
-                    _toggle(
-                      key: 'vibes',
-                      title: context.l10n.cloudSync_vibes,
-                      subtitle: context.l10n.cloudSync_largeResourceDescription,
-                      value: _selection.includeVibes,
-                      onChanged: (value) =>
-                          _update(_selection.copyWith(includeVibes: value)),
-                    ),
-                    _toggle(
-                      key: 'precise-references',
-                      title: context.l10n.cloudSync_preciseReferences,
-                      subtitle: context.l10n.cloudSync_largeResourceDescription,
-                      value: _selection.includePreciseReferences,
-                      onChanged: (value) => _update(
-                        _selection.copyWith(includePreciseReferences: value),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
                 Text(
                   context.l10n.cloudSync_neverBackedUp,
                   style: theme.textTheme.bodySmall?.copyWith(

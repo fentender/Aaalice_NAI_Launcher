@@ -1,11 +1,5 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import '../../../../../core/constants/api_constants.dart';
-import '../../../../../core/enums/precise_ref_type.dart';
 import '../../../../prompt/utils/nai_prompt_parser.dart';
-import '../../../../../core/utils/portable_logger.dart';
-import '../../../../generation/data/models/image/image_params.dart';
 import 'nai_image_metadata.dart';
 
 /// 判定 [source] 从 [start] 起是否逐段等于 [expected]（trim 后大小写不敏感）。
@@ -51,7 +45,6 @@ class NaiMetadataPromptProjection {
       metadata.characterNegativePrompts.isNotEmpty ||
       metadata.characterInfos.isNotEmpty ||
       metadata.seed != null ||
-      metadata.vibeReferences.isNotEmpty ||
       metadata.preciseReferenceImages.isNotEmpty;
 
   bool get hasRecordedTransparentBackgroundTag =>
@@ -78,43 +71,7 @@ class NaiMetadataPromptProjection {
       metadata.qualityTags.isNotEmpty ||
       metadata.transparentBackground == true ||
       metadata.characterInfos.isNotEmpty ||
-      metadata.vibeReferences.isNotEmpty ||
       metadata.preciseReferenceImages.isNotEmpty;
-
-  List<PreciseReference> get preciseReferences {
-    final results = <PreciseReference>[];
-    for (var i = 0; i < metadata.preciseReferenceImages.length; i++) {
-      try {
-        final image = Uint8List.fromList(
-          base64Decode(metadata.preciseReferenceImages[i]),
-        );
-        final settings = parsePreciseReferenceDescription(
-          i < metadata.preciseReferenceTypes.length
-              ? metadata.preciseReferenceTypes[i]
-              : null,
-        );
-        results.add(
-          PreciseReference(
-            image: image,
-            type: settings.type,
-            preferSameOutfit: settings.preferSameOutfit,
-            strength: i < metadata.preciseReferenceStrengths.length
-                ? metadata.preciseReferenceStrengths[i]
-                : 1.0,
-            fidelity: i < metadata.preciseReferenceFidelities.length
-                ? metadata.preciseReferenceFidelities[i]
-                : 1.0,
-          ),
-        );
-      } catch (error) {
-        PortableLogger.w(
-          'Failed to decode precise reference image at index $i: $error',
-          'NaiImageMetadata',
-        );
-      }
-    }
-    return results;
-  }
 
   String get mainPrompt {
     if (!hasSeparatedFields) return metadata.prompt;

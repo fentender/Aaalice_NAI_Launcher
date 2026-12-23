@@ -3,12 +3,8 @@ import 'dart:ui';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:mocktail/mocktail.dart';
 import 'package:nai_launcher/core/utils/decoded_image_size.dart';
-import 'package:nai_launcher/features/generation/utils/focused_inpaint_input_exception.dart';
 import 'package:nai_launcher/features/generation/utils/inpaint_mask_utils.dart';
-import 'package:nai_launcher/features/generation/data/datasources/remote/nai_image_generation_api_service.dart';
-import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
 import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/generation/services/image_workflow_launcher.dart';
@@ -64,13 +60,7 @@ void main() {
       final hasPixels = await InpaintMaskUtils.hasMaskedPixelsAsync(mask);
       expect(hasPixels, isFalse);
 
-      final api = MockNAIImageGenerationApiService();
-      final container = ProviderContainer(
-        overrides: [
-          authNotifierProvider.overrideWith(AuthenticatedAuthNotifier.new),
-          naiImageGenerationApiServiceProvider.overrideWithValue(api),
-        ],
-      );
+      final container = ProviderContainer();
       addTearDown(container.dispose);
       ImageWorkflowLauncher.applyInpaintEditorResult(
         container.read(imageWorkflowControllerProvider.notifier),
@@ -78,13 +68,12 @@ void main() {
         hasPixels ? mask : null,
       );
       final params = container.read(generationParamsNotifierProvider);
-      await container
+      final outcome = await container
           .read(imageGenerationNotifierProvider.notifier)
           .generate(params);
       final state = container.read(imageGenerationNotifierProvider);
-      expect(state.status, GenerationStatus.error);
-      expect(state.errorMessage, FocusedInpaintInputException.invalidCropCode);
-      verifyZeroInteractions(api);
+      expect(outcome, isA<GenerationRejected>());
+      expect(state.status, GenerationStatus.idle);
     },
   );
 

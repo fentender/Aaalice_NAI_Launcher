@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import '../../../../character/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/tag_gender.dart';
 import '../../models/prompt/category_filter_config.dart';
 import '../../models/prompt/random_prompt_result.dart';
 import '../../models/prompt/tag_category.dart';
 import '../../models/prompt/tag_library.dart';
 import '../../models/prompt/weighted_tag.dart';
 import '../character_count_resolver.dart';
-import '../../../../character/data/services/strategies/character_tag_generator.dart';
 import '../weighted_selector.dart';
 
 /// 通用随机生成策略。
@@ -72,9 +71,6 @@ class CatalogRandomGeneratorStrategy {
   /// 角色数量解析器
   final CharacterCountResolver _countResolver;
 
-  /// 角色标签生成器
-  final CharacterTagGenerator _characterTagGenerator;
-
   /// 默认角色数量权重分布
   /// [[1,70], [2,20], [3,7], [0,5]]
   static const List<List<int>> characterCountWeights = [
@@ -88,15 +84,11 @@ class CatalogRandomGeneratorStrategy {
   ///
   /// [weightedSelector] 加权选择器（可选，默认创建新实例）
   /// [countResolver] 角色数量解析器（可选，默认创建新实例）
-  /// [characterTagGenerator] 角色标签生成器（可选，默认创建新实例）
   CatalogRandomGeneratorStrategy({
     WeightedSelector? weightedSelector,
     CharacterCountResolver? countResolver,
-    CharacterTagGenerator? characterTagGenerator,
   }) : _weightedSelector = weightedSelector ?? WeightedSelector(),
-       _countResolver = countResolver ?? CharacterCountResolver(),
-       _characterTagGenerator =
-           characterTagGenerator ?? CharacterTagGenerator();
+       _countResolver = countResolver ?? CharacterCountResolver();
 
   /// 生成随机提示词
   ///
@@ -409,72 +401,28 @@ class CatalogRandomGeneratorStrategy {
   }
 
   /// 生成单个角色的特征标签
-  ///
-  /// 使用 CharacterTagGenerator 生成角色特征标签
   List<String> _generateCharacterTags(
     TagLibrary library,
     Random random,
     CharacterGender gender,
     CategoryFilterConfig filterConfig,
   ) {
-    // 准备类别标签映射
-    final categoryTags = <TagSubCategory, List<WeightedTag>>{};
-
-    // 发色
-    final hairColors = _getFilteredCategory(
-      library,
-      TagSubCategory.hairColor,
-      filterConfig,
-    );
-    if (hairColors.isNotEmpty) {
-      categoryTags[TagSubCategory.hairColor] = hairColors;
+    final tags = <String>[];
+    final categories = [
+      (TagSubCategory.hairColor, 1.0),
+      (TagSubCategory.eyeColor, 1.0),
+      (TagSubCategory.hairStyle, 0.8),
+      (TagSubCategory.expression, 0.8),
+      (TagSubCategory.pose, 0.6),
+    ];
+    for (final (category, probability) in categories) {
+      if (random.nextDouble() >= probability) continue;
+      final candidates = _getFilteredCategory(library, category, filterConfig);
+      if (candidates.isNotEmpty) {
+        tags.add(_weightedSelector.select(candidates, random: random));
+      }
     }
-
-    // 瞳色
-    final eyeColors = _getFilteredCategory(
-      library,
-      TagSubCategory.eyeColor,
-      filterConfig,
-    );
-    if (eyeColors.isNotEmpty) {
-      categoryTags[TagSubCategory.eyeColor] = eyeColors;
-    }
-
-    // 发型
-    final hairStyles = _getFilteredCategory(
-      library,
-      TagSubCategory.hairStyle,
-      filterConfig,
-    );
-    if (hairStyles.isNotEmpty) {
-      categoryTags[TagSubCategory.hairStyle] = hairStyles;
-    }
-
-    // 表情
-    final expressions = _getFilteredCategory(
-      library,
-      TagSubCategory.expression,
-      filterConfig,
-    );
-    if (expressions.isNotEmpty) {
-      categoryTags[TagSubCategory.expression] = expressions;
-    }
-
-    // 姿势
-    final poses = _getFilteredCategory(
-      library,
-      TagSubCategory.pose,
-      filterConfig,
-    );
-    if (poses.isNotEmpty) {
-      categoryTags[TagSubCategory.pose] = poses;
-    }
-
-    // 使用 CharacterTagGenerator 生成标签
-    return _characterTagGenerator.generate(
-      categoryTags: categoryTags,
-      random: random,
-    );
+    return tags;
   }
 
   /// 获取分类过滤后的候选标签

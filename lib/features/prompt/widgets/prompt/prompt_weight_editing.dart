@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../character/utils/character_prompt_block_parser.dart';
 import '../../utils/emphasis_weight_format.dart';
 import '../../utils/numeric_weight_closing.dart';
 import '../../utils/prompt_edit_document.dart';
@@ -41,41 +40,7 @@ class PromptWeightEditing {
 
   static bool protectNegativeBlockSyntax(TextEditingController controller) {
     final selection = controller.selection;
-    if (!selection.isValid || selection.isCollapsed) return false;
-
-    final parsed = CharacterPromptBlockParser.parse(controller.text);
-    for (final block in parsed.blocks) {
-      final overlapsBlock =
-          selection.start < block.range.end &&
-          selection.end > block.range.start;
-      if (!overlapsBlock) continue;
-
-      final insideContent =
-          selection.start >= block.contentRange.start &&
-          selection.end <= block.contentRange.end;
-      final containsWholeBlock =
-          selection.start == block.range.start &&
-          selection.end == block.range.end;
-      if (!insideContent && !containsWholeBlock) return false;
-
-      final start = selection.start.clamp(
-        block.contentRange.start,
-        block.contentRange.end,
-      );
-      final end = selection.end.clamp(
-        block.contentRange.start,
-        block.contentRange.end,
-      );
-      if (start >= end) return false;
-      if (start != selection.start || end != selection.end) {
-        controller.selection = TextSelection(
-          baseOffset: start,
-          extentOffset: end,
-        );
-      }
-      return true;
-    }
-    return true;
+    return selection.isValid && !selection.isCollapsed;
   }
 
   static bool hasSelection(TextEditingController controller) {

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../character/utils/character_prompt_block_parser.dart';
 import '../../../../generation/utils/comfyui_prompt_parser/pipe_parser.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../utils/sd_to_nai_converter.dart';
@@ -85,11 +84,7 @@ class _SendToHomeDialogState extends ConsumerState<SendToHomeDialog> {
   }
 
   /// 检测是否为竖线格式
-  CharacterPromptBlockParseResult get _promptParts =>
-      CharacterPromptBlockParser.parse(widget.entry.content);
-
-  bool get _isPipeFormat =>
-      PipeParser.isPipeFormat(_promptParts.positivePrompt);
+  bool get _isPipeFormat => PipeParser.isPipeFormat(widget.entry.content);
 
   /// 获取发送内容
   /// 如果 sendAsAlias 为 true，返回 <条目名> 形式
@@ -101,7 +96,7 @@ class _SendToHomeDialogState extends ConsumerState<SendToHomeDialog> {
     }
     // 应用 SD→NAI 转换和格式化
     return SdToNaiConverter.convert(
-      _promptParts.positivePrompt,
+      widget.entry.content,
       separateNumericWeightClosing: ref.read(
         separateNumericWeightClosingSettingsProvider,
       ),
@@ -426,15 +421,6 @@ class _SendToHomeDialogState extends ConsumerState<SendToHomeDialog> {
           content: content,
           color: theme.colorScheme.tertiary,
         ),
-        if (_promptParts.hasNegativeBlock &&
-            _promptParts.negativePrompt.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          _PreviewItem(
-            label: context.l10n.prompt_negativePrompt,
-            content: _promptParts.negativePrompt,
-            color: theme.colorScheme.error,
-          ),
-        ],
       ],
     );
   }

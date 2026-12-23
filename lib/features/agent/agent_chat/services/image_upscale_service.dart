@@ -1,22 +1,15 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../agent/agent_types.dart';
 import '../../agent/harness/harness_types.dart';
-import '../../../generation/services/anlas_calculator.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../generation/utils/nai_resolution_adapter.dart';
 import '../../../gallery/data/services/metadata/unified_metadata_parser.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
 import 'local_generation_toolbox.dart';
-import '../../../generation/providers/generation/derivative_image_adopter.dart';
-import '../../../generation/providers/generation/image_upscale_coordinator.dart';
-import '../../../generation/providers/generation/novel_ai_upscale_task_provider.dart';
 import '../../../generation/providers/image_generation_provider.dart';
-import '../../../settings/providers/subscription_billing.dart';
-import '../../../settings/providers/subscription_provider.dart';
 import 'agent_image_source_loader.dart';
 import 'defined_agent_tool.dart';
 import 'generation_image_read_contract.dart';
@@ -47,7 +40,6 @@ final class ImageUpscaleService {
 
   static const _logTag = 'AgentUpscale';
   static const _busyTimeout = Duration(seconds: 300);
-  static const _busyPollInterval = Duration(milliseconds: 500);
 
   final bool allowComputer;
 
@@ -58,21 +50,10 @@ final class ImageUpscaleService {
   final GenerationImageReadContract _readContract;
   final bool _referencesGalleryOriginal;
 
-  /// 只有会发出 NovelAI 请求的调用才有报价。
-  Future<ImageUpscaleQuote?> quote(Map<String, dynamic> args) async {
-    final settings = _resolveSettings(args).valueOrNull;
-    if (settings == null || settings == UpscaleBackend.computer) {
-      return null;
-    }
-    final bytes = (await _sourceLoader.load(args)).bytes;
-    if (bytes == null) return null;
-    final billing = await _ref
-        .read(subscriptionNotifierProvider.notifier)
-        .freshBillingView();
-    return (key: _quoteKey(args), cost: novelAiCost(bytes, billing));
-  }
+  /// NovelAI 云端放大已移除，当前仅保留本地电脑放大，无需报价。
+  Future<ImageUpscaleQuote?> quote(Map<String, dynamic> args) async => null;
 
-  /// [quote] 是审批时报出的价格，付费请求只按它执行。
+  /// [quote] 是审批时报出的价格；当前仅支持本地电脑放大。
   Future<AgentToolResult> upscale(
     String toolCallId,
     Map<String, dynamic> args,
@@ -83,6 +64,12 @@ final class ImageUpscaleService {
     final settingsResult = _resolveSettings(args);
     if (settingsResult.errorOrNull case final rejection?) return rejection;
     final settings = settingsResult.valueOrNull!;
+    if (settings != UpscaleBackend.computer) {
+      return agentToolError(
+        'backend_unavailable',
+        'NovelAI cloud upscale has been removed; use backend computer.',
+      );
+    }
     final source = await _sourceLoader.load(args);
     if (source.error case final error?) return error;
     final sourceBytes = source.bytes!;
@@ -90,23 +77,9 @@ final class ImageUpscaleService {
     if (savePathResult.errorOrNull case final rejection?) return rejection;
     final savePath = savePathResult.valueOrNull;
 
-    if (settings == UpscaleBackend.computer) {
-      return LocalGenerationToolbox.request(
-        () => _computer(args, sourceBytes, savePath, signal, onUpdate),
-      );
-    }
-    final rejection = _rejectUnapprovedCost(sourceBytes, args, quote);
-    if (rejection != null) return rejection;
-    if (!await _waitUntilIdle(settings, signal, onUpdate)) {
-      return agentToolError(
-        'upscale_busy',
-        'Another upscale is still running after '
-            '${_busyTimeout.inSeconds}s; try again later.',
-      );
-    }
-    throwIfAborted(signal);
-    onUpdate?.call(agentToolTextResult('Upscaling with ${settings.name}...'));
-    return await _run(sourceBytes, savePath, onUpdate);
+    return LocalGenerationToolbox.request(
+      () => _computer(args, sourceBytes, savePath, signal, onUpdate),
+    );
   }
 
   Future<AgentToolResult> _computer(
@@ -197,43 +170,6 @@ final class ImageUpscaleService {
     });
   }
 
-  Future<AgentToolResult> _run(
-    Uint8List source,
-    String? savePath,
-    AgentToolUpdateCallback? onUpdate,
-  ) async {
-    GeneratedImage? adopted;
-    final result = await _ref
-        .read(imageUpscaleCoordinatorProvider)
-        .execute(
-          ImageUpscaleRequest(source: source),
-          adopt: (output) async {
-            adopted = await _ref
-                .read(derivativeImageAdopterProvider)
-                .adopt(
-                  result: carrySourceMetadata(source, output.bytes),
-                  source: source,
-                );
-          },
-        );
-    switch (result) {
-      case ImageUpscaleRejected(:final reason, :final detail):
-        return _rejectionError(reason, detail);
-      case ImageUpscaleSuccess():
-        final image = adopted;
-        if (image == null) {
-          return agentToolError(
-            'upscale_result_unavailable',
-            'The upscaled image was removed before it could be returned.',
-          );
-        }
-        return _result(image, source, savePath, onUpdate, {
-          'backend': 'novelai',
-          'upscaler': 'novelai',
-        });
-    }
-  }
-
   Future<AgentToolResult> _result(
     GeneratedImage image,
     Uint8List source,
@@ -293,47 +229,6 @@ final class ImageUpscaleService {
     return ok(UpscaleBackend.novelai);
   }
 
-  static int novelAiCost(Uint8List source, SubscriptionBillingView billing) {
-    final size = NaiResolutionAdapter.readImageSize(source);
-    if (size == null) return AnlasCalculator.invalidCost;
-    // 计费按实际上传的原图面积，不是生成页导入后的请求尺寸。
-    return AnlasCalculator.calculateNovelAiUpscaleCost(
-      inputWidth: size.$1,
-      inputHeight: size.$2,
-      scale: 2,
-      isOpus: billing.isOpus,
-    );
-  }
-
-  /// 只按审批时报过的价格发付费请求，原图在审批期间被换掉也不会多扣。
-  AgentToolResult? _rejectUnapprovedCost(
-    Uint8List source,
-    Map<String, dynamic> args,
-    ImageUpscaleQuote? quote,
-  ) {
-    final cost = novelAiCost(
-      source,
-      _ref.read(subscriptionBillingViewProvider),
-    );
-    if (cost == AnlasCalculator.invalidCost) {
-      return agentToolError(
-        'upscale_source_too_large',
-        'NovelAI upscale accepts sources up to '
-            '${AnlasCalculator.novelAiUpscaleMaxInputPixels} pixels; use '
-            'a smaller source.',
-      );
-    }
-    if (cost == 0) return null;
-    if (quote == null || quote.key != _quoteKey(args) || cost > quote.cost) {
-      return agentToolError(
-        'upscale_cost_changed',
-        'The Anlas cost of this upscale differs from the approved estimate; '
-            'call upscale_image again so the new cost can be approved.',
-      );
-    }
-    return null;
-  }
-
   Future<HarnessResult<String?, AgentToolResult>> _resolveSavePath(
     Object? requested,
   ) async {
@@ -372,32 +267,6 @@ final class ImageUpscaleService {
     );
   }
 
-  Future<bool> _waitUntilIdle(
-    UpscaleBackend backend,
-    AbortSignal? signal,
-    AgentToolUpdateCallback? onUpdate,
-  ) async {
-    final deadline = DateTime.now().add(_busyTimeout);
-    var announced = false;
-    while (_isBusy(backend)) {
-      throwIfAborted(signal);
-      if (!DateTime.now().isBefore(deadline)) return false;
-      if (!announced) {
-        announced = true;
-        onUpdate?.call(
-          agentToolTextResult('Waiting for the running upscale to finish...'),
-        );
-      }
-      await Future<void>.delayed(_busyPollInterval);
-    }
-    return true;
-  }
-
-  bool _isBusy(UpscaleBackend backend) => switch (backend) {
-    UpscaleBackend.novelai => _ref.read(novelAiUpscaleTaskProvider).isRunning,
-    UpscaleBackend.computer => _ref.read(localGenerationProvider).busy,
-  };
-
   /// 与 DLSS 等衍生图一致：只搬原图的文本与 EXIF 块，结果已付费，搬不了也保留。
   static Uint8List carrySourceMetadata(Uint8List source, Uint8List output) {
     try {
@@ -412,38 +281,5 @@ final class ImageUpscaleService {
       );
       return output;
     }
-  }
-
-  static String _quoteKey(Map<String, dynamic> args) => jsonEncode({
-    for (final key in const ['resource_ref', 'image_path', 'backend'])
-      key: args[key],
-  });
-
-  static AgentToolResult _rejectionError(
-    ImageUpscaleFailure reason,
-    String? detail,
-  ) {
-    String withDetail(String message) =>
-        detail == null ? message : '$message ($detail)';
-    return switch (reason) {
-      ImageUpscaleFailure.sourceMissing ||
-      ImageUpscaleFailure.sourceDecodeFailed => agentToolError(
-        'invalid_image',
-        'The provided data could not be decoded as an image.',
-      ),
-      ImageUpscaleFailure.busy => agentToolError(
-        'upscale_busy',
-        'Another upscale started first; try again later.',
-      ),
-      ImageUpscaleFailure.authenticationRequired => agentToolError(
-        'authentication_required',
-        'Sign in to NovelAI in the launcher before upscaling with novelai.',
-      ),
-      ImageUpscaleFailure.requestFailed ||
-      ImageUpscaleFailure.noResult => agentToolError(
-        'upscale_failed',
-        withDetail('The upscale produced no image.'),
-      ),
-    };
   }
 }

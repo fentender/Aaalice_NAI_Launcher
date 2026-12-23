@@ -105,7 +105,6 @@ final class SaveNameContext implements ImageSaveNameValues {
       return 'inpaint';
     }
     if (metadata.isImg2Img) return 'image2image';
-    if (metadata.vibeReferences.isNotEmpty) return 'vibe-transfer';
     return '';
   }
 

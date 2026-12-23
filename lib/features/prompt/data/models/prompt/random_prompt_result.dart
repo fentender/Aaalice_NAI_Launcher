@@ -1,6 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import '../../../../character/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/tag_gender.dart';
 
 part 'random_prompt_result.freezed.dart';
 part 'random_prompt_result.g.dart';
@@ -77,22 +77,6 @@ abstract class RandomPromptResult with _$RandomPromptResult {
       return [mainPrompt];
     }
     return [mainPrompt, ...characters.map((c) => c.prompt)];
-  }
-
-  /// 转换为 CharacterPrompt 列表（用于同步到 CharacterPromptNotifier）
-  List<CharacterPrompt> toCharacterPrompts() {
-    return characters.asMap().entries.map((entry) {
-      final index = entry.key;
-      final char = entry.value;
-      return CharacterPrompt(
-        id: 'random_${index}_${DateTime.now().millisecondsSinceEpoch}',
-        name: '角色 ${index + 1}',
-        gender: char.gender,
-        prompt: char.prompt,
-        negativePrompt: char.negativePrompt,
-        enabled: true,
-      );
-    }).toList();
   }
 
   /// 获取合并后的完整提示词（用于传统单提示词模式）

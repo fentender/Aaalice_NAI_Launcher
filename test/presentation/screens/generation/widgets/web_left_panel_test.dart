@@ -8,14 +8,10 @@ import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/core/platform/platform_capabilities.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
-import 'package:nai_launcher/features/generation/providers/cost_estimate_provider.dart';
 import 'package:nai_launcher/desktop/presentation/providers/krita/krita_bridge_notifier.dart';
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
-import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/collapsed_panel.dart';
 import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_input_controller.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/web_left_panel.dart';
@@ -220,7 +216,6 @@ Future<void> _pumpPanel(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        authNotifierProvider.overrideWith(_AuthenticatedAuthNotifier.new),
         localStorageServiceProvider.overrideWithValue(effectiveStorage),
         kritaBridgeNotifierProvider.overrideWith(
           _TestKritaBridgeNotifier.new,
@@ -231,11 +226,6 @@ Future<void> _pumpPanel(
         queueExecutionNotifierProvider.overrideWith(
           _TestQueueExecutionNotifier.new,
         ),
-        subscriptionNotifierProvider.overrideWith(
-          _TestSubscriptionNotifier.new,
-        ),
-        estimatedCostProvider.overrideWith((ref) => 0),
-        isFreeGenerationProvider.overrideWith((ref) => true),
       ],
       child: MaterialApp(
         theme: ThemeData(platform: platform),
@@ -303,11 +293,6 @@ class _MemoryLocalStorageService extends LocalStorageService {
   }
 }
 
-class _AuthenticatedAuthNotifier extends AuthNotifier {
-  @override
-  AuthState build() => const AuthState(status: AuthStatus.authenticated);
-}
-
 class _TestKritaBridgeNotifier extends KritaBridgeNotifier {
   @override
   Future<void> close() async {}
@@ -321,9 +306,4 @@ class _TestReplicationQueueNotifier extends ReplicationQueueNotifier {
 class _TestQueueExecutionNotifier extends QueueExecutionNotifier {
   @override
   QueueExecutionState build() => const QueueExecutionState();
-}
-
-class _TestSubscriptionNotifier extends SubscriptionNotifier {
-  @override
-  SubscriptionState build() => const SubscriptionState.initial();
 }

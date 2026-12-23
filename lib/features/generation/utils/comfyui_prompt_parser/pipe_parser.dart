@@ -1,4 +1,4 @@
-import '../../../character/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/tag_gender.dart';
 import 'models/comfyui_parse_result.dart';
 
 /// 竖线格式解析器

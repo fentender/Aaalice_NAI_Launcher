@@ -16,7 +16,7 @@ import '../../../generation/data/models/image/image_params.dart';
 import '../../../generation/data/models/inpaint/inpaint_draft.dart';
 import '../../../generation/data/models/inpaint/inpaint_draft_status.dart';
 import '../../../generation/data/services/inpaint_draft_repository.dart';
-import '../../../generation/providers/generation/generation_request_preparation_service.dart';
+import 'package:nai_launcher/features/queue/providers/queued_generation_request.dart';
 import 'agent_image_observation_ledger.dart';
 import 'defined_agent_tool.dart';
 import 'inpaint_mask_authoring.dart';

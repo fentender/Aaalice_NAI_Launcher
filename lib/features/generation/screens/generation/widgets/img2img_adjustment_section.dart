@@ -6,7 +6,6 @@ import '../../../../../core/platform/platform_capabilities.dart';
 import '../../../../../desktop/presentation/screens/dlss/dlss_enhancement_panel.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../data/models/image/image_params.dart';
-import '../../../providers/cost_estimate_provider.dart';
 import '../../../providers/generation/generation_params_notifier.dart';
 import '../../../providers/generation/generation_request_resolution.dart';
 import '../../../providers/generation/image_workflow_controller.dart';
@@ -65,19 +64,10 @@ class _InpaintPanel extends ConsumerWidget {
         ? l10n.img2img_focusOutpaintHint
         : l10n.img2img_focusedInpaintEnabledHint;
     if (geometry != null) {
-      final cost = ref.watch(estimatedCostProvider);
-      final request = cost == null
-          ? l10n.editor_requestedSize(
-              geometry.requestWidth,
-              geometry.requestHeight,
-            )
-          : l10n.editor_focusRequestSummary(
-              geometry.contextCrop.width,
-              geometry.contextCrop.height,
-              geometry.requestWidth,
-              geometry.requestHeight,
-              cost,
-            );
+      final request = l10n.editor_requestedSize(
+        geometry.requestWidth,
+        geometry.requestHeight,
+      );
       hint = '$hint\n$request';
     }
     return _SubPanel(

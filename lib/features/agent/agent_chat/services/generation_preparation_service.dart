@@ -5,38 +5,24 @@ import '../../agent/agent_types.dart';
 import '../../agent/harness/harness_types.dart';
 import '../../agent/resources/agent_chat_resource_reference.dart';
 import '../../../../core/constants/api_constants.dart';
-import '../../../../core/constants/model_capabilities.dart';
-import '../../../generation/services/anlas_calculator.dart';
-import '../../../character/services/character_conversion_service.dart';
 import '../../../generation/utils/inpaint_mask_utils.dart';
 import '../../../generation/utils/nai_resolution_adapter.dart';
 import '../../../prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import '../../../generation/data/models/image/image_params.dart';
-import '../../../prompt/providers/alias_resolver_service.dart';
-import '../../../character/providers/character_prompt_provider.dart';
 import '../../../prompt/providers/fixed_tags_provider.dart';
 import '../../../generation/providers/generation/image_workflow_controller.dart';
 import '../../../generation/providers/image_generation_provider.dart';
-import '../../../generation/providers/precise_ref_library_provider.dart';
 import '../../../queue/providers/replication_queue_provider.dart';
-import '../../../generation/providers/vibe_library_provider.dart';
 import 'agent_resource_resolver.dart';
 import 'defined_agent_tool.dart';
 import 'generated_image_export_writer.dart';
-import 'generation_anlas_estimator.dart';
-import 'generation_character_orchestration.dart';
-import 'generation_enhance_resolver.dart';
 import 'generation_preparation_runtime.dart';
 import 'generation_save_path_validator.dart';
 import 'generation_workspace_path_resolver.dart';
 
 typedef _ResolvedSavePath = ({String? path, GenerationSavePathSource? source});
 
-typedef _RequestGeometry = ({
-  int width,
-  int height,
-  GenerationEnhanceSelection? enhance,
-});
+typedef _RequestGeometry = ({int width, int height});
 
 class GenerationPreparationService {
   GenerationPreparationService(
@@ -46,7 +32,7 @@ class GenerationPreparationService {
     required GenerationWorkspacePathResolver pathResolver,
     required GeneratedImageExportWriter exportWriter,
     required int maxGenerateCount,
-    required GenerationAnlasEstimator anlasEstimator,
+    Object? anlasEstimator,
     required Future<AgentToolResult> Function(
       String,
       Map<String, dynamic>,
@@ -68,7 +54,6 @@ class GenerationPreparationService {
          exportWriter: exportWriter,
        ),
        _maxGenerateCount = maxGenerateCount,
-       _anlasEstimator = anlasEstimator,
        _executeGeneration = executeGeneration,
        _executeQueue = executeQueue,
        _referencesGalleryOriginal = referencesGalleryOriginal;
@@ -78,7 +63,6 @@ class GenerationPreparationService {
   final GenerationWorkspacePathResolver _pathResolver;
   final GenerationSavePathValidator _savePathValidator;
   final int _maxGenerateCount;
-  final GenerationAnlasEstimator _anlasEstimator;
   final Future<AgentToolResult> Function(
     String,
     Map<String, dynamic>,
@@ -277,7 +261,6 @@ class GenerationPreparationService {
     );
     if (geometryResult.errorOrNull case final rejection?) return rejection;
     final geometry = geometryResult.valueOrNull!;
-    final enhance = geometry.enhance;
     final resolutionIssue = NaiResolutionAdapter.validateGenerationResolution(
       geometry.width,
       geometry.height,
@@ -296,129 +279,6 @@ class GenerationPreparationService {
       return value == null ? fallback : value.clamp(0.0, 0.99);
     }
 
-    final vibeReferences = [...base.vibeReferencesV4];
-    for (final value in args['vibe_refs'] as List? ?? const []) {
-      try {
-        final resolved = await _resourceResolver.resolve(
-          _resourceResolver.decode(value),
-        );
-        final id = resolved?.vibeEntryId;
-        final entry = id == null
-            ? null
-            : (await _ref
-                      .read(vibeLibraryNotifierProvider.notifier)
-                      .resolveEntriesByIds([id]))
-                  .firstOrNull;
-        if (entry == null) {
-          return agentToolError(
-            'resource_unavailable',
-            'A Vibe library resource is unavailable.',
-          );
-        }
-        vibeReferences.add(entry.toVibeReference());
-      } on FormatException catch (error) {
-        return agentToolError('invalid_resource_ref', '$error');
-      }
-    }
-    final preciseReferences = [...base.preciseReferences];
-    for (final value in args['precise_reference_refs'] as List? ?? const []) {
-      try {
-        final resolved = await _resourceResolver.resolve(
-          _resourceResolver.decode(value),
-        );
-        final id = resolved?.preciseReferenceEntryId;
-        final entry = id == null
-            ? null
-            : _ref
-                  .read(preciseRefLibraryNotifierProvider)
-                  .entries
-                  .where((candidate) => candidate.id == id)
-                  .firstOrNull;
-        if (resolved?.bytes == null || entry == null) {
-          return agentToolError(
-            'resource_unavailable',
-            'A precise-reference resource is unavailable.',
-          );
-        }
-        preciseReferences.add(
-          PreciseReference(
-            image: resolved!.bytes!,
-            type: entry.type,
-            preferSameOutfit: entry.preferSameOutfit,
-            strength: entry.strength,
-            fidelity: entry.fidelity,
-          ),
-        );
-      } on FormatException catch (error) {
-        return agentToolError('invalid_resource_ref', '$error');
-      }
-    }
-    final hasExplicitCharacters = args.containsKey('characters');
-    if (!hasExplicitCharacters) {
-      // MCP 客户端会把 schema 默认值实例化进 arguments，key 是否存在不代表调用方
-      // 意图，只能按值判断：继承的编辑器状态无坐标可用，custom 会被静默丢弃。
-      try {
-        final requested = GenerationCharacterOrchestrator.parseLayoutMode(
-          args['character_layout_mode'],
-        );
-        if (requested == GenerationCharacterLayoutMode.custom) {
-          return agentToolError(
-            'character_layout_without_characters',
-            'character_layout_mode custom requires an explicit characters '
-                'snapshot; omit it to inherit the current character editor '
-                'layout.',
-          );
-        }
-      } on GenerationCharacterValidationException catch (error) {
-        return agentToolError(error.code, error.message);
-      }
-    }
-
-    late final List<CharacterPrompt> characters;
-    late final bool useCoords;
-    if (hasExplicitCharacters) {
-      try {
-        final snapshot = GenerationCharacterOrchestrator.normalizeExplicit(
-          rawCharacters: args['characters'],
-          rawLayoutMode: args['character_layout_mode'],
-          model: base.model,
-        );
-        characters = snapshot.characters;
-        useCoords = snapshot.useCoords;
-      } on GenerationCharacterValidationException catch (error) {
-        return agentToolError(error.code, error.message);
-      }
-    } else {
-      final override = characterSnapshotOverride;
-      if (override != null) {
-        characters = override.characters;
-        useCoords = override.useCoords;
-      } else {
-        final config = _ref.read(characterPromptNotifierProvider);
-        final conversion = CharacterConversionService(
-          aliasResolver: _ref
-              .read(aliasResolverServiceProvider.notifier)
-              .resolveAliases,
-        ).convert(config);
-        characters = conversion.characters;
-        useCoords = conversion.useCoords;
-      }
-      final limit = ModelCapabilityRegistry.of(base.model).maxCharacters;
-      if (characters.isNotEmpty && limit == 0) {
-        return agentToolError(
-          'model_character_unsupported',
-          'Model ${base.model} does not support character prompts.',
-        );
-      }
-      if (characters.length > limit) {
-        return agentToolError(
-          'model_character_limit',
-          'Model ${base.model} supports at most $limit characters; '
-              '${characters.length} enabled characters are configured.',
-        );
-      }
-    }
-
     final params = base.copyWith(
       prompt: promptParts.where((value) => value.isNotEmpty).join(', '),
       negativePrompt: negativePromptParts
@@ -431,31 +291,13 @@ class GenerationPreparationService {
       action: action,
       sourceImage: sourceBytes,
       maskImage: maskBytes,
-      strength: enhance?.plan.strength ?? ratio('strength', base.strength),
-      noise: enhance?.plan.noise ?? ratio('noise', base.noise),
+      strength: ratio('strength', base.strength),
+      noise: ratio('noise', base.noise),
       inpaintStrength: ratio('inpaint_strength', base.inpaintStrength),
-      // 基底取自生成页，页面停在增强面板时两个一次性标记会跟着漏进普通请求。
-      upscaledEnhance: enhance?.plan.maxScale ?? false,
-      isEnhanceRequest: enhance != null,
-      vibeReferencesV4: vibeReferences,
-      preciseReferences: preciseReferences,
-      characters: characters,
-      useCoords: useCoords,
+      upscaledEnhance: false,
+      isEnhanceRequest: false,
     );
-    final batchSize = _anlasEstimator.currentBatchSize;
-    final billing = await _anlasEstimator.freshBilling();
-    final estimate = _anlasEstimator.estimate(
-      params,
-      requestCount: kind.requestCount(count),
-      batchSize: batchSize,
-      billing: billing,
-    );
-    if (estimate == AnlasCalculator.invalidCost) {
-      return agentToolError(
-        'invalid_cost',
-        'Unable to estimate Anlas for these parameters.',
-      );
-    }
+    final batchSize = _ref.read(imagesPerRequestProvider);
     final savePathResult = await _resolveSavePath(kind, args, count, batchSize);
     if (savePathResult.errorOrNull case final rejection?) return rejection;
 
@@ -471,12 +313,11 @@ class GenerationPreparationService {
         batchSize: batchSize,
         count: count,
         autoStart: args['auto_start'] as bool? ?? true,
-        estimatedAnlas: estimate,
-        billing: billing,
+        estimatedAnlas: 0,
+        billing: null,
         arguments: canonicalArgs,
         savePath: savePathResult.valueOrNull?.path,
         savePathSource: savePathResult.valueOrNull?.source,
-        enhance: enhance,
         enhanceDefaults: enhanceDefaults,
       ),
     );
@@ -495,48 +336,12 @@ class GenerationPreparationService {
     final requestedHeight = (args['height'] as num?)?.toInt();
     final rawEnhance = args['enhance'];
     if (rawEnhance != null) {
-      if (sourceBytes == null) {
-        return err(
-          agentToolError(
-            'enhance_requires_source',
-            'enhance needs source_ref or source_image.',
-          ),
-        );
-      }
-      if (maskBytes != null) {
-        return err(
-          agentToolError(
-            'enhance_with_mask',
-            'enhance cannot be combined with a mask; use inpainting instead.',
-          ),
-        );
-      }
-      if (requestedWidth != null || requestedHeight != null) {
-        return err(
-          agentToolError(
-            'enhance_size_conflict',
-            'enhance derives width and height from the source and '
-                'enhance.scale; omit width and height.',
-          ),
-        );
-      }
-      double? callerRatio(String key) =>
-          (args[key] as num?)?.toDouble().clamp(0.0, 0.99);
-      final resolved = await GenerationEnhanceResolver.resolve(
-        rawEnhance: rawEnhance,
-        base: base,
-        source: sourceBytes,
-        pageDefaults: enhanceDefaults!,
-        callerStrength: callerRatio('strength'),
-        callerNoise: callerRatio('noise'),
+      return err(
+        agentToolError(
+          'enhance_unavailable',
+          'NovelAI Enhance has been removed.',
+        ),
       );
-      if (resolved.errorOrNull case final rejection?) return err(rejection);
-      final enhance = resolved.valueOrNull!;
-      return ok((
-        width: enhance.plan.width,
-        height: enhance.plan.height,
-        enhance: enhance,
-      ));
     }
     if (sourceBytes != null &&
         requestedWidth == null &&
@@ -549,17 +354,12 @@ class GenerationPreparationService {
         ),
       );
       if (imported != null) {
-        return ok((
-          width: imported.width,
-          height: imported.height,
-          enhance: null,
-        ));
+        return ok((width: imported.width, height: imported.height));
       }
     }
     return ok((
       width: requestedWidth ?? base.width,
       height: requestedHeight ?? base.height,
-      enhance: null,
     ));
   }
 

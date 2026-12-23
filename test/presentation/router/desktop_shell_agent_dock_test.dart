@@ -11,8 +11,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:nai_launcher/core/constants/app_version.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/settings/data/services/account_manager_provider.dart';
-import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_dock_provider.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
@@ -78,10 +76,6 @@ void main() {
             _MemoryLocalStorage(Map.of(settings)),
           ),
           updateStateNotifierProvider.overrideWith(_FakeUpdateNotifier.new),
-          authNotifierProvider.overrideWith(_FakeAuthNotifier.new),
-          accountManagerNotifierProvider.overrideWith(
-            _FakeAccountManagerNotifier.new,
-          ),
           queueExecutionNotifierProvider.overrideWith(
             _FakeQueueExecutionNotifier.new,
           ),
@@ -361,19 +355,9 @@ class _MockNavigationShell extends Mock implements StatefulNavigationShell {
       '_MockNavigationShell';
 }
 
-class _FakeAuthNotifier extends AuthNotifier {
-  @override
-  AuthState build() => const AuthState(status: AuthStatus.unauthenticated);
-}
-
 class _FakeUpdateNotifier extends UpdateStateNotifier {
   @override
   UpdateState build() => const UpdateState();
-}
-
-class _FakeAccountManagerNotifier extends AccountManagerNotifier {
-  @override
-  AccountManagerState build() => const AccountManagerState();
 }
 
 class _FakeQueueExecutionNotifier extends QueueExecutionNotifier {

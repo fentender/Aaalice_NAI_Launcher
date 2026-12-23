@@ -10,7 +10,6 @@ import '../../../settings/shortcuts/default_shortcuts.dart';
 import '../../../../core/windowing/workspace_side_panel_contract.dart';
 import '../../../queue/data/models/queue/replication_task.dart';
 import '../../../agent/agent_chat/providers/agent_chat_dock_provider.dart';
-import '../../../character/providers/character_prompt_provider.dart';
 import '../../providers/image_generation_provider.dart';
 import '../../providers/generation/preview_selection_provider.dart';
 import '../../../../desktop/presentation/providers/krita/krita_bridge_notifier.dart';
@@ -112,7 +111,6 @@ class _WebStyleGenerationLayoutState
       ref
           .read(generationParamsNotifierProvider.notifier)
           .updateNegativePrompt('');
-      ref.read(characterPromptNotifierProvider.notifier).clearAll();
     },
     // 官网式布局没有全屏编辑，该快捷键改为切换正/负输入
     ShortcutIds.togglePromptMode: () {

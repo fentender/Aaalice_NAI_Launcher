@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../prompt/data/datasources/remote/nai_tag_suggestion_api_service.dart';
 import '../../../prompt/data/models/tag/tag_suggestion.dart';
 
 part 'generation_auxiliary_notifiers.g.dart';
@@ -60,8 +59,7 @@ class TagSuggestionNotifier extends _$TagSuggestionNotifier {
       state = state.copyWith(isLoading: true, error: null);
 
       try {
-        final apiService = ref.read(naiTagSuggestionApiServiceProvider);
-        final suggestions = await apiService.suggestTags(input, model: model);
+        const suggestions = <TagSuggestion>[];
         state = state.copyWith(
           suggestions: suggestions,
           isLoading: false,

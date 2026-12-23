@@ -1171,10 +1171,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get generation_enhancementFinalizing => '合成并编码图像…';
 
   @override
-  String get app_title => 'NAI 启动器';
+  String get app_title => 'TheWorld';
 
   @override
-  String get app_subtitle => 'NovelAI 第三方客户端';
+  String get app_subtitle => '本地生图客户端';
 
   @override
   String get desktopWindow_minimize => '最小化';
@@ -1435,18 +1435,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get nav_dictionary => '词库';
 
   @override
-  String get nav_discordCommunity => 'Discord 社群';
-
-  @override
-  String get nav_githubRepo => 'GitHub 仓库';
-
-  @override
-  String get nav_joinDiscord => '加入 Discord';
-
-  @override
-  String get nav_projectRepository => '项目仓库';
-
-  @override
   String get nav_expandSidebar => '展开侧边栏';
 
   @override
@@ -1459,247 +1447,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get auth_logout => '退出登录';
 
   @override
-  String get auth_continueWithoutLogin => '跳过登录，进入主界面';
-
-  @override
-  String get auth_loginRequiredImageGeneration => '请先登录，再使用 NovelAI 生成图片。';
-
-  @override
-  String get auth_loginRequiredQueueExecution => '请先登录，再启动 NovelAI 生成队列。';
-
-  @override
-  String get auth_loginRequiredDirectorTools =>
-      '请先登录，再使用 NovelAI Director Tools。';
-
-  @override
-  String get auth_loginRequiredNovelAiUpscale => '请先登录，再使用 NovelAI 云端超分。';
-
-  @override
-  String get auth_loginRequiredKritaBridge => '请先登录，再通过 Krita Bridge 生成图片。';
-
-  @override
-  String get auth_loginRequiredVibeEncoding => '请先登录，再使用 NovelAI 编码 Vibe 图片。';
-
-  @override
-  String get auth_email => '邮箱';
-
-  @override
-  String get auth_password => '密码';
-
-  @override
-  String get auth_loginButton => '登录';
-
-  @override
-  String get auth_loginFailed => '登录失败';
-
-  @override
-  String get auth_loginTip => '使用你的 NovelAI 账户登录\n所有数据仅存储在本地设备';
-
-  @override
-  String get auth_emailRequired => '请输入邮箱';
-
-  @override
-  String get auth_emailInvalid => '请输入有效的邮箱地址';
-
-  @override
-  String get auth_passwordRequired => '请输入密码';
-
-  @override
-  String get auth_tokenLoginCompact => 'Token登录';
-
-  @override
-  String get auth_tokenLoginRecommended => 'API Token 登录（推荐）';
-
-  @override
-  String get auth_credentialsLogin => '邮箱密码登录';
-
-  @override
-  String get auth_credentialsLoginUnavailable => '账号密码登录当前不可用，请使用 Token 登录';
-
-  @override
-  String get auth_tokenHint => '请输入您的 Persistent API Token';
-
-  @override
-  String get auth_tokenRequired => '请输入 Token';
-
-  @override
-  String get auth_tokenInvalid => 'Token 格式无效，应以 pst- 开头';
-
-  @override
-  String get auth_nicknameOptional => '昵称（可选）';
-
-  @override
-  String get auth_nicknameHint => '为此账号设置一个便于识别的名称';
-
-  @override
-  String get auth_thirdPartyLogin => '第三方站点';
-
-  @override
-  String get auth_thirdPartyApiSite => '第三方 API 站点';
-
-  @override
-  String get auth_imageApiSiteOptional => '图像 API 站点（可选）';
-
-  @override
-  String get auth_imageApiSiteHint => '留空则使用同一个第三方 API 站点';
-
-  @override
-  String get auth_thirdPartyNicknameHint => '例如：自建站点 / 镜像站点';
-
-  @override
-  String get auth_thirdPartyTokenHint => '请输入第三方站点提供的 API Token';
-
-  @override
-  String get auth_thirdPartyCompatibilityHint =>
-      '第三方站点需兼容 NovelAI 图像生成 API；Token 将按 Bearer 方式发送。未实现 /user/subscription 的站点将跳过订阅信息。';
-
-  @override
-  String get auth_thirdPartyStreamingHint =>
-      '如果第三方站点不支持流式生成，请前往「设置 > 生成 > 图像输出」，关闭「流式预览」后再生成。';
-
-  @override
-  String get anlas_thirdPartyUnavailable => '当前站点不提供 Anlas 余额信息';
-
-  @override
-  String get auth_thirdPartyApiSiteRequired => '请输入第三方 API 站点地址';
-
-  @override
-  String get auth_validateAndLogin => '验证并登录';
-
-  @override
-  String get auth_tokenGuide => '从 NovelAI 账户设置获取 Token';
-
-  @override
   String get auth_addAccount => '添加账号';
 
   @override
-  String get auth_tokenNotFound => '未找到此账号的 Token';
-
-  @override
-  String get auth_switchAccount => '切换账号';
-
-  @override
-  String get auth_currentAccount => '当前账号';
-
-  @override
-  String get auth_selectAccount => '选择账号';
-
-  @override
   String get auth_manageAccounts => '管理账号';
-
-  @override
-  String get auth_removeSavedAccount => '移除账号';
-
-  @override
-  String get auth_removeSavedAccountAction => '移除';
-
-  @override
-  String auth_removeSavedAccountConfirm(Object name) {
-    return '将从本机移除「$name」保存的登录凭据和头像。NovelAI 账号本身不受影响，之后可以重新登录。';
-  }
-
-  @override
-  String get auth_removeSessionAccountNotice => '你当前正在使用此账号，确认后会先退出登录。';
-
-  @override
-  String auth_removeSavedAccountSuccess(Object name) {
-    return '已移除「$name」';
-  }
-
-  @override
-  String get auth_removeSavedAccountFailed => '移除账号失败，请稍后重试';
-
-  @override
-  String get auth_removeAvatar => '移除头像';
-
-  @override
-  String get auth_selectFromGallery => '从相册选择';
-
-  @override
-  String get auth_quickLogin => '一键登录';
-
-  @override
-  String get auth_nicknameRequired => '请输入昵称';
-
-  @override
-  String auth_createdAt(Object date) {
-    return '创建于 $date';
-  }
-
-  @override
-  String get auth_error_networkTimeout => '连接超时，请检查网络';
-
-  @override
-  String get auth_error_networkError => '网络连接错误';
-
-  @override
-  String get auth_error_authFailed => '认证失败';
-
-  @override
-  String get auth_error_credentialsLoginUnavailable => '账号密码登录当前不可用';
-
-  @override
-  String get auth_error_credentialsLoginUnavailable_hint =>
-      'NovelAI 官网账号密码登录需要网页安全验证，客户端无法完成，请改用 Persistent API Token。';
-
-  @override
-  String get auth_error_endpointIncompatible =>
-      '该地址下未发现 NAI 兼容接口，请确认 API 地址是站点提供的服务根地址';
-
-  @override
-  String get auth_error_serverError => '服务器错误';
-
-  @override
-  String get auth_error_unknown => '未知错误';
-
-  @override
-  String get auth_autoLogin => '自动登录';
-
-  @override
-  String get auth_forgotPassword => '忘记密码？';
-
-  @override
-  String get auth_passwordTooShort => '密码长度至少6位';
-
-  @override
-  String get auth_loggingIn => '登录中...';
-
-  @override
-  String get auth_pleaseWait => '请稍候';
-
-  @override
-  String get auth_viewTroubleshootingTips => '查看故障排除提示';
-
-  @override
-  String get auth_troubleshoot_checkConnection_title => '检查网络连接';
-
-  @override
-  String get auth_troubleshoot_checkConnection_desc => '确保您的设备已连接到互联网';
-
-  @override
-  String get auth_troubleshoot_retry_title => '重试';
-
-  @override
-  String get auth_troubleshoot_retry_desc => '网络问题可能是暂时的，请重试';
-
-  @override
-  String get auth_troubleshoot_proxy_title => '检查代理设置';
-
-  @override
-  String get auth_troubleshoot_proxy_desc => '如果使用代理，请确认配置正确';
-
-  @override
-  String get auth_troubleshoot_firewall_title => '检查防火墙设置';
-
-  @override
-  String get auth_troubleshoot_firewall_desc => '确保防火墙允许连接到 NovelAI 服务器';
-
-  @override
-  String get auth_troubleshoot_serverStatus_title => '检查服务器状态';
-
-  @override
-  String get auth_troubleshoot_serverStatus_desc =>
-      '访问 NovelAI 状态页面或社区查看服务中断情况';
 
   @override
   String get common_paste => '粘贴';
@@ -1709,9 +1460,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settings_title => '设置';
-
-  @override
-  String get settings_account => '账户';
 
   @override
   String get settings_appearance => '外观';
@@ -1750,9 +1498,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_integrations => '集成';
 
   @override
-  String get settings_accountDetailsSection => '账户信息';
-
-  @override
   String get settings_appearanceInterfaceSection => '界面呈现';
 
   @override
@@ -1778,9 +1523,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settings_aboutUpdatesSection => '更新';
-
-  @override
-  String get settings_aboutResourcesSection => '项目资源';
 
   @override
   String get settings_integrationConnectionSection => '连接与可用性';
@@ -2097,12 +1839,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get settings_openSource => '开源项目';
-
-  @override
-  String get settings_openSourceSubtitle => '查看源代码和文档';
-
-  @override
   String get settings_fileLogging => '记录应用日志';
 
   @override
@@ -2138,22 +1874,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_selectFolder => '选择保存文件夹';
 
   @override
-  String get settings_vibeLibraryPath => 'Vibe库路径';
-
-  @override
   String get settings_hiveStoragePath => '数据存储路径';
-
-  @override
-  String get settings_selectVibeLibraryFolder => '选择Vibe库文件夹';
 
   @override
   String get settings_selectHiveFolder => '选择数据存储文件夹';
 
   @override
   String get settings_pathSavedRestartRequired => '路径已更新，重启后生效';
-
-  @override
-  String get settings_accountType => '账号类型';
 
   @override
   String get settings_thirdPartyApiAccount => '第三方站点 API';
@@ -2165,9 +1892,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_notLoggedIn => '登录后可设置头像和昵称';
 
   @override
-  String get settings_goToLogin => '去登录';
-
-  @override
   String get settings_tapToChangeAvatar => '点击更换头像';
 
   @override
@@ -2175,9 +1899,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settings_removeAvatar => '移除头像';
-
-  @override
-  String get settings_accountEmail => '账号邮箱';
 
   @override
   String get settings_emailAccount => '邮箱登录';
@@ -3460,272 +3181,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get img2img_directorTools => '导演工具';
 
   @override
-  String get img2img_directorToolsHint =>
-      '将当前源图送入导演工具处理。处理完成后，可以把结果回填为新的源图继续生成。';
-
-  @override
-  String get img2img_directorPrompt => '附加提示词';
-
-  @override
-  String get img2img_directorPromptHint => '可选，补充想要的效果描述';
-
-  @override
-  String img2img_directorRun(Object tool) {
-    return '运行 $tool';
-  }
-
-  @override
-  String get img2img_directorRunning => '正在处理...';
-
-  @override
-  String get img2img_directorConfirmTitle => '确认 Anlas 消耗';
-
-  @override
-  String img2img_directorConfirmContent(Object tool, int cost) {
-    return '运行$tool预计消耗 $cost Anlas，是否继续？';
-  }
-
-  @override
   String get img2img_directorResult => '处理结果';
 
   @override
-  String img2img_directorResultReady(Object tool) {
-    return '$tool 处理完成';
-  }
-
-  @override
-  String img2img_directorResultSaveFailed(Object tool) {
-    return '$tool 处理完成，但结果保存失败';
-  }
-
-  @override
-  String img2img_directorResultSelectedSaveFailed(
-    Object tool,
-    int failed,
-    int total,
-  ) {
-    return '$tool 处理完成，但当前选中的结果保存失败（$failed/$total 张失败）';
-  }
-
-  @override
-  String img2img_directorResultPartiallySaved(
-    Object tool,
-    int failed,
-    int total,
-  ) {
-    return '$tool 处理完成，$failed/$total 张结果保存失败';
-  }
-
-  @override
-  String get img2img_directorApplied => '已将导演工具结果设为新的源图';
-
-  @override
-  String get img2img_directorResultMasked => '蒙版抠图';
-
-  @override
-  String get img2img_directorResultGenerated => '生成';
-
-  @override
-  String get img2img_directorResultBlend => '混合';
-
-  @override
-  String img2img_directorResultNumbered(int index) {
-    return '结果 $index';
-  }
-
-  @override
-  String img2img_directorResultWithVariant(String result, String variant) {
-    return '$result · $variant';
-  }
-
-  @override
-  String get img2img_directorDefry => 'Defry';
-
-  @override
-  String get img2img_directorDefryHint => '降低结果中的噪声或过饱和程度（0 = 关闭，5 = 最强）';
-
-  @override
-  String get img2img_directorEmotionLevel => '表情等级';
-
-  @override
-  String get img2img_directorEmotionLevelHint => '数值越大，表情越弱（0 = 正常，5 = 最弱）';
-
-  @override
-  String get img2img_directorEmotionMood => '情绪';
-
-  @override
-  String get img2img_directorEmotionNeutral => '平静';
-
-  @override
-  String get img2img_directorEmotionHappy => '开心';
-
-  @override
-  String get img2img_directorEmotionSad => '悲伤';
-
-  @override
-  String get img2img_directorEmotionAngry => '生气';
-
-  @override
-  String get img2img_directorEmotionScared => '害怕';
-
-  @override
-  String get img2img_directorEmotionSurprised => '惊讶';
-
-  @override
-  String get img2img_directorEmotionTired => '疲惫';
-
-  @override
-  String get img2img_directorEmotionExcited => '兴奋';
-
-  @override
-  String get img2img_directorEmotionNervous => '紧张';
-
-  @override
-  String get img2img_directorEmotionThinking => '思考';
-
-  @override
-  String get img2img_directorEmotionConfused => '困惑';
-
-  @override
-  String get img2img_directorEmotionShy => '害羞';
-
-  @override
-  String get img2img_directorEmotionDisgusted => '厌恶';
-
-  @override
-  String get img2img_directorEmotionSmug => '得意';
-
-  @override
-  String get img2img_directorEmotionBored => '无聊';
-
-  @override
-  String get img2img_directorEmotionLaughing => '大笑';
-
-  @override
-  String get img2img_directorEmotionIrritated => '烦躁';
-
-  @override
-  String get img2img_directorEmotionAroused => '情动';
-
-  @override
-  String get img2img_directorEmotionEmbarrassed => '尴尬';
-
-  @override
-  String get img2img_directorEmotionWorried => '担心';
-
-  @override
-  String get img2img_directorEmotionLove => '爱意';
-
-  @override
-  String get img2img_directorEmotionDetermined => '坚定';
-
-  @override
-  String get img2img_directorEmotionHurt => '受伤/难过';
-
-  @override
-  String get img2img_directorEmotionPlayful => '调皮';
-
-  @override
-  String get img2img_directorApplyAsSource => '设为源图';
-
-  @override
-  String get img2img_directorSourceImage => '源图';
-
-  @override
   String get img2img_variationsStarted => '正在生成变体...';
-
-  @override
-  String get img2img_directorRemoveBackground => '背景移除';
-
-  @override
-  String get img2img_directorLineArt => '线稿提取';
-
-  @override
-  String get img2img_directorSketch => '草图化';
-
-  @override
-  String get img2img_directorColorize => '上色';
-
-  @override
-  String get img2img_directorEmotion => '表情修复';
-
-  @override
-  String get img2img_directorDeclutter => '杂线清理';
-
-  @override
-  String get img2img_directorPixelSnap => '像素对齐';
-
-  @override
-  String get img2img_directorPixelSnapHint =>
-      '完全在本机计算，不消耗 Anlas、不联网。大图可能要几秒到十几秒。';
-
-  @override
-  String get img2img_directorPixelSnapPalette => '调色板';
-
-  @override
-  String get img2img_directorPixelSnapPaletteOff => '关闭';
-
-  @override
-  String get img2img_directorPixelSnapPaletteAuto => '自动';
-
-  @override
-  String get img2img_directorPixelSnapPaletteCustom => '自定义';
-
-  @override
-  String get img2img_directorPixelSnapColors => '色数';
-
-  @override
-  String get img2img_directorPixelSnapAvoidOverRefining => '不过度细化';
-
-  @override
-  String get img2img_directorPixelSnapAvoidOverRefiningOn => '始终保留检测到的像素尺寸。';
-
-  @override
-  String get img2img_directorPixelSnapAvoidOverRefiningOff =>
-      '更细的像素尺寸更贴合原图时会改用它。';
-
-  @override
-  String get img2img_directorPixelSnapUpscale => '放大回原尺寸';
-
-  @override
-  String get img2img_directorPixelSnapUpscaleOn => '结果会放大到接近原图的大小。';
-
-  @override
-  String get img2img_directorPixelSnapUpscaleOff => '结果保持对齐后的像素尺寸。';
-
-  @override
-  String img2img_directorPixelSnapSummary(int width, int height, int colors) {
-    return '$width×$height 像素 · $colors 色';
-  }
-
-  @override
-  String img2img_directorPixelSnapSummaryNoPalette(int width, int height) {
-    return '$width×$height 像素';
-  }
-
-  @override
-  String get img2img_directorPixelSnapNoGrid => '这张图里找不到重复的像素网格。';
-
-  @override
-  String get img2img_directorPixelSnapBlank => '这张图整幅都是透明的。';
-
-  @override
-  String get img2img_directorPixelSnapDownscaled => '图片超过尺寸上限，已先降采样再分析。';
-
-  @override
-  String get img2img_directorCancel => '取消';
-
-  @override
-  String get img2img_directorStageAnalyzing => '分析图像';
-
-  @override
-  String get img2img_directorStageSearchingPitch => '搜索像素尺寸';
-
-  @override
-  String get img2img_directorStageRefiningGrid => '细化网格';
-
-  @override
-  String get img2img_directorStageFinishing => '生成结果';
 
   @override
   String get img2img_enhance => '增强';
@@ -3760,13 +3219,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get img2img_disabled => '未启用';
 
   @override
-  String get img2img_novelAiCloudUpscale => 'NovelAI 云端超分 (固定 2x 放大)';
-
-  @override
   String get img2img_startUpscale => '开始超分';
-
-  @override
-  String get img2img_novelAiUpscaleComplete => 'NovelAI 超分完成';
 
   @override
   String get img2img_upscalePanelOpened => '已打开图生图超分面板';
@@ -4564,41 +4017,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get layer_moveDown => '下移';
 
   @override
-  String get vibe_title => '风格迁移';
-
-  @override
-  String get vibe_description => '改变图像，保留视觉风格';
-
-  @override
-  String get vibe_addFromFileTitle => '从文件添加';
-
-  @override
-  String get vibe_addFromFileSubtitle => 'PNG、JPG、Vibe 文件';
-
-  @override
-  String get vibe_addFromLibraryTitle => '从库导入';
-
-  @override
-  String get vibe_addFromLibrarySubtitle => '从 Vibe 库中选择';
-
-  @override
-  String get vibe_addReference => '添加参考图';
-
-  @override
-  String get vibe_clearAll => '清除全部';
-
-  @override
-  String vibe_cleared(int count) {
-    return '已清除 $count 个 vibes';
-  }
-
-  @override
-  String get vibe_referenceStrength => '参考强度';
-
-  @override
-  String get vibe_infoExtraction => '信息提取';
-
-  @override
   String get vibe_remove => '移除';
 
   @override
@@ -4611,73 +4029,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reference_disable => '禁用参考';
 
   @override
-  String get vibe_normalize => '标准化参考强度值';
-
-  @override
-  String get vibe_sourceType_png => 'PNG';
-
-  @override
-  String get vibe_sourceType_v4vibe => 'Vibe 文件';
-
-  @override
-  String get vibe_sourceType_bundle => '组合包';
-
-  @override
-  String get vibe_sourceType_image => '图片';
-
-  @override
-  String get vibe_sourceType => '数据源';
-
-  @override
-  String get vibe_reuseButton => '一键复用';
-
-  @override
-  String get vibe_info => 'Vibe 信息';
-
-  @override
-  String get vibe_name => '名称';
-
-  @override
   String get vibe_strength => '强度';
-
-  @override
-  String get vibe_infoExtracted => '信息提取';
-
-  @override
-  String get vibe_shiftReplaceHint => 'Shift+点击 替换';
-
-  @override
-  String get character_buttonLabel => '角色';
-
-  @override
-  String get character_addCharacter => '添加角色';
-
-  @override
-  String character_limitReached(Object limit) {
-    return '已达当前模型的角色上限（$limit 个）';
-  }
 
   @override
   String character_number(Object index) {
     return '角色 $index';
-  }
-
-  @override
-  String get character_summaryEmpty => '未添加角色';
-
-  @override
-  String character_summaryEnabled(int count, String name) {
-    return '已启用 $count 个 · $name';
-  }
-
-  @override
-  String character_summaryMore(int count, String name, int additional) {
-    return '已启用 $count 个 · $name +$additional';
-  }
-
-  @override
-  String character_summaryAllDisabled(int count) {
-    return '已启用 0 个 · 已停用 $count 个';
   }
 
   @override
@@ -9774,9 +9130,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shortcut_action_navigate_to_settings => '设置页面';
 
   @override
-  String get shortcut_action_navigate_to_vibe_library => 'Vibe 库页面';
-
-  @override
   String get shortcut_action_generate_image => '生成图像';
 
   @override
@@ -10241,48 +9594,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drop_promptLibraryNegativeName => '负向提示词摘取';
 
   @override
-  String get preciseRef_title => '精准参考';
-
-  @override
-  String get preciseRef_description => '添加参考图并设置类型和参数，可同时使用多个参考。';
-
-  @override
-  String get preciseRef_addReference => '添加参考图';
-
-  @override
-  String get preciseRef_clearAll => '清空全部';
-
-  @override
-  String get preciseRef_remove => '移除';
-
-  @override
-  String get preciseRef_referenceType => '参考类型';
-
-  @override
-  String get preciseRef_strength => '参考强度';
-
-  @override
-  String get preciseRef_fidelity => '保真度';
-
-  @override
-  String get preciseRef_supportedModels => '精准参考适用于 V4.5 和 V5 模型';
-
-  @override
-  String get preciseRef_typeCharacter => '角色';
-
-  @override
-  String get preciseRef_typeStyle => '风格';
-
-  @override
-  String get preciseRef_typeCharacterAndStyle => '角色+风格';
-
-  @override
-  String get preciseRef_typeOutfit => '服装';
-
-  @override
-  String get preciseRef_preferSameOutfit => '优先同款服装';
-
-  @override
   String get preciseRef_outfitUnsupported => '当前模型不支持服装参考，生成时将跳过。';
 
   @override
@@ -10295,214 +9606,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get preciseRef_costHint => '使用精准参考会消耗额外点数';
-
-  @override
-  String get preciseRef_costBadge => '消耗点数';
-
-  @override
-  String get preciseRef_dropToAdd => '松开后添加精准参考';
-
-  @override
-  String preciseRef_addedCount(int count) {
-    return '已添加 $count 个精准参考';
-  }
-
-  @override
-  String preciseRef_removedCount(int count) {
-    return '已删除 $count 个精准参考';
-  }
-
-  @override
-  String get vibeLibrary_title => 'Vibe 库';
-
-  @override
-  String get vibeLibrary_categories => '分类';
-
-  @override
-  String get vibeLibrary_createCategoryTitle => '新建分类';
-
-  @override
-  String get vibeLibrary_categoryNameHint => '请输入分类名称';
-
-  @override
-  String get vibeLibrary_createCategoryConfirm => '创建';
-
-  @override
-  String get vibeLibrary_deleteCategoryTitle => '确认删除';
-
-  @override
-  String get vibeLibrary_deleteCategoryContent =>
-      '确定要删除此分类吗？分类下的 Vibe 将被移动到未分类。';
-
-  @override
-  String get vibeLibrary_sortTooltip => '排序方式';
-
-  @override
-  String get vibeLibrary_hideCategoryPanel => '隐藏分类面板';
-
-  @override
-  String get vibeLibrary_showCategoryPanel => '显示分类面板';
-
-  @override
-  String get vibeLibrary_enterSelectionMode => '进入选择模式';
-
-  @override
-  String get vibeLibrary_importTooltip =>
-      '导入 Vibe 文件或 PNG/JPG/JPEG/WEBP 图片（右键查看更多选项）';
-
-  @override
-  String get vibeLibrary_exportTooltip => '导出 Vibe 到文件';
-
-  @override
-  String get vibeLibrary_openFolderTooltip => '打开 Vibe 库文件夹';
-
-  @override
-  String get vibeLibrary_refresh => '刷新';
-
-  @override
-  String vibeLibrary_totalCount(Object count) {
-    return '共 $count 个 Vibe';
-  }
-
-  @override
-  String get vibeLibrary_noCategoriesAvailable => '没有可用的分类';
-
-  @override
-  String get vibeLibrary_moveToCategory => '移动到分类';
-
-  @override
-  String get vibeLibrary_uncategorized => '未分类';
-
-  @override
-  String vibeLibrary_movedToCategory(Object count) {
-    return '已移动 $count 个 Vibe';
-  }
-
-  @override
-  String get vibeLibrary_favoriteStatusUpdated => '收藏状态已更新';
-
-  @override
-  String get vibeLibrary_importFromFile => '从文件导入';
-
-  @override
-  String get vibeLibrary_importFromImage => '从图片导入';
-
-  @override
-  String get vibeLibrary_importFromClipboard => '从剪贴板导入编码';
-
-  @override
-  String vibeLibrary_openFolderFailed(Object error) {
-    return '打开文件夹失败: $error';
-  }
-
-  @override
-  String get vibeLibrary_importFileDialogTitle => '选择要导入的 Vibe 文件';
-
-  @override
-  String get vibeLibrary_preparingImport => '准备导入...';
-
-  @override
-  String vibeLibrary_importSuccessCount(Object count) {
-    return '成功导入 $count 个 Vibe';
-  }
-
-  @override
-  String vibeLibrary_importSummary(Object success, Object failed) {
-    return '导入完成: $success 成功, $failed 失败';
-  }
-
-  @override
-  String get vibeLibrary_dropImportHint =>
-      '拖拽 .naiv4vibe/.naiv4vibebundle/.png/.jpg/.jpeg/.webp 文件或文件夹到此处导入';
-
-  @override
-  String get vibeLibrary_importing => '正在导入...';
-
-  @override
-  String get vibeLibrary_tooManyTitle => 'Vibe数量过多';
-
-  @override
-  String vibeLibrary_tooManySelectedContent(Object count) {
-    return '选中了 $count 个Vibe，但最多只能同时使用16个。\n\n请减少选择数量后再试。';
-  }
-
-  @override
-  String vibeLibrary_tooManyExistingContent(Object current, Object remaining) {
-    return '当前生成页面已有 $current 个Vibe，还可以添加 $remaining 个。\n\n请减少选择数量后再试。';
-  }
-
-  @override
-  String vibeLibrary_sentToGenerationCount(Object count) {
-    return '已发送 $count 个Vibe到生成页面';
-  }
-
-  @override
-  String vibeLibrary_deleteSelectedContent(Object count) {
-    return '确定要删除选中的 $count 个Vibe吗？此操作无法撤销。';
-  }
-
-  @override
-  String vibeLibrary_deletedCount(Object count) {
-    return '已删除 $count 个Vibe';
-  }
-
-  @override
-  String get vibeLibrary_markEncodingModel => '标记编码模型';
-
-  @override
-  String vibeLibrary_markEncodingModelContent(Object count, Object model) {
-    return '把选中的 $count 个 Vibe 标记为「$model」的编码，并重写库文件。\n\n适用于被错误标记成其它模型、导致每次生成都重新编码扣 Anlas 的条目。如果这些编码确实来自别的模型，标记后画面效果可能与预期不符。';
-  }
-
-  @override
-  String vibeLibrary_encodingModelMarked(Object count) {
-    return '已标记 $count 个Vibe的编码模型';
-  }
-
-  @override
-  String get vibeLibrary_importImageDialogTitle => '选择包含 Vibe 的图片';
-
-  @override
-  String get vibeLibrary_clipboardEmpty => '剪贴板为空';
-
-  @override
-  String get vibeLibrary_encodeTimeout => '编码超时，请检查网络连接';
-
-  @override
-  String get vibeLibrary_unknownError => '未知错误';
-
-  @override
-  String get vibeLibrary_save => '保存到库';
-
-  @override
-  String get vibeLibrary_import => '导入 Vibe';
-
-  @override
-  String get vibeLibrary_searchHint => '搜索名称、标签...';
-
-  @override
-  String get vibeLibrary_empty => 'Vibe 库为空';
-
-  @override
-  String get vibeLibrary_emptyHint => '先去 Vibe 库添加一些条目吧';
-
-  @override
-  String get vibeLibrary_allVibes => '全部 Vibe';
-
-  @override
-  String get vibeLibrary_favorites => '收藏';
-
-  @override
-  String get vibeLibrary_sendToGeneration => '发送到生成';
-
-  @override
-  String get vibeLibrary_newSubCategory => '新建子分类';
-
-  @override
-  String get vibeLibrary_maxVibesReached => '已达到最大数量 (16张)';
-
-  @override
-  String get vibeLibrary_bundleReadFailed => '读取 Bundle 文件失败，使用单文件模式';
 
   @override
   String categoryError_loadFailed(String error) {
@@ -10597,511 +9700,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vibeDetail_saveParameters => '保存参数';
 
   @override
-  String get vibe_export_title => '导出 Vibe';
-
-  @override
-  String get vibe_export_format => '导出格式';
-
-  @override
-  String get vibe_export_multipleFormatsHint => '可同时选择多种格式，每种格式会生成一份独立的导出结果。';
-
-  @override
-  String get vibe_selector_title => '选择 Vibe';
-
-  @override
-  String get vibe_selector_recent => '最近使用';
-
-  @override
-  String get vibe_export_include_thumbnails => '包含缩略图';
-
-  @override
-  String get vibe_export_include_thumbnails_subtitle => '导出文件中包含缩略图预览';
-
-  @override
-  String get vibe_export_singleFile => '单文件 (.naiv4vibe)';
-
-  @override
-  String get vibe_export_singleFileDescription =>
-      '将每个 Vibe 导出为单独文件，适合分享单个 Vibe';
-
-  @override
-  String get vibe_export_bundleFile => '打包文件 (.naiv4vibebundle)';
-
-  @override
-  String get vibe_export_bundleFileDescription => '将多个 Vibe 打包到一个文件中，适合批量备份';
-
-  @override
-  String get vibe_export_embedIntoPng => '嵌入到 PNG';
-
-  @override
-  String get vibe_export_embedIntoPngDescription => '通过写入 PNG 元数据导出单个 Vibe';
-
-  @override
-  String get vibe_export_exportable => '可导出';
-
-  @override
-  String get vibe_export_notExportable => '不可导出';
-
-  @override
-  String get vibe_export_selectVibesToExport => '选择要导出的 Vibe';
-
-  @override
-  String vibe_export_exportSelected(int count) {
-    return '导出 ($count)';
-  }
-
-  @override
-  String vibe_export_strengthPercent(int percent) {
-    return '强度: $percent%';
-  }
-
-  @override
-  String get vibe_export_pngCarrierImage => 'PNG 载体图片';
-
-  @override
-  String get vibe_export_noUsablePngCarrier =>
-      '这个 Vibe 没有可直接使用的 PNG 载体图片。你可以选择外部 PNG 图片作为载体。';
-
-  @override
-  String get vibe_export_selectExternalPngImage => '选择外部 PNG 图片...';
-
-  @override
-  String get vibe_export_changeExternalPngImage => '更换外部 PNG 图片...';
-
-  @override
-  String get vibe_export_useVibeImageInstead => '改用 Vibe 图片';
-
-  @override
-  String vibe_export_usingExternalPng(String fileName) {
-    return '正在使用外部 PNG: $fileName';
-  }
-
-  @override
-  String get vibe_export_selectPngImage => '选择 PNG 图片';
-
-  @override
-  String get vibe_export_invalidPngImage => '所选文件不是有效的 PNG 图片';
-
-  @override
-  String vibe_export_selectPngImageFailed(String error) {
-    return '选择 PNG 图片失败: $error';
-  }
-
-  @override
-  String vibe_export_embeddingPng(String name) {
-    return '正在嵌入 PNG: $name';
-  }
-
-  @override
-  String vibe_export_exportCompleteCounts(int successCount, int failCount) {
-    return '导出完成: 成功 $successCount 个，失败 $failCount 个';
-  }
-
-  @override
-  String vibe_export_exportCompletePath(String path) {
-    return '导出完成: $path';
-  }
-
-  @override
-  String vibe_export_packingVibes(int count) {
-    return '正在打包 $count 个 Vibe...';
-  }
-
-  @override
-  String vibe_export_exportingName(String name) {
-    return '正在导出: $name';
-  }
-
-  @override
-  String get vibe_export_selectExportFolder => '选择导出文件夹';
-
-  @override
-  String get vibe_export_generatingBundleFile => '正在生成打包文件...';
-
-  @override
-  String vibe_export_bundleTitle(String name) {
-    return '导出 Bundle: $name';
-  }
-
-  @override
-  String vibe_export_vibesTitle(int count) {
-    return '导出 Vibe ($count 个已选)';
-  }
-
-  @override
-  String get vibe_export_method => '导出方式';
-
-  @override
-  String get vibe_export_wholeBundle => '整个 Bundle';
-
-  @override
-  String get vibe_export_internalVibe => '内部 Vibe';
-
-  @override
-  String vibe_export_wholeBundleDescription(int count) {
-    return '导出包含全部 $count 个 Vibe 的 .naiv4vibebundle 文件';
-  }
-
-  @override
-  String vibe_export_internalVibeDescription(int count) {
-    return '选择 Bundle 内部 Vibe，分别导出为 .naiv4vibe 文件 (共 $count 个)';
-  }
-
-  @override
-  String get vibe_export_exportBundle => '导出 Bundle';
-
-  @override
-  String get vibe_export_exportAsFiles => '导出为文件';
-
-  @override
-  String get vibe_export_exportBundleDescription => '导出为 .naiv4vibebundle 文件';
-
-  @override
-  String get vibe_export_exportAsFilesDescription =>
-      '导出为 .naiv4vibe 或 .naiv4vibebundle 文件';
-
-  @override
-  String get vibe_export_exportAsZip => '导出为 ZIP';
-
-  @override
-  String get vibe_export_exportAsZipDescription =>
-      '将选中的 Vibe 库条目作为独立文件打包为 .zip';
-
-  @override
-  String get vibe_export_compressData => '压缩数据';
-
-  @override
-  String get vibe_export_compressDataDescription => '使用压缩以减小文件大小 (推荐用于批量导出)';
-
-  @override
-  String get vibe_export_zipCompressDescription => '压缩 ZIP 内的文件以减小体积';
-
-  @override
-  String get vibe_export_exportAsPng => '导出为 PNG';
-
-  @override
-  String get vibe_export_pngInternalBundleUnsupported =>
-      '导出单个 Bundle 内部 Vibe 时不支持嵌入图片';
-
-  @override
-  String get vibe_export_embedVibeDataIntoPng => '将 Vibe 数据写入 PNG 元数据';
-
-  @override
-  String get vibe_export_batchPngUsesFirstImage =>
-      '批量导出会使用每个 Vibe 的第一张可用图片，没有图片的条目会自动跳过。';
-
-  @override
-  String get vibe_export_exportCarrierImage => '导出载体图片';
-
-  @override
-  String get vibe_export_usingExternalCarrierImage => '正在使用外部 PNG 作为导出载体图片';
-
-  @override
-  String get vibe_export_exportAsEncodings => '导出为编码';
-
-  @override
-  String get vibe_export_exportAsEncodingsDescription =>
-      '将数据导出为编码 (JSON 或 Base64)';
-
-  @override
-  String get vibe_export_jsonDescription => '导出为格式化 JSON 文件，便于阅读和编辑';
-
-  @override
-  String get vibe_export_base64Description => '导出为纯 Base64，便于复制和分享';
-
-  @override
-  String get vibe_export_selectAtLeastOneMethod => '请选择至少一种导出方式';
-
-  @override
-  String get vibe_export_batchPngUnsupported =>
-      '批量 Vibe 导出不支持嵌入 PNG。请使用单个 Vibe 导出界面。';
-
-  @override
-  String get vibe_export_selectPngCarrier => '请选择用于导出的 PNG 载体图片';
-
-  @override
-  String get vibe_export_selectAtLeastOneInternalVibe => '请选择至少一个内部 Vibe';
-
-  @override
-  String get vibe_export_selectVibeExportFolder => '选择 Vibe 导出文件夹';
-
-  @override
-  String get vibe_export_saveEncodingFile => '保存编码文件';
-
-  @override
-  String get vibe_export_preparingExport => '正在准备导出...';
-
-  @override
-  String vibe_export_preparingVibeProgress(int current, int total) {
-    return '正在读取 Vibe $current/$total...';
-  }
-
-  @override
-  String get vibe_export_exportingBundle => '正在导出 Bundle...';
-
-  @override
-  String get vibe_export_exportingZip => '正在导出 ZIP...';
-
-  @override
-  String get vibe_export_embeddingImage => '正在嵌入图片...';
-
-  @override
-  String get vibe_export_exportingEncoding => '正在导出编码...';
-
-  @override
-  String vibe_export_exportFailedWithError(String error) {
-    return '导出失败: $error';
-  }
-
-  @override
-  String get vibe_export_noExportableEntries => '没有可导出的 Vibe 条目';
-
-  @override
-  String get vibe_export_bundleFilePathEmpty => 'Bundle 文件路径为空';
-
-  @override
-  String vibe_export_invalidImageFormatWithError(String error) {
-    return '无效的图片格式: $error';
-  }
-
-  @override
-  String vibe_export_embedFailedWithError(String error) {
-    return '嵌入失败: $error';
-  }
-
-  @override
-  String vibe_export_embedImageFailedWithError(String error) {
-    return '嵌入图片失败: $error';
-  }
-
-  @override
-  String vibe_export_extractingVibeProgress(int current, int total) {
-    return '正在提取 Vibe $current/$total...';
-  }
-
-  @override
-  String vibe_export_selectImageFailed(String error) {
-    return '选择图片失败: $error';
-  }
-
-  @override
-  String vibe_export_dialogTitle(int count) {
-    return '导出 $count 个 Vibes';
-  }
-
-  @override
-  String get vibe_export_chooseMethod => '选择导出方式';
-
-  @override
-  String get vibe_export_asBundle => '打包导出';
-
-  @override
-  String get vibe_export_individually => '逐个导出';
-
-  @override
-  String get vibe_export_noData => '没有可导出的数据';
-
-  @override
-  String get vibe_export_success => '导出成功';
-
-  @override
-  String get vibe_export_failed => '导出失败';
-
-  @override
-  String vibe_export_skipped(int count) {
-    return '跳过了 $count 个无数据 vibes';
-  }
-
-  @override
-  String vibe_export_bundleSuccess(int count) {
-    return '已导出 Bundle: $count 个 vibes';
-  }
-
-  @override
-  String get vibe_export_selectToEmbed => '选择要嵌入的 vibes';
-
-  @override
-  String get vibe_export_pngRequired => '需要 PNG 文件';
-
-  @override
-  String get vibe_export_noEmbeddableData => '没有可嵌入的数据';
-
-  @override
-  String vibe_export_embedSuccess(int count) {
-    return '已嵌入 $count 个 vibes 到图片';
-  }
-
-  @override
-  String get vibe_export_embedFailed => '嵌入失败';
-
-  @override
-  String get vibe_embedToImage => '嵌入到图片';
-
-  @override
-  String get vibe_import_skip => '跳过';
-
-  @override
-  String get vibe_import_confirm => '确认';
-
-  @override
-  String get vibe_import_encodingCost => '编码将消耗 2 Anlas';
-
-  @override
-  String get vibe_import_encodingFailed => '编码失败';
-
-  @override
-  String get vibe_import_title => '从库导入';
-
-  @override
-  String vibe_import_result(int count) {
-    return '已导入 $count 个 vibes';
-  }
-
-  @override
-  String get vibe_import_fileParseFailed => '解析文件失败';
-
-  @override
-  String get vibe_import_fileSelectionFailed => '文件选择失败';
-
-  @override
-  String get vibe_import_importFailed => '导入失败';
-
-  @override
-  String get vibe_import_bundleTitle => '导入 Vibe Bundle';
-
-  @override
-  String get vibe_import_bundleChooseMethod => '选择导入方式';
-
-  @override
-  String get vibe_import_bundleAsWhole => '作为整体导入';
-
-  @override
-  String get vibe_import_bundleAsWholeDescription => '保留 Bundle 结构，并作为一个库条目导入';
-
-  @override
-  String get vibe_import_bundleSplitEntries => '拆分为独立条目';
-
-  @override
-  String get vibe_import_bundleSplitEntriesDescription => '将每个 Vibe 作为独立库条目导入';
-
-  @override
-  String get vibe_import_bundleSelectVibes => '选择要导入的 Vibe';
-
-  @override
-  String get vibe_import_bundleSelectVibesDescription => '仅导入选中的 Vibe';
-
-  @override
-  String get vibe_import_bundleConfigureEachVibe => '配置每个 Vibe 的参数';
-
-  @override
-  String get vibe_import_bundleSelectAndConfigureEachVibe => '选择并配置每个 Vibe 的参数';
-
-  @override
-  String vibe_import_bundleSelectedCount(int selected, int total) {
-    return '已选择 $selected/$total';
-  }
-
-  @override
-  String get vibe_saveToLibrary_title => '保存到库';
-
-  @override
-  String get vibe_saveToLibrary_strength => '参考强度';
-
-  @override
-  String get vibe_saveToLibrary_infoExtracted => '信息提取';
-
-  @override
-  String vibe_saveToLibrary_saving(int count) {
-    return '正在保存 $count 个 vibes';
-  }
-
-  @override
-  String get vibe_saveToLibrary_saveFailed => '保存到库失败';
-
-  @override
-  String vibe_saveToLibrary_savingCount(int count) {
-    return '正在保存 $count 个 vibes';
-  }
-
-  @override
-  String get vibe_saveToLibrary_nameLabel => '名称';
-
-  @override
-  String get vibe_saveToLibrary_nameHint => '输入 vibe 名称';
-
-  @override
-  String vibe_saveToLibrary_mixed(int saved, int reused) {
-    return '已保存 $saved 个，复用 $reused 个';
-  }
-
-  @override
-  String vibe_saveToLibrary_saved(int count) {
-    return '已保存 $count 个到库';
-  }
-
-  @override
-  String vibe_saveToLibrary_reused(int count) {
-    return '从库复用 $count 个';
-  }
-
-  @override
-  String get vibe_saveToLibrary_saveAsBundle => '保存为 Bundle';
-
-  @override
-  String vibe_saveToLibrary_saveAsBundleDescription(int count) {
-    return '将 $count 个 Vibe 保存为一个 Bundle';
-  }
-
-  @override
-  String get vibe_saveToLibrary_tagHint => '输入标签后点击添加';
-
-  @override
-  String get vibe_maxReached => '已达到最大数量 (16张)';
-
-  @override
-  String vibe_addedCount(int count) {
-    return '已添加 $count 个 vibes';
-  }
-
-  @override
-  String get vibe_statusEncoded => '已编码';
-
-  @override
-  String get vibe_statusEncoding => '编码中...';
-
-  @override
-  String get vibe_statusPendingEncode => '待编码 (2 Anlas)';
-
-  @override
-  String get vibe_statusNeedsReencode => '需重新编码 (2 Anlas)';
-
-  @override
-  String get vibe_statusSourceImageRequired => '缺少原图';
-
-  @override
-  String get vibe_encodeDialogTitle => '确认编码 Vibe';
-
-  @override
-  String get vibe_encodeDialogMessage => '是否编码此图片以供生成使用？';
-
-  @override
-  String get vibe_encodeCostWarning => '此操作将消耗 2 Anlas（点数）';
-
-  @override
-  String get vibe_encodeButton => '编码';
-
-  @override
-  String get vibe_encodeSuccess => 'Vibe 编码成功！';
-
-  @override
-  String get vibe_encodeFailed => 'Vibe 编码失败，请重试';
-
-  @override
-  String vibe_encodeError(String error) {
-    return '编码失败: $error';
-  }
-
-  @override
   String get shortcuts_customize => '自定义快捷键';
 
   @override
@@ -11185,13 +9783,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_pleaseLoginFirst => '请先登录';
 
   @override
-  String get settings_accountNotFound => '未找到账号信息';
-
-  @override
   String get settings_goToLoginPage => '请前往登录页面';
-
-  @override
-  String get settings_vibePathSaved => 'Vibe 库路径已保存';
 
   @override
   String get settings_selectFolderFailed => '选择文件夹失败';
@@ -11451,8 +10043,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_generationLayout_webStyle => '官网式布局';
 
   @override
-  String get settings_generationLayout_webStyleDescription =>
-      '提示词与设置固定在最左栏，类似 NovelAI 官网';
+  String get settings_generationLayout_webStyleDescription => '提示词与设置固定在最左栏';
 
   @override
   String get settings_historyClickBehavior => '历史记录点击行为';
@@ -11477,151 +10068,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get discordShare_action => '分享到 Discord';
 
   @override
-  String get discordShare_title => '分享到 Discord';
-
-  @override
-  String get discordShare_subtitle => '将图片发布到 Aaalice 社区频道';
-
-  @override
-  String get discordShare_verifyTitle => '验证 Discord 成员身份';
-
-  @override
-  String get discordShare_verifyDescription =>
-      '分享前需要在浏览器中登录 Discord。应用只会获得你的公开身份和服务器成员状态。';
-
-  @override
-  String get discordShare_verifyButton => '前往 Discord 验证';
-
-  @override
-  String get discordShare_verifying => '正在等待 Discord 验证…';
-
-  @override
-  String get discordShare_verifyingHint => '请在浏览器中完成授权，然后返回应用。';
-
-  @override
-  String get discordShare_joinRequired => '请先加入 Aaalice Discord 服务器';
-
-  @override
-  String get discordShare_joinDescription =>
-      '只有服务器成员可以向社区频道分享图片。加入后返回这里重新验证即可。';
-
-  @override
-  String get discordShare_joinServer => '加入 Discord 服务器';
-
-  @override
-  String get discordShare_retryVerification => '重新验证';
-
-  @override
-  String discordShare_account(Object name) {
-    return '已验证为 $name';
-  }
-
-  @override
-  String get discordShare_disconnect => '解除 Discord 连接';
-
-  @override
-  String get discordShare_channels => '发送频道';
-
-  @override
-  String get discordShare_selectChannel => '至少选择一个频道';
-
-  @override
-  String get discordShare_caption => '图像附言';
-
-  @override
-  String get discordShare_captionHint => '说点什么，像帖子标题一样（可选）';
-
-  @override
-  String get discordShare_promptCategories => '提示词类别';
-
-  @override
-  String get discordShare_promptEditHint => '可在发送前继续编辑最终内容。切换类别会按图片元数据重新生成。';
-
-  @override
-  String get discordShare_promptContent => '发送的提示词';
-
-  @override
-  String get discordShare_noPromptMetadata => '这张图片没有可读取的提示词元数据，仍可只分享图片和附言。';
-
-  @override
-  String get discordShare_categoryMain => '主体';
-
-  @override
-  String get discordShare_categoryCharacters => '角色';
-
-  @override
-  String get discordShare_categoryQuality => '质量词';
-
-  @override
-  String get discordShare_categoryFixed => '固定词';
-
-  @override
-  String get discordShare_keepMetadata => '保留图像元数据';
-
-  @override
-  String get discordShare_keepMetadataHint =>
-      '默认关闭。关闭时会清除 PNG 文本、EXIF 和 NAI 隐写元数据后再上传。';
-
-  @override
-  String get discordShare_privacyHint => '发送内容会上传到 Discord；请检查提示词和附言中是否包含隐私信息。';
-
-  @override
-  String get discordShare_send => '发送到 Discord';
-
-  @override
-  String get discordShare_sending => '正在发送…';
-
-  @override
-  String get discordShare_success => '已分享到 Discord';
-
-  @override
-  String get discordShare_partialSuccess => '部分频道发送成功，请检查失败频道后重试';
-
-  @override
-  String discordShare_failed(Object error) {
-    return '分享到 Discord 失败：$error';
-  }
-
-  @override
-  String get discordShare_errorNetwork => '无法连接 Discord 分享服务，请检查网络后重试';
-
-  @override
-  String get discordShare_errorBrowser => '无法打开浏览器，请检查系统的默认浏览器设置';
-
-  @override
-  String get discordShare_errorTimeout => 'Discord 验证已超时，请重新验证';
-
-  @override
-  String get discordShare_errorRateLimited => '分享过于频繁，请稍后再试';
-
-  @override
-  String discordShare_errorRateLimitedRetry(int seconds) {
-    return '分享过于频繁，请在 $seconds 秒后重试';
-  }
-
-  @override
-  String get discordShare_errorNoChannels => '当前没有可用的 Discord 分享频道';
-
-  @override
-  String get discordShare_errorSession => 'Discord 验证已失效，请重新验证';
-
-  @override
-  String get discordShare_errorRelay => 'Discord 分享服务暂时不可用，请稍后再试';
-
-  @override
-  String get discordShare_errorImageRejected => 'Discord 拒绝了这张图片，请检查图片大小或格式';
-
-  @override
-  String get discordShare_errorDelivery => 'Discord 频道发送失败，请稍后重试';
-
-  @override
   String get settings_defaultImagesPath =>
       '默认 (Documents/NAI_Launcher/images/)';
-
-  @override
-  String settings_defaultVibePath(Object path) {
-    return '$path (默认)';
-  }
 
   @override
   String get settings_defaultHivePath => '默认 (%APPDATA%/NAI_Launcher/hive/)';
@@ -11671,24 +10119,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_preventOverwriteSubtitle => '导出/打包路径重名时自动编号，避免误覆盖原有资产。';
 
   @override
-  String get settings_warnHighAnlasCostTitle => 'Anlas 高消耗警告';
-
-  @override
-  String settings_warnHighAnlasCostSubtitle(Object threshold) {
-    return '单次生成预计消耗达到 $threshold Anlas 时，生成前弹出确认。';
-  }
-
-  @override
-  String get settings_highAnlasCostThresholdTitle => 'Anlas 警告阈值';
-
-  @override
-  String get settings_setHighAnlasCostThresholdTitle => '设置 Anlas 警告阈值';
-
-  @override
   String get settings_threshold => '阈值';
-
-  @override
-  String get settings_highAnlasCostThresholdHelper => '当单次生成预计消耗达到或超过该值时弹出确认。';
 
   @override
   String get settings_limitGenerationIntervalTitle => '限制生图频率';
@@ -11733,22 +10164,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settings_confirmExternalSend => '确认发送';
-
-  @override
-  String get settings_highAnlasCostTitle => '保护模式：Anlas 消耗较高';
-
-  @override
-  String settings_highAnlasCostContent(Object cost, Object threshold) {
-    return '本次预计消耗 $cost Anlas，已达到或超过你设置的 $threshold Anlas 警告阈值。请确认是否继续生成。';
-  }
-
-  @override
-  String settings_highAnlasCostUnverifiedContent(
-    Object cost,
-    Object threshold,
-  ) {
-    return '订阅状态尚未核实。如果 Opus 免费额度已用尽，本次最多消耗 $cost Anlas，已达到或超过你设置的 $threshold Anlas 警告阈值。请确认是否继续生成。';
-  }
 
   @override
   String get settings_continueGeneration => '继续生成';
@@ -12212,73 +10627,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get common_collapse => '收起';
-
-  @override
-  String get vibeLibrary_emptySearchTitle => '未找到匹配的 Vibe';
-
-  @override
-  String get vibeLibrary_emptySearchSubtitle => '尝试其他关键词';
-
-  @override
-  String get vibeLibrary_emptyFavoritesTitle => '暂无收藏的 Vibe';
-
-  @override
-  String get vibeLibrary_emptyFavoritesSubtitle => '点击心形图标收藏 Vibe';
-
-  @override
-  String get vibeLibrary_emptyCategoryTitle => '该分类下暂无 Vibe';
-
-  @override
-  String get vibeLibrary_emptyCategorySubtitle => '尝试切换到\"全部 Vibe\"查看所有内容';
-
-  @override
-  String get vibeLibrary_emptyNoMatchesTitle => '无匹配结果';
-
-  @override
-  String get vibeLibrary_emptySaveFromGenerationHint => '可从文件导入，或从生成页面保存 Vibe';
-
-  @override
-  String get vibe_nameRequired => '名称不能为空';
-
-  @override
-  String get vibe_import_namingTitle => '命名 Vibe';
-
-  @override
-  String get vibe_import_nameConflictOverwrite => '该名称已存在，将被覆盖';
-
-  @override
-  String get vibe_previewLoadFailed => '预览加载失败';
-
-  @override
-  String get vibe_import_applyToRemainingFiles => '应用到后续所有文件';
-
-  @override
-  String get vibe_import_applyNamingToRemainingFiles => '使用此命名规则处理剩余文件';
-
-  @override
-  String get vibe_encodeImageTitle => '编码图片为 Vibe';
-
-  @override
-  String get vibe_imagePreview => '图片预览';
-
-  @override
-  String get vibe_encodeStartButton => '开始编码';
-
-  @override
-  String get vibe_encodeImageInProgress => '正在编码图片...';
-
-  @override
-  String vibe_encodeErrorImage(Object fileName) {
-    return '图片: $fileName';
-  }
-
-  @override
-  String vibe_encodeErrorMessage(Object error) {
-    return '错误: $error';
-  }
-
-  @override
-  String get vibe_encodeSkipImage => '跳过此图';
 
   @override
   String get detail_sendToImg2Img => '发送到图生图';
@@ -12753,193 +11101,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '3D 编辑器需要 Microsoft Edge WebView2 运行时。Windows 10/11 通常已自带;若缺失请从微软官网安装 Evergreen 版本后重试。';
 
   @override
-  String get nav_preciseRefLibrary => '精准参考库';
-
-  @override
-  String get preciseRefLib_title => '精准参考库';
-
-  @override
-  String get preciseRefLib_searchHint => '搜索参考图...';
-
-  @override
-  String get preciseRefLib_empty => '拖拽或粘贴图片到此处建立库';
-
-  @override
-  String get preciseRefLib_emptyHint => '也可以在生成结果、历史记录或本地图库中右键保存';
-
-  @override
-  String get preciseRefLib_emptyTouch => '导入图片建立参考库';
-
-  @override
-  String get preciseRefLib_emptyHintTouch => '也可以从生成结果、历史记录或本地画廊保存';
-
-  @override
-  String get preciseRefLib_import => '导入图片';
-
-  @override
-  String get preciseRefLib_exportTitle => '导出精准参考配置包';
-
-  @override
-  String get preciseRefLib_exportSelectionHint =>
-      '选择要包含的精准参考；所选内容会打包为一个 .naipreciseref 文件。';
-
-  @override
-  String preciseRefLib_exportConfirm(int count) {
-    return '导出所选 ($count)';
-  }
-
-  @override
-  String preciseRefLib_exportedCount(Object count) {
-    return '已导出 $count 个精准参考';
-  }
-
-  @override
-  String preciseRefLib_exportFailed(Object error) {
-    return '导出精准参考失败：$error';
-  }
-
-  @override
-  String preciseRefLib_openFolderFailed(Object error) {
-    return '打开精准参考目录失败：$error';
-  }
-
-  @override
-  String get preciseRefLib_enterSelectionMode => '进入多选模式';
-
-  @override
-  String get preciseRefLib_changeType => '修改类型';
-
-  @override
-  String preciseRefLib_sentSelectedSummary(Object failed, Object success) {
-    return '已发送 $success 个精准参考，$failed 个失败';
-  }
-
-  @override
-  String preciseRefLib_failedItems(Object items) {
-    return '失败项：$items';
-  }
-
-  @override
-  String preciseRefLib_confirmDeleteSelected(Object count) {
-    return '确定删除所选的 $count 个精准参考吗？对应原图也会删除。';
-  }
-
-  @override
-  String preciseRefLib_deletedCount(Object count) {
-    return '已删除 $count 个精准参考';
-  }
-
-  @override
-  String preciseRefLib_entryCount(int count) {
-    return '$count 个条目';
-  }
-
-  @override
-  String get preciseRefLib_sendToPreciseRef => '发送到精准参考';
-
-  @override
-  String get preciseRefLib_sendToImg2Img => '发送到图生图';
-
-  @override
-  String get preciseRefLib_editEntry => '编辑参数';
-
-  @override
-  String get preciseRefLib_deleteEntry => '删除';
-
-  @override
-  String get preciseRefLib_confirmDeleteTitle => '删除条目';
-
-  @override
-  String preciseRefLib_confirmDelete(String name) {
-    return '确定删除“$name”？图片文件将一并删除。';
-  }
-
-  @override
-  String preciseRefLib_saved(String name) {
-    return '已存入精准参考库：$name';
-  }
-
-  @override
-  String get preciseRefLib_savedHint => '可在精准参考库中编辑参数';
-
-  @override
-  String preciseRefLib_sent(String name) {
-    return '已发送到精准参考：$name';
-  }
-
-  @override
-  String preciseRefLib_sentToImg2Img(String name) {
-    return '已发送到图生图：$name';
-  }
-
-  @override
-  String get preciseRefLib_imageMissing => '原图文件丢失';
-
-  @override
-  String get preciseRefLib_invalidImage => '无法识别图片格式，或图片文件已经损坏';
-
-  @override
-  String get preciseRefLib_deleteFailed => '删除失败，条目与原图已保留，请稍后重试';
-
-  @override
-  String get preciseRefLib_sortBy => '排序方式';
-
-  @override
-  String get preciseRefLib_sortCreatedAt => '创建时间';
-
-  @override
-  String get preciseRefLib_sortLastUsed => '最近使用';
-
-  @override
-  String get preciseRefLib_sortUsedCount => '使用次数';
-
-  @override
-  String get preciseRefLib_sortName => '名称';
-
-  @override
-  String preciseRefLib_importedCount(int count) {
-    return '已导入 $count 张图片';
-  }
-
-  @override
-  String preciseRefLib_loadFailed(String error) {
-    return '加载精准参考库失败：$error';
-  }
-
-  @override
-  String preciseRefLib_importFailed(String error) {
-    return '保存到精准参考库失败：$error';
-  }
-
-  @override
-  String preciseRefLib_importFailedCount(int count) {
-    return '$count 张图片未能导入精准参考库';
-  }
-
-  @override
-  String get preciseRefLib_fromLibrary => '从库导入';
-
-  @override
   String get preciseRefLib_saveCurrentToLibrary => '保存到库';
-
-  @override
-  String preciseRefLib_saveCurrentCount(int count) {
-    return '已保存 $count 张到精准参考库';
-  }
-
-  @override
-  String get preciseRefLib_selectorTitle => '从精准参考库选择';
-
-  @override
-  String preciseRefLib_selectorConfirm(int count) {
-    return '添加所选 ($count)';
-  }
-
-  @override
-  String get preciseRefLib_nameLabel => '名称';
-
-  @override
-  String get preciseRefLib_typeFilterAll => '全部';
 
   @override
   String get img2img_fromPreciseRefLibrary => '从精准参考库导入';
@@ -13572,19 +11734,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get history_dragFileNotReady => '拖拽文件尚未准备完成';
 
   @override
-  String get vibe_import_overwriteOriginalParams => '直接替换原 Vibe 参数';
-
-  @override
-  String vibe_import_overwriteOriginalParamsHint(String name) {
-    return '仅覆盖 $name 的库内参数，默认不勾选';
-  }
-
-  @override
-  String vibe_import_reencodeFailed(String name) {
-    return 'Vibe 重新编码失败: $name';
-  }
-
-  @override
   String galleryScan_skipped(int count) {
     return '跳过 $count';
   }
@@ -13925,9 +12074,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onlineGallery_videoPause => '暂停';
-
-  @override
-  String get vibe_releaseToAddStyleReference => '松开后添加风格参考';
 
   @override
   String get router_backAgainToExit => '再滑一次或按返回键退出应用';
@@ -14656,12 +12802,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cloudSync_optionalResources => '可选资源（默认关闭）';
 
   @override
-  String get cloudSync_vibes => 'Vibe';
-
-  @override
-  String get cloudSync_preciseReferences => '精准参考';
-
-  @override
   String get cloudSync_largeResourceDescription => '包含恢复所需资源，可能显著增加体积';
 
   @override
@@ -15037,7 +13177,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cloudSync_deleteRemoteNamespaceDescription =>
-      '删除 Aaalice 在此服务中保存的全部备份，不会删除当前设备的数据。';
+      '删除 TheWorld 在此服务中保存的全部备份，不会删除当前设备的数据。';
 
   @override
   String get cloudSync_deleteRemoteConfirm => '确定删除全部云端备份吗？当前设备的数据会保留。';
@@ -15692,7 +13832,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get watermark_systemGalleryExportFailed =>
-      '副本已保存在 Aaalice 中，但未能添加到系统图库。';
+      '副本已保存在 TheWorld 中，但未能添加到系统图库。';
 
   @override
   String get watermark_galleryRefreshFailed => '副本已保存，但图库未能刷新；重新打开图库即可重试。';
@@ -17693,10 +15833,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get generation_enhancementFinalizing => '合成並編碼影像…';
 
   @override
-  String get app_title => 'NAI 啟動器';
+  String get app_title => 'TheWorld';
 
   @override
-  String get app_subtitle => 'NovelAI 第三方客戶端';
+  String get app_subtitle => '本地生圖客戶端';
 
   @override
   String get desktopWindow_minimize => '最小化';
@@ -17957,18 +16097,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get nav_dictionary => '詞庫';
 
   @override
-  String get nav_discordCommunity => 'Discord 社群';
-
-  @override
-  String get nav_githubRepo => 'GitHub 倉庫';
-
-  @override
-  String get nav_joinDiscord => '加入 Discord';
-
-  @override
-  String get nav_projectRepository => '專案倉庫';
-
-  @override
   String get nav_expandSidebar => '展開側邊欄';
 
   @override
@@ -17981,247 +16109,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get auth_logout => '退出登入';
 
   @override
-  String get auth_continueWithoutLogin => '跳過登入，進入主畫面';
-
-  @override
-  String get auth_loginRequiredImageGeneration => '請先登入，再使用 NovelAI 生成圖片。';
-
-  @override
-  String get auth_loginRequiredQueueExecution => '請先登入，再啟動 NovelAI 生成佇列。';
-
-  @override
-  String get auth_loginRequiredDirectorTools =>
-      '請先登入，再使用 NovelAI Director Tools。';
-
-  @override
-  String get auth_loginRequiredNovelAiUpscale => '請先登入，再使用 NovelAI 雲端超分。';
-
-  @override
-  String get auth_loginRequiredKritaBridge => '請先登入，再透過 Krita Bridge 生成圖片。';
-
-  @override
-  String get auth_loginRequiredVibeEncoding => '請先登入，再使用 NovelAI 編碼 Vibe 圖片。';
-
-  @override
-  String get auth_email => '郵箱';
-
-  @override
-  String get auth_password => '密碼';
-
-  @override
-  String get auth_loginButton => '登入';
-
-  @override
-  String get auth_loginFailed => '登入失敗';
-
-  @override
-  String get auth_loginTip => '使用你的 NovelAI 賬戶登入\n所有資料僅儲存在本地裝置';
-
-  @override
-  String get auth_emailRequired => '請輸入郵箱';
-
-  @override
-  String get auth_emailInvalid => '請輸入有效的郵箱地址';
-
-  @override
-  String get auth_passwordRequired => '請輸入密碼';
-
-  @override
-  String get auth_tokenLoginCompact => 'Token登入';
-
-  @override
-  String get auth_tokenLoginRecommended => 'API Token 登入（推薦）';
-
-  @override
-  String get auth_credentialsLogin => '郵箱密碼登入';
-
-  @override
-  String get auth_credentialsLoginUnavailable => '賬號密碼登入當前不可用，請使用 Token 登入';
-
-  @override
-  String get auth_tokenHint => '請輸入您的 Persistent API Token';
-
-  @override
-  String get auth_tokenRequired => '請輸入 Token';
-
-  @override
-  String get auth_tokenInvalid => 'Token 格式無效，應以 pst- 開頭';
-
-  @override
-  String get auth_nicknameOptional => '暱稱（可選）';
-
-  @override
-  String get auth_nicknameHint => '為此賬號設定一個便於識別的名稱';
-
-  @override
-  String get auth_thirdPartyLogin => '第三方站點';
-
-  @override
-  String get auth_thirdPartyApiSite => '第三方 API 站點';
-
-  @override
-  String get auth_imageApiSiteOptional => '影象 API 站點（可選）';
-
-  @override
-  String get auth_imageApiSiteHint => '留空則使用同一個第三方 API 站點';
-
-  @override
-  String get auth_thirdPartyNicknameHint => '例如：自建站點 / 映象站點';
-
-  @override
-  String get auth_thirdPartyTokenHint => '請輸入第三方站點提供的 API Token';
-
-  @override
-  String get auth_thirdPartyCompatibilityHint =>
-      '第三方站點需相容 NovelAI 影像生成 API；Token 將按 Bearer 方式傳送。未實作 /user/subscription 的站點將略過訂閱資訊。';
-
-  @override
-  String get auth_thirdPartyStreamingHint =>
-      '若第三方站點不支援串流生成，請前往「設定 > 生成 > 影象輸出」，關閉「串流預覽」後再生成。';
-
-  @override
-  String get anlas_thirdPartyUnavailable => '目前站點不提供 Anlas 餘額資訊';
-
-  @override
-  String get auth_thirdPartyApiSiteRequired => '請輸入第三方 API 站點地址';
-
-  @override
-  String get auth_validateAndLogin => '驗證並登入';
-
-  @override
-  String get auth_tokenGuide => '從 NovelAI 賬戶設定獲取 Token';
-
-  @override
   String get auth_addAccount => '新增賬號';
 
   @override
-  String get auth_tokenNotFound => '未找到此賬號的 Token';
-
-  @override
-  String get auth_switchAccount => '切換賬號';
-
-  @override
-  String get auth_currentAccount => '當前賬號';
-
-  @override
-  String get auth_selectAccount => '選擇賬號';
-
-  @override
   String get auth_manageAccounts => '管理賬號';
-
-  @override
-  String get auth_removeSavedAccount => '移除賬號';
-
-  @override
-  String get auth_removeSavedAccountAction => '移除';
-
-  @override
-  String auth_removeSavedAccountConfirm(Object name) {
-    return '將從本機移除「$name」儲存的登入憑據和頭像。NovelAI 賬號本身不受影響，之後可以重新登入。';
-  }
-
-  @override
-  String get auth_removeSessionAccountNotice => '你目前正在使用此賬號，確認後會先退出登入。';
-
-  @override
-  String auth_removeSavedAccountSuccess(Object name) {
-    return '已移除「$name」';
-  }
-
-  @override
-  String get auth_removeSavedAccountFailed => '移除賬號失敗，請稍後重試';
-
-  @override
-  String get auth_removeAvatar => '移除頭像';
-
-  @override
-  String get auth_selectFromGallery => '從相簿選擇';
-
-  @override
-  String get auth_quickLogin => '一鍵登入';
-
-  @override
-  String get auth_nicknameRequired => '請輸入暱稱';
-
-  @override
-  String auth_createdAt(Object date) {
-    return '建立於 $date';
-  }
-
-  @override
-  String get auth_error_networkTimeout => '連線超時，請檢查網路';
-
-  @override
-  String get auth_error_networkError => '網路連線錯誤';
-
-  @override
-  String get auth_error_authFailed => '認證失敗';
-
-  @override
-  String get auth_error_credentialsLoginUnavailable => '賬號密碼登入當前不可用';
-
-  @override
-  String get auth_error_credentialsLoginUnavailable_hint =>
-      'NovelAI 官網賬號密碼登入需要網頁安全驗證，客戶端無法完成，請改用 Persistent API Token。';
-
-  @override
-  String get auth_error_endpointIncompatible =>
-      '該地址下未發現 NAI 相容介面，請確認 API 地址是站點提供的服務根地址';
-
-  @override
-  String get auth_error_serverError => '伺服器錯誤';
-
-  @override
-  String get auth_error_unknown => '未知錯誤';
-
-  @override
-  String get auth_autoLogin => '自動登入';
-
-  @override
-  String get auth_forgotPassword => '忘記密碼？';
-
-  @override
-  String get auth_passwordTooShort => '密碼長度至少6位';
-
-  @override
-  String get auth_loggingIn => '登入中...';
-
-  @override
-  String get auth_pleaseWait => '請稍候';
-
-  @override
-  String get auth_viewTroubleshootingTips => '檢視故障排除提示';
-
-  @override
-  String get auth_troubleshoot_checkConnection_title => '檢查網路連線';
-
-  @override
-  String get auth_troubleshoot_checkConnection_desc => '確保您的裝置已連線到網際網路';
-
-  @override
-  String get auth_troubleshoot_retry_title => '重試';
-
-  @override
-  String get auth_troubleshoot_retry_desc => '網路問題可能是暫時的，請重試';
-
-  @override
-  String get auth_troubleshoot_proxy_title => '檢查代理設定';
-
-  @override
-  String get auth_troubleshoot_proxy_desc => '如果使用代理，請確認配置正確';
-
-  @override
-  String get auth_troubleshoot_firewall_title => '檢查防火牆設定';
-
-  @override
-  String get auth_troubleshoot_firewall_desc => '確保防火牆允許連線到 NovelAI 伺服器';
-
-  @override
-  String get auth_troubleshoot_serverStatus_title => '檢查伺服器狀態';
-
-  @override
-  String get auth_troubleshoot_serverStatus_desc =>
-      '訪問 NovelAI 狀態頁面或社群檢視服務中斷情況';
 
   @override
   String get common_paste => '貼上';
@@ -18231,9 +16122,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settings_title => '設定';
-
-  @override
-  String get settings_account => '賬戶';
 
   @override
   String get settings_appearance => '外觀';
@@ -18272,9 +16160,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settings_integrations => '整合';
 
   @override
-  String get settings_accountDetailsSection => '賬戶資訊';
-
-  @override
   String get settings_appearanceInterfaceSection => '介面呈現';
 
   @override
@@ -18300,9 +16185,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settings_aboutUpdatesSection => '更新';
-
-  @override
-  String get settings_aboutResourcesSection => '專案資源';
 
   @override
   String get settings_integrationConnectionSection => '連線與可用性';
@@ -18620,12 +16502,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get settings_openSource => '開源專案';
-
-  @override
-  String get settings_openSourceSubtitle => '檢視原始碼和文件';
-
-  @override
   String get settings_fileLogging => '記錄應用日誌';
 
   @override
@@ -18661,22 +16537,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settings_selectFolder => '選擇儲存資料夾';
 
   @override
-  String get settings_vibeLibraryPath => 'Vibe庫路徑';
-
-  @override
   String get settings_hiveStoragePath => '資料儲存路徑';
-
-  @override
-  String get settings_selectVibeLibraryFolder => '選擇Vibe庫資料夾';
 
   @override
   String get settings_selectHiveFolder => '選擇資料儲存資料夾';
 
   @override
   String get settings_pathSavedRestartRequired => '路徑已更新，重啟後生效';
-
-  @override
-  String get settings_accountType => '賬號型別';
 
   @override
   String get settings_thirdPartyApiAccount => '第三方站點 API';
@@ -18688,9 +16555,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settings_notLoggedIn => '登入後可設定頭像和暱稱';
 
   @override
-  String get settings_goToLogin => '去登入';
-
-  @override
   String get settings_tapToChangeAvatar => '點選更換頭像';
 
   @override
@@ -18698,9 +16562,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settings_removeAvatar => '移除頭像';
-
-  @override
-  String get settings_accountEmail => '賬號郵箱';
 
   @override
   String get settings_emailAccount => '郵箱登入';
@@ -19983,272 +17844,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get img2img_directorTools => '導演工具';
 
   @override
-  String get img2img_directorToolsHint =>
-      '將當前源圖送入導演工具處理。處理完成後，可以把結果回填為新的源圖繼續生成。';
-
-  @override
-  String get img2img_directorPrompt => '附加提示詞';
-
-  @override
-  String get img2img_directorPromptHint => '選填，補充想要的效果描述';
-
-  @override
-  String img2img_directorRun(Object tool) {
-    return '執行 $tool';
-  }
-
-  @override
-  String get img2img_directorRunning => '正在處理...';
-
-  @override
-  String get img2img_directorConfirmTitle => '確認 Anlas 消耗';
-
-  @override
-  String img2img_directorConfirmContent(Object tool, int cost) {
-    return '執行$tool預計消耗 $cost Anlas，是否繼續？';
-  }
-
-  @override
   String get img2img_directorResult => '處理結果';
 
   @override
-  String img2img_directorResultReady(Object tool) {
-    return '$tool 處理完成';
-  }
-
-  @override
-  String img2img_directorResultSaveFailed(Object tool) {
-    return '$tool 處理完成，但結果儲存失敗';
-  }
-
-  @override
-  String img2img_directorResultSelectedSaveFailed(
-    Object tool,
-    int failed,
-    int total,
-  ) {
-    return '$tool 處理完成，但目前選取的結果儲存失敗（$failed/$total 張失敗）';
-  }
-
-  @override
-  String img2img_directorResultPartiallySaved(
-    Object tool,
-    int failed,
-    int total,
-  ) {
-    return '$tool 處理完成，$failed/$total 張結果儲存失敗';
-  }
-
-  @override
-  String get img2img_directorApplied => '已將導演工具結果設為新的源圖';
-
-  @override
-  String get img2img_directorResultMasked => '蒙版摳圖';
-
-  @override
-  String get img2img_directorResultGenerated => '生成';
-
-  @override
-  String get img2img_directorResultBlend => '混合';
-
-  @override
-  String img2img_directorResultNumbered(int index) {
-    return '結果 $index';
-  }
-
-  @override
-  String img2img_directorResultWithVariant(String result, String variant) {
-    return '$result · $variant';
-  }
-
-  @override
-  String get img2img_directorDefry => 'Defry';
-
-  @override
-  String get img2img_directorDefryHint => '降低結果中的噪聲或過飽和程度（0 = 關閉，5 = 最強）';
-
-  @override
-  String get img2img_directorEmotionLevel => '表情等級';
-
-  @override
-  String get img2img_directorEmotionLevelHint => '數值越大，表情越弱（0 = 正常，5 = 最弱）';
-
-  @override
-  String get img2img_directorEmotionMood => '情緒';
-
-  @override
-  String get img2img_directorEmotionNeutral => '平靜';
-
-  @override
-  String get img2img_directorEmotionHappy => '開心';
-
-  @override
-  String get img2img_directorEmotionSad => '悲傷';
-
-  @override
-  String get img2img_directorEmotionAngry => '生氣';
-
-  @override
-  String get img2img_directorEmotionScared => '害怕';
-
-  @override
-  String get img2img_directorEmotionSurprised => '驚訝';
-
-  @override
-  String get img2img_directorEmotionTired => '疲憊';
-
-  @override
-  String get img2img_directorEmotionExcited => '興奮';
-
-  @override
-  String get img2img_directorEmotionNervous => '緊張';
-
-  @override
-  String get img2img_directorEmotionThinking => '思考';
-
-  @override
-  String get img2img_directorEmotionConfused => '困惑';
-
-  @override
-  String get img2img_directorEmotionShy => '害羞';
-
-  @override
-  String get img2img_directorEmotionDisgusted => '厭惡';
-
-  @override
-  String get img2img_directorEmotionSmug => '得意';
-
-  @override
-  String get img2img_directorEmotionBored => '無聊';
-
-  @override
-  String get img2img_directorEmotionLaughing => '大笑';
-
-  @override
-  String get img2img_directorEmotionIrritated => '煩躁';
-
-  @override
-  String get img2img_directorEmotionAroused => '情動';
-
-  @override
-  String get img2img_directorEmotionEmbarrassed => '尷尬';
-
-  @override
-  String get img2img_directorEmotionWorried => '擔心';
-
-  @override
-  String get img2img_directorEmotionLove => '愛意';
-
-  @override
-  String get img2img_directorEmotionDetermined => '堅定';
-
-  @override
-  String get img2img_directorEmotionHurt => '受傷/難過';
-
-  @override
-  String get img2img_directorEmotionPlayful => '調皮';
-
-  @override
-  String get img2img_directorApplyAsSource => '設為源圖';
-
-  @override
-  String get img2img_directorSourceImage => '源圖';
-
-  @override
   String get img2img_variationsStarted => '正在生成變體...';
-
-  @override
-  String get img2img_directorRemoveBackground => '背景移除';
-
-  @override
-  String get img2img_directorLineArt => '線稿提取';
-
-  @override
-  String get img2img_directorSketch => '草圖化';
-
-  @override
-  String get img2img_directorColorize => '上色';
-
-  @override
-  String get img2img_directorEmotion => '表情修復';
-
-  @override
-  String get img2img_directorDeclutter => '雜線清理';
-
-  @override
-  String get img2img_directorPixelSnap => '像素對齊';
-
-  @override
-  String get img2img_directorPixelSnapHint =>
-      '完全在本機計算，不消耗 Anlas、不連網。大圖可能要幾秒到十幾秒。';
-
-  @override
-  String get img2img_directorPixelSnapPalette => '調色盤';
-
-  @override
-  String get img2img_directorPixelSnapPaletteOff => '關閉';
-
-  @override
-  String get img2img_directorPixelSnapPaletteAuto => '自動';
-
-  @override
-  String get img2img_directorPixelSnapPaletteCustom => '自訂';
-
-  @override
-  String get img2img_directorPixelSnapColors => '色數';
-
-  @override
-  String get img2img_directorPixelSnapAvoidOverRefining => '不過度細化';
-
-  @override
-  String get img2img_directorPixelSnapAvoidOverRefiningOn => '始終保留偵測到的像素尺寸。';
-
-  @override
-  String get img2img_directorPixelSnapAvoidOverRefiningOff =>
-      '更細的像素尺寸更貼合原圖時會改用它。';
-
-  @override
-  String get img2img_directorPixelSnapUpscale => '放大回原尺寸';
-
-  @override
-  String get img2img_directorPixelSnapUpscaleOn => '結果會放大到接近原圖的大小。';
-
-  @override
-  String get img2img_directorPixelSnapUpscaleOff => '結果保持對齊後的像素尺寸。';
-
-  @override
-  String img2img_directorPixelSnapSummary(int width, int height, int colors) {
-    return '$width×$height 像素 · $colors 色';
-  }
-
-  @override
-  String img2img_directorPixelSnapSummaryNoPalette(int width, int height) {
-    return '$width×$height 像素';
-  }
-
-  @override
-  String get img2img_directorPixelSnapNoGrid => '這張圖裡找不到重複的像素網格。';
-
-  @override
-  String get img2img_directorPixelSnapBlank => '這張圖整幅都是透明的。';
-
-  @override
-  String get img2img_directorPixelSnapDownscaled => '圖片超過尺寸上限，已先降採樣再分析。';
-
-  @override
-  String get img2img_directorCancel => '取消';
-
-  @override
-  String get img2img_directorStageAnalyzing => '分析影像';
-
-  @override
-  String get img2img_directorStageSearchingPitch => '搜尋像素尺寸';
-
-  @override
-  String get img2img_directorStageRefiningGrid => '細化網格';
-
-  @override
-  String get img2img_directorStageFinishing => '產生結果';
 
   @override
   String get img2img_enhance => '增強';
@@ -20283,13 +17882,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get img2img_disabled => '未啟用';
 
   @override
-  String get img2img_novelAiCloudUpscale => 'NovelAI 雲端超分 (固定 2x 放大)';
-
-  @override
   String get img2img_startUpscale => '開始超分';
-
-  @override
-  String get img2img_novelAiUpscaleComplete => 'NovelAI 超分完成';
 
   @override
   String get img2img_upscalePanelOpened => '已開啟圖生圖超分面板';
@@ -21087,41 +18680,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get layer_moveDown => '下移';
 
   @override
-  String get vibe_title => '風格遷移';
-
-  @override
-  String get vibe_description => '改變影象，保留視覺風格';
-
-  @override
-  String get vibe_addFromFileTitle => '從檔案新增';
-
-  @override
-  String get vibe_addFromFileSubtitle => 'PNG、JPG、Vibe 檔案';
-
-  @override
-  String get vibe_addFromLibraryTitle => '從庫匯入';
-
-  @override
-  String get vibe_addFromLibrarySubtitle => '從 Vibe 庫中選擇';
-
-  @override
-  String get vibe_addReference => '新增參考圖';
-
-  @override
-  String get vibe_clearAll => '清除全部';
-
-  @override
-  String vibe_cleared(int count) {
-    return '已清除 $count 個 vibes';
-  }
-
-  @override
-  String get vibe_referenceStrength => '參考強度';
-
-  @override
-  String get vibe_infoExtraction => '資訊提取';
-
-  @override
   String get vibe_remove => '移除';
 
   @override
@@ -21134,73 +18692,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get reference_disable => '禁用參考';
 
   @override
-  String get vibe_normalize => '標準化參考強度值';
-
-  @override
-  String get vibe_sourceType_png => 'PNG';
-
-  @override
-  String get vibe_sourceType_v4vibe => 'Vibe 檔案';
-
-  @override
-  String get vibe_sourceType_bundle => '組合包';
-
-  @override
-  String get vibe_sourceType_image => '圖片';
-
-  @override
-  String get vibe_sourceType => '資料來源';
-
-  @override
-  String get vibe_reuseButton => '一鍵複用';
-
-  @override
-  String get vibe_info => 'Vibe 資訊';
-
-  @override
-  String get vibe_name => '名稱';
-
-  @override
   String get vibe_strength => '強度';
-
-  @override
-  String get vibe_infoExtracted => '資訊提取';
-
-  @override
-  String get vibe_shiftReplaceHint => 'Shift+點選 替換';
-
-  @override
-  String get character_buttonLabel => '角色';
-
-  @override
-  String get character_addCharacter => '新增角色';
-
-  @override
-  String character_limitReached(Object limit) {
-    return '已達當前模型的角色上限（$limit 個）';
-  }
 
   @override
   String character_number(Object index) {
     return '角色 $index';
-  }
-
-  @override
-  String get character_summaryEmpty => '未新增角色';
-
-  @override
-  String character_summaryEnabled(int count, String name) {
-    return '已啟用 $count 個 · $name';
-  }
-
-  @override
-  String character_summaryMore(int count, String name, int additional) {
-    return '已啟用 $count 個 · $name +$additional';
-  }
-
-  @override
-  String character_summaryAllDisabled(int count) {
-    return '已啟用 0 個 · 已停用 $count 個';
   }
 
   @override
@@ -26297,9 +23793,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get shortcut_action_navigate_to_settings => '設定頁面';
 
   @override
-  String get shortcut_action_navigate_to_vibe_library => 'Vibe 庫頁面';
-
-  @override
   String get shortcut_action_generate_image => '生成影象';
 
   @override
@@ -26764,48 +24257,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get drop_promptLibraryNegativeName => '負向提示詞摘取';
 
   @override
-  String get preciseRef_title => '精準參考';
-
-  @override
-  String get preciseRef_description => '新增參考圖並設定型別和引數，可同時使用多個參考。';
-
-  @override
-  String get preciseRef_addReference => '新增參考圖';
-
-  @override
-  String get preciseRef_clearAll => '清空全部';
-
-  @override
-  String get preciseRef_remove => '移除';
-
-  @override
-  String get preciseRef_referenceType => '參考型別';
-
-  @override
-  String get preciseRef_strength => '參考強度';
-
-  @override
-  String get preciseRef_fidelity => '保真度';
-
-  @override
-  String get preciseRef_supportedModels => '精準參考適用於 V4.5 和 V5 模型';
-
-  @override
-  String get preciseRef_typeCharacter => '角色';
-
-  @override
-  String get preciseRef_typeStyle => '風格';
-
-  @override
-  String get preciseRef_typeCharacterAndStyle => '角色+風格';
-
-  @override
-  String get preciseRef_typeOutfit => '服裝';
-
-  @override
-  String get preciseRef_preferSameOutfit => '優先同款服裝';
-
-  @override
   String get preciseRef_outfitUnsupported => '目前的模型不支援服裝參考，生成時會略過。';
 
   @override
@@ -26818,214 +24269,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get preciseRef_costHint => '使用精準參考會消耗額外點數';
-
-  @override
-  String get preciseRef_costBadge => '消耗點數';
-
-  @override
-  String get preciseRef_dropToAdd => '鬆開後新增精準參考';
-
-  @override
-  String preciseRef_addedCount(int count) {
-    return '已新增 $count 個精準參考';
-  }
-
-  @override
-  String preciseRef_removedCount(int count) {
-    return '已刪除 $count 個精準參考';
-  }
-
-  @override
-  String get vibeLibrary_title => 'Vibe 庫';
-
-  @override
-  String get vibeLibrary_categories => '分類';
-
-  @override
-  String get vibeLibrary_createCategoryTitle => '新建分類';
-
-  @override
-  String get vibeLibrary_categoryNameHint => '請輸入分類名稱';
-
-  @override
-  String get vibeLibrary_createCategoryConfirm => '建立';
-
-  @override
-  String get vibeLibrary_deleteCategoryTitle => '確認刪除';
-
-  @override
-  String get vibeLibrary_deleteCategoryContent =>
-      '確定要刪除此分類嗎？分類下的 Vibe 將被移動到未分類。';
-
-  @override
-  String get vibeLibrary_sortTooltip => '排序方式';
-
-  @override
-  String get vibeLibrary_hideCategoryPanel => '隱藏分類面板';
-
-  @override
-  String get vibeLibrary_showCategoryPanel => '顯示分類面板';
-
-  @override
-  String get vibeLibrary_enterSelectionMode => '進入選擇模式';
-
-  @override
-  String get vibeLibrary_importTooltip =>
-      '匯入 Vibe 檔案或 PNG/JPG/JPEG/WEBP 圖片（右鍵檢視更多選項）';
-
-  @override
-  String get vibeLibrary_exportTooltip => '匯出 Vibe 到檔案';
-
-  @override
-  String get vibeLibrary_openFolderTooltip => '開啟 Vibe 庫資料夾';
-
-  @override
-  String get vibeLibrary_refresh => '重新整理';
-
-  @override
-  String vibeLibrary_totalCount(Object count) {
-    return '共 $count 個 Vibe';
-  }
-
-  @override
-  String get vibeLibrary_noCategoriesAvailable => '沒有可用的分類';
-
-  @override
-  String get vibeLibrary_moveToCategory => '移動到分類';
-
-  @override
-  String get vibeLibrary_uncategorized => '未分類';
-
-  @override
-  String vibeLibrary_movedToCategory(Object count) {
-    return '已移動 $count 個 Vibe';
-  }
-
-  @override
-  String get vibeLibrary_favoriteStatusUpdated => '收藏狀態已更新';
-
-  @override
-  String get vibeLibrary_importFromFile => '從檔案匯入';
-
-  @override
-  String get vibeLibrary_importFromImage => '從圖片匯入';
-
-  @override
-  String get vibeLibrary_importFromClipboard => '從剪貼簿匯入編碼';
-
-  @override
-  String vibeLibrary_openFolderFailed(Object error) {
-    return '開啟資料夾失敗: $error';
-  }
-
-  @override
-  String get vibeLibrary_importFileDialogTitle => '選擇要匯入的 Vibe 檔案';
-
-  @override
-  String get vibeLibrary_preparingImport => '準備匯入...';
-
-  @override
-  String vibeLibrary_importSuccessCount(Object count) {
-    return '成功匯入 $count 個 Vibe';
-  }
-
-  @override
-  String vibeLibrary_importSummary(Object success, Object failed) {
-    return '匯入完成: $success 成功, $failed 失敗';
-  }
-
-  @override
-  String get vibeLibrary_dropImportHint =>
-      '拖拽 .naiv4vibe/.naiv4vibebundle/.png/.jpg/.jpeg/.webp 檔案或資料夾到此處匯入';
-
-  @override
-  String get vibeLibrary_importing => '正在匯入...';
-
-  @override
-  String get vibeLibrary_tooManyTitle => 'Vibe數量過多';
-
-  @override
-  String vibeLibrary_tooManySelectedContent(Object count) {
-    return '選中了 $count 個Vibe，但最多隻能同時使用16個。\n\n請減少選擇數量後再試。';
-  }
-
-  @override
-  String vibeLibrary_tooManyExistingContent(Object current, Object remaining) {
-    return '當前生成頁面已有 $current 個Vibe，還可以新增 $remaining 個。\n\n請減少選擇數量後再試。';
-  }
-
-  @override
-  String vibeLibrary_sentToGenerationCount(Object count) {
-    return '已傳送 $count 個Vibe到生成頁面';
-  }
-
-  @override
-  String vibeLibrary_deleteSelectedContent(Object count) {
-    return '確定要刪除選中的 $count 個Vibe嗎？此操作無法撤銷。';
-  }
-
-  @override
-  String vibeLibrary_deletedCount(Object count) {
-    return '已刪除 $count 個Vibe';
-  }
-
-  @override
-  String get vibeLibrary_markEncodingModel => '標記編碼模型';
-
-  @override
-  String vibeLibrary_markEncodingModelContent(Object count, Object model) {
-    return '把選中的 $count 個 Vibe 標記為「$model」的編碼，並重寫庫檔案。\n\n適用於被錯誤標記成其它模型、導致每次生成都重新編碼扣 Anlas 的條目。如果這些編碼確實來自別的模型，標記後畫面效果可能與預期不符。';
-  }
-
-  @override
-  String vibeLibrary_encodingModelMarked(Object count) {
-    return '已標記 $count 個Vibe的編碼模型';
-  }
-
-  @override
-  String get vibeLibrary_importImageDialogTitle => '選擇包含 Vibe 的圖片';
-
-  @override
-  String get vibeLibrary_clipboardEmpty => '剪貼簿為空';
-
-  @override
-  String get vibeLibrary_encodeTimeout => '編碼超時，請檢查網路連線';
-
-  @override
-  String get vibeLibrary_unknownError => '未知錯誤';
-
-  @override
-  String get vibeLibrary_save => '儲存到庫';
-
-  @override
-  String get vibeLibrary_import => '匯入 Vibe';
-
-  @override
-  String get vibeLibrary_searchHint => '搜尋名稱、標籤...';
-
-  @override
-  String get vibeLibrary_empty => 'Vibe 庫為空';
-
-  @override
-  String get vibeLibrary_emptyHint => '先去 Vibe 庫新增一些條目吧';
-
-  @override
-  String get vibeLibrary_allVibes => '全部 Vibe';
-
-  @override
-  String get vibeLibrary_favorites => '收藏';
-
-  @override
-  String get vibeLibrary_sendToGeneration => '傳送到生成';
-
-  @override
-  String get vibeLibrary_newSubCategory => '新建子分類';
-
-  @override
-  String get vibeLibrary_maxVibesReached => '已達到最大數量 (16張)';
-
-  @override
-  String get vibeLibrary_bundleReadFailed => '讀取 Bundle 檔案失敗，使用單檔案模式';
 
   @override
   String categoryError_loadFailed(String error) {
@@ -27120,511 +24363,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get vibeDetail_saveParameters => '儲存引數';
 
   @override
-  String get vibe_export_title => '匯出 Vibe';
-
-  @override
-  String get vibe_export_format => '匯出格式';
-
-  @override
-  String get vibe_export_multipleFormatsHint => '可同時選擇多種格式，每種格式會產生一份獨立的匯出結果。';
-
-  @override
-  String get vibe_selector_title => '選擇 Vibe';
-
-  @override
-  String get vibe_selector_recent => '最近使用';
-
-  @override
-  String get vibe_export_include_thumbnails => '包含縮圖';
-
-  @override
-  String get vibe_export_include_thumbnails_subtitle => '匯出檔案中包含縮圖預覽';
-
-  @override
-  String get vibe_export_singleFile => '單檔案 (.naiv4vibe)';
-
-  @override
-  String get vibe_export_singleFileDescription =>
-      '將每個 Vibe 匯出為單獨檔案，適合分享單個 Vibe';
-
-  @override
-  String get vibe_export_bundleFile => '打包檔案 (.naiv4vibebundle)';
-
-  @override
-  String get vibe_export_bundleFileDescription => '將多個 Vibe 打包到一個檔案中，適合批次備份';
-
-  @override
-  String get vibe_export_embedIntoPng => '嵌入到 PNG';
-
-  @override
-  String get vibe_export_embedIntoPngDescription => '透過寫入 PNG 後設資料匯出單個 Vibe';
-
-  @override
-  String get vibe_export_exportable => '可匯出';
-
-  @override
-  String get vibe_export_notExportable => '不可匯出';
-
-  @override
-  String get vibe_export_selectVibesToExport => '選擇要匯出的 Vibe';
-
-  @override
-  String vibe_export_exportSelected(int count) {
-    return '匯出 ($count)';
-  }
-
-  @override
-  String vibe_export_strengthPercent(int percent) {
-    return '強度: $percent%';
-  }
-
-  @override
-  String get vibe_export_pngCarrierImage => 'PNG 載體圖片';
-
-  @override
-  String get vibe_export_noUsablePngCarrier =>
-      '這個 Vibe 沒有可直接使用的 PNG 載體圖片。你可以選擇外部 PNG 圖片作為載體。';
-
-  @override
-  String get vibe_export_selectExternalPngImage => '選擇外部 PNG 圖片...';
-
-  @override
-  String get vibe_export_changeExternalPngImage => '更換外部 PNG 圖片...';
-
-  @override
-  String get vibe_export_useVibeImageInstead => '改用 Vibe 圖片';
-
-  @override
-  String vibe_export_usingExternalPng(String fileName) {
-    return '正在使用外部 PNG: $fileName';
-  }
-
-  @override
-  String get vibe_export_selectPngImage => '選擇 PNG 圖片';
-
-  @override
-  String get vibe_export_invalidPngImage => '所選檔案不是有效的 PNG 圖片';
-
-  @override
-  String vibe_export_selectPngImageFailed(String error) {
-    return '選擇 PNG 圖片失敗: $error';
-  }
-
-  @override
-  String vibe_export_embeddingPng(String name) {
-    return '正在嵌入 PNG: $name';
-  }
-
-  @override
-  String vibe_export_exportCompleteCounts(int successCount, int failCount) {
-    return '匯出完成: 成功 $successCount 個，失敗 $failCount 個';
-  }
-
-  @override
-  String vibe_export_exportCompletePath(String path) {
-    return '匯出完成: $path';
-  }
-
-  @override
-  String vibe_export_packingVibes(int count) {
-    return '正在打包 $count 個 Vibe...';
-  }
-
-  @override
-  String vibe_export_exportingName(String name) {
-    return '正在匯出: $name';
-  }
-
-  @override
-  String get vibe_export_selectExportFolder => '選擇匯出資料夾';
-
-  @override
-  String get vibe_export_generatingBundleFile => '正在生成打包檔案...';
-
-  @override
-  String vibe_export_bundleTitle(String name) {
-    return '匯出 Bundle: $name';
-  }
-
-  @override
-  String vibe_export_vibesTitle(int count) {
-    return '匯出 Vibe ($count 個已選)';
-  }
-
-  @override
-  String get vibe_export_method => '匯出方式';
-
-  @override
-  String get vibe_export_wholeBundle => '整個 Bundle';
-
-  @override
-  String get vibe_export_internalVibe => '內部 Vibe';
-
-  @override
-  String vibe_export_wholeBundleDescription(int count) {
-    return '匯出包含全部 $count 個 Vibe 的 .naiv4vibebundle 檔案';
-  }
-
-  @override
-  String vibe_export_internalVibeDescription(int count) {
-    return '選擇 Bundle 內部 Vibe，分別匯出為 .naiv4vibe 檔案 (共 $count 個)';
-  }
-
-  @override
-  String get vibe_export_exportBundle => '匯出 Bundle';
-
-  @override
-  String get vibe_export_exportAsFiles => '匯出為檔案';
-
-  @override
-  String get vibe_export_exportBundleDescription => '匯出為 .naiv4vibebundle 檔案';
-
-  @override
-  String get vibe_export_exportAsFilesDescription =>
-      '匯出為 .naiv4vibe 或 .naiv4vibebundle 檔案';
-
-  @override
-  String get vibe_export_exportAsZip => '匯出為 ZIP';
-
-  @override
-  String get vibe_export_exportAsZipDescription =>
-      '將選中的 Vibe 庫條目作為獨立檔案打包為 .zip';
-
-  @override
-  String get vibe_export_compressData => '壓縮資料';
-
-  @override
-  String get vibe_export_compressDataDescription => '使用壓縮以減小檔案大小 (推薦用於批次匯出)';
-
-  @override
-  String get vibe_export_zipCompressDescription => '壓縮 ZIP 內的檔案以減小體積';
-
-  @override
-  String get vibe_export_exportAsPng => '匯出為 PNG';
-
-  @override
-  String get vibe_export_pngInternalBundleUnsupported =>
-      '匯出單個 Bundle 內部 Vibe 時不支援嵌入圖片';
-
-  @override
-  String get vibe_export_embedVibeDataIntoPng => '將 Vibe 資料寫入 PNG 後設資料';
-
-  @override
-  String get vibe_export_batchPngUsesFirstImage =>
-      '批次匯出會使用每個 Vibe 的第一張可用圖片，沒有圖片的條目會自動跳過。';
-
-  @override
-  String get vibe_export_exportCarrierImage => '匯出載體圖片';
-
-  @override
-  String get vibe_export_usingExternalCarrierImage => '正在使用外部 PNG 作為匯出載體圖片';
-
-  @override
-  String get vibe_export_exportAsEncodings => '匯出為編碼';
-
-  @override
-  String get vibe_export_exportAsEncodingsDescription =>
-      '將資料匯出為編碼 (JSON 或 Base64)';
-
-  @override
-  String get vibe_export_jsonDescription => '匯出為格式化 JSON 檔案，便於閱讀和編輯';
-
-  @override
-  String get vibe_export_base64Description => '匯出為純 Base64，便於複製和分享';
-
-  @override
-  String get vibe_export_selectAtLeastOneMethod => '請選擇至少一種匯出方式';
-
-  @override
-  String get vibe_export_batchPngUnsupported =>
-      '批次 Vibe 匯出不支援嵌入 PNG。請使用單個 Vibe 匯出介面。';
-
-  @override
-  String get vibe_export_selectPngCarrier => '請選擇用於匯出的 PNG 載體圖片';
-
-  @override
-  String get vibe_export_selectAtLeastOneInternalVibe => '請選擇至少一個內部 Vibe';
-
-  @override
-  String get vibe_export_selectVibeExportFolder => '選擇 Vibe 匯出資料夾';
-
-  @override
-  String get vibe_export_saveEncodingFile => '儲存編碼檔案';
-
-  @override
-  String get vibe_export_preparingExport => '正在準備匯出...';
-
-  @override
-  String vibe_export_preparingVibeProgress(int current, int total) {
-    return '正在讀取 Vibe $current/$total...';
-  }
-
-  @override
-  String get vibe_export_exportingBundle => '正在匯出 Bundle...';
-
-  @override
-  String get vibe_export_exportingZip => '正在匯出 ZIP...';
-
-  @override
-  String get vibe_export_embeddingImage => '正在嵌入圖片...';
-
-  @override
-  String get vibe_export_exportingEncoding => '正在匯出編碼...';
-
-  @override
-  String vibe_export_exportFailedWithError(String error) {
-    return '匯出失敗: $error';
-  }
-
-  @override
-  String get vibe_export_noExportableEntries => '沒有可匯出的 Vibe 條目';
-
-  @override
-  String get vibe_export_bundleFilePathEmpty => 'Bundle 檔案路徑為空';
-
-  @override
-  String vibe_export_invalidImageFormatWithError(String error) {
-    return '無效的圖片格式: $error';
-  }
-
-  @override
-  String vibe_export_embedFailedWithError(String error) {
-    return '嵌入失敗: $error';
-  }
-
-  @override
-  String vibe_export_embedImageFailedWithError(String error) {
-    return '嵌入圖片失敗: $error';
-  }
-
-  @override
-  String vibe_export_extractingVibeProgress(int current, int total) {
-    return '正在提取 Vibe $current/$total...';
-  }
-
-  @override
-  String vibe_export_selectImageFailed(String error) {
-    return '選擇圖片失敗: $error';
-  }
-
-  @override
-  String vibe_export_dialogTitle(int count) {
-    return '匯出 $count 個 Vibes';
-  }
-
-  @override
-  String get vibe_export_chooseMethod => '選擇匯出方式';
-
-  @override
-  String get vibe_export_asBundle => '打包匯出';
-
-  @override
-  String get vibe_export_individually => '逐個匯出';
-
-  @override
-  String get vibe_export_noData => '沒有可匯出的資料';
-
-  @override
-  String get vibe_export_success => '匯出成功';
-
-  @override
-  String get vibe_export_failed => '匯出失敗';
-
-  @override
-  String vibe_export_skipped(int count) {
-    return '跳過了 $count 個無資料 vibes';
-  }
-
-  @override
-  String vibe_export_bundleSuccess(int count) {
-    return '已匯出 Bundle: $count 個 vibes';
-  }
-
-  @override
-  String get vibe_export_selectToEmbed => '選擇要嵌入的 vibes';
-
-  @override
-  String get vibe_export_pngRequired => '需要 PNG 檔案';
-
-  @override
-  String get vibe_export_noEmbeddableData => '沒有可嵌入的資料';
-
-  @override
-  String vibe_export_embedSuccess(int count) {
-    return '已嵌入 $count 個 vibes 到圖片';
-  }
-
-  @override
-  String get vibe_export_embedFailed => '嵌入失敗';
-
-  @override
-  String get vibe_embedToImage => '嵌入到圖片';
-
-  @override
-  String get vibe_import_skip => '跳過';
-
-  @override
-  String get vibe_import_confirm => '確認';
-
-  @override
-  String get vibe_import_encodingCost => '編碼將消耗 2 Anlas';
-
-  @override
-  String get vibe_import_encodingFailed => '編碼失敗';
-
-  @override
-  String get vibe_import_title => '從庫匯入';
-
-  @override
-  String vibe_import_result(int count) {
-    return '已匯入 $count 個 vibes';
-  }
-
-  @override
-  String get vibe_import_fileParseFailed => '解析檔案失敗';
-
-  @override
-  String get vibe_import_fileSelectionFailed => '檔案選擇失敗';
-
-  @override
-  String get vibe_import_importFailed => '匯入失敗';
-
-  @override
-  String get vibe_import_bundleTitle => '匯入 Vibe Bundle';
-
-  @override
-  String get vibe_import_bundleChooseMethod => '選擇匯入方式';
-
-  @override
-  String get vibe_import_bundleAsWhole => '作為整體匯入';
-
-  @override
-  String get vibe_import_bundleAsWholeDescription => '保留 Bundle 結構，並作為一個庫條目匯入';
-
-  @override
-  String get vibe_import_bundleSplitEntries => '拆分為獨立條目';
-
-  @override
-  String get vibe_import_bundleSplitEntriesDescription => '將每個 Vibe 作為獨立庫條目匯入';
-
-  @override
-  String get vibe_import_bundleSelectVibes => '選擇要匯入的 Vibe';
-
-  @override
-  String get vibe_import_bundleSelectVibesDescription => '僅匯入選中的 Vibe';
-
-  @override
-  String get vibe_import_bundleConfigureEachVibe => '配置每個 Vibe 的引數';
-
-  @override
-  String get vibe_import_bundleSelectAndConfigureEachVibe => '選擇並配置每個 Vibe 的引數';
-
-  @override
-  String vibe_import_bundleSelectedCount(int selected, int total) {
-    return '已選擇 $selected/$total';
-  }
-
-  @override
-  String get vibe_saveToLibrary_title => '儲存到庫';
-
-  @override
-  String get vibe_saveToLibrary_strength => '參考強度';
-
-  @override
-  String get vibe_saveToLibrary_infoExtracted => '資訊提取';
-
-  @override
-  String vibe_saveToLibrary_saving(int count) {
-    return '正在儲存 $count 個 vibes';
-  }
-
-  @override
-  String get vibe_saveToLibrary_saveFailed => '儲存到庫失敗';
-
-  @override
-  String vibe_saveToLibrary_savingCount(int count) {
-    return '正在儲存 $count 個 vibes';
-  }
-
-  @override
-  String get vibe_saveToLibrary_nameLabel => '名稱';
-
-  @override
-  String get vibe_saveToLibrary_nameHint => '輸入 vibe 名稱';
-
-  @override
-  String vibe_saveToLibrary_mixed(int saved, int reused) {
-    return '已儲存 $saved 個，複用 $reused 個';
-  }
-
-  @override
-  String vibe_saveToLibrary_saved(int count) {
-    return '已儲存 $count 個到庫';
-  }
-
-  @override
-  String vibe_saveToLibrary_reused(int count) {
-    return '從庫複用 $count 個';
-  }
-
-  @override
-  String get vibe_saveToLibrary_saveAsBundle => '儲存為 Bundle';
-
-  @override
-  String vibe_saveToLibrary_saveAsBundleDescription(int count) {
-    return '將 $count 個 Vibe 儲存為一個 Bundle';
-  }
-
-  @override
-  String get vibe_saveToLibrary_tagHint => '輸入標籤後點選新增';
-
-  @override
-  String get vibe_maxReached => '已達到最大數量 (16張)';
-
-  @override
-  String vibe_addedCount(int count) {
-    return '已新增 $count 個 vibes';
-  }
-
-  @override
-  String get vibe_statusEncoded => '已編碼';
-
-  @override
-  String get vibe_statusEncoding => '編碼中...';
-
-  @override
-  String get vibe_statusPendingEncode => '待編碼 (2 Anlas)';
-
-  @override
-  String get vibe_statusNeedsReencode => '需重新編碼 (2 Anlas)';
-
-  @override
-  String get vibe_statusSourceImageRequired => '缺少原圖';
-
-  @override
-  String get vibe_encodeDialogTitle => '確認編碼 Vibe';
-
-  @override
-  String get vibe_encodeDialogMessage => '是否編碼此圖片以供生成使用？';
-
-  @override
-  String get vibe_encodeCostWarning => '此操作將消耗 2 Anlas（點數）';
-
-  @override
-  String get vibe_encodeButton => '編碼';
-
-  @override
-  String get vibe_encodeSuccess => 'Vibe 編碼成功！';
-
-  @override
-  String get vibe_encodeFailed => 'Vibe 編碼失敗，請重試';
-
-  @override
-  String vibe_encodeError(String error) {
-    return '編碼失敗: $error';
-  }
-
-  @override
   String get shortcuts_customize => '自定義快捷鍵';
 
   @override
@@ -27708,13 +24446,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settings_pleaseLoginFirst => '請先登入';
 
   @override
-  String get settings_accountNotFound => '未找到賬號資訊';
-
-  @override
   String get settings_goToLoginPage => '請前往登入頁面';
-
-  @override
-  String get settings_vibePathSaved => 'Vibe 庫路徑已儲存';
 
   @override
   String get settings_selectFolderFailed => '選擇資料夾失敗';
@@ -27974,8 +24706,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settings_generationLayout_webStyle => '官網式佈局';
 
   @override
-  String get settings_generationLayout_webStyleDescription =>
-      '提示詞與設定固定在最左欄，類似 NovelAI 官網';
+  String get settings_generationLayout_webStyleDescription => '提示詞與設定固定在最左欄';
 
   @override
   String get settings_historyClickBehavior => '歷史記錄點選行為';
@@ -28000,151 +24731,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get discordShare_action => '分享到 Discord';
 
   @override
-  String get discordShare_title => '分享到 Discord';
-
-  @override
-  String get discordShare_subtitle => '將圖片釋出到 Aaalice 社群頻道';
-
-  @override
-  String get discordShare_verifyTitle => '驗證 Discord 成員身份';
-
-  @override
-  String get discordShare_verifyDescription =>
-      '分享前需要在瀏覽器中登入 Discord。應用只會取得你的公開身份和伺服器成員狀態。';
-
-  @override
-  String get discordShare_verifyButton => '前往 Discord 驗證';
-
-  @override
-  String get discordShare_verifying => '正在等待 Discord 驗證…';
-
-  @override
-  String get discordShare_verifyingHint => '請在瀏覽器中完成授權，然後返回應用。';
-
-  @override
-  String get discordShare_joinRequired => '請先加入 Aaalice Discord 伺服器';
-
-  @override
-  String get discordShare_joinDescription =>
-      '只有伺服器成員可以向社群頻道分享圖片。加入後返回這裡重新驗證即可。';
-
-  @override
-  String get discordShare_joinServer => '加入 Discord 伺服器';
-
-  @override
-  String get discordShare_retryVerification => '重新驗證';
-
-  @override
-  String discordShare_account(Object name) {
-    return '已驗證為 $name';
-  }
-
-  @override
-  String get discordShare_disconnect => '解除 Discord 連線';
-
-  @override
-  String get discordShare_channels => '傳送頻道';
-
-  @override
-  String get discordShare_selectChannel => '至少選擇一個頻道';
-
-  @override
-  String get discordShare_caption => '圖像附言';
-
-  @override
-  String get discordShare_captionHint => '說點什麼，像貼文標題一樣（可選）';
-
-  @override
-  String get discordShare_promptCategories => '提示詞類別';
-
-  @override
-  String get discordShare_promptEditHint => '可在傳送前繼續編輯最終內容。切換類別會按圖片後設資料重新產生。';
-
-  @override
-  String get discordShare_promptContent => '傳送的提示詞';
-
-  @override
-  String get discordShare_noPromptMetadata => '這張圖片沒有可讀取的提示詞後設資料，仍可只分享圖片和附言。';
-
-  @override
-  String get discordShare_categoryMain => '主體';
-
-  @override
-  String get discordShare_categoryCharacters => '角色';
-
-  @override
-  String get discordShare_categoryQuality => '品質詞';
-
-  @override
-  String get discordShare_categoryFixed => '固定詞';
-
-  @override
-  String get discordShare_keepMetadata => '保留圖像後設資料';
-
-  @override
-  String get discordShare_keepMetadataHint =>
-      '預設關閉。關閉時會清除 PNG 文字、EXIF 和 NAI 隱寫後設資料後再上傳。';
-
-  @override
-  String get discordShare_privacyHint => '傳送內容會上傳到 Discord；請檢查提示詞和附言中是否包含隱私資訊。';
-
-  @override
-  String get discordShare_send => '傳送到 Discord';
-
-  @override
-  String get discordShare_sending => '正在傳送…';
-
-  @override
-  String get discordShare_success => '已分享到 Discord';
-
-  @override
-  String get discordShare_partialSuccess => '部分頻道傳送成功，請檢查失敗頻道後重試';
-
-  @override
-  String discordShare_failed(Object error) {
-    return '分享到 Discord 失敗：$error';
-  }
-
-  @override
-  String get discordShare_errorNetwork => '無法連線 Discord 分享服務，請檢查網路後重試';
-
-  @override
-  String get discordShare_errorBrowser => '無法開啟瀏覽器，請檢查系統的預設瀏覽器設定';
-
-  @override
-  String get discordShare_errorTimeout => 'Discord 驗證已逾時，請重新驗證';
-
-  @override
-  String get discordShare_errorRateLimited => '分享過於頻繁，請稍後再試';
-
-  @override
-  String discordShare_errorRateLimitedRetry(int seconds) {
-    return '分享過於頻繁，請在 $seconds 秒後重試';
-  }
-
-  @override
-  String get discordShare_errorNoChannels => '目前沒有可用的 Discord 分享頻道';
-
-  @override
-  String get discordShare_errorSession => 'Discord 驗證已失效，請重新驗證';
-
-  @override
-  String get discordShare_errorRelay => 'Discord 分享服務暫時無法使用，請稍後再試';
-
-  @override
-  String get discordShare_errorImageRejected => 'Discord 拒絕了這張圖片，請檢查圖片大小或格式';
-
-  @override
-  String get discordShare_errorDelivery => 'Discord 頻道傳送失敗，請稍後重試';
-
-  @override
   String get settings_defaultImagesPath =>
       '預設 (Documents/NAI_Launcher/images/)';
-
-  @override
-  String settings_defaultVibePath(Object path) {
-    return '$path (預設)';
-  }
 
   @override
   String get settings_defaultHivePath => '預設 (%APPDATA%/NAI_Launcher/hive/)';
@@ -28194,24 +24782,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settings_preventOverwriteSubtitle => '匯出/打包路徑重名時自動編號，避免誤覆蓋原有資產。';
 
   @override
-  String get settings_warnHighAnlasCostTitle => 'Anlas 高消耗警告';
-
-  @override
-  String settings_warnHighAnlasCostSubtitle(Object threshold) {
-    return '單次生成預計消耗達到 $threshold Anlas 時，生成前彈出確認。';
-  }
-
-  @override
-  String get settings_highAnlasCostThresholdTitle => 'Anlas 警告閾值';
-
-  @override
-  String get settings_setHighAnlasCostThresholdTitle => '設定 Anlas 警告閾值';
-
-  @override
   String get settings_threshold => '閾值';
-
-  @override
-  String get settings_highAnlasCostThresholdHelper => '當單次生成預計消耗達到或超過該值時彈出確認。';
 
   @override
   String get settings_limitGenerationIntervalTitle => '限制生圖頻率';
@@ -28256,22 +24827,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settings_confirmExternalSend => '確認傳送';
-
-  @override
-  String get settings_highAnlasCostTitle => '保護模式：Anlas 消耗較高';
-
-  @override
-  String settings_highAnlasCostContent(Object cost, Object threshold) {
-    return '本次預計消耗 $cost Anlas，已達到或超過你設定的 $threshold Anlas 警告閾值。請確認是否繼續生成。';
-  }
-
-  @override
-  String settings_highAnlasCostUnverifiedContent(
-    Object cost,
-    Object threshold,
-  ) {
-    return '訂閱狀態尚未核實。如果 Opus 免費額度已用盡，本次最多消耗 $cost Anlas，已達到或超過你設定的 $threshold Anlas 警告閾值。請確認是否繼續生成。';
-  }
 
   @override
   String get settings_continueGeneration => '繼續生成';
@@ -28735,73 +25290,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get common_collapse => '收起';
-
-  @override
-  String get vibeLibrary_emptySearchTitle => '未找到匹配的 Vibe';
-
-  @override
-  String get vibeLibrary_emptySearchSubtitle => '嘗試其他關鍵詞';
-
-  @override
-  String get vibeLibrary_emptyFavoritesTitle => '暫無收藏的 Vibe';
-
-  @override
-  String get vibeLibrary_emptyFavoritesSubtitle => '點選心形圖示收藏 Vibe';
-
-  @override
-  String get vibeLibrary_emptyCategoryTitle => '該分類下暫無 Vibe';
-
-  @override
-  String get vibeLibrary_emptyCategorySubtitle => '嘗試切換到\"全部 Vibe\"檢視所有內容';
-
-  @override
-  String get vibeLibrary_emptyNoMatchesTitle => '無匹配結果';
-
-  @override
-  String get vibeLibrary_emptySaveFromGenerationHint => '可從檔案匯入，或從生成頁面儲存 Vibe';
-
-  @override
-  String get vibe_nameRequired => '名稱不能為空';
-
-  @override
-  String get vibe_import_namingTitle => '命名 Vibe';
-
-  @override
-  String get vibe_import_nameConflictOverwrite => '該名稱已存在，將被覆蓋';
-
-  @override
-  String get vibe_previewLoadFailed => '預覽載入失敗';
-
-  @override
-  String get vibe_import_applyToRemainingFiles => '應用到後續所有檔案';
-
-  @override
-  String get vibe_import_applyNamingToRemainingFiles => '使用此命名規則處理剩餘檔案';
-
-  @override
-  String get vibe_encodeImageTitle => '編碼圖片為 Vibe';
-
-  @override
-  String get vibe_imagePreview => '圖片預覽';
-
-  @override
-  String get vibe_encodeStartButton => '開始編碼';
-
-  @override
-  String get vibe_encodeImageInProgress => '正在編碼圖片...';
-
-  @override
-  String vibe_encodeErrorImage(Object fileName) {
-    return '圖片: $fileName';
-  }
-
-  @override
-  String vibe_encodeErrorMessage(Object error) {
-    return '錯誤: $error';
-  }
-
-  @override
-  String get vibe_encodeSkipImage => '跳過此圖';
 
   @override
   String get detail_sendToImg2Img => '傳送到圖生圖';
@@ -29276,193 +25764,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '3D 編輯器需要 Microsoft Edge WebView2 執行時。Windows 10/11 通常已自帶;若缺失請從微軟官網安裝 Evergreen 版本後重試。';
 
   @override
-  String get nav_preciseRefLibrary => '精準參考庫';
-
-  @override
-  String get preciseRefLib_title => '精準參考庫';
-
-  @override
-  String get preciseRefLib_searchHint => '搜尋參考圖...';
-
-  @override
-  String get preciseRefLib_empty => '拖拽或貼上圖片到此處建立庫';
-
-  @override
-  String get preciseRefLib_emptyHint => '也可以在生成結果、歷史記錄或本地相簿中右鍵儲存';
-
-  @override
-  String get preciseRefLib_emptyTouch => '匯入圖片建立參考庫';
-
-  @override
-  String get preciseRefLib_emptyHintTouch => '也可以從生成結果、歷史記錄或本地相簿儲存';
-
-  @override
-  String get preciseRefLib_import => '匯入圖片';
-
-  @override
-  String get preciseRefLib_exportTitle => '匯出精準參考設定包';
-
-  @override
-  String get preciseRefLib_exportSelectionHint =>
-      '選擇要包含的精準參考；所選內容會封裝成一個 .naipreciseref 檔案。';
-
-  @override
-  String preciseRefLib_exportConfirm(int count) {
-    return '匯出所選 ($count)';
-  }
-
-  @override
-  String preciseRefLib_exportedCount(Object count) {
-    return '已匯出 $count 個精準參考';
-  }
-
-  @override
-  String preciseRefLib_exportFailed(Object error) {
-    return '匯出精準參考失敗：$error';
-  }
-
-  @override
-  String preciseRefLib_openFolderFailed(Object error) {
-    return '開啟精準參考目錄失敗：$error';
-  }
-
-  @override
-  String get preciseRefLib_enterSelectionMode => '進入多選模式';
-
-  @override
-  String get preciseRefLib_changeType => '修改類型';
-
-  @override
-  String preciseRefLib_sentSelectedSummary(Object failed, Object success) {
-    return '已傳送 $success 個精準參考，$failed 個失敗';
-  }
-
-  @override
-  String preciseRefLib_failedItems(Object items) {
-    return '失敗項：$items';
-  }
-
-  @override
-  String preciseRefLib_confirmDeleteSelected(Object count) {
-    return '確定刪除所選的 $count 個精準參考嗎？對應原圖也會刪除。';
-  }
-
-  @override
-  String preciseRefLib_deletedCount(Object count) {
-    return '已刪除 $count 個精準參考';
-  }
-
-  @override
-  String preciseRefLib_entryCount(int count) {
-    return '$count 個條目';
-  }
-
-  @override
-  String get preciseRefLib_sendToPreciseRef => '傳送到精準參考';
-
-  @override
-  String get preciseRefLib_sendToImg2Img => '傳送到圖生圖';
-
-  @override
-  String get preciseRefLib_editEntry => '編輯引數';
-
-  @override
-  String get preciseRefLib_deleteEntry => '刪除';
-
-  @override
-  String get preciseRefLib_confirmDeleteTitle => '刪除條目';
-
-  @override
-  String preciseRefLib_confirmDelete(String name) {
-    return '確定刪除“$name”？圖片檔案將一併刪除。';
-  }
-
-  @override
-  String preciseRefLib_saved(String name) {
-    return '已存入精準參考庫：$name';
-  }
-
-  @override
-  String get preciseRefLib_savedHint => '可在精準參考庫中編輯引數';
-
-  @override
-  String preciseRefLib_sent(String name) {
-    return '已傳送到精準參考：$name';
-  }
-
-  @override
-  String preciseRefLib_sentToImg2Img(String name) {
-    return '已傳送到圖生圖：$name';
-  }
-
-  @override
-  String get preciseRefLib_imageMissing => '原圖檔案丟失';
-
-  @override
-  String get preciseRefLib_invalidImage => '無法識別圖片格式，或圖片檔案已經損壞';
-
-  @override
-  String get preciseRefLib_deleteFailed => '刪除失敗，條目與原圖已保留，請稍後重試';
-
-  @override
-  String get preciseRefLib_sortBy => '排序方式';
-
-  @override
-  String get preciseRefLib_sortCreatedAt => '建立時間';
-
-  @override
-  String get preciseRefLib_sortLastUsed => '最近使用';
-
-  @override
-  String get preciseRefLib_sortUsedCount => '使用次數';
-
-  @override
-  String get preciseRefLib_sortName => '名稱';
-
-  @override
-  String preciseRefLib_importedCount(int count) {
-    return '已匯入 $count 張圖片';
-  }
-
-  @override
-  String preciseRefLib_loadFailed(String error) {
-    return '載入精準參考庫失敗：$error';
-  }
-
-  @override
-  String preciseRefLib_importFailed(String error) {
-    return '儲存到精準參考庫失敗：$error';
-  }
-
-  @override
-  String preciseRefLib_importFailedCount(int count) {
-    return '$count 張圖片未能匯入精準參考庫';
-  }
-
-  @override
-  String get preciseRefLib_fromLibrary => '從庫匯入';
-
-  @override
   String get preciseRefLib_saveCurrentToLibrary => '儲存到庫';
-
-  @override
-  String preciseRefLib_saveCurrentCount(int count) {
-    return '已儲存 $count 張到精準參考庫';
-  }
-
-  @override
-  String get preciseRefLib_selectorTitle => '從精準參考庫選擇';
-
-  @override
-  String preciseRefLib_selectorConfirm(int count) {
-    return '新增所選 ($count)';
-  }
-
-  @override
-  String get preciseRefLib_nameLabel => '名稱';
-
-  @override
-  String get preciseRefLib_typeFilterAll => '全部';
 
   @override
   String get img2img_fromPreciseRefLibrary => '從精準參考庫匯入';
@@ -30095,19 +26397,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get history_dragFileNotReady => '拖拽檔案尚未準備完成';
 
   @override
-  String get vibe_import_overwriteOriginalParams => '直接替換原 Vibe 引數';
-
-  @override
-  String vibe_import_overwriteOriginalParamsHint(String name) {
-    return '僅覆蓋 $name 的庫內引數，預設不勾選';
-  }
-
-  @override
-  String vibe_import_reencodeFailed(String name) {
-    return 'Vibe 重新編碼失敗: $name';
-  }
-
-  @override
   String galleryScan_skipped(int count) {
     return '跳過 $count';
   }
@@ -30448,9 +26737,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get onlineGallery_videoPause => '暫停';
-
-  @override
-  String get vibe_releaseToAddStyleReference => '鬆開後新增風格參考';
 
   @override
   String get router_backAgainToExit => '再滑一次或按返回鍵退出應用';
@@ -31180,12 +27466,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get cloudSync_optionalResources => '可選資源（預設關閉）';
 
   @override
-  String get cloudSync_vibes => 'Vibe';
-
-  @override
-  String get cloudSync_preciseReferences => '精準參考';
-
-  @override
   String get cloudSync_largeResourceDescription => '包含恢復所需資源，可能顯著增加體積';
 
   @override
@@ -31561,7 +27841,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get cloudSync_deleteRemoteNamespaceDescription =>
-      '刪除 Aaalice 在此服務中儲存的全部備份，不會刪除目前裝置的資料。';
+      '刪除 TheWorld 在此服務中儲存的全部備份，不會刪除目前裝置的資料。';
 
   @override
   String get cloudSync_deleteRemoteConfirm => '確定刪除全部雲端備份嗎？目前裝置的資料會保留。';
@@ -32216,7 +28496,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get watermark_systemGalleryExportFailed =>
-      '副本已儲存在 Aaalice 中，但無法加入系統圖庫。';
+      '副本已儲存在 TheWorld 中，但無法加入系統圖庫。';
 
   @override
   String get watermark_galleryRefreshFailed => '副本已儲存，但圖庫無法重新整理；重新開啟圖庫即可重試。';

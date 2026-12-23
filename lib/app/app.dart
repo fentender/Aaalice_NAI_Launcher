@@ -31,11 +31,8 @@ import '../desktop/presentation/mcp/providers/mcp_server_notifier.dart';
 import '../desktop/presentation/providers/krita/krita_bridge_notifier.dart';
 import '../features/generation/providers/image_generation_provider.dart';
 import '../features/queue/providers/queue_execution_provider.dart';
-import '../features/settings/providers/subscription_provider.dart'
-    hide anlasBalanceProvider;
 import '../shared/themes/app_theme.dart';
 import '../desktop/presentation/widgets/common/desktop_window_frame.dart';
-import '../features/gallery/widgets/discord_share/discord_share_task_overlay.dart';
 import '../features/settings/widgets/shortcuts/shortcut_aware_widget.dart';
 import '../features/settings/widgets/shortcuts/shortcut_help_dialog.dart';
 
@@ -44,7 +41,6 @@ import '../features/settings/widgets/shortcuts/shortcut_help_dialog.dart';
 /// 只负责启动需要常驻的 provider 监听，不让它们把根部 MaterialApp 一起拖着重建。
 class AppBootstrapEffects extends ConsumerStatefulWidget {
   final Widget child;
-  final ProviderListenable<dynamic>? anlasWatcher;
   final ProviderListenable<dynamic>? kritaBridge;
   final ProviderListenable<dynamic>? mcpServer;
   final ProviderListenable<dynamic>? cooccurrenceDataPack;
@@ -53,7 +49,6 @@ class AppBootstrapEffects extends ConsumerStatefulWidget {
   const AppBootstrapEffects({
     super.key,
     required this.child,
-    this.anlasWatcher,
     this.kritaBridge,
     this.mcpServer,
     this.cooccurrenceDataPack,
@@ -67,7 +62,6 @@ class AppBootstrapEffects extends ConsumerStatefulWidget {
 
 class _AppBootstrapEffectsState extends ConsumerState<AppBootstrapEffects>
     with WidgetsBindingObserver {
-  ProviderSubscription<dynamic>? _anlasWatcherSubscription;
   ProviderSubscription<dynamic>? _kritaBridgeSubscription;
   ProviderSubscription<dynamic>? _mcpServerSubscription;
   ProviderSubscription<dynamic>? _cooccurrenceDataPackSubscription;
@@ -82,10 +76,6 @@ class _AppBootstrapEffectsState extends ConsumerState<AppBootstrapEffects>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _anlasWatcherSubscription = ref.listenManual(
-        widget.anlasWatcher ?? anlasBalanceWatcherProvider,
-        (_, __) {},
-      );
       final usesTestOverrides =
           widget.kritaBridge != null ||
           widget.mcpServer != null ||
@@ -103,7 +93,6 @@ class _AppBootstrapEffectsState extends ConsumerState<AppBootstrapEffects>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final visible = AppLifecycleVisibility.isVisible(state);
     final returnedToView = _backgroundReturn.returnedToView(state);
-    ref.read(subscriptionNotifierProvider.notifier).setAppVisible(visible);
     LocalGalleryThumbnailProvider.setAppLifecycleState(state);
 
     if (returnedToView) {
@@ -280,7 +269,6 @@ class _AppBootstrapEffectsState extends ConsumerState<AppBootstrapEffects>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _anlasWatcherSubscription?.close();
     _kritaBridgeSubscription?.close();
     _mcpServerSubscription?.close();
     _cooccurrenceDataPackSubscription?.close();
@@ -329,9 +317,6 @@ class NAILauncherApp extends ConsumerWidget {
       },
       ShortcutIds.navigateToSettings: () {
         router.go(AppRoutes.settings);
-      },
-      ShortcutIds.navigateToVibeLibrary: () {
-        router.go(AppRoutes.vibeLibrary);
       },
 
       // 全局应用快捷键
@@ -424,9 +409,7 @@ class NAILauncherApp extends ConsumerWidget {
                       ? InteractionPolicy.touchFirst
                       : InteractionPolicy.neutral,
                   child: DesktopWindowFrame(
-                    child: LargestDisplayFeatureSubScreen(
-                      child: DiscordShareTaskOverlay(child: child!),
-                    ),
+                    child: LargestDisplayFeatureSubScreen(child: child!),
                   ),
                 ),
               ),

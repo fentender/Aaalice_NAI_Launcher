@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../utils/focused_inpaint_utils.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../providers/generation/local_generation_controller.dart';
-import '../../../providers/cost_estimate_provider.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
 import '../../../../../shared/widgets/common/image_picker_card/image_picker_card.dart';
 import '../../../../../shared/themes/core/layered_surface_style.dart';
@@ -95,7 +94,7 @@ class Img2ImgSourceSection extends ConsumerWidget {
         focusedInpaintEnabled &&
             workflow.focusesOnMaskExtent &&
             data.maskImage != null
-        ? ref.watch(focusedInpaintMaskExtentProvider)
+        ? const AsyncData<FocusedInpaintMaskExtent?>(null)
         : const AsyncData<FocusedInpaintMaskExtent?>(null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -180,13 +179,6 @@ class Img2ImgSourceSection extends ConsumerWidget {
               onPressed: () =>
                   coordinator.generateVariations(context, ref, source),
             ),
-            if (!usesComputer)
-              _OperationChip(
-                icon: Icons.auto_fix_high_outlined,
-                label: context.l10n.img2img_directorTools,
-                onPressed: () =>
-                    coordinator.openDirectorTools(context, ref, source),
-              ),
             if (!usesComputer)
               _OperationChip(
                 icon: workflow.isEnhance

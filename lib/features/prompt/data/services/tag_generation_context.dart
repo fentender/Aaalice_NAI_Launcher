@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import '../../../character/data/models/character/character_prompt.dart';
+import '../models/prompt/tag_gender.dart';
 import '../models/prompt/category_filter_config.dart';
 import '../models/prompt/random_prompt_result.dart';
 

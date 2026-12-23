@@ -8,18 +8,16 @@ import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/queue/storage/queue_state_storage.dart';
 import 'package:nai_launcher/features/queue/storage/replication_queue_storage.dart';
-import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart'
     show ImageParams;
 import 'package:nai_launcher/features/queue/data/models/queue/failure_handling_strategy.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_status.dart';
-import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
-import 'package:nai_launcher/features/character/providers/character_prompt_provider.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/desktop/presentation/providers/krita/krita_bridge_notifier.dart';
 import 'package:nai_launcher/features/settings/providers/notification_settings_provider.dart';
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
+import 'package:nai_launcher/features/queue/providers/queued_generation_request.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:nai_launcher/features/settings/providers/share_image_settings_provider.dart';
 
@@ -124,14 +122,8 @@ List<Override> queueEngineOverrides(
   notificationSettingsNotifierProvider.overrideWith(
     DisabledNotificationSettingsNotifier.new,
   ),
-  authNotifierProvider.overrideWith(
-    () => QueueTestAuthNotifier(AuthStatus.authenticated),
-  ),
   replicationQueueNotifierProvider.overrideWith(
     replicationQueue ?? () => TestReplicationQueueNotifier(tasks),
-  ),
-  characterPromptNotifierProvider.overrideWith(
-    () => TestCharacterPromptNotifier(const []),
   ),
   imageGenerationNotifierProvider.overrideWith(() => generation),
   kritaBridgeNotifierProvider.overrideWith(TestKritaBridgeNotifier.new),
@@ -222,8 +214,7 @@ Future<void> waitForQueueTaskStatus(
 }
 
 ProviderContainer buildQueueStartContainer(
-  ReplicationTask task,
-  AuthStatus authStatus, {
+  ReplicationTask task, {
   TestImageGenerationNotifier? generationNotifier,
   GenerationParamsNotifier Function()? generationParamsNotifier,
   LocalStorageService? localStorage,
@@ -240,9 +231,6 @@ ProviderContainer buildQueueStartContainer(
       notificationSettingsNotifierProvider.overrideWith(
         DisabledNotificationSettingsNotifier.new,
       ),
-      authNotifierProvider.overrideWith(
-        () => QueueTestAuthNotifier(authStatus),
-      ),
       replicationQueueNotifierProvider.overrideWith(
         () => TestReplicationQueueNotifier([task]),
       ),
@@ -252,9 +240,6 @@ ProviderContainer buildQueueStartContainer(
       generationParamsNotifierProvider.overrideWith(
         generationParamsNotifier ?? QueueTestGenerationParamsNotifier.new,
       ),
-      characterPromptNotifierProvider.overrideWith(
-        () => TestCharacterPromptNotifier(const []),
-      ),
       imageGenerationNotifierProvider.overrideWith(
         () => generationNotifier ?? TestImageGenerationNotifier(),
       ),
@@ -262,18 +247,6 @@ ProviderContainer buildQueueStartContainer(
       ...extraOverrides,
     ],
   );
-}
-
-class QueueTestAuthNotifier extends AuthNotifier {
-  QueueTestAuthNotifier(this.authStatus);
-
-  final AuthStatus authStatus;
-
-  @override
-  AuthState build() => AuthState(status: authStatus);
-
-  void signOutForTest() =>
-      state = const AuthState(status: AuthStatus.unauthenticated);
 }
 
 /// 开启保护模式的生成间隔，冷却时钟随 fakeAsync 前进
@@ -466,7 +439,6 @@ class ControlledImageGenerationNotifier extends ImageGenerationNotifier {
   Completer<void>? preparationGate;
 
   /// 下一次 generate() 置忙之后、登录检查之前调用，用来模拟两者之间状态的变化
-  void Function()? beforeNextAuthCheck;
 
   @override
   ImageGenerationState build() => const ImageGenerationState();
@@ -540,12 +512,6 @@ class ControlledImageGenerationNotifier extends ImageGenerationNotifier {
   Future<GenerationOutcome?> _prepare(
     _ControlledGenerationInvocation invocation,
   ) async {
-    final beforeAuthCheck = beforeNextAuthCheck;
-    beforeNextAuthCheck = null;
-    beforeAuthCheck?.call();
-    if (!requireAuthenticatedAction(ref, AuthPromptReason.imageGeneration)) {
-      return const GenerationAuthRequired();
-    }
     await Future<void>.value();
     if (!ref.read(generationCooldownProvider.notifier).tryStartGeneration()) {
       return const GenerationCooldownActive();
@@ -753,26 +719,6 @@ class BatchGenerationParamsNotifier extends QueueTestGenerationParamsNotifier {
   @override
   ImageParams build() =>
       const ImageParams(negativePrompt: 'main negative', nSamples: 4);
-}
-
-class TestCharacterPromptNotifier extends CharacterPromptNotifier {
-  TestCharacterPromptNotifier(this.initialCharacters);
-
-  final List<CharacterPrompt> initialCharacters;
-
-  @override
-  CharacterPromptConfig build() =>
-      CharacterPromptConfig(characters: initialCharacters);
-
-  @override
-  void replaceAll(List<CharacterPrompt> characters) {
-    state = state.copyWith(characters: characters);
-  }
-
-  @override
-  void setGlobalAiChoice(bool value) {
-    state = state.copyWith(globalAiChoice: value);
-  }
 }
 
 class MemoryReplicationQueueStorage extends ReplicationQueueStorage {

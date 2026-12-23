@@ -18,7 +18,6 @@ import 'package:nai_launcher/features/agent/agent_chat/services/image_resource_a
 import 'package:nai_launcher/features/agent/agent_chat/services/image_resource_action_toolbox.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/image_presentation_toolbox.dart';
 import 'package:nai_launcher/features/queue/agent_chat/services/queue_toolbox.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/reference_library_toolbox.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/tag_toolbox.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/user_question_toolbox.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_user_question_controller.dart';
@@ -28,28 +27,6 @@ import 'package:nai_launcher/features/generation/providers/image_generation_prov
 final _refProvider = Provider<Ref>((ref) => ref);
 
 void main() {
-  test('precise reference library schemas include outfit', () {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-    final ref = container.read(_refProvider);
-    final tools = ReferenceLibraryToolbox(
-      ref,
-      AgentResourceResolver(ref),
-    ).tools();
-    for (final name in [
-      'list_precise_reference_library',
-      'create_precise_reference_entry',
-      'update_precise_reference_entry',
-    ]) {
-      final tool = tools.singleWhere((tool) => tool.name == name);
-      expect(tool.parameters['properties']['type']['enum'], [
-        'character',
-        'style',
-        'characterAndStyle',
-        'costume',
-      ]);
-    }
-  });
   test('business toolbox exposes complete unique strict tool contracts', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -62,7 +39,6 @@ void main() {
       ...TagLibraryToolbox(ref).tools(),
       ...FixedTagsToolbox(ref).tools(),
       ...GalleryToolbox(ref).tools(),
-      ...ReferenceLibraryToolbox(ref, AgentResourceResolver(ref)).tools(),
       ...ImagePresentationToolbox(AgentResourceResolver(ref)).tools(),
       ...QueueToolbox(ref, QueueControlRuntime()).tools(),
       ...TagToolbox(ref).tools(),
@@ -111,13 +87,6 @@ void main() {
         'search_online_gallery',
         'inspect_images',
         'display_images',
-        'list_vibe_library',
-        'create_vibe_library_entry',
-        'apply_vibe_library_entry',
-        'list_precise_reference_library',
-        'create_precise_reference_entry',
-        'apply_precise_reference_entry',
-        'get_active_generation_references',
         'inspect_generation_queue',
         'prepare_generation_queue_execution',
         'start_generation_queue',

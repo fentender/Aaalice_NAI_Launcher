@@ -200,7 +200,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
             colors: [primaryColor, lighterColor],
           ).createShader(bounds),
           child: const Text(
-            'NAI Launcher',
+            'TheWorld',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 32,
@@ -212,7 +212,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
         ),
         const SizedBox(height: 8),
         Text(
-          'NovelAI Image Generation',
+          'Local Image Generation',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 14,

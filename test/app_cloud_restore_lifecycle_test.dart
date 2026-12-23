@@ -3,18 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/app/app.dart';
 import 'package:nai_launcher/features/gallery/cache/local_gallery_thumbnail_provider.dart';
-import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
-import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
 
 import 'helpers/app_bootstrap_effects_harness.dart';
-
-final class _IdleSubscription extends SubscriptionNotifier {
-  @override
-  SubscriptionState build() => const SubscriptionState.initial();
-
-  @override
-  void setAppVisible(bool isVisible) {}
-}
 
 void main() {
   testWidgets('the cloud backup connection is restored on start and after the '
@@ -25,11 +15,9 @@ void main() {
       ProviderScope(
         overrides: [
           ...appBackgroundLifecycleOverrides(),
-          subscriptionNotifierProvider.overrideWith(_IdleSubscription.new),
         ],
         child: MaterialApp(
           home: AppBootstrapEffects(
-            anlasWatcher: inert,
             kritaBridge: inert,
             mcpServer: inert,
             cooccurrenceDataPack: inert,

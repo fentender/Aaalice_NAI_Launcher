@@ -1,9 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/enums/precise_ref_type.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
-import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_params_selectors.dart';
 
 void main() {
@@ -28,33 +26,10 @@ void main() {
       );
     });
 
-    test('VibePanel 视图数据忽略普通参数变化但响应引用变化', () {
-      const vibe = VibeReference(
-        displayName: 'style',
-        vibeEncoding: 'encoded',
-      );
-      const base = ImageParams(vibeReferencesV4: [vibe]);
-
-      expect(
-        selectVibePanelViewData(base.copyWith(prompt: 'new prompt')),
-        equals(selectVibePanelViewData(base)),
-      );
-      expect(
-        selectVibePanelViewData(base.copyWith(normalizeVibeStrength: false)),
-        isNot(equals(selectVibePanelViewData(base))),
-      );
-    });
-
     test('预览尺寸视图数据只关心宽高', () {
       const base = ImageParams(width: 832, height: 1216);
       final heavy = base.copyWith(
         sourceImage: Uint8List.fromList([1, 2, 3]),
-        preciseReferences: [
-          PreciseReference(
-            image: Uint8List.fromList([7, 8, 9]),
-            type: PreciseRefType.style,
-          ),
-        ],
       );
 
       expect(

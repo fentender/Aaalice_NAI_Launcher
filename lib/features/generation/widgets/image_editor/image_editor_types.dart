@@ -3,12 +3,10 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/constants/api_constants.dart';
-import '../../services/anlas_calculator.dart';
 import '../../utils/focused_inpaint_utils.dart';
 import '../../utils/nai_resolution_adapter.dart';
 import '../../data/models/image/image_params.dart';
 import '../../data/services/efficient_vit_sam_service.dart';
-import '../../../settings/providers/subscription_billing.dart';
 
 enum ImageEditorMode { edit, inpaint }
 
@@ -112,7 +110,7 @@ class ImageEditorFocusedInpaintCostConfig {
 
   final ImageParams requestParams;
   final int batchSize;
-  final SubscriptionBillingView billing;
+  final Object? billing;
 
   /// 与生成页导入源图时的尺寸推导一致；生成页当前的请求尺寸决定未压缩源图的实际请求尺寸
   ({int width, int height}) resolveImportRequestSize({
@@ -131,14 +129,7 @@ class ImageEditorFocusedInpaintCostConfig {
     return (width: resolved.width, height: resolved.height);
   }
 
-  int estimate({required int width, required int height}) =>
-      AnlasCalculator.calculate(
-        requestParams,
-        requestSize: (width: width, height: height),
-        batchSize: batchSize,
-        isOpus: billing.isOpus,
-        opusQuotaExhausted: billing.opusQuotaExhausted,
-      );
+  int estimate({required int width, required int height}) => 0;
 }
 
 class FocusedInpaintCostEstimate {

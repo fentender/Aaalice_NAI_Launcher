@@ -4,10 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/isolate_pool.dart';
 import '../../../features/gallery/data/models/gallery/nai_image_metadata.dart';
-import '../../../features/generation/data/models/vibe/vibe_reference.dart';
 import '../../../features/gallery/data/services/image_metadata_service.dart';
 import '../../../features/gallery/data/services/metadata/unified_metadata_parser.dart';
-import '../../../features/generation/data/services/vibe_metadata_service.dart';
 import '../../utils/dropped_file_reader.dart';
 import 'image_destination_dialog.dart';
 
@@ -28,27 +26,22 @@ class DroppedImageInspection {
 
   final Uint8List previewBytes;
   final DroppedImageMetadataDetection metadataDetection;
-  final VibeReference? detectedVibe;
-  final List<VibeReference> detectedVibes;
+  final Object? detectedVibe;
+  final List<Object> detectedVibes;
 }
 
 final droppedImageInspectorProvider = Provider<DroppedImageInspector>((ref) {
   return DroppedImageInspector(
     imageMetadataService: ref.watch(imageMetadataServiceProvider),
-    vibeMetadataService: ref.watch(vibeMetadataServiceProvider),
   );
 });
 
 class DroppedImageInspector {
   const DroppedImageInspector({
     ImageMetadataService? imageMetadataService,
-    VibeMetadataService? vibeMetadataService,
-  }) : _imageMetadataService = imageMetadataService,
-       _vibeMetadataService =
-           vibeMetadataService ?? VibeMetadataService.instance;
+  }) : _imageMetadataService = imageMetadataService;
 
   final ImageMetadataService? _imageMetadataService;
-  final VibeMetadataService _vibeMetadataService;
 
   ImageMetadataService get _effectiveImageMetadataService =>
       _imageMetadataService ?? ImageMetadataService.instance;
@@ -93,7 +86,7 @@ class DroppedImageInspector {
         ? null
         : await _detectVibeMetadata(fileName, bytes);
     final detectedVibes = fileData.imageBytesArePreview
-        ? const <VibeReference>[]
+        ? const <Object>[]
         : await _detectAllVibesInPng(fileName, bytes);
     return DroppedImageInspection(
       previewBytes: bytes,
@@ -115,46 +108,15 @@ class DroppedImageInspector {
     return originalImage?.bytes;
   }
 
-  Future<VibeReference?> _detectVibeMetadata(
+  Future<Object?> _detectVibeMetadata(
     String fileName,
     Uint8List bytes,
-  ) async {
-    if (!fileName.toLowerCase().endsWith('.png')) return null;
-    try {
-      final vibe = await _vibeMetadataService.extractVibeFromImage(bytes);
-      if (vibe != null) {
-        AppLogger.i(
-          'Detected pre-encoded Vibe in dropped image: ${vibe.displayName}',
-          'DropHandler',
-        );
-      }
-      return vibe;
-    } catch (error) {
-      AppLogger.d('Failed to detect Vibe metadata: $error', 'DropHandler');
-      return null;
-    }
-  }
+  ) async => null;
 
-  Future<List<VibeReference>> _detectAllVibesInPng(
+  Future<List<Object>> _detectAllVibesInPng(
     String fileName,
     Uint8List bytes,
-  ) async {
-    if (!fileName.toLowerCase().endsWith('.png')) return const [];
-    try {
-      final vibes = await _vibeMetadataService.extractAllVibesFromImage(bytes);
-      if (vibes.isNotEmpty) {
-        AppLogger.i(
-          'Detected ${vibes.length} Vibes in dropped image: '
-              '${vibes.map((vibe) => vibe.displayName).join(", ")}',
-          'DropHandler',
-        );
-      }
-      return vibes;
-    } catch (error) {
-      AppLogger.d('Failed to detect all Vibes: $error', 'DropHandler');
-      return const [];
-    }
-  }
+  ) async => const [];
 }
 
 Future<DroppedImageMetadataDetection> detectDroppedImageMetadata(

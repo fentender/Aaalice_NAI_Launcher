@@ -187,10 +187,6 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
             crossAxisCellCount: 1,
             child: OtherStatsCard(stats: stats),
           ),
-          const StaggeredGridTile.fit(
-            crossAxisCellCount: 1,
-            child: AnlasCostCard(),
-          ),
           StaggeredGridTile.fit(
             crossAxisCellCount: 1,
             child: ParameterDistributionCard(stats: stats),

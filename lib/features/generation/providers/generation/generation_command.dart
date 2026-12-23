@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui';
 
-import '../../data/datasources/remote/nai_generation_transport.dart';
 import '../../data/models/image/image_params.dart';
 import '../../data/models/image/image_postprocess_phase.dart';
 import '../../data/models/image/image_stream_chunk.dart';
@@ -49,12 +48,10 @@ class GenerationRunHandle {
   const GenerationRunHandle({
     required this.runId,
     required this.cancellation,
-    required this.requestLease,
   });
 
   final int runId;
   final GenerationCancellationToken cancellation;
-  final NaiGenerationCancellationLease requestLease;
 
   bool get isCancelled => cancellation.isCancelled;
 }

@@ -8,8 +8,6 @@ import 'package:nai_launcher/core/constants/app_version.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/settings/data/models/version/version_info.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/settings/data/services/account_manager_provider.dart';
-import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:nai_launcher/features/settings/providers/update_provider.dart';
@@ -23,11 +21,6 @@ class _MockNavigationShell extends Mock implements StatefulNavigationShell {
   @override
   String toString({DiagnosticLevel minLevel = DiagnosticLevel.info}) =>
       '_MockNavigationShell';
-}
-
-class _FakeAuthNotifier extends AuthNotifier {
-  @override
-  AuthState build() => const AuthState(status: AuthStatus.unauthenticated);
 }
 
 class _FakeUpdateNotifier extends UpdateStateNotifier {
@@ -50,11 +43,6 @@ class _FakeUpdateNotifier extends UpdateStateNotifier {
   Future<void> remindLater({Duration? delay}) async {
     state = state.copyWith(notificationVisible: false);
   }
-}
-
-class _FakeAccountManagerNotifier extends AccountManagerNotifier {
-  @override
-  AccountManagerState build() => const AccountManagerState();
 }
 
 class _FakeQueueExecutionNotifier extends QueueExecutionNotifier {
@@ -165,10 +153,6 @@ void main() {
         overrides: [
           updateStateNotifierProvider.overrideWith(() => updates),
           localStorageServiceProvider.overrideWith((ref) => storage),
-          authNotifierProvider.overrideWith(_FakeAuthNotifier.new),
-          accountManagerNotifierProvider.overrideWith(
-            _FakeAccountManagerNotifier.new,
-          ),
           queueExecutionNotifierProvider.overrideWith(
             _FakeQueueExecutionNotifier.new,
           ),

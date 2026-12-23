@@ -9,8 +9,6 @@ import 'package:nai_launcher/core/constants/api_constants.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/core/enums/image_model_mode.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/generation/data/models/vibe/vibe_library_entry.dart';
-import 'package:nai_launcher/features/generation/data/services/vibe_library_storage_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/generation_param_sections.dart';
@@ -56,9 +54,6 @@ void main() {
         overrides: [
           localStorageServiceProvider.overrideWith(
             (ref) => _TestLocalStorageService(model),
-          ),
-          vibeLibraryStorageServiceProvider.overrideWithValue(
-            _TestVibeLibraryStorageService(),
           ),
         ],
         child: MaterialApp(
@@ -369,16 +364,4 @@ class _TestLocalStorageService extends LocalStorageService {
 
   @override
   int? getLockedSeedValue() => null;
-}
-
-class _TestVibeLibraryStorageService extends VibeLibraryStorageService {
-  @override
-  Future<List<VibeLibraryEntry>> getRecentDisplayEntries({
-    int limit = 20,
-  }) async {
-    return const [];
-  }
-
-  @override
-  Future<void> saveGenerationStateUtf8Json(Uint8List stateJson) async {}
 }

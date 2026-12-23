@@ -1349,7 +1349,7 @@ class _EditLabelState extends State<_EditLabel> {
                 tooltip: l.common_favorite,
                 onPressed: () => AddToLibraryDialog.show(
                   context,
-                  name: word.label,
+                  defaultName: word.label,
                   content: word.span.raw,
                 ),
                 icon: const Icon(Icons.favorite_border),

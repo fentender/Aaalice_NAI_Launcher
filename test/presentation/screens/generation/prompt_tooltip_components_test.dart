@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import 'package:nai_launcher/features/prompt/providers/alias_resolver_service.dart';
@@ -410,8 +409,6 @@ void main() {
                         userPrompt: 'positive effective prompt',
                         prefixes: const [],
                         suffixes: const [],
-                        characters: const [],
-                        globalAiChoice: true,
                         l10n: l10n,
                         aliasResolver: aliasResolver,
                         onCopy: () => positiveCopies++,
@@ -514,8 +511,6 @@ void main() {
                   userPrompt: '',
                   prefixes: prefixes,
                   suffixes: const [],
-                  characters: const [],
-                  globalAiChoice: true,
                   l10n: AppLocalizations.of(context)!,
                   aliasResolver: ref.read(
                     aliasResolverServiceProvider.notifier,
@@ -728,8 +723,6 @@ void main() {
                         userPrompt: 'main prompt',
                         prefixes: [positivePrefix],
                         suffixes: [positiveSuffix],
-                        characters: const [],
-                        globalAiChoice: true,
                         l10n: l10n,
                         aliasResolver: aliasResolver,
                       ),
@@ -785,67 +778,4 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
-
-  testWidgets(
-    'character tooltip keeps one styled row and gender icon per role',
-    (tester) async {
-      final theme = ThemeData.light();
-      const characters = [
-        CharacterPrompt(
-          id: 'female',
-          name: 'Alice',
-          gender: CharacterGender.female,
-          prompt: 'red hair',
-        ),
-        CharacterPrompt(
-          id: 'male',
-          name: 'Bob',
-          gender: CharacterGender.male,
-          prompt: 'black hair',
-        ),
-        CharacterPrompt(
-          id: 'other',
-          name: 'Figure',
-          gender: CharacterGender.other,
-          prompt: 'silhouette',
-        ),
-      ];
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: theme,
-          home: Scaffold(
-            body: TooltipCharacterSection(
-              theme: theme,
-              label: 'Characters',
-              characters: characters,
-              globalAiChoice: true,
-              isDark: false,
-            ),
-          ),
-        ),
-      );
-
-      expect(find.byIcon(Icons.people_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.female), findsOneWidget);
-      expect(find.byIcon(Icons.male), findsOneWidget);
-      expect(find.byIcon(Icons.person), findsOneWidget);
-      expect(find.text('3'), findsOneWidget);
-      expect(find.text('Alice: [1girl, red hair]'), findsOneWidget);
-      expect(find.text('Bob: [1boy, black hair]'), findsOneWidget);
-      expect(find.text('Figure: [silhouette]'), findsOneWidget);
-
-      for (final icon in [Icons.female, Icons.male, Icons.person]) {
-        final iconWidget = tester.widget<Icon>(find.byIcon(icon));
-        expect(iconWidget.size, 14);
-        expect(iconWidget.color, theme.colorScheme.onSurfaceVariant);
-        final padding = tester.widget<Padding>(
-          find
-              .ancestor(of: find.byIcon(icon), matching: find.byType(Padding))
-              .first,
-        );
-        expect(padding.padding, const EdgeInsets.only(bottom: 4));
-      }
-    },
-  );
 }

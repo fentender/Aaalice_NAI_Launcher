@@ -43,7 +43,6 @@ import 'local_generation_toolbox.dart';
 import 'manual_inpaint_toolbox.dart';
 import 'prompt_toolbox.dart';
 import '../../../queue/agent_chat/services/queue_toolbox.dart';
-import 'reference_library_toolbox.dart';
 import 'tag_toolbox.dart';
 import 'tag_library_toolbox.dart';
 import 'web_access_toolbox.dart';
@@ -285,7 +284,6 @@ class AgentToolRegistryBuilder {
         ...TagLibraryToolbox(_ref, resourceResolver: resourceResolver).tools(),
         ...FixedTagsToolbox(_ref).tools(),
         ...GalleryToolbox(_ref).tools(),
-        ...ReferenceLibraryToolbox(_ref, resourceResolver).tools(),
         ...ImagePresentationToolbox(resourceResolver).tools(),
         ...GenerationResourceToolbox(_ref).tools(),
         ...GenerationImageWorkflowToolbox(workflowService).tools(),

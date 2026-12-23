@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import '../../../../character/utils/nai_multi_character_prompt_codec.dart';
 import 'nai_image_metadata.dart';
 import 'nai_metadata_prompt_projection.dart';
 
@@ -106,14 +105,8 @@ class NaiPromptExportCodec {
     if (!selected.hasSelection) return '';
 
     final projected = _project(metadata, selected);
-    final positive = NaiMultiCharacterPromptCodec.encodeInline(
-      basePrompt: projected.prompt,
-      characterPrompts: projected.characterPrompts,
-    );
-    final negative = NaiMultiCharacterPromptCodec.encodeInline(
-      basePrompt: projected.negativePrompt,
-      characterPrompts: projected.characterNegativePrompts,
-    );
+    final positive = projected.prompt;
+    final negative = projected.negativePrompt;
     final lines = <String>['positive: $positive', 'negative: $negative'];
     if (_requiresMetadataExtension(projected)) {
       lines.add('metadata: ${jsonEncode(projected.toJson())}');
@@ -153,36 +146,9 @@ class NaiPromptExportCodec {
       lines[negativeIndex].substring('negative: '.length),
       ...lines.sublist(negativeIndex + 1, negativeEnd),
     ].join('\n');
-    final decodedPositive = NaiMultiCharacterPromptCodec.tryDecode(positive);
-    final decodedNegative = NaiMultiCharacterPromptCodec.tryDecode(negative);
-    final characterCount = [
-      decodedPositive?.characterPrompts.length ?? 0,
-      decodedNegative?.characterPrompts.length ?? 0,
-    ].reduce((left, right) => left > right ? left : right);
-    final characterPrompts = [
-      for (var index = 0; index < characterCount; index++)
-        index < (decodedPositive?.characterPrompts.length ?? 0)
-            ? decodedPositive!.characterPrompts[index]
-            : '',
-    ];
-    final characterNegativePrompts = [
-      for (var index = 0; index < characterCount; index++)
-        index < (decodedNegative?.characterPrompts.length ?? 0)
-            ? decodedNegative!.characterPrompts[index]
-            : '',
-    ];
     return NaiImageMetadata(
-      prompt: decodedPositive?.basePrompt ?? positive,
-      negativePrompt: decodedNegative?.basePrompt ?? negative,
-      characterPrompts: characterPrompts,
-      characterNegativePrompts: characterNegativePrompts,
-      characterInfos: [
-        for (var index = 0; index < characterCount; index++)
-          CharacterPromptInfo(
-            prompt: characterPrompts[index],
-            negativePrompt: characterNegativePrompts[index],
-          ),
-      ],
+      prompt: positive,
+      negativePrompt: negative,
     );
   }
 

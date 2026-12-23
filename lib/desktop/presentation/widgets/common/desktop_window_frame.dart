@@ -235,7 +235,7 @@ class _DesktopWindowHeaderState extends State<DesktopWindowHeader>
                                 const SizedBox(width: 8),
                                 Flexible(
                                   child: Text(
-                                    'NAI Launcher',
+                                    'TheWorld',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: theme.textTheme.labelLarge?.copyWith(

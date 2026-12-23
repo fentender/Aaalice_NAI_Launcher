@@ -14,12 +14,10 @@ import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/features/prompt/services/prompt_token_counter_service.dart';
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
 import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/studio_editor.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/prompt_assistant_overlay.dart';
-import 'package:nai_launcher/features/character/providers/character_prompt_provider.dart';
 import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
@@ -164,7 +162,6 @@ void main() {
           localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
           shortcutConfigNotifierProvider.overrideWith(_DefaultShortcuts.new),
           agentChatNotifierProvider.overrideWith(_WorkspaceChat.new),
-          characterPromptNotifierProvider.overrideWith(_EmptyCharacters.new),
           imageGenerationNotifierProvider.overrideWith(_IdleGeneration.new),
           queueExecutionNotifierProvider.overrideWith(_IdleQueue.new),
         ],
@@ -430,7 +427,6 @@ Widget _workspace({
       ),
       if (computer)
         localGenerationProvider.overrideWith(_ReferenceComputer.new),
-      characterPromptNotifierProvider.overrideWith(_EmptyCharacters.new),
       imageGenerationNotifierProvider.overrideWith(_IdleGeneration.new),
       queueExecutionNotifierProvider.overrideWith(_IdleQueue.new),
       shortcutConfigNotifierProvider.overrideWith(_DefaultShortcuts.new),
@@ -441,6 +437,12 @@ Widget _workspace({
             limit: 512,
           ),
         ),
+      preparedPromptUsageProvider.overrideWith(
+        (ref, request) async => PromptTokenUsage(
+          usedTokens: request.negative ? 2 : 8,
+          limit: 512,
+        ),
+      ),
     ],
     child: MaterialApp(
       locale: const Locale('zh'),
@@ -571,11 +573,6 @@ class _IdleGeneration extends ImageGenerationNotifier {
 class _IdleQueue extends QueueExecutionNotifier {
   @override
   QueueExecutionState build() => const QueueExecutionState();
-}
-
-class _EmptyCharacters extends CharacterPromptNotifier {
-  @override
-  CharacterPromptConfig build() => const CharacterPromptConfig();
 }
 
 class _DefaultShortcuts extends ShortcutConfigNotifier {

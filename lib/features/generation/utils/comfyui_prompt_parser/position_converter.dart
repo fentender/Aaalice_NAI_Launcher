@@ -1,5 +1,18 @@
-import '../../../character/data/models/character/character_prompt.dart';
 import 'models/comfyui_parse_result.dart';
+
+class NaiGridPosition {
+  const NaiGridPosition({required this.column, required this.row});
+
+  final double column;
+  final double row;
+
+  String toNaiString() {
+    const cols = ['A', 'B', 'C', 'D', 'E'];
+    final col = cols[(column * 4).round().clamp(0, 4)];
+    final r = (row * 4).round().clamp(0, 4) + 1;
+    return '$col$r';
+  }
+}
 
 /// 位置坐标转换器
 ///
@@ -21,16 +34,10 @@ class PositionConverter {
     );
   }
 
-  /// 将 ParsedPosition 转换为 NAI CharacterPosition
-  ///
-  /// NAI 使用 5x5 网格系统 (A1-E5)
-  /// 这里将 0.0-1.0 的坐标转换为 CharacterPosition
-  static CharacterPosition toNaiPosition(ParsedPosition pos) {
-    return CharacterPosition(
-      mode: CharacterPositionMode.custom,
-      // NAI 的 column 对应 x 轴（横向）
+  /// 将 ParsedPosition 转换为 NAI 5x5 网格位置 (A1-E5)
+  static NaiGridPosition toNaiPosition(ParsedPosition pos) {
+    return NaiGridPosition(
       column: pos.x.clamp(0.0, 1.0),
-      // NAI 的 row 对应 y 轴（纵向）
       row: pos.y.clamp(0.0, 1.0),
     );
   }

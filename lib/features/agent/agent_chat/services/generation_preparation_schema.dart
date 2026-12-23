@@ -1,5 +1,4 @@
 import '../../../../core/constants/model_capabilities.dart';
-import 'generation_enhance_resolver.dart';
 
 Map<String, dynamic> generationPreparationProperties({
   required bool includeOperation,
@@ -159,12 +158,8 @@ const Map<String, dynamic> generationEnhanceProperty = {
     },
     'scale': {
       'type': 'string',
-      'enum': GenerationEnhanceResolver.scaleWireNames,
       'description':
-          'Output scale. max (models that support it, source under about '
-          '2.5 megapixels) sends the source size and lets the server upscale '
-          'to 3.14 megapixels, billed at that area. An unavailable explicit '
-          'scale is rejected with the available list.',
+          'Output scale. NovelAI Enhance has been removed.',
     },
   },
 };

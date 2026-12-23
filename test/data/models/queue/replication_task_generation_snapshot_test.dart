@@ -4,13 +4,10 @@ import 'dart:ui';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/enums/precise_ref_type.dart';
 import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_generation_snapshot.dart';
-import 'package:nai_launcher/features/queue/data/models/queue/replication_task_snapshot_blobs.dart';
-import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
 import 'package:nai_launcher/features/queue/data/computer_queue_snapshot.dart';
 
 import '../../../helpers/memory_queue_blob_store.dart';
@@ -84,41 +81,6 @@ void main() {
     expect(ReplicationTaskGenerationSnapshot.blobDigests(edited), hasLength(2));
   });
 
-  test('precise settings round-trip with content-addressed images', () async {
-    final references = [
-      for (final type in PreciseRefType.values)
-        PreciseReference(
-          image: Uint8List.fromList([9, 10]),
-          type: type,
-          preferSameOutfit: false,
-        ),
-    ];
-    final snapshot = await persisted(
-      ImageParams(preciseReferences: references),
-    );
-    final restored = await ReplicationTaskGenerationSnapshot.decode(
-      snapshot,
-      store,
-    );
-    expect(restored.preciseReferences, references);
-
-    final items = snapshot['preciseReferences'] as List;
-    for (final item in items) {
-      expect(item['image'], _ref(references.first.image));
-    }
-    expect(items.last['type'], 'character');
-    expect(items.last['typeV2'], 'costume');
-    final legacy = Map<String, dynamic>.of(snapshot)
-      ..['preciseReferences'] = [
-        {'image': items.first['image'], 'type': 'characterAndStyle'},
-      ];
-    final legacyReference = (await ReplicationTaskGenerationSnapshot.decode(
-      legacy,
-      store,
-    )).preciseReferences.single;
-    expect(legacyReference.type, PreciseRefType.characterAndStyle);
-    expect(legacyReference.preferSameOutfit, isNull);
-  });
   test('round-trips every billed and binary generation input', () async {
     final params = ImageParams(
       prompt: 'prompt',
@@ -133,31 +95,6 @@ void main() {
       inpaintStrength: 0.81,
       inpaintMaskClosingIterations: 2,
       inpaintMaskExpansionIterations: 3,
-      vibeReferencesV4: [
-        VibeReference(
-          displayName: 'vibe',
-          vibeEncoding: base64Encode(_bytes(300, 9)),
-          rawImageData: Uint8List.fromList([7, 8]),
-          strength: 0.45,
-          infoExtracted: 0.67,
-        ),
-      ],
-      preciseReferences: [
-        PreciseReference(
-          image: Uint8List.fromList([9, 10]),
-          type: PreciseRefType.style,
-          strength: 0.55,
-          fidelity: 0.72,
-        ),
-      ],
-      characters: const [
-        CharacterPrompt(
-          prompt: 'character',
-          negativePrompt: 'character negative',
-          positionX: 0.25,
-          positionY: 0.75,
-        ),
-      ],
     );
 
     final snapshot = await persisted(params, batchSize: 3);
@@ -174,15 +111,6 @@ void main() {
     expect(restored.maskImage, params.maskImage);
     expect(restored.inpaintMaskClosingIterations, 2);
     expect(restored.inpaintMaskExpansionIterations, 3);
-    expect(
-      restored.vibeReferencesV4.single.vibeEncoding,
-      params.vibeReferencesV4.single.vibeEncoding,
-    );
-    expect(restored.vibeReferencesV4.single.rawImageData, [7, 8]);
-    expect(restored.preciseReferences.single.image, [9, 10]);
-    expect(restored.preciseReferences.single.type, PreciseRefType.style);
-    expect(restored.characters.single.prompt, 'character');
-    expect(restored.characters.single.positionY, 0.75);
     expect(ReplicationTaskGenerationSnapshot.decodeBatchSize(snapshot), 3);
     expect(
       ReplicationTaskGenerationSnapshot.decodeBatchSize(
@@ -316,7 +244,6 @@ void main() {
       selectionRect: Rect.fromLTWH(1, 2, 300, 400),
       contextCrop: Rect.fromLTWH(0, 0, 640.5, 480),
     );
-    final vibeEncoding = base64Encode(_bytes(48 * 1024, 7));
     final params = ImageParams(
       prompt: '1girl, "quoted"\n中文 😀',
       negativePrompt: 'bad\tthings',
@@ -327,57 +254,12 @@ void main() {
       inpaintMaskClosingIterations: 2,
       isOutpaint: true,
       upscaledEnhance: true,
-      vibeReferencesV4: [
-        VibeReference(
-          displayName: 'raw',
-          vibeEncoding: '',
-          rawImageData: _bytes(70000, 3),
-          strength: 0.4,
-        ),
-        VibeReference(
-          displayName: 'encoded',
-          vibeEncoding: vibeEncoding,
-          sourceType: VibeSourceType.naiv4vibe,
-          enabled: false,
-        ),
-        const VibeReference(
-          displayName: 'not canonical',
-          vibeEncoding: 'QUJD\n',
-          sourceType: VibeSourceType.naiv4vibe,
-        ),
-      ],
-      preciseReferences: [
-        PreciseReference(
-          image: _bytes(80000, 4),
-          type: PreciseRefType.characterAndStyle,
-          strength: 0.8,
-          fidelity: 0.3,
-        ),
-      ],
-      characters: const [
-        CharacterPrompt(
-          prompt: 'char',
-          negativePrompt: 'neg',
-          positionX: 0.1,
-          positionY: 0.9,
-          position: 'A5',
-        ),
-      ],
     );
 
     test('keeps the persisted JSON byte-for-byte', () async {
       final snapshot = await persisted(params, batchSize: 2, focused: focused);
 
       expect(jsonEncode(snapshot), jsonEncode(_persistedFormat(params)));
-    });
-
-    test('names the Vibe value field after the model JSON key', () {
-      const reference = VibeReference(displayName: 'v', vibeEncoding: 'QUJD');
-
-      expect(
-        reference.toJson(),
-        containsPair(vibeReferenceEncodingField, 'QUJD'),
-      );
     });
 
     test('round-trips images byte-for-byte through the files', () async {
@@ -389,12 +271,6 @@ void main() {
       );
       expect(restored.sourceImage, params.sourceImage);
       expect(restored.maskImage, params.maskImage);
-      expect(restored.vibeReferencesV4[0].rawImageData, _bytes(70000, 3));
-      expect(restored.vibeReferencesV4[0].vibeEncoding, '');
-      expect(restored.vibeReferencesV4[1].vibeEncoding, vibeEncoding);
-      expect(restored.vibeReferencesV4[1].enabled, isFalse);
-      expect(restored.vibeReferencesV4[2].vibeEncoding, 'QUJD\n');
-      expect(restored.preciseReferences.single.image, _bytes(80000, 4));
       expect(restored.isOutpaint, isTrue);
       expect(restored.upscaledEnhance, isTrue);
     });
@@ -443,7 +319,7 @@ void main() {
         ], store);
         interned.release();
 
-        expect(files.writes, 6);
+        expect(files.writes, 2);
         expect(interned.snapshots[1], isNull);
         expect(
           jsonEncode(interned.snapshots[0]),
@@ -514,9 +390,9 @@ void main() {
         'seed': 42,
         'has_source_image': true,
         'has_mask_image': true,
-        'vibe_reference_count': 3,
-        'precise_reference_count': 1,
-        'character_count': 1,
+        'vibe_reference_count': 0,
+        'precise_reference_count': 0,
+        'character_count': 0,
       });
       expect(
         ReplicationTaskGenerationSnapshot.describe({'schemaVersion': 1}),
@@ -564,8 +440,6 @@ void main() {
           (item as Map)['rawImageData'],
           item['vibeEncoding'],
         ],
-        for (final item in snapshot['preciseReferences'] as List)
-          (item as Map)['image'],
       ]) {
         expect(slot, anyOf(isNull, isA<Map>()));
       }
@@ -626,37 +500,6 @@ Map<String, dynamic> _persistedFormat(ImageParams params) => {
   },
   'sourceImage': _ref(params.sourceImage!),
   'maskImage': _ref(params.maskImage!),
-  'vibeReferences': [
-    for (final reference in params.vibeReferencesV4)
-      {
-        'value': {
-          ...reference.toJson(),
-          if (reference.vibeEncoding.isNotEmpty) 'vibeEncoding': '',
-        },
-        if (reference.rawImageData != null)
-          'rawImageData': _ref(reference.rawImageData!),
-        if (reference.vibeEncoding.isNotEmpty)
-          'vibeEncoding': _ref(utf8.encode(reference.vibeEncoding)),
-      },
-  ],
-  'preciseReferences': [
-    for (final reference in params.preciseReferences)
-      {
-        'image': _ref(reference.image),
-        'type': reference.type.name,
-        'strength': reference.strength,
-        'fidelity': reference.fidelity,
-        'enabled': reference.enabled,
-      },
-  ],
-  'characters': [
-    for (final character in params.characters)
-      {
-        'prompt': character.prompt,
-        'negativePrompt': character.negativePrompt,
-        'positionX': character.positionX,
-        'positionY': character.positionY,
-        'position': character.position,
-      },
-  ],
+  'vibeReferences': const [],
+  'characters': const [],
 };

@@ -1182,10 +1182,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get generation_enhancementFinalizing => '画像を合成・エンコード中…';
 
   @override
-  String get app_title => 'NAI Launcher';
+  String get app_title => 'TheWorld';
 
   @override
-  String get app_subtitle => 'NovelAI サードパーティ クライアント';
+  String get app_subtitle => 'ローカル画像生成クライアント';
 
   @override
   String get desktopWindow_minimize => '最小化';
@@ -1448,18 +1448,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get nav_dictionary => '辞書';
 
   @override
-  String get nav_discordCommunity => 'Discord コミュニティ';
-
-  @override
-  String get nav_githubRepo => 'GitHub リポジトリ';
-
-  @override
-  String get nav_joinDiscord => 'Discord に参加';
-
-  @override
-  String get nav_projectRepository => 'プロジェクトリポジトリ';
-
-  @override
   String get nav_expandSidebar => 'サイドバーを展開';
 
   @override
@@ -1472,260 +1460,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get auth_logout => 'ログアウト';
 
   @override
-  String get auth_continueWithoutLogin => 'ログインせずにメイン画面へ';
-
-  @override
-  String get auth_loginRequiredImageGeneration =>
-      'NovelAI で画像を生成するにはログインしてください。';
-
-  @override
-  String get auth_loginRequiredQueueExecution =>
-      'NovelAI の生成キューを開始するにはログインしてください。';
-
-  @override
-  String get auth_loginRequiredDirectorTools =>
-      'NovelAI Director Tools を使用するにはログインしてください。';
-
-  @override
-  String get auth_loginRequiredNovelAiUpscale =>
-      'NovelAI クラウドアップスケールを使用するにはログインしてください。';
-
-  @override
-  String get auth_loginRequiredKritaBridge =>
-      'Krita Bridge から画像を生成するにはログインしてください。';
-
-  @override
-  String get auth_loginRequiredVibeEncoding =>
-      'NovelAI で Vibe 画像をエンコードするにはログインしてください。';
-
-  @override
-  String get auth_email => '電子メール';
-
-  @override
-  String get auth_password => 'パスワード';
-
-  @override
-  String get auth_loginButton => 'サインイン';
-
-  @override
-  String get auth_loginFailed => 'ログインに失敗しました';
-
-  @override
-  String get auth_loginTip =>
-      'NovelAI アカウントでサインインしてください\nすべてのデータはローカルにのみ保存されます';
-
-  @override
-  String get auth_emailRequired => 'メールアドレスを入力してください';
-
-  @override
-  String get auth_emailInvalid => '有効な電子メール アドレスを入力してください';
-
-  @override
-  String get auth_passwordRequired => 'パスワードを入力してください';
-
-  @override
-  String get auth_tokenLoginCompact => 'トークンログイン';
-
-  @override
-  String get auth_tokenLoginRecommended => 'API トークンのログイン（推奨）';
-
-  @override
-  String get auth_credentialsLogin => '電子メールとパスワード';
-
-  @override
-  String get auth_credentialsLoginUnavailable =>
-      'メールアドレス/パスワードでのログインは現在利用できません。Token ログインを使用してください。';
-
-  @override
-  String get auth_tokenHint => '永続 API トークンを入力してください';
-
-  @override
-  String get auth_tokenRequired => 'トークンを入力してください';
-
-  @override
-  String get auth_tokenInvalid => '無効なトークン形式です。pst- で始まる必要があります。';
-
-  @override
-  String get auth_nicknameOptional => 'ニックネーム (オプション)';
-
-  @override
-  String get auth_nicknameHint => 'このアカウントに認識可能な名前を設定します';
-
-  @override
-  String get auth_thirdPartyLogin => 'サードパーティサイト';
-
-  @override
-  String get auth_thirdPartyApiSite => 'サードパーティ API サイト';
-
-  @override
-  String get auth_imageApiSiteOptional => '画像 API サイト (オプション)';
-
-  @override
-  String get auth_imageApiSiteHint => '同じサードパーティ API サイトを使用する場合は空のままにしてください';
-
-  @override
-  String get auth_thirdPartyNicknameHint => '例: 自己ホスト型サイト / ミラー サイト';
-
-  @override
-  String get auth_thirdPartyTokenHint => 'サードパーティ サイトから API トークンを入力してください';
-
-  @override
-  String get auth_thirdPartyCompatibilityHint =>
-      'サードパーティ サイトは NovelAI のイメージ生成 API と互換性がある必要があります。トークンはベアラー トークンとして送信されます。/user/subscription 未実装のサイトではサブスクリプション情報を省略してログインします。';
-
-  @override
-  String get auth_thirdPartyStreamingHint =>
-      'サードパーティサイトがストリーミング生成に対応していない場合は、［設定］>［生成］>［画像出力］で［ストリーミングプレビュー］をオフにしてから生成してください。';
-
-  @override
-  String get anlas_thirdPartyUnavailable => 'このサイトは Anlas 残高情報を提供していません';
-
-  @override
-  String get auth_thirdPartyApiSiteRequired => 'サードパーティ API サイトの URL を入力してください';
-
-  @override
-  String get auth_validateAndLogin => '検証してログイン';
-
-  @override
-  String get auth_tokenGuide => 'NovelAI 設定からトークンを取得します';
-
-  @override
   String get auth_addAccount => 'アカウントを追加';
 
   @override
-  String get auth_tokenNotFound => 'このアカウントのトークンが見つかりません';
-
-  @override
-  String get auth_switchAccount => 'アカウントを切り替える';
-
-  @override
-  String get auth_currentAccount => '現在のアカウント';
-
-  @override
-  String get auth_selectAccount => 'アカウントを選択してください';
-
-  @override
   String get auth_manageAccounts => 'アカウント管理';
-
-  @override
-  String get auth_removeSavedAccount => 'アカウントを削除';
-
-  @override
-  String get auth_removeSavedAccountAction => '削除';
-
-  @override
-  String auth_removeSavedAccountConfirm(Object name) {
-    return '「$name」の保存済みログイン情報とアバターをこの端末から削除します。NovelAI アカウント自体には影響せず、あとで再ログインできます。';
-  }
-
-  @override
-  String get auth_removeSessionAccountNotice =>
-      '現在このアカウントでログイン中です。削除の前にログアウトします。';
-
-  @override
-  String auth_removeSavedAccountSuccess(Object name) {
-    return '「$name」を削除しました';
-  }
-
-  @override
-  String get auth_removeSavedAccountFailed => 'アカウントを削除できませんでした。もう一度お試しください。';
-
-  @override
-  String get auth_removeAvatar => 'アバターを削除';
-
-  @override
-  String get auth_selectFromGallery => 'ギャラリーから選択';
-
-  @override
-  String get auth_quickLogin => 'クイックログイン';
-
-  @override
-  String get auth_nicknameRequired => 'ニックネームを入力してください';
-
-  @override
-  String auth_createdAt(Object date) {
-    return '作成日時: $date';
-  }
-
-  @override
-  String get auth_error_networkTimeout => '接続タイムアウト';
-
-  @override
-  String get auth_error_networkError => 'ネットワークエラー';
-
-  @override
-  String get auth_error_authFailed => '認証に失敗しました';
-
-  @override
-  String get auth_error_credentialsLoginUnavailable =>
-      'メールアドレス/パスワードでのログインは現在利用できません';
-
-  @override
-  String get auth_error_credentialsLoginUnavailable_hint =>
-      'NovelAI ではメールアドレス/パスワードログインに Web の安全確認が必要になりました。代わりに Persistent API Token を使用してください。';
-
-  @override
-  String get auth_error_endpointIncompatible =>
-      'このアドレスで NAI 互換 API が見つかりません。API アドレスがサイトのサービスルート URL か確認してください。';
-
-  @override
-  String get auth_error_serverError => 'サーバーエラー';
-
-  @override
-  String get auth_error_unknown => '不明なエラー';
-
-  @override
-  String get auth_autoLogin => '自動ログイン';
-
-  @override
-  String get auth_forgotPassword => 'パスワードをお忘れですか?';
-
-  @override
-  String get auth_passwordTooShort => 'パスワードは 6 文字以上である必要があります';
-
-  @override
-  String get auth_loggingIn => 'ログイン中...';
-
-  @override
-  String get auth_pleaseWait => 'お待ちください';
-
-  @override
-  String get auth_viewTroubleshootingTips => 'トラブルシューティングのヒントを表示';
-
-  @override
-  String get auth_troubleshoot_checkConnection_title => 'ネットワーク接続を確認してください';
-
-  @override
-  String get auth_troubleshoot_checkConnection_desc =>
-      'デバイスがインターネットに接続されていることを確認してください';
-
-  @override
-  String get auth_troubleshoot_retry_title => 'もう一度試してください';
-
-  @override
-  String get auth_troubleshoot_retry_desc =>
-      'ネットワークの問題は一時的なものである可能性があります。再試行してください。';
-
-  @override
-  String get auth_troubleshoot_proxy_title => 'プロキシ設定を確認してください';
-
-  @override
-  String get auth_troubleshoot_proxy_desc =>
-      'プロキシを使用している場合は、正しく構成されていることを確認してください';
-
-  @override
-  String get auth_troubleshoot_firewall_title => 'ファイアウォール設定を確認してください';
-
-  @override
-  String get auth_troubleshoot_firewall_desc =>
-      'ファイアウォールで NovelAI サーバーへの接続が許可されていることを確認してください';
-
-  @override
-  String get auth_troubleshoot_serverStatus_title => 'サーバーのステータスを確認してください';
-
-  @override
-  String get auth_troubleshoot_serverStatus_desc =>
-      'NovelAI ステータス ページまたはコミュニティにアクセスして、停止を確認してください';
 
   @override
   String get common_paste => '貼り付け';
@@ -1735,9 +1473,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settings_title => '設定';
-
-  @override
-  String get settings_account => 'アカウント';
 
   @override
   String get settings_appearance => '外観';
@@ -1776,9 +1511,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_integrations => '連携';
 
   @override
-  String get settings_accountDetailsSection => 'アカウント情報';
-
-  @override
   String get settings_appearanceInterfaceSection => 'インターフェース';
 
   @override
@@ -1804,9 +1536,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settings_aboutUpdatesSection => 'アップデート';
-
-  @override
-  String get settings_aboutResourcesSection => 'プロジェクト情報';
 
   @override
   String get settings_integrationConnectionSection => '接続と利用状況';
@@ -2125,12 +1854,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get settings_openSource => 'オープンソース';
-
-  @override
-  String get settings_openSourceSubtitle => 'ソース コードとドキュメントを表示する';
-
-  @override
   String get settings_fileLogging => 'アプリケーション ログを記録する';
 
   @override
@@ -2168,13 +1891,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_selectFolder => '保存フォルダーを選択してください';
 
   @override
-  String get settings_vibeLibraryPath => 'バイブライブラリパス';
-
-  @override
   String get settings_hiveStoragePath => 'データ ストレージ パス';
-
-  @override
-  String get settings_selectVibeLibraryFolder => 'バイブライブラリフォルダーを選択してください';
 
   @override
   String get settings_selectHiveFolder => 'データ保存フォルダーの選択';
@@ -2182,9 +1899,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get settings_pathSavedRestartRequired =>
       'パスが更新されました。変更を適用するには再起動してください';
-
-  @override
-  String get settings_accountType => 'アカウントの種類';
 
   @override
   String get settings_thirdPartyApiAccount => 'サードパーティのサイト API';
@@ -2196,9 +1910,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_notLoggedIn => 'ログインしてアバターとニックネームを設定してください';
 
   @override
-  String get settings_goToLogin => 'ログインに移動';
-
-  @override
   String get settings_tapToChangeAvatar => 'タップしてアバターを変更します';
 
   @override
@@ -2206,9 +1917,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settings_removeAvatar => 'アバターを削除';
-
-  @override
-  String get settings_accountEmail => 'アカウントのメールアドレス';
 
   @override
   String get settings_emailAccount => '電子メール アカウント';
@@ -3503,276 +3211,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get img2img_directorTools => 'ディレクターツール';
 
   @override
-  String get img2img_directorToolsHint =>
-      'ディレクターツールを通じて現在のソース イメージを送信します。結果の準備ができたら、それを新しいソース イメージとして再度適用できます。';
-
-  @override
-  String get img2img_directorPrompt => '追加のプロンプト';
-
-  @override
-  String get img2img_directorPromptHint => '任意。求める仕上がりを補足します';
-
-  @override
-  String img2img_directorRun(Object tool) {
-    return '$tool を実行します';
-  }
-
-  @override
-  String get img2img_directorRunning => '処理中...';
-
-  @override
-  String get img2img_directorConfirmTitle => 'Anlas 消費の確認';
-
-  @override
-  String img2img_directorConfirmContent(Object tool, int cost) {
-    return '$tool の実行には推定 $cost Anlas が必要です。続行しますか？';
-  }
-
-  @override
   String get img2img_directorResult => '結果';
 
   @override
-  String img2img_directorResultReady(Object tool) {
-    return '$tool が完了しました';
-  }
-
-  @override
-  String img2img_directorResultSaveFailed(Object tool) {
-    return '$tool が完了しましたが、結果を保存できませんでした';
-  }
-
-  @override
-  String img2img_directorResultSelectedSaveFailed(
-    Object tool,
-    int failed,
-    int total,
-  ) {
-    return '$tool が完了しましたが、選択中の結果を保存できませんでした ($total 件中 $failed 件失敗)';
-  }
-
-  @override
-  String img2img_directorResultPartiallySaved(
-    Object tool,
-    int failed,
-    int total,
-  ) {
-    return '$tool が完了しましたが、$total 件中 $failed 件の結果を保存できませんでした';
-  }
-
-  @override
-  String get img2img_directorApplied => 'ディレクターツールの結果を新しいソース イメージとして適用しました';
-
-  @override
-  String get img2img_directorResultMasked => 'マスク切り抜き';
-
-  @override
-  String get img2img_directorResultGenerated => '生成';
-
-  @override
-  String get img2img_directorResultBlend => 'ブレンド';
-
-  @override
-  String img2img_directorResultNumbered(int index) {
-    return '結果 $index';
-  }
-
-  @override
-  String img2img_directorResultWithVariant(String result, String variant) {
-    return '$result · $variant';
-  }
-
-  @override
-  String get img2img_directorDefry => 'デフライ';
-
-  @override
-  String get img2img_directorDefryHint => '結果のノイズまたは過飽和を低減します (0 = オフ、5 = 最大)';
-
-  @override
-  String get img2img_directorEmotionLevel => '感情レベル';
-
-  @override
-  String get img2img_directorEmotionLevelHint =>
-      '値が大きいほど感情が弱くなります (0 = 通常、5 = 最も弱い)';
-
-  @override
-  String get img2img_directorEmotionMood => '感情';
-
-  @override
-  String get img2img_directorEmotionNeutral => '普通';
-
-  @override
-  String get img2img_directorEmotionHappy => '嬉しい';
-
-  @override
-  String get img2img_directorEmotionSad => '悲しい';
-
-  @override
-  String get img2img_directorEmotionAngry => '怒り';
-
-  @override
-  String get img2img_directorEmotionScared => '怖い';
-
-  @override
-  String get img2img_directorEmotionSurprised => '驚き';
-
-  @override
-  String get img2img_directorEmotionTired => '疲れ';
-
-  @override
-  String get img2img_directorEmotionExcited => 'ワクワク';
-
-  @override
-  String get img2img_directorEmotionNervous => '緊張';
-
-  @override
-  String get img2img_directorEmotionThinking => '考え中';
-
-  @override
-  String get img2img_directorEmotionConfused => '困惑';
-
-  @override
-  String get img2img_directorEmotionShy => '照れ';
-
-  @override
-  String get img2img_directorEmotionDisgusted => '嫌悪';
-
-  @override
-  String get img2img_directorEmotionSmug => 'ドヤ顔';
-
-  @override
-  String get img2img_directorEmotionBored => '退屈';
-
-  @override
-  String get img2img_directorEmotionLaughing => '大笑い';
-
-  @override
-  String get img2img_directorEmotionIrritated => 'イライラ';
-
-  @override
-  String get img2img_directorEmotionAroused => '興奮';
-
-  @override
-  String get img2img_directorEmotionEmbarrassed => '恥ずかしい';
-
-  @override
-  String get img2img_directorEmotionWorried => '心配';
-
-  @override
-  String get img2img_directorEmotionLove => '愛情';
-
-  @override
-  String get img2img_directorEmotionDetermined => '決意';
-
-  @override
-  String get img2img_directorEmotionHurt => '傷つく';
-
-  @override
-  String get img2img_directorEmotionPlayful => 'いたずら';
-
-  @override
-  String get img2img_directorApplyAsSource => 'ソースとして使用';
-
-  @override
-  String get img2img_directorSourceImage => 'ソース画像';
-
-  @override
   String get img2img_variationsStarted => 'バリエーションを生成しています...';
-
-  @override
-  String get img2img_directorRemoveBackground => '背景の除去';
-
-  @override
-  String get img2img_directorLineArt => '線画';
-
-  @override
-  String get img2img_directorSketch => 'スケッチ';
-
-  @override
-  String get img2img_directorColorize => 'カラー化';
-
-  @override
-  String get img2img_directorEmotion => '感情';
-
-  @override
-  String get img2img_directorDeclutter => 'デクラッター';
-
-  @override
-  String get img2img_directorPixelSnap => 'ピクセルスナップ';
-
-  @override
-  String get img2img_directorPixelSnapHint =>
-      'すべてこの PC 上で処理します。Anlas も通信も不要です。大きな画像では数秒かかります。';
-
-  @override
-  String get img2img_directorPixelSnapPalette => 'パレット化';
-
-  @override
-  String get img2img_directorPixelSnapPaletteOff => 'オフ';
-
-  @override
-  String get img2img_directorPixelSnapPaletteAuto => '自動';
-
-  @override
-  String get img2img_directorPixelSnapPaletteCustom => 'カスタム';
-
-  @override
-  String get img2img_directorPixelSnapColors => '色数';
-
-  @override
-  String get img2img_directorPixelSnapAvoidOverRefining => '細かくしすぎない';
-
-  @override
-  String get img2img_directorPixelSnapAvoidOverRefiningOn =>
-      '検出したピクセルサイズを常に維持します。';
-
-  @override
-  String get img2img_directorPixelSnapAvoidOverRefiningOff =>
-      '画像により適している場合、より細かいピクセルサイズを使用することがあります。';
-
-  @override
-  String get img2img_directorPixelSnapUpscale => 'アップスケール';
-
-  @override
-  String get img2img_directorPixelSnapUpscaleOn => '結果を元の画像とほぼ同じサイズまで拡大し直します。';
-
-  @override
-  String get img2img_directorPixelSnapUpscaleOff => '結果をスナップ後のピクセルサイズのまま保持します。';
-
-  @override
-  String img2img_directorPixelSnapSummary(int width, int height, int colors) {
-    return '$width×$height ピクセル · $colors 色';
-  }
-
-  @override
-  String img2img_directorPixelSnapSummaryNoPalette(int width, int height) {
-    return '$width×$height ピクセル';
-  }
-
-  @override
-  String get img2img_directorPixelSnapNoGrid =>
-      'この画像には繰り返しのピクセルグリッドが見つかりませんでした。';
-
-  @override
-  String get img2img_directorPixelSnapBlank => 'この画像は全体が透明です。';
-
-  @override
-  String get img2img_directorPixelSnapDownscaled =>
-      'サイズ上限を超えているため、縮小してから解析しました。';
-
-  @override
-  String get img2img_directorCancel => 'キャンセル';
-
-  @override
-  String get img2img_directorStageAnalyzing => '画像を解析中';
-
-  @override
-  String get img2img_directorStageSearchingPitch => 'ピクセルサイズを探索中';
-
-  @override
-  String get img2img_directorStageRefiningGrid => 'グリッドを調整中';
-
-  @override
-  String get img2img_directorStageFinishing => '結果を生成中';
 
   @override
   String get img2img_enhance => '品質向上';
@@ -3808,13 +3250,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get img2img_disabled => '無効';
 
   @override
-  String get img2img_novelAiCloudUpscale => 'NovelAI クラウド拡大 (2x 固定)';
-
-  @override
   String get img2img_startUpscale => '拡大を開始';
-
-  @override
-  String get img2img_novelAiUpscaleComplete => 'NovelAI 拡大が完了しました';
 
   @override
   String get img2img_upscalePanelOpened => 'Image2Image の拡大パネルを開きました';
@@ -4624,41 +4060,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get layer_moveDown => '下に移動';
 
   @override
-  String get vibe_title => 'バイブストランスファー';
-
-  @override
-  String get vibe_description => 'イメージを変えて、ビジョンを維持します。';
-
-  @override
-  String get vibe_addFromFileTitle => 'ファイルから追加';
-
-  @override
-  String get vibe_addFromFileSubtitle => 'PNG、JPG、Vibe ファイル';
-
-  @override
-  String get vibe_addFromLibraryTitle => 'ライブラリからインポート';
-
-  @override
-  String get vibe_addFromLibrarySubtitle => 'バイブライブラリから選択';
-
-  @override
-  String get vibe_addReference => '参照の追加';
-
-  @override
-  String get vibe_clearAll => 'すべてクリア';
-
-  @override
-  String vibe_cleared(int count) {
-    return '$count 件の Vibe をクリアしました';
-  }
-
-  @override
-  String get vibe_referenceStrength => '参照強度';
-
-  @override
-  String get vibe_infoExtraction => '抽出情報';
-
-  @override
   String get vibe_remove => '削除';
 
   @override
@@ -4671,73 +4072,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get reference_disable => '参照を無効化';
 
   @override
-  String get vibe_normalize => '基準強度値の正規化';
-
-  @override
-  String get vibe_sourceType_png => 'PNG';
-
-  @override
-  String get vibe_sourceType_v4vibe => 'Vibe ファイル';
-
-  @override
-  String get vibe_sourceType_bundle => 'バンドル';
-
-  @override
-  String get vibe_sourceType_image => '画像';
-
-  @override
-  String get vibe_sourceType => 'ソース';
-
-  @override
-  String get vibe_reuseButton => '再利用';
-
-  @override
-  String get vibe_info => 'Vibe 情報';
-
-  @override
-  String get vibe_name => '名前';
-
-  @override
   String get vibe_strength => '強度';
-
-  @override
-  String get vibe_infoExtracted => '抽出情報';
-
-  @override
-  String get vibe_shiftReplaceHint => 'Shift+クリックして置換';
-
-  @override
-  String get character_buttonLabel => 'キャラクター';
-
-  @override
-  String get character_addCharacter => 'キャラクターを追加';
-
-  @override
-  String character_limitReached(Object limit) {
-    return 'このモデルのキャラクター上限（$limit）に達しました';
-  }
 
   @override
   String character_number(Object index) {
     return 'キャラクター $index';
-  }
-
-  @override
-  String get character_summaryEmpty => 'キャラクター未追加';
-
-  @override
-  String character_summaryEnabled(int count, String name) {
-    return '$count人有効 · $name';
-  }
-
-  @override
-  String character_summaryMore(int count, String name, int additional) {
-    return '$count人有効 · $name +$additional';
-  }
-
-  @override
-  String character_summaryAllDisabled(int count) {
-    return '0人有効 · $count人無効';
   }
 
   @override
@@ -9918,9 +9257,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shortcut_action_navigate_to_settings => '設定';
 
   @override
-  String get shortcut_action_navigate_to_vibe_library => 'Vibe ライブラリ';
-
-  @override
   String get shortcut_action_generate_image => '画像の生成';
 
   @override
@@ -10388,49 +9724,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get drop_promptLibraryNegativeName => '除外したい要素の抜粋';
 
   @override
-  String get preciseRef_title => '精密参照';
-
-  @override
-  String get preciseRef_description =>
-      '参照画像を追加し、タイプとパラメータを設定します。複数の参照を同時に使用できます。';
-
-  @override
-  String get preciseRef_addReference => '参照の追加';
-
-  @override
-  String get preciseRef_clearAll => 'すべてクリア';
-
-  @override
-  String get preciseRef_remove => '削除';
-
-  @override
-  String get preciseRef_referenceType => '参照タイプ';
-
-  @override
-  String get preciseRef_strength => '強度';
-
-  @override
-  String get preciseRef_fidelity => '忠実度';
-
-  @override
-  String get preciseRef_supportedModels => '精密参照は V4.5 と V5 のモデルで利用できます';
-
-  @override
-  String get preciseRef_typeCharacter => 'キャラ参照';
-
-  @override
-  String get preciseRef_typeStyle => '絵柄参照';
-
-  @override
-  String get preciseRef_typeCharacterAndStyle => 'キャラ＆絵柄参照';
-
-  @override
-  String get preciseRef_typeOutfit => '衣装';
-
-  @override
-  String get preciseRef_preferSameOutfit => '同じ衣装を優先';
-
-  @override
   String get preciseRef_outfitUnsupported => 'このモデルでは生成時に衣装参照がスキップされます。';
 
   @override
@@ -10443,215 +9736,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get preciseRef_costHint => '精密参照を使用すると追加の Anlas を消費します';
-
-  @override
-  String get preciseRef_costBadge => 'Anlas を使用します';
-
-  @override
-  String get preciseRef_dropToAdd => '精密参照を追加するにはリリースしてください';
-
-  @override
-  String preciseRef_addedCount(int count) {
-    return '$count 件の精密参照を追加しました';
-  }
-
-  @override
-  String preciseRef_removedCount(int count) {
-    return '$count 件の精密参照を削除しました';
-  }
-
-  @override
-  String get vibeLibrary_title => 'バイブライブラリ';
-
-  @override
-  String get vibeLibrary_categories => 'カテゴリ';
-
-  @override
-  String get vibeLibrary_createCategoryTitle => '新しいカテゴリ';
-
-  @override
-  String get vibeLibrary_categoryNameHint => 'カテゴリ名を入力してください';
-
-  @override
-  String get vibeLibrary_createCategoryConfirm => '作成';
-
-  @override
-  String get vibeLibrary_deleteCategoryTitle => '削除の確認';
-
-  @override
-  String get vibeLibrary_deleteCategoryContent =>
-      'このカテゴリを削除しますか？中の Vibe は未分類に移動されます。';
-
-  @override
-  String get vibeLibrary_sortTooltip => '並べ替え基準';
-
-  @override
-  String get vibeLibrary_hideCategoryPanel => 'カテゴリ パネルを非表示にする';
-
-  @override
-  String get vibeLibrary_showCategoryPanel => 'カテゴリ パネルを表示';
-
-  @override
-  String get vibeLibrary_enterSelectionMode => '選択モードに入ります';
-
-  @override
-  String get vibeLibrary_importTooltip =>
-      'Vibe ファイルまたは PNG/JPG/JPEG/WEBP 画像をインポートします (右クリックしてその他のオプションを表示します)';
-
-  @override
-  String get vibeLibrary_exportTooltip => 'Vibe をファイルにエクスポート';
-
-  @override
-  String get vibeLibrary_openFolderTooltip => 'バイブライブラリフォルダーを開く';
-
-  @override
-  String get vibeLibrary_refresh => '更新';
-
-  @override
-  String vibeLibrary_totalCount(Object count) {
-    return '$count 件の Vibe';
-  }
-
-  @override
-  String get vibeLibrary_noCategoriesAvailable => '使用可能なカテゴリがありません';
-
-  @override
-  String get vibeLibrary_moveToCategory => 'カテゴリに移動';
-
-  @override
-  String get vibeLibrary_uncategorized => '未分類';
-
-  @override
-  String vibeLibrary_movedToCategory(Object count) {
-    return '$count 件の Vibe を移動しました';
-  }
-
-  @override
-  String get vibeLibrary_favoriteStatusUpdated => 'お気に入りのステータスが更新されました';
-
-  @override
-  String get vibeLibrary_importFromFile => 'ファイルからインポート';
-
-  @override
-  String get vibeLibrary_importFromImage => '画像からインポート';
-
-  @override
-  String get vibeLibrary_importFromClipboard => 'クリップボードからエンコードされたデータをインポート';
-
-  @override
-  String vibeLibrary_openFolderFailed(Object error) {
-    return 'フォルダーを開けませんでした: $error';
-  }
-
-  @override
-  String get vibeLibrary_importFileDialogTitle => 'インポートする Vibe ファイルを選択してください';
-
-  @override
-  String get vibeLibrary_preparingImport => 'インポートを準備しています...';
-
-  @override
-  String vibeLibrary_importSuccessCount(Object count) {
-    return '$count 件の Vibe をインポートしました';
-  }
-
-  @override
-  String vibeLibrary_importSummary(Object success, Object failed) {
-    return 'インポート完了: $success 成功、$failed 失敗';
-  }
-
-  @override
-  String get vibeLibrary_dropImportHint =>
-      '.naiv4vibe/.naiv4vibebundle/.png/.jpg/.jpeg/.webp ファイルまたはフォルダーをここにドロップしてインポートします';
-
-  @override
-  String get vibeLibrary_importing => 'インポート中...';
-
-  @override
-  String get vibeLibrary_tooManyTitle => 'Vibe が多すぎます';
-
-  @override
-  String vibeLibrary_tooManySelectedContent(Object count) {
-    return '$count 件の Vibe が選択されています。一度に使用できるのは最大 16 件です。\n\n選択数を減らして再試行してください。';
-  }
-
-  @override
-  String vibeLibrary_tooManyExistingContent(Object current, Object remaining) {
-    return '生成ページにはすでに $current 件の Vibe があります。さらに $remaining 件まで追加できます。\n\n選択数を減らして再試行してください。';
-  }
-
-  @override
-  String vibeLibrary_sentToGenerationCount(Object count) {
-    return '$count 件の Vibe を生成に送信しました';
-  }
-
-  @override
-  String vibeLibrary_deleteSelectedContent(Object count) {
-    return '選択した $count 件の Vibe を削除しますか？この操作は元に戻せません。';
-  }
-
-  @override
-  String vibeLibrary_deletedCount(Object count) {
-    return '$count 件の Vibe を削除しました';
-  }
-
-  @override
-  String get vibeLibrary_markEncodingModel => 'エンコードモデルを設定';
-
-  @override
-  String vibeLibrary_markEncodingModelContent(Object count, Object model) {
-    return '選択した $count 件の Vibe を「$model」のエンコードとして設定し、ライブラリファイルを書き換えます。\n\n別モデルとして誤って記録され、生成のたびに再エンコードされて Anlas を消費する項目の修復用です。エンコードが実際に別モデルのものだった場合、結果が想定と異なる可能性があります。';
-  }
-
-  @override
-  String vibeLibrary_encodingModelMarked(Object count) {
-    return '$count 件の Vibe のエンコードモデルを更新しました';
-  }
-
-  @override
-  String get vibeLibrary_importImageDialogTitle => 'Vibe データを含む画像を選択してください';
-
-  @override
-  String get vibeLibrary_clipboardEmpty => 'クリップボードが空です';
-
-  @override
-  String get vibeLibrary_encodeTimeout => 'エンコードがタイムアウトしました。ネットワーク接続を確認してください。';
-
-  @override
-  String get vibeLibrary_unknownError => '不明なエラー';
-
-  @override
-  String get vibeLibrary_save => 'ライブラリに保存';
-
-  @override
-  String get vibeLibrary_import => 'Vibe をインポート';
-
-  @override
-  String get vibeLibrary_searchHint => '名前、タグを検索...';
-
-  @override
-  String get vibeLibrary_empty => 'バイブライブラリは空です';
-
-  @override
-  String get vibeLibrary_emptyHint => 'まずバイブライブラリにエントリを追加してください';
-
-  @override
-  String get vibeLibrary_allVibes => 'すべての Vibe';
-
-  @override
-  String get vibeLibrary_favorites => 'お気に入り';
-
-  @override
-  String get vibeLibrary_sendToGeneration => '生成に送信';
-
-  @override
-  String get vibeLibrary_newSubCategory => '新しいサブカテゴリ';
-
-  @override
-  String get vibeLibrary_maxVibesReached => '最大制限に達しました (16 件の Vibe)';
-
-  @override
-  String get vibeLibrary_bundleReadFailed =>
-      'バンドルファイルの読み取りに失敗したため、単一ファイルモードを使用します';
 
   @override
   String categoryError_loadFailed(String error) {
@@ -10748,526 +9832,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get vibeDetail_saveParameters => 'パラメーターを保存';
 
   @override
-  String get vibe_export_title => 'Vibe をエクスポート';
-
-  @override
-  String get vibe_export_format => 'エクスポート形式';
-
-  @override
-  String get vibe_export_multipleFormatsHint =>
-      '必要に応じて複数の形式を選択できます。形式ごとに個別のエクスポート結果が作成されます。';
-
-  @override
-  String get vibe_selector_title => 'Vibe を選択してください';
-
-  @override
-  String get vibe_selector_recent => '最近の';
-
-  @override
-  String get vibe_export_include_thumbnails => 'サムネイルを含める';
-
-  @override
-  String get vibe_export_include_thumbnails_subtitle =>
-      'エクスポート ファイルにサムネイル プレビューを含めます';
-
-  @override
-  String get vibe_export_singleFile => '単一ファイル (.naiv4vibe)';
-
-  @override
-  String get vibe_export_singleFileDescription =>
-      '各 Vibe を個別のファイルとしてエクスポートし、1 つの Vibe を共有するのに適しています';
-
-  @override
-  String get vibe_export_bundleFile => 'バンドル ファイル (.naiv4vibebundle)';
-
-  @override
-  String get vibe_export_bundleFileDescription =>
-      '複数の Vibe を 1 つのファイルにまとめ、バッチバックアップに適しています';
-
-  @override
-  String get vibe_export_embedIntoPng => 'PNG に埋め込む';
-
-  @override
-  String get vibe_export_embedIntoPngDescription =>
-      'データを PNG メタデータに埋め込んで単一の Vibe をエクスポートします';
-
-  @override
-  String get vibe_export_exportable => 'エクスポート可能';
-
-  @override
-  String get vibe_export_notExportable => 'エクスポートできません';
-
-  @override
-  String get vibe_export_selectVibesToExport => 'エクスポートする Vibe を選択してください';
-
-  @override
-  String vibe_export_exportSelected(int count) {
-    return 'エクスポート ($count)';
-  }
-
-  @override
-  String vibe_export_strengthPercent(int percent) {
-    return '強度: $percent%';
-  }
-
-  @override
-  String get vibe_export_pngCarrierImage => 'PNG キャリア画像';
-
-  @override
-  String get vibe_export_noUsablePngCarrier =>
-      'この Vibe には、直接使用できる PNG キャリア画像がありません。外部 PNG 画像をキャリアとして選択できます。';
-
-  @override
-  String get vibe_export_selectExternalPngImage => '外部 PNG 画像を選択してください...';
-
-  @override
-  String get vibe_export_changeExternalPngImage => '外部 PNG 画像を変更します...';
-
-  @override
-  String get vibe_export_useVibeImageInstead => '代わりに Vibe 画像を使用してください';
-
-  @override
-  String vibe_export_usingExternalPng(String fileName) {
-    return '外部 PNG の使用: $fileName';
-  }
-
-  @override
-  String get vibe_export_selectPngImage => 'PNG 画像を選択してください';
-
-  @override
-  String get vibe_export_invalidPngImage => '選択したファイルは有効な PNG 画像ではありません';
-
-  @override
-  String vibe_export_selectPngImageFailed(String error) {
-    return 'PNG 画像の選択に失敗しました: $error';
-  }
-
-  @override
-  String vibe_export_embeddingPng(String name) {
-    return 'PNG の埋め込み: $name';
-  }
-
-  @override
-  String vibe_export_exportCompleteCounts(int successCount, int failCount) {
-    return 'エクスポート完了: $successCount 成功、$failCount 失敗';
-  }
-
-  @override
-  String vibe_export_exportCompletePath(String path) {
-    return 'エクスポートが完了しました: $path';
-  }
-
-  @override
-  String vibe_export_packingVibes(int count) {
-    return '$count 件の Vibe をパックしています...';
-  }
-
-  @override
-  String vibe_export_exportingName(String name) {
-    return 'エクスポート中: $name';
-  }
-
-  @override
-  String get vibe_export_selectExportFolder => 'エクスポートフォルダーを選択してください';
-
-  @override
-  String get vibe_export_generatingBundleFile => 'バンドル ファイルを生成しています...';
-
-  @override
-  String vibe_export_bundleTitle(String name) {
-    return 'バンドルのエクスポート: $name';
-  }
-
-  @override
-  String vibe_export_vibesTitle(int count) {
-    return 'Vibe をエクスポート ($count 件選択中)';
-  }
-
-  @override
-  String get vibe_export_method => 'エクスポート方法';
-
-  @override
-  String get vibe_export_wholeBundle => 'バンドル全体';
-
-  @override
-  String get vibe_export_internalVibe => '内部 Vibe';
-
-  @override
-  String vibe_export_wholeBundleDescription(int count) {
-    return '全 $count 件の Vibe を含む .naiv4vibebundle ファイルとしてエクスポートします';
-  }
-
-  @override
-  String vibe_export_internalVibeDescription(int count) {
-    return '.naiv4vibe ファイルとして個別にエクスポートする内部バンドル Vibe を選択してください (合計 $count)';
-  }
-
-  @override
-  String get vibe_export_exportBundle => 'エクスポート バンドル';
-
-  @override
-  String get vibe_export_exportAsFiles => 'ファイルとしてエクスポート';
-
-  @override
-  String get vibe_export_exportBundleDescription =>
-      '.naiv4vibebundle ファイルとしてエクスポート';
-
-  @override
-  String get vibe_export_exportAsFilesDescription =>
-      '.naiv4vibe または .naiv4vibebundle ファイルとしてエクスポート';
-
-  @override
-  String get vibe_export_exportAsZip => 'ZIP としてエクスポート';
-
-  @override
-  String get vibe_export_exportAsZipDescription =>
-      '選択したバイブライブラリエントリを個別のファイルとして .zip にパックします';
-
-  @override
-  String get vibe_export_compressData => 'データを圧縮します';
-
-  @override
-  String get vibe_export_compressDataDescription =>
-      '圧縮を使用してファイル サイズを削減します (バッチ エクスポートに推奨)';
-
-  @override
-  String get vibe_export_zipCompressDescription => 'ZIP 内のファイルを圧縮してサイズを削減します';
-
-  @override
-  String get vibe_export_exportAsPng => 'PNG としてエクスポート';
-
-  @override
-  String get vibe_export_pngInternalBundleUnsupported =>
-      '単一の内部バンドル Vibe をエクスポートする場合、画像への埋め込みはサポートされていません';
-
-  @override
-  String get vibe_export_embedVibeDataIntoPng => 'Vibe データを PNG メタデータに埋め込む';
-
-  @override
-  String get vibe_export_batchPngUsesFirstImage =>
-      'バッチ エクスポートでは、各 Vibe の最初に使用可能な画像が使用されます。画像のないエントリは自動的にスキップされます。';
-
-  @override
-  String get vibe_export_exportCarrierImage => 'キャリアイメージのエクスポート';
-
-  @override
-  String get vibe_export_usingExternalCarrierImage =>
-      'エクスポートキャリア画像として外部 PNG を使用する';
-
-  @override
-  String get vibe_export_exportAsEncodings => 'エンコーディングとしてエクスポート';
-
-  @override
-  String get vibe_export_exportAsEncodingsDescription =>
-      'データをエンコーディング (JSON または Base64) としてエクスポートします。';
-
-  @override
-  String get vibe_export_jsonDescription =>
-      '読み取りと編集を容易にするために、フォーマットされた JSON ファイルとしてエクスポートします。';
-
-  @override
-  String get vibe_export_base64Description =>
-      'コピーと共有のためにプレーン Base64 としてエクスポートします';
-
-  @override
-  String get vibe_export_selectAtLeastOneMethod =>
-      '少なくとも 1 つのエクスポート方法を選択してください';
-
-  @override
-  String get vibe_export_batchPngUnsupported =>
-      'バッチ Vibe エクスポートは、PNG への埋め込みをサポートしていません。単一の Vibe エクスポート画面を使用します。';
-
-  @override
-  String get vibe_export_selectPngCarrier => 'エクスポートする PNG キャリア画像を選択してください';
-
-  @override
-  String get vibe_export_selectAtLeastOneInternalVibe =>
-      'エクスポートする内部 Vibe を少なくとも 1 つ選択してください';
-
-  @override
-  String get vibe_export_selectVibeExportFolder => 'Vibe エクスポート フォルダーを選択してください';
-
-  @override
-  String get vibe_export_saveEncodingFile => 'エンコードファイルを保存';
-
-  @override
-  String get vibe_export_preparingExport => 'エクスポートを準備しています...';
-
-  @override
-  String vibe_export_preparingVibeProgress(int current, int total) {
-    return 'Vibe $current/$total を読み取り中...';
-  }
-
-  @override
-  String get vibe_export_exportingBundle => 'バンドルをエクスポートしています...';
-
-  @override
-  String get vibe_export_exportingZip => 'ZIP をエクスポートしています...';
-
-  @override
-  String get vibe_export_embeddingImage => '画像を埋め込んでいます...';
-
-  @override
-  String get vibe_export_exportingEncoding => 'エンコーディングをエクスポートしています...';
-
-  @override
-  String vibe_export_exportFailedWithError(String error) {
-    return 'エクスポートに失敗しました: $error';
-  }
-
-  @override
-  String get vibe_export_noExportableEntries => 'エクスポート可能な Vibe エントリがありません';
-
-  @override
-  String get vibe_export_bundleFilePathEmpty => 'バンドル ファイルのパスが空です';
-
-  @override
-  String vibe_export_invalidImageFormatWithError(String error) {
-    return '無効な画像形式: $error';
-  }
-
-  @override
-  String vibe_export_embedFailedWithError(String error) {
-    return '埋め込みに失敗しました: $error';
-  }
-
-  @override
-  String vibe_export_embedImageFailedWithError(String error) {
-    return '画像の埋め込みに失敗しました: $error';
-  }
-
-  @override
-  String vibe_export_extractingVibeProgress(int current, int total) {
-    return 'Vibe $current/$total を抽出しています...';
-  }
-
-  @override
-  String vibe_export_selectImageFailed(String error) {
-    return '画像の選択に失敗しました: $error';
-  }
-
-  @override
-  String vibe_export_dialogTitle(int count) {
-    return '$count 件の Vibe をエクスポート';
-  }
-
-  @override
-  String get vibe_export_chooseMethod => 'Vibe のエクスポート方法を選択してください';
-
-  @override
-  String get vibe_export_asBundle => 'バンドルとして';
-
-  @override
-  String get vibe_export_individually => '個別';
-
-  @override
-  String get vibe_export_noData => 'エクスポートするデータがありません';
-
-  @override
-  String get vibe_export_success => 'エクスポートが成功しました';
-
-  @override
-  String get vibe_export_failed => 'エクスポートに失敗しました';
-
-  @override
-  String vibe_export_skipped(int count) {
-    return 'データのない $count 件の Vibe をスキップしました';
-  }
-
-  @override
-  String vibe_export_bundleSuccess(int count) {
-    return 'バンドルをエクスポートしました: $count 件の Vibe';
-  }
-
-  @override
-  String get vibe_export_selectToEmbed => '埋め込む Vibe を選択してください';
-
-  @override
-  String get vibe_export_pngRequired => 'PNG ファイルが必要です';
-
-  @override
-  String get vibe_export_noEmbeddableData => '埋め込み可能なデータがありません';
-
-  @override
-  String vibe_export_embedSuccess(int count) {
-    return '$count 件の Vibe を画像に埋め込みました';
-  }
-
-  @override
-  String get vibe_export_embedFailed => '埋め込みに失敗しました';
-
-  @override
-  String get vibe_embedToImage => '画像に埋め込む';
-
-  @override
-  String get vibe_import_skip => 'スキップ';
-
-  @override
-  String get vibe_import_confirm => '確認';
-
-  @override
-  String get vibe_import_encodingCost => 'エンコードには 2 Anlas を消費します';
-
-  @override
-  String get vibe_import_encodingFailed => 'エンコードに失敗しました';
-
-  @override
-  String get vibe_import_title => 'ライブラリからインポート';
-
-  @override
-  String vibe_import_result(int count) {
-    return '$count 件の Vibe をインポートしました';
-  }
-
-  @override
-  String get vibe_import_fileParseFailed => 'ファイルの解析に失敗しました';
-
-  @override
-  String get vibe_import_fileSelectionFailed => 'ファイルの選択に失敗しました';
-
-  @override
-  String get vibe_import_importFailed => 'インポートに失敗しました';
-
-  @override
-  String get vibe_import_bundleTitle => 'Vibe バンドルをインポート';
-
-  @override
-  String get vibe_import_bundleChooseMethod => 'インポート方法を選択してください';
-
-  @override
-  String get vibe_import_bundleAsWhole => '全体としてインポート';
-
-  @override
-  String get vibe_import_bundleAsWholeDescription =>
-      'バンドル構造を保持し、1 つのライブラリ エントリとしてインポートします';
-
-  @override
-  String get vibe_import_bundleSplitEntries => '個別のエントリに分割';
-
-  @override
-  String get vibe_import_bundleSplitEntriesDescription =>
-      '各 Vibe を個別のライブラリエントリとしてインポートします';
-
-  @override
-  String get vibe_import_bundleSelectVibes => 'インポートする Vibe を選択してください';
-
-  @override
-  String get vibe_import_bundleSelectVibesDescription =>
-      '選択した Vibe のみをインポートします';
-
-  @override
-  String get vibe_import_bundleConfigureEachVibe => '各 Vibe のパラメータを設定します';
-
-  @override
-  String get vibe_import_bundleSelectAndConfigureEachVibe =>
-      '各 Vibe のパラメータを選択して設定します';
-
-  @override
-  String vibe_import_bundleSelectedCount(int selected, int total) {
-    return '$selected/$total が選択されました';
-  }
-
-  @override
-  String get vibe_saveToLibrary_title => 'ライブラリに保存';
-
-  @override
-  String get vibe_saveToLibrary_strength => '強度';
-
-  @override
-  String get vibe_saveToLibrary_infoExtracted => '抽出情報';
-
-  @override
-  String vibe_saveToLibrary_saving(int count) {
-    return '$count 件の Vibe を保存しています';
-  }
-
-  @override
-  String get vibe_saveToLibrary_saveFailed => 'ライブラリへの保存に失敗しました';
-
-  @override
-  String vibe_saveToLibrary_savingCount(int count) {
-    return '$count 件の Vibe を保存しています';
-  }
-
-  @override
-  String get vibe_saveToLibrary_nameLabel => '名前';
-
-  @override
-  String get vibe_saveToLibrary_nameHint => 'Vibe 名を入力してください';
-
-  @override
-  String vibe_saveToLibrary_mixed(int saved, int reused) {
-    return '保存 $saved、再利用 $reused';
-  }
-
-  @override
-  String vibe_saveToLibrary_saved(int count) {
-    return '$count をライブラリに保存しました';
-  }
-
-  @override
-  String vibe_saveToLibrary_reused(int count) {
-    return 'ライブラリから $count を再利用しました';
-  }
-
-  @override
-  String get vibe_saveToLibrary_saveAsBundle => 'バンドルとして保存';
-
-  @override
-  String vibe_saveToLibrary_saveAsBundleDescription(int count) {
-    return '$count 件の Vibe を 1 つのバンドルとして保存';
-  }
-
-  @override
-  String get vibe_saveToLibrary_tagHint => 'タグを入力して、[追加] を押します';
-
-  @override
-  String get vibe_maxReached => '最大 16 件の Vibe に達しました';
-
-  @override
-  String vibe_addedCount(int count) {
-    return '$count 件の Vibe を追加しました';
-  }
-
-  @override
-  String get vibe_statusEncoded => 'エンコード済み';
-
-  @override
-  String get vibe_statusEncoding => 'エンコード中...';
-
-  @override
-  String get vibe_statusPendingEncode => 'エンコード (2 Anlas)';
-
-  @override
-  String get vibe_statusNeedsReencode => '再エンコード (2 Anlas)';
-
-  @override
-  String get vibe_statusSourceImageRequired => '元画像が必要';
-
-  @override
-  String get vibe_encodeDialogTitle => 'Vibe エンコーディングを確認する';
-
-  @override
-  String get vibe_encodeDialogMessage => 'この画像を生成のためにエンコードしますか?';
-
-  @override
-  String get vibe_encodeCostWarning => 'これには 2 Anlas (クレジット) かかります';
-
-  @override
-  String get vibe_encodeButton => 'エンコード';
-
-  @override
-  String get vibe_encodeSuccess => 'Vibe は正常にエンコードされました。';
-
-  @override
-  String get vibe_encodeFailed => 'Vibe エンコードに失敗しました。再試行してください。';
-
-  @override
-  String vibe_encodeError(String error) {
-    return 'エンコードに失敗しました: $error';
-  }
-
-  @override
   String get shortcuts_customize => 'ショートカットをカスタマイズする';
 
   @override
@@ -11351,13 +9915,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_pleaseLoginFirst => 'まずログインしてください';
 
   @override
-  String get settings_accountNotFound => 'アカウント情報が見つかりません';
-
-  @override
   String get settings_goToLoginPage => 'ログインページに移動';
-
-  @override
-  String get settings_vibePathSaved => 'バイブライブラリのパスを保存しました';
 
   @override
   String get settings_selectFolderFailed => 'フォルダーの選択に失敗しました';
@@ -11625,8 +10183,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_generationLayout_webStyle => '公式サイト風';
 
   @override
-  String get settings_generationLayout_webStyleDescription =>
-      'プロンプトと設定を左端に固定、NovelAI 公式サイト風';
+  String get settings_generationLayout_webStyleDescription => 'プロンプトと設定を左端に固定';
 
   @override
   String get settings_historyClickBehavior => '履歴クリックの動作';
@@ -11652,161 +10209,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get discordShare_action => 'Discord に共有';
 
   @override
-  String get discordShare_title => 'Discord に共有';
-
-  @override
-  String get discordShare_subtitle => '画像を Aaalice コミュニティチャンネルに投稿します';
-
-  @override
-  String get discordShare_verifyTitle => 'Discord メンバーシップを確認';
-
-  @override
-  String get discordShare_verifyDescription =>
-      '共有する前にブラウザで Discord にログインしてください。アプリが取得するのは公開プロフィールとサーバーのメンバー状態のみです。';
-
-  @override
-  String get discordShare_verifyButton => 'Discord で確認';
-
-  @override
-  String get discordShare_verifying => 'Discord の確認を待っています…';
-
-  @override
-  String get discordShare_verifyingHint => 'ブラウザで認証を完了してからアプリに戻ってください。';
-
-  @override
-  String get discordShare_joinRequired => '先に Aaalice Discord サーバーへ参加してください';
-
-  @override
-  String get discordShare_joinDescription =>
-      'コミュニティチャンネルへ共有できるのはサーバーメンバーだけです。参加後、ここに戻って再確認してください。';
-
-  @override
-  String get discordShare_joinServer => 'Discord サーバーに参加';
-
-  @override
-  String get discordShare_retryVerification => '再確認';
-
-  @override
-  String discordShare_account(Object name) {
-    return '$name として確認済み';
-  }
-
-  @override
-  String get discordShare_disconnect => 'Discord の接続を解除';
-
-  @override
-  String get discordShare_channels => '送信先チャンネル';
-
-  @override
-  String get discordShare_selectChannel => 'チャンネルを1つ以上選択してください';
-
-  @override
-  String get discordShare_caption => '画像のコメント';
-
-  @override
-  String get discordShare_captionHint => '投稿タイトルのような短いコメント（任意）';
-
-  @override
-  String get discordShare_promptCategories => 'プロンプトの種類';
-
-  @override
-  String get discordShare_promptEditHint =>
-      '送信前に最終テキストを編集できます。種類を切り替えると画像メタデータから再生成されます。';
-
-  @override
-  String get discordShare_promptContent => '送信するプロンプト';
-
-  @override
-  String get discordShare_noPromptMetadata =>
-      '読み取れるプロンプトメタデータがありません。画像とコメントだけでも共有できます。';
-
-  @override
-  String get discordShare_categoryMain => 'メイン';
-
-  @override
-  String get discordShare_categoryCharacters => 'キャラクター';
-
-  @override
-  String get discordShare_categoryQuality => '品質タグ';
-
-  @override
-  String get discordShare_categoryFixed => '固定タグ';
-
-  @override
-  String get discordShare_keepMetadata => '画像メタデータを保持';
-
-  @override
-  String get discordShare_keepMetadataHint =>
-      '既定ではオフです。オフの場合、PNG テキスト、EXIF、NovelAI のステルスメタデータを削除してからアップロードします。';
-
-  @override
-  String get discordShare_privacyHint =>
-      'この内容は Discord にアップロードされます。プロンプトとコメントに個人情報がないか確認してください。';
-
-  @override
-  String get discordShare_send => 'Discord に送信';
-
-  @override
-  String get discordShare_sending => '送信中…';
-
-  @override
-  String get discordShare_success => 'Discord に共有しました';
-
-  @override
-  String get discordShare_partialSuccess =>
-      '一部のチャンネルだけ送信できました。失敗したチャンネルを確認して再試行してください。';
-
-  @override
-  String discordShare_failed(Object error) {
-    return 'Discord への共有に失敗しました：$error';
-  }
-
-  @override
-  String get discordShare_errorNetwork =>
-      'Discord 共有サービスに接続できません。ネットワークを確認して再試行してください。';
-
-  @override
-  String get discordShare_errorBrowser =>
-      'ブラウザーを開けません。システムの既定のブラウザー設定を確認してください。';
-
-  @override
-  String get discordShare_errorTimeout =>
-      'Discord の確認がタイムアウトしました。もう一度確認してください。';
-
-  @override
-  String get discordShare_errorRateLimited => '共有回数が多すぎます。しばらくしてから再試行してください。';
-
-  @override
-  String discordShare_errorRateLimitedRetry(int seconds) {
-    return '共有回数が多すぎます。$seconds 秒後に再試行してください。';
-  }
-
-  @override
-  String get discordShare_errorNoChannels => '現在利用できる Discord 共有チャンネルがありません。';
-
-  @override
-  String get discordShare_errorSession => 'Discord の確認が期限切れです。もう一度確認してください。';
-
-  @override
-  String get discordShare_errorRelay =>
-      'Discord 共有サービスは一時的に利用できません。後でもう一度お試しください。';
-
-  @override
-  String get discordShare_errorImageRejected =>
-      'Discord がこの画像を拒否しました。サイズまたは形式を確認してください。';
-
-  @override
-  String get discordShare_errorDelivery =>
-      'Discord チャンネルへの送信に失敗しました。再試行してください。';
-
-  @override
   String get settings_defaultImagesPath =>
       'デフォルト (Documents/NAI_Launcher/images/)';
-
-  @override
-  String settings_defaultVibePath(Object path) {
-    return '$path (デフォルト)';
-  }
 
   @override
   String get settings_defaultHivePath => 'デフォルト (%APPDATA%/NAI_Launcher/hive/)';
@@ -11857,25 +10261,7 @@ class AppLocalizationsJa extends AppLocalizations {
       '既存のアセットを誤って置き換えることを避けるために、重複するエクスポートまたはパッケージのパスに自動的に番号を付けます。';
 
   @override
-  String get settings_warnHighAnlasCostTitle => 'Anlas コストが高いという警告';
-
-  @override
-  String settings_warnHighAnlasCostSubtitle(Object threshold) {
-    return '単一リクエストの推定コストが $threshold Anlas に達したときに、生成前に確認を表示します。';
-  }
-
-  @override
-  String get settings_highAnlasCostThresholdTitle => 'Anlas 警告しきい値';
-
-  @override
-  String get settings_setHighAnlasCostThresholdTitle => 'Anlas 警告しきい値を設定';
-
-  @override
   String get settings_threshold => 'しきい値';
-
-  @override
-  String get settings_highAnlasCostThresholdHelper =>
-      '1 回の生成にかかる推定コストがこの値以上になった場合に確認を表示します。';
 
   @override
   String get settings_limitGenerationIntervalTitle => '画像生成の頻度を制限';
@@ -11923,22 +10309,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settings_confirmExternalSend => '送信';
-
-  @override
-  String get settings_highAnlasCostTitle => '保護モード: 高 Anlas コスト';
-
-  @override
-  String settings_highAnlasCostContent(Object cost, Object threshold) {
-    return 'このリクエストには $cost Anlas の費用がかかると推定されており、$threshold Anlas の警告しきい値に達するか超えています。生成を継続しますか?';
-  }
-
-  @override
-  String settings_highAnlasCostUnverifiedContent(
-    Object cost,
-    Object threshold,
-  ) {
-    return 'サブスクリプションの状態をまだ確認できていません。Opus の無料枠を使い切っている場合、このリクエストには最大 $cost Anlas かかり、$threshold Anlas の警告しきい値に達するか超えています。生成を継続しますか?';
-  }
 
   @override
   String get settings_continueGeneration => '生成を続行';
@@ -12411,76 +10781,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get common_collapse => '折りたたむ';
-
-  @override
-  String get vibeLibrary_emptySearchTitle => '一致する Vibe がありません';
-
-  @override
-  String get vibeLibrary_emptySearchSubtitle => '別のキーワードを試してください';
-
-  @override
-  String get vibeLibrary_emptyFavoritesTitle => 'お気に入りの Vibe はまだありません';
-
-  @override
-  String get vibeLibrary_emptyFavoritesSubtitle =>
-      'ハートのアイコンをクリックして Vibe をお気に入りに追加します';
-
-  @override
-  String get vibeLibrary_emptyCategoryTitle => 'このカテゴリには Vibe がありません';
-
-  @override
-  String get vibeLibrary_emptyCategorySubtitle =>
-      'すべてのエントリを表示するには「すべての Vibe」に切り替えてください';
-
-  @override
-  String get vibeLibrary_emptyNoMatchesTitle => '一致する結果はありません';
-
-  @override
-  String get vibeLibrary_emptySaveFromGenerationHint =>
-      'ファイルからインポートするか、生成ページから Vibe を保存できます';
-
-  @override
-  String get vibe_nameRequired => '名前は必須です';
-
-  @override
-  String get vibe_import_namingTitle => 'Vibe に名前を付ける';
-
-  @override
-  String get vibe_import_nameConflictOverwrite => 'この名前はすでに存在するため上書きされます';
-
-  @override
-  String get vibe_previewLoadFailed => 'プレビューのロードに失敗しました';
-
-  @override
-  String get vibe_import_applyToRemainingFiles => '残りのすべてのファイルに適用します';
-
-  @override
-  String get vibe_import_applyNamingToRemainingFiles => '残りのファイルにはこの命名規則を使用します';
-
-  @override
-  String get vibe_encodeImageTitle => '画像を Vibe としてエンコード';
-
-  @override
-  String get vibe_imagePreview => '画像プレビュー';
-
-  @override
-  String get vibe_encodeStartButton => 'エンコードの開始';
-
-  @override
-  String get vibe_encodeImageInProgress => '画像をエンコード中...';
-
-  @override
-  String vibe_encodeErrorImage(Object fileName) {
-    return '画像: $fileName';
-  }
-
-  @override
-  String vibe_encodeErrorMessage(Object error) {
-    return 'エラー: $error';
-  }
-
-  @override
-  String get vibe_encodeSkipImage => 'この画像をスキップ';
 
   @override
   String get detail_sendToImg2Img => 'Image2Image に送信';
@@ -12976,194 +11276,7 @@ class AppLocalizationsJa extends AppLocalizations {
       '3DエディタにはMicrosoft Edge WebView2ランタイムが必要です。Windows 10/11には通常同梱されています。無い場合はMicrosoftからEvergreen版をインストールして再試行してください。';
 
   @override
-  String get nav_preciseRefLibrary => '精密参照ライブラリ';
-
-  @override
-  String get preciseRefLib_title => '精密参照ライブラリ';
-
-  @override
-  String get preciseRefLib_searchHint => '参照画像を検索...';
-
-  @override
-  String get preciseRefLib_empty => 'ここに画像をドロップまたは貼り付けてライブラリを作成';
-
-  @override
-  String get preciseRefLib_emptyHint => 'プレビュー・履歴・ギャラリーで右クリックして保存もできます';
-
-  @override
-  String get preciseRefLib_emptyTouch => '画像を読み込んで参照ライブラリを作成';
-
-  @override
-  String get preciseRefLib_emptyHintTouch => '生成結果、履歴、ローカルギャラリーから保存することもできます';
-
-  @override
-  String get preciseRefLib_import => '画像をインポート';
-
-  @override
-  String get preciseRefLib_exportTitle => '精密参照パッケージをエクスポート';
-
-  @override
-  String get preciseRefLib_exportSelectionHint =>
-      '含める精密参照を選択してください。選択した項目は 1 つの .naipreciseref ファイルにまとめられます。';
-
-  @override
-  String preciseRefLib_exportConfirm(int count) {
-    return '選択項目をエクスポート ($count)';
-  }
-
-  @override
-  String preciseRefLib_exportedCount(Object count) {
-    return '精密参照を $count 件エクスポートしました';
-  }
-
-  @override
-  String preciseRefLib_exportFailed(Object error) {
-    return '精密参照のエクスポートに失敗しました：$error';
-  }
-
-  @override
-  String preciseRefLib_openFolderFailed(Object error) {
-    return '精密参照フォルダーを開けませんでした：$error';
-  }
-
-  @override
-  String get preciseRefLib_enterSelectionMode => '複数選択モードに入る';
-
-  @override
-  String get preciseRefLib_changeType => '種類を変更';
-
-  @override
-  String preciseRefLib_sentSelectedSummary(Object failed, Object success) {
-    return '精密参照を $success 件送信しました。$failed 件失敗しました';
-  }
-
-  @override
-  String preciseRefLib_failedItems(Object items) {
-    return '失敗した項目: $items';
-  }
-
-  @override
-  String preciseRefLib_confirmDeleteSelected(Object count) {
-    return '選択した精密参照 $count 件を削除しますか？画像ファイルも削除されます。';
-  }
-
-  @override
-  String preciseRefLib_deletedCount(Object count) {
-    return '精密参照を $count 件削除しました';
-  }
-
-  @override
-  String preciseRefLib_entryCount(int count) {
-    return '$count 件';
-  }
-
-  @override
-  String get preciseRefLib_sendToPreciseRef => '精密参照へ送る';
-
-  @override
-  String get preciseRefLib_sendToImg2Img => '画像から画像へ送る';
-
-  @override
-  String get preciseRefLib_editEntry => 'パラメータを編集';
-
-  @override
-  String get preciseRefLib_deleteEntry => '削除';
-
-  @override
-  String get preciseRefLib_confirmDeleteTitle => 'エントリを削除';
-
-  @override
-  String preciseRefLib_confirmDelete(String name) {
-    return '「$name」を削除しますか？画像ファイルも削除されます。';
-  }
-
-  @override
-  String preciseRefLib_saved(String name) {
-    return '精密参照ライブラリに保存しました：$name';
-  }
-
-  @override
-  String get preciseRefLib_savedHint => 'ライブラリでパラメータを編集できます';
-
-  @override
-  String preciseRefLib_sent(String name) {
-    return '精密参照へ送信しました：$name';
-  }
-
-  @override
-  String preciseRefLib_sentToImg2Img(String name) {
-    return '画像から画像へ送信しました：$name';
-  }
-
-  @override
-  String get preciseRefLib_imageMissing => '元画像ファイルが見つかりません';
-
-  @override
-  String get preciseRefLib_invalidImage => '画像形式を認識できないか、ファイルが破損しています';
-
-  @override
-  String get preciseRefLib_deleteFailed =>
-      '削除に失敗しました。項目と元画像は保持されています。後でもう一度お試しください';
-
-  @override
-  String get preciseRefLib_sortBy => '並び替え';
-
-  @override
-  String get preciseRefLib_sortCreatedAt => '作成日時';
-
-  @override
-  String get preciseRefLib_sortLastUsed => '最終使用';
-
-  @override
-  String get preciseRefLib_sortUsedCount => '使用回数';
-
-  @override
-  String get preciseRefLib_sortName => '名前';
-
-  @override
-  String preciseRefLib_importedCount(int count) {
-    return '$count 枚の画像をインポートしました';
-  }
-
-  @override
-  String preciseRefLib_loadFailed(String error) {
-    return '精密参照ライブラリを読み込めませんでした：$error';
-  }
-
-  @override
-  String preciseRefLib_importFailed(String error) {
-    return '精密参照ライブラリへの保存に失敗しました：$error';
-  }
-
-  @override
-  String preciseRefLib_importFailedCount(int count) {
-    return '$count 枚の画像を精密参照ライブラリにインポートできませんでした';
-  }
-
-  @override
-  String get preciseRefLib_fromLibrary => 'ライブラリから';
-
-  @override
   String get preciseRefLib_saveCurrentToLibrary => 'ライブラリへ保存';
-
-  @override
-  String preciseRefLib_saveCurrentCount(int count) {
-    return '$count 件をライブラリへ保存しました';
-  }
-
-  @override
-  String get preciseRefLib_selectorTitle => '精密参照ライブラリから選択';
-
-  @override
-  String preciseRefLib_selectorConfirm(int count) {
-    return '選択を追加 ($count)';
-  }
-
-  @override
-  String get preciseRefLib_nameLabel => '名前';
-
-  @override
-  String get preciseRefLib_typeFilterAll => 'すべて';
 
   @override
   String get img2img_fromPreciseRefLibrary => '精密参照ライブラリから';
@@ -13800,19 +11913,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get history_dragFileNotReady => 'ドラッグ用ファイルはまだ準備できていません';
 
   @override
-  String get vibe_import_overwriteOriginalParams => '元のVibeパラメータを置換';
-
-  @override
-  String vibe_import_overwriteOriginalParamsHint(String name) {
-    return '$name のライブラリ内パラメータのみ置換します。初期状態では無効です';
-  }
-
-  @override
-  String vibe_import_reencodeFailed(String name) {
-    return 'Vibeの再エンコードに失敗しました: $name';
-  }
-
-  @override
   String galleryScan_skipped(int count) {
     return 'スキップ $count';
   }
@@ -14159,9 +12259,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get onlineGallery_videoPause => '一時停止';
-
-  @override
-  String get vibe_releaseToAddStyleReference => '離すとスタイル参照を追加';
 
   @override
   String get router_backAgainToExit => 'もう一度スワイプするか戻るボタンを押すと終了します';
@@ -14911,12 +13008,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cloudSync_optionalResources => '任意のリソース（既定はオフ）';
 
   @override
-  String get cloudSync_vibes => 'Vibe';
-
-  @override
-  String get cloudSync_preciseReferences => '精密参照';
-
-  @override
   String get cloudSync_largeResourceDescription =>
       '復元用リソースを含むため、サイズが大幅に増える場合があります';
 
@@ -15302,7 +13393,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get cloudSync_deleteRemoteNamespaceDescription =>
-      'このサービスに Aaalice が保存したすべてのバックアップを削除します。このデバイスのデータは削除されません。';
+      'このサービスに TheWorld が保存したすべてのバックアップを削除します。このデバイスのデータは削除されません。';
 
   @override
   String get cloudSync_deleteRemoteConfirm =>
@@ -15973,7 +14064,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get watermark_systemGalleryExportFailed =>
-      'コピーは Aaalice に保存されましたが、システムギャラリーに追加できませんでした。';
+      'コピーは TheWorld に保存されましたが、システムギャラリーに追加できませんでした。';
 
   @override
   String get watermark_galleryRefreshFailed =>

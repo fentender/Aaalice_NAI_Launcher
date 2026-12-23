@@ -52,7 +52,6 @@ Future<ProviderContainer> pumpAppBootstrapEffects(
       ],
       child: MaterialApp(
         home: AppBootstrapEffects(
-          anlasWatcher: inert,
           kritaBridge: inert,
           mcpServer: inert,
           cooccurrenceDataPack: inert,

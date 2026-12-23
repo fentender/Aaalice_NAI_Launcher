@@ -1,11 +1,9 @@
 import 'dart:convert';
 
-import '../../../../core/constants/community_links.dart';
 import '../mcp_server_constants.dart';
 
 /// Setup steps the snippets point a user or an agent at.
-const String mcpDocsUrl =
-    '${CommunityLinks.github}/blob/main/docs/mcp_server.md';
+const String mcpDocsUrl = '';
 
 /// Environment variable Codex reads the bearer token from.
 const String mcpTokenEnvironmentVariable = 'NAI_LAUNCHER_MCP_TOKEN';

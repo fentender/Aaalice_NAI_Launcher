@@ -214,20 +214,6 @@ abstract class MetadataImportOptions with _$MetadataImportOptions {
       count++;
     }
 
-    if (importVibeReferences &&
-        selectedVibeIndices.any(
-          (index) => index >= 0 && index < metadata.vibeReferences.length,
-        )) {
-      count++;
-    }
-
-    if (importPreciseReferences &&
-        selectedPreciseReferenceIndices.any(
-          (index) => index >= 0 && index < metadata.preciseReferences.length,
-        )) {
-      count++;
-    }
-
     if (importSeed && metadata.seed != null) count++;
     if (importSteps && metadata.steps != null) count++;
     if (importScale && metadata.scale != null) count++;

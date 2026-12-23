@@ -12,9 +12,7 @@ import '../../../gallery/data/models/online_gallery/gallery_item.dart';
 import '../../../prompt/providers/fixed_tags_provider.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../../gallery/providers/online_gallery_provider.dart';
-import '../../../generation/providers/precise_ref_library_provider.dart';
 import '../../../prompt/providers/tag_library_page_provider.dart';
-import '../../../generation/providers/vibe_library_provider.dart';
 import 'generation_image_resource.dart';
 import 'online_gallery_item_lookup.dart';
 import 'online_gallery_resource_identity.dart';
@@ -148,20 +146,8 @@ class AgentResourceResolver {
             .entries
             .any((entry) => entry.id == reference.resourceId);
       case AgentChatResourceKind.vibeLibraryEntry:
-        final notifier = _ref.read(vibeLibraryNotifierProvider.notifier);
-        await notifier.initialize();
-        return (await notifier.resolveEntriesByIds([
-          reference.resourceId,
-        ])).isNotEmpty;
       case AgentChatResourceKind.preciseRefLibraryEntry:
-        final notifier = _ref.read(preciseRefLibraryNotifierProvider.notifier);
-        await notifier.initialize();
-        final entry = _ref
-            .read(preciseRefLibraryNotifierProvider)
-            .entries
-            .where((value) => value.id == reference.resourceId)
-            .firstOrNull;
-        return entry != null && await File(entry.imagePath).exists();
+        return false;
     }
   }
 
@@ -176,16 +162,8 @@ class AgentResourceResolver {
         final identity = OnlineGalleryResourceIdentity.fromReference(reference);
         return identity != null && _onlineExistsLocally(identity);
       case AgentChatResourceKind.vibeLibraryEntry:
-        final entries = _ref.read(vibeLibraryNotifierProvider).entries;
-        return entries.isEmpty ||
-            entries.any((entry) => entry.id == reference.resourceId);
       case AgentChatResourceKind.preciseRefLibraryEntry:
-        final entries = _ref.read(preciseRefLibraryNotifierProvider).entries;
-        if (entries.isEmpty) return true;
-        final entry = entries
-            .where((value) => value.id == reference.resourceId)
-            .firstOrNull;
-        return entry != null && await File(entry.imagePath).exists();
+        return false;
       default:
         return exists(reference);
     }
@@ -385,40 +363,9 @@ class AgentResourceResolver {
 
   Future<ResolvedAgentResource?> _resolveVibe(
     AgentChatResourceReference reference,
-  ) async {
-    final notifier = _ref.read(vibeLibraryNotifierProvider.notifier);
-    await notifier.initialize();
-    final entry = (await notifier.resolveEntriesByIds([
-      reference.resourceId,
-    ])).firstOrNull;
-    if (entry == null) return null;
-    return ResolvedAgentResource(
-      reference: reference,
-      label: entry.displayName,
-      bytes: entry.rawImageData ?? entry.thumbnail ?? entry.vibeThumbnail,
-      vibeEntryId: entry.id,
-    );
-  }
+  ) async => null;
 
   Future<ResolvedAgentResource?> _resolvePreciseReference(
     AgentChatResourceReference reference,
-  ) async {
-    final notifier = _ref.read(preciseRefLibraryNotifierProvider.notifier);
-    await notifier.initialize();
-    final entry = _ref
-        .read(preciseRefLibraryNotifierProvider)
-        .entries
-        .where((value) => value.id == reference.resourceId)
-        .firstOrNull;
-    if (entry == null) return null;
-    final file = File(entry.imagePath);
-    if (!await file.exists()) return null;
-    return ResolvedAgentResource(
-      reference: reference,
-      label: entry.name,
-      bytes: await file.readAsBytes(),
-      filePath: entry.imagePath,
-      preciseReferenceEntryId: entry.id,
-    );
-  }
+  ) async => null;
 }

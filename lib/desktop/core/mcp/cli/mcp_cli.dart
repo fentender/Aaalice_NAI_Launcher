@@ -133,7 +133,7 @@ abstract class McpCliCommand extends Command<int> {
       return document;
     }
     context.diagnostics.writeln(
-      'NAI Launcher is not running or its MCP server is disabled '
+      'TheWorld is not running or its MCP server is disabled '
       '(looked for ${discoveryFile.path})',
     );
     throw const McpCliExit(McpCliExitCode.launcherUnavailable);
@@ -326,7 +326,7 @@ Future<int> runNaiLauncherMcpCli(
   final runner =
       CommandRunner<int>(
           'nai_launcher_mcp',
-          'Bridges MCP clients to a running NAI Launcher.',
+          'Bridges MCP clients to a running TheWorld.',
         )
         ..addCommand(_ProxyCommand(context))
         ..addCommand(_StatusCommand(context))

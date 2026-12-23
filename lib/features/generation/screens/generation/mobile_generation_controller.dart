@@ -4,7 +4,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/storage_keys.dart';
 import '../../../../core/platform/platform_capabilities.dart';
@@ -13,7 +12,6 @@ import '../../../../core/utils/app_logger.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../queue/data/models/queue/replication_task.dart';
 import '../../../queue/data/models/queue/replication_task_generation_snapshot.dart';
-import '../../../settings/data/services/auth_provider.dart';
 import '../../providers/generation/image_card_selection_provider.dart';
 import '../../providers/generation/image_workflow_controller.dart';
 import '../../providers/image_generation_provider.dart';
@@ -388,10 +386,6 @@ class MobileGenerationController extends ChangeNotifier
       );
       return;
     }
-    if (!ref.read(authNotifierProvider).isAuthenticated) {
-      await context.pushNamed('login');
-      return;
-    }
 
     final params = ref.read(generationParamsNotifierProvider);
     if (PlatformCapabilities.current.supportsKritaBridge &&
@@ -449,16 +443,7 @@ class MobileGenerationController extends ChangeNotifier
       prompt: params.prompt,
       negativePrompt: params.negativePrompt,
       applyNegativePrompt: true,
-      characterPrompts: params.characters
-          .map(
-            (character) => ReplicationCharacterPromptSnapshot(
-              prompt: character.prompt,
-              negativePrompt: character.negativePrompt,
-              positionX: params.useCoords ? character.positionX : null,
-              positionY: params.useCoords ? character.positionY : null,
-            ),
-          )
-          .toList(growable: false),
+      characterPrompts: const [],
       generationSnapshot: generationSnapshot,
       source: ReplicationTaskSource.local,
       seed: params.seed,

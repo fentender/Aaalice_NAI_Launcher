@@ -12,33 +12,24 @@ import 'package:nai_launcher/features/agent/agent/agent_types.dart';
 import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference.dart';
 import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference_codec.dart';
 import 'package:nai_launcher/core/constants/api_constants.dart';
-import 'package:nai_launcher/features/generation/network/request_builders/nai_image_request_builder.dart';
-import 'package:nai_launcher/features/generation/services/anlas_calculator.dart';
-import 'package:nai_launcher/core/enums/precise_ref_type.dart';
 import 'package:nai_launcher/features/agent/data/models/agent/agent_settings.dart';
-import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart'
-    show ImageGenerationAction, ImageParams, PreciseReference;
+    show ImageGenerationAction, ImageParams;
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_generation_snapshot.dart';
-import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/defined_agent_tool.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/execution_toolbox.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_queue_task_service.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_toolbox.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_preparation_runtime.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
-import 'package:nai_launcher/features/queue/agent_chat/services/queue_toolbox.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
-import 'package:nai_launcher/features/character/providers/character_prompt_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/fixed_tags_provider.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
+import 'package:nai_launcher/features/queue/providers/queued_generation_request.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
-import 'package:nai_launcher/features/settings/providers/subscription_billing.dart';
-import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
-import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store_provider.dart';
 
 import '../../../helpers/memory_queue_blob_store.dart';
 
@@ -49,12 +40,6 @@ Ref _makeRef(ProviderContainer container) => container.read(_refProvider);
 Map<String, dynamic> _json(AgentToolResult result) =>
     jsonDecode(result.content.whereType<ToolResultTextContent>().single.text)
         as Map<String, dynamic>;
-
-Future<String> _fakeEncodeVibe(
-  Uint8List image, {
-  required String model,
-  double informationExtracted = 1.0,
-}) async => 'encoded-vibe';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -70,9 +55,6 @@ void main() {
             generationParamsNotifierProvider.overrideWith(
               _TestGenerationParamsNotifier.new,
             ),
-            characterPromptNotifierProvider.overrideWith(
-              _TestCharacterPromptNotifier.new,
-            ),
           ],
         );
         addTearDown(container.dispose);
@@ -86,10 +68,7 @@ void main() {
             count: 1,
             autoStart: false,
             estimatedAnlas: 0,
-            billing: const SubscriptionBillingView(
-              isOpus: true,
-              opusQuotaExhausted: false,
-            ),
+            billing: null,
             arguments: const {'prompt': 'test'},
           ),
         );
@@ -372,12 +351,6 @@ void main() {
         generationParamsNotifierProvider.overrideWith(
           _TestGenerationParamsNotifier.new,
         ),
-        characterPromptNotifierProvider.overrideWith(
-          _TestCharacterPromptNotifier.new,
-        ),
-        subscriptionNotifierProvider.overrideWith(
-          _TestSubscriptionNotifier.new,
-        ),
       ],
     );
     addTearDown(container.dispose);
@@ -401,9 +374,7 @@ void main() {
     final task = container.read(replicationQueueNotifierProvider).tasks.single;
     expect(task.negativePrompt, 'page negative');
     expect(task.applyNegativePrompt, isTrue);
-    expect(task.characterPrompts, hasLength(1));
-    expect(task.characterPrompts!.single.prompt, 'red hair');
-    expect(task.characterPrompts!.single.negativePrompt, 'green hair');
+    expect(task.characterPrompts, isEmpty);
   });
 
   test(
@@ -432,10 +403,7 @@ void main() {
           count: 2,
           autoStart: true,
           estimatedAnlas: 0,
-          billing: const SubscriptionBillingView(
-            isOpus: true,
-            opusQuotaExhausted: false,
-          ),
+          billing: null,
           arguments: const {'prompt': '1girl'},
         ),
       );
@@ -481,10 +449,7 @@ void main() {
           count: 2,
           autoStart: false,
           estimatedAnlas: 0,
-          billing: const SubscriptionBillingView(
-            isOpus: true,
-            opusQuotaExhausted: false,
-          ),
+          billing: null,
           arguments: const {'prompt': '1girl'},
         ),
       );
@@ -520,10 +485,7 @@ void main() {
         count: count,
         autoStart: autoStart,
         estimatedAnlas: 0,
-        billing: const SubscriptionBillingView(
-          isOpus: true,
-          opusQuotaExhausted: false,
-        ),
+        billing: null,
         arguments: const {'prompt': '1girl'},
       );
 
@@ -771,12 +733,6 @@ void main() {
           generationParamsNotifierProvider.overrideWith(
             _TestGenerationParamsNotifier.new,
           ),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
-          subscriptionNotifierProvider.overrideWith(
-            _TestSubscriptionNotifier.new,
-          ),
           imagesPerRequestProvider.overrideWith(_TestImagesPerRequest.new),
         ],
       );
@@ -824,12 +780,6 @@ void main() {
         ),
         generationParamsNotifierProvider.overrideWith(
           _TestGenerationParamsNotifier.new,
-        ),
-        characterPromptNotifierProvider.overrideWith(
-          _TestCharacterPromptNotifier.new,
-        ),
-        subscriptionNotifierProvider.overrideWith(
-          _TestSubscriptionNotifier.new,
         ),
         imagesPerRequestProvider.overrideWith(_TestImagesPerRequest.new),
       ],
@@ -903,12 +853,6 @@ void main() {
           ),
           generationParamsNotifierProvider.overrideWith(
             _TestGenerationParamsNotifier.new,
-          ),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
-          subscriptionNotifierProvider.overrideWith(
-            _TestSubscriptionNotifier.new,
           ),
         ],
       );
@@ -992,12 +936,6 @@ void main() {
           generationParamsNotifierProvider.overrideWith(
             _TestGenerationParamsNotifier.new,
           ),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
-          subscriptionNotifierProvider.overrideWith(
-            _TestSubscriptionNotifier.new,
-          ),
         ],
       );
       addTearDown(container.dispose);
@@ -1069,12 +1007,6 @@ void main() {
           fixedTagsNotifierProvider.overrideWith(
             () => _TestFixedTagsNotifier(fixedEntry),
           ),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
-          subscriptionNotifierProvider.overrideWith(
-            _TestSubscriptionNotifier.new,
-          ),
         ],
       );
       addTearDown(container.dispose);
@@ -1137,12 +1069,6 @@ void main() {
           generationParamsNotifierProvider.overrideWith(
             _TestV5GenerationParamsNotifier.new,
           ),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
-          subscriptionNotifierProvider.overrideWith(
-            _TestSubscriptionNotifier.new,
-          ),
         ],
       );
       addTearDown(container.dispose);
@@ -1181,12 +1107,6 @@ void main() {
           imageGenerationNotifierProvider.overrideWith(() => fake),
           generationParamsNotifierProvider.overrideWith(
             _TestV5GenerationParamsNotifier.new,
-          ),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
-          subscriptionNotifierProvider.overrideWith(
-            _TestSubscriptionNotifier.new,
           ),
         ],
       );
@@ -1232,12 +1152,6 @@ void main() {
           generationParamsNotifierProvider.overrideWith(
             _TestV5GenerationParamsNotifier.new,
           ),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
-          subscriptionNotifierProvider.overrideWith(
-            _TestSubscriptionNotifier.new,
-          ),
         ],
       );
       addTearDown(container.dispose);
@@ -1268,240 +1182,6 @@ void main() {
   }
 
   test(
-    'positionless multi-character preparation stays AI through submission',
-    () async {
-      final fake = _FakeImageGenerationNotifier();
-      final container = ProviderContainer(
-        overrides: [
-          imageGenerationNotifierProvider.overrideWith(() => fake),
-          generationParamsNotifierProvider.overrideWith(
-            _TestV5GenerationParamsNotifier.new,
-          ),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
-          subscriptionNotifierProvider.overrideWith(
-            _TestSubscriptionNotifier.new,
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-      final tools = GenerationToolbox(_makeRef(container)).tools();
-      final prepare = tools.firstWhere(
-        (tool) => tool.name == 'prepare_generation',
-      );
-      final submit = tools.firstWhere(
-        (tool) => tool.name == 'submit_generation',
-      );
-      final layoutSchema =
-          (prepare.parameters['properties']
-                  as Map<String, dynamic>)['character_layout_mode']
-              as Map<String, dynamic>;
-      expect(layoutSchema.containsKey('default'), isFalse);
-
-      final prepared = _json(
-        await prepare.execute('prepare-ai-characters', const {
-          'operation': 'generate',
-          'prompt': 'two friends',
-          'characters': [
-            {'prompt': 'hero, black hair'},
-            {'prompt': 'companion, blonde hair'},
-          ],
-        }),
-      );
-      expect(prepared['parameters']['character_layout_mode'], 'ai_choice');
-      expect(
-        prepared['parameters']['characters'][0],
-        isNot(contains('center')),
-      );
-      expect(
-        prepared['parameters']['characters'][1],
-        isNot(contains('center')),
-      );
-
-      final submitted = await submit.execute('submit-ai-characters', {
-        'preparation_id': prepared['preparation_id'],
-        'confirmed': true,
-      });
-      expect(submitted.isError, isFalse);
-      expect(fake.params?.useCoords, isFalse);
-      expect(fake.params?.characters, hasLength(2));
-
-      final request = await NAIImageRequestBuilder(
-        params: fake.params!,
-        encodeVibe: _fakeEncodeVibe,
-      ).build(sampler: Samplers.kEulerAncestral);
-      expect(request.requestParameters['use_coords'], isFalse);
-      expect(request.requestParameters['v4_prompt']['use_coords'], isFalse);
-    },
-  );
-
-  test(
-    'preparations inherit the character editor under an injected layout mode',
-    () async {
-      final fake = _FakeImageGenerationNotifier();
-      final container = ProviderContainer(
-        overrides: [
-          imageGenerationNotifierProvider.overrideWith(() => fake),
-          generationParamsNotifierProvider.overrideWith(
-            _TestV5GenerationParamsNotifier.new,
-          ),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
-          subscriptionNotifierProvider.overrideWith(
-            _TestSubscriptionNotifier.new,
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-      final tools = GenerationToolbox(
-        _makeRef(container),
-        runtime: GenerationPreparationRuntime(),
-      ).tools();
-      final prepare = tools.firstWhere(
-        (tool) => tool.name == 'prepare_generation',
-      );
-      final update = tools.firstWhere(
-        (tool) => tool.name == 'update_generation_preparation',
-      );
-
-      final prepared = await prepare.execute('prepare-injected-layout', const {
-        'operation': 'generate',
-        'prompt': '1girl',
-        'character_layout_mode': 'ai_choice',
-      });
-      expect(prepared.isError, isFalse);
-      final preparedPayload = _json(prepared);
-      final preparedParams =
-          preparedPayload['parameters'] as Map<String, dynamic>;
-      expect(preparedParams['character_layout_mode'], 'ai_choice');
-      expect(preparedParams['character_count'], 1);
-
-      final updated = await update.execute('update-injected-layout', {
-        'preparation_id': preparedPayload['preparation_id'],
-        'prompt': '1girl, smile',
-        'character_layout_mode': 'ai_choice',
-      });
-      expect(updated.isError, isFalse);
-      final updatedParams =
-          _json(updated)['parameters'] as Map<String, dynamic>;
-      expect(updatedParams['prompt'], '1girl, smile');
-      expect(updatedParams['character_count'], 1);
-
-      final custom = await prepare.execute('prepare-custom-layout', const {
-        'operation': 'generate',
-        'prompt': '1girl',
-        'character_layout_mode': 'custom',
-      });
-      expect(custom.isError, isTrue);
-      expect(_json(custom)['code'], 'character_layout_without_characters');
-
-      final invalid = await prepare.execute('prepare-invalid-layout', const {
-        'operation': 'generate',
-        'prompt': '1girl',
-        'character_layout_mode': 'grid',
-      });
-      expect(invalid.isError, isTrue);
-      expect(_json(invalid)['code'], 'invalid_character_layout_mode');
-    },
-  );
-
-  test(
-    'Agent custom characters reach the final request as one immutable scene',
-    () async {
-      final fake = _FakeImageGenerationNotifier();
-      final container = ProviderContainer(
-        overrides: [
-          imageGenerationNotifierProvider.overrideWith(() => fake),
-          generationParamsNotifierProvider.overrideWith(
-            _TestV5GenerationParamsNotifier.new,
-          ),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
-          subscriptionNotifierProvider.overrideWith(
-            _TestSubscriptionNotifier.new,
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-      final tools = GenerationToolbox(_makeRef(container)).tools();
-      final prepare = tools.firstWhere(
-        (tool) => tool.name == 'prepare_generation',
-      );
-      final submit = tools.firstWhere(
-        (tool) => tool.name == 'submit_generation',
-      );
-
-      final prepared = await prepare.execute('prepare-characters', const {
-        'operation': 'generate',
-        'prompt': 'two friends',
-        'character_layout_mode': 'custom',
-        'characters': [
-          {
-            'prompt': 'hero, black hair',
-            'negative_prompt': 'red hair',
-            'position_x': 0.2,
-            'position_y': 0.75,
-          },
-          {
-            'prompt': 'companion, blonde hair',
-            'negative_prompt': 'black hair',
-            'position': 'E1',
-          },
-        ],
-      });
-      expect(prepared.isError, isFalse);
-      final payload = _json(prepared);
-      final preparedParams = payload['parameters'] as Map<String, dynamic>;
-      expect(preparedParams['character_layout_mode'], 'custom');
-      expect(preparedParams['character_count'], 2);
-      expect(preparedParams['characters'][0]['center'], {'x': 0.2, 'y': 0.75});
-      expect(preparedParams['characters'][1]['center'], {'x': 0.9, 'y': 0.1});
-
-      container
-          .read(characterPromptNotifierProvider.notifier)
-          .clearAllCharacters();
-      final submitted = await submit.execute('submit-characters', {
-        'preparation_id': payload['preparation_id'],
-        'confirmed': true,
-      });
-      expect(submitted.isError, isFalse);
-      expect(fake.preserveCharacterSnapshot, isTrue);
-      final params = fake.params!;
-      expect(params.useCoords, isTrue);
-      expect(params.characters.map((character) => character.prompt), [
-        'hero, black hair',
-        'companion, blonde hair',
-      ]);
-
-      final request = await NAIImageRequestBuilder(
-        params: params,
-        encodeVibe: _fakeEncodeVibe,
-      ).build(sampler: Samplers.kEulerAncestral);
-      final parameters = request.requestParameters;
-      expect(parameters['use_coords'], isTrue);
-      expect(parameters['v4_prompt']['use_coords'], isTrue);
-      expect(parameters['characterPrompts'][0]['center'], {
-        'x': 0.2,
-        'y': 0.75,
-      });
-      expect(parameters['characterPrompts'][1]['center'], {'x': 0.9, 'y': 0.1});
-      expect(
-        parameters['v4_prompt']['caption']['char_captions'][1]['centers'],
-        [
-          {'x': 0.9, 'y': 0.1},
-        ],
-      );
-      expect(
-        parameters['v4_negative_prompt']['caption']['char_captions'][0]['char_caption'],
-        'red hair',
-      );
-    },
-  );
-
-  test(
     'prepare lifecycle returns a path that read accepts without translation',
     () async {
       final workspace = await Directory.systemTemp.createTemp(
@@ -1523,12 +1203,6 @@ void main() {
           imagesPerRequestProvider.overrideWith(_TestImagesPerRequest.new),
           generationParamsNotifierProvider.overrideWith(
             _TestGenerationParamsNotifier.new,
-          ),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
-          subscriptionNotifierProvider.overrideWith(
-            _TestSubscriptionNotifier.new,
           ),
         ],
       );
@@ -1552,23 +1226,8 @@ void main() {
         'count': 1,
       });
       final payload = _json(prepared);
-      final params = container.read(generationParamsNotifierProvider);
-      expect(
-        payload['estimated_anlas'],
-        AnlasCalculator.calculate(
-          params.copyWith(width: 832, height: 1216),
-          batchCount: 1,
-          batchSize: container.read(imagesPerRequestProvider),
-        ),
-      );
-      expect(payload['confirmation_required'], isTrue);
-      expect(fake.generateCalls, 0);
-
-      final rejected = await submit.execute('submit-rejected', {
-        'preparation_id': payload['preparation_id'],
-        'confirmed': false,
-      });
-      expect(rejected.isError, isTrue);
+      expect(payload['estimated_anlas'], 0);
+      expect(payload['confirmation_required'], isFalse);
       expect(fake.generateCalls, 0);
 
       final confirmedBatchSize = payload['batch_size'] as int;
@@ -1649,12 +1308,6 @@ void main() {
         generationParamsNotifierProvider.overrideWith(
           _TestGenerationParamsNotifier.new,
         ),
-        characterPromptNotifierProvider.overrideWith(
-          _TestCharacterPromptNotifier.new,
-        ),
-        subscriptionNotifierProvider.overrideWith(
-          _TestSubscriptionNotifier.new,
-        ),
       ],
     );
     addTearDown(container.dispose);
@@ -1697,12 +1350,6 @@ void main() {
   test('update and cancel keep preparation lifecycle structured', () async {
     final container = ProviderContainer(
       overrides: [
-        characterPromptNotifierProvider.overrideWith(
-          _TestCharacterPromptNotifier.new,
-        ),
-        subscriptionNotifierProvider.overrideWith(
-          _TestSubscriptionNotifier.new,
-        ),
       ],
     );
     addTearDown(container.dispose);
@@ -1770,12 +1417,6 @@ void main() {
     () async {
       final container = ProviderContainer(
         overrides: [
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
-          subscriptionNotifierProvider.overrideWith(
-            _TestSubscriptionNotifier.new,
-          ),
         ],
       );
       addTearDown(container.dispose);
@@ -1884,9 +1525,6 @@ void main() {
   test('get_recent_images rejects invalid limits', () async {
     final container = ProviderContainer(
       overrides: [
-        subscriptionNotifierProvider.overrideWith(
-          _TestSubscriptionNotifier.new,
-        ),
       ],
     );
     addTearDown(container.dispose);
@@ -1922,58 +1560,6 @@ void main() {
     expect(text, contains('"queue"'));
     expect(result.isError, isFalse);
   });
-
-  test(
-    'queue preparation estimates the persisted generation snapshot',
-    () async {
-      final params = ImageParams(
-        width: 832,
-        height: 1216,
-        steps: 28,
-        scale: 5.5,
-        preciseReferences: [
-          PreciseReference(
-            image: Uint8List.fromList([1, 2, 3]),
-            type: PreciseRefType.character,
-          ),
-        ],
-      );
-      final store = memoryQueueBlobStore();
-      final interned = await ReplicationTaskGenerationSnapshot.intern([
-        await ReplicationTaskGenerationSnapshot.encode(params),
-      ], store);
-      interned.release();
-      final task = ReplicationTask.create(
-        prompt: 'snapshot prompt',
-        generationSnapshot: interned.snapshots.single,
-      );
-      final container = ProviderContainer(
-        overrides: [
-          replicationQueueNotifierProvider.overrideWith(
-            () => _SeededReplicationQueueNotifier(task),
-          ),
-          replicationQueueBlobStoreProvider.overrideWithValue(store),
-          subscriptionNotifierProvider.overrideWith(
-            _TestSubscriptionNotifier.new,
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-      final prepare = QueueToolbox(_makeRef(container), QueueControlRuntime())
-          .tools()
-          .firstWhere(
-            (tool) => tool.name == 'prepare_generation_queue_execution',
-          );
-
-      final result = await prepare.execute('queue-cost', {'action': 'start'});
-
-      expect(result.isError, isFalse);
-      expect(
-        _json(result)['estimated_anlas'],
-        AnlasCalculator.calculate(params),
-      );
-    },
-  );
 
   test('interrogate_image rejects a path outside the workspace', () async {
     final container = ProviderContainer();
@@ -2353,12 +1939,6 @@ ProviderContainer _savePathContainer({List<Override> overrides = const []}) =>
         generationParamsNotifierProvider.overrideWith(
           _TestGenerationParamsNotifier.new,
         ),
-        characterPromptNotifierProvider.overrideWith(
-          _TestCharacterPromptNotifier.new,
-        ),
-        subscriptionNotifierProvider.overrideWith(
-          _TestSubscriptionNotifier.new,
-        ),
         ...overrides,
       ],
     );
@@ -2414,15 +1994,6 @@ class _CountingQueueExecutionNotifier extends QueueExecutionNotifier {
   }
 }
 
-class _SeededReplicationQueueNotifier extends ReplicationQueueNotifier {
-  _SeededReplicationQueueNotifier(this.task);
-
-  final ReplicationTask task;
-
-  @override
-  ReplicationQueueState build() => ReplicationQueueState(tasks: [task]);
-}
-
 class _TestGenerationParamsNotifier extends GenerationParamsNotifier {
   @override
   ImageParams build() => const ImageParams(negativePrompt: 'page negative');
@@ -2443,25 +2014,6 @@ class _TestImagesPerRequest extends ImagesPerRequest {
   @override
   void set(int value) {
     state = value.clamp(1, 4);
-  }
-}
-
-class _TestCharacterPromptNotifier extends CharacterPromptNotifier {
-  @override
-  CharacterPromptConfig build() => const CharacterPromptConfig(
-    characters: [
-      CharacterPrompt(
-        id: 'character-1',
-        name: 'Character',
-        prompt: 'red hair',
-        negativePrompt: 'green hair',
-      ),
-    ],
-  );
-
-  @override
-  void clearAllCharacters() {
-    state = state.copyWith(characters: const []);
   }
 }
 
@@ -2554,12 +2106,6 @@ class _TestFixedTagsNotifier extends FixedTagsNotifier {
 
   @override
   FixedTagsState build() => FixedTagsState(entries: [entry]);
-}
-
-class _TestSubscriptionNotifier extends SubscriptionNotifier {
-  @override
-  SubscriptionState build() =>
-      const SubscriptionState.loaded(UserSubscription(tier: 1, active: true));
 }
 
 class _TestResourceResolver extends AgentResourceResolver {

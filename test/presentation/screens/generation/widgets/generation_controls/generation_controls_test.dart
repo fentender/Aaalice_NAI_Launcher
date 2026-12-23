@@ -1,31 +1,19 @@
-import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/generation/utils/focused_inpaint_utils.dart';
-import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
-import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
-import 'package:nai_launcher/features/generation/providers/cost_estimate_provider.dart';
-import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/desktop/presentation/providers/krita/krita_bridge_notifier.dart';
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
-import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/generation_controls/batch_settings_button.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/generation_controls/generation_controls.dart';
 import 'package:nai_launcher/features/prompt/screens/generation/widgets/generation_controls/random_mode_toggle.dart';
-import 'package:nai_launcher/features/settings/widgets/anlas/anlas_balance_chip.dart';
-import 'package:nai_launcher/features/settings/widgets/anlas/opus_usage_chip.dart';
 import 'package:nai_launcher/shared/widgets/common/draggable_number_input.dart';
 import 'package:nai_launcher/shared/widgets/common/surface_ink_well.dart';
 import 'package:nai_launcher/features/generation/widgets/generation/auto_save_toggle_chip.dart';
@@ -91,8 +79,8 @@ void main() {
         (width: 700.0, textScale: 1.0, singleLine: true),
         (width: 840.0, textScale: 1.0, singleLine: true),
         (width: 320.0, textScale: 3.0, singleLine: false),
-        // 三倍字号下「生成 1 张」与额度、费用和随机开关需要两行。
-        (width: 475.0, textScale: 3.0, singleLine: false),
+        // 三倍字号下「生成 1 张」与随机开关在窄栏需要两行，宽栏保持单行。
+        (width: 475.0, textScale: 3.0, singleLine: true),
         (width: 590.0, textScale: 3.0, singleLine: true),
         (width: 700.0, textScale: 3.0, singleLine: true),
         (width: 840.0, textScale: 3.0, singleLine: true),
@@ -133,7 +121,6 @@ void main() {
           find.byKey(const ValueKey('generation-footer-primary-action')),
         );
         final actionFinders = <Finder>[
-          find.byType(AnlasBalanceChip),
           find.byType(RandomModeToggle),
         ];
         final actionRects = actionFinders.map(tester.getRect).toList();
@@ -143,7 +130,7 @@ void main() {
         expect(find.byType(FittedBox), findsNothing);
         expect(find.byType(SingleChildScrollView), findsNothing);
         expect(find.text('生成 1 张'), findsOneWidget);
-        expect(find.text('7,384'), findsOneWidget);
+        expect(find.text('7,384'), findsNothing);
         expect(find.text('自动保存'), findsNothing);
         expect(primaryRect.height, greaterThanOrEqualTo(48));
         for (final rect in [primaryRect, ...actionRects]) {
@@ -163,16 +150,7 @@ void main() {
               reason: '$reason unexpectedly wrapped',
             );
           }
-          final opusRect = tester.getRect(find.byType(OpusUsageChip));
-          final anlasRect = tester.getRect(find.byType(AnlasBalanceChip));
           final randomRect = tester.getRect(find.byType(RandomModeToggle));
-          expect(opusRect.left, closeTo(footerRect.left, 0.01), reason: reason);
-          expect(
-            opusRect.right,
-            lessThanOrEqualTo(anlasRect.left),
-            reason: reason,
-          );
-          expect(anlasRect.right, lessThan(primaryRect.left), reason: reason);
           expect(primaryRect.right, lessThan(randomRect.left), reason: reason);
           expect(
             randomRect.right,
@@ -499,190 +477,21 @@ void main() {
     }),
   );
 
-  testWidgets('signed-out generate button opens login directly', (
-    tester,
-  ) async {
-    final storage = _MemoryLocalStorageService({
-      StorageKeys.autoSaveImages: false,
-      StorageKeys.showRandomPromptTools: false,
-    });
-    final router = GoRouter(
-      initialLocation: '/',
-      routes: [
-        GoRoute(
-          path: '/',
-          builder: (context, state) => const Scaffold(
-            body: SizedBox(
-              width: 600,
-              height: 180,
-              child: GenerationControls(),
-            ),
-          ),
-        ),
-        GoRoute(
-          path: '/login',
-          name: 'login',
-          builder: (context, state) =>
-              const Scaffold(body: Text('LOGIN_SCREEN_OPENED')),
-        ),
-      ],
-    );
-    addTearDown(router.dispose);
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: _footerOverrides(
-          storage: storage,
-          authStatus: AuthStatus.unauthenticated,
-        ),
-        child: MaterialApp.router(
-          locale: const Locale('zh'),
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          routerConfig: router,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('登录'), findsOneWidget);
-    expect(find.text('生成 1 张'), findsNothing);
-    expect(find.byIcon(Icons.login_rounded), findsOneWidget);
-
-    await tester.tap(find.text('登录'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('LOGIN_SCREEN_OPENED'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('Opus 配额徽章出现时不把生成按钮挤到单独一行', (tester) async {
-    final storage = _MemoryLocalStorageService({
-      StorageKeys.autoSaveImages: false,
-      StorageKeys.showRandomPromptTools: true,
-    });
-
-    for (final width in const [497.0, 520.0, 590.0]) {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: _footerOverrides(
-            storage: storage,
-            subscription: _opusSubscription,
-          ),
-          child: MaterialApp(
-            locale: const Locale('zh'),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            home: Scaffold(
-              body: SizedBox(
-                width: width,
-                height: 240,
-                child: const GenerationControls(compact: true),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-
-      final reason = 'width=$width';
-      final primaryRect = tester.getRect(
-        find.byKey(const ValueKey('generation-footer-primary-action')),
-      );
-      final opusRect = tester.getRect(find.byType(OpusUsageChip));
-      final anlasRect = tester.getRect(find.byType(AnlasBalanceChip));
-
-      expect(opusRect.width, greaterThan(0), reason: reason);
-      expect(
-        anlasRect.center.dy,
-        closeTo(primaryRect.center.dy, 0.01),
-        reason: '$reason 生成按钮被挤到单独一行',
-      );
-      expect(anlasRect.right, lessThan(primaryRect.left), reason: reason);
-      expect(find.text('生成 1 张'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    }
-  });
-
   testWidgets('官网式左栏宽度换行时生成按钮仍排在操作图标下方', (tester) async {
     final storage = _MemoryLocalStorageService({
       StorageKeys.autoSaveImages: false,
       StorageKeys.showRandomPromptTools: true,
     });
 
-    for (final width in const [200.0, 220.0, 240.0]) {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: _footerOverrides(
-            storage: storage,
-            subscription: _opusSubscription,
-          ),
-          child: MaterialApp(
-            locale: const Locale('zh'),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            home: Scaffold(
-              body: SizedBox(
-                width: width,
-                height: 240,
-                child: const GenerationControls(compact: true),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-
-      final reason = 'width=$width';
-      final primaryRect = tester.getRect(
-        find.byKey(const ValueKey('generation-footer-primary-action')),
-      );
-      final actionRects = <Finder>[
-        find.byType(OpusUsageChip),
-        find.byType(AnlasBalanceChip),
-        find.byType(RandomModeToggle),
-      ].map(tester.getRect).toList();
-
-      for (final rect in actionRects) {
-        expect(
-          primaryRect.top,
-          greaterThanOrEqualTo(rect.bottom),
-          reason: '$reason 生成按钮排到了操作图标上方',
-        );
-      }
-      expect(find.text('生成 1 张'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    }
-  });
-
-  testWidgets('额外用量追加显示后底栏在窄屏与大字号下仍完整可达', (tester) async {
-    final storage = _MemoryLocalStorageService({
-      StorageKeys.autoSaveImages: false,
-      StorageKeys.showRandomPromptTools: true,
-    });
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
     for (final scenario in const [
-      (width: 320.0, textScale: 1.0, compact: true),
-      (width: 400.0, textScale: 1.0, compact: true),
-      (width: 600.0, textScale: 1.0, compact: true),
-      (width: 840.0, textScale: 1.0, compact: true),
-      (width: 320.0, textScale: 3.0, compact: true),
-      (width: 600.0, textScale: 3.0, compact: true),
-      (width: 840.0, textScale: 3.0, compact: true),
-      (width: 840.0, textScale: 1.0, compact: false),
-      (width: 1180.0, textScale: 1.0, compact: false),
-      (width: 1600.0, textScale: 1.0, compact: false),
-      (width: 840.0, textScale: 3.0, compact: false),
-      (width: 1180.0, textScale: 3.0, compact: false),
-      (width: 1600.0, textScale: 3.0, compact: false),
+      (width: 200.0, textScale: 1.0, wrapped: false),
+      (width: 320.0, textScale: 3.0, wrapped: true),
+      (width: 360.0, textScale: 3.0, wrapped: false),
     ]) {
-      await tester.binding.setSurfaceSize(Size(scenario.width, 900));
       await tester.pumpWidget(
         ProviderScope(
           overrides: _footerOverrides(
             storage: storage,
-            subscription: _opusExtraUsageSubscription,
           ),
           child: MaterialApp(
             locale: const Locale('zh'),
@@ -695,14 +504,10 @@ void main() {
               child: child!,
             ),
             home: Scaffold(
-              body: Align(
-                alignment: Alignment.topLeft,
-                child: SizedBox(
-                  key: const ValueKey('footer-test-bounds'),
-                  width: scenario.width,
-                  height: 600,
-                  child: GenerationControls(compact: scenario.compact),
-                ),
+              body: SizedBox(
+                width: scenario.width,
+                height: 400,
+                child: const GenerationControls(compact: true),
               ),
             ),
           ),
@@ -711,194 +516,35 @@ void main() {
       await tester.pump();
 
       final reason =
-          'width=${scenario.width}, textScale=${scenario.textScale}, '
-          'compact=${scenario.compact}';
-      final footerRect = tester
-          .getRect(find.byKey(const ValueKey('footer-test-bounds')))
-          .inflate(0.01);
-      final primary = find.byKey(
-        const ValueKey('generation-footer-primary-action'),
+          'width=${scenario.width}, textScale=${scenario.textScale}';
+      final primaryRect = tester.getRect(
+        find.byKey(const ValueKey('generation-footer-primary-action')),
       );
-      final actions = <Finder>[
-        primary,
-        find.byType(OpusUsageChip),
-        find.byType(AnlasBalanceChip),
+      final actionRects = <Finder>[
         find.byType(RandomModeToggle),
-      ];
+      ].map(tester.getRect).toList();
 
-      expect(find.text('45%'), findsOneWidget, reason: reason);
-      expect(find.text('+200%').hitTestable(), findsOneWidget, reason: reason);
-      expect(find.text('生成 1 张'), findsOneWidget, reason: reason);
-      for (final action in actions) {
-        final rect = tester.getRect(action);
-        expect(
-          footerRect.contains(rect.topLeft) &&
-              footerRect.contains(rect.bottomRight),
-          isTrue,
-          reason: '$reason clipped $action at $rect',
-        );
-        expect(action.hitTestable(), findsOneWidget, reason: '$reason $action');
+      for (final rect in actionRects) {
+        if (scenario.wrapped) {
+          expect(
+            primaryRect.top,
+            greaterThanOrEqualTo(rect.bottom),
+            reason: '$reason 生成按钮排到了操作图标上方',
+          );
+        } else {
+          expect(
+            primaryRect.center.dy,
+            closeTo(rect.center.dy, 0.01),
+            reason: '$reason 能放下时应保持单行',
+          );
+        }
       }
-      expect(tester.takeException(), isNull, reason: reason);
+      expect(find.text('生成 1 张'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     }
   });
-  for (final switchAccount in [false, true]) {
-    testWidgets(
-      switchAccount
-          ? 'switching accounts while waiting for the mask abandons generation'
-          : 'the billing dialog and submission use the request at click time',
-      (tester) async {
-        final mask = Uint8List.fromList([1]);
-        final extent = Completer<FocusedInpaintMaskExtent>();
-        final generation = _RecordingGeneration();
-        final clicked = ImageParams(
-          prompt: 'snapshot prompt',
-          model: 'nai-diffusion-4-5-full',
-          width: 1536,
-          height: 1536,
-          steps: 28,
-          nSamples: 3,
-          action: ImageGenerationAction.infill,
-          inpaintStrength: 1,
-          sourceImage: Uint8List.fromList([2]),
-          maskImage: mask,
-        );
-        final container = await _pumpBillingControls(
-          tester,
-          clicked: clicked,
-          generation: generation,
-          overrides: [
-            focusedMaskExtentByImageProvider(
-              mask,
-            ).overrideWith((ref) => extent.future),
-          ],
-        );
-        await tester.tap(find.text('Generate 3'));
-        await tester.pump();
-        expect(generation.submitted, isEmpty);
-        expect(find.text('Continue Generation'), findsNothing);
-
-        if (switchAccount) {
-          final auth =
-              container.read(authNotifierProvider.notifier)
-                  as _SwitchableBillingAuth;
-          auth.switchToSecondAccount();
-        } else {
-          final params =
-              container.read(generationParamsNotifierProvider.notifier)
-                  as _BillingTestParams;
-          params.setBatchCount(1);
-          container.read(imagesPerRequestProvider.notifier).set(2);
-          container.read(imageWorkflowControllerProvider.notifier)
-            ..setMinimumContextMegaPixels(128)
-            ..setFocusedInpaintEnabled(false);
-        }
-        extent.complete(
-          const FocusedInpaintMaskExtent(
-            maskWidth: 1536,
-            maskHeight: 1536,
-            bounds: FocusedInpaintCrop(x: 576, y: 576, width: 384, height: 384),
-          ),
-        );
-        await tester.pumpAndSettle();
-        if (switchAccount) {
-          expect(find.text('Continue Generation'), findsNothing);
-          expect(generation.submitted, isEmpty);
-          return;
-        }
-
-        expect(
-          find.textContaining('estimated to cost 60 Anlas'),
-          findsOneWidget,
-        );
-        expect(generation.submitted, isEmpty);
-        await tester.tap(find.text('Continue Generation'));
-        await tester.pumpAndSettle();
-        expect(generation.submitted.single.params, clicked);
-        expect(generation.submitted.single.batchSize, 1);
-        expect(generation.submitted.single.focus?.enabled, isTrue);
-        expect(generation.submitted.single.focus?.minimumContextMegaPixels, 64);
-      },
-    );
-  }
-
-  const low = OpusUsageInfo(percent: 4.99);
-  const overdrawn = OpusUsageInfo(isNegative: true);
-  for (final (label, usage, steps, threshold, warning) in [
-    ('worst case reaches threshold', low, 28, 30, 'costs up to 30 Anlas'),
-    ('worst case below threshold', low, 28, 31, null),
-    ('both estimates equal', low, 29, 30, 'estimated to cost 30 Anlas'),
-    ('overdrawn quota', overdrawn, 28, 30, 'estimated to cost 30 Anlas'),
-  ]) {
-    testWidgets('generation confirmation when $label', (tester) async {
-      final generation = _RecordingGeneration();
-      await _pumpBillingControls(
-        tester,
-        clicked: ImageParams(prompt: 'quota warning', steps: steps),
-        generation: generation,
-        subscription: _opusSubscription.copyWith(usage: usage),
-        threshold: threshold,
-      );
-      await tester.tap(find.text('Generate 1'));
-      await tester.pumpAndSettle();
-
-      final confirm = find.text('Continue Generation');
-      if (warning != null) {
-        expect(find.textContaining(warning), findsOneWidget);
-        expect(
-          find.textContaining('$threshold Anlas warning threshold'),
-          findsOneWidget,
-        );
-        expect(generation.submitted, isEmpty);
-        await tester.tap(confirm);
-        await tester.pumpAndSettle();
-      }
-      expect(confirm, findsNothing);
-      expect(generation.submitted, hasLength(1));
-    });
-  }
 }
 
-Future<ProviderContainer> _pumpBillingControls(
-  WidgetTester tester, {
-  required ImageParams clicked,
-  required _RecordingGeneration generation,
-  UserSubscription subscription = _plainSubscription,
-  int threshold = 50,
-  List<Override> overrides = const [],
-}) async {
-  final container = ProviderContainer(
-    overrides: [
-      ..._footerOverrides(
-        storage: _MemoryLocalStorageService({
-          StorageKeys.protectionMode: true,
-          StorageKeys.protectionHighAnlasCostThreshold: threshold,
-        }),
-        subscription: subscription,
-        imageGeneration: () => generation,
-        auth: _SwitchableBillingAuth.new,
-      ),
-      generationParamsNotifierProvider.overrideWith(
-        () => _BillingTestParams(clicked),
-      ),
-      imageWorkflowControllerProvider.overrideWith(_BillingTestWorkflow.new),
-      ...overrides,
-    ],
-  );
-  addTearDown(container.dispose);
-  await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: container,
-      child: const MaterialApp(
-        locale: Locale('en'),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: Scaffold(body: GenerationControls(compact: true)),
-      ),
-    ),
-  );
-  return container;
-}
 
 Future<void> _pumpBatchSettingsForm(WidgetTester tester) async {
   tester.view.devicePixelRatio = 1;
@@ -975,72 +621,10 @@ Future<_TestImageGenerationNotifier> _pumpLargeTextBatchControls(
       as _TestImageGenerationNotifier;
 }
 
-class _FixedAuthNotifier extends AuthNotifier {
-  _FixedAuthNotifier(this.status);
 
-  final AuthStatus status;
 
-  @override
-  AuthState build() => AuthState(status: status);
-}
 
-class _SwitchableBillingAuth extends AuthNotifier {
-  @override
-  AuthState build() =>
-      const AuthState(status: AuthStatus.authenticated, accountId: 'first');
 
-  void switchToSecondAccount() => state = state.copyWith(accountId: 'second');
-}
-
-class _BillingTestParams extends GenerationParamsNotifier {
-  _BillingTestParams(this.clicked);
-
-  final ImageParams clicked;
-
-  @override
-  ImageParams build() => clicked;
-
-  void setBatchCount(int count) => state = state.copyWith(nSamples: count);
-}
-
-class _BillingTestWorkflow extends ImageWorkflowController {
-  @override
-  ImageWorkflowState build() => const ImageWorkflowState(
-    focusedInpaintEnabled: true,
-    minimumContextMegaPixels: 64,
-  );
-}
-
-class _RecordingGeneration extends ImageGenerationNotifier {
-  final submitted =
-      <
-        ({ImageParams params, int? batchSize, GenerationFocusedSnapshot? focus})
-      >[];
-
-  @override
-  ImageGenerationState build() => const ImageGenerationState();
-
-  @override
-  generate(
-    ImageParams params, {
-    GenerationTask? task,
-    int? batchSizeOverride,
-    bool preserveCharacterSnapshot = false,
-    GenerationFocusedSnapshot? focusedOverride,
-    bool bypassRandomPrompt = false,
-  }) {
-    submitted.add((
-      params: params,
-      batchSize: batchSizeOverride,
-      focus: focusedOverride,
-    ));
-    // 走生成器的忙碌保护，只记录提交参数。
-    state = const ImageGenerationState(isSubmitting: true);
-    final outcome = super.generate(params);
-    state = const ImageGenerationState();
-    return outcome;
-  }
-}
 
 class _TestImageGenerationNotifier extends ImageGenerationNotifier {
   int cancelCount = 0;
@@ -1110,46 +694,16 @@ class _TestQueueExecutionNotifier extends QueueExecutionNotifier {
   QueueExecutionState build() => const QueueExecutionState();
 }
 
-class _FixedSubscriptionNotifier extends SubscriptionNotifier {
-  _FixedSubscriptionNotifier(this.subscription);
 
-  final UserSubscription subscription;
-
-  @override
-  SubscriptionState build() => SubscriptionState.loaded(subscription);
-}
-
-const _plainSubscription = UserSubscription(
-  tier: 1,
-  active: true,
-  trainingStepsLeft: TrainingStepsInfo(fixedTrainingStepsLeft: 7384),
-);
 
 /// tier 3 且带配额，才会让 Opus 徽章真正占位（默认模型 V5 有配额上限）。
-const _opusSubscription = UserSubscription(
-  tier: 3,
-  active: true,
-  trainingStepsLeft: TrainingStepsInfo(fixedTrainingStepsLeft: 7384),
-  usage: OpusUsageInfo(percent: 67),
-);
 
-const _opusExtraUsageSubscription = UserSubscription(
-  tier: 3,
-  active: true,
-  trainingStepsLeft: TrainingStepsInfo(fixedTrainingStepsLeft: 7384),
-  usage: OpusUsageInfo(percent: 45, purchasedPercent: 200),
-);
+
 
 List<Override> _footerOverrides({
   required LocalStorageService storage,
-  AuthStatus authStatus = AuthStatus.authenticated,
-  UserSubscription subscription = _plainSubscription,
   ImageGenerationNotifier Function()? imageGeneration,
-  AuthNotifier Function()? auth,
 }) => [
-  authNotifierProvider.overrideWith(
-    auth ?? () => _FixedAuthNotifier(authStatus),
-  ),
   if (imageGeneration != null)
     imageGenerationNotifierProvider.overrideWith(imageGeneration),
   localStorageServiceProvider.overrideWith((ref) => storage),
@@ -1158,9 +712,4 @@ List<Override> _footerOverrides({
     _TestReplicationQueueNotifier.new,
   ),
   queueExecutionNotifierProvider.overrideWith(_TestQueueExecutionNotifier.new),
-  subscriptionNotifierProvider.overrideWith(
-    () => _FixedSubscriptionNotifier(subscription),
-  ),
-  estimatedCostProvider.overrideWith((ref) => 0),
-  isFreeGenerationProvider.overrideWith((ref) => true),
 ];

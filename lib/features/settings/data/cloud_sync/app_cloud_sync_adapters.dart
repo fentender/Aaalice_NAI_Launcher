@@ -12,9 +12,7 @@ import '../../../prompt/data/models/prompt/tag_favorite.dart';
 import '../../../prompt/data/models/prompt/tag_template.dart';
 import '../../../gallery/data/repositories/gallery_folder_repository.dart';
 import '../../../prompt/data/services/fixed_tag/fixed_tag_usage_record_store.dart';
-import '../../../generation/data/services/precise_ref_library_storage_service.dart';
 import '../../../prompt/data/services/tag_library_io_service.dart';
-import '../../../generation/data/services/vibe_library_storage_service.dart';
 import '../../../gallery/data/repositories/online_gallery_local_favorites_repository.dart';
 import '../../../gallery/data/repositories/online_gallery_blacklist_repository.dart';
 import '../../../gallery/data/services/gallery/gallery_album_sidecar_service.dart';
@@ -26,9 +24,7 @@ import 'fixed_tag_usage_cloud_sync_adapter.dart';
 import 'gallery_album_cloud_sync_adapter.dart';
 import 'online_favorites_cloud_sync_adapter.dart';
 import 'portable_sync_record.dart';
-import 'precise_ref_cloud_sync_adapter.dart';
 import 'strict_hive_cloud_sync_adapter.dart';
-import 'vibe_library_cloud_sync_adapter.dart';
 import 'user_tag_library_cloud_sync_adapter.dart';
 
 GalleryAlbum galleryAlbumFromRecord(GalleryAlbumRecord record) {
@@ -47,8 +43,6 @@ GalleryAlbum galleryAlbumFromRecord(GalleryAlbumRecord record) {
 
 CloudSyncDataAdapterRegistry createAppCloudSyncAdapterRegistry({
   required LocalStorageService localStorage,
-  required VibeLibraryStorageService vibeLibrary,
-  required PreciseRefLibraryStorageService preciseRefLibrary,
   required OnlineGalleryLocalFavoritesRepository onlineFavorites,
   required TagLibraryIOService tagLibraryIO,
   required bool Function() isFfdkjInstalled,
@@ -184,8 +178,6 @@ CloudSyncDataAdapterRegistry createAppCloudSyncAdapterRegistry({
       getRootPath: GalleryFolderRepository.instance.getRootPath,
     ),
     FixedTagUsageCloudSyncAdapter(FixedTagUsageRecordStore()),
-    VibeLibraryCloudSyncAdapter(vibeLibrary),
-    PreciseRefCloudSyncAdapter(preciseRefLibrary),
     FfdkjInstallIntentAdapter(
       isInstalled: isFfdkjInstalled,
       recordPendingIntent: recordPendingFfdkjInstallIntent,

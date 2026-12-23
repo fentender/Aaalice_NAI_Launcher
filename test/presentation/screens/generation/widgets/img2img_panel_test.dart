@@ -4,18 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/features/generation/utils/focused_inpaint_utils.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/generation/providers/cost_estimate_provider.dart';
 import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
-import 'package:nai_launcher/features/generation/providers/generation/novel_ai_upscale_task_provider.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/img2img_panel.dart';
-import 'package:nai_launcher/features/generation/screens/generation/widgets/img2img_source_preview.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/image_editor_types.dart';
 
-import '../../../../helpers/ink_expectations.dart';
 import '../../../../helpers/light_theme_contrast.dart';
 
 void main() {
@@ -154,7 +148,7 @@ void main() {
       expect(params.sourceImage, same(bytes));
     });
 
-    testWidgets('点击导演工具会导航到独立页面而不抛异常', (tester) async {
+    testWidgets('电脑工作流下展开面板不显示旧云端调整与导演工具控件', (tester) async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await tester.binding.setSurfaceSize(const Size(1400, 1600));
@@ -164,6 +158,7 @@ void main() {
         imageWorkflowControllerProvider.notifier,
       );
       controller.replaceSourceImage(_testImageBytes);
+      controller.enterInpaintMode();
       controller.setPanelExpanded(true);
 
       await tester.pumpWidget(
@@ -177,262 +172,12 @@ void main() {
           ),
         ),
       );
-
       await tester.pumpAndSettle();
 
-      expect(find.text('导演工具'), findsWidgets);
+      expect(find.text('导演工具'), findsNothing);
+      expect(find.text('Focused Inpainting（聚焦重绘）'), findsNothing);
+      expect(find.byType(SwitchListTile), findsNothing);
       expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('重绘模式下应显示聚焦重绘控件', (tester) async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      await tester.binding.setSurfaceSize(const Size(1400, 1600));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      final controller = container.read(
-        imageWorkflowControllerProvider.notifier,
-      );
-      controller.replaceSourceImage(_testImageBytes);
-      controller.enterInpaintMode();
-      controller.setPanelExpanded(true);
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const MaterialApp(
-            locale: Locale('zh'),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            home: Scaffold(body: Img2ImgPanel()),
-          ),
-        ),
-      );
-
-      await tester.pumpAndSettle();
-
-      expect(find.text('Focused Inpainting（聚焦重绘）'), findsOneWidget);
-      expect(find.textContaining('Minimum Context Area'), findsNothing);
-      expect(find.textContaining('重绘编辑器左上角按钮'), findsOneWidget);
-    });
-
-    testWidgets('聚焦框取自费用预估共用的蒙版外接矩形，有选区时不再计算', (tester) async {
-      const extent = FocusedInpaintMaskExtent(
-        maskWidth: 8,
-        maskHeight: 8,
-        bounds: FocusedInpaintCrop(x: 2, y: 2, width: 3, height: 3),
-      );
-      var extentBuilds = 0;
-      final container = ProviderContainer(
-        overrides: [
-          focusedInpaintMaskExtentProvider.overrideWith((ref) {
-            extentBuilds += 1;
-            return extent;
-          }),
-        ],
-      );
-      addTearDown(container.dispose);
-      await tester.binding.setSurfaceSize(const Size(1400, 1600));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final controller = container.read(
-        imageWorkflowControllerProvider.notifier,
-      );
-      controller.replaceSourceImage(_testImageBytes);
-      controller.enterInpaintMode();
-      controller.setFocusedInpaintEnabled(true);
-      controller.onMaskChanged(_testImageBytes);
-      controller.setPanelExpanded(true);
-      Img2ImgSourcePreview preview() =>
-          tester.widget(find.byType(Img2ImgSourcePreview));
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const MaterialApp(
-            locale: Locale('zh'),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            home: Scaffold(body: Img2ImgPanel()),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(preview().maskExtent.value, same(extent));
-      expect(extentBuilds, 1);
-
-      controller.setFocusedSelectionRect(const Rect.fromLTWH(1, 1, 4, 4));
-      await tester.pumpAndSettle();
-
-      expect(preview().maskExtent.value, isNull);
-      expect(extentBuilds, 1);
-    });
-
-    testWidgets('增强面板里的开关行按压反馈画在面板底色之上', (tester) async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      await tester.binding.setSurfaceSize(const Size(1400, 1600));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      final controller = container.read(
-        imageWorkflowControllerProvider.notifier,
-      );
-      controller.replaceSourceImage(_testImageBytes);
-      controller.enterEnhanceMode();
-      controller.setPanelExpanded(true);
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const MaterialApp(
-            locale: Locale('zh'),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            home: Scaffold(body: SingleChildScrollView(child: Img2ImgPanel())),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      final toggle = find.byType(SwitchListTile);
-      await tester.ensureVisible(toggle);
-      await tester.pumpAndSettle();
-      final panel = find
-          .ancestor(of: toggle, matching: find.byType(Container))
-          .first;
-      final theme = Theme.of(tester.element(panel));
-      final press = await pressAndHold(tester, toggle);
-      expectInkOnTop(
-        tester,
-        panel,
-        ink: theme.highlightColor,
-        below: theme.colorScheme.surfaceContainerHigh,
-      );
-      await press.cancel();
-      await tester.pumpAndSettle();
-    });
-
-    testWidgets('NovelAI 超分点数显示在开始超分按钮内', (tester) async {
-      final container = ProviderContainer(
-        overrides: [
-          localStorageServiceProvider.overrideWith(
-            (ref) => _MemoryLocalStorageService(),
-          ),
-          isFreeGenerationProvider.overrideWith((ref) => false),
-          estimatedCostProvider.overrideWith((ref) => 10),
-          isBalanceInsufficientProvider.overrideWith((ref) => false),
-        ],
-      );
-      addTearDown(container.dispose);
-      await tester.binding.setSurfaceSize(const Size(1400, 1600));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      final controller = container.read(
-        imageWorkflowControllerProvider.notifier,
-      );
-      controller.replaceSourceImage(_testImageBytes);
-      controller.enterUpscaleMode();
-      controller.setPanelExpanded(true);
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const MaterialApp(
-            locale: Locale('zh'),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            home: Scaffold(body: Img2ImgPanel()),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      final expectedCost = container.read(estimatedCostProvider);
-      final startButton = find.widgetWithText(FilledButton, '开始超分');
-      final costBadge = find.byKey(const ValueKey('upscale_anlas_cost_badge'));
-
-      expect(expectedCost, greaterThan(0));
-      expect(startButton, findsOneWidget);
-      expect(
-        find.descendant(of: startButton, matching: costBadge),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: costBadge,
-          matching: find.text(expectedCost.toString()),
-        ),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('NovelAI 超分离开页面后返回仍显示运行状态', (tester) async {
-      final container = ProviderContainer(
-        overrides: [
-          localStorageServiceProvider.overrideWith(
-            (ref) => _MemoryLocalStorageService(),
-          ),
-          novelAiUpscaleTaskProvider.overrideWith(
-            _TestNovelAiUpscaleTaskNotifier.new,
-          ),
-          isFreeGenerationProvider.overrideWith((ref) => false),
-          estimatedCostProvider.overrideWith((ref) => 10),
-          isBalanceInsufficientProvider.overrideWith((ref) => false),
-        ],
-      );
-      var containerDisposed = false;
-      addTearDown(() {
-        if (!containerDisposed) container.dispose();
-      });
-      await tester.binding.setSurfaceSize(const Size(1400, 1600));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      final controller = container.read(
-        imageWorkflowControllerProvider.notifier,
-      );
-      controller.replaceSourceImage(_testImageBytes);
-      controller.enterUpscaleMode();
-      controller.setPanelExpanded(true);
-      await tester.pump(const Duration(milliseconds: 1));
-      final taskNotifier =
-          container.read(novelAiUpscaleTaskProvider.notifier)
-              as _TestNovelAiUpscaleTaskNotifier;
-      taskNotifier.start();
-
-      Future<void> pumpPanel() => tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const MaterialApp(
-            locale: Locale('zh'),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            home: Scaffold(body: Img2ImgPanel()),
-          ),
-        ),
-      );
-
-      await pumpPanel();
-      await tester.pump(const Duration(milliseconds: 1));
-      expect(find.byType(LinearProgressIndicator), findsOneWidget);
-
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump(const Duration(milliseconds: 1));
-      expect(container.read(novelAiUpscaleTaskProvider).isRunning, isTrue);
-
-      await pumpPanel();
-      await tester.pump(const Duration(milliseconds: 1));
-      expect(find.byType(LinearProgressIndicator), findsOneWidget);
-      expect(
-        tester
-            .widget<FilledButton>(find.widgetWithText(FilledButton, '开始超分'))
-            .onPressed,
-        isNull,
-      );
-
-      await tester.pumpWidget(const SizedBox.shrink());
-      container.dispose();
-      containerDisposed = true;
-      await tester.pump(const Duration(milliseconds: 1));
     });
 
     testWidgets('浅色主题下展开面板不应出现贴在面板底色上的近白色文字', (tester) async {
@@ -462,34 +207,3 @@ void main() {
 final Uint8List _testImageBytes = Uint8List.fromList(
   img.encodePng(img.Image(width: 8, height: 8)),
 );
-
-class _MemoryLocalStorageService extends LocalStorageService {
-  final Map<String, Object?> _values = {};
-
-  @override
-  T? getSetting<T>(String key, {T? defaultValue}) {
-    final value = _values.containsKey(key) ? _values[key] : defaultValue;
-    return value as T?;
-  }
-
-  @override
-  Future<void> setSetting<T>(String key, T value) async {
-    _values[key] = value;
-  }
-
-  @override
-  Future<void> deleteSetting(String key) async {
-    _values.remove(key);
-  }
-}
-
-class _TestNovelAiUpscaleTaskNotifier extends NovelAiUpscaleTaskNotifier {
-  @override
-  NovelAiUpscaleTaskState build() => const NovelAiUpscaleTaskState();
-
-  void start() {
-    state = const NovelAiUpscaleTaskState(
-      status: NovelAiUpscaleTaskStatus.running,
-    );
-  }
-}

@@ -19,6 +19,7 @@ import 'package:nai_launcher/features/generation/data/services/inpaint_draft_fil
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_image_observation_ledger.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/manual_inpaint_toolbox.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/queue/providers/queued_generation_request.dart';
 import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/image_editor_types.dart';
 

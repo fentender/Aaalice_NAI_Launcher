@@ -85,19 +85,7 @@ final class ApplicationGenerationImageWorkflowLauncher
         await _openGeneration();
         return const {};
       case GenerationImageWorkflowMode.director:
-        await _launchUi(
-          ImageWorkflowLauncher.openDirectorToolsFromRef(
-            _rootContext(),
-            _ref,
-            imageBytes,
-            isCurrent: isCurrent,
-          ).then((applied) async {
-            if (applied && isCurrent()) await _openGeneration();
-          }),
-          mode,
-          reference,
-        );
-        return const {'started': true, 'awaiting_user': true};
+        throw UnsupportedError('Director Tools is unavailable.');
       case GenerationImageWorkflowMode.enhance:
         ImageWorkflowLauncher.openEnhanceFromRef(_ref, imageBytes);
         await _openGeneration();

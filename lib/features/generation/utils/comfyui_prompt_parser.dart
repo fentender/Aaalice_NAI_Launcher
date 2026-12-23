@@ -1,9 +1,7 @@
-import '../../character/data/models/character/character_prompt.dart';
 import 'comfyui_prompt_parser/and_mask_parser.dart';
 import 'comfyui_prompt_parser/couple_parser.dart';
 import 'comfyui_prompt_parser/models/comfyui_parse_result.dart';
 import 'comfyui_prompt_parser/pipe_parser.dart';
-import 'comfyui_prompt_parser/position_converter.dart';
 import 'comfyui_prompt_parser/syntax_detector.dart';
 
 // 导出子模块
@@ -54,41 +52,5 @@ class ComfyuiPromptParser {
   /// 快速检测是否为 ComfyUI 多角色语法
   static bool isComfyuiMultiCharacter(String input) {
     return ComfyuiSyntaxDetector.isComfyuiMultiCharacter(input);
-  }
-
-  /// 将解析结果转换为 NAI 角色列表
-  ///
-  /// [result] 解析结果
-  /// [usePosition] 是否使用位置信息
-  static List<CharacterPrompt> toNaiCharacters(
-    ComfyuiParseResult result, {
-    required bool usePosition,
-  }) {
-    final characters = <CharacterPrompt>[];
-
-    for (var i = 0; i < result.characters.length; i++) {
-      final parsed = result.characters[i];
-
-      // 确定位置
-      CharacterPosition? position;
-      CharacterPositionMode positionMode = CharacterPositionMode.aiChoice;
-
-      if (usePosition && parsed.position != null) {
-        position = PositionConverter.toNaiPosition(parsed.position!);
-        positionMode = CharacterPositionMode.custom;
-      }
-
-      characters.add(
-        CharacterPrompt.create(
-          name: 'Character ${i + 1}',
-          gender: parsed.inferredGender ?? CharacterGender.female,
-          prompt: parsed.prompt,
-          positionMode: positionMode,
-          customPosition: position,
-        ),
-      );
-    }
-
-    return characters;
   }
 }

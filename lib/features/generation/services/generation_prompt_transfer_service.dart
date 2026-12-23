@@ -1,9 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/api_constants.dart';
-import '../../character/data/models/character/character_prompt.dart';
 import '../../gallery/data/models/online_gallery/ai_tag_generation_info.dart';
-import '../../character/providers/character_prompt_provider.dart';
 import '../providers/image_generation_provider.dart';
 import '../../prompt/providers/pending_prompt_provider.dart';
 import '../../prompt/services/prompt_formatting_policy.dart';
@@ -251,17 +249,6 @@ class GenerationPromptTransferService {
     if (negative != null && negative.isNotEmpty) {
       notifier.updateNegativePrompt(normalize(negative));
     }
-  }
-
-  /// 角色提示词与主提示词走同一条规范化后整体替换。
-  void replaceCharacterPrompts(List<CharacterPrompt> characters) {
-    _ref.read(characterPromptNotifierProvider.notifier).replaceAll([
-      for (final character in characters)
-        character.copyWith(
-          prompt: normalize(character.prompt),
-          negativePrompt: normalize(character.negativePrompt),
-        ),
-    ]);
   }
 
   /// 外部来源可能是 SD 语法，转换常开；格式化与补空格按用户设置。

@@ -1,3 +1,4 @@
+import 'package:nai_launcher/features/prompt/data/models/prompt/tag_gender.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
@@ -6,7 +7,6 @@ import '../../../../shared/adaptive/adaptive_presenter.dart';
 import '../../../generation/utils/comfyui_prompt_parser.dart';
 import '../../../generation/utils/comfyui_prompt_parser/models/comfyui_parse_result.dart';
 import '../../../generation/utils/comfyui_prompt_parser/position_converter.dart';
-import '../../../character/data/models/character/character_prompt.dart';
 import '../../../gallery/data/models/metadata/metadata_import_options.dart';
 import '../../../gallery/widgets/metadata/metadata_import_radio_group.dart';
 

@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -7,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_dashboard_snapshot.dart';
 import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_parameter.dart';
 import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_statistics.dart';
-import 'package:nai_launcher/features/settings/data/services/anlas_statistics_service.dart';
 import 'package:nai_launcher/features/gallery/data/services/statistics_service.dart';
 import 'package:nai_launcher/features/gallery/screens/statistics/utils/statistics_formatter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,20 +15,7 @@ void main() {
   final stats = _dashboardStatistics();
 
   setUp(() {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    SharedPreferences.setMockInitialValues({
-      'anlas_daily_stats': jsonEncode([
-        for (var day = 0; day < 60; day++)
-          DailyAnlasStat(
-            date: today.subtract(Duration(days: day)),
-            cost: 98765 + day,
-          ).toJson(),
-      ]),
-      'anlas_stats_coverage_start': today
-          .subtract(const Duration(days: 400))
-          .toIso8601String(),
-    });
+    SharedPreferences.setMockInitialValues({});
   });
 
   for (final locale in const [Locale('zh'), Locale('en')]) {
@@ -73,8 +57,6 @@ void main() {
               ),
             ),
             find.text('120456'),
-            find.byKey(const ValueKey('anlas-period-total')),
-            find.byKey(const ValueKey('anlas-period-average')),
           ];
           for (final number in keyNumbers) {
             expect(number, findsOneWidget, reason: '$config $number');

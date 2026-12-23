@@ -1,5 +1,4 @@
 enum SettingsSection {
-  account('account'),
   appearance('appearance'),
   generation('generation'),
   agent('agent'),
@@ -17,6 +16,6 @@ enum SettingsSection {
 
   static SettingsSection fromId(String? value) => values.firstWhere(
     (section) => section.id == value,
-    orElse: () => SettingsSection.account,
+    orElse: () => SettingsSection.appearance,
   );
 }

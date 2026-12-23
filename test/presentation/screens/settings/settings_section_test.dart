@@ -5,7 +5,7 @@ void main() {
   test('settings navigation uses stable IDs independent of list indexes', () {
     expect(SettingsSection.fromId('agent'), SettingsSection.agent);
     expect(SettingsSection.fromId('generation'), SettingsSection.generation);
-    expect(SettingsSection.fromId('missing'), SettingsSection.account);
+    expect(SettingsSection.fromId('missing'), SettingsSection.appearance);
     expect(
       SettingsSection.values.map((section) => section.id).toSet().length,
       SettingsSection.values.length,

@@ -6,10 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../autocomplete/autocomplete_settings.dart'
     as completion_settings;
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/adaptive/interaction_policy.dart';
 import '../../../../generation/providers/image_generation_provider.dart';
 import '../../../providers/prompt_regex_rules_provider.dart';
-import '../../../../character/widgets/character/character_prompt_button.dart';
 import '../../../../../shared/widgets/common/horizontal_action_strip.dart';
 import '../../../widgets/prompt/fixed_tags_button.dart';
 import '../../../widgets/prompt/regex_rules_dialog.dart';
@@ -96,15 +94,6 @@ class PromptInputToolbar extends ConsumerWidget {
             ),
           );
         }
-        final touchCharacter =
-            context.interactionPolicy.shouldExposeTouchAlternatives
-            ? const _MobilePromptToolbarAction(
-                actionKey: ValueKey(
-                  'generation_prompt_mobile_character_action',
-                ),
-                child: CharacterPromptButton(),
-              )
-            : null;
         if (constraints.maxWidth < 600) {
           final primary = _fullscreenToolbar();
           final typeSwitch = PromptTypeSwitch(
@@ -132,19 +121,18 @@ class PromptInputToolbar extends ConsumerWidget {
                   ],
                 ),
               const SizedBox(height: 4),
-              Wrap(
-                key: const ValueKey('generation_prompt_mobile_secondary_row'),
+              const Wrap(
+                key: ValueKey('generation_prompt_mobile_secondary_row'),
                 spacing: 6,
                 runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const _MobilePromptToolbarAction(
+                  _MobilePromptToolbarAction(
                     actionKey: ValueKey(
                       'generation_prompt_mobile_fixed_tags_action',
                     ),
                     child: FixedTagsButton(),
                   ),
-                  ?touchCharacter,
                 ],
               ),
             ],
@@ -164,7 +152,6 @@ class PromptInputToolbar extends ConsumerWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 const FixedTagsButton(compact: true),
-                if (!constraints.hasBoundedWidth) ?touchCharacter,
                 toolbar,
               ],
             ),
@@ -475,15 +462,6 @@ class _MobileFullscreenToolbar extends StatelessWidget {
                           'generation_prompt_mobile_secondary_row',
                         ),
                         children: [
-                          _MobilePromptToolbarAction(
-                            actionKey: const ValueKey(
-                              'generation_prompt_mobile_character_action',
-                            ),
-                            child: CharacterPromptButton(
-                              onManage: commands.showMobileCharacterManager,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
                           const _MobilePromptToolbarAction(
                             actionKey: ValueKey(
                               'generation_prompt_mobile_fixed_tags_action',

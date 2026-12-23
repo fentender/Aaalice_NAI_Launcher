@@ -7,11 +7,7 @@ import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 
 import '../../features/agent/agent/resources/agent_chat_resource_drag_format.dart';
 import '../../features/agent/agent/resources/agent_chat_resource_reference.dart';
-import '../../features/generation/data/models/precise_ref/precise_ref_library_entry.dart';
-import '../../features/generation/data/models/vibe/vibe_library_entry.dart';
-import '../../features/generation/data/services/precise_ref_library_storage_service.dart';
 import '../../features/agent/agent_chat/services/agent_resource_resolver.dart';
-import '../../features/generation/providers/vibe_library_provider.dart';
 import 'card_drag_format.dart';
 import 'dropped_file_reader.dart';
 import '../../features/gallery/utils/gallery_drop_reader.dart' show galleryInternalDragPathFromLocalData;
@@ -62,8 +58,8 @@ class CardDropPolicy {
 class CardDroppedResource {
   const CardDroppedResource({this.file, this.vibe, this.preciseReference});
   final DroppedFileData? file;
-  final VibeLibraryEntry? vibe;
-  final PreciseRefLibraryEntry? preciseReference;
+  final Object? vibe;
+  final Object? preciseReference;
 
   DroppedFileData get image {
     final value = file;
@@ -77,39 +73,17 @@ class CardDroppedResource {
 final cardDropReaderProvider = Provider(CardDropReader.new);
 
 class CardDropReader {
-  CardDropReader(this._ref) : _resolver = AgentResourceResolver(_ref);
-  final Ref _ref;
+  CardDropReader(Ref ref) : _resolver = AgentResourceResolver(ref);
   final AgentResourceResolver _resolver;
 
   Future<CardDroppedResource> read(DropItem item) async {
     final reference = decodeLocalAgentResource(item.localData);
     if (reference?.kind == AgentChatResourceKind.vibeLibraryEntry) {
-      final owner = _ref.read(vibeLibraryNotifierProvider.notifier);
-      final entry = (await owner.resolveEntriesByIds([
-        reference!.resourceId,
-      ])).singleOrNull;
-      if (entry == null) {
-        throw StateError('Vibe is unavailable: ${reference.resourceId}');
-      }
-      return CardDroppedResource(vibe: entry);
+      throw StateError('Vibe is unavailable: ${reference!.resourceId}');
     }
     if (reference?.kind == AgentChatResourceKind.preciseRefLibraryEntry) {
-      final storage = _ref.read(preciseRefLibraryStorageServiceProvider);
-      final entry = (await storage.getAllEntries())
-          .where((entry) => entry.id == reference!.resourceId)
-          .singleOrNull;
-      if (entry == null) {
-        throw StateError(
-          'Precise reference is unavailable: ${reference!.resourceId}',
-        );
-      }
-      return CardDroppedResource(
-        preciseReference: entry,
-        file: DroppedFileData(
-          bytes: await File(entry.imagePath).readAsBytes(),
-          fileName: p.basename(entry.imagePath),
-          sourcePath: entry.imagePath,
-        ),
+      throw StateError(
+        'Precise reference is unavailable: ${reference!.resourceId}',
       );
     }
     final path = galleryInternalDragPathFromLocalData(item.localData);
@@ -128,9 +102,7 @@ class CardDropReader {
       if (bytes == null || bytes.isEmpty) {
         throw StateError('Image is unavailable: ${reference.resourceId}');
       }
-      final extension = PreciseRefLibraryStorageService.detectImageExtension(
-        bytes,
-      );
+      final extension = _detectImageExtension(bytes);
       return CardDroppedResource(
         file: DroppedFileData(
           bytes: bytes,
@@ -140,6 +112,27 @@ class CardDropReader {
       );
     }
     throw StateError('This item is not an internal card resource');
+  }
+
+  static String _detectImageExtension(List<int> bytes) {
+    if (bytes.length >= 3 &&
+        bytes[0] == 0xFF &&
+        bytes[1] == 0xD8 &&
+        bytes[2] == 0xFF) {
+      return '.jpg';
+    }
+    if (bytes.length >= 12 &&
+        bytes[0] == 0x52 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x46 &&
+        bytes[8] == 0x57 &&
+        bytes[9] == 0x45 &&
+        bytes[10] == 0x42 &&
+        bytes[11] == 0x50) {
+      return '.webp';
+    }
+    return '.png';
   }
 }
 

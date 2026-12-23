@@ -38,21 +38,18 @@ extension _CanvasEditing on _StudioEditorState {
   // 外部工具与导入仍更新生成参数。只合并实际变动的字段，保留编辑器内未参与生成的词。
   void readCanvas() {
     final params = ref.read(generationParamsNotifierProvider);
-    final people = ref.read(characterPromptNotifierProvider).characters;
-    final ids = people.map((c) => c.id).toList();
-    final values = [
+    final values = <String>[
       params.prompt,
       params.negativePrompt,
-      for (final c in people) ...[c.prompt, c.negativePrompt],
     ];
-    var previous = canvasState.published;
+    final previous = canvasState.published;
     final model = modelKey;
     if (previous == null || canvasState.model != model) {
       releaseEditor();
       resetPanel();
       field = 0;
       canvasState.model = model;
-      canvasState.characters = ids;
+      canvasState.characters = const [];
       original = doc = StudioDraft(
         values,
         libraryId: previous == null ? null : doc.libraryId,
@@ -60,27 +57,6 @@ extension _CanvasEditing on _StudioEditorState {
       canvasState.published = values;
       attachEditor();
       return;
-    }
-    final oldIds = canvasState.characters;
-    if (!listEquals(ids, oldIds)) {
-      final moved = <int, int>{0: 0, 1: 1};
-      for (final (index, id) in oldIds.indexed) {
-        final at = ids.indexOf(id);
-        if (at < 0) continue;
-        moved[2 + index * 2] = 2 + at * 2;
-        moved[3 + index * 2] = 3 + at * 2;
-      }
-      final raw = [...values];
-      final published = [...values];
-      for (final entry in moved.entries) {
-        raw[entry.value] = doc.fields[entry.key];
-        published[entry.value] = previous[entry.key];
-      }
-      doc = doc.remapFields(raw, moved);
-      beforeRandom = afterRandom = null;
-      selectedWords.clear();
-      canvasState.characters = ids;
-      previous = canvasState.published = published;
     }
     if (listEquals(previous, values)) return;
     for (var index = 0; index < values.length; index++) {
@@ -106,22 +82,6 @@ extension _CanvasEditing on _StudioEditorState {
     final notifier = ref.read(generationParamsNotifierProvider.notifier);
     if (previous[0] != next[0]) notifier.updatePrompt(next[0]);
     if (previous[1] != next[1]) notifier.updateNegativePrompt(next[1]);
-    final people = ref.read(characterPromptNotifierProvider).characters;
-    for (final (i, character) in people.indexed) {
-      final start = 2 + i * 2;
-      if (previous[start] == next[start] &&
-          previous[start + 1] == next[start + 1]) {
-        continue;
-      }
-      ref
-          .read(characterPromptNotifierProvider.notifier)
-          .updateCharacter(
-            character.copyWith(
-              prompt: next[start],
-              negativePrompt: next[start + 1],
-            ),
-          );
-    }
     canvasState.published = next;
   }
 
@@ -163,49 +123,12 @@ extension _CanvasEditing on _StudioEditorState {
     final fields = doc.effectiveFields;
     final novel = !isCanvas
         ? work.version(doc, computer, candidate: binding).novel
-        : local
-        ? null
-        : ref
-              .read(imageGenerationNotifierProvider.notifier)
-              .previewPrompt(current);
+        : null;
     final localText = local
         ? computer.canvasPrompts(current, withCharacters: false)
         : null;
     final characters = <CharacterPromptInfo>[];
-    if (novel != null) {
-      for (final c in novel.characters) {
-        characters.add(
-          CharacterPromptInfo(
-            prompt: c.prompt,
-            negativePrompt: c.negativePrompt,
-            position: c.position,
-            centerX: c.positionX,
-            centerY: c.positionY,
-          ),
-        );
-      }
-    } else if (local && computer.includeCharacters) {
-      final resolved =
-          ref.read(resolvedCanvasPromptProvider) ==
-          ResolvedCanvasPrompt.textOf(current);
-      final aliases = ref.read(aliasResolverServiceProvider.notifier);
-      String resolve(String text) =>
-          resolved ? text : aliases.resolveAliases(text);
-      for (final (index, c)
-          in ref.read(characterPromptNotifierProvider).characters.indexed) {
-        if (!c.enabled) continue;
-        final field = 2 + index * 2;
-        characters.add(
-          CharacterPromptInfo(
-            prompt: resolve(fields[field]),
-            negativePrompt: resolve(fields[field + 1]),
-            position: c.customPosition?.toNaiString(),
-            centerX: c.customPosition?.column,
-            centerY: c.customPosition?.row,
-          ),
-        );
-      }
-    } else if (!isCanvas) {
+    if (!isCanvas) {
       final positions =
           work.metadata?.characterInfos ?? const <CharacterPromptInfo>[];
       final recordedFields = work.record.fields;
@@ -273,11 +196,7 @@ extension _CanvasEditing on _StudioEditorState {
             ? computer.canvasTextParameters
             : null,
         characters: characters,
-        useCoords:
-            novel?.useCoords ??
-            (isCanvas
-                ? !ref.read(characterPromptNotifierProvider).globalAiChoice
-                : work.metadata?.characterUseCoords ?? false),
+        useCoords: false,
       ),
     );
   }
@@ -291,7 +210,6 @@ extension _CanvasEditing on _StudioEditorState {
           (p) => (p.model, p.prompt, p.negativePrompt),
         ),
       );
-      ref.watch(characterPromptNotifierProvider);
       ref.watch(localGenerationProvider);
       ref.watch(imageWorkflowControllerProvider);
       readCanvas();

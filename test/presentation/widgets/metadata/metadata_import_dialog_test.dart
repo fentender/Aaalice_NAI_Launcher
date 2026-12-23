@@ -8,7 +8,6 @@ import 'package:nai_launcher/features/prompt/autocomplete/tag_translation_lookup
 import 'package:nai_launcher/core/constants/api_constants.dart';
 import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
 import 'package:nai_launcher/features/gallery/data/models/metadata/metadata_import_options.dart';
-import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/prompt/utils/fixed_tag_import_resolution.dart';
 import 'package:nai_launcher/shared/widgets/common/translated_tag_text.dart';
@@ -589,9 +588,6 @@ void main() {
             prompt: 'base',
             qualityTags: ['quality'],
             characterInfos: [CharacterPromptInfo(prompt: 'A')],
-            vibeReferences: [
-              VibeReference(displayName: 'style', vibeEncoding: 'encoding'),
-            ],
             preciseReferenceImages: ['AQID'],
           ),
           initialOptions: MetadataImportOptions.all().copyWith(
@@ -604,8 +600,7 @@ void main() {
         );
         expect(result!.selectedQualityTags, ['quality']);
         expect(result.selectedCharacterIndices, [0]);
-        expect(result.selectedVibeIndices, [0]);
-        expect(result.selectedPreciseReferenceIndices, [0]);
+        expect(result.selectedPreciseReferenceIndices, isEmpty);
         expect(result.characterImportMode, CharacterImportMode.append);
       },
     );

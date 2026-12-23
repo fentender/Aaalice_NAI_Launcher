@@ -392,12 +392,7 @@ void main() {
         .replaceField(2, 'wool coat')!
         .novelVersion(image, meta)!;
     expect(result.prompt, 'snow, portrait');
-    expect(result.characters.first.prompt, 'wool coat');
-    expect(result.characters.first.negativePrompt, 'ribbon');
-    expect(result.characters.last.prompt, 'black hair');
-    expect(result.characters.last.positionX, .7);
     expect(result.sourceImage, isNull);
-    expect(result.vibeReferencesV4, isEmpty);
     expect(result.nSamples, 1);
     expect(source.fields[2], 'red coat');
   });

@@ -377,7 +377,7 @@ Future<DesktopWindowConfiguration?> prepareDesktopWindow() async {
             ? TitleBarStyle.hidden
             : TitleBarStyle.normal,
         windowButtonVisibility: !Platform.isWindows,
-        title: 'NAI Launcher',
+        title: 'TheWorld',
       ),
       restorePlan: restorePlan,
       stateController: stateController,
@@ -397,7 +397,7 @@ Future<bool> _initializeSystemTray() async {
           ? 'assets/icons/app_icon.ico'
           : 'assets/icons/tray_icon.png',
     );
-    await trayManager.setToolTip('NAI Launcher');
+    await trayManager.setToolTip('TheWorld');
     final l10n = _getLocalizedStrings();
     await trayManager.setContextMenu(
       Menu(

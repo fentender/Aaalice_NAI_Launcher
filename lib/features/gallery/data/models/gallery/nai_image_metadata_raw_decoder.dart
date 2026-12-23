@@ -2,14 +2,12 @@ import 'dart:convert';
 
 import '../../../../../core/constants/api_constants.dart';
 import '../../../../../core/constants/model_capabilities.dart';
-import '../../../../generation/constants/nai_model_source_fingerprints.dart';
-import '../../../../../core/enums/precise_ref_type.dart';
+import 'nai_model_source_fingerprints.dart';
 import '../../../../prompt/utils/nai_prompt_parser.dart';
 import '../../../../generation/utils/novelai_auto_text.dart';
 import '../../../../generation/utils/novelai_dataset_prefix.dart';
 import '../../../../../core/utils/portable_logger.dart';
 import '../../services/metadata/metadata_error_summary.dart';
-import '../../../../generation/data/models/vibe/vibe_reference.dart';
 
 class NaiImageMetadataRawDecoder {
   const NaiImageMetadataRawDecoder();
@@ -51,7 +49,6 @@ class NaiImageMetadataRawDecoder {
     List<String> characterNegativePrompts = [];
     List<NaiCharacterPromptFields> characterInfos = [];
     bool? characterUseCoords;
-    List<VibeReference> vibeReferences = [];
     _PreciseReferenceMetadata preciseReferenceMetadata =
         const _PreciseReferenceMetadata();
 
@@ -78,15 +75,6 @@ class NaiImageMetadataRawDecoder {
       );
     }
 
-    try {
-      // 提取 Vibe 数据
-      vibeReferences = _extractVibeReferences(commentData);
-    } catch (e) {
-      PortableLogger.w(
-        'Failed to extract vibe references: ${metadataErrorSummary(e)}',
-        'NaiImageMetadata',
-      );
-    }
 
     try {
       preciseReferenceMetadata = _extractPreciseReferenceMetadata(commentData);
@@ -209,7 +197,6 @@ class NaiImageMetadataRawDecoder {
         qualityTags: parts['qualityTags'] ?? [],
         characterInfos: characterInfos,
         characterUseCoords: characterUseCoords,
-        vibeReferences: vibeReferences,
         originalPrompt: rawPrompt,
         preciseReferenceImages: preciseReferenceMetadata.images,
         preciseReferenceTypes: preciseReferenceMetadata.types,
@@ -525,267 +512,6 @@ class NaiImageMetadataRawDecoder {
       y: y != null && y.isFinite ? y : null,
     );
   }
-
-  /// 提取 Vibe 引用
-  static List<VibeReference> _extractVibeReferences(
-    Map<String, dynamic> commentData,
-  ) {
-    final refs = <VibeReference>[];
-    final seenEncodings = <String>{};
-
-    void add(VibeReference? vibe) {
-      if (vibe == null || vibe.vibeEncoding.isEmpty) return;
-      if (!seenEncodings.add(vibe.vibeEncoding)) return;
-      refs.add(vibe);
-    }
-
-    void addFromValue(
-      dynamic value, {
-      List<double> strengths = const [],
-      List<double> infoExtracted = const [],
-    }) {
-      if (value == null) return;
-      if (value is List) {
-        for (var i = 0; i < value.length; i++) {
-          add(
-            _createVibeReferenceFromValue(
-              value[i],
-              refs.length,
-              strength: i < strengths.length ? strengths[i] : null,
-              infoExtracted: i < infoExtracted.length ? infoExtracted[i] : null,
-            ),
-          );
-        }
-        return;
-      }
-
-      add(
-        _createVibeReferenceFromValue(
-          value,
-          refs.length,
-          strength: strengths.isNotEmpty ? strengths.first : null,
-          infoExtracted: infoExtracted.isNotEmpty ? infoExtracted.first : null,
-        ),
-      );
-    }
-
-    final multiStrengths = _firstDoubleList(commentData, const [
-      'reference_strength_multiple',
-      'reference_strengths',
-      'referenceStrengthMultiple',
-      'referenceStrengths',
-    ]);
-    final multiInfoExtracted = _firstDoubleList(commentData, const [
-      'reference_information_extracted_multiple',
-      'reference_information_extracted',
-      'referenceInformationExtractedMultiple',
-      'referenceInformationExtracted',
-    ]);
-
-    addFromValue(
-      _firstPresent(commentData, const [
-        'reference_image_multiple',
-        'reference_images',
-        'referenceImages',
-      ]),
-      strengths: multiStrengths,
-      infoExtracted: multiInfoExtracted,
-    );
-
-    addFromValue(
-      _firstPresent(commentData, const [
-        'reference_image',
-        'referenceImage',
-        'vibe_reference',
-        'vibeReference',
-      ]),
-      strengths: _firstDoubleList(commentData, const [
-        'reference_strength',
-        'referenceStrength',
-      ]),
-      infoExtracted: _firstDoubleList(commentData, const [
-        'reference_information_extracted',
-        'referenceInformationExtracted',
-      ]),
-    );
-
-    addFromValue(
-      _firstPresent(commentData, const [
-        'vibe_references',
-        'vibeReferences',
-        'vibes',
-      ]),
-    );
-
-    final nestedReferenceData = _firstPresent(commentData, const [
-      'references',
-      'referenceData',
-      'reference_data',
-    ]);
-    if (nestedReferenceData is List) {
-      for (final item in nestedReferenceData) {
-        if (item is Map) {
-          final map = Map<String, dynamic>.from(item);
-          addFromValue(map['vibe'] ?? map['vibeReference'] ?? map);
-        }
-      }
-    }
-
-    return refs;
-  }
-
-  static VibeReference? _createVibeReferenceFromValue(
-    dynamic value,
-    int index, {
-    double? strength,
-    double? infoExtracted,
-  }) {
-    if (value is String) {
-      if (value.isEmpty) return null;
-      return VibeReference(
-        displayName: 'Vibe ${index + 1}',
-        vibeEncoding: value,
-        strength: VibeReference.sanitizeStrength(strength ?? 0.6),
-        infoExtracted: VibeReference.sanitizeInfoExtracted(
-          infoExtracted ?? 0.7,
-        ),
-        sourceType: VibeSourceType.png,
-      );
-    }
-
-    if (value is Map) {
-      final map = Map<String, dynamic>.from(value);
-      final vibe = _createVibeReference(
-        map,
-        index,
-        strength: strength,
-        infoExtracted: infoExtracted,
-      );
-      if (vibe != null) return vibe;
-
-      for (final key in const [
-        'vibes',
-        'vibeReferences',
-        'vibe_references',
-        'references',
-      ]) {
-        final nested = map[key];
-        if (nested is List && nested.isNotEmpty) {
-          return _createVibeReferenceFromValue(
-            nested.first,
-            index,
-            strength: strength,
-            infoExtracted: infoExtracted,
-          );
-        }
-      }
-    }
-
-    return null;
-  }
-
-  /// 创建 VibeReference
-  static VibeReference? _createVibeReference(
-    Map<String, dynamic> data,
-    int index, {
-    double? strength,
-    double? infoExtracted,
-  }) {
-    final encoding = _extractVibeEncoding(data);
-    if (encoding == null || encoding.isEmpty) return null;
-
-    final importInfo = _asStringKeyMap(
-      data['importInfo'] ?? data['import_info'],
-    );
-    return VibeReference(
-      displayName:
-          _firstString(data, const [
-            'displayName',
-            'display_name',
-            'name',
-            'fileName',
-          ]) ??
-          'Vibe ${index + 1}',
-      vibeEncoding: encoding,
-      strength: VibeReference.sanitizeStrength(
-        strength ??
-            _firstDouble(data, const [
-              'strength',
-              'reference_strength',
-              'referenceStrength',
-            ]) ??
-            _firstDouble(importInfo, const [
-              'strength',
-              'reference_strength',
-              'referenceStrength',
-            ]) ??
-            0.6,
-      ),
-      infoExtracted: VibeReference.sanitizeInfoExtracted(
-        infoExtracted ??
-            _firstDouble(data, const [
-              'infoExtracted',
-              'info_extracted',
-              'information_extracted',
-              'reference_information_extracted',
-              'referenceInformationExtracted',
-            ]) ??
-            _firstDouble(importInfo, const [
-              'infoExtracted',
-              'info_extracted',
-              'information_extracted',
-            ]) ??
-            0.7,
-      ),
-      sourceType: VibeSourceType.png,
-    );
-  }
-
-  static String? _extractVibeEncoding(Map<String, dynamic> data) {
-    final direct = _firstString(data, const [
-      'vibeEncoding',
-      'vibe_encoding',
-      'encoding',
-      'reference_image',
-      'referenceImage',
-      'image',
-    ]);
-    if (direct != null && direct.isNotEmpty) return direct;
-
-    final vibe = _asStringKeyMap(data['vibe']);
-    if (vibe != null) {
-      final nested = _extractVibeEncoding(vibe);
-      if (nested != null && nested.isNotEmpty) return nested;
-    }
-
-    return _extractNestedEncoding(data['encodings']);
-  }
-
-  static String? _extractNestedEncoding(dynamic value) {
-    if (value is String && value.isNotEmpty) return value;
-    if (value is List) {
-      for (final item in value) {
-        final nested = _extractNestedEncoding(item);
-        if (nested != null && nested.isNotEmpty) return nested;
-      }
-      return null;
-    }
-    if (value is Map) {
-      final map = Map<String, dynamic>.from(value);
-      final direct = _firstString(map, const [
-        'encoding',
-        'vibeEncoding',
-        'vibe_encoding',
-      ]);
-      if (direct != null && direct.isNotEmpty) return direct;
-      for (final nestedValue in map.values) {
-        final nested = _extractNestedEncoding(nestedValue);
-        if (nested != null && nested.isNotEmpty) return nested;
-      }
-    }
-    return null;
-  }
-
   static _PreciseReferenceMetadata _extractPreciseReferenceMetadata(
     Map<String, dynamic> commentData,
   ) {
@@ -814,16 +540,7 @@ class NaiImageMetadataRawDecoder {
       if (image is! String || image.isEmpty) continue;
 
       images.add(image);
-      final settings = parsePreciseReferenceDescription(
-        _extractPreciseDescription(descriptions, i),
-      );
-      types.add(
-        preciseReferenceDescription(
-          settings.type,
-          preferSameOutfit: settings.preferSameOutfit,
-          outfitSupported: true,
-        ),
-      );
+      types.add(_extractPreciseDescription(descriptions, i) ?? "");
       referenceStrengths.add(i < strengths.length ? strengths[i] : 1.0);
       final secondary = i < secondaryStrengths.length
           ? secondaryStrengths[i]
@@ -851,48 +568,6 @@ class NaiImageMetadataRawDecoder {
       }
     }
     return null;
-  }
-
-  static dynamic _firstPresent(Map<String, dynamic> data, List<String> keys) {
-    for (final key in keys) {
-      if (data.containsKey(key)) return data[key];
-    }
-    return null;
-  }
-
-  static String? _firstString(Map<String, dynamic>? data, List<String> keys) {
-    if (data == null) return null;
-    for (final key in keys) {
-      final value = data[key];
-      if (value is String && value.isNotEmpty) return value;
-    }
-    return null;
-  }
-
-  static double? _firstDouble(Map<String, dynamic>? data, List<String> keys) {
-    if (data == null) return null;
-    for (final key in keys) {
-      final value = _toDouble(data[key]);
-      if (value != null) return value;
-    }
-    return null;
-  }
-
-  static List<double> _firstDoubleList(
-    Map<String, dynamic> data,
-    List<String> keys,
-  ) {
-    for (final key in keys) {
-      if (!data.containsKey(key)) continue;
-      final values = _toDoubleList(data[key]);
-      if (values.isNotEmpty) return values;
-    }
-    return const [];
-  }
-
-  static Map<String, dynamic>? _asStringKeyMap(dynamic value) {
-    if (value is! Map) return null;
-    return Map<String, dynamic>.from(value);
   }
 
   static List<double> _toDoubleList(dynamic value) {
@@ -1081,7 +756,6 @@ class NaiImageMetadataFields {
     this.qualityTags = const [],
     this.characterInfos = const [],
     this.characterUseCoords,
-    this.vibeReferences = const [],
     this.originalPrompt,
     this.varietyPlus,
     this.preciseReferenceImages = const [],
@@ -1125,7 +799,6 @@ class NaiImageMetadataFields {
   final List<String> qualityTags;
   final List<NaiCharacterPromptFields> characterInfos;
   final bool? characterUseCoords;
-  final List<VibeReference> vibeReferences;
   final String? originalPrompt;
   final bool? varietyPlus;
   final List<String> preciseReferenceImages;

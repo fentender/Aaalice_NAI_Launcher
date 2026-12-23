@@ -27,7 +27,6 @@ import '../../../../artwork/screens/generation/material_actions.dart';
 import '../../../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../../gallery/utils/image_detail_opener.dart';
 import '../../../../../desktop/presentation/utils/krita_send_helper.dart';
-import '../../../utils/precise_ref_library_import_helper.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
 import '../../../../../shared/widgets/common/image_card_action.dart';
 import '../../../../../shared/widgets/common/image_card_batch_scope.dart';
@@ -366,8 +365,7 @@ class _HistoryPanelState extends ConsumerState<HistoryPanel> {
           unawaited(sendHistoryImageToVibeTransfer(context, ref, image)),
       onPreciseReference: (image) =>
           unawaited(sendHistoryImageToPreciseReference(context, ref, image)),
-      onSaveToPreciseRefLibrary: (image) =>
-          unawaited(saveBytesToPreciseRefLibrary(ref, context, image.bytes)),
+      onSaveToPreciseRefLibrary: (_) {},
       onEditImage: (image) => ImageWorkflowLauncher.openEditor(
         context,
         ref,
@@ -377,8 +375,7 @@ class _HistoryPanelState extends ConsumerState<HistoryPanel> {
       onInpaint: (image) => editStudioImage(context, ref, image),
       onGenerateVariations: (image) =>
           ImageWorkflowLauncher.generateVariations(context, ref, image.bytes),
-      onDirectorTools: (image) =>
-          ImageWorkflowLauncher.openDirectorTools(context, ref, image.bytes),
+      onDirectorTools: (_) {},
       onEnhance: (image) => openImageOperation(ref, image, enhance: true),
       onUpscale: (image) => openImageOperation(ref, image),
       onSendToKrita: (image) => KritaSendHelper.sendImageBytes(
@@ -673,9 +670,7 @@ class _HistoryPanelState extends ConsumerState<HistoryPanel> {
                 ImageCardActionId.saveToPreciseRefLibrary,
                 Icons.bookmark_add_outlined,
                 l10n.drop_saveToPreciseRefLibrary,
-                () => unawaited(
-                  saveBytesToPreciseRefLibrary(ref, context, image.bytes),
-                ),
+                () {},
               ),
             ],
             if (image.canSave &&

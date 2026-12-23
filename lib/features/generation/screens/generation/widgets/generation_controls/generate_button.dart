@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import 'package:nai_launcher/features/generation/providers/generation/image_generation_selectors.dart';
 import 'package:nai_launcher/shared/widgets/common/themed_button.dart';
-import 'package:nai_launcher/features/generation/widgets/common/anlas_cost_badge.dart';
 
 /// 集成价格徽章的生成按钮
 class GenerateButtonWithCost extends ConsumerWidget {
@@ -182,7 +181,7 @@ class GenerateButtonWithCost extends ConsumerWidget {
                       : _generateLabelText(context),
                 ),
                 if (showCost && !requiresLogin)
-                  AnlasCostBadge(isGenerating: isLoading),
+                  const SizedBox.shrink(),
               ],
             ),
             Row(

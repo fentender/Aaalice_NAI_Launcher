@@ -7,8 +7,6 @@ import 'package:nai_launcher/core/platform/platform_capabilities.dart';
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
 import 'package:nai_launcher/desktop/core/windowing/desktop_window_controller.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/settings/data/services/account_manager_provider.dart';
-import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
 import 'package:nai_launcher/app/router/app_shell.dart';
 import 'package:nai_launcher/desktop/presentation/widgets/common/desktop_window_frame.dart';
@@ -38,10 +36,6 @@ void main() {
     final lifecycle = _RouteProbeLifecycle();
     final container = ProviderContainer(
       overrides: [
-        accountManagerNotifierProvider.overrideWith(
-          _TestAccountManagerNotifier.new,
-        ),
-        authNotifierProvider.overrideWith(_UnauthenticatedAuthNotifier.new),
         shortcutConfigNotifierProvider.overrideWith(
           _TestShortcutConfigNotifier.new,
         ),
@@ -193,17 +187,7 @@ class _NoopDesktopWindowController implements DesktopWindowController {
   Future<void> close() async {}
 }
 
-class _TestAccountManagerNotifier extends AccountManagerNotifier {
-  @override
-  AccountManagerState build() => const AccountManagerState();
-}
-
 class _TestShortcutConfigNotifier extends ShortcutConfigNotifier {
   @override
   Future<ShortcutConfig> build() async => ShortcutConfig.createDefault();
-}
-
-class _UnauthenticatedAuthNotifier extends AuthNotifier {
-  @override
-  AuthState build() => const AuthState(status: AuthStatus.unauthenticated);
 }

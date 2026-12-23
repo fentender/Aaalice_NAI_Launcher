@@ -6,6 +6,7 @@ import '../../../generation/utils/focused_inpaint_utils.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import 'defined_agent_tool.dart';
 import 'generation_image_read_contract.dart';
+import 'package:nai_launcher/features/queue/providers/queued_generation_request.dart';
 import 'generation_preparation_runtime.dart';
 import 'generation_save_path_exporter.dart';
 

@@ -21,11 +21,11 @@ import '../../../generation/data/models/inpaint/inpaint_draft_status.dart';
 import '../../../generation/data/services/inpaint_draft_file_repository.dart';
 import '../../../generation/data/services/inpaint_draft_repository.dart';
 import '../../../generation/providers/image_generation_provider.dart';
+import '../../../queue/providers/queued_generation_request.dart';
 import '../../../generation/widgets/image_editor/image_editor_screen.dart';
 import 'agent_image_observation_ledger.dart';
 import 'agent_resource_resolver.dart';
 import 'defined_agent_tool.dart';
-import 'generation_anlas_estimator.dart';
 import 'inpaint_draft_authoring_service.dart';
 import 'manual_inpaint_tool_definitions.dart';
 import 'manual_inpaint_toolbox_serialization.dart';
@@ -114,11 +114,7 @@ class ManualInpaintToolbox implements InpaintDraftAuthoringHost {
        _activeSessionId = activeSessionId,
        _onDraftChanged = onDraftChanged,
        _resourceLoader = resourceLoader,
-       _estimateAnlas =
-           anlasEstimator ??
-           ((params, batchSize) => GenerationAnlasEstimator(
-             _ref,
-           ).estimateFresh(params, requestCount: 1, batchSize: batchSize));
+       _estimateAnlas = anlasEstimator ?? ((_, _) => 0);
 
   /// 与 ImageWorkflowState.minimumContextMegaPixels 的默认值一致。
   static const double _defaultContextPadding =

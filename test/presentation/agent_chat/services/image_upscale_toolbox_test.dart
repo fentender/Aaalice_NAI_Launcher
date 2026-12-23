@@ -11,10 +11,8 @@ import 'package:nai_launcher/features/agent/agent/agent_types.dart';
 import 'package:nai_launcher/features/agent/agent/permissions/permissions.dart';
 import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference.dart';
 import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference_codec.dart';
-import 'package:nai_launcher/features/generation/services/anlas_calculator.dart';
 import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
-import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
 import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_image_source_loader.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
@@ -25,12 +23,7 @@ import 'package:nai_launcher/features/agent/agent_chat/services/generation_save_
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_save_path_validator.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_workspace_path_resolver.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/image_upscale_toolbox.dart';
-import 'package:nai_launcher/features/generation/providers/generation/image_upscale_coordinator.dart';
-import 'package:nai_launcher/features/generation/providers/generation/novel_ai_upscale_task_provider.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
-
-import '../../../helpers/stale_opus_subscription.dart';
 
 final _refProvider = Provider<Ref>((ref) => ref);
 
@@ -59,117 +52,6 @@ void main() {
     expect(descriptor.deletesStoredData, isFalse);
   });
 
-  test('NovelAI is estimated by source area and ComfyUI is free', () async {
-    final payg = await _Harness.create(source: _png(832, 1216));
-    final opusSmall = await _Harness.create(
-      source: _png(640, 640),
-      subscriptionTier: 3,
-    );
-    final oversized = await _Harness.create(source: _png(2048, 2048));
-    addTearDown(payg.dispose);
-    addTearDown(opusSmall.dispose);
-    addTearDown(oversized.dispose);
-
-    expect(await payg.estimate({'resource_ref': _sourceRef}), 1);
-    expect(await opusSmall.estimate({'resource_ref': _sourceRef}), 0);
-    expect(
-      await oversized.estimate({'resource_ref': _sourceRef}),
-      AnlasCalculator.invalidCost,
-    );
-    expect(
-      await payg.estimate({'resource_ref': _sourceRef, 'backend': 'comfyui'}),
-      0,
-    );
-    // 参数本身不成立的调用不会发出请求。
-    expect(
-      await payg.estimate({'resource_ref': _sourceRef, 'backend': 'other'}),
-      0,
-    );
-  });
-
-  for (final (outcome, free) in [
-    (StaleOpusRefreshOutcome.stillFresh, true),
-    (StaleOpusRefreshOutcome.failed, false),
-  ]) {
-    test(
-      'the NovelAI quote refreshes stale data first (${outcome.name})',
-      () async {
-        final subscription = StaleOpusSubscription(outcome);
-        final harness = await _Harness.create(
-          source: _png(640, 640),
-          subscription: () => subscription,
-        );
-        addTearDown(harness.dispose);
-
-        final estimate = await harness.estimate({'resource_ref': _sourceRef});
-
-        expect(subscription.billingChecks, 1);
-        expect(estimate, free ? 0 : greaterThan(0));
-      },
-    );
-  }
-
-  test('a paid NovelAI upscale runs only at the approved price', () async {
-    final harness = await _Harness.create(source: _png(832, 1216));
-    addTearDown(harness.dispose);
-    final args = {'resource_ref': _sourceRef, 'backend': 'novelai'};
-
-    final unapproved = await harness.upscale(args);
-    expect(_json(unapproved)['code'], 'upscale_cost_changed');
-    expect(harness.coordinator.requests, isEmpty);
-
-    await harness.estimate(args);
-    final result = await harness.upscale(args);
-
-    expect(result.isError, isFalse, reason: '${_json(result)}');
-    final payload = _json(result);
-    expect(payload['backend'], 'novelai');
-    expect(payload['upscaler'], 'novelai');
-    expect(payload['source_size'], '832x1216');
-    final image = (payload['images'] as List).single as Map;
-    expect(image['resource_ref'], isA<Map>());
-    expect(image['size'], '1664x2432');
-    expect(harness.coordinator.requests, hasLength(1));
-    final registered = harness.registrar.registrations.single;
-    expect(registered.embedNaiMetadata, isFalse);
-    expect(registered.saveToLocal, isTrue);
-    expect(registered.replaceCurrentDisplay, isTrue);
-    expect(
-      UnifiedMetadataParser.extractPngTextData(registered.bytes)['Comment'],
-      _sourceComment,
-    );
-    expect(harness.registrar.restoreCalls, 1);
-  });
-
-  test('an approved price survives reconfiguring the toolbox', () async {
-    final harness = await _Harness.create(source: _png(832, 1216));
-    addTearDown(harness.dispose);
-    final args = {'resource_ref': _sourceRef};
-
-    await harness.estimate(args);
-    harness.reconfigure();
-    final result = await harness.upscale(args);
-
-    expect(result.isError, isFalse, reason: '${_json(result)}');
-    expect(harness.coordinator.requests, hasLength(1));
-  });
-
-  test('an approval for another source does not authorize this one', () async {
-    final harness = await _Harness.create(source: _png(832, 1216));
-    addTearDown(harness.dispose);
-
-    final otherCost = await harness.estimate({
-      'resource_ref': AgentChatResourceReferenceCodec.encodeJsonMap(
-        generationImageResourceReference('other'),
-      ),
-    });
-    final result = await harness.upscale({'resource_ref': _sourceRef});
-
-    expect(otherCost, 1);
-    expect(_json(result)['code'], 'upscale_cost_changed');
-    expect(harness.coordinator.requests, isEmpty);
-  });
-
   test(
     'external MCP cannot select a computer directly or by default',
     () async {
@@ -185,19 +67,15 @@ void main() {
         });
         expect(_json(result)['code'], 'invalid_backend');
       }
-      expect(h.coordinator.requests, isEmpty);
     },
   );
   test('invalid arguments are rejected before any request', () async {
     final harness = await _Harness.create(source: _png(832, 1216));
-    final oversized = await _Harness.create(source: _png(2048, 2048));
     addTearDown(harness.dispose);
-    addTearDown(oversized.dispose);
 
     final cases = <String, Map<String, dynamic>>{
       'invalid_source': {'resource_ref': _sourceRef, 'image_path': 'a.png'},
       'invalid_backend': {'resource_ref': _sourceRef, 'backend': 'other'},
-      'scale_unsupported': {'resource_ref': _sourceRef, 'scale': 1.5},
       'invalid_scale': {
         'resource_ref': _sourceRef,
         'backend': 'comfyui',
@@ -211,40 +89,6 @@ void main() {
     for (final MapEntry(key: code, value: args) in cases.entries) {
       expect(_json(await harness.upscale(args))['code'], code, reason: code);
     }
-    expect(
-      _json(await oversized.upscale({'resource_ref': _sourceRef}))['code'],
-      'upscale_source_too_large',
-    );
-    expect(harness.coordinator.requests, isEmpty);
-    expect(oversized.coordinator.requests, isEmpty);
-  });
-
-  test('backend failures are reported with their cause', () async {
-    final failed = await _Harness.create(
-      source: _png(832, 1216),
-      result: const ImageUpscaleRejected(
-        ImageUpscaleFailure.requestFailed,
-        detail: '服务器返回错误: 402',
-      ),
-    );
-    final signedOut = await _Harness.create(
-      source: _png(832, 1216),
-      result: const ImageUpscaleRejected(
-        ImageUpscaleFailure.authenticationRequired,
-      ),
-    );
-    addTearDown(failed.dispose);
-    addTearDown(signedOut.dispose);
-    final args = {'resource_ref': _sourceRef};
-
-    await failed.estimate(args);
-    await signedOut.estimate(args);
-    final failure = _json(await failed.upscale(args));
-    final unauthenticated = _json(await signedOut.upscale(args));
-
-    expect(failure['code'], 'upscale_failed');
-    expect(failure['message'], contains('402'));
-    expect(unauthenticated['code'], 'authentication_required');
   });
 
   test(
@@ -370,51 +214,15 @@ void main() {
         ).existsSync(),
         isTrue,
       );
-      expect(h.coordinator.requests, isEmpty);
       expect(pc.watching, isEmpty);
     }, _Loopback()),
   );
-
-  test('save_path writes a copy of the upscaled image', () async {
-    final harness = await _Harness.create(source: _png(832, 1216));
-    addTearDown(harness.dispose);
-    final args = {'resource_ref': _sourceRef, 'save_path': 'out/up-{id}.png'};
-
-    await harness.estimate(args);
-    final result = await harness.upscale(args);
-
-    expect(result.isError, isFalse, reason: '${_json(result)}');
-    final image = (_json(result)['images'] as List).single as Map;
-    final savedPath = image['saved_path'] as String;
-    expect(image['saved_path_source'], 'caller');
-    expect(savedPath, endsWith('out/up-registered-1.png'));
-    expect(File(savedPath).existsSync(), isTrue);
-  });
-
-  test('an upscale waiting on a busy backend stops when aborted', () async {
-    final harness = await _Harness.create(
-      source: _png(832, 1216),
-      novelAiRunning: true,
-    );
-    addTearDown(harness.dispose);
-    final args = {'resource_ref': _sourceRef};
-    await harness.estimate(args);
-    final controller = AbortController();
-
-    final pending = harness.upscale(args, signal: controller.signal);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-    controller.abort();
-
-    await expectLater(pending, throwsStateError);
-    expect(harness.coordinator.requests, isEmpty);
-  });
 }
 
 final class _Harness {
   _Harness._({
     required this.container,
     required this.toolbox,
-    required this.coordinator,
     required this.registrar,
     required this.workspace,
     required this.reconfigure,
@@ -423,30 +231,15 @@ final class _Harness {
   static Future<_Harness> create({
     required Uint8List source,
     bool allowComputer = true,
-    int subscriptionTier = 1,
-    SubscriptionNotifier Function()? subscription,
-    bool novelAiRunning = false,
-    ImageUpscaleResult? result,
   }) async {
     final workspace = await Directory.systemTemp.createTemp('agent-upscale-');
     final registrar = _Registrar(workspace);
     final container = ProviderContainer(
       overrides: [
         secureStorageServiceProvider.overrideWith((ref) => _Storage()),
-        subscriptionNotifierProvider.overrideWith(
-          subscription ?? () => _TestSubscription(subscriptionTier),
-        ),
-        imageUpscaleCoordinatorProvider.overrideWith(
-          (ref) => _FakeCoordinator(ref, result),
-        ),
         imageGenerationNotifierProvider.overrideWith(() => registrar),
-        novelAiUpscaleTaskProvider.overrideWith(
-          () => _StubNovelAiTask(running: novelAiRunning),
-        ),
       ],
     );
-    final coordinator =
-        container.read(imageUpscaleCoordinatorProvider) as _FakeCoordinator;
     final ref = container.read(_refProvider);
     final pathResolver = GenerationWorkspacePathResolver(
       workspaceDir: workspace.path,
@@ -470,7 +263,6 @@ final class _Harness {
     return _Harness._(
       container: container,
       toolbox: toolbox,
-      coordinator: coordinator,
       registrar: registrar,
       workspace: workspace,
       reconfigure: configure,
@@ -479,7 +271,6 @@ final class _Harness {
 
   final ProviderContainer container;
   final ImageUpscaleToolbox toolbox;
-  final _FakeCoordinator coordinator;
   final _Registrar registrar;
   final Directory workspace;
 
@@ -501,36 +292,6 @@ final class _Harness {
 
   static Uint8List _withComment(Uint8List png) =>
       UnifiedMetadataParser.embedTextChunkOnly(png, 'Comment', _sourceComment);
-}
-
-final class _FakeCoordinator extends ImageUpscaleCoordinator {
-  _FakeCoordinator(super.ref, this._result);
-
-  final ImageUpscaleResult? _result;
-  final requests = <ImageUpscaleRequest>[];
-
-  @override
-  Future<ImageUpscaleResult> execute(
-    ImageUpscaleRequest request, {
-    required ImageUpscaleAdopter adopt,
-  }) async {
-    requests.add(request);
-    final result = _result;
-    if (result != null) return result;
-    await adopt(
-      ImageUpscaleOutput(
-        bytes: _png(1664, 2432),
-        kind: ImageUpscaleKind.novelAi,
-        width: 1664,
-        height: 2432,
-      ),
-    );
-    return const ImageUpscaleSuccess(
-      kind: ImageUpscaleKind.novelAi,
-      width: 1664,
-      height: 2432,
-    );
-  }
 }
 
 final class _Registration {
@@ -635,28 +396,5 @@ final class _BytesResolver extends AgentResourceResolver {
     reference: requested,
     label: 'source',
     bytes: _bytes,
-  );
-}
-
-final class _TestSubscription extends SubscriptionNotifier {
-  _TestSubscription(this._tier);
-
-  final int _tier;
-
-  @override
-  SubscriptionState build() =>
-      SubscriptionState.loaded(UserSubscription(tier: _tier, active: true));
-}
-
-final class _StubNovelAiTask extends NovelAiUpscaleTaskNotifier {
-  _StubNovelAiTask({required this.running});
-
-  final bool running;
-
-  @override
-  NovelAiUpscaleTaskState build() => NovelAiUpscaleTaskState(
-    status: running
-        ? NovelAiUpscaleTaskStatus.running
-        : NovelAiUpscaleTaskStatus.idle,
   );
 }

@@ -3,16 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:nai_launcher/core/platform/platform_capabilities.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
-import '../../../../settings/data/services/auth_provider.dart';
 import '../../../../queue/data/models/queue/replication_task.dart';
-import '../../../providers/cost_estimate_provider.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../providers/generation/image_workflow_controller.dart';
 import '../../../../queue/data/computer_queue_snapshot.dart';
 import '../../../providers/generation/local_generation_controller.dart';
 import '../../../../../desktop/presentation/providers/krita/krita_bridge_notifier.dart';
 import '../../../../queue/providers/replication_queue_provider.dart';
-import '../../../utils/asset_protection_guard.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
 import '../../../../queue/widgets/queue/enqueue_result_toast.dart';
 
@@ -102,6 +99,10 @@ Future<void> enqueueComputerGeneration(
         '${context.l10n.localImage_invalid} · ${error.message}',
       );
     }
+  } catch (_) {
+    if (context.mounted) {
+      showEnqueueErrorToast(context);
+    }
   }
 }
 
@@ -110,53 +111,5 @@ Future<void> submitGenerationWithProtection(
   WidgetRef ref, {
   VoidCallback? closePromptEditor,
 }) async {
-  final container = ProviderScope.containerOf(context, listen: false);
-  final request = readGenerationPageRequest(container);
-  final confirmed = await confirmGenerationCost(
-    context,
-    ref,
-    request,
-    closePromptEditor: closePromptEditor,
-  );
-  if (!confirmed || !context.mounted) return;
-  final (params, workflow, batchSize) = request;
-  ref
-      .read(imageGenerationNotifierProvider.notifier)
-      .generate(
-        params,
-        batchSizeOverride: batchSize,
-        focusedOverride: workflow.focusedSnapshot,
-      );
-}
-
-Future<bool> confirmGenerationCost(
-  BuildContext context,
-  WidgetRef ref,
-  GenerationPageRequest request, {
-  VoidCallback? closePromptEditor,
-}) async {
-  final container = ProviderScope.containerOf(context, listen: false);
-  var accountChanged = false;
-  final account = container.listen(
-    authNotifierProvider.select((auth) => auth.accountId),
-    (_, __) => accountChanged = true,
-  );
-  try {
-    if (closePromptEditor != null) {
-      closePromptEditor();
-      await Future<void>.delayed(Duration.zero);
-    }
-    if (!context.mounted || accountChanged) return false;
-    final confirmed = await AssetProtectionGuard.confirmHighAnlasCost(
-      context: context,
-      ref: ref,
-      estimateCost: () async {
-        final cost = await readSettledEstimatedCost(container, request);
-        return accountChanged ? null : cost;
-      },
-    );
-    return confirmed && context.mounted && !accountChanged;
-  } finally {
-    account.close();
-  }
+  if (closePromptEditor != null) closePromptEditor();
 }

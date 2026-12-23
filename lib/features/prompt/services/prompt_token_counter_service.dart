@@ -1,4 +1,3 @@
-import '../../character/data/models/character/character_prompt.dart';
 import '../../../core/constants/model_capabilities.dart';
 import '../utils/nai_prompt_parser.dart';
 import '../utils/prompt_edit_document.dart';
@@ -124,15 +123,12 @@ class PromptTokenCounterService {
   Future<PromptTokenUsage?> countUsage({
     required String model,
     required String basePrompt,
-    required List<CharacterPrompt> characters,
+    List<Object> characters = const [],
     bool applyWebAdjustment = true,
   }) async {
     return countUsageFromTexts(
       model: model,
       mainText: basePrompt,
-      extraTexts: characters
-          .where((character) => character.enabled)
-          .map((character) => character.prompt),
       applyWebAdjustment: applyWebAdjustment,
     );
   }

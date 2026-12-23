@@ -1,13 +1,9 @@
-import '../../../core/constants/model_capabilities.dart';
-import '../../character/data/models/character/character_prompt.dart' as char;
 import '../../prompt/data/models/fixed_tag/fixed_tag_entry.dart';
 import '../../prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import '../../prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
 import '../data/models/gallery/nai_image_metadata.dart';
-import '../data/models/gallery/nai_metadata_prompt_projection.dart';
 import '../data/models/metadata/metadata_import_options.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../character/providers/character_prompt_provider.dart';
 import '../../prompt/providers/fixed_tags_provider.dart';
 import '../../generation/providers/image_generation_provider.dart';
 import '../../prompt/providers/quality_preset_provider.dart';
@@ -52,44 +48,7 @@ class MetadataImportCoordinator {
           entries: read(fixedTagsNotifierProvider).entries,
         );
     final resolvedMetadata = resolution.metadata;
-    final characterIndices = _selectedCharacterIndices(
-      resolvedMetadata,
-      options,
-    );
-
-    if (characterIndices.isNotEmpty) {
-      final currentModel = read(generationParamsNotifierProvider).model;
-      final importedModel = options.importModel
-          ? MetadataImportApplier.resolveImportableModel(resolvedMetadata)
-          : null;
-      final targetModel = importedModel ?? currentModel;
-      final limit = ModelCapabilityRegistry.of(targetModel).maxCharacters;
-      if (limit == 0) {
-        return const MetadataImportOutcome.characterConflict(0);
-      }
-      if (options.characterImportMode == CharacterImportMode.append &&
-          targetModel != currentModel) {
-        final count = read(characterPromptNotifierProvider).characters.length;
-        if (count > limit) {
-          return MetadataImportOutcome.characterConflict(
-            limit,
-            existingCharacterCount: count,
-          );
-        }
-      }
-    }
-
     var appliedCount = _applyGenerationParams(read, resolvedMetadata, options);
-    CharacterAppendCounts? append;
-    if (characterIndices.isNotEmpty) {
-      append = _applyCharacterPrompts(
-        read,
-        resolvedMetadata,
-        characterIndices,
-        options.characterImportMode,
-      );
-      if (append == null || append.added > 0) appliedCount++;
-    }
     appliedCount += _applyReferenceParams(read, resolvedMetadata, options);
     appliedCount += await _applyFixedTags(
       read,
@@ -98,7 +57,7 @@ class MetadataImportCoordinator {
       l10n,
       resolution,
     );
-    return MetadataImportOutcome(appliedCount, characterAppend: append);
+    return MetadataImportOutcome(appliedCount);
   }
 
   static int _applyGenerationParams(
@@ -194,155 +153,11 @@ class MetadataImportCoordinator {
     return 1;
   }
 
-  // 旧元数据没有逐角色信息，导入对话框只提供总开关，此时整体导入。
-  static List<int> _selectedCharacterIndices(
-    NaiImageMetadata metadata,
-    MetadataImportOptions options,
-  ) {
-    if (!options.importCharacterPrompts) return const [];
-    if (metadata.characterInfos.isEmpty) {
-      return List<int>.generate(
-        metadata.characterPrompts.length,
-        (index) => index,
-      );
-    }
-    final selected = options.selectedCharacterIndices.toSet();
-    return [
-      for (var index = 0; index < metadata.characterInfos.length; index++)
-        if (selected.contains(index)) index,
-    ];
-  }
-
-  static CharacterAppendCounts? _applyCharacterPrompts(
-    ProviderReader read,
-    NaiImageMetadata metadata,
-    List<int> indices,
-    CharacterImportMode mode,
-  ) {
-    final notifier = read(characterPromptNotifierProvider.notifier);
-    final append = mode == CharacterImportMode.append;
-    final offset = append
-        ? read(characterPromptNotifierProvider).characters.length
-        : 0;
-    final incoming = indices.indexed.map(
-      (entry) => _importCharacter(metadata, entry.$2, offset + entry.$1 + 1),
-    );
-    if (append) {
-      final added = notifier.appendCharacters(incoming);
-      return (
-        added: added,
-        skipped: indices.length - added,
-        limit: notifier.characterLimit,
-      );
-    }
-    final characters = incoming.toList();
-    final useCoords =
-        metadata.characterUseCoords ??
-        characters.any((character) => character.customPosition != null);
-    notifier.replaceCharacters(characters, globalAiChoice: !useCoords);
-    return null;
-  }
-
-  static char.CharacterPrompt _importCharacter(
-    NaiImageMetadata metadata,
-    int i,
-    int number,
-  ) {
-    final negativePrompts = metadata.characterNegativePrompts;
-    final characterInfos = metadata.characterInfos;
-    final info = i < characterInfos.length ? characterInfos[i] : null;
-    final prompt = NaiMetadataPromptProjection(metadata).characterPositive(i);
-    final negativePrompt =
-        info?.negativePrompt ??
-        (i < negativePrompts.length ? negativePrompts[i] : '');
-    final centerX = info?.centerX;
-    final centerY = info?.centerY;
-    final hasCenter =
-        centerX != null &&
-        centerY != null &&
-        centerX.isFinite &&
-        centerY.isFinite;
-    return char.CharacterPrompt.create(
-      name: 'Character $number',
-      gender: _inferGenderFromPrompt(prompt),
-      prompt: prompt,
-      negativePrompt: negativePrompt,
-      positionMode: hasCenter
-          ? char.CharacterPositionMode.custom
-          : char.CharacterPositionMode.aiChoice,
-      customPosition: hasCenter
-          ? char.CharacterPosition(
-              mode: char.CharacterPositionMode.custom,
-              row: centerY.clamp(0.0, 1.0),
-              column: centerX.clamp(0.0, 1.0),
-            )
-          : null,
-    );
-  }
-
-  static char.CharacterGender _inferGenderFromPrompt(String prompt) {
-    final lowerPrompt = prompt.toLowerCase();
-    if (lowerPrompt.contains('1girl') ||
-        lowerPrompt.contains('girl,') ||
-        lowerPrompt.startsWith('girl')) {
-      return char.CharacterGender.female;
-    }
-    if (lowerPrompt.contains('1boy') ||
-        lowerPrompt.contains('boy,') ||
-        lowerPrompt.startsWith('boy')) {
-      return char.CharacterGender.male;
-    }
-    return char.CharacterGender.other;
-  }
-
   static int _applyReferenceParams(
     ProviderReader read,
     NaiImageMetadata metadata,
     MetadataImportOptions options,
   ) {
-    final notifier = read(generationParamsNotifierProvider.notifier);
-    var count = 0;
-
-    if (options.importVibeReferences && metadata.vibeReferences.isNotEmpty) {
-      final selectedVibes = metadata.vibeReferences
-          .asMap()
-          .entries
-          .where((entry) => options.selectedVibeIndices.contains(entry.key))
-          .map((entry) => entry.value)
-          .toList();
-      if (selectedVibes.isNotEmpty) {
-        notifier.clearVibeReferences();
-        notifier.addVibeReferences(selectedVibes, recordUsage: false);
-        count++;
-      }
-    }
-
-    final preciseReferences = metadata.preciseReferences;
-    if (options.importPreciseReferences && preciseReferences.isNotEmpty) {
-      final selectedReferences = preciseReferences
-          .asMap()
-          .entries
-          .where(
-            (entry) =>
-                options.selectedPreciseReferenceIndices.contains(entry.key),
-          )
-          .map((entry) => entry.value)
-          .toList();
-      if (selectedReferences.isNotEmpty) {
-        notifier.clearPreciseReferences();
-        for (final reference in selectedReferences) {
-          notifier.addPreciseReference(
-            reference.image,
-            type: reference.type,
-            preferSameOutfit: reference.preferSameOutfit,
-            strength: reference.strength,
-            fidelity: reference.fidelity,
-          );
-        }
-        count++;
-      }
-    }
-
-    return count;
+    return 0;
   }
 }

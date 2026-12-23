@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
-import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/settings/providers/share_image_settings_provider.dart';
 
@@ -96,7 +95,6 @@ void main() {
     final now = DateTime.utc(2026, 7, 27, 12);
     final container = ProviderContainer(
       overrides: [
-        authNotifierProvider.overrideWith(_AuthenticatedAuthNotifier.new),
         generationCooldownClockProvider.overrideWithValue(() => now),
       ],
     );
@@ -117,9 +115,4 @@ void main() {
       GenerationStatus.idle,
     );
   });
-}
-
-class _AuthenticatedAuthNotifier extends AuthNotifier {
-  @override
-  AuthState build() => const AuthState(status: AuthStatus.authenticated);
 }

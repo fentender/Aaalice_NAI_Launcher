@@ -4,7 +4,6 @@ import 'package:nai_launcher/features/gallery/derivatives/derivative_registry.da
 import 'package:nai_launcher/core/save_naming/image_save_naming.dart';
 import 'package:nai_launcher/features/gallery/save_naming/save_name_context.dart';
 import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
 
 void main() {
   final createdAt = DateTime(2026, 3, 4, 5, 6, 7);
@@ -175,16 +174,6 @@ void main() {
           ),
         ),
         't-inpaint',
-      );
-      expect(
-        type(
-          const NaiImageMetadata(
-            vibeReferences: [
-              VibeReference(displayName: 'v', vibeEncoding: 'e'),
-            ],
-          ),
-        ),
-        't-vibe-transfer',
       );
     });
 

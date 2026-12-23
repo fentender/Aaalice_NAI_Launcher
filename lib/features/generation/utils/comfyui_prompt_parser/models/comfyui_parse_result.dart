@@ -1,6 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import '../../../../character/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/tag_gender.dart';
 
 part 'comfyui_parse_result.freezed.dart';
 

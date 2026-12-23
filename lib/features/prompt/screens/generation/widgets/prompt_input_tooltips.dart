@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 
-import '../../../../character/data/models/character/character_prompt.dart';
 import '../../../data/models/fixed_tag/fixed_tag_entry.dart';
 import '../../../providers/alias_resolver_service.dart';
 import '../../../themes/prompt_semantic_colors.dart';
@@ -16,8 +15,6 @@ class PositivePromptTooltip extends StatelessWidget {
     required this.userPrompt,
     required this.prefixes,
     required this.suffixes,
-    required this.characters,
-    required this.globalAiChoice,
     required this.l10n,
     required this.aliasResolver,
     this.onCopy,
@@ -27,8 +24,6 @@ class PositivePromptTooltip extends StatelessWidget {
   final String userPrompt;
   final List<FixedTagEntry> prefixes;
   final List<FixedTagEntry> suffixes;
-  final List<CharacterPrompt> characters;
-  final bool globalAiChoice;
   final AppLocalizations l10n;
   final AliasResolverService aliasResolver;
   final VoidCallback? onCopy;
@@ -37,14 +32,10 @@ class PositivePromptTooltip extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = theme.brightness == Brightness.dark;
     final promptColors = theme.promptSemanticColors;
-    final enabledCharacters = characters
-        .where((character) => character.enabled && character.prompt.isNotEmpty)
-        .toList();
     final effectivePrompt = _buildEffectivePrompt();
     final hasComposition =
         prefixes.isNotEmpty ||
         userPrompt.trim().isNotEmpty ||
-        enabledCharacters.isNotEmpty ||
         suffixes.isNotEmpty;
     var visibleSectionIndex = 0;
     bool expandSection() => visibleSectionIndex++ < 2;
@@ -101,18 +92,6 @@ class PositivePromptTooltip extends StatelessWidget {
           ),
           const SizedBox(height: 8),
         ],
-        if (enabledCharacters.isNotEmpty) ...[
-          TooltipCharacterSection(
-            key: const ValueKey('prompt-composition-positive-characters'),
-            theme: theme,
-            label: l10n.prompt_characterPrompts,
-            characters: enabledCharacters,
-            globalAiChoice: globalAiChoice,
-            isDark: isDark,
-            initiallyExpanded: expandSection(),
-          ),
-          const SizedBox(height: 8),
-        ],
         if (suffixes.isNotEmpty) ...[
           _section(
             'positive-suffix',
@@ -160,13 +139,6 @@ class PositivePromptTooltip extends StatelessWidget {
           .where((value) => value.isNotEmpty)
           .map(_resolve),
       if (userPrompt.trim().isNotEmpty) _resolve(userPrompt.trim()),
-      ...characters
-          .where(
-            (character) => character.enabled && character.prompt.isNotEmpty,
-          )
-          .map(
-            (character) => character.toNaiPrompt(useAiPosition: globalAiChoice),
-          ),
       ...suffixes
           .map((tag) => tag.content.trim())
           .where((value) => value.isNotEmpty)

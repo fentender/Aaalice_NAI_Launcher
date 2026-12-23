@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/enums/precise_ref_type.dart';
 import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store.dart';
 import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store_provider.dart';
 import 'package:nai_launcher/features/queue/storage/replication_queue_storage.dart';
@@ -17,7 +16,6 @@ import 'package:nai_launcher/core/storage/storage_file_system.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_generation_snapshot.dart';
-import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
 import 'package:nai_launcher/features/queue/data/services/replication_queue_snapshot_migration.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:path/path.dart' as p;
@@ -109,18 +107,6 @@ void main() {
       );
       expect(restored.sourceImage, _fullParams.sourceImage);
       expect(restored.maskImage, _fullParams.maskImage);
-      expect(
-        restored.vibeReferencesV4[0].rawImageData,
-        _fullParams.vibeReferencesV4[0].rawImageData,
-      );
-      expect(
-        restored.vibeReferencesV4[1].vibeEncoding,
-        _fullParams.vibeReferencesV4[1].vibeEncoding,
-      );
-      expect(
-        restored.preciseReferences.single.image,
-        _fullParams.preciseReferences.single.image,
-      );
       expect(restored.prompt, _fullParams.prompt);
       expect(ReplicationTaskGenerationSnapshot.decodeBatchSize(snapshot), 2);
     }
@@ -130,9 +116,6 @@ void main() {
         for (final bytes in [
           _fullParams.sourceImage!,
           _fullParams.maskImage!,
-          _fullParams.vibeReferencesV4[0].rawImageData!,
-          utf8.encode(_fullParams.vibeReferencesV4[1].vibeEncoding),
-          _fullParams.preciseReferences.single.image,
         ])
           sha256.convert(bytes).toString(),
       ]..sort(),
@@ -162,61 +145,6 @@ void main() {
     );
   });
 
-  test(
-    'stores Vibe encodings as their text, apart from base64 images',
-    () async {
-      // 同一段文本：源图槽位按 base64 解出 "ABC"，Vibe 编码槽位按原文存储
-      const text = 'QUJD';
-      final params = ImageParams(
-        prompt: 'same text',
-        action: ImageGenerationAction.img2img,
-        sourceImage: base64Decode(text),
-        vibeReferencesV4: const [
-          VibeReference(
-            displayName: 'text',
-            vibeEncoding: text,
-            sourceType: VibeSourceType.naiv4vibe,
-          ),
-          VibeReference(
-            displayName: 'not base64',
-            vibeEncoding: 'not base64\n',
-            sourceType: VibeSourceType.naiv4vibe,
-          ),
-        ],
-      );
-      await queueBox.put(
-        StorageKeys.replicationQueueData,
-        _legacyIndex([_legacyTask('queued', params)]),
-      );
-
-      expect((await migrate())!.converted, 1);
-
-      expect(
-        storedNames(),
-        [
-          for (final bytes in [
-            base64Decode(text),
-            utf8.encode(text),
-            utf8.encode('not base64\n'),
-          ])
-            sha256.convert(bytes).toString(),
-        ]..sort(),
-      );
-      final restored = await ReplicationTaskGenerationSnapshot.decode(
-        tasksIn(
-          queueBox,
-          StorageKeys.replicationQueueData,
-        ).single.generationSnapshot!,
-        store(),
-      );
-      expect(restored.sourceImage, base64Decode(text));
-      expect(restored.vibeReferencesV4.map((vibe) => vibe.vibeEncoding), [
-        text,
-        'not base64\n',
-      ]);
-    },
-  );
-
   test('a second run changes nothing and writes nothing', () async {
     await queueBox.put(
       StorageKeys.replicationQueueData,
@@ -231,7 +159,7 @@ void main() {
     expect(result!.converted, 0);
     expect(queueBox.get(StorageKeys.replicationQueueData), migrated);
     expect(fileSystem.writes, 0);
-    expect(storedNames(), hasLength(5));
+    expect(storedNames(), hasLength(2));
   });
 
   test('identical legacy tasks are decoded and written once', () async {
@@ -247,7 +175,7 @@ void main() {
     final result = await migrate(fileSystem: fileSystem);
 
     expect(result!.converted, 10);
-    expect(fileSystem.writes, 5);
+    expect(fileSystem.writes, 2);
   });
 
   test('a failed file write keeps the legacy index for the next run', () async {
@@ -255,19 +183,19 @@ void main() {
     await queueBox.put(StorageKeys.replicationQueueData, legacy);
 
     final failed = await migrate(
-      fileSystem: _FaultyFileSystem(failWriteNumber: 3),
+      fileSystem: _FaultyFileSystem(failWriteNumber: 2),
     );
 
     expect(failed, isNull);
     expect(queueBox.get(StorageKeys.replicationQueueData), legacy);
-    expect(storedNames(), hasLength(2));
+    expect(storedNames(), hasLength(1));
     expect(storedNames().where((name) => name.endsWith('.tmp')), isEmpty);
 
     final retry = _FaultyFileSystem();
     final result = await migrate(fileSystem: retry);
     expect(result!.converted, 1);
-    expect(retry.writes, 3);
-    expect(storedNames(), hasLength(5));
+    expect(retry.writes, 1);
+    expect(storedNames(), hasLength(2));
   });
 
   test('a failed rename keeps the legacy index readable', () async {
@@ -655,21 +583,6 @@ final _fullParams = ImageParams(
   action: ImageGenerationAction.infill,
   sourceImage: _bytes(20000, 1),
   maskImage: _bytes(3000, 2),
-  vibeReferencesV4: [
-    VibeReference(
-      displayName: 'raw',
-      vibeEncoding: '',
-      rawImageData: _bytes(4000, 3),
-    ),
-    VibeReference(
-      displayName: 'encoded',
-      vibeEncoding: base64Encode(_bytes(900, 4)),
-      sourceType: VibeSourceType.naiv4vibe,
-    ),
-  ],
-  preciseReferences: [
-    PreciseReference(image: _bytes(5000, 5), type: PreciseRefType.style),
-  ],
 );
 
 String _legacyIndex(List<Map<String, dynamic>> tasks) =>
@@ -705,34 +618,8 @@ Map<String, dynamic> _legacySnapshot(ImageParams params) => {
   if (params.sourceImage != null)
     'sourceImage': base64Encode(params.sourceImage!),
   if (params.maskImage != null) 'maskImage': base64Encode(params.maskImage!),
-  'vibeReferences': [
-    for (final reference in params.vibeReferencesV4)
-      {
-        'value': reference.toJson(),
-        if (reference.rawImageData != null)
-          'rawImageData': base64Encode(reference.rawImageData!),
-      },
-  ],
-  'preciseReferences': [
-    for (final reference in params.preciseReferences)
-      {
-        'image': base64Encode(reference.image),
-        'type': reference.type.name,
-        'strength': reference.strength,
-        'fidelity': reference.fidelity,
-        'enabled': reference.enabled,
-      },
-  ],
-  'characters': [
-    for (final character in params.characters)
-      {
-        'prompt': character.prompt,
-        'negativePrompt': character.negativePrompt,
-        'positionX': character.positionX,
-        'positionY': character.positionY,
-        'position': character.position,
-      },
-  ],
+  'vibeReferences': const [],
+  'characters': const [],
 };
 
 class _FaultyFileSystem extends StorageFileSystem {

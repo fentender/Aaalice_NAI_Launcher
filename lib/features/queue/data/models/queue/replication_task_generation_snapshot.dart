@@ -1,12 +1,9 @@
-import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui';
 
 import '../../../storage/replication_queue_blob_store.dart';
 import '../../../../generation/utils/focused_inpaint_utils.dart';
 import '../../../../generation/data/models/image/image_params.dart';
-import '../../../../generation/data/models/precise_ref/precise_ref_type_codec.dart';
-import '../../../../generation/data/models/vibe/vibe_reference.dart';
 import 'replication_task_snapshot_blobs.dart';
 
 export 'replication_task_snapshot_blobs.dart' show PendingSnapshotBlob;
@@ -280,52 +277,9 @@ abstract final class ReplicationTaskGenerationSnapshot {
       SnapshotBlobSlots.sourceImage: PendingSnapshotBlob(params.sourceImage!),
     if (params.maskImage != null)
       SnapshotBlobSlots.maskImage: PendingSnapshotBlob(params.maskImage!),
-    SnapshotBlobSlots.vibeReferences: [
-      for (final reference in params.vibeReferencesV4) _encodeVibe(reference),
-    ],
-    SnapshotBlobSlots.preciseReferences: [
-      for (final reference in params.preciseReferences)
-        {
-          SnapshotBlobSlots.preciseImage: PendingSnapshotBlob(reference.image),
-          ...encodePreciseRefType(
-            reference.type,
-            preferSameOutfit: reference.preferSameOutfit,
-          ),
-          'strength': reference.strength,
-          'fidelity': reference.fidelity,
-          'enabled': reference.enabled,
-        },
-    ],
-    'characters': [
-      for (final character in params.characters)
-        {
-          'prompt': character.prompt,
-          'negativePrompt': character.negativePrompt,
-          'positionX': character.positionX,
-          'positionY': character.positionY,
-          'position': character.position,
-        },
-    ],
+    SnapshotBlobSlots.vibeReferences: const [],
+    'characters': const [],
   };
-
-  // 编码文本按原文字节外置，读取时原样还原，不做 base64 转换
-  static Map<String, dynamic> _encodeVibe(VibeReference reference) {
-    final external = reference.vibeEncoding.isNotEmpty;
-    return {
-      'value': {
-        ...reference.toJson(),
-        if (external) vibeReferenceEncodingField: '',
-      },
-      if (reference.rawImageData != null)
-        SnapshotBlobSlots.vibeRawImage: PendingSnapshotBlob(
-          reference.rawImageData!,
-        ),
-      if (external)
-        SnapshotBlobSlots.vibeEncoding: PendingSnapshotBlob(
-          utf8.encode(reference.vibeEncoding),
-        ),
-    };
-  }
 
   static int? decodeBatchSize(Map<String, dynamic> snapshot) {
     final value = snapshot['batchSize'];
@@ -412,68 +366,9 @@ abstract final class ReplicationTaskGenerationSnapshot {
       inpaintMaskExpansionIterations:
           transient['inpaintMaskExpansionIterations'] as int? ?? 0,
       isOutpaint: transient['isOutpaint'] == true,
-      vibeReferencesV4: [
-        for (final item
-            in snapshot[SnapshotBlobSlots.vibeReferences] as List? ?? const [])
-          _decodeVibe(item),
-      ],
-      preciseReferences: [
-        for (final item
-            in snapshot[SnapshotBlobSlots.preciseReferences] as List? ??
-                const [])
-          _decodePrecise(item),
-      ],
-      characters: [
-        for (final item in snapshot['characters'] as List? ?? const [])
-          _decodeCharacter(item),
-      ],
-    );
-  }
-
-  static VibeReference _decodeVibe(Object? item) {
-    if (item is! Map || item['value'] is! Map) {
-      throw const FormatException('Invalid queued Vibe reference');
-    }
-    final value = Map<String, dynamic>.from(item['value'] as Map);
-    final encoding = _bytes(item[SnapshotBlobSlots.vibeEncoding]);
-    if (encoding != null) {
-      if (value[vibeReferenceEncodingField] != '') {
-        throw const FormatException('Invalid queued Vibe reference');
-      }
-      value[vibeReferenceEncodingField] = utf8.decode(encoding);
-    }
-    return VibeReference.fromJson(
-      value,
-    ).copyWith(rawImageData: _bytes(item[SnapshotBlobSlots.vibeRawImage]));
-  }
-
-  static PreciseReference _decodePrecise(Object? item) {
-    if (item is! Map ||
-        item[SnapshotBlobSlots.preciseImage] == null ||
-        item['type'] is! String) {
-      throw const FormatException('Invalid queued precise reference');
-    }
-    final settings = decodePreciseRefType(item);
-    return PreciseReference(
-      image: _bytes(item[SnapshotBlobSlots.preciseImage])!,
-      type: settings.type,
-      preferSameOutfit: settings.preferSameOutfit,
-      strength: (item['strength'] as num?)?.toDouble() ?? 1,
-      fidelity: (item['fidelity'] as num?)?.toDouble() ?? 1,
-      enabled: item['enabled'] != false,
-    );
-  }
-
-  static CharacterPrompt _decodeCharacter(Object? item) {
-    if (item is! Map || item['prompt'] is! String) {
-      throw const FormatException('Invalid queued character');
-    }
-    return CharacterPrompt(
-      prompt: item['prompt'] as String,
-      negativePrompt: item['negativePrompt'] as String? ?? '',
-      positionX: (item['positionX'] as num?)?.toDouble(),
-      positionY: (item['positionY'] as num?)?.toDouble(),
-      position: item['position'] as String?,
+      
+      
+      
     );
   }
 

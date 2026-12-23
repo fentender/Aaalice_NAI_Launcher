@@ -1,8 +1,5 @@
-import '../../features/settings/data/services/auth_provider.dart';
-
 /// 应用路由路径。
 abstract final class AppRoutes {
-  static const String login = '/login';
   static const String home = '/';
   static const String creation = '/creation';
   static const String generation = '/generation';
@@ -17,13 +14,10 @@ abstract final class AppRoutes {
   static const String statistics = '/statistics';
   static const String tagLibraryPage = '/tag-library';
   static const String dictionaryRules = '$tagLibraryPage/rules';
-  static const String vibeLibrary = '/vibe-library';
-  static const String preciseRefLibrary = '/precise-ref-library';
 }
 
 /// 应用路由名称。
 abstract final class AppRouteNames {
-  static const String login = 'login';
   static const String home = 'home';
   static const String creation = 'creation';
   static const String generation = 'generation';
@@ -35,23 +29,4 @@ abstract final class AppRouteNames {
   static const String comparison = 'comparison';
   static const String statistics = 'statistics';
   static const String tagLibraryPage = 'tagLibraryPage';
-  static const String vibeLibrary = 'vibeLibrary';
-  static const String preciseRefLibrary = 'preciseRefLibrary';
-}
-
-String? resolveAuthRedirect({
-  required AuthStatus status,
-  required bool isAuthenticated,
-  required String matchedLocation,
-}) {
-  final isLoading =
-      status == AuthStatus.loading || status == AuthStatus.initial;
-  if (isLoading) return null;
-
-  final isLoggingIn = matchedLocation == AppRoutes.login;
-  if (isAuthenticated && isLoggingIn) {
-    return AppRoutes.home;
-  }
-
-  return null;
 }

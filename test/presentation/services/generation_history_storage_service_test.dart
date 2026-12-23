@@ -9,7 +9,6 @@ import 'package:nai_launcher/features/gallery/storage/generation_history_box_sto
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
-import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_models.dart';
 import 'package:nai_launcher/features/gallery/services/generation_history_storage_service.dart';
 import 'package:nai_launcher/features/artwork/creation_store.dart';
@@ -242,12 +241,6 @@ void main() {
       'metadata',
       '{"prompt":["secret lighthouse keeper"]}',
       'mistyped metadata',
-    ),
-    (
-      'metadata',
-      '{"vibeReferences":[{"displayName":"secret lighthouse keeper",'
-          '"vibeEncoding":"encoded","sourceType":"unknown"}]}',
-      'an unknown Vibe source type in optional metadata',
     ),
     (
       'fixedTagUsageSnapshot',
@@ -875,12 +868,8 @@ class _OpaqueAdapter extends TypeAdapter<_Opaque> {
 
   @override
   _Opaque read(BinaryReader reader) {
-    VibeReference.fromJson({
-      'displayName': 'opaque',
-      'vibeEncoding': 'encoded',
-      'sourceType': reader.read(),
-    });
-    return const _Opaque();
+    final value = reader.read();
+    throw FormatException('Unknown opaque record value: $value');
   }
 
   @override

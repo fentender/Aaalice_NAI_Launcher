@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/platform/platform_capabilities.dart';
-import '../../../settings/data/services/auth_provider.dart';
 import '../../providers/generation/image_card_selection_provider.dart';
 import '../../providers/generation/image_generation_selectors.dart';
 import '../../providers/generation/image_workflow_controller.dart';
@@ -85,9 +84,6 @@ class _MobileGenerationLayoutState
       imageGenerationNotifierProvider.select(selectGenerationButtonViewData),
     );
     final cooldownState = ref.watch(generationCooldownProvider);
-    final isAuthenticated = ref.watch(
-      authNotifierProvider.select((state) => state.isAuthenticated),
-    );
     final supportsKrita = PlatformCapabilities.current.supportsKritaBridge;
     final isKritaGenerating = supportsKrita
         ? ref.watch(kritaBridgeNotifierProvider).isBridgeGenerating
@@ -120,7 +116,7 @@ class _MobileGenerationLayoutState
           keyboardVisible: keyboardVisible,
           isGenerating: isGenerating,
           isLauncherGenerating: isLauncherGenerating,
-          requiresLogin: !isAuthenticated && !isGenerating,
+          requiresLogin: false,
           showRandomTools: showRandomTools,
           isUpscaleMode: isUpscaleMode,
         );

@@ -24,7 +24,6 @@ import '../../../../core/utils/zip_utils.dart';
 import '../../../settings/watermark/watermark_derivative_registry.dart';
 import '../../data/models/gallery/local_image_record.dart';
 import '../../data/models/gallery/nai_image_metadata.dart';
-import '../../../generation/data/models/image/image_params.dart';
 import '../../../generation/data/datasources/remote/local_image_api.dart';
 import '../../data/services/metadata/local_generation_metadata.dart';
 import '../../providers/bulk_operation_provider.dart';
@@ -53,16 +52,12 @@ import '../../../generation/utils/asset_protection_guard.dart';
 import '../../../prompt/utils/fixed_tag_metadata_matcher.dart';
 import '../../../../desktop/presentation/utils/krita_send_helper.dart';
 import '../../utils/local_gallery_metadata_resolver.dart';
-import '../../utils/local_gallery_reference_factory.dart';
-import '../../../generation/utils/precise_ref_library_import_helper.dart';
 import '../../../../shared/adaptive/adaptive_presenter.dart';
 import '../../widgets/bulk_metadata_edit_dialog.dart';
 import '../../widgets/gallery/album_select_dialog.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
 import '../../../prompt/widgets/common/image_detail/components/prompt_copy_dialog.dart';
-import '../../../generation/widgets/common/precise_reference_type_dialog.dart';
 import '../../../../shared/widgets/common/themed_confirm_dialog.dart';
-import '../../widgets/discord_share/discord_share_dialog.dart';
 import '../../widgets/gallery/local_image_context_menu.dart';
 import '../../widgets/gallery/zip_export_metadata_dialog.dart';
 
@@ -551,11 +546,9 @@ class LocalGalleryActionCoordinator {
       case LocalImageContextAction.sendToReversePrompt:
         await _sendToReversePrompt(record, onSent);
       case LocalImageContextAction.sendToStyleTransfer:
-        await _sendToStyleTransfer(record);
       case LocalImageContextAction.sendToPreciseReference:
-        await _sendToPreciseReference(record);
       case LocalImageContextAction.saveToPreciseRefLibrary:
-        await _saveToPreciseRefLibrary(record);
+        break;
       case LocalImageContextAction.sendToKrita:
         await _sendToKrita(record);
       case LocalImageContextAction.upscale:
@@ -569,7 +562,7 @@ class LocalGalleryActionCoordinator {
           loadBytes: () => File(record.path).readAsBytes(),
         );
       case LocalImageContextAction.shareToDiscord:
-        await _shareLocalImageToDiscord(record);
+        break;
       case LocalImageContextAction.createWatermark:
         await WatermarkEditorLauncher.openForLocalPath(
           context: _context(),
@@ -705,101 +698,6 @@ class LocalGalleryActionCoordinator {
     }
   }
 
-  Future<void> _sendToStyleTransfer(LocalImageRecord record) async {
-    try {
-      if (!_mounted() || _warnIfStyleReferenceLimitReached()) return;
-      final bytes = await _readExistingImage(record);
-      if (bytes == null || !_mounted() || _warnIfStyleReferenceLimitReached()) {
-        return;
-      }
-      final currentCount = _ref
-          .read(generationParamsNotifierProvider)
-          .vibeReferencesV4
-          .length;
-      _ref
-          .read(generationParamsNotifierProvider.notifier)
-          .addVibeReference(
-            LocalGalleryReferenceFactory.createRawStyleReference(
-              fileName: path.basename(record.path),
-              imageBytes: bytes,
-            ),
-          );
-      if (_mounted()) {
-        _context().go(AppRoutes.home);
-        AppToast.success(
-          _context(),
-          currentCount == 0
-              ? _context().l10n.drop_addedToVibe
-              : _context().l10n.toast_appendedStyleReferences(1),
-        );
-      }
-    } catch (error) {
-      _showSendError(error);
-    }
-  }
-
-  bool _warnIfStyleReferenceLimitReached() {
-    const maxCount = 16;
-    if (_ref.read(generationParamsNotifierProvider).vibeReferencesV4.length <
-        maxCount) {
-      return false;
-    }
-    AppToast.warning(
-      _context(),
-      _context().l10n.toast_styleReferenceLimit(maxCount),
-    );
-    return true;
-  }
-
-  Future<void> _sendToPreciseReference(LocalImageRecord record) async {
-    try {
-      if (!await File(record.path).exists()) {
-        _showMissingImage();
-        return;
-      }
-      final selectedType = await PreciseReferenceTypeDialog.show(
-        _context(),
-        outfit: _ref
-            .read(generationParamsNotifierProvider)
-            .capabilities
-            .preciseReference
-            .supportsOutfit,
-      );
-      if (selectedType == null || !_mounted()) return;
-      final bytes = await File(record.path).readAsBytes();
-      if (!_mounted()) return;
-      unawaited(
-        _ref
-            .read(generationParamsNotifierProvider.notifier)
-            .addPreciseReferenceFromImage(
-              bytes,
-              type: selectedType,
-              strength: 1,
-              fidelity: 1,
-            ),
-      );
-      _context().go(AppRoutes.home);
-      AppToast.success(_context(), _context().l10n.drop_addedToCharacterRef);
-    } catch (error) {
-      _showSendError(error);
-    }
-  }
-
-  Future<void> _saveToPreciseRefLibrary(LocalImageRecord record) async {
-    try {
-      final bytes = await _readExistingImage(record);
-      if (bytes == null || !_mounted()) return;
-      await saveBytesToPreciseRefLibrary(
-        _ref,
-        _context(),
-        bytes,
-        suggestedName: path.basenameWithoutExtension(record.path),
-      );
-    } catch (error) {
-      _showSendError(error);
-    }
-  }
-
   Future<void> _saveAsScheme(LocalImageRecord record) async {
     final bytes = await _readExistingImage(record);
     if (bytes == null || !_mounted()) return;
@@ -910,48 +808,6 @@ class LocalGalleryActionCoordinator {
         AppToast.error(
           _context(),
           _context().l10n.localGallery_sendToKritaFailed('$error'),
-        );
-      }
-    }
-  }
-
-  Future<void> _shareLocalImageToDiscord(LocalImageRecord record) async {
-    if (!await File(record.path).exists()) {
-      _showMissingImage();
-      return;
-    }
-    try {
-      var metadata =
-          await resolveLocalGalleryMetadata(record) ?? record.metadata;
-      if (metadata != null) {
-        final fixedTags = _ref.read(fixedTagsNotifierProvider);
-        metadata = matchMetadataFixedTags(
-          metadata: metadata,
-          positiveEntries: fixedTags.positiveEntries,
-          negativeEntries: fixedTags.negativeEntries,
-        );
-      }
-      final bytes = await File(record.path).readAsBytes();
-      if (!_mounted()) return;
-      await DiscordShareDialog.show(
-        _context(),
-        imageBytes: bytes,
-        fileName: path.basename(record.path),
-        metadata: metadata,
-        width: metadata?.width,
-        height: metadata?.height,
-      );
-    } catch (error, stackTrace) {
-      AppLogger.e(
-        'Failed to prepare local image for Discord sharing',
-        error,
-        stackTrace,
-        'DiscordShare',
-      );
-      if (_mounted()) {
-        AppToast.error(
-          _context(),
-          _context().l10n.discordShare_failed(error.toString()),
         );
       }
     }

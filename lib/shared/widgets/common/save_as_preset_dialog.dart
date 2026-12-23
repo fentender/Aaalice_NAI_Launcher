@@ -85,7 +85,6 @@ class _SaveAsPresetDialogState extends ConsumerState<SaveAsPresetDialog> {
   late bool _includeSampler;
   late bool _includeModel;
   late bool _includeSmea;
-  late bool _includeVibe;
 
   bool _isSaving = false;
 
@@ -257,7 +256,6 @@ class _SaveAsPresetDialogState extends ConsumerState<SaveAsPresetDialog> {
     _includeModel = widget.metadata.model != null;
     _includeSmea =
         widget.metadata.smea == true || widget.metadata.smeaDyn == true;
-    _includeVibe = widget.metadata.vibeReferences.isNotEmpty;
   }
 
   void _selectAll() => setState(_resetSelection);
@@ -275,7 +273,6 @@ class _SaveAsPresetDialogState extends ConsumerState<SaveAsPresetDialog> {
       _includeSampler = false;
       _includeModel = false;
       _includeSmea = false;
-      _includeVibe = false;
     });
   }
 
@@ -422,20 +419,6 @@ class _SaveAsPresetDialogState extends ConsumerState<SaveAsPresetDialog> {
                 ),
               ],
             ),
-
-            if (widget.metadata.vibeReferences.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              Divider(color: colorScheme.outlineVariant),
-              const SizedBox(height: 8),
-              _buildCheckbox(
-                label: l10n.savePreset_vibeData(
-                  widget.metadata.vibeReferences.length,
-                ),
-                value: _includeVibe,
-                hasData: true,
-                onChanged: (v) => setState(() => _includeVibe = v),
-              ),
-            ],
           ],
         ),
 

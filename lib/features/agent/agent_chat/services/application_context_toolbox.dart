@@ -173,8 +173,6 @@ const _destinations = <String, String>{
   'prompt_config': AppRoutes.promptConfig,
   'statistics': AppRoutes.statistics,
   'tag_library': AppRoutes.tagLibraryPage,
-  'vibe_library': AppRoutes.vibeLibrary,
-  'precise_reference_library': AppRoutes.preciseRefLibrary,
   'queue': AppRoutes.generation,
 };
 

@@ -1,4 +1,3 @@
-import '../../../../character/utils/nai_multi_character_prompt_codec.dart';
 import '../../../../prompt/utils/prompt_tag_utils.dart';
 import 'gallery_item.dart';
 
@@ -151,14 +150,14 @@ class GalleryPromptCopyProjection {
     ];
 
     final blocks = <String>[];
-    final positive = NaiMultiCharacterPromptCodec.encodeInline(
-      basePrompt: _stablePromptJoin(positiveParts),
-      characterPrompts: positiveCharacters,
-    );
-    final negative = NaiMultiCharacterPromptCodec.encodeInline(
-      basePrompt: _stablePromptJoin(negativeParts),
-      characterPrompts: negativeCharacters,
-    );
+    final positive = [
+      _stablePromptJoin(positiveParts),
+      ...positiveCharacters,
+    ].where((s) => s.isNotEmpty).join('\n');
+    final negative = [
+      _stablePromptJoin(negativeParts),
+      ...negativeCharacters,
+    ].where((s) => s.isNotEmpty).join('\n');
     if (positive.isNotEmpty) blocks.add(positive);
     if (negative.isNotEmpty) blocks.add(negative);
     return blocks.join('\n\n');

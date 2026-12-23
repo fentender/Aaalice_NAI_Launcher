@@ -1,57 +1,34 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:uuid/uuid.dart';
-import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../core/constants/model_capabilities.dart';
 import '../../../core/utils/decoded_image_size.dart';
 import '../../../core/platform/platform_capabilities.dart';
-import '../../../mobile/core/services/android_foreground_task_service.dart';
-import '../services/anlas_calculator.dart';
-import '../../character/services/character_conversion_service.dart';
 import '../../../core/services/system_gallery_publisher.dart';
 import '../../../core/storage/local_storage_service.dart';
 import '../../../core/utils/app_logger.dart';
-import '../../character/utils/character_center_resolver.dart';
 import '../../gallery/utils/image_save_utils.dart';
 import '../../../core/utils/image_share_sanitizer.dart';
-import '../utils/focused_inpaint_input_exception.dart';
 import '../utils/nai_resolution_adapter.dart';
-import '../../prompt/utils/prompt_effective_params.dart';
-import '../data/datasources/remote/nai_image_generation_api_service.dart';
-import '../../character/data/models/character/character_prompt.dart'
-    as ui_character;
 import '../../prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
 import '../data/datasources/remote/local_image_api.dart';
 import '../../gallery/data/models/gallery/nai_image_metadata.dart';
 import '../data/models/image/image_params.dart';
 import '../data/models/image/image_stream_chunk.dart';
 import '../../gallery/data/repositories/gallery_folder_repository.dart';
-import '../../prompt/providers/alias_resolver_service.dart';
 import '../../gallery/data/services/gallery/gallery_image_file_deleter.dart';
 import '../../gallery/data/services/statistics_cache_service.dart';
 import '../../gallery/services/generation_history_storage_service.dart';
 import '../../prompt/services/prompt_formatting_policy.dart';
-import '../../settings/data/services/auth_provider.dart';
-import '../../../desktop/presentation/providers/dlss_provider.dart';
-import '../../character/providers/character_prompt_provider.dart';
 import '../../prompt/providers/fixed_tags_provider.dart';
-import '../../prompt/providers/studio_presets.dart';
-import 'generation/generation_command.dart';
-import 'generation/generation_cooldown_provider.dart';
-import 'generation/generation_error_classifier.dart';
 import 'generation/generation_models.dart';
 import 'generation/generation_outcome.dart';
 import 'generation/generation_params_notifier.dart';
-import 'generation/resolved_canvas_prompt_provider.dart';
-import 'generation/generation_request_preparation_service.dart';
-import 'generation/generation_request_resolution.dart';
+import '../../queue/providers/queued_generation_request.dart';
 import 'generation/generation_result_lifecycle_service.dart';
-import 'generation/generation_settings_notifiers.dart';
-import 'generation/image_generation_coordinator.dart';
 import 'generation/image_workflow_controller.dart';
 import 'generation/pending_failed_snapshots.dart';
 import 'generation/stream_preview_decode.dart';
@@ -61,7 +38,6 @@ import 'generation/stream_snapshot_composition.dart';
 import '../../settings/providers/image_save_settings_provider.dart';
 import '../../gallery/providers/local_gallery_provider.dart';
 import '../../prompt/providers/prompt_config_provider.dart';
-import '../../settings/providers/subscription_provider.dart';
 
 export 'generation/generation_models.dart';
 export 'generation/generation_outcome.dart';
@@ -69,14 +45,8 @@ export 'generation/generation_cooldown_provider.dart';
 export 'generation/generation_params_notifier.dart';
 export 'generation/generation_auxiliary_notifiers.dart';
 export 'generation/generation_settings_notifiers.dart';
-export 'generation/reference_panel_notifier.dart';
 export 'generation/generation_command.dart';
-export 'generation/image_generation_coordinator.dart';
-export 'generation/generation_request_preparation_service.dart';
 export 'generation/generation_result_lifecycle_service.dart';
-export 'generation/image_generation_service.dart';
-export 'generation/batch_generation_notifier.dart';
-export 'generation/stream_generation_notifier.dart';
 export 'generation/retry_policy_notifier.dart';
 
 part 'image_generation_provider.g.dart';
@@ -91,8 +61,6 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
   String? get creationTask => _activeInvocation?.task.creation;
   int _runCounter = 0;
   int _activeRunId = 0;
-  GenerationRunHandle? _activeRun;
-  ImageGenerationCoordinator? _coordinator;
   final Map<String, String?> _persistedHistoryFilePaths = <String, String?>{};
 
   // 清空历史或超出上限只移出记录、保留文件；只有用户删过的结果，晚到的保存要连文件一起清掉。
@@ -126,9 +94,6 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
       if (invocationSettled != null && !invocationSettled.isCompleted) {
         invocationSettled.complete();
       }
-      final coordinator = _coordinator;
-      final handle = _activeRun;
-      if (coordinator != null && handle != null) coordinator.cancel(handle);
     });
     return const ImageGenerationState();
   }
@@ -373,55 +338,10 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
     _setSubmitting(true);
     _previewPublication.clear();
     GenerationResultLifecycleService? lifecycle;
-    SubscriptionNotifier? subscription;
-    Future<void> Function()? releaseForeground;
-    GenerationRunEnded? runOutcome;
 
     try {
       lifecycle = _lifecycle();
-      subscription = ref.read(subscriptionNotifierProvider.exists)
-          ? ref.read(subscriptionNotifierProvider.notifier)
-          : null;
-      if (!requireAuthenticatedAction(ref, AuthPromptReason.imageGeneration)) {
-        return task.finish(const GenerationAuthRequired());
-      }
-      final result = await _validatedRequest(
-        params,
-        focusedOverride,
-        invocation,
-      );
-      if (_interruption(invocation) case final interrupted?) {
-        return invocation.task.finish(interrupted);
-      }
-      final request = result!;
-      if (request.error case final error?) {
-        return task.finish(_rejectLocally(error));
-      }
-      if (!ref.read(generationCooldownProvider.notifier).tryStartGeneration()) {
-        return task.finish(const GenerationCooldownActive());
-      }
-
-      releaseForeground = await _acquireGenerationForeground();
-      if (_interruption(invocation) case final interrupted?) {
-        return invocation.task.finish(interrupted);
-      }
-
-      final outcome = await _runGeneration(
-        request.params,
-        invocation: invocation,
-        batchSizeOverride: batchSizeOverride,
-        artworkTags: artworkTags,
-        preparation: _preparationService(
-          model: request.params.model,
-          preserveCharacterSnapshot: preserveCharacterSnapshot,
-          focused: request.focused,
-          bypassRandomPrompt: bypassRandomPrompt,
-          preserveCanvasText: _isResolvedCanvasText(request.params) &&
-              (bypassRandomPrompt || !ref.read(randomPromptModeProvider)),
-        ),
-      );
-      if (outcome is GenerationRunEnded) runOutcome = outcome;
-      return outcome is GenerationRunEnded ? outcome : task.finish(outcome);
+      return task.finish(const GenerationRejected('已移除 NovelAI 云端生图，请使用电脑本地生图'));
     } finally {
       // 归属判断不可省：被取消后新一次提交已经接管标志，这里不能替它复位。
       if (_isCurrentLifecycle(invocation.epoch) &&
@@ -431,23 +351,11 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
         _activeComparisonSource = null;
         _activeFixedTagUsageSnapshot = null;
       }
-      if (runOutcome != null) task.finish(runOutcome);
       if (!invocationSettled.isCompleted) {
-        invocationSettled.complete(runOutcome);
+        invocationSettled.complete(null);
       }
       if (identical(_generationInvocationSettled, invocationSettled)) {
         _generationInvocationSettled = null;
-      }
-      if (releaseForeground != null) {
-        try {
-          await releaseForeground();
-        } catch (error, stackTrace) {
-          AppLogger.e(
-            'Unable to stop Android generation foreground service',
-            error,
-            stackTrace,
-          );
-        }
       }
       try {
         await lifecycle?.flushHistory();
@@ -458,562 +366,7 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
           stackTrace,
         );
       }
-      if (_isCurrentLifecycle(invocation.epoch)) {
-        subscription?.schedulePostBillingRefresh();
-      }
     }
-  }
-
-  Future<Future<void> Function()?> _acquireGenerationForeground() async {
-    try {
-      return await ref.read(androidForegroundTaskServiceProvider).acquire();
-    } catch (error, stackTrace) {
-      AppLogger.e(
-        'Unable to start Android generation foreground service',
-        error,
-        stackTrace,
-      );
-      return null;
-    }
-  }
-
-  Future<
-    ({ImageParams params, GenerationFocusedSnapshot focused, String? error})?
-  >
-  _validatedRequest(
-    ImageParams params,
-    GenerationFocusedSnapshot? focusedOverride,
-    _GenerationInvocation invocation,
-  ) async {
-    final liveParams = ref.read(generationParamsNotifierProvider);
-    final useRestoredLiveParams = identical(params, liveParams);
-    if (ref.read(generationSessionPersistenceEnabledProvider)) {
-      await Future.wait<void>([
-        ensureGenerationHistoryRestored(),
-        ref
-            .read(generationParamsNotifierProvider.notifier)
-            .restoreGenerationState(),
-      ]);
-      if (_interruption(invocation) != null) return null;
-    }
-    final effectiveParams = useRestoredLiveParams
-        ? ref.read(generationParamsNotifierProvider)
-        : params;
-    final focused =
-        focusedOverride ??
-        ref.read(imageWorkflowControllerProvider).focusedSnapshot;
-    final error = await _requestResolutionError(effectiveParams, focused);
-    return (params: effectiveParams, focused: focused, error: error);
-  }
-
-  Future<String?> _requestResolutionError(
-    ImageParams params,
-    GenerationFocusedSnapshot focused,
-  ) async {
-    final input = focused.inputFor(params);
-    try {
-      final geometry = input == null
-          ? null
-          : await ref.read(focusedRequestGeometryProvider(input));
-      return validateRequestResolution(
-        params.width,
-        params.height,
-        geometry,
-      )?.errorCode;
-    } on FocusedInpaintInputException catch (error) {
-      AppLogger.w(error.logMessage, 'ImgGen');
-      return error.code;
-    }
-  }
-
-  /// 准备阶段每次 await 之后核对这次调用是否仍然有效。
-  GenerationOutcome? _interruption(_GenerationInvocation invocation) {
-    if (!_isCurrentLifecycle(invocation.epoch)) {
-      return const GenerationDisposed();
-    }
-    if (identical(_activeInvocation, invocation)) return null;
-    return _activeInvocation == null
-        ? const GenerationCancelledBeforeStart()
-        : const GenerationSuperseded();
-  }
-
-  GenerationRejected _rejectLocally(String errorCode) {
-    state = state.copyWith(
-      status: GenerationStatus.error,
-      errorMessage: errorCode,
-      progress: 0,
-    );
-    return GenerationRejected(errorCode);
-  }
-
-  Future<GenerationOutcome> _runGeneration(
-    ImageParams effectiveParams, {
-    required _GenerationInvocation invocation,
-    required int? batchSizeOverride,
-    required GenerationRequestPreparationService preparation,
-    required FixedTagUsageSnapshot? artworkTags,
-  }) async {
-    final GenerationPreparationResult prepared;
-    try {
-      prepared = artworkTags == null
-          ? await preparation.prepareInitial(effectiveParams)
-          : GenerationPreparationResult(
-              params: effectivePromptParams(effectiveParams),
-              randomModeActive: false,
-              focusedSnapshot: const ImageWorkflowState().focusedSnapshot,
-              fixedTagUsageSnapshot: artworkTags,
-            );
-    } on UnsupportedRandomPromptModelException catch (error, stackTrace) {
-      AppLogger.e(
-        'Generation preparation rejected an unsupported random model',
-        error.runtimeType,
-        stackTrace,
-      );
-      return _interruption(invocation) ?? _rejectLocally(error.encodedMessage);
-    }
-    if (_interruption(invocation) case final interrupted?) {
-      return invocation.task.finish(interrupted);
-    }
-
-    final runId = ++_runCounter;
-    _activeRunId = runId;
-    _activeFixedTagUsageSnapshot = prepared.fixedTagUsageSnapshot;
-    _streamPreviews.clear();
-    _failedSnapshotKeys.clear();
-    final dlss = ref.read(dlssProvider);
-    final coordinator = ImageGenerationCoordinator(
-      apiService: ref.read(naiImageGenerationApiServiceProvider),
-      postprocess: dlss.automaticSnapshot(),
-      onPostprocessError: dlss.reportEnhancementError,
-    );
-    _coordinator = coordinator;
-    final command = GenerationCommand(
-      runId: runId,
-      params: prepared.params,
-      batchCount: prepared.params.nSamples,
-      batchSize: batchSizeOverride ?? ref.read(imagesPerRequestProvider),
-      prepareBatch: (batch, current) async {
-        if (batch == 0) return current;
-        final next = await preparation.prepareSubsequentBatch(current);
-        return next;
-      },
-      focusedInpaintEnabled: prepared.focusedSnapshot.enabled,
-      minimumContextMegaPixels:
-          prepared.focusedSnapshot.minimumContextMegaPixels,
-      focusedSelectionRect: prepared.focusedSnapshot.selectionRect,
-      focusedContextCrop: prepared.focusedSnapshot.contextCrop,
-      streamPreviewEnabled: ref.read(generationStreamPreviewSettingsProvider),
-    );
-    final handle = coordinator.start(command);
-    _activeRun = handle;
-    try {
-      await for (final event in coordinator.execute(command, handle)) {
-        await _reduce(event, invocation);
-      }
-    } catch (error, stackTrace) {
-      if (!invocation.entered) rethrow;
-      AppLogger.e(
-        'Generation run failed with ${error.runtimeType}',
-        null,
-        stackTrace,
-      );
-    }
-    _failStalledRun(runId, invocation);
-    if (!_isCurrentLifecycle(invocation.epoch)) {
-      return const GenerationDisposed();
-    }
-    if (invocation.cancelled) {
-      return invocation.entered
-          ? const GenerationRunCancelled()
-          : const GenerationCancelledBeforeStart();
-    }
-    if (!invocation.entered) {
-      throw StateError('Generation run ended without starting');
-    }
-    if (invocation.ended case GenerationRunCompleted(:final images)) {
-      return GenerationRunCompleted(
-        images: List.unmodifiable(
-          images.where((image) => !_deletedImageIds.contains(image.id)),
-        ),
-      );
-    }
-    return invocation.ended ??
-        const GenerationRunFailed(generationInternalErrorCode);
-  }
-
-  // 处理事件时抛出或事件流没给出终态，状态会停在 generating，忙碌永远不解除
-  void _failStalledRun(int runId, _GenerationInvocation invocation) {
-    if (!_isCurrentLifecycle(invocation.epoch) ||
-        _activeRunId != runId ||
-        !state.isGenerating) {
-      return;
-    }
-    _streamPreviews.clear();
-    _previewPublication.clear();
-    _activeComparisonSource = null;
-    invocation.ended = const GenerationRunFailed(generationInternalErrorCode);
-    state = state.copyWith(
-      status: GenerationStatus.error,
-      errorMessage: generationInternalErrorCode,
-      progress: 0,
-      currentImage: 0,
-      totalImages: 0,
-      clearStreamPreview: true,
-    );
-  }
-
-  ImageParams previewPrompt(ImageParams params) {
-    final service = _preparationService(
-      model: params.model,
-      focused: ref.read(imageWorkflowControllerProvider).focusedSnapshot,
-      bypassRandomPrompt: true,
-      preserveCanvasText: _isResolvedCanvasText(params),
-    );
-    return effectivePromptParams(
-      service.expandPrompt(effectivePromptParams(params)),
-    );
-  }
-
-  bool _isResolvedCanvasText(ImageParams params) =>
-      ref.read(resolvedCanvasPromptProvider) == ResolvedCanvasPrompt.textOf(params);
-
-  GenerationRequestPreparationService _preparationService({
-    required String model,
-    bool preserveCharacterSnapshot = false,
-    required GenerationFocusedSnapshot focused,
-    bool bypassRandomPrompt = false,
-    bool preserveCanvasText = false,
-  }) {
-    final aliases = ref.read(aliasResolverServiceProvider.notifier);
-    final fixedTags = CanvasPresets(
-      ref.read(studioShelfProvider),
-      ref.read(fixedTagsNotifierProvider).entries,
-      studioModel(model),
-    );
-    return GenerationRequestPreparationService(
-      GenerationPreparationDependencies(
-        prompt: GenerationPromptPreparation(
-          randomModeEnabled:
-              !bypassRandomPrompt && ref.read(randomPromptModeProvider),
-          generateAndApplyRandomPrompt: (model) =>
-              generateAndApplyRandomPrompt(model: model),
-          resolveAliases: preserveCanvasText ? (text) => text : aliases.resolveAliases,
-          applyFixedPositiveTags: (text) => preserveCanvasText ? text : fixedTags.expand(text, 0),
-          applyFixedNegativeTags: (text) => preserveCanvasText ? text : fixedTags.expand(text, 1),
-          fixedTagUsageSnapshot: preserveCanvasText
-              ? const FixedTagUsageSnapshot()
-              : FixedTagUsageSnapshot.capture(fixedTags.entries),
-        ),
-        characters: GenerationCharacterPreparation(
-          read: (_) {
-            final config = ref.read(characterPromptNotifierProvider);
-            final characters = _convertCharactersToApiFormat(
-              config, resolveAliases: !preserveCanvasText,
-            );
-            return CharacterPreparationSnapshot(
-              characters: characters,
-              useCoords: characters.isNotEmpty && !config.globalAiChoice,
-            );
-          },
-        ),
-        focused: GenerationFocusedPreparation(read: () => focused),
-        vibes: GenerationVibePreparation(prepare: _prepareVibesForGeneration),
-      ),
-      preserveCharacterSnapshot: preserveCharacterSnapshot,
-    );
-  }
-
-  Future<void> _reduce(
-    GenerationEvent event,
-    _GenerationInvocation invocation,
-  ) async {
-    final epoch = invocation.epoch;
-    if (!_isCurrentLifecycle(epoch) || event.runId != _activeRunId) return;
-    switch (event) {
-      case GenerationStarted(:final params, :final totalImages):
-        invocation.entered = true;
-        invocation.task.start();
-        final sourceImage = params.sourceImage;
-        // Generate may still carry canvas data, but only image transformations
-        // have a source that represents the visual input to the result.
-        _activeComparisonSource =
-            sourceImage != null &&
-                params.action != ImageGenerationAction.generate
-            ? _comparisonSourceFor(sourceImage)
-            : null;
-        state = state.copyWith(
-          currentImages: invocation.artwork ? null : [],
-          status: GenerationStatus.generating,
-          progress: 0,
-          currentImage: totalImages > 0 ? 1 : 0,
-          totalImages: totalImages,
-          batchWidth: params.width,
-          batchHeight: params.height,
-          completionPreviews: const {},
-          clearStreamPreview: true,
-        );
-      case GenerationRequestStarted(
-        :final params,
-        :final startImage,
-        :final requestSize,
-        :final totalImages,
-      ):
-        _previewPublication.clear();
-        state = state.copyWith(
-          currentImage: startImage,
-          totalImages: totalImages,
-          progress: (startImage - 1) / totalImages,
-          batchWidth: params.width,
-          batchHeight: params.height,
-          streamPreviewSlots: [
-            for (var i = 0; i < requestSize; i++)
-              StreamPreviewSlot(
-                imageNumber: startImage + i,
-                totalImages: totalImages,
-                progress: 0,
-              ),
-          ],
-          clearStreamPreview: true,
-        );
-      case GenerationImageStarted(:final imageNumber, :final totalImages):
-        _previewPublication.markGlobalPublished();
-        state = state.copyWith(
-          currentImage: imageNumber,
-          progress: (imageNumber - 1) / totalImages,
-        );
-      case GenerationPreviewReceived(
-        :final params,
-        :final imageNumber,
-        :final bytes,
-        :final focusedPreviewPlacement,
-      ):
-        _rememberPreview(
-          event.runId,
-          imageNumber,
-          bytes,
-          params,
-          focusedPreviewPlacement,
-        );
-        _publishPreview(event, epoch);
-      case GenerationImageFinalizing(:final imageNumber, :final totalImages):
-        _previewPublication.markGlobalPublished();
-        _previewPublication.closeSlot(imageNumber);
-        state = state.copyWith(
-          currentImage: imageNumber,
-          progress: imageNumber / totalImages,
-          streamPreviewSlots: _replacePreviewSlot(
-            state.streamPreviewSlots,
-            _finalizedPreviewSlot(imageNumber, totalImages),
-          ),
-        );
-      case GenerationPostprocessChanged(
-        :final imageNumber,
-        :final totalImages,
-        :final phase,
-      ):
-        _previewPublication.closeSlot(imageNumber);
-        state = state.copyWith(
-          streamPreviewSlots: _replacePreviewSlot(
-            state.streamPreviewSlots,
-            _finalizedPreviewSlot(
-              imageNumber,
-              totalImages,
-            ).copyWith(postprocessPhase: phase),
-          ),
-        );
-      case GenerationRequestCompleted(
-        :final params,
-        :final startImage,
-        :final totalImages,
-        :final images,
-        :final vibeEncodings,
-        :final postprocessErrors,
-      ):
-        _previewPublication.clear();
-        final generated = images.indexed
-            .map(
-              (entry) => GeneratedImage.create(
-                entry.$2,
-                batchId: invocation.batchId,
-                postprocessError: postprocessErrors[entry.$1],
-                width: params.width,
-                height: params.height,
-                comparisonSource: _activeComparisonSource,
-                fixedTagUsageSnapshot: _activeFixedTagUsageSnapshot,
-              ),
-            )
-            .toList();
-        invocation.images.addAll(generated);
-        final current = List<GeneratedImage>.of(invocation.images);
-        final history = [
-          ...generated,
-          ...state.history,
-        ].take(GenerationResultLifecycleService.historyLimit).toList();
-        state = state.copyWith(
-          currentImages: invocation.artwork ? null : current,
-          history: history,
-          progress: (startImage - 1 + images.length) / totalImages,
-          completionPreviews: _captureCompletionPreviews(
-            generated: generated,
-            startImage: startImage,
-            currentImages: current,
-            history: history,
-          ),
-          clearStreamPreview: true,
-        );
-        for (var i = 0; i < max(images.length, params.nSamples); i++) {
-          _streamPreviews.release(event.runId, startImage + i);
-        }
-        _saveVibeEncodings(vibeEncodings);
-        _retainHistoryCaches();
-      case GenerationRequestSkipped(:final startImage, :final requestSize):
-        _previewPublication.clear();
-        _appendFailedSnapshots(event.runId);
-        for (var i = 0; i < requestSize; i++) {
-          _streamPreviews.release(event.runId, startImage + i);
-        }
-        state = state.copyWith(clearStreamPreview: true);
-      case GenerationRequestFailed(:final error, :final isTerminal):
-        _previewPublication.clear();
-        _appendFailedSnapshots(event.runId);
-        if (isTerminal) {
-          invocation.ended = GenerationRunFailed(error.toString());
-          _activeComparisonSource = null;
-          state = state.copyWith(
-            status: GenerationStatus.error,
-            errorMessage: error.toString(),
-            progress: 0,
-            currentImage: 0,
-            totalImages: 0,
-            clearStreamPreview: true,
-          );
-        }
-      case GenerationCompleted(:final params):
-        invocation.task.stage = GenerationStage.collecting;
-        _previewPublication.clear();
-        final images = List<GeneratedImage>.of(invocation.images);
-        invocation.ended = GenerationRunCompleted(images: images);
-        _activeComparisonSource = null;
-        _streamPreviews.clear();
-        state = state.copyWith(
-          status: GenerationStatus.completed,
-          displayImages: invocation.artwork ? null : images,
-          displayWidth: invocation.artwork
-              ? null
-              : (images.isEmpty ? params.width : images.first.width),
-          displayHeight: invocation.artwork
-              ? null
-              : (images.isEmpty ? params.height : images.first.height),
-          progress: 1,
-          currentImage: 0,
-          totalImages: 0,
-          clearStreamPreview: true,
-        );
-        if (images.isNotEmpty) {
-          final settings = ref.read(imageSaveSettingsNotifierProvider);
-          if (settings.autoSave) {
-            final saved = await _saveImages(images, epoch: epoch);
-            _retainHistoryCaches();
-            invocation.ended = GenerationRunCompleted(
-              images: List.unmodifiable(saved.images),
-            );
-          }
-        }
-      case GenerationCancelled():
-        _previewPublication.clear();
-        invocation.ended = GenerationRunCancelled(
-          originalsDelivered: invocation.ended is GenerationRunCompleted,
-        );
-        _appendFailedSnapshots(event.runId);
-        _streamPreviews.clear();
-        _activeComparisonSource = null;
-        state = state.copyWith(
-          status: GenerationStatus.cancelled,
-          progress: 0,
-          currentImage: 0,
-          totalImages: 0,
-          clearStreamPreview: true,
-        );
-      case GenerationFailed(:final error):
-        _previewPublication.clear();
-        invocation.ended = GenerationRunFailed(error.toString());
-        _appendFailedSnapshots(event.runId);
-        _streamPreviews.clear();
-        _activeComparisonSource = null;
-        state = state.copyWith(
-          status: GenerationStatus.error,
-          errorMessage: error.toString(),
-          progress: 0,
-          currentImage: 0,
-          totalImages: 0,
-          clearStreamPreview: true,
-        );
-    }
-    if (invocation.ended case final GenerationRunFailed failure) {
-      invocation.task.finish(failure);
-    } else if (state.isGenerating && identical(_activeInvocation, invocation)) {
-      invocation.task.progress = (
-        currentImage: state.currentImage,
-        totalImages: state.totalImages,
-        progress: state.progress,
-      );
-    }
-  }
-
-  void _publishPreview(GenerationPreviewReceived event, int epoch) {
-    _previewPublication.add(
-      slot: event.imageNumber,
-      frame: StreamPreviewFrame(
-        bytes: event.bytes,
-        placement: event.focusedPreviewPlacement,
-      ),
-      isCurrent: () =>
-          _isCurrentLifecycle(epoch) &&
-          event.runId == _activeRunId &&
-          state.streamPreviewSlots.any(
-            (slot) =>
-                slot.imageNumber == event.imageNumber && slot.progress < 1,
-          ),
-      publish: (latest) => state = state.copyWith(
-        currentImage: latest ? event.imageNumber : state.currentImage,
-        progress: latest
-            ? ((event.imageNumber - 1) + event.progress) / event.totalImages
-            : state.progress,
-        streamPreview: latest ? event.bytes : state.streamPreview,
-        focusedPreviewPlacement: latest
-            ? event.focusedPreviewPlacement
-            : state.focusedPreviewPlacement,
-        clearFocusedPreviewPlacement:
-            latest && event.focusedPreviewPlacement == null,
-        streamPreviewSlots: _replacePreviewSlot(
-          state.streamPreviewSlots,
-          StreamPreviewSlot(
-            imageNumber: event.imageNumber,
-            totalImages: event.totalImages,
-            progress: event.progress,
-            previewBytes: event.bytes,
-            focusedPreviewPlacement: event.focusedPreviewPlacement,
-          ),
-        ),
-      ),
-    );
-  }
-
-  // 预览帧字节由解码与协调层逐帧新建，不会被复用，直接持有即可。
-  void _rememberPreview(
-    int runId,
-    int imageNumber,
-    Uint8List bytes,
-    ImageParams params,
-    FocusedStreamPreviewPlacement? placement,
-  ) {
-    _streamPreviews.remember(
-      runId: runId,
-      imageNumber: imageNumber,
-      bytes: bytes,
-      params: params,
-      placement: placement,
-    );
   }
 
   String _snapshotKey(int runId, int imageNumber) => '$runId:$imageNumber';
@@ -1137,102 +490,14 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
     );
   }
 
-  StreamPreviewSlot _finalizedPreviewSlot(int imageNumber, int totalImages) {
-    for (final slot in state.streamPreviewSlots) {
-      if (slot.imageNumber == imageNumber) return slot.copyWith(progress: 1);
-    }
-    return StreamPreviewSlot(
-      imageNumber: imageNumber,
-      totalImages: totalImages,
-      progress: 1,
-    );
-  }
-
-  Map<String, StreamPreviewFrame> _captureCompletionPreviews({
-    required List<GeneratedImage> generated,
-    required int startImage,
-    required List<GeneratedImage> currentImages,
-    required List<GeneratedImage> history,
-  }) {
-    final retainedIds = <String>{
-      for (final image in currentImages) image.id,
-      for (final image in history) image.id,
-    };
-    final previews = <String, StreamPreviewFrame>{
-      for (final entry in state.completionPreviews.entries)
-        if (retainedIds.contains(entry.key)) entry.key: entry.value,
-    };
-    for (var i = 0; i < generated.length; i++) {
-      final frame = _completionFrameFor(startImage + i, generated.length);
-      if (frame != null) previews[generated[i].id] = frame;
-    }
-    return previews;
-  }
-
-  /// ImageCache 以字节身份为键，必须交出槽位里的原实例，拷贝会让完成卡片重新解码。
-  StreamPreviewFrame? _completionFrameFor(int imageNumber, int generatedCount) {
-    for (final slot in state.streamPreviewSlots) {
-      if (slot.imageNumber != imageNumber) continue;
-      final bytes = slot.previewBytes;
-      if (bytes == null || bytes.isEmpty) return null;
-      return StreamPreviewFrame(
-        bytes: bytes,
-        placement: slot.focusedPreviewPlacement,
-      );
-    }
-    if (state.streamPreviewSlots.isNotEmpty || generatedCount != 1) return null;
-    final bytes = state.streamPreview;
-    if (bytes == null || bytes.isEmpty) return null;
-    return StreamPreviewFrame(
-      bytes: bytes,
-      placement: state.focusedPreviewPlacement,
-    );
-  }
-
-  List<StreamPreviewSlot> _replacePreviewSlot(
-    List<StreamPreviewSlot> slots,
-    StreamPreviewSlot replacement,
-  ) {
-    final found = slots.any(
-      (slot) => slot.imageNumber == replacement.imageNumber,
-    );
-    final result = <StreamPreviewSlot>[
-      for (final slot in slots)
-        if (slot.imageNumber == replacement.imageNumber) replacement else slot,
-      if (!found) replacement,
-    ];
-    result.sort((a, b) => a.imageNumber.compareTo(b.imageNumber));
-    return result;
-  }
-
   void skipCurrentRequest() {
-    final coordinator = _coordinator;
-    final handle = _activeRun;
-    if (coordinator == null || handle == null) {
-      cancel();
-      return;
-    }
-    final runId = _activeRunId;
-    final skipped = coordinator.skipCurrentRequest(handle);
-    _appendFailedSnapshots(runId);
-    if (!skipped) return;
-    _previewPublication.clear();
-    state = state.copyWith(clearStreamPreview: true);
+    cancel();
   }
 
   void cancel() {
     if (_isDisposed) return;
     _previewPublication.clear();
-    final processingCoordinator = _coordinator;
-    final processingRun = _activeRun;
-    if (processingCoordinator != null &&
-        processingRun != null &&
-        processingCoordinator.isPostprocessing) {
-      // Keep this run's ownership until its already-arrived originals are reduced.
-      processingCoordinator.cancel(processingRun);
-      return;
-    }
-    // 状态里的终态可能是上一次运行留下的；只有这次运行确实已经结束（只剩落盘收尾）
+        // 状态里的终态可能是上一次运行留下的；只有这次运行确实已经结束（只剩落盘收尾）
     // 或根本没有运行时才保留它，仍在提交、准备或生成中的一律改为已取消
     final invocation = _activeInvocation;
     final settled = invocation == null
@@ -1248,9 +513,6 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
     final runId = _activeRunId;
     _activeInvocation = null;
     _activeComparisonSource = null;
-    final coordinator = _coordinator;
-    final handle = _activeRun;
-    if (coordinator != null && handle != null) coordinator.cancel(handle);
     _appendFailedSnapshots(runId);
     _streamPreviews.clear();
     _activeRunId = ++_runCounter;
@@ -1630,34 +892,6 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
     _retainHistoryCaches();
   }
 
-  Future<ImageParams> _prepareVibesForGeneration(ImageParams params) async {
-    if (!AnlasCalculator.usesVibeReferences(params) ||
-        !params.capabilities.supportsEncodedVibeTransfer) {
-      return params;
-    }
-    final encoded = await ref
-        .read(generationParamsNotifierProvider.notifier)
-        .ensureVibeReferencesEncoded(
-          params.vibeReferencesV4,
-          model: params.model,
-          syncCurrentState: true,
-        );
-    return identical(encoded, params.vibeReferencesV4)
-        ? params
-        : params.copyWith(vibeReferencesV4: encoded);
-  }
-
-  List<CharacterPrompt> _convertCharactersToApiFormat(
-    ui_character.CharacterPromptConfig config, {
-    bool resolveAliases = true,
-  }
-  ) {
-    return CharacterConversionService(
-      aliasResolver: !resolveAliases ? (prompt) => prompt : ref
-          .read(aliasResolverServiceProvider.notifier)
-          .resolveAliases,
-    ).convert(config).characters;
-  }
 
   Future<String> generateAndApplyRandomPrompt({
     int? seed,
@@ -1667,7 +901,6 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
     final epoch = _lifecycleEpoch;
     final params = ref.read(generationParamsNotifierProvider);
     final selectedModel = model ?? params.model;
-    final capabilities = ModelCapabilityRegistry.of(selectedModel);
     final result = await ref
         .read(promptConfigNotifierProvider.notifier)
         .generateRandomPrompt(model: selectedModel, seed: seed);
@@ -1677,29 +910,9 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
         policy.apply(prompt, convertSdSyntax: false);
     final formatted = format(result.mainPrompt);
     ref.read(generationParamsNotifierProvider.notifier).updatePrompt(formatted);
-    if (result.hasCharacters &&
-        capabilities.randomPromptProfile.supportsCharacterPrompts) {
-      final characters = result.toCharacterPrompts().map((character) {
-        return character.copyWith(
-          prompt: format(character.prompt),
-          negativePrompt: format(character.negativePrompt),
-        );
-      }).toList();
-      ref.read(characterPromptNotifierProvider.notifier).replaceAll(characters);
-    } else if (result.noHumans) {
-      ref.read(characterPromptNotifierProvider.notifier).clearAll();
-    }
     return formatted;
   }
 
-  void _saveVibeEncodings(Map<int, String> encodings) {
-    for (final entry in encodings.entries) {
-      if (entry.value.isEmpty) continue;
-      ref
-          .read(generationParamsNotifierProvider.notifier)
-          .updateVibeReference(entry.key, vibeEncoding: entry.value);
-    }
-  }
 
   NaiImageMetadata _metadataFromParams(
     ImageParams params, {
@@ -1711,37 +924,9 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
       width: outputWidth,
       height: outputHeight,
     );
-    final charCaptions = <Map<String, dynamic>>[];
-    final charNegCaptions = <Map<String, dynamic>>[];
-    for (var index = 0; index < effective.characters.length; index++) {
-      final character = effective.characters[index];
-      final center = CharacterCenterResolver.resolve(
-        character,
-        index: index,
-        total: effective.characters.length,
-        useCoords: effective.useCoords,
-      );
-      final x = center.x;
-      final y = center.y;
-      charCaptions.add({
-        'char_caption': character.prompt,
-        'centers': [
-          {'x': x, 'y': y},
-        ],
-      });
-      charNegCaptions.add({
-        'char_caption': character.negativePrompt,
-        'centers': [
-          {'x': x, 'y': y},
-        ],
-      });
-    }
     final comment = ImageSaveUtils.buildCommentJson(
       params: effective,
       actualSeed: effective.seed,
-      charCaptions: charCaptions,
-      charNegCaptions: charNegCaptions,
-      useCoords: effective.useCoords,
     );
     final textFields = ImageSaveUtils.buildMetadata(
       commentJson: comment,

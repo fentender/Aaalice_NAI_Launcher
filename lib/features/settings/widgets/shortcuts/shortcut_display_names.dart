@@ -20,8 +20,6 @@ String shortcutActionDisplayName(AppLocalizations l10n, String actionKey) {
       return l10n.shortcut_action_navigate_to_statistics;
     case 'shortcut_action_navigate_to_settings':
       return l10n.shortcut_action_navigate_to_settings;
-    case 'shortcut_action_navigate_to_vibe_library':
-      return l10n.shortcut_action_navigate_to_vibe_library;
     case 'shortcut_action_generate_image':
       return l10n.shortcut_action_generate_image;
     case 'shortcut_action_generation_prev_image':

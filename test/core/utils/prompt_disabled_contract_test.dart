@@ -1,13 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/constants/api_constants.dart';
-import 'package:nai_launcher/features/character/services/character_conversion_service.dart';
 import 'package:nai_launcher/features/prompt/services/prompt_token_counter_service.dart';
 import 'package:nai_launcher/features/prompt/utils/nai_prompt_formatter.dart';
 import 'package:nai_launcher/features/prompt/utils/prompt_edit_document.dart';
 import 'package:nai_launcher/features/prompt/utils/prompt_effective_params.dart';
 import 'package:nai_launcher/features/prompt/utils/prompt_regex_replacer.dart';
 import 'package:nai_launcher/features/prompt/utils/sd_to_nai_converter.dart';
-import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart' as ui;
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt/prompt_regex_rule.dart';
 
@@ -42,33 +40,6 @@ void main() {
     expect(effective.prompt, 'cat');
     expect(effective.negativePrompt, 'blur');
   });
-  test(
-    'disabled character aliases and negative blocks never reach expansion',
-    () {
-      final visited = <String>[];
-      const config = ui.CharacterPromptConfig(
-        characters: [
-          ui.CharacterPrompt(
-            id: 'a',
-            name: 'A',
-            prompt: 'cat, /*disabled:<random>, negative(hidden)*/',
-            negativePrompt: 'blur, /*disabled:<secret>*/',
-          ),
-        ],
-      );
-      final result = CharacterConversionService(
-        aliasResolver: (source) {
-          visited.add(source);
-          return source;
-        },
-      ).convert(config);
-      expect(visited, everyElement(isNot(contains('disabled'))));
-      expect(visited, everyElement(isNot(contains('<random>'))));
-      expect(result.characters.single.prompt, 'cat');
-      expect(result.characters.single.negativePrompt, 'blur');
-      expect(config.characters.single.prompt, contains('/*disabled:'));
-    },
-  );
   test(
     'token encoders only receive effective text for both tokenizer families',
     () async {

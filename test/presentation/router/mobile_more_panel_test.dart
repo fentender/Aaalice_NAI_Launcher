@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/settings/data/services/account_manager_provider.dart';
 import 'package:nai_launcher/features/settings/providers/theme_provider.dart';
 import 'package:nai_launcher/app/router/mobile_more_panel.dart';
 
@@ -19,7 +18,7 @@ class _MockNavigationShell extends Mock implements StatefulNavigationShell {
 
 void main() {
   testWidgets(
-    'mobile more panel exposes one single-line metadata entry and wires tap',
+    'mobile more panel exposes the 7 retained entries without removed items',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(400, 800);
@@ -37,9 +36,6 @@ void main() {
         ProviderScope(
           overrides: [
             localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
-            accountManagerNotifierProvider.overrideWith(
-              _EmptyAccountManagerNotifier.new,
-            ),
           ],
           child: MaterialApp(
             locale: const Locale('zh'),
@@ -69,10 +65,33 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('mobile-more-account')), findsOneWidget);
+      // Verify removed entries are absent.
+      for (final removedKey in const [
+        ValueKey('mobile-more-account'),
+        ValueKey('mobile-more-vibe-library'),
+        ValueKey('mobile-more-precise-ref-library'),
+        ValueKey('mobile-more-discord'),
+        ValueKey('mobile-more-github'),
+      ]) {
+        expect(find.byKey(removedKey), findsNothing, reason: '$removedKey');
+      }
+
+      // Verify the 7 retained entries.
+      expect(find.byType(ListTile), findsNWidgets(7));
+      for (final retainedKey in const [
+        ValueKey('mobile-more-computer'),
+        ValueKey('mobile-more-settings'),
+        ValueKey('mobile-more-agent'),
+        ValueKey('mobile-more-queue'),
+        ValueKey('mobile-more-read-image-metadata'),
+        ValueKey('mobile-more-theme-toggle'),
+      ]) {
+        expect(find.byKey(retainedKey), findsOneWidget, reason: '$retainedKey');
+      }
+      expect(find.byIcon(Icons.insights_outlined), findsOneWidget);
+
       const entryKey = ValueKey('mobile-more-read-image-metadata');
       final entry = find.byKey(entryKey);
-      expect(entry, findsOneWidget);
       expect(find.text('读取图片元数据'), findsOneWidget);
 
       final tile = tester.widget<ListTile>(
@@ -90,15 +109,6 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(settings.hitTestable(), findsOneWidget);
-
-      for (final key in const [
-        ValueKey('mobile-more-discord'),
-        ValueKey('mobile-more-github'),
-      ]) {
-        final button = find.byKey(key);
-        expect(button.hitTestable(), findsOneWidget);
-        expect(tester.getRect(button).bottom, lessThanOrEqualTo(768));
-      }
 
       await tester.scrollUntilVisible(
         entry,
@@ -130,9 +140,6 @@ void main() {
         ProviderScope(
           overrides: [
             localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
-            accountManagerNotifierProvider.overrideWith(
-              _EmptyAccountManagerNotifier.new,
-            ),
           ],
           child: MaterialApp(
             locale: const Locale('zh'),
@@ -204,9 +211,4 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-}
-
-class _EmptyAccountManagerNotifier extends AccountManagerNotifier {
-  @override
-  AccountManagerState build() => const AccountManagerState();
 }

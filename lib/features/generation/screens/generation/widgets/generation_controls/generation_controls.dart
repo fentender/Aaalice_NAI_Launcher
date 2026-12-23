@@ -3,20 +3,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:nai_launcher/core/platform/platform_capabilities.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import 'package:nai_launcher/features/generation/providers/generation/image_generation_selectors.dart';
 import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
-import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/desktop/presentation/providers/krita/krita_bridge_notifier.dart';
 import 'package:nai_launcher/features/generation/screens/generation/handlers/generation_action_handlers.dart';
 import 'package:nai_launcher/shared/widgets/common/app_toast.dart';
-import 'package:nai_launcher/features/settings/widgets/anlas/anlas_balance_chip.dart';
-import 'package:nai_launcher/features/settings/widgets/anlas/opus_usage_chip.dart';
 import 'generate_button.dart';
 import '../../../../../prompt/screens/generation/widgets/generation_controls/random_mode_toggle.dart';
 import '../local_generation_panel.dart';
@@ -40,9 +36,6 @@ class _GenerationControlsState extends ConsumerState<GenerationControls> {
       imageGenerationNotifierProvider.select(selectGenerationButtonViewData),
     );
     final cooldownState = ref.watch(generationCooldownProvider);
-    final isAuthenticated = ref.watch(
-      authNotifierProvider.select((state) => state.isAuthenticated),
-    );
     final isKritaGenerating =
         PlatformCapabilities.current.supportsKritaBridge &&
         ref.watch(kritaBridgeNotifierProvider).isBridgeGenerating;
@@ -73,10 +66,8 @@ class _GenerationControlsState extends ConsumerState<GenerationControls> {
                   .values['batch_size']
               as int?
         : params.nSamples * ref.watch(imagesPerRequestProvider);
-    final opusUsage = OpusUsageChip(compact: compact);
-    final anlasBalance = AnlasBalanceChip(compact: compact);
+    
     final leftActions = <Widget>[
-      if (!usesComputer) ...[opusUsage, anlasBalance],
       if (usesComputer || computer.hasJob || computer.trackingAgent)
         const LocalCanvasTaskStatus(),
     ];
@@ -109,7 +100,7 @@ class _GenerationControlsState extends ConsumerState<GenerationControls> {
               .read(imageGenerationNotifierProvider.notifier)
               .skipCurrentRequest(),
           showCost: !isUpscaleMode && !usesComputer,
-          requiresLogin: !isAuthenticated && !isGenerating && !usesComputer,
+          requiresLogin: false,
           compact: compact,
         ),
       ),
@@ -125,10 +116,6 @@ class _GenerationControlsState extends ConsumerState<GenerationControls> {
     }
     if (computer.usesComputer) {
       await submitComputerGeneration(context, ref);
-      return;
-    }
-    if (!ref.read(authNotifierProvider).isAuthenticated) {
-      await context.pushNamed('login');
       return;
     }
 

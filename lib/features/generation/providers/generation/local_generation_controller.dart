@@ -17,7 +17,6 @@ import '../../data/datasources/remote/local_image_api.dart';
 import '../../data/models/image/image_params.dart';
 import '../image_generation_provider.dart';
 import '../../../prompt/providers/alias_resolver_service.dart';
-import '../../../character/providers/character_prompt_provider.dart';
 import '../../../prompt/providers/fixed_tags_provider.dart';
 import '../../../prompt/providers/studio_presets.dart';
 import 'image_workflow_controller.dart';
@@ -114,7 +113,6 @@ class LocalGenerationController extends ChangeNotifier {
   final _drafts = <LocalImageModel, LocalWorkflowDraft>{};
   final _variantByOperation = <String, String>{};
   final _pins = <String, Set<String>>{};
-  final _characterModels = <String>{};
   Set<String> _canvasLocks = const {};
   Set<String> get canvasLocks => _canvasLocks;
 
@@ -199,25 +197,13 @@ class LocalGenerationController extends ChangeNotifier {
   String get target => _connection.target!;
   bool get canCancel =>
       _phase == LocalPhase.pending || _phase == LocalPhase.running;
-  bool get usesComputer => _selection != null && _selection != '';
+  bool get usesComputer => true;
 
-  /// 选择保存在本机，切换渠道不会改变原画布的提示词及 NovelAI 参数。
+  /// 选择保存在本机。
   String? get selection => _selection;
 
-  // 电脑画布只接受整段正负词。角色合并需明确开启，切换配对后不沿用。
-  bool get includeCharacters => includesCharactersFor(selection);
-  bool includesCharactersFor(String? model) => _characterModels.contains(model);
   Set<String> get pinnedTerms =>
       Set.unmodifiable(_pins[selection] ?? const <String>{});
-
-  void useCharacters(bool value) {
-    if (value) {
-      _characterModels.add(selection!);
-    } else {
-      _characterModels.remove(selection);
-    }
-    notifyListeners();
-  }
 
   void toggleTerm(String value) {
     final terms = _pins.putIfAbsent(selection!, () => <String>{});
@@ -276,7 +262,7 @@ class LocalGenerationController extends ChangeNotifier {
 
   bool acceptsSchemePrompt(String? workflow, {
     required bool needsNegative,
-    required bool needsCharacters,
+    bool needsCharacters = false,
   }) {
     final model = workflow == null
         ? canvasDraft('txt2img')?.model
@@ -284,8 +270,7 @@ class LocalGenerationController extends ChangeNotifier {
     final canvas = model?.canvas;
     return canvas?.operation == 'txt2img' &&
         canvas!.bindings.containsKey('prompt') &&
-        (!needsNegative || canvas.bindings.containsKey('negative_prompt')) &&
-        (!needsCharacters || includesCharactersFor(canvas.model));
+        (!needsNegative || canvas.bindings.containsKey('negative_prompt'));
   }
 
   LocalWorkflowParameters? get canvasTextParameters {
@@ -432,7 +417,9 @@ class LocalGenerationController extends ChangeNotifier {
   void _resetCatalog() {
     _watching.clear();
     _drafts.clear();
-    _selection ??= canvasChoices.keys.firstOrNull;
+    if (_selection == null || _selection!.isEmpty) {
+      _selection = canvasChoices.keys.firstOrNull;
+    }
     _results = const {};
   }
 
@@ -445,7 +432,6 @@ class LocalGenerationController extends ChangeNotifier {
       if (changed) {
         _canvasLocks = const {};
         _pins.clear();
-        _characterModels.clear();
       }
       _setPhase(LocalPhase.idle);
     });
@@ -456,7 +442,9 @@ class LocalGenerationController extends ChangeNotifier {
     await _run(LocalPhase.connecting, () async {
       await _connection.refresh();
       _drafts.clear();
-      _selection ??= canvasChoices.keys.firstOrNull;
+      if (_selection == null || _selection!.isEmpty) {
+        _selection = canvasChoices.keys.firstOrNull;
+      }
       _setPhase(LocalPhase.idle);
     });
   }
@@ -464,7 +452,7 @@ class LocalGenerationController extends ChangeNotifier {
   ({String positive, String negative}) canvasPrompts(
     ImageParams params, {
     LocalImageModel? workflow,
-    bool withCharacters = true,
+    bool withCharacters = false,
   }) {
     final effective = effectivePromptParams(params);
     final resolved = _ref.read(resolvedCanvasPromptProvider) == ResolvedCanvasPrompt.textOf(params);
@@ -478,12 +466,6 @@ class LocalGenerationController extends ChangeNotifier {
       _ref.read(fixedTagsNotifierProvider).entries,
       studioModel(current?.canvas?.model, workflow: current?.id),
     );
-    final characters = withCharacters && includeCharacters
-        ? _ref
-              .read(characterPromptNotifierProvider)
-              .characters
-              .where((c) => c.enabled)
-        : null;
     final aliases = _ref.read(aliasResolverServiceProvider.notifier);
     String expand(List<String> parts) => parts
         .where((part) => part.trim().isNotEmpty)
@@ -495,13 +477,9 @@ class LocalGenerationController extends ChangeNotifier {
         (term) =>
             !effective.prompt.split(',').map((s) => s.trim()).contains(term),
       ),
-      if (characters != null)
-        for (final c in characters) c.prompt,
     ]);
     final negative = expand([
       effective.negativePrompt,
-      if (characters != null)
-        for (final c in characters) c.negativePrompt,
     ]);
     return (
       positive: resolved ? positive : fixedTags.expand(positive, 0),

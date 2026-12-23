@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/api_constants.dart';
 import '../../shared/utils/localization_extension.dart';
-import '../character/providers/character_prompt_provider.dart';
 import '../generation/data/datasources/remote/local_image_api.dart';
 import '../generation/data/models/image/image_params.dart';
 import '../generation/providers/generation/creation_parameters.dart';
@@ -229,13 +228,7 @@ class ModelChange {
   }
 }
 
-bool canUseCloud(ImageParams params, String operation) {
-  final caps = params.capabilities;
-  return (operation != 'inpaint' || caps.hasInpaintingVariant) &&
-      (!params.hasAnyVibeReferences || caps.supportsVibeTransfer) &&
-      (!params.hasPreciseReferences || caps.preciseReference.supported) &&
-      params.characters.length <= caps.maxCharacters;
-}
+bool canUseCloud(ImageParams params, String operation) => false;
 
 Future<bool> selectCanvasModel(
   WidgetRef ref,
@@ -261,8 +254,6 @@ Future<bool> selectCanvasModel(
   }
   final before = pc.canvasParameters(flow, input);
   final original = pc.usesComputer ? pc.canvasDraft(operation) : null;
-  final people = ref.read(characterPromptNotifierProvider);
-  final enabled = people.characters.where((c) => c.enabled).toList();
   final next = input.copyWith(model: cloud);
   LocalImageModel? workflow;
   CreationParameters destination;
@@ -271,7 +262,7 @@ Future<bool> selectCanvasModel(
           current: input.model,
         ).contains(ImageModels.selectorModel(cloud)) ||
         !canUseCloud(next, operation) ||
-        enabled.length > next.capabilities.maxCharacters) {
+        false) {
       return ModelChange.unavailable(context);
     }
     destination = CreationParameters.cloud(
@@ -290,8 +281,6 @@ Future<bool> selectCanvasModel(
       preferred: recipe?.workflow.id ?? original?.model.id,
     );
     if (workflow == null ||
-        input.hasAnyVibeReferences ||
-        input.hasPreciseReferences ||
         flow.focusedInpaintEnabled ||
         flow.isOutpaint) {
       return ModelChange.unavailable(context);
@@ -301,11 +290,7 @@ Future<bool> selectCanvasModel(
   final change = ModelChange.prepare(
     before,
     destination.withLocks(pc.canvasLocks),
-    omitsCharacters:
-        workflow != null &&
-        source != id &&
-        enabled.isNotEmpty &&
-        !pc.includesCharactersFor(id),
+    omitsCharacters: false,
   );
   CreationParameters parameters;
   try {
@@ -319,7 +304,6 @@ Future<bool> selectCanvasModel(
       pc.hasJob ||
       pc.selection != source ||
       ref.read(generationParamsNotifierProvider) != input ||
-      ref.read(characterPromptNotifierProvider) != people ||
       ref.read(imageWorkflowControllerProvider) != flow ||
       workflow != null && !pc.models.contains(workflow)) {
     return false;

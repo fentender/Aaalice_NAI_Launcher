@@ -47,7 +47,6 @@ dependencies:
   sqlite3_flutter_libs: ^0.5.28
 
   # 加密库 (Blake2b + Argon2id)
-  cryptography: ^2.7.0
   args: ^2.7.0
   crypto: ^3.0.3
   # Vertex AI 服务账号 JWT 的 RS256 签名
@@ -62,7 +61,6 @@ dependencies:
   archive: ^3.6.1
 
   # MessagePack 解码（流式 API 响应）
-  msgpack_dart: ^1.0.1
 
   # 图片处理
   image: ^4.1.7
@@ -134,7 +132,6 @@ dependencies:
   timeago: ^3.7.1
   package_info_plus: ^8.0.0
 
-  png_chunks_extract: any
 
   # 版本号解析
   pub_semver: ^2.1.4

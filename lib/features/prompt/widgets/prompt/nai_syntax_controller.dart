@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../utils/alias_parser.dart';
-import '../../../character/utils/character_prompt_block_parser.dart';
 import '../../utils/prompt_edit_document.dart';
 import 'prompt_display_controller.dart';
 
@@ -412,57 +411,7 @@ class NaiSyntaxController extends TextEditingController {
     String text,
     List<_NegativeMark?> marks,
     List<String> errors,
-  ) {
-    final parsed = CharacterPromptBlockParser.parse(text);
-    for (final block in parsed.blocks) {
-      _fillNegativeMarks(
-        marks,
-        block.contentRange.start,
-        block.contentRange.end,
-        _NegativeMark.content,
-      );
-      _fillNegativeMarks(
-        marks,
-        block.keywordRange.start,
-        block.keywordRange.end,
-        _NegativeMark.keyword,
-      );
-      _fillNegativeMarks(
-        marks,
-        block.openingBoundaryRange.start,
-        block.openingBoundaryRange.end,
-        _NegativeMark.boundary,
-      );
-      _fillNegativeMarks(
-        marks,
-        block.closingBoundaryRange.start,
-        block.closingBoundaryRange.end,
-        _NegativeMark.boundary,
-      );
-    }
-    if (parsed.issues.contains(CharacterPromptBlockIssue.unclosedBlock)) {
-      errors.add('negative(...) 块未闭合');
-    }
-    if (parsed.issues.contains(CharacterPromptBlockIssue.repeatedBlock)) {
-      errors.add('只能使用一个 negative(...) 块');
-    }
-    if (parsed.issues.contains(CharacterPromptBlockIssue.emptyBlock)) {
-      errors.add('negative(...) 块不能为空');
-    }
-  }
-
-  void _fillNegativeMarks(
-    List<_NegativeMark?> marks,
-    int start,
-    int end,
-    _NegativeMark mark,
-  ) {
-    final safeStart = start.clamp(0, marks.length);
-    final safeEnd = end.clamp(safeStart, marks.length);
-    for (var index = safeStart; index < safeEnd; index++) {
-      marks[index] = mark;
-    }
-  }
+  ) {}
 
   /// 官网按字符执行权重动作；括号不要求成对，`::` 会重置全部状态。
   void _applyOfficialEmphasis(
@@ -652,7 +601,7 @@ enum _HighlightTone { high, low, mid, alias }
 
 enum _PipeMark { single, double }
 
-enum _NegativeMark { keyword, boundary, content }
+enum _NegativeMark { content }
 
 class _HighlightMark {
   final _HighlightTone tone;

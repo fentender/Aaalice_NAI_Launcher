@@ -9,7 +9,6 @@ import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 
 import '../../../../../core/platform/image_file_picker.dart';
 import '../../../../../core/platform/platform_capabilities.dart';
-import '../../../../character/data/models/character/character_prompt.dart';
 import '../../../../gallery/data/services/local_onnx_model_service.dart';
 import '../../../../generation/providers/generation/generation_panel_expansion_provider.dart';
 import '../../../../generation/providers/generation/generation_params_notifier.dart';
@@ -385,8 +384,8 @@ class _ReversePromptPanelState extends ConsumerState<ReversePromptPanel> {
     final selectedCharacter = ref
         .watch(reversePromptCharacterProvider)
         .characters
-        .where((c) => c.enabled && c.prompt.trim().isNotEmpty)
-        .cast<CharacterPrompt?>()
+        .where((c) => c.prompt.trim().isNotEmpty)
+        .cast<ReversePromptReplacementCharacter?>()
         .firstWhere((_) => true, orElse: () => null);
     if (selectedCharacter == null) {
       return Column(
@@ -488,7 +487,7 @@ class _ReversePromptPanelState extends ConsumerState<ReversePromptPanel> {
     ref
         .read(reversePromptCharacterProvider.notifier)
         .setReplacementCharacter(
-          CharacterPrompt.create(
+          ReversePromptReplacementCharacter(
             name: entry.displayName,
             prompt: entry.content,
             thumbnailPath: entry.thumbnail,

@@ -21,14 +21,12 @@ import '../../../../core/storage/local_storage_service.dart';
 import '../../../../core/storage/secure_storage_service.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../features/agent/agent_chat/services/agent_image_observation_ledger.dart';
-import '../../../../features/agent/agent_chat/services/agent_prepared_anlas_estimator.dart';
 import '../../../../features/agent/agent_chat/services/agent_prepared_file_targets.dart';
 import '../../../../features/agent/agent_chat/services/agent_tool_registry_builder.dart';
 import '../../../../features/agent/agent_chat/services/agent_workspace_directory.dart';
 import '../../../../features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../../features/settings/providers/notification_settings_provider.dart';
 import '../../../../features/settings/providers/share_image_settings_provider.dart';
-import '../../../../features/settings/providers/subscription_provider.dart';
 import '../services/mcp_approval_coordinator.dart';
 import '../services/mcp_external_tool_registry_factory.dart';
 import '../services/mcp_tool_call_pipeline.dart';
@@ -356,17 +354,7 @@ class McpServerNotifier extends Notifier<McpServerState> {
       );
       final approvals = McpApprovalCoordinator(
         auditSink: auditSink,
-        estimateAnlas: (toolName, args) => estimatePreparedAnlas(
-          toolName,
-          args,
-          generationRuntime: factory.generationRuntime,
-          queueRuntime: factory.queueRuntime,
-          manualInpaintToolbox: factory.manualInpaintToolbox,
-          imageUpscaleToolbox: factory.imageUpscaleToolbox,
-          freshBilling: () => ref
-              .read(subscriptionNotifierProvider.notifier)
-              .freshBillingView(),
-        ),
+        estimateAnlas: (_, __) async => 0,
         describeFileTargets: (toolName, args) => preparedFileTargets(
           toolName,
           args,

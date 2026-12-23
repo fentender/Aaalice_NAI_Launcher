@@ -10,7 +10,6 @@ import '../../../../core/utils/app_logger.dart';
 import '../../../../core/windowing/workspace_side_panel_contract.dart';
 import '../../../queue/data/models/queue/replication_task.dart';
 import '../../../agent/agent_chat/providers/agent_chat_dock_provider.dart';
-import '../../../character/providers/character_prompt_provider.dart';
 import '../../providers/image_generation_provider.dart';
 import '../../providers/generation/preview_selection_provider.dart';
 import '../../../../desktop/presentation/providers/krita/krita_bridge_notifier.dart';
@@ -127,7 +126,6 @@ class _DesktopGenerationLayoutState
       ref
           .read(generationParamsNotifierProvider.notifier)
           .updateNegativePrompt('');
-      ref.read(characterPromptNotifierProvider.notifier).clearAll();
     },
     // 切换正/负面模式
     ShortcutIds.togglePromptMode: () {

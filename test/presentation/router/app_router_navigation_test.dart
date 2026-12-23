@@ -4,8 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/settings/data/services/account_manager_provider.dart';
-import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
 import 'package:nai_launcher/app/router/app_router_config.dart';
 import 'package:nai_launcher/shared/router/app_routes.dart';
@@ -67,10 +65,6 @@ class _RouterHarness {
   _RouterHarness()
     : container = ProviderContainer(
         overrides: [
-          accountManagerNotifierProvider.overrideWith(
-            _TestAccountManagerNotifier.new,
-          ),
-          authNotifierProvider.overrideWith(_UnauthenticatedAuthNotifier.new),
           shortcutConfigNotifierProvider.overrideWith(
             _TestShortcutConfigNotifier.new,
           ),
@@ -105,16 +99,6 @@ class _RouterHarness {
   void dispose() {
     container.dispose();
   }
-}
-
-class _TestAccountManagerNotifier extends AccountManagerNotifier {
-  @override
-  AccountManagerState build() => const AccountManagerState();
-}
-
-class _UnauthenticatedAuthNotifier extends AuthNotifier {
-  @override
-  AuthState build() => const AuthState(status: AuthStatus.unauthenticated);
 }
 
 class _TestShortcutConfigNotifier extends ShortcutConfigNotifier {

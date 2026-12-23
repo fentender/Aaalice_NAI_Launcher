@@ -249,14 +249,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.0.7"
-  cryptography:
-    dependency: "direct main"
-    description:
-      name: cryptography
-      sha256: "3eda3029d34ec9095a27a198ac9785630fe525c0eb6a49f3d575272f8e792ef0"
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.9.0"
   csslib:
     dependency: transitive
     description:
@@ -1075,14 +1067,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.5"
-  msgpack_dart:
-    dependency: "direct main"
-    description:
-      name: msgpack_dart
-      sha256: c2d235ed01f364719b5296aecf43ac330f0d7bc865fa134d0d7910a40454dffb
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.0.1"
   nai_png_codec:
     dependency: "direct main"
     description:
@@ -1281,14 +1265,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.8"
-  png_chunks_extract:
-    dependency: "direct main"
-    description:
-      name: png_chunks_extract
-      sha256: "948b9f102d7c18931aeb104823878c8bc93f1e2808bb89483a113a924678763c"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.0.2"
   pointycastle:
     dependency: "direct main"
     description:

@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/constants/api_constants.dart';
-import 'package:nai_launcher/core/network/nai_api_endpoint.dart';
 
 void main() {
   group('ImageModels', () {
@@ -64,66 +63,6 @@ void main() {
       expect(
         ImageModels.supportsImg2ImgInpainting(ImageModels.furryDiffusion),
         isFalse,
-      );
-    });
-  });
-
-  group('NaiApiEndpointConfig', () {
-    test('normalizes third party base URLs and appends API endpoints', () {
-      final endpoint = NaiApiEndpointConfig.fromInput(
-        mainBaseUrl: 'example.com/nai///',
-        imageBaseUrl: 'https://image.example.com/api/',
-      );
-
-      expect(endpoint.mainBaseUrl, 'https://example.com/nai');
-      expect(endpoint.imageBaseUrl, 'https://image.example.com/api');
-      expect(
-        endpoint.mainUrl(ApiConstants.userSubscriptionEndpoint),
-        'https://example.com/nai/user/subscription',
-      );
-      expect(
-        endpoint.userUrl(ApiConstants.userSubscriptionEndpoint),
-        'https://example.com/nai/user/subscription',
-      );
-      expect(
-        endpoint.imageUrl(ApiConstants.generateImageEndpoint),
-        'https://image.example.com/api/ai/generate-image',
-      );
-    });
-
-    test('uses main base URL as image base when image base is omitted', () {
-      final endpoint = NaiApiEndpointConfig.fromInput(
-        mainBaseUrl: 'http://127.0.0.1:8080/proxy',
-      );
-
-      expect(endpoint.imageBaseUrl, 'http://127.0.0.1:8080/proxy');
-      expect(
-        endpoint.imageUrl(ApiConstants.generateImageStreamEndpoint),
-        'http://127.0.0.1:8080/proxy/ai/generate-image-stream',
-      );
-      expect(
-        endpoint.userUrl(ApiConstants.userDataEndpoint),
-        'http://127.0.0.1:8080/proxy/user/data',
-      );
-    });
-
-    test('routes official user endpoints through image host', () {
-      expect(
-        NaiApiEndpointConfig.official.userUrl(ApiConstants.loginEndpoint),
-        'https://image.novelai.net/user/login',
-      );
-      expect(
-        NaiApiEndpointConfig.official.userUrl(
-          ApiConstants.userSubscriptionEndpoint,
-        ),
-        'https://image.novelai.net/user/subscription',
-      );
-    });
-
-    test('rejects unsupported URL schemes', () {
-      expect(
-        () => NaiApiEndpointConfig.fromInput(mainBaseUrl: 'ftp://example.com'),
-        throwsArgumentError,
       );
     });
   });

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../character/providers/character_prompt_provider.dart';
 import '../../../providers/fixed_tags_provider.dart';
 import '../../../providers/alias_resolver_service.dart';
 import '../../../../../shared/adaptive/interaction_policy.dart';
@@ -33,7 +32,6 @@ class PromptTypeSwitch extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final fixedTags = ref.watch(fixedTagsNotifierProvider);
-    final characters = ref.watch(characterPromptNotifierProvider);
     final aliases = ref.read(aliasResolverServiceProvider.notifier);
 
     return ListenableBuilder(
@@ -56,8 +54,6 @@ class PromptTypeSwitch extends ConsumerWidget {
             userPrompt: controller.promptController.text,
             prefixes: fixedTags.enabledPrefixes,
             suffixes: fixedTags.enabledSuffixes,
-            characters: characters.characters,
-            globalAiChoice: characters.globalAiChoice,
             l10n: context.l10n,
             aliasResolver: aliases,
           ),

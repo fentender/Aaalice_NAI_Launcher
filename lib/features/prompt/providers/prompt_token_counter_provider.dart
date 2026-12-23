@@ -7,17 +7,12 @@ import '../../../core/constants/api_constants.dart';
 import '../../../core/constants/model_capabilities.dart';
 import '../../../core/enums/image_model_mode.dart';
 import '../services/prompt_token_counter_service.dart';
-import '../../generation/utils/novelai_auto_text.dart';
 import '../../generation/utils/novelai_dataset_prefix.dart';
 import '../utils/prompt_effective_params.dart';
 import '../utils/prompt_edit_document.dart';
-import '../../character/utils/character_prompt_block_parser.dart';
 import '../utils/prompt_semantics_utils.dart';
-import '../../character/data/models/character/character_prompt.dart'
-    as ui_character;
 import '../../generation/data/models/image/image_params.dart';
 import 'alias_resolver_service.dart';
-import '../../character/providers/character_prompt_provider.dart';
 import 'fixed_tags_provider.dart';
 import '../../generation/providers/generation/generation_params_notifier.dart';
 import 'studio_presets.dart';
@@ -100,9 +95,6 @@ final preparedPromptUsageProvider = FutureProvider.autoDispose
         mainText: negative
             ? semantics.effectiveNegativePrompt
             : semantics.effectivePrompt,
-        extraTexts: request.characters.map(
-          (c) => negative ? c.negativePrompt : c.prompt,
-        ),
       );
     });
 
@@ -124,7 +116,6 @@ final promptTokenUsageProvider =
           ),
         ),
       );
-      final characterConfig = ref.watch(characterPromptNotifierProvider);
       final fixedTagsState = ref.watch(fixedTagsNotifierProvider);
       final shelf = ref.watch(studioShelfProvider);
       final aliasResolver = ref.read(aliasResolverServiceProvider.notifier);
@@ -139,8 +130,8 @@ final promptTokenUsageProvider =
         shelf: shelf,
         isEnhanceRequest: promptState.isEnhanceRequest,
         modelMode: promptState.modelMode,
-        characters: characterConfig.characters,
-        useCoords: !characterConfig.globalAiChoice,
+        characters: const [],
+        useCoords: false,
         resolveAliases: aliasResolver.resolveAliases,
       );
 
@@ -183,7 +174,7 @@ PromptTokenCountPayload buildPromptTokenCountPayload({
   required FixedTagsState fixedTagsState,
   StudioShelf shelf = const StudioShelf(),
   bool isEnhanceRequest = false,
-  required List<ui_character.CharacterPrompt> characters,
+  List<Object> characters = const [],
   required String Function(String text) resolveAliases,
   ImageModelMode modelMode = ImageModelMode.anime,
   bool useCoords = false,
@@ -206,8 +197,6 @@ PromptTokenCountPayload buildPromptTokenCountPayload({
       presets: presets,
       isEnhanceRequest: isEnhanceRequest,
       modelMode: modelMode,
-      characters: characters,
-      useCoords: useCoords,
       resolveAliases: resolve,
     ),
     PromptTokenCountTarget.negative => _buildNegativeTokenCountPayload(
@@ -216,7 +205,6 @@ PromptTokenCountPayload buildPromptTokenCountPayload({
       model: model,
       fixedTagsState: fixed,
       presets: presets,
-      characters: characters,
       resolveAliases: resolve,
     ),
   };
@@ -229,49 +217,12 @@ PromptTokenCountPayload _buildPositiveTokenCountPayload({
   required FixedTagsState fixedTagsState,
   required CanvasPresets presets,
   required bool isEnhanceRequest,
-  required List<ui_character.CharacterPrompt> characters,
   required String Function(String text) resolveAliases,
   ImageModelMode modelMode = ImageModelMode.anime,
-  bool useCoords = false,
 }) {
-  final resolvedPrompt = CharacterPromptBlockParser.parse(
-    resolveAliases(prompt),
-  ).positivePrompt.trim();
+  final resolvedPrompt = resolveAliases(prompt).trim();
   final resolvedNegativePrompt = resolveAliases(negativePrompt).trim();
   final promptWithFixedTags = presets.expand(resolvedPrompt, 0).trim();
-  final enabledCharacters = characters
-      .where(
-        (character) =>
-            character.enabled &&
-            (character.prompt.isNotEmpty ||
-                character.negativePrompt.isNotEmpty),
-      )
-      .toList(growable: false);
-  final resolvedCharacters = <NovelAiAutoTextCharacter>[];
-  final extraTexts = <String>[];
-  for (var index = 0; index < enabledCharacters.length; index++) {
-    final character = enabledCharacters[index];
-    final resolvedPrompt = CharacterPromptBlockParser.parse(
-      resolveAliases(character.prompt),
-    ).positivePrompt.trim();
-    final customPosition = character.customPosition;
-    final position =
-        character.positionMode == ui_character.CharacterPositionMode.custom &&
-            customPosition != null
-        ? ui_character.CharacterPositionLayout.clampPosition(customPosition)
-        : ui_character.CharacterPositionLayout.positionForIndex(
-            index,
-            enabledCharacters.length,
-          );
-    resolvedCharacters.add(
-      NovelAiAutoTextCharacter(
-        prompt: resolvedPrompt,
-        centerX: position.column,
-        centerY: position.row,
-      ),
-    );
-    if (resolvedPrompt.isNotEmpty) extraTexts.add(resolvedPrompt);
-  }
 
   final promptSemantics = buildPromptSemanticsSnapshot(
     prompt: promptWithFixedTags,
@@ -280,8 +231,6 @@ PromptTokenCountPayload _buildPositiveTokenCountPayload({
     qualityToggle: false,
     ucPreset: UcPresets.noneApiValue,
     isEnhanceRequest: isEnhanceRequest,
-    characters: resolvedCharacters,
-    useCoords: useCoords,
     modelMode: modelMode,
   );
   final fixedTagTexts = [
@@ -299,7 +248,6 @@ PromptTokenCountPayload _buildPositiveTokenCountPayload({
 
   return PromptTokenCountPayload(
     mainText: promptSemantics.effectivePrompt,
-    extraTexts: extraTexts,
     breakdown: [
       PromptTokenCountBreakdownGroup(label: '提示词', texts: [resolvedPrompt]),
       PromptTokenCountBreakdownGroup(label: '固定词', texts: fixedTagTexts),
@@ -313,7 +261,6 @@ PromptTokenCountPayload _buildPositiveTokenCountPayload({
           label: '数据集标签',
           texts: [NovelAiDatasetPrefix.furryTag],
         ),
-      PromptTokenCountBreakdownGroup(label: '角色', texts: extraTexts),
     ],
   );
 }
@@ -324,7 +271,6 @@ PromptTokenCountPayload _buildNegativeTokenCountPayload({
   required String model,
   required FixedTagsState fixedTagsState,
   required CanvasPresets presets,
-  required List<ui_character.CharacterPrompt> characters,
   required String Function(String text) resolveAliases,
 }) {
   final resolvedPrompt = resolveAliases(prompt).trim();
@@ -346,18 +292,6 @@ PromptTokenCountPayload _buildNegativeTokenCountPayload({
     ucPreset: UcPresets.noneApiValue,
   );
 
-  final extraTexts = characters
-      .where((character) => character.enabled)
-      .map((character) {
-        final parsedPrompt = CharacterPromptBlockParser.parse(
-          resolveAliases(character.prompt),
-        );
-        return parsedPrompt.mergeNegativePrompt(
-          resolveAliases(character.negativePrompt),
-        );
-      })
-      .where((text) => text.isNotEmpty)
-      .toList(growable: false);
   final negativeFixedTagTexts = [
     ...fixedTagsState.negativeEnabledPrefixes
         .map((entry) => entry.weightedContent.trim())
@@ -369,7 +303,6 @@ PromptTokenCountPayload _buildNegativeTokenCountPayload({
 
   return PromptTokenCountPayload(
     mainText: promptSemantics.effectiveNegativePrompt,
-    extraTexts: extraTexts,
     breakdown: [
       PromptTokenCountBreakdownGroup(
         label: '负面提示词',
@@ -379,7 +312,6 @@ PromptTokenCountPayload _buildNegativeTokenCountPayload({
         label: '负面固定词',
         texts: negativeFixedTagTexts,
       ),
-      PromptTokenCountBreakdownGroup(label: '角色负面', texts: extraTexts),
     ],
   );
 }

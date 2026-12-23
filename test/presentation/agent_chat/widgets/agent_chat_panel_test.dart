@@ -5,7 +5,6 @@ import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_providers
 import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_cache_database.dart';
 import 'package:nai_launcher/features/prompt/autocomplete/zh_dictionary_service.dart';
 import 'package:nai_launcher/features/prompt/database/datasources/translation_data_source.dart';
-import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
 import 'package:nai_launcher/features/prompt/autocomplete/fast_tag_service_provider.dart';
 import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_question_notifications.dart';
 import 'package:nai_launcher/features/agent/agent_chat/models/agent_user_question_request.dart';
@@ -1301,7 +1300,6 @@ void main() {
               ZhDictionaryService(translations: TranslationDataSource()),
             ),
           ),
-          authNotifierProvider.overrideWith(_NoAuth.new),
           localStorageServiceProvider.overrideWithValue(storage),
           agentChatNotifierProvider.overrideWith(() {
             return _TestAgentChatNotifier(
@@ -1674,7 +1672,6 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           localStorageServiceProvider.overrideWithValue(storage),
-          authNotifierProvider.overrideWith(_NoAuth.new),
           agentChatNotifierProvider.overrideWith(() => chat),
           studioLibraryProvider.overrideWith(
             (ref, target) async =>
@@ -1954,11 +1951,6 @@ class _ReadyGestureChat extends AgentChatNotifier {
     _target = target;
     return true;
   }
-}
-
-class _NoAuth extends AuthNotifier {
-  @override
-  AuthState build() => const AuthState(status: AuthStatus.unauthenticated);
 }
 
 class _TestAgentChatNotifier extends AgentChatNotifier {

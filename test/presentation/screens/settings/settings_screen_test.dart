@@ -9,15 +9,10 @@ import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/core/storage/secure_storage_service.dart';
 import 'package:nai_launcher/features/agent/agent/skill_catalog.dart';
 import 'package:nai_launcher/desktop/core/windowing/desktop_window_controller.dart';
-import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/settings/data/services/account_manager_provider.dart';
-import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
-import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_prompt_draft_provider.dart';
 import 'package:nai_launcher/features/settings/screens/cloud_sync/cloud_sync_screen.dart';
-import 'package:nai_launcher/features/settings/screens/settings/sections/account_settings_section.dart';
 import 'package:nai_launcher/features/settings/screens/settings/sections/appearance_settings_section.dart';
 import 'package:nai_launcher/features/settings/screens/settings/sections/integrations_settings_section.dart';
 import 'package:nai_launcher/features/settings/screens/settings/sections/model_services/model_services_settings_section.dart';
@@ -98,21 +93,6 @@ class _EmptySkillCatalogService extends SkillCatalogService {
   }) async => const SkillCatalogSnapshot();
 }
 
-class _FakeAuthNotifier extends AuthNotifier {
-  @override
-  AuthState build() => const AuthState(status: AuthStatus.unauthenticated);
-}
-
-class _FakeAccountManagerNotifier extends AccountManagerNotifier {
-  @override
-  AccountManagerState build() => const AccountManagerState();
-}
-
-class _FakeSubscriptionNotifier extends SubscriptionNotifier {
-  @override
-  SubscriptionState build() => const SubscriptionStateInitial();
-}
-
 void main() {
   late _MemoryLocalStorage storage;
 
@@ -120,7 +100,7 @@ void main() {
     storage = _MemoryLocalStorage();
   });
 
-  testWidgets('设置页导航为 11 个稳定分类并包含备份与恢复', (tester) async {
+  testWidgets('设置页导航为 10 个稳定分类并包含备份与恢复', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     await tester.binding.setSurfaceSize(const Size(1280, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -140,13 +120,6 @@ void main() {
               skillCatalogService: const _EmptySkillCatalogService(),
             ),
           ),
-          authNotifierProvider.overrideWith(_FakeAuthNotifier.new),
-          accountManagerNotifierProvider.overrideWith(
-            _FakeAccountManagerNotifier.new,
-          ),
-          subscriptionNotifierProvider.overrideWith(
-            _FakeSubscriptionNotifier.new,
-          ),
         ],
         child: const MaterialApp(
           locale: Locale('zh'),
@@ -160,7 +133,7 @@ void main() {
 
     _expectSettingsLayeredChrome(tester, hasNavigation: true);
     final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
-    expect(rail.destinations.length, 11);
+    expect(rail.destinations.length, 10);
 
     final sectionScrollView = find.byKey(
       const ValueKey('settings-section-scroll-view'),
@@ -193,7 +166,6 @@ void main() {
       return ((label is SizedBox ? label.child : label) as Text).data;
     }).toList();
     expect(labels, const [
-      '账户',
       '外观',
       '生成',
       '智能体',
@@ -210,7 +182,6 @@ void main() {
         .map((destination) => (destination.icon as Icon).icon)
         .toList();
     expect(icons, const [
-      Icons.person_outline,
       Icons.palette_outlined,
       Icons.tune_outlined,
       Icons.smart_toy_outlined,
@@ -227,7 +198,6 @@ void main() {
         .map((destination) => (destination.selectedIcon as Icon).icon)
         .toList();
     expect(selectedIcons, const [
-      Icons.person,
       Icons.palette,
       Icons.tune,
       Icons.smart_toy,
@@ -315,13 +285,6 @@ void main() {
                 skillCatalogService: const _EmptySkillCatalogService(),
               ),
             ),
-            authNotifierProvider.overrideWith(_FakeAuthNotifier.new),
-            accountManagerNotifierProvider.overrideWith(
-              _FakeAccountManagerNotifier.new,
-            ),
-            subscriptionNotifierProvider.overrideWith(
-              _FakeSubscriptionNotifier.new,
-            ),
           ],
           child: MaterialApp(
             locale: locale,
@@ -350,7 +313,7 @@ void main() {
           )
           .toList();
 
-      expect(iconLefts.length, 11, reason: '$locale');
+      expect(iconLefts.length, 10, reason: '$locale');
       for (final left in iconLefts) {
         expect(
           left,
@@ -383,13 +346,6 @@ void main() {
               environment: const {},
               skillCatalogService: const _EmptySkillCatalogService(),
             ),
-          ),
-          authNotifierProvider.overrideWith(_FakeAuthNotifier.new),
-          accountManagerNotifierProvider.overrideWith(
-            _FakeAccountManagerNotifier.new,
-          ),
-          subscriptionNotifierProvider.overrideWith(
-            _FakeSubscriptionNotifier.new,
           ),
         ],
         child: MaterialApp(
@@ -536,13 +492,6 @@ void main() {
       ProviderScope(
         overrides: [
           localStorageServiceProvider.overrideWithValue(storage),
-          authNotifierProvider.overrideWith(_FakeAuthNotifier.new),
-          accountManagerNotifierProvider.overrideWith(
-            _FakeAccountManagerNotifier.new,
-          ),
-          subscriptionNotifierProvider.overrideWith(
-            _FakeSubscriptionNotifier.new,
-          ),
         ],
         child: const MaterialApp(
           locale: Locale('zh'),
@@ -556,7 +505,7 @@ void main() {
 
     _expectSettingsLayeredChrome(tester);
     expect(find.byType(NavigationRail), findsNothing);
-    expect(find.text('账户'), findsOneWidget);
+    expect(find.text('外观'), findsOneWidget);
     expect(find.text('关于'), findsOneWidget);
 
     final shortcutsTile = find.ancestor(
@@ -611,17 +560,17 @@ void main() {
     await tester.binding.handlePopRoute();
     await pumpTransition();
 
-    await tester.tap(find.text('账户'));
+    await tester.tap(find.text('外观'));
     await pumpTransition();
 
-    expect(find.byType(AccountSettingsSection), findsOneWidget);
+    expect(find.byType(AppearanceSettingsSection), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await pumpTransition();
 
-    expect(find.byType(AccountSettingsSection), findsNothing);
-    expect(find.text('账户'), findsOneWidget);
+    expect(find.byType(AppearanceSettingsSection), findsNothing);
+    expect(find.text('外观'), findsOneWidget);
     expect(find.text('关于'), findsOneWidget);
 
     await tester.tap(find.text('集成'));
@@ -851,13 +800,6 @@ void main() {
           localStorageServiceProvider.overrideWithValue(storage),
           secureStorageServiceProvider.overrideWithValue(
             _MemorySecureStorage(),
-          ),
-          authNotifierProvider.overrideWith(_FakeAuthNotifier.new),
-          accountManagerNotifierProvider.overrideWith(
-            _FakeAccountManagerNotifier.new,
-          ),
-          subscriptionNotifierProvider.overrideWith(
-            _FakeSubscriptionNotifier.new,
           ),
         ],
         child: MaterialApp(

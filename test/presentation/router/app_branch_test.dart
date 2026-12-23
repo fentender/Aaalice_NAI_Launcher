@@ -12,7 +12,6 @@ void main() {
       ShortcutIds.navigateToRandomConfig: AppBranch.promptConfig,
       ShortcutIds.navigateToStatistics: AppBranch.statistics,
       ShortcutIds.navigateToTagLibrary: AppBranch.tagLibrary,
-      ShortcutIds.navigateToVibeLibrary: AppBranch.vibeLibrary,
     });
   });
 
@@ -41,10 +40,6 @@ void main() {
         mobileNavigationIndexForBranch(AppBranch.settings.index),
         mobileMoreNavigationIndex,
       );
-      expect(
-        mobileNavigationIndexForBranch(AppBranch.vibeLibrary.index),
-        mobileMoreNavigationIndex,
-      );
       expect(mobileNavigationIndexForBranch(AppBranch.onlineGallery.index), 2);
       final moreBranches = AppBranch.values
           .where(
@@ -56,8 +51,6 @@ void main() {
       expect(
         moreBranches,
         unorderedEquals([
-          AppBranch.vibeLibrary,
-          AppBranch.preciseRefLibrary,
           AppBranch.promptConfig,
           AppBranch.statistics,
           AppBranch.settings,

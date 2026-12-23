@@ -1,7 +1,6 @@
 import '../../../core/constants/api_constants.dart';
 import '../../../core/constants/model_capabilities.dart';
 import '../../../core/enums/image_model_mode.dart';
-import '../../character/utils/character_center_resolver.dart';
 import '../../generation/data/models/image/image_params.dart';
 import '../../generation/utils/novelai_auto_text.dart';
 import '../../generation/utils/novelai_dataset_prefix.dart';
@@ -38,20 +37,6 @@ PromptSemanticsSnapshot requestPromptSemantics(ImageParams params) {
     isEnhanceRequest: params.shouldApplyEnhancePromptAddition,
     transparentBackground: params.transparentBackground,
     qualityTier: params.qualityTier,
-    characters: List.generate(params.characters.length, (index) {
-      final character = params.characters[index];
-      final center = CharacterCenterResolver.resolve(
-        character,
-        index: index,
-        total: params.characters.length,
-        useCoords: params.useCoords,
-      );
-      return NovelAiAutoTextCharacter(
-        prompt: character.prompt,
-        centerX: center.x,
-        centerY: center.y,
-      );
-    }, growable: false),
     useCoords: params.useCoords,
     modelMode: params.modelMode,
   );

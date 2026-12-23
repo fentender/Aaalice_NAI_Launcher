@@ -1,4 +1,4 @@
-import '../../../core/constants/api_constants.dart';
+import '../../../../../core/constants/api_constants.dart';
 
 /// NovelAI 图片 Source 字段的模型指纹表，识别规则与官网解析器一致。
 class NaiModelSourceFingerprints {

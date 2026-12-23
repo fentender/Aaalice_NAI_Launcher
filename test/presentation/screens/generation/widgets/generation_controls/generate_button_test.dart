@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/generation/providers/cost_estimate_provider.dart';
 import 'package:nai_launcher/features/generation/providers/generation/image_generation_selectors.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/generation_controls/generate_button.dart';
-import 'package:nai_launcher/features/generation/widgets/common/anlas_cost_badge.dart';
 
 const GenerationButtonViewData _idleBatchStatus = (
   isGenerating: false,
@@ -41,10 +39,6 @@ void main() {
   }) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          // Free generation hides the cost badge and avoids unrelated providers.
-          isFreeGenerationProvider.overrideWith((ref) => true),
-        ],
         child: MaterialApp(
           locale: const Locale('zh'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -220,18 +214,5 @@ void main() {
 
     expect(generateCalled, isFalse);
     expect(cancelCalled, isFalse);
-  });
-
-  testWidgets('upscale mode owner can hide the regular generate cost badge', (
-    tester,
-  ) async {
-    await pumpButton(
-      tester,
-      isGenerating: false,
-      showCancel: false,
-      showCost: false,
-    );
-
-    expect(find.byType(AnlasCostBadge), findsNothing);
   });
 }

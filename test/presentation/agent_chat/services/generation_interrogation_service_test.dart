@@ -14,8 +14,6 @@ import 'package:nai_launcher/features/agent/agent/validate_tool_arguments.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/core/storage/secure_storage_service.dart';
 import 'package:nai_launcher/features/agent/data/models/agent/agent_settings.dart';
-import 'package:nai_launcher/features/generation/data/models/precise_ref/precise_ref_library_entry.dart';
-import 'package:nai_launcher/features/generation/data/services/precise_ref_library_storage_service.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_chat_draft_controller.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_state.dart';
@@ -27,9 +25,6 @@ import 'package:nai_launcher/features/prompt/prompt_assistant/services/prompt_as
 import 'package:nai_launcher/features/prompt/prompt_assistant/services/prompt_assistant_service.dart';
 
 class _Dio extends Mock implements Dio {}
-
-class _ReferenceStorage extends Mock
-    implements PreciseRefLibraryStorageService {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -54,20 +49,6 @@ void main() {
   setUp(() async {
     final temporaryRoot = await Directory('tool/.tmp').create(recursive: true);
     root = await temporaryRoot.createTemp('agent-interrogation-test-');
-    final libraryFile = await File(
-      '${root.path}/library.png',
-    ).writeAsBytes(png);
-    final library = _ReferenceStorage();
-    when(() => library.getAllEntries()).thenAnswer(
-      (_) async => [
-        PreciseRefLibraryEntry(
-          id: 'library-image',
-          name: 'Reference image',
-          imagePath: libraryFile.path,
-          createdAt: DateTime(2026),
-        ),
-      ],
-    );
     requests = [];
     failures = [];
     final dio = _Dio();
@@ -97,7 +78,6 @@ void main() {
     });
     container = ProviderContainer(
       overrides: [
-        preciseRefLibraryStorageServiceProvider.overrideWithValue(library),
         localStorageServiceProvider.overrideWithValue(_MemoryStorage()),
         secureStorageServiceProvider.overrideWithValue(_SecureStorage()),
         promptAssistantDioProvider.overrideWithValue(dio),
@@ -178,11 +158,7 @@ void main() {
         timestamp: 1,
       ),
       references: [
-        AgentChatResourceReference(
-          kind: AgentChatResourceKind.preciseRefLibraryEntry,
-          source: 'precise_ref_library',
-          resourceId: 'library-image',
-        ),
+        reference,
       ],
     );
     final prefix = (envelope.blockContent!.first as UserTextContent).text;

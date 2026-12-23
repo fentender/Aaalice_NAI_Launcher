@@ -6,9 +6,7 @@ import '../../../providers/generation/generation_panel_expansion_provider.dart';
 import '../../../providers/generation/generation_params_selectors.dart';
 import '../../../providers/generation/image_workflow_controller.dart';
 import '../../../providers/generation/local_generation_controller.dart';
-import '../../../providers/generation/novel_ai_upscale_task_provider.dart';
 import '../../../providers/image_generation_provider.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
 import '../../../../../shared/widgets/common/collapsible_image_panel.dart';
 import '../../../../../shared/widgets/common/decoded_memory_image.dart';
 import '../../../../../shared/widgets/common/themed_divider.dart';
@@ -16,7 +14,6 @@ import 'img2img_adjustment_section.dart';
 import 'img2img_panel_coordinator.dart';
 import 'img2img_panel_data.dart';
 import 'img2img_source_section.dart';
-import 'img2img_upscale_section.dart';
 
 /// Provider shell for the image-to-image workbench.
 ///
@@ -32,18 +29,6 @@ class Img2ImgPanel extends ConsumerStatefulWidget {
 class _Img2ImgPanelState extends ConsumerState<Img2ImgPanel> {
   @override
   Widget build(BuildContext context) {
-    ref.listen<NovelAiUpscaleTaskState>(novelAiUpscaleTaskProvider, (
-      previous,
-      next,
-    ) {
-      if (previous?.isRunning != true) return;
-      if (next.status == NovelAiUpscaleTaskStatus.completed) {
-        AppToast.success(context, context.l10n.img2img_novelAiUpscaleComplete);
-      } else if (next.status == NovelAiUpscaleTaskStatus.failed &&
-          next.errorMessage != null) {
-        AppToast.error(context, next.errorMessage!);
-      }
-    });
 
     final params = ref.watch(
       generationParamsNotifierProvider.select(selectImg2ImgPanelViewData),
@@ -101,7 +86,7 @@ class _Img2ImgPanelState extends ConsumerState<Img2ImgPanel> {
             if (data.hasSourceImage && !usesComputer) ...[
               const SizedBox(height: 16),
               if (workflow.isUpscale)
-                const Img2ImgUpscaleSection()
+                const SizedBox.shrink()
               else
                 Img2ImgAdjustmentSection(data: data),
               const SizedBox(height: 12),

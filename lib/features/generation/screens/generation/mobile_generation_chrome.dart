@@ -6,8 +6,6 @@ import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/adaptive/window_size_class.dart';
 import 'widgets/creation_controls.dart';
 import '../../../settings/providers/image_save_settings_provider.dart';
-import '../../../settings/widgets/anlas/anlas_balance_chip.dart';
-import '../../../settings/widgets/anlas/opus_usage_chip.dart';
 import '../../../../shared/widgets/common/owned_scroll_controller.dart';
 import 'mobile_generation_controller.dart';
 import '../../../agent/agent_chat/widgets/agent_chat_entry_button.dart';
@@ -109,31 +107,12 @@ class MobileGenerationChrome extends ConsumerWidget {
     final showWorkflow =
         draft != null &&
         (draft.needsWorkflowForm || pc.canvasWorkflows(operation).length > 1);
-    const divider = Divider(height: 9, indent: 12, endIndent: 12);
     return [
       MenuItemButton(
         leadingIcon: const Icon(Icons.computer_rounded),
         onPressed: () => LocalGenerationButton.open(context, ref),
         child: Text(l.localImage_title),
       ),
-      if (!pc.usesComputer)
-        ConstrainedBox(
-          key: const ValueKey('studio-tools-content'),
-          constraints: BoxConstraints(maxWidth: width - 32),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12),
-            child: Wrap(
-              key: ValueKey('generation-mobile-balance-group'),
-              spacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                OpusUsageChip(compact: true),
-                AnlasBalanceChip(compact: true),
-              ],
-            ),
-          ),
-        ),
-      divider,
       if (!pc.usesComputer || showWorkflow)
         MenuItemButton(
           onPressed: () => showDialog<void>(

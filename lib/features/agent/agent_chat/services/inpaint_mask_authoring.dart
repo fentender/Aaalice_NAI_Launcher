@@ -1,6 +1,5 @@
 import 'dart:ui' show Offset, Rect;
 
-import '../../../generation/services/anlas_calculator.dart';
 import '../../../generation/utils/focused_inpaint_utils.dart';
 import '../../../generation/utils/inpaint_mask/inpaint_mask_geometry.dart';
 
@@ -72,6 +71,8 @@ abstract final class InpaintMaskAuthoring {
   /// 判据是 Opus 免费额度线：线下的图整张请求本来就免费且是原生分辨率，再裁剪
   /// 放大只是把低分辨率像素插值撑大；线上的图若不裁剪，要么越过免费线，要么被
   /// 整体缩小到蒙版区剩不下多少有效像素。
+  static const int _autoFocusMaxPixels = 1024 * 1024;
+
   static bool resolveFocusedEnabled({
     required InpaintFocusPreference preference,
     required int maskedPixels,
@@ -80,7 +81,7 @@ abstract final class InpaintMaskAuthoring {
     if (preference == InpaintFocusPreference.enabled) return true;
     if (preference == InpaintFocusPreference.disabled) return false;
     if (maskedPixels <= 0 || imagePixels <= 0) return false;
-    return imagePixels > AnlasCalculator.opusFreeMaxPixels;
+    return imagePixels > _autoFocusMaxPixels;
   }
 
   static InpaintMaskRegion _parseRegion(Object? value, int index) {

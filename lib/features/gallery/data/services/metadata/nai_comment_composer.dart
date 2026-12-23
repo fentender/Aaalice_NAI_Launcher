@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../../../../generation/constants/nai_model_source_fingerprints.dart';
+import '../../models/gallery/nai_model_source_fingerprints.dart';
 import '../../models/gallery/nai_image_metadata.dart';
 
 /// 由解析出的元数据生成写回图片的 NovelAI 文本字段，保存与派生图共用。
@@ -54,9 +54,6 @@ class NaiCommentComposer {
     required int? width,
     required int? height,
   }) {
-    final vibes = metadata.vibeReferences
-        .where((vibe) => vibe.vibeEncoding.isNotEmpty)
-        .toList(growable: false);
     return {
       'prompt': metadata.prompt,
       if (metadata.negativePrompt.isNotEmpty) 'uc': metadata.negativePrompt,
@@ -72,17 +69,6 @@ class NaiCommentComposer {
       if (metadata.smea != null) 'sm': metadata.smea,
       if (metadata.smeaDyn != null) 'sm_dyn': metadata.smeaDyn,
       if (metadata.model != null) 'model': metadata.model,
-      if (vibes.isNotEmpty) ...{
-        'reference_image_multiple': [
-          for (final vibe in vibes) vibe.vibeEncoding,
-        ],
-        'reference_strength_multiple': [
-          for (final vibe in vibes) vibe.strength,
-        ],
-        'reference_information_extracted_multiple': [
-          for (final vibe in vibes) vibe.infoExtracted,
-        ],
-      },
     };
   }
 }

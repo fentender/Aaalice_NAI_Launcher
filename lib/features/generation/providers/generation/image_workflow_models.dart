@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/constants/model_capabilities.dart';
-import 'generation_request_preparation_service.dart';
+import '../../../queue/providers/queued_generation_request.dart';
 
 enum ImageWorkflowMode { base, inpaint, enhance, upscale }
 

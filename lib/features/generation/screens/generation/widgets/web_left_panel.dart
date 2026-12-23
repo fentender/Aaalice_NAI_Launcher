@@ -4,18 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import '../../../providers/generation/local_generation_controller.dart';
 import '../../../../../shared/providers/layout_state_provider.dart';
-import '../../../../character/widgets/character/inline_character_section.dart';
 import '../../../../gallery/widgets/raster_cache/raster_cache_boundary.dart';
 import 'collapsed_panel.dart';
 import 'generation_controls/generation_controls.dart';
 import 'generation_workspace_header.dart';
 import 'img2img_panel.dart';
 import 'local_canvas_parameters.dart';
-import 'precise_reference_panel.dart';
 import '../../../../prompt/screens/generation/widgets/prompt_input.dart';
 import '../../../../prompt/screens/generation/widgets/prompt_input_controller.dart';
 import '../../../../prompt/screens/generation/widgets/reverse_prompt_panel.dart';
-import 'unified_reference_panel.dart';
 
 /// 官网式布局左栏
 ///
@@ -126,7 +123,7 @@ class _WebLeftPanelState extends ConsumerState<WebLeftPanel> {
                 const SizedBox(height: 10),
 
                 // 角色区：内联在主提示词正下方（官网式，内容常显）
-                if (!usesComputer) const InlineCharacterSection(),
+                if (!usesComputer) const SizedBox.shrink(),
                 const SizedBox(height: 10),
 
                 // 功能面板：反推 / 图生图 / 风格迁移 / 精准参考
@@ -137,9 +134,9 @@ class _WebLeftPanelState extends ConsumerState<WebLeftPanel> {
                 else ...[
                   const Img2ImgPanel(),
                   const SizedBox(height: 8),
-                  const UnifiedReferencePanel(),
+                  const SizedBox.shrink(),
                   const SizedBox(height: 8),
-                  const PreciseReferencePanel(),
+                  const SizedBox.shrink(),
                 ],
               ],
             ),

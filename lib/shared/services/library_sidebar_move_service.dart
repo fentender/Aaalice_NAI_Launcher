@@ -5,8 +5,6 @@ import '../../features/gallery/providers/gallery_album_provider.dart';
 import '../../features/gallery/providers/gallery_category_provider.dart';
 import '../../features/settings/providers/library_sidebar_sort_provider.dart';
 import '../../features/prompt/providers/tag_library_page_provider.dart';
-import '../../features/generation/providers/vibe_library_category_provider.dart';
-import '../../features/generation/providers/vibe_library_provider.dart';
 import '../utils/library_sidebar_sort.dart';
 
 final librarySidebarMoveServiceProvider = Provider(
@@ -57,35 +55,6 @@ class LibrarySidebarMoveService {
           nameOf: (a) => a.name,
           countOf: (a) => a.imageCount,
           orderOf: (a) => a.sortOrder,
-        ),
-      ),
-    );
-  }
-
-  Future<bool> moveVibeCategory(
-    String id,
-    String target,
-    GalleryTreeDropSlot slot,
-  ) {
-    final categories = _ref
-        .read(vibeLibraryCategoryNotifierProvider)
-        .categories;
-    final counts = _ref.read(vibeLibraryNotifierProvider).categoryEntryCounts;
-    final owner = _ref.read(vibeLibraryCategoryNotifierProvider.notifier);
-    return _move(
-      LibrarySidebarSection.vibeCategories,
-      slot,
-      (sort) => owner.moveCategoryToSlot(
-        id,
-        target,
-        slot,
-        displayOrder: _displayOrder(
-          categories,
-          sort,
-          idOf: (c) => c.id,
-          nameOf: (c) => c.displayName,
-          countOf: (c) => counts[c.id] ?? 0,
-          orderOf: (c) => c.sortOrder,
         ),
       ),
     );

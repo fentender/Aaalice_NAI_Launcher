@@ -5,32 +5,17 @@ import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:logger/logger.dart' show Level;
 import 'package:mocktail/mocktail.dart';
 import 'package:nai_launcher/features/settings/network/dio_client.dart';
 import 'package:nai_launcher/core/network/proxy_settings_provider.dart';
 import 'package:nai_launcher/core/network/system_proxy_http_overrides.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/core/utils/app_logger.dart';
 
 import '../../helpers/log_capture.dart';
 import '../../helpers/memory_local_storage.dart';
 
 class _MockErrorInterceptorHandler extends Mock
     implements ErrorInterceptorHandler {}
-
-class _CountingRequestOptions extends RequestOptions {
-  _CountingRequestOptions()
-    : super(path: '/user/login', queryParameters: {'probe': 'local-fixture'});
-
-  int uriReads = 0;
-
-  @override
-  Uri get uri {
-    uriReads++;
-    return super.uri;
-  }
-}
 
 class _ProxyAddressNotifier extends Notifier<String?> {
   @override
@@ -124,21 +109,6 @@ void main() {
     expect(urlLine, 'URL: http://127.0.0.1:8188/ai/generate-image/tags');
     expect(urlLine, isNot(contains(secretPrompt)));
     expect(urlLine, isNot(contains('?')));
-  });
-
-  test('关闭调试日志时认证拦截器不求值请求 URI', () {
-    AppLogger.debugSetMinimumLevelForTesting(Level.warning);
-    addTearDown(() => AppLogger.debugSetMinimumLevelForTesting(null));
-    final interceptor = container.read(
-      Provider<AuthInterceptor>(AuthInterceptor.new),
-    );
-    final options = _CountingRequestOptions();
-    final handler = RequestInterceptorHandler();
-
-    interceptor.onRequest(options, handler);
-
-    expect(handler.isCompleted, isTrue);
-    expect(options.uriReads, 0);
   });
 
   test('代理地址变化会重建 HTTP/1.1 客户端', () {

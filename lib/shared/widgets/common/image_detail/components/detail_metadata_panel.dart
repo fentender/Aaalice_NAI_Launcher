@@ -8,7 +8,6 @@ import 'package:timeago/timeago.dart' as timeago;
 import '../../../../../core/utils/app_logger.dart';
 import '../../../../../core/platform/platform_capabilities.dart';
 import '../../../../../features/artwork/studio_selection.dart';
-import '../../../../../features/character/utils/nai_multi_character_prompt_codec.dart';
 import '../../../../../features/gallery/data/models/gallery/nai_prompt_export_codec.dart';
 import '../../../../utils/localization_extension.dart';
 import '../../../../../features/prompt/utils/nai_prompt_parser.dart';
@@ -17,17 +16,14 @@ import '../../../../../features/gallery/data/models/gallery/nai_image_metadata.d
 import '../../../../../features/artwork/studio_draft.dart';
 import '../../../../../features/prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../../../features/prompt/schemes/prompt_scheme_source.dart';
-import '../../../../../features/generation/data/models/vibe/vibe_reference.dart';
 import '../../../../../features/prompt/providers/fixed_tags_provider.dart';
 import '../../../../../features/prompt/utils/fixed_tag_metadata_matcher.dart';
 import '../../add_to_library_dialog.dart';
-import '../../../../../features/generation/widgets/common/save_vibe_dialog.dart';
 import '../../themed_divider.dart';
 import '../../model_family_icon.dart';
 import '../image_detail_data.dart';
 import '../../../../../features/prompt/widgets/common/image_detail/components/prompt_section.dart';
 import 'selection_copy_shortcuts.dart';
-import 'vibe_section.dart';
 
 /// 元数据面板组件
 ///
@@ -766,10 +762,7 @@ class DetailPromptSections extends ConsumerWidget {
           title: context.l10n.prompt_positivePrompt,
           displayTitle: compact ? context.l10n.studio_positive : null,
           icon: Icons.add_circle_outline,
-          content: NaiMultiCharacterPromptCodec.encodeInline(
-            basePrompt: resolvedMetadata.prompt,
-            characterPrompts: characterPrompts,
-          ),
+          content: resolvedMetadata.prompt,
           tags: positiveTags,
           initiallyExpanded: true,
           showAddToLibrary: positiveForLibrary.isNotEmpty,
@@ -789,10 +782,7 @@ class DetailPromptSections extends ConsumerWidget {
             title: context.l10n.prompt_negativePrompt,
             displayTitle: compact ? context.l10n.studio_negative : null,
             icon: Icons.remove_circle_outline,
-            content: NaiMultiCharacterPromptCodec.encodeInline(
-              basePrompt: resolvedMetadata.displayNegativePrompt,
-              characterPrompts: characterNegatives,
-            ),
+            content: resolvedMetadata.displayNegativePrompt,
             tags: negativeTags,
             initiallyExpanded: false,
             showAddToLibrary: negativeForLibrary.isNotEmpty,
@@ -806,14 +796,6 @@ class DetailPromptSections extends ConsumerWidget {
             fixedTagIndexes: fixedNegativeIndexes,
             characterTagIndexes: characterNegativeIndexes,
             isNegative: true,
-          ),
-        ],
-        if (metadata.vibeReferences.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          VibeSection(
-            vibes: metadata.vibeReferences,
-            initiallyExpanded: true,
-            onSaveToLibrary: (vibe) => _showSaveVibeDialog(context, vibe),
           ),
         ],
       ],
@@ -841,16 +823,6 @@ class DetailPromptSections extends ConsumerWidget {
   }
 
   /// 显示保存 Vibe 对话框
-  Future<void> _showSaveVibeDialog(
-    BuildContext context,
-    VibeReference vibe,
-  ) async {
-    await SaveVibeDialog.show(
-      context,
-      vibe: vibe,
-      defaultName: vibe.displayName,
-    );
-  }
 }
 
 /// 信息区块

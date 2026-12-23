@@ -18,9 +18,7 @@ import '../../../../shared/adaptive/interaction_policy.dart';
 import '../../../generation/providers/generation/image_generation_selectors.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../../gallery/providers/local_gallery_provider.dart';
-import '../../../generation/providers/precise_ref_library_provider.dart';
 import '../../../prompt/providers/tag_library_page_provider.dart';
-import '../../../generation/providers/vibe_library_provider.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
 import '../../../../shared/widgets/common/translated_tag_text.dart';
 import '../services/agent_resource_resolver.dart';
@@ -416,8 +414,8 @@ abstract final class AgentChatResourcePicker {
     required Future<void> Function(AgentChatResourceReference) onSelected,
   }) async {
     await Future.wait([
-      ref.read(vibeLibraryNotifierProvider.notifier).initialize(),
-      ref.read(preciseRefLibraryNotifierProvider.notifier).initialize(),
+      
+      
     ]);
     if (!context.mounted) return;
     await AdaptivePresenter.showPanel<void>(
@@ -496,24 +494,21 @@ class _AgentChatResourcePickerBodyState
     final l10n = context.l10n;
     final tabs = widget.mode == _PickerMode.gallery
         ? [l10n.agentChat_generationHistory, l10n.agentChat_localGallery]
-        : [
-            l10n.agentChat_tagLibrary,
-            l10n.agentChat_vibeLibrary,
-            l10n.agentChat_preciseRefLibrary,
-          ];
+        : [l10n.agentChat_tagLibrary];
     final controls = <Widget>[
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: SegmentedButton<int>(
-          segments: [
-            for (var index = 0; index < tabs.length; index++)
-              ButtonSegment(value: index, label: Text(tabs[index])),
-          ],
-          selected: {_tab},
-          onSelectionChanged: (value) => _setTab(value.first),
+      if (tabs.length > 1)
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: SegmentedButton<int>(
+            segments: [
+              for (var index = 0; index < tabs.length; index++)
+                ButtonSegment(value: index, label: Text(tabs[index])),
+            ],
+            selected: {_tab},
+            onSelectionChanged: (value) => _setTab(value.first),
+          ),
         ),
-      ),
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
         child: TextField(
@@ -624,73 +619,24 @@ class _AgentChatResourcePickerBodyState
       return _buildLocalGallery();
     }
 
-    if (_tab == 0) {
-      final entries = ref
-          .watch(tagLibraryPageNotifierProvider)
-          .filteredEntries
-          .search(_query);
-      return _list(
-        entries.map(
-          (entry) => _PickerItem(
-            key: ValueKey('agent-chat-tag-${entry.id}'),
-            imageFile: entry.hasThumbnail ? File(entry.thumbnail!) : null,
-            title: entry.displayName,
-            subtitle: entry.contentPreview,
-            translateSubtitle: true,
-            onTap: () => _select(
-              AgentChatResourceReference(
-                kind: AgentChatResourceKind.tagLibraryEntry,
-                source: 'tag_library',
-                resourceId: entry.id,
-                display: {'name': entry.displayName},
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-    if (_tab == 1) {
-      final entries = ref
-          .watch(vibeLibraryNotifierProvider)
-          .filteredEntries
-          .where((entry) => _matchesQuery([entry.displayName]));
-      return _list(
-        entries.map(
-          (entry) => _PickerItem(
-            key: ValueKey('agent-chat-vibe-${entry.id}'),
-            imageBytes:
-                entry.thumbnail ?? entry.vibeThumbnail ?? entry.rawImageData,
-            title: entry.displayName,
-            subtitle: context.l10n.agentChat_vibeLibrary,
-            onTap: () => _select(
-              AgentChatResourceReference(
-                kind: AgentChatResourceKind.vibeLibraryEntry,
-                source: 'vibe_library',
-                resourceId: entry.id,
-                display: {'name': entry.displayName},
-              ),
-            ),
-          ),
-        ),
-      );
-    }
     final entries = ref
-        .watch(preciseRefLibraryNotifierProvider)
+        .watch(tagLibraryPageNotifierProvider)
         .filteredEntries
-        .where((entry) => _matchesQuery([entry.name, entry.type.name]));
+        .search(_query);
     return _list(
       entries.map(
         (entry) => _PickerItem(
-          key: ValueKey('agent-chat-precise-${entry.id}'),
-          imageFile: File(entry.imagePath),
-          title: entry.name,
-          subtitle: entry.type.name,
+          key: ValueKey('agent-chat-tag-${entry.id}'),
+          imageFile: entry.hasThumbnail ? File(entry.thumbnail!) : null,
+          title: entry.displayName,
+          subtitle: entry.contentPreview,
+          translateSubtitle: true,
           onTap: () => _select(
             AgentChatResourceReference(
-              kind: AgentChatResourceKind.preciseRefLibraryEntry,
-              source: 'precise_reference_library',
+              kind: AgentChatResourceKind.tagLibraryEntry,
+              source: 'tag_library',
               resourceId: entry.id,
-              display: {'name': entry.name},
+              display: {'name': entry.displayName},
             ),
           ),
         ),

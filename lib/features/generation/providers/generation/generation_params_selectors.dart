@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import '../../data/models/image/image_params.dart';
-import '../../data/models/vibe/vibe_reference.dart';
 
 typedef Img2ImgPanelViewData = ({
   Uint8List? sourceImage,
@@ -17,16 +16,6 @@ Img2ImgPanelViewData selectImg2ImgPanelViewData(ImageParams params) => (
       strength: params.strength,
       noise: params.noise,
       inpaintStrength: params.inpaintStrength,
-    );
-
-typedef VibePanelViewData = ({
-  List<VibeReference> vibes,
-  bool normalizeVibeStrength,
-});
-
-VibePanelViewData selectVibePanelViewData(ImageParams params) => (
-      vibes: params.vibeReferencesV4,
-      normalizeVibeStrength: params.normalizeVibeStrength,
     );
 
 typedef PreviewDimensionsViewData = ({

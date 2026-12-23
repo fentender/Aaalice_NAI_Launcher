@@ -10,13 +10,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nai_launcher/core/platform/platform_capabilities.dart';
 import 'package:nai_launcher/features/prompt/services/prompt_token_counter_service.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/providers/prompt_assistant_history_provider.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/providers/prompt_assistant_state_provider.dart';
-import 'package:nai_launcher/features/character/providers/character_position_canvas_provider.dart';
-import 'package:nai_launcher/features/character/providers/character_prompt_provider.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
 import 'package:nai_launcher/features/prompt/providers/prompt_token_counter_provider.dart';
 import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_input.dart';
@@ -24,8 +21,6 @@ import 'package:nai_launcher/shared/themes/core/input_surface_style.dart';
 import 'package:nai_launcher/shared/widgets/common/input_surface_container.dart';
 import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
 import 'package:nai_launcher/shared/widgets/common/weight_adjust_toolbar.dart';
-import 'package:nai_launcher/features/character/widgets/character/character_prompt_button.dart';
-import 'package:nai_launcher/features/character/widgets/character/inline_character_editor.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/fixed_tags_button.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/quality_tags_selector.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/uc_preset_selector.dart';
@@ -42,9 +37,6 @@ void main() {
         localStorageServiceProvider.overrideWith((ref) {
           return storage;
         }),
-        characterPromptNotifierProvider.overrideWith(
-          _TestCharacterPromptNotifier.new,
-        ),
         promptTokenUsageProvider(PromptTokenCountTarget.positive).overrideWith(
           (ref) async => const PromptTokenUsage(usedTokens: 0, limit: 512),
         ),
@@ -170,9 +162,6 @@ void main() {
           localStorageServiceProvider.overrideWith((ref) {
             return _TestLocalStorageService();
           }),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
           promptTokenUsageProvider(
             PromptTokenCountTarget.positive,
           ).overrideWith(
@@ -215,9 +204,6 @@ void main() {
         overrides: [
           localStorageServiceProvider.overrideWith(
             (ref) => _TestLocalStorageService(),
-          ),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
           ),
           promptTokenUsageProvider(
             PromptTokenCountTarget.positive,
@@ -279,9 +265,6 @@ void main() {
           localStorageServiceProvider.overrideWith((ref) {
             return _TestLocalStorageService();
           }),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
           promptTokenUsageProvider(
             PromptTokenCountTarget.positive,
           ).overrideWith(
@@ -343,9 +326,6 @@ void main() {
           localStorageServiceProvider.overrideWith((ref) {
             return _TestLocalStorageService();
           }),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
           promptTokenUsageProvider(
             PromptTokenCountTarget.positive,
           ).overrideWith(
@@ -390,7 +370,6 @@ void main() {
       const ValueKey('generation_prompt_mobile_clear_action'),
     );
     final secondaryActions = [
-      find.byKey(const ValueKey('generation_prompt_mobile_character_action')),
       find.byKey(const ValueKey('generation_prompt_mobile_fixed_tags_action')),
       find.byKey(const ValueKey('generation_prompt_mobile_bottom_actions')),
     ];
@@ -400,15 +379,9 @@ void main() {
 
     expect(typeSwitch, findsOneWidget);
     expect(secondaryScroll, findsOneWidget);
-    expect(
-      find.byKey(
-        const ValueKey('generation_prompt_mobile_secondary_scroll_hint'),
-      ),
-      findsOneWidget,
-    );
     expect(clearAction, findsOneWidget);
     expect(tester.getSize(secondaryScroll).height, greaterThanOrEqualTo(48));
-    expect(tester.getSize(secondaryScroll).width, 272);
+    expect(tester.getSize(secondaryScroll).width, lessThanOrEqualTo(272));
     expect(tester.getSize(clearAction), const Size.square(48));
     expect(
       tester.getRect(clearAction).right,
@@ -459,229 +432,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('手机角色管理不会自动触发单角色编辑', (tester) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(380, 800);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetPhysicalSize);
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          localStorageServiceProvider.overrideWith((ref) {
-            return _TestLocalStorageService();
-          }),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
-          promptTokenUsageProvider(
-            PromptTokenCountTarget.positive,
-          ).overrideWith(
-            (ref) async => const PromptTokenUsage(usedTokens: 0, limit: 512),
-          ),
-          promptTokenUsageProvider(
-            PromptTokenCountTarget.negative,
-          ).overrideWith(
-            (ref) async => const PromptTokenUsage(usedTokens: 0, limit: 512),
-          ),
-        ],
-        child: const MaterialApp(
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: Scaffold(
-            body: SizedBox(
-              width: 380,
-              height: 720,
-              child: PromptInputWidget(isMaximized: true),
-            ),
-          ),
-        ),
-      ),
-    );
-
-    await tester.pump();
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(PromptInputWidget)),
-    );
-    final notifier = container.read(characterPromptNotifierProvider.notifier);
-    (notifier as _TestCharacterPromptNotifier).seed([
-      CharacterPrompt.create(name: '测试角色', prompt: '1girl, blue hair'),
-    ]);
-    await tester.pump();
-
-    await tester.tap(
-      find.byKey(const ValueKey('generation_prompt_mobile_character_action')),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('测试角色'), findsWidgets);
-    expect(find.byType(CharacterPromptEditor), findsNothing);
-    expect(
-      tester
-          .getSize(
-            find.byKey(
-              const ValueKey('generation_mobile_character_manager_sheet'),
-            ),
-          )
-          .height,
-      greaterThan(600),
-    );
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('手机已有角色时添加菜单仍可新建角色', (tester) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(380, 800);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetPhysicalSize);
-
-    final container = await _pumpMobilePromptHarness(tester);
-    final notifier = container.read(characterPromptNotifierProvider.notifier);
-    (notifier as _TestCharacterPromptNotifier).seed([
-      CharacterPrompt.create(name: '已有角色', prompt: '1girl'),
-    ]);
-    await tester.pump();
-
-    await tester.tap(
-      find.byKey(const ValueKey('generation_prompt_mobile_character_action')),
-    );
-    await tester.pumpAndSettle();
-    final sheet = find.byKey(
-      const ValueKey('generation_mobile_character_manager_sheet'),
-    );
-    final l10n = AppLocalizations.of(tester.element(sheet))!;
-
-    await tester.tap(find.byKey(const Key('character-add-menu')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(l10n.characterEditor_addMale));
-    await tester.pumpAndSettle();
-
-    expect(
-      container.read(characterPromptNotifierProvider).characters,
-      hasLength(2),
-    );
-    expect(find.byType(CharacterPromptEditor), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('手机多角色管理使用全高 bottom sheet 并保持概览到编辑器状态', (tester) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(380, 800);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetPhysicalSize);
-
-    final container = await _pumpMobilePromptHarness(tester);
-    final notifier = container.read(characterPromptNotifierProvider.notifier);
-    (notifier as _TestCharacterPromptNotifier).seed([
-      CharacterPrompt.create(name: '角色甲', prompt: '1girl'),
-      CharacterPrompt.create(name: '角色乙', prompt: '1boy'),
-    ]);
-    await tester.pump();
-
-    await tester.tap(
-      find.byKey(const ValueKey('generation_prompt_mobile_character_action')),
-    );
-    await tester.pumpAndSettle();
-
-    final sheet = find.byKey(
-      const ValueKey('generation_mobile_character_manager_sheet'),
-    );
-    final formHeight = tester.getSize(sheet).height;
-    expect(find.byKey(const ValueKey('adaptive-bottom-sheet')), findsOneWidget);
-    expect(find.text('角色甲'), findsOneWidget);
-    expect(find.text('角色乙'), findsOneWidget);
-    expect(find.byType(CharacterPromptEditor), findsNothing);
-    expect(formHeight, greaterThan(600));
-
-    await tester.tap(find.text('角色乙'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(CharacterPromptEditor), findsOneWidget);
-    expect(tester.getSize(sheet).height, formHeight);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('手机角色位置入口关闭管理层并显示预览画布', (tester) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(380, 800);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetPhysicalSize);
-
-    final container = await _pumpMobilePromptHarness(tester);
-    final canvasSubscription = container.listen<bool>(
-      characterPositionCanvasProvider,
-      (_, __) {},
-      fireImmediately: true,
-    );
-    addTearDown(canvasSubscription.close);
-    final notifier = container.read(characterPromptNotifierProvider.notifier);
-    (notifier as _TestCharacterPromptNotifier).seed([
-      CharacterPrompt.create(name: '角色甲', prompt: '1girl'),
-    ]);
-    await tester.pump();
-
-    await tester.tap(
-      find.byKey(const ValueKey('generation_prompt_mobile_character_action')),
-    );
-    await tester.pumpAndSettle();
-
-    final sheet = find.byKey(
-      const ValueKey('generation_mobile_character_manager_sheet'),
-    );
-    expect(sheet, findsOneWidget);
-
-    final positionAction = find.byIcon(Icons.control_camera);
-    await tester.ensureVisible(positionAction);
-    await tester.pump();
-    await tester.tap(positionAction);
-    await tester.pumpAndSettle();
-
-    expect(sheet, findsNothing);
-    expect(container.read(characterPositionCanvasProvider), isTrue);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('手机空角色管理可直接添加并进入新角色编辑器', (tester) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(380, 800);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetPhysicalSize);
-
-    final container = await _pumpMobilePromptHarness(tester);
-    await tester.tap(
-      find.byKey(const ValueKey('generation_prompt_mobile_character_action')),
-    );
-    await tester.pumpAndSettle();
-
-    final sheet = find.byKey(
-      const ValueKey('generation_mobile_character_manager_sheet'),
-    );
-    final l10n = AppLocalizations.of(tester.element(sheet))!;
-    final addMenu = find.byKey(const Key('character-add-menu'));
-    expect(addMenu, findsOneWidget);
-    expect(find.byType(CharacterPromptEditor), findsNothing);
-    final addEntryRect = tester.getRect(addMenu);
-
-    await tester.tap(addMenu);
-    await tester.pumpAndSettle();
-    final addFemale = find.text(l10n.characterEditor_addFemale);
-    expect(addFemale, findsOneWidget);
-    expect(
-      tester.getRect(addFemale).top,
-      greaterThanOrEqualTo(addEntryRect.bottom),
-    );
-
-    await tester.tap(addFemale);
-    await tester.pumpAndSettle();
-
-    expect(
-      container.read(characterPromptNotifierProvider).characters,
-      hasLength(1),
-    );
-    expect(find.byType(CharacterPromptEditor), findsOneWidget);
-    expect(tester.getSize(sheet).height, greaterThan(600));
-    expect(tester.takeException(), isNull);
-  });
 
   testWidgets('V5 节约档把负向提示词设为只读并说明原因', (tester) async {
     final storage = _TestLocalStorageService(
@@ -691,9 +441,6 @@ void main() {
       ProviderScope(
         overrides: [
           localStorageServiceProvider.overrideWith((ref) => storage),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
           promptTokenUsageProvider(
             PromptTokenCountTarget.positive,
           ).overrideWith(
@@ -747,9 +494,6 @@ void main() {
       ProviderScope(
         overrides: [
           localStorageServiceProvider.overrideWith((ref) => storage),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
           promptTokenUsageProvider(
             PromptTokenCountTarget.positive,
           ).overrideWith(
@@ -912,9 +656,6 @@ void main() {
                 defaultModel: 'nai-diffusion-5-curated',
               ),
             ),
-            characterPromptNotifierProvider.overrideWith(
-              _TestCharacterPromptNotifier.new,
-            ),
             promptTokenUsageProvider(
               PromptTokenCountTarget.positive,
             ).overrideWith(
@@ -985,7 +726,6 @@ void main() {
         find.byKey(const ValueKey('generation_prompt_mobile_character_action')),
         findsNothing,
       );
-      expect(find.byType(CharacterPromptButton), findsNothing);
       final bottomActions = find.byKey(
         const ValueKey('generation_prompt_bottom_actions'),
       );
@@ -1041,9 +781,6 @@ void main() {
           overrides: [
             localStorageServiceProvider.overrideWith(
               (ref) => _TestLocalStorageService(),
-            ),
-            characterPromptNotifierProvider.overrideWith(
-              _TestCharacterPromptNotifier.new,
             ),
             promptTokenUsageProvider(
               PromptTokenCountTarget.positive,
@@ -1159,9 +896,6 @@ void main() {
             localStorageServiceProvider.overrideWith(
               (ref) => _TestLocalStorageService(),
             ),
-            characterPromptNotifierProvider.overrideWith(
-              _TestCharacterPromptNotifier.new,
-            ),
             promptTokenUsageProvider(
               PromptTokenCountTarget.positive,
             ).overrideWith(
@@ -1231,7 +965,6 @@ void main() {
           reason: '$control must stay inside the compact toolbar',
         );
       }
-      expect(find.byType(CharacterPromptButton), findsNothing);
       expect(
         find.descendant(of: footer, matching: bottomActions),
         findsOneWidget,
@@ -1264,9 +997,6 @@ void main() {
       ProviderScope(
         overrides: [
           localStorageServiceProvider.overrideWith((ref) => storage),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
           promptTokenUsageProvider(
             PromptTokenCountTarget.positive,
           ).overrideWith(
@@ -1306,7 +1036,6 @@ void main() {
       const ValueKey('generation_prompt_positive_input'),
     );
     final narrowToolbarActions = [
-      find.byKey(const ValueKey('generation_prompt_mobile_character_action')),
       find.byKey(const ValueKey('generation_prompt_mobile_fixed_tags_action')),
     ];
     for (final action in narrowToolbarActions) {
@@ -1467,9 +1196,6 @@ void main() {
             localStorageServiceProvider.overrideWith((ref) {
               return _TestLocalStorageService();
             }),
-            characterPromptNotifierProvider.overrideWith(
-              _TestCharacterPromptNotifier.new,
-            ),
             promptTokenUsageProvider(
               PromptTokenCountTarget.positive,
             ).overrideWith(
@@ -1580,9 +1306,6 @@ void main() {
             localStorageServiceProvider.overrideWith((ref) {
               return _TestLocalStorageService();
             }),
-            characterPromptNotifierProvider.overrideWith(
-              _TestCharacterPromptNotifier.new,
-            ),
             promptTokenUsageProvider(
               PromptTokenCountTarget.positive,
             ).overrideWith(
@@ -1698,9 +1421,6 @@ void main() {
           localStorageServiceProvider.overrideWith(
             (ref) => _TestLocalStorageService(enablePromptWeightScroll: false),
           ),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
           promptTokenUsageProvider(
             PromptTokenCountTarget.positive,
           ).overrideWith(
@@ -1741,9 +1461,6 @@ void main() {
             (ref) =>
                 _TestLocalStorageService()
                   ..values[StorageKeys.enableAutocomplete] = false,
-          ),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
           ),
           promptTokenUsageProvider(
             PromptTokenCountTarget.positive,
@@ -1900,42 +1617,6 @@ void main() {
   }
 }
 
-Future<ProviderContainer> _pumpMobilePromptHarness(WidgetTester tester) async {
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        localStorageServiceProvider.overrideWith(
-          (ref) => _TestLocalStorageService(),
-        ),
-        characterPromptNotifierProvider.overrideWith(
-          _TestCharacterPromptNotifier.new,
-        ),
-        promptTokenUsageProvider(PromptTokenCountTarget.positive).overrideWith(
-          (ref) async => const PromptTokenUsage(usedTokens: 0, limit: 512),
-        ),
-        promptTokenUsageProvider(PromptTokenCountTarget.negative).overrideWith(
-          (ref) async => const PromptTokenUsage(usedTokens: 0, limit: 512),
-        ),
-      ],
-      child: const MaterialApp(
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: Scaffold(
-          body: SizedBox(
-            width: 380,
-            height: 720,
-            child: PromptInputWidget(isMaximized: true),
-          ),
-        ),
-      ),
-    ),
-  );
-  await tester.pump();
-  return ProviderScope.containerOf(
-    tester.element(find.byType(PromptInputWidget)),
-  );
-}
-
 class _ResponsivePromptHarness extends StatefulWidget {
   const _ResponsivePromptHarness({super.key});
 
@@ -2057,28 +1738,3 @@ class _TestLocalStorageService extends MemoryLocalStorage {
   int? getLockedSeedValue() => null;
 }
 
-class _TestCharacterPromptNotifier extends CharacterPromptNotifier {
-  @override
-  CharacterPromptConfig build() => const CharacterPromptConfig();
-
-  void seed(List<CharacterPrompt> characters) {
-    state = CharacterPromptConfig(characters: characters);
-  }
-
-  @override
-  void addCharacter(
-    CharacterGender gender, {
-    String? name,
-    String? prompt,
-    String? negativePrompt,
-    String? thumbnailPath,
-  }) {
-    state = state.addCharacter(
-      gender: gender,
-      name: name,
-      prompt: prompt,
-      negativePrompt: negativePrompt,
-      thumbnailPath: thumbnailPath,
-    );
-  }
-}

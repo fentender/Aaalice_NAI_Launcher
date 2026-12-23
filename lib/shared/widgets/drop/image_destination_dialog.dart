@@ -10,7 +10,6 @@ import '../common/decoded_memory_image.dart';
 import '../common/image_viewport_surface.dart';
 import '../common/model_family_icon.dart';
 import '../../../features/gallery/data/models/gallery/nai_image_metadata.dart';
-import '../../../features/generation/data/models/vibe/vibe_reference.dart';
 import '../../adaptive/adaptive_presenter.dart';
 import '../../adaptive/content_sized_adaptive_form.dart';
 import '../common/app_toast.dart';
@@ -69,7 +68,7 @@ class ImageDestinationDialog extends ConsumerWidget {
   final String? metadataParseError;
 
   /// 检测到的 Vibe 元数据（如果有）
-  final VibeReference? detectedVibe;
+  final Object? detectedVibe;
 
   /// 是否为 Bundle（包含多个 Vibe）
   final bool isBundle;
@@ -97,7 +96,7 @@ class ImageDestinationDialog extends ConsumerWidget {
     bool showExtractMetadata = true,
     NaiImageMetadata? metadata,
     String? metadataParseError,
-    VibeReference? detectedVibe,
+    Object? detectedVibe,
     bool isBundle = false,
   }) {
     return AdaptivePresenter.showForm<ImageDestination>(
@@ -608,164 +607,8 @@ class ImageDestinationDialog extends ConsumerWidget {
   }
 
   /// 构建 Vibe 检测卡片
-  Widget _buildVibeDetectedCard(BuildContext context) {
-    final theme = Theme.of(context);
-    final vibe = detectedVibe!;
-
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            Colors.amber.withValues(alpha: 0.1),
-            Colors.orange.withValues(alpha: 0.05),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // 标题栏
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: Colors.amber.withValues(alpha: 0.1),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(12),
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.auto_awesome,
-                  size: 20,
-                  color: Colors.amber.shade700,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '✨ ${context.l10n.drop_vibeDetected}',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: Colors.amber.shade800,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Vibe 预览
-          if (vibe.thumbnail != null)
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  // 缩略图
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: DecodedMemoryImage(
-                        bytes: vibe.thumbnail!,
-                        maxLogicalWidth: 64,
-                        maxLogicalHeight: 64,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  // 参数信息
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          vibe.displayName,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          context.l10n.drop_vibeStrength(
-                            (vibe.strength * 100).toStringAsFixed(0),
-                          ),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        Text(
-                          context.l10n.drop_vibeInfoExtracted(
-                            (vibe.infoExtracted * 100).toStringAsFixed(0),
-                          ),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-          // 操作按钮
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // 复用 Vibe 按钮（默认推荐）
-                _DestinationButton(
-                  icon: Icons.recycling,
-                  label: context.l10n.drop_reuseVibe,
-                  subtitle: context.l10n.drop_reuseVibeSubtitle,
-                  isPrimary: true,
-                  onTap: () => Navigator.of(
-                    context,
-                  ).pop(ImageDestination.vibeTransferReuse),
-                ),
-                const SizedBox(height: 8),
-                // 作为原始图片按钮
-                _DestinationButton(
-                  icon: Icons.refresh,
-                  label: context.l10n.drop_useAsRawImage,
-                  subtitle: context.l10n.drop_useAsRawImageSubtitle,
-                  onTap: () => Navigator.of(
-                    context,
-                  ).pop(ImageDestination.vibeTransferRaw),
-                ),
-                const SizedBox(height: 8),
-                // 保存到库按钮（仅当 Vibe 已编码时显示）
-                _DestinationButton(
-                  icon: Icons.save_outlined,
-                  label: isBundle
-                      ? context.l10n.drop_saveVibeBundle
-                      : context.l10n.vibe_saveToLibrary_title,
-                  subtitle: isBundle
-                      ? context.l10n.drop_saveVibeBundleSubtitle(
-                          detectedVibe?.displayName ?? '',
-                        )
-                      : context.l10n.drop_saveEncodedVibeSubtitle,
-                  onTap: () => Navigator.of(
-                    context,
-                  ).pop(ImageDestination.saveToVibeLibrary),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildVibeDetectedCard(BuildContext context) =>
+      const SizedBox.shrink();
 }
 
 TextRange topLevelPromptSegmentRange(String text, int offset) {

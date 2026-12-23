@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/features/generation/screens/vibe_library/widgets/category/vibe_category_item.dart';
 import 'package:nai_launcher/shared/widgets/common/draggable_number_input.dart';
 import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_library_toolbar.dart';
 
@@ -45,32 +44,6 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(value, 5);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('inline Vibe rename keeps the row surface', (tester) async {
-    String? renamed;
-    await tester.pumpWidget(
-      _host(
-        VibeCategoryItem(
-          icon: Icons.folder,
-          label: 'Category',
-          count: 0,
-          isSelected: false,
-          onTap: () {},
-          onRename: (value) => renamed = value,
-        ),
-      ),
-    );
-    await tester.tap(find.byTooltip('More actions'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Rename'));
-    await tester.pumpAndSettle();
-    _expectNoInnerFill(tester);
-    await tester.enterText(find.byType(TextField), 'New name');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
-    expect(renamed, 'New name');
     expect(tester.takeException(), isNull);
   });
 }

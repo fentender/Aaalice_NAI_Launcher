@@ -51,14 +51,12 @@ import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/utils/single_line_text_width.dart';
 import '../../../generation/data/models/image/image_params.dart';
 import '../../artwork_repository.dart';
-import '../../../generation/screens/generation/handlers/generation_action_handlers.dart';
 import '../../../prompt/providers/alias_resolver_service.dart';
 import '../../../prompt/providers/fixed_tags_provider.dart';
 import '../../../prompt/providers/prompt_token_counter_provider.dart';
 import '../../../prompt/widgets/prompt/prompt_token_count_bar.dart';
 import '../../studio_draft.dart';
 import '../../../generation/providers/image_generation_provider.dart';
-import '../../../character/providers/character_prompt_provider.dart';
 import 'studio_button.dart';
 import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
 import 'studio_translations.dart';
@@ -69,7 +67,6 @@ import '../../../model_catalog/screens/model_candidates.dart';
 import '../../../model_catalog/screens/model_showroom.dart';
 import '../../../agent/agent_chat/providers/agent_chat_notifier.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
-import '../../../generation/providers/generation/resolved_canvas_prompt_provider.dart';
 import '../../../generation/providers/generation/creation_parameters.dart';
 import '../../../generation/screens/generation/widgets/creation_controls.dart';
 import '../../../generation/screens/generation/widgets/creation_action_row.dart';
@@ -78,7 +75,7 @@ import '../../../generation/screens/generation/widgets/parameter_menu.dart';
 import '../../../agent/agent_chat/services/creation_command.dart';
 import '../../../agent/agent_chat/widgets/creation_status.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
-import '../../../character/widgets/character/add_to_library_dialog.dart';
+import '../../../../shared/widgets/common/add_to_library_dialog.dart';
 import 'studio_canvas_task_status.dart';
 import 'studio_canvas_layout.dart';
 import '../../../../shared/widgets/common/themed_slider.dart';
@@ -111,11 +108,8 @@ class _PromptPreview {
       negative = expanded.negative;
       return;
     }
-    final p = ref
-        .read(imageGenerationNotifierProvider.notifier)
-        .previewPrompt(params);
-    positive = p.prompt;
-    negative = p.negativePrompt;
+    positive = params.prompt;
+    negative = params.negativePrompt;
   }
 
   late final String positive;
@@ -135,10 +129,6 @@ Future<bool> confirmStudioPrompt(
   final pc = ref.read(localGenerationProvider);
   final audit = preview.audit;
   final random = ref.read(randomPromptModeProvider);
-  final characters = ref
-      .read(characterPromptNotifierProvider)
-      .characters
-      .where((c) => c.enabled);
   String positions(String word, bool negative) {
     final side = negative ? l.prompt_negative : l.prompt_positive;
     final expanded = PromptAudit.terms(
@@ -152,10 +142,6 @@ Future<bool> confirmStudioPrompt(
           in (negative ? fixed.negativeEnabledEntries : fixed.enabledEntries))
         if (has(item.content)) '${l.promptToken_fixedTags} · ${item.name}',
       if (pc.usesComputer && !negative && pc.pinnedTerms.any(has)) l.studio_pin,
-      if (pc.usesComputer && pc.includeCharacters)
-        for (final c in characters)
-          if (has(negative ? c.negativePrompt : c.prompt))
-            '${l.studio_character} · ${c.name}',
     ];
     final indices = [
       for (final e in expanded.asMap().entries)
@@ -955,11 +941,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         final sourceId = work.image.id;
         final outcome = await version.submit(
           ProviderScope.containerOf(context, listen: false),
-          confirmCost: (params) => confirmGenerationCost(context, ref, (
-            params,
-            const ImageWorkflowState(),
-            1,
-          )),
+          confirmCost: (_) async => true,
           onSubmitted: () {
             // 已提交的是版本快照，等待回执时允许继续编辑同一作品。
             if (mounted) {

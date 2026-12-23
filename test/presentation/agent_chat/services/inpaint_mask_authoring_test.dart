@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/generation/services/anlas_calculator.dart';
 import 'package:nai_launcher/features/generation/utils/inpaint_mask/inpaint_mask_geometry.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/inpaint_mask_authoring.dart';
 
@@ -203,12 +202,12 @@ void main() {
         imagePixels: imagePixels,
       );
 
-      // 免费线内的整张请求本来就免费且原生分辨率，不值得多一轮裁剪放大。
+      // 1024x1024 内的整张请求原生分辨率足够，不值得多一轮裁剪放大。
       expect(auto(512 * 512), isFalse);
       expect(auto(832 * 1216), isFalse);
-      expect(auto(AnlasCalculator.opusFreeMaxPixels), isFalse);
-      // 越线之后不裁剪就要么收费、要么把蒙版区缩没。
-      expect(auto(AnlasCalculator.opusFreeMaxPixels + 1), isTrue);
+      expect(auto(1024 * 1024), isFalse);
+      // 越线之后启用聚焦裁剪避免把蒙版区缩没。
+      expect(auto(1024 * 1024 + 1), isTrue);
       expect(auto(2048 * 2048), isTrue);
     });
 

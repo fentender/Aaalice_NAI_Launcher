@@ -11,7 +11,6 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../../core/platform/platform_capabilities.dart';
 import '../../../settings/shortcuts/default_shortcuts.dart';
-import '../../../character/utils/character_prompt_block_parser.dart';
 import '../../../generation/utils/comfyui_prompt_parser/pipe_parser.dart';
 import '../../../../core/utils/file_explorer_utils.dart';
 import '../../../../shared/themes/creation_theme.dart';
@@ -243,8 +242,7 @@ class _TagLibraryPageScreenState extends ConsumerState<TagLibraryPageScreen> {
 
     // 多个选中项：直接拼接内容发送到主提示词
     final content = selectedEntries
-        .map((entry) => CharacterPromptBlockParser.parse(entry.content))
-        .map((parsed) => parsed.positivePrompt)
+        .map((entry) => entry.content.trim())
         .where((prompt) => prompt.isNotEmpty)
         .join(', ');
 
@@ -950,11 +948,10 @@ class _TagLibraryPageScreenState extends ConsumerState<TagLibraryPageScreen> {
     TagLibraryEntry entry,
     bool sendAsAlias,
   ) async {
-    final parsed = CharacterPromptBlockParser.parse(entry.content);
     final content = sendAsAlias
         ? '<${entry.name}>'
         : SdToNaiConverter.convert(
-            parsed.positivePrompt,
+            entry.content,
             separateNumericWeightClosing: ref.read(
               separateNumericWeightClosingSettingsProvider,
             ),
@@ -979,19 +976,11 @@ class _TagLibraryPageScreenState extends ConsumerState<TagLibraryPageScreen> {
     SendOptions sendOptions,
   ) async {
     final content = _prepareContentForHome(entry, sendOptions);
-    final parsed = CharacterPromptBlockParser.parse(entry.content);
-    final sendsToCharacter =
-        sendOptions.targetType == SendTargetType.replaceCharacter ||
-        sendOptions.targetType == SendTargetType.appendCharacter ||
-        sendOptions.targetType == SendTargetType.smartDecompose;
 
     ref
         .read(pendingPromptNotifierProvider.notifier)
         .set(
           prompt: content,
-          negativePrompt: sendsToCharacter && parsed.hasNegativeBlock
-              ? parsed.negativePrompt
-              : null,
           targetType: sendOptions.targetType,
           clearOnConsume: true,
         );
@@ -1015,9 +1004,7 @@ class _TagLibraryPageScreenState extends ConsumerState<TagLibraryPageScreen> {
     }
 
     // 检查是否为竖线格式且需要提取角色部分
-    final positivePrompt = CharacterPromptBlockParser.parse(
-      entry.content,
-    ).positivePrompt;
+    final positivePrompt = entry.content;
     final isPipeFormat = PipeParser.isPipeFormat(positivePrompt);
     final needsCharacterExtract =
         isPipeFormat &&

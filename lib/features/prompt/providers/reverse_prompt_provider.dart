@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/storage_keys.dart';
 import '../../../core/storage/local_storage_service.dart';
-import '../../character/data/models/character/character_prompt.dart';
 import '../../gallery/data/services/local_onnx_model_service.dart';
 import '../../gallery/data/services/local_onnx_tagger_labels.dart';
 import '../../gallery/data/services/local_onnx_tagger_service.dart';
@@ -23,32 +22,90 @@ final reversePromptTaggerCategoriesProvider = FutureProvider.autoDispose
       return ref.read(localOnnxTaggerServiceProvider).labelCategories(labelsPath);
     });
 
+class ReversePromptReplacementCharacter {
+  const ReversePromptReplacementCharacter({
+    required this.name,
+    required this.prompt,
+    this.thumbnailPath,
+  });
+
+  final String name;
+  final String prompt;
+  final String? thumbnailPath;
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'prompt': prompt,
+    if (thumbnailPath != null) 'thumbnailPath': thumbnailPath,
+  };
+
+  factory ReversePromptReplacementCharacter.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return ReversePromptReplacementCharacter(
+      name: json['name'] as String? ?? '',
+      prompt: json['prompt'] as String? ?? '',
+      thumbnailPath: json['thumbnailPath'] as String?,
+    );
+  }
+}
+
+class ReversePromptReplacementConfig {
+  const ReversePromptReplacementConfig({this.characters = const []});
+
+  final List<ReversePromptReplacementCharacter> characters;
+
+  Map<String, dynamic> toJson() => {
+    'characters': [
+      for (final character in characters)
+        {...character.toJson(), 'enabled': true},
+    ],
+  };
+
+  factory ReversePromptReplacementConfig.fromJson(Map<String, dynamic> json) {
+    final rawList = json['characters'];
+    if (rawList is! List) return const ReversePromptReplacementConfig();
+    final characters = <ReversePromptReplacementCharacter>[];
+    for (final item in rawList) {
+      if (item is Map<String, dynamic>) {
+        final enabled = item['enabled'] as bool? ?? true;
+        final character = ReversePromptReplacementCharacter.fromJson(item);
+        if (enabled && character.prompt.trim().isNotEmpty) {
+          characters.add(character);
+        }
+      }
+    }
+    return ReversePromptReplacementConfig(characters: characters);
+  }
+}
+
 final reversePromptCharacterProvider = NotifierProvider<
-    ReversePromptCharacterNotifier, CharacterPromptConfig>(
+    ReversePromptCharacterNotifier, ReversePromptReplacementConfig>(
   ReversePromptCharacterNotifier.new,
 );
 
-class ReversePromptCharacterNotifier extends Notifier<CharacterPromptConfig> {
+class ReversePromptCharacterNotifier
+    extends Notifier<ReversePromptReplacementConfig> {
   LocalStorageService get _storage => ref.read(localStorageServiceProvider);
 
   @override
-  CharacterPromptConfig build() {
+  ReversePromptReplacementConfig build() {
     final raw = _storage
         .getSetting<String>(StorageKeys.reversePromptCharacterConfigJson);
     if (raw == null || raw.isEmpty) {
-      return const CharacterPromptConfig();
+      return const ReversePromptReplacementConfig();
     }
     try {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      return CharacterPromptConfig.fromJson(decoded);
+      return ReversePromptReplacementConfig.fromJson(decoded);
     } catch (_) {
-      return const CharacterPromptConfig();
+      return const ReversePromptReplacementConfig();
     }
   }
 
-  CharacterPrompt? get selectedCharacter {
+  ReversePromptReplacementCharacter? get selectedCharacter {
     for (final character in state.characters) {
-      if (character.enabled && character.prompt.trim().isNotEmpty) {
+      if (character.prompt.trim().isNotEmpty) {
         return character;
       }
     }
@@ -62,17 +119,13 @@ class ReversePromptCharacterNotifier extends Notifier<CharacterPromptConfig> {
     );
   }
 
-  void setReplacementCharacter(CharacterPrompt character) {
-    state = CharacterPromptConfig(
-      characters: [
-        character.copyWith(enabled: true),
-      ],
-    );
+  void setReplacementCharacter(ReversePromptReplacementCharacter character) {
+    state = ReversePromptReplacementConfig(characters: [character]);
     _save();
   }
 
   void clearReplacementCharacter() {
-    state = const CharacterPromptConfig();
+    state = const ReversePromptReplacementConfig();
     _save();
   }
 }
@@ -484,13 +537,13 @@ class ReversePromptNotifier extends Notifier<ReversePromptState> {
     return models.first;
   }
 
-  CharacterPrompt? _resolveSelectedCharacter() {
+  ReversePromptReplacementCharacter? _resolveSelectedCharacter() {
     return ref.read(reversePromptCharacterProvider.notifier).selectedCharacter;
   }
 
   Future<String> _runCharacterReplace({
     required String inputPrompt,
-    required CharacterPrompt character,
+    required ReversePromptReplacementCharacter character,
   }) {
     return _collectStream(
       ref.read(promptAssistantServiceProvider).replaceCharacterPrompt(

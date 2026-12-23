@@ -1,62 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/constants/api_constants.dart';
 import 'package:nai_launcher/features/prompt/services/prompt_token_counter_service.dart';
-import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('PromptTokenCounterService', () {
-    test(
-      'countUsage should aggregate base prompt and enabled character prompts for V4.5',
-      () async {
-        final service = PromptTokenCounterService(
-          encoder: _FakePromptTokenEncoder({
-            'masterpiece, best quality': 4,
-            '1girl, blue dress': 3,
-          }),
-        );
-
-        final result = await service.countUsage(
-          model: 'nai-diffusion-4-5-full',
-          basePrompt: 'masterpiece, best quality',
-          characters: [
-            CharacterPrompt.create(name: 'A', prompt: '1girl, blue dress'),
-            CharacterPrompt.create(
-              name: 'B',
-              prompt: 'ignored',
-              thumbnailPath: null,
-            ).copyWith(enabled: false),
-            CharacterPrompt.create(name: 'C', prompt: ''),
-          ],
-        );
-
-        expect(result, isNotNull);
-        expect(result!.usedTokens, equals(8));
-        expect(result.limit, equals(512));
-        expect(result.isOverLimit, isFalse);
-      },
-    );
-
-    test(
-      'countUsage should report over-limit usage for supported V4 models',
-      () async {
-        final service = PromptTokenCounterService(
-          encoder: _FakePromptTokenEncoder({'prompt': 400, 'character': 140}),
-        );
-
-        final result = await service.countUsage(
-          model: 'nai-diffusion-4-full',
-          basePrompt: 'prompt',
-          characters: [CharacterPrompt.create(name: 'A', prompt: 'character')],
-        );
-
-        expect(result, isNotNull);
-        expect(result!.usedTokens, equals(541));
-        expect(result.isOverLimit, isTrue);
-      },
-    );
-
     test('countUsage should return null for unsupported models', () async {
       final service = PromptTokenCounterService(
         encoder: _FakePromptTokenEncoder({'prompt': 12}),

@@ -77,7 +77,7 @@ void main() {
         size.width,
         size.height - keyboardInset,
       );
-      for (final content in [find.text('NAI Launcher'), find.text('0%')]) {
+      for (final content in [find.text('TheWorld'), find.text('0%')]) {
         await tester.ensureVisible(content);
         await tester.pump();
         expect(

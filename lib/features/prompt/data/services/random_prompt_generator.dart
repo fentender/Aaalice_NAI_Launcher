@@ -7,7 +7,7 @@ import '../../../../core/utils/kaomoji_tags.dart';
 import '../../utils/nai_prompt_parser.dart';
 import '../../../generation/data/datasources/local/pool_cache_service.dart';
 import '../datasources/local/tag_group_cache_service.dart';
-import '../../../character/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/tag_gender.dart';
 import '../models/prompt/category_filter_config.dart';
 import '../models/prompt/character_count_config.dart';
 import '../models/prompt/conditional_branch.dart';

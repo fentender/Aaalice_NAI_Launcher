@@ -5,33 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_tree_drop_slot.dart';
 import 'package:nai_launcher/features/prompt/data/models/tag_library/tag_library_category.dart';
-import 'package:nai_launcher/features/generation/data/models/vibe/vibe_library_category.dart';
-import 'package:nai_launcher/features/generation/data/services/vibe_library_storage_service.dart';
 import 'package:nai_launcher/features/settings/providers/library_sidebar_sort_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/tag_library_page_provider.dart';
-import 'package:nai_launcher/features/generation/providers/vibe_library_category_provider.dart';
-import 'package:nai_launcher/features/generation/providers/vibe_library_provider.dart';
 import 'package:nai_launcher/shared/services/library_sidebar_move_service.dart';
 import 'package:nai_launcher/shared/utils/library_sidebar_sort.dart';
 
 void main() {
-  ProviderContainer containerFor(_Storage storage, {_VibeStorage? vibes}) {
+  ProviderContainer containerFor(_Storage storage) {
     final container = ProviderContainer(
-      overrides: [
-        localStorageServiceProvider.overrideWithValue(storage),
-        if (vibes != null) ...[
-          vibeLibraryStorageServiceProvider.overrideWithValue(vibes),
-          vibeLibraryCategoryNotifierProvider.overrideWith(
-            () => _VibeCategories(vibes.categories),
-          ),
-          vibeLibraryNotifierProvider.overrideWith(_Vibes.new),
-        ],
-      ],
+      overrides: [localStorageServiceProvider.overrideWithValue(storage)],
     );
-    if (vibes != null) {
-      container.listen(vibeLibraryCategoryNotifierProvider, (_, _) {});
-      container.listen(vibeLibraryNotifierProvider, (_, _) {});
-    }
     addTearDown(container.dispose);
     return container;
   }
@@ -151,74 +134,6 @@ void main() {
       );
     },
   );
-
-  test('Vibe categories reorder in one batch without adding nesting', () async {
-    final storage = _Storage();
-    storage.values[LibrarySidebarSection.vibeCategories.storageKey] =
-        LibrarySidebarSort.nameAscending.name;
-    final vibes = _VibeStorage();
-    final container = containerFor(storage, vibes: vibes);
-    container
-        .read(vibeLibraryCategoryNotifierProvider.notifier)
-        .selectCategory('b');
-    final service = container.read(librarySidebarMoveServiceProvider);
-    expect(
-      await service.moveVibeCategory('c', 'b', GalleryTreeDropSlot.before),
-      isTrue,
-    );
-    expect(vibes.categories.sortedByOrder().map((c) => c.id), ['a', 'c', 'b']);
-    expect(vibes.writes, 1);
-    expect(
-      container.read(vibeLibraryCategoryNotifierProvider).selectedCategoryId,
-      'b',
-    );
-    expect(
-      container
-          .read(
-            librarySidebarSortProvider(LibrarySidebarSection.vibeCategories),
-          )
-          .sort,
-      LibrarySidebarSort.original,
-    );
-    expect(
-      await service.moveVibeCategory('c', 'a', GalleryTreeDropSlot.child),
-      isFalse,
-    );
-    expect(vibes.writes, 1);
-  });
-
-  test(
-    'failed Vibe batch leaves stored and displayed categories unchanged',
-    () async {
-      final storage = _Storage();
-      storage.values[LibrarySidebarSection.vibeCategories.storageKey] =
-          LibrarySidebarSort.nameAscending.name;
-      final vibes = _VibeStorage()..fail = true;
-      final container = containerFor(storage, vibes: vibes);
-      await expectLater(
-        container
-            .read(librarySidebarMoveServiceProvider)
-            .moveVibeCategory('c', 'b', GalleryTreeDropSlot.before),
-        throwsStateError,
-      );
-      expect(
-        container
-            .read(vibeLibraryCategoryNotifierProvider)
-            .categories
-            .map((c) => c.id),
-        ['b', 'c', 'a'],
-      );
-      expect(vibes.categories.map((c) => c.id), ['b', 'c', 'a']);
-      expect(
-        container
-            .read(
-              librarySidebarSortProvider(LibrarySidebarSection.vibeCategories),
-            )
-            .sort,
-        LibrarySidebarSort.nameAscending,
-      );
-    },
-  );
 }
 
 class _Storage extends LocalStorageService {
@@ -249,37 +164,4 @@ class _Storage extends LocalStorageService {
     if (failCategories) throw StateError('disk full');
     categories = json;
   }
-}
-
-class _VibeStorage extends VibeLibraryStorageService {
-  List<VibeLibraryCategory> categories = [
-    for (final (index, id) in ['b', 'c', 'a'].indexed)
-      VibeLibraryCategory(
-        id: id,
-        name: id,
-        sortOrder: index,
-        createdAt: DateTime(2026),
-      ),
-  ];
-  int writes = 0;
-  bool fail = false;
-  @override
-  Future<void> saveCategories(List<VibeLibraryCategory> updated) async {
-    if (fail) throw StateError('batch write failed');
-    categories = updated;
-    writes++;
-  }
-}
-
-class _VibeCategories extends VibeLibraryCategoryNotifier {
-  _VibeCategories(this.categories);
-  final List<VibeLibraryCategory> categories;
-  @override
-  VibeLibraryCategoryState build() =>
-      VibeLibraryCategoryState(categories: categories);
-}
-
-class _Vibes extends VibeLibraryNotifier {
-  @override
-  VibeLibraryState build() => const VibeLibraryState();
 }

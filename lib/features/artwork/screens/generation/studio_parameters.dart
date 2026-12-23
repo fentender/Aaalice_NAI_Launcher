@@ -380,11 +380,7 @@ extension _StudioParameters on _StudioEditorState {
         if (!update(next)) return false;
         return applied(persist());
       },
-      estimate: (estimator) async {
-        final cloud = version().novel;
-        if (cloud == null) return 0;
-        return estimator.estimateFresh(cloud, requestCount: 1, batchSize: 1);
-      },
+      estimate: (_) async => 0,
       generate: (signal) async {
         GenerationTask? task;
         void cancel(String? _) {

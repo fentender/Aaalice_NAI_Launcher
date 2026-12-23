@@ -17,7 +17,6 @@ import '../../../core/utils/app_logger.dart';
 import '../../../core/services/file_export_service.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../../../core/utils/media_mime_type.dart';
-import '../../character/data/models/character/character_prompt.dart';
 import '../data/models/online_gallery/danbooru_post.dart';
 import '../../queue/data/models/queue/replication_task.dart';
 import '../../prompt/autocomplete/tag_translation_lookup.dart';
@@ -235,18 +234,7 @@ class _DanbooruPostCardState extends ConsumerState<DanbooruPostCard> {
       if (selectedSettings == null || !mounted) return;
     }
 
-    ref.read(generationPromptTransferServiceProvider)
-      ..replaceCharacterPrompts([
-        for (var index = 0; index < widget.characterPrompts.length; index++)
-          CharacterPrompt(
-            id: 'gallery-${widget.post.stableKey}-$index',
-            name: widget.characterPrompts[index].label,
-            prompt: widget.characterPrompts[index].prompt,
-            negativePrompt: widget.characterPrompts[index].negativePrompt,
-            positionMode: CharacterPositionMode.aiChoice,
-          ),
-      ])
-      ..replaceMainPrompt(
+    ref.read(generationPromptTransferServiceProvider).replaceMainPrompt(
         prompt: prompt,
         negativePrompt: widget.negativePromptOverride,
         configuration: transferOptions?.configuration,

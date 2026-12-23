@@ -7,13 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/krita/krita_bridge_server.dart';
 import '../../../../core/storage/local_storage_service.dart';
 import '../../../../core/utils/app_logger.dart';
-import '../../../../features/generation/data/datasources/remote/nai_image_generation_api_service.dart';
-import '../../../../features/settings/data/services/auth_provider.dart';
 import '../../../../features/prompt/providers/fixed_tags_provider.dart';
 import '../../../../features/generation/providers/generation/image_workflow_controller.dart';
 import '../../../../features/generation/providers/image_generation_provider.dart';
 import '../../../../features/settings/providers/image_save_settings_provider.dart';
-import '../../../../features/settings/providers/subscription_provider.dart';
 import 'krita_bridge_service.dart';
 
 typedef KritaBridgeServerFactory = KritaBridgeServer Function();
@@ -159,27 +156,13 @@ class KritaBridgeNotifier extends Notifier<KritaBridgeState> {
           ref.read(generationStreamPreviewSettingsProvider),
       send: server.send,
       isUiGenerating: () => ref.read(imageGenerationNotifierProvider).isBusy,
-      authGuard: () =>
-          requireAuthenticatedAction(ref, AuthPromptReason.kritaBridge),
-      generateStream: (request) {
-        final apiService = ref.read(naiImageGenerationApiServiceProvider);
-        return apiService.generateImageStream(
-          request.params,
-          focusedInpaintEnabled: request.focusedInpaintEnabled,
-          minimumContextMegaPixels: request.minimumContextPixels,
-          focusedSelectionRect: request.focusedSelectionRect,
-        );
-      },
-      generateFallback: (request) async {
-        final apiService = ref.read(naiImageGenerationApiServiceProvider);
-        return apiService.generateImageArtifactsCancellable(
-          request.params,
-          onProgress: (_, __) {},
-          focusedInpaintEnabled: request.focusedInpaintEnabled,
-          minimumContextMegaPixels: request.minimumContextPixels,
-          focusedSelectionRect: request.focusedSelectionRect,
-        );
-      },
+      authGuard: () => false,
+      generateStream: (_) => Stream.error(
+        UnsupportedError('NovelAI cloud generation has been removed.'),
+      ),
+      generateFallback: (_) async => throw UnsupportedError(
+        'NovelAI cloud generation has been removed.',
+      ),
       registerExternalImage: (image, {required params, addToDisplay}) => ref
           .read(imageGenerationNotifierProvider.notifier)
           .registerExternalImage(
@@ -188,11 +171,8 @@ class KritaBridgeNotifier extends Notifier<KritaBridgeState> {
             saveToLocal: ref.read(imageSaveSettingsNotifierProvider).autoSave,
             addToDisplay: addToDisplay ?? false,
           ),
-      cancelGeneration: () =>
-          ref.read(naiImageGenerationApiServiceProvider).cancelGeneration(),
-      schedulePostBillingRefresh: () => ref
-          .read(subscriptionNotifierProvider.notifier)
-          .schedulePostBillingRefresh(),
+      cancelGeneration: () {},
+      schedulePostBillingRefresh: () {},
     );
   }
 

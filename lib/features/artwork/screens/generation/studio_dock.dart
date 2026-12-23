@@ -29,7 +29,6 @@ import 'creation_home.dart';
 import 'studio_canvas_task_status.dart';
 import 'studio_inpaint.dart';
 import '../../../generation/screens/generation/mobile_generation_view_data.dart';
-import '../../../generation/widgets/common/anlas_cost_badge.dart';
 
 class StudioDock extends ConsumerWidget {
   const StudioDock({
@@ -167,7 +166,6 @@ class _CanvasSubmit extends ConsumerWidget {
         data.isLauncherGenerating ||
         data.batchStatus.isPreparing;
     final active = data.isExecuting(pc);
-    final login = !pc.usesComputer && data.requiresLogin;
     final hasWorkflow =
         pc.connected &&
         pc.canvasDraft(pc.canvasOperation(workflow, params)) != null;
@@ -175,11 +173,8 @@ class _CanvasSubmit extends ConsumerWidget {
         !active &&
         !pc.hasJob &&
         !pc.restoringConnection &&
-        (pc.usesComputer
-            ? hasWorkflow
-            : login || data.cooldownRemainingSeconds == 0);
+        (pc.usesComputer ? hasWorkflow : data.cooldownRemainingSeconds == 0);
     final batch = data.batchStatus;
-    final showCost = !pc.usesComputer && !login && !data.isUpscaleMode;
     return CreationSubmitButton(
       key: const ValueKey('studio-generate'),
       onPressed: canCancel
@@ -189,18 +184,10 @@ class _CanvasSubmit extends ConsumerWidget {
           : canGenerate
           ? () => controller.generate(context)
           : null,
-      icon: canCancel
-          ? Icons.stop_circle_outlined
-          : login
-          ? Icons.login
-          : Icons.auto_awesome,
-      label: canCancel
-          ? l.common_cancel
-          : login
-          ? l.auth_login
-          : l.generation_generate,
+      icon: canCancel ? Icons.stop_circle_outlined : Icons.auto_awesome,
+      label: canCancel ? l.common_cancel : l.generation_generate,
       busy: active || pc.restoringConnection,
-      reserveAccessory: showCost,
+      reserveAccessory: false,
       accessory:
           canCancel &&
               batch.currentImage > 0 &&
@@ -210,8 +197,6 @@ class _CanvasSubmit extends ConsumerWidget {
               onPressed: controller.skipCurrentRequest,
               icon: const Icon(Icons.skip_next),
             )
-          : !active && showCost
-          ? const AnlasCostBadge(isGenerating: false)
           : null,
     );
   }

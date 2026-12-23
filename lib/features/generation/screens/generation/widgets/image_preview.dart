@@ -19,14 +19,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../../../core/enums/precise_ref_type.dart';
 import '../../../../../core/platform/platform_capabilities.dart';
 import '../../../../settings/shortcuts/default_shortcuts.dart';
 import '../../../../settings/shortcuts/shortcut_manager.dart';
 import '../../../../../core/utils/app_logger.dart';
 import '../../../../../core/utils/file_explorer_utils.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../utils/vibe_file_parser.dart';
 import '../../../../gallery/data/models/gallery/nai_image_metadata.dart';
 import '../../../data/models/image/image_stream_chunk.dart';
 import '../../../../prompt/providers/alias_resolver_service.dart';
@@ -37,8 +35,6 @@ import '../../../providers/generation/image_generation_selectors.dart';
 import '../../../providers/generation/generation_view_state_provider.dart';
 import '../../../providers/generation/preview_selection_provider.dart';
 import '../../../../settings/providers/history_click_behavior_provider.dart';
-import '../../../../character/providers/character_position_canvas_provider.dart';
-import '../../../../character/providers/character_prompt_provider.dart';
 import '../../../../prompt/providers/fixed_tags_provider.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../providers/generation/local_generation_controller.dart';
@@ -48,7 +44,6 @@ import '../../../../prompt/providers/tag_library_page_provider.dart';
 import '../../../../settings/providers/shortcuts_provider.dart';
 import '../../../services/image_workflow_launcher.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/image_operation.dart';
-import '../../../../character/widgets/character/character_position_canvas.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
 import '../../../../../shared/widgets/common/draggable_memory_image.dart';
 import '../../../../../shared/widgets/common/image_detail/image_detail_viewer.dart';
@@ -56,14 +51,12 @@ import '../../../../../shared/widgets/common/image_detail/components/detail_imag
 import '../../../../../shared/widgets/common/selectable_image_card.dart';
 import '../../../../../shared/widgets/common/image_viewport_surface.dart';
 import '../../../../../shared/widgets/common/transparency_background.dart';
-import '../../../../gallery/widgets/discord_share/discord_share_dialog.dart';
 import '../../../widgets/image_editor/image_editor_screen.dart';
 import '../../../../prompt/utils/fixed_tag_metadata_matcher.dart';
 import '../../../utils/generation_error_l10n.dart';
 import '../../../../gallery/utils/image_detail_opener.dart';
 import '../../../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../../../desktop/presentation/utils/krita_send_helper.dart';
-import '../../../utils/precise_ref_library_import_helper.dart';
 import '../../../../prompt/screens/tag_library_page/widgets/entry_add_dialog.dart';
 import '../../../../../shared/widgets/common/image_card_size.dart';
 import '../../../../../shared/widgets/common/image_comparison_toolbar.dart';
@@ -230,9 +223,7 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
             (value) =>
                 value.isGenerating || value.status == GenerationStatus.error,
           ),
-        ) &&
-        !(ref.watch(characterPositionCanvasProvider) &&
-            ref.watch(characterPositionCanvasAvailableProvider));
+        );
 
     final actions =
         previewVisible &&
@@ -469,14 +460,6 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
       );
     }
 
-    // 角色位置画布不能遮挡生成与错误状态，也不能跨越模型/角色能力边界。
-    final showCharacterCanvas =
-        ref.watch(characterPositionCanvasProvider) &&
-        ref.watch(characterPositionCanvasAvailableProvider);
-    if (showCharacterCanvas) {
-      return const CharacterPositionCanvasView();
-    }
-
     if (canvas && identical(_overview, state.displayImages)) {
       return _buildMultiImageGrid(context, ref, state.displayImages, theme);
     }
@@ -698,47 +681,59 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
                 (!pc.connected || pc.phase == LocalPhase.offline),
           ),
         );
-    // 短横屏从底部开始显示，空态贴近可见区域，避免预览区的最小高度把图标推到顶栏后面。
-    final compact = widget.immersive && MediaQuery.sizeOf(context).height < 420;
-    final content = SingleChildScrollView(
-      padding: EdgeInsets.symmetric(horizontal: 16, vertical: compact ? 0 : 8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.image_outlined,
-            size: compact ? 36 : 80,
-            color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
+    // 短横屏或预览区高度紧张（如大字号+离线提示）时采用紧凑态，避免空态滚动吞掉上滑手势。
+    final screenCompact = widget.immersive && MediaQuery.sizeOf(context).height < 420;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact =
+            screenCompact ||
+            (widget.immersive &&
+                constraints.hasBoundedHeight &&
+                constraints.maxHeight < 220);
+        final content = SingleChildScrollView(
+          padding: EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: compact ? 0 : 8,
           ),
-          SizedBox(height: compact ? 4 : 16),
-          Text(
-            canvas
-                ? context.l10n.generation_imageWillShowHere
-                : context.l10n.generation_emptyPromptHint,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          if (offline || !canvas) ...[
-            SizedBox(height: compact ? 4 : 8),
-            Text(
-              offline
-                  ? context.l10n.localImage_offline
-                  : context.l10n.generation_imageWillShowHere,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.image_outlined,
+                size: compact ? 36 : 80,
+                color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
               ),
-            ),
-          ],
-        ],
-      ),
+              SizedBox(height: compact ? 4 : 16),
+              Text(
+                canvas
+                    ? context.l10n.generation_imageWillShowHere
+                    : context.l10n.generation_emptyPromptHint,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              if (offline || !canvas) ...[
+                SizedBox(height: compact ? 4 : 8),
+                Text(
+                  offline
+                      ? context.l10n.localImage_offline
+                      : context.l10n.generation_imageWillShowHere,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+        return compact
+            ? Align(alignment: Alignment.bottomCenter, child: content)
+            : content;
+      },
     );
-    return compact
-        ? Align(alignment: Alignment.bottomCenter, child: content)
-        : content;
   }
 
   Widget _buildErrorState(
@@ -990,11 +985,7 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
       onPreciseReference: canUseAsInput && !usesComputer
           ? () => unawaited(_sendPreviewImageToPreciseReference(context, image))
           : null,
-      onSaveToPreciseRefLibrary: canUseAsInput
-          ? () => unawaited(
-              saveBytesToPreciseRefLibrary(ref, context, image.bytes),
-            )
-          : null,
+      onSaveToPreciseRefLibrary: null,
       onEditImage: canUseAsInput
           ? () => ImageWorkflowLauncher.openEditor(
               context,
@@ -1013,13 +1004,7 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
               imageBytes,
             )
           : null,
-      onDirectorTools: canUseAsInput && !usesComputer
-          ? () => ImageWorkflowLauncher.openDirectorTools(
-              context,
-              ref,
-              imageBytes,
-            )
-          : null,
+      onDirectorTools: null,
       onEnhance: canUseAsInput && !usesComputer
           ? () => openImageOperation(ref, image, enhance: true)
           : null,
@@ -1101,14 +1086,7 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
       );
     }
     if (!context.mounted) return;
-    await DiscordShareDialog.show(
-      context,
-      imageBytes: image.bytes,
-      fileName: _previewImageFileName(image),
-      metadata: metadata,
-      width: image.width,
-      height: image.height,
-    );
+    
   }
 
   Future<void> _sendPreviewImageToReversePrompt(
@@ -1142,65 +1120,12 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
   Future<void> _sendPreviewImageToVibeTransfer(
     BuildContext context,
     GeneratedImage image,
-  ) async {
-    final l10n = context.l10n;
-
-    try {
-      final currentState = ref.read(generationParamsNotifierProvider);
-      final currentCount = currentState.vibeReferencesV4.length;
-      const maxCount = 16;
-      final vibes = await VibeFileParser.parseFile(
-        _previewImageFileName(image),
-        image.bytes,
-      );
-
-      if (!context.mounted) return;
-      if (currentCount + vibes.length > maxCount) {
-        AppToast.warning(context, l10n.toast_styleReferenceLimit(maxCount));
-        return;
-      }
-
-      ref
-          .read(generationParamsNotifierProvider.notifier)
-          .addVibeReferences(vibes);
-
-      final message = currentCount > 0
-          ? l10n.toast_appendedStyleReferences(vibes.length)
-          : vibes.length == 1
-          ? l10n.drop_addedToVibe
-          : l10n.drop_addedMultipleToVibe(vibes.length);
-      AppToast.success(context, message);
-    } catch (e) {
-      if (context.mounted) {
-        AppToast.error(context, '${l10n.vibeParseFailed}: $e');
-      }
-    }
-  }
+  ) async {}
 
   Future<void> _sendPreviewImageToPreciseReference(
     BuildContext context,
     GeneratedImage image,
-  ) async {
-    final l10n = context.l10n;
-
-    try {
-      await ref
-          .read(generationParamsNotifierProvider.notifier)
-          .addPreciseReferenceFromImage(
-            image.bytes,
-            type: PreciseRefType.character,
-            strength: 1.0,
-            fidelity: 1.0,
-          );
-
-      if (!context.mounted) return;
-      AppToast.success(context, l10n.drop_addedToCharacterRef);
-    } catch (e) {
-      if (context.mounted) {
-        AppToast.error(context, l10n.gallery_sendFailed(e.toString()));
-      }
-    }
-  }
+  ) async {}
 
   /// 在文件夹中定位图片。已保存的图片直接定位原文件，未保存时先保存再定位。
   Future<void> _openImageInExplorer(
@@ -1252,25 +1177,7 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
     Uint8List bytes,
   ) async {
     final params = ref.read(generationParamsNotifierProvider);
-    final characterConfig = ref.read(characterPromptNotifierProvider);
-
-    // 使用竖线格式合并正面提示词和角色提示词
-    final positivePrompt = params.prompt;
-    final enabledCharacters = characterConfig.characters
-        .where((c) => c.enabled && c.prompt.isNotEmpty)
-        .toList();
-
-    final String combinedPrompt;
-    if (enabledCharacters.isEmpty) {
-      combinedPrompt = positivePrompt;
-    } else {
-      // 使用竖线格式：主提示词 | 角色1 | 角色2
-      final buffer = StringBuffer(positivePrompt);
-      for (final char in enabledCharacters) {
-        buffer.write('\n| ${char.prompt}');
-      }
-      combinedPrompt = buffer.toString();
-    }
+    final combinedPrompt = params.prompt;
 
     // 解析别名引用，保存实际内容到词库
     final aliasResolver = ref.read(aliasResolverServiceProvider.notifier);

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../shared/adaptive/interaction_policy.dart';
-import '../../../../character/providers/character_position_canvas_provider.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../../../shared/providers/layout_state_provider.dart';
 import '../../../../prompt/providers/prompt_maximize_provider.dart';
@@ -57,7 +56,7 @@ class MainWorkspace extends ConsumerWidget {
     final isPromptMaximized = ref.watch(promptMaximizeNotifierProvider);
     // 位置画布打开时临时收起提示词区与角色行，画布独占中间区域；
     // 摆位置是短暂的专注操作，关闭画布即恢复
-    final canvasOpen = ref.watch(characterPositionCanvasProvider);
+    const canvasOpen = false;
     final promptTexts = ref.watch(
       generationParamsNotifierProvider.select(
         (params) =>

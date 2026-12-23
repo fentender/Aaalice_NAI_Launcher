@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/api_constants.dart';
-import '../../../character/providers/character_prompt_provider.dart';
 import '../../../generation/providers/generation/image_workflow_controller.dart';
 import '../../../model_catalog/model_selection.dart';
 import '../../../model_catalog/model_recommendations.dart';
@@ -36,7 +35,6 @@ CreationCommand? canvasCommand(
   final pc = ref.read(localGenerationProvider);
   final workflow = ref.read(imageWorkflowControllerProvider);
   final selected = ref.read(generationPreviewSelectionProvider);
-  final people = ref.read(characterPromptNotifierProvider);
   var params = ref.read(generationParamsNotifierProvider);
   final operation = pc.canvasOperation(workflow, params);
   if (workflow.isEnhance ||
@@ -55,7 +53,6 @@ CreationCommand? canvasCommand(
       ref.read(generationParamsNotifierProvider) == params &&
       ref.read(imageWorkflowControllerProvider) == workflow &&
       ref.read(generationPreviewSelectionProvider) == selected &&
-      ref.read(characterPromptNotifierProvider) == people &&
       (!pc.usesComputer || pc.canvasDraft(operation) == draft) &&
       jsonEncode(pc.canvasParameters(workflow, params)?.encode()) ==
           jsonEncode(snapshot.encode());
@@ -69,7 +66,7 @@ CreationCommand? canvasCommand(
     pc,
     operation,
     params,
-    canvasCharacters: people.characters.where((c) => c.enabled).length,
+    canvasCharacters: 0,
     localAllowed: !workflow.focusedInpaintEnabled && !workflow.isOutpaint,
   );
   return CreationCommand(
@@ -127,29 +124,13 @@ CreationCommand? canvasCommand(
       capture();
       return true;
     },
-    estimate: (estimator) => pc.usesComputer
-        ? Future.value(0)
-        : estimator.estimateFresh(params, requestCount: 1),
+    estimate: (_) async => 0,
     generate: (signal) {
-      final task = GenerationTask(
-        pc.usesComputer
-            ? GenerationChannel.computer
-            : GenerationChannel.novelAI,
-      );
-      final batch = ref.read(imagesPerRequestProvider);
+      final task = GenerationTask(GenerationChannel.computer);
       return CreationCommand.run(
         task,
         signal,
-        () => pc.usesComputer
-            ? pc.generateCanvas(workflow, params, task: task, agent: true)
-            : ref
-                  .read(imageGenerationNotifierProvider.notifier)
-                  .generate(
-                    params,
-                    task: task,
-                    batchSizeOverride: batch,
-                    bypassRandomPrompt: true,
-                  ),
+        () => pc.generateCanvas(workflow, params, task: task, agent: true),
       );
     },
   );

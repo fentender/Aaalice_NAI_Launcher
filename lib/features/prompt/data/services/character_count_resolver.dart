@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import '../../../character/data/models/character/character_prompt.dart';
+import '../models/prompt/tag_gender.dart';
 import '../models/prompt/character_count_config.dart';
 
 /// 角色数量与性别解析器

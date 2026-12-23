@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/enums/precise_ref_type.dart';
 import 'package:nai_launcher/features/queue/storage/queue_state_storage.dart';
 import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store.dart';
 import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store_provider.dart';
@@ -17,7 +16,6 @@ import 'package:nai_launcher/features/generation/data/models/image/image_params.
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_generation_snapshot.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_status.dart';
-import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
 import 'package:nai_launcher/features/queue/data/services/replication_queue_persistence.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:path/path.dart' as p;
@@ -1062,9 +1060,6 @@ void main() {
       final params = ImageParams(
         prompt: 'same',
         sourceImage: _bytes(4096, 4),
-        preciseReferences: [
-          PreciseReference(image: _bytes(1024, 5), type: PreciseRefType.style),
-        ],
       );
       final shared = await ReplicationTaskGenerationSnapshot.encode(params);
 
@@ -1093,8 +1088,8 @@ void main() {
       }
 
       expect(container.read(replicationQueueNotifierProvider).count, 50);
-      expect(blobs.files, hasLength(2));
-      expect(blobs.writes, 2);
+      expect(blobs.files, hasLength(1));
+      expect(blobs.writes, 1);
     });
 
     test('an image write failure leaves state and index untouched', () async {
@@ -1654,19 +1649,6 @@ void main() {
             prompt: 'size',
             sourceImage: _bytes(imageBytes, 20),
             maskImage: _bytes(imageBytes, 21),
-            vibeReferencesV4: [
-              VibeReference(
-                displayName: 'vibe',
-                vibeEncoding: '',
-                rawImageData: _bytes(imageBytes, 22),
-              ),
-            ],
-            preciseReferences: [
-              PreciseReference(
-                image: _bytes(imageBytes, 23),
-                type: PreciseRefType.character,
-              ),
-            ],
           ),
         ),
       );
@@ -1684,8 +1666,8 @@ void main() {
       final (large, _, largeContainer) = await savedIndex(2 * 1024 * 1024);
       largeContainer.dispose();
 
-      // 只有四个 length 字段从 4 位数变成 7 位数
-      expect(utf8.encode(large).length - utf8.encode(small).length, 4 * 3);
+      // 只有两个 length 字段从 4 位数变成 7 位数
+      expect(utf8.encode(large).length - utf8.encode(small).length, 2 * 3);
       expect(utf8.encode(large).length, lessThan(16 * 1024));
     });
 

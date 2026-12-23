@@ -7,7 +7,6 @@ import '../../data/models/agent/agent_settings.dart';
 import '../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import 'agent_resource_resolver.dart';
 import 'generated_image_export_writer.dart';
-import 'generation_anlas_estimator.dart';
 import 'generation_execution_service.dart';
 import 'generation_history_service.dart';
 import 'generation_image_read_contract.dart';
@@ -68,7 +67,7 @@ class GenerationToolbox {
       pathResolver: pathResolver,
       exportWriter: exportWriter,
       maxGenerateCount: maxGenerateCount,
-      anlasEstimator: GenerationAnlasEstimator(ref),
+      anlasEstimator: null,
       executeGeneration: execution.generate,
       executeQueue: queue.queueTask,
       referencesGalleryOriginal: referencesGalleryOriginal,

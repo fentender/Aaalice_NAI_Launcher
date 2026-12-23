@@ -20,8 +20,6 @@ import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_ent
 import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_statistics.dart';
 import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
 import 'package:nai_launcher/features/prompt/data/models/tag/local_tag.dart';
-import 'package:nai_launcher/features/generation/data/models/vibe/vibe_library_entry.dart';
-import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/prompt/providers/fixed_tags_provider.dart';
 import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
@@ -39,8 +37,6 @@ import 'package:nai_launcher/features/prompt/prompt_assistant/services/prompt_as
 import 'package:nai_launcher/features/prompt/prompt_assistant/services/prompt_assistant_service.dart';
 import 'package:nai_launcher/features/gallery/screens/statistics/widgets/dashboard/aspect_ratio_card.dart';
 import 'package:nai_launcher/features/prompt/screens/tag_library_page/widgets/tag_library_toolbar.dart';
-import 'package:nai_launcher/features/generation/screens/vibe_library/widgets/vibe_export_dialog.dart';
-import 'package:nai_launcher/features/generation/screens/vibe_library/widgets/vibe_export_dialog_advanced.dart';
 import 'package:nai_launcher/shared/utils/dropped_file_reader.dart';
 import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_category_tree_view.dart';
 import 'package:nai_launcher/features/gallery/widgets/gallery/local_gallery_toolbar.dart';
@@ -107,9 +103,6 @@ void main() {
     });
 
     testWidgets('AppBootstrapEffects 监听 provider 变化时不重建子树', (tester) async {
-      final anlasWatcherProvider = NotifierProvider<_TestCounterNotifier, int>(
-        _TestCounterNotifier.new,
-      );
       final kritaBridgeProvider = NotifierProvider<_TestCounterNotifier, int>(
         _TestCounterNotifier.new,
       );
@@ -121,7 +114,6 @@ void main() {
         ProviderScope(
           child: MaterialApp(
             home: AppBootstrapEffects(
-              anlasWatcher: anlasWatcherProvider,
               kritaBridge: kritaBridgeProvider,
               cooccurrenceDataPack: cooccurrenceDataPackProvider,
               cloudSyncLifecycle: () async {},
@@ -140,13 +132,10 @@ void main() {
         tester.element(find.byType(AppBootstrapEffects)),
       );
 
-      expect(container.read(anlasWatcherProvider.exists), isTrue);
       expect(container.read(kritaBridgeProvider.exists), isTrue);
       expect(container.read(cooccurrenceDataPackProvider.exists), isTrue);
       expect(buildCount, 1);
 
-      container.read(anlasWatcherProvider.notifier).setValue(1);
-      await tester.pump();
       container.read(kritaBridgeProvider.notifier).setValue(1);
       await tester.pump();
       container.read(cooccurrenceDataPackProvider.notifier).setValue(1);
@@ -163,7 +152,6 @@ void main() {
           overrides: appBackgroundLifecycleOverrides(),
           child: MaterialApp(
             home: AppBootstrapEffects(
-              anlasWatcher: inert,
               kritaBridge: inert,
               cooccurrenceDataPack: inert,
               cloudSyncLifecycle: () async {
@@ -193,7 +181,6 @@ void main() {
         ProviderScope(
           child: MaterialApp(
             home: AppBootstrapEffects(
-              anlasWatcher: inert,
               kritaBridge: inert,
               cooccurrenceDataPack: inert,
               cloudSyncLifecycle: () async {
@@ -228,7 +215,6 @@ void main() {
           overrides: appBackgroundLifecycleOverrides(),
           child: MaterialApp(
             home: AppBootstrapEffects(
-              anlasWatcher: inert,
               kritaBridge: inert,
               cooccurrenceDataPack: inert,
               cloudSyncLifecycle: () async {
@@ -410,63 +396,6 @@ void main() {
       expect(editable.controller.selection.baseOffset, 0);
       expect(editable.controller.selection.extentOffset, 'rabbit'.length);
       expect(selectedAllTags, isFalse);
-    });
-
-    testWidgets('批量 Vibe 导出不显示嵌入 PNG 入口', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1000, 900));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            locale: const Locale('zh'),
-            home: Scaffold(
-              body: VibeExportDialogAdvanced(
-                entries: [
-                  _buildVibeEntry(id: 'first', displayName: 'First'),
-                  _buildVibeEntry(id: 'second', displayName: 'Second'),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-
-      await tester.pumpAndSettle();
-
-      expect(find.text('导出为 PNG'), findsNothing);
-    });
-
-    testWidgets('单个 Vibe 导出显示嵌入 PNG 入口', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1000, 900));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            locale: const Locale('zh'),
-            home: Scaffold(
-              body: VibeExportDialog(
-                entries: [_buildVibeEntry(id: 'single', displayName: 'Single')],
-                categories: const [],
-              ),
-            ),
-          ),
-        ),
-      );
-
-      await tester.pumpAndSettle();
-
-      expect(find.text('嵌入到 PNG'), findsOneWidget);
-
-      await tester.tap(find.text('嵌入到 PNG'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('选择外部 PNG 图片...'), findsOneWidget);
     });
 
     testWidgets('元数据导入模型选项应和其他参数一样只显示字段名', (tester) async {
@@ -2110,22 +2039,6 @@ class _FakeTagLibraryPageNotifier extends TagLibraryPageNotifier {
   @override
   TagLibraryPageState build() =>
       const TagLibraryPageState(searchQuery: 'rabbit');
-}
-
-VibeLibraryEntry _buildVibeEntry({
-  required String id,
-  required String displayName,
-}) {
-  return VibeLibraryEntry(
-    id: id,
-    name: displayName,
-    vibeDisplayName: displayName,
-    vibeEncoding: 'ZW5jb2RlZA==',
-    strength: 0.6,
-    infoExtracted: 0.7,
-    sourceTypeIndex: VibeSourceType.naiv4vibe.index,
-    createdAt: DateTime(2026, 5, 2),
-  );
 }
 
 Uint8List _buildNoisyPngBytes({required int width, required int height}) {

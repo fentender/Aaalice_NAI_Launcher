@@ -4,12 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/constants/api_constants.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart'
     show ImageParams;
 import 'package:nai_launcher/features/gallery/data/models/online_gallery/ai_tag_generation_info.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt/random_prompt_result.dart';
-import 'package:nai_launcher/features/character/providers/character_prompt_provider.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/pending_prompt_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/prompt_config_provider.dart';
@@ -51,7 +49,6 @@ void main() {
               _TestGenerationParamsNotifier.new,
             ),
             promptConfigNotifierProvider.overrideWith(_FixedRandomPrompt.new),
-            characterPromptNotifierProvider.overrideWith(_TestCharacters.new),
           ],
         );
         addTearDown(container.dispose);
@@ -69,12 +66,6 @@ void main() {
             container.read(generationParamsNotifierProvider).prompt,
             positive,
           );
-          final character = container
-              .read(characterPromptNotifierProvider)
-              .characters
-              .single;
-          expect(character.prompt, positive);
-          expect(character.negativePrompt, negative);
         },
       );
 
@@ -132,40 +123,6 @@ void main() {
         expect(params.prompt, positive);
         expect(params.negativePrompt, negative);
       });
-
-      test(
-        'character transfer converts SD syntax and honors formatting=$enabled '
-        'and spaces=$spaces',
-        () {
-          final container = createContainer();
-          container
-              .read(generationPromptTransferServiceProvider)
-              .replaceCharacterPrompts(const [
-                CharacterPrompt(
-                  id: 'a',
-                  name: 'A',
-                  prompt: '(long hair:1.2), blue_eyes',
-                  negativePrompt: 'bad hands, low_quality',
-                ),
-                CharacterPrompt(id: 'b', name: 'B', prompt: 'solo'),
-              ]);
-          final characters = container
-              .read(characterPromptNotifierProvider)
-              .characters;
-          expect(characters.map((character) => character.id), ['a', 'b']);
-          expect(
-            characters.first.prompt,
-            byMode(
-              '1.2::long hair::, blue_eyes',
-              '1.2::long hair::, blue eyes',
-              '1.2::long_hair::, blue_eyes',
-            ),
-          );
-          expect(characters.first.negativePrompt, negative);
-          expect(characters.last.prompt, 'solo');
-          expect(characters.last.negativePrompt, isEmpty);
-        },
-      );
     }
   }
 
@@ -434,14 +391,4 @@ class _FixedRandomPrompt extends PromptConfigNotifier {
       ),
     ],
   );
-}
-
-class _TestCharacters extends CharacterPromptNotifier {
-  @override
-  CharacterPromptConfig build() => const CharacterPromptConfig();
-
-  @override
-  void replaceAll(List<CharacterPrompt> characters) {
-    state = CharacterPromptConfig(characters: characters);
-  }
 }

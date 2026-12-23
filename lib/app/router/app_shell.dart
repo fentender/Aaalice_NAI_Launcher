@@ -13,7 +13,6 @@ import '../../core/utils/app_logger.dart';
 import '../../shared/utils/localization_extension.dart';
 import '../../shared/adaptive/window_size_class.dart';
 import '../../features/agent/agent_chat/widgets/agent_question_notifications.dart';
-import '../../features/settings/data/services/auth_provider.dart';
 import '../../desktop/presentation/providers/dlss_provider.dart';
 import '../../features/prompt/providers/prompt_maximize_provider.dart';
 import '../../shared/widgets/app_branch_visibility.dart';
@@ -24,7 +23,6 @@ import '../../features/settings/widgets/shortcuts/shortcut_aware_widget.dart';
 import '../../features/settings/widgets/shortcuts/shortcut_help_dialog.dart';
 import '../../mobile/presentation/router/android_root_back_guard.dart';
 import '../../shared/router/app_branch.dart';
-import '../../shared/router/app_routes.dart';
 import '../../shared/widgets/common/app_toast.dart';
 import 'desktop_shell.dart';
 import 'mobile_shell.dart';
@@ -65,7 +63,6 @@ class _MainShellState extends ConsumerState<MainShell> {
   }
 
   final Set<int> _visitedBranchIndices = <int>{};
-  bool _authPromptVisible = false;
   final GlobalKey _contentKey = GlobalKey(debugLabel: 'main-shell-content');
   final GlobalKey _panelOverlayKey = GlobalKey(
     debugLabel: 'main-shell-panel-overlay',
@@ -73,7 +70,6 @@ class _MainShellState extends ConsumerState<MainShell> {
   final Map<int, bool> _branchCanHandlePop = <int, bool>{};
   final Map<int, bool> _branchHasNestedRoute = <int, bool>{};
   final Map<int, FocusScopeNode> _branchFocusScopes = <int, FocusScopeNode>{};
-  ProviderSubscription<AuthPromptRequest?>? _authPromptSubscription;
   late final TimingsCallback _frameTimingsCallback;
   Timer? _navigationTraceTimer;
   int? _tracedBranchIndex;
@@ -101,18 +97,6 @@ class _MainShellState extends ConsumerState<MainShell> {
     if (kDebugMode) {
       SchedulerBinding.instance.addTimingsCallback(_frameTimingsCallback);
     }
-    _authPromptSubscription = ref.listenManual<AuthPromptRequest?>(
-      authPromptRequestProvider,
-      (previous, next) {
-        if (next == null || next.id == previous?.id) return;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _showAuthPrompt(next);
-        });
-        // Krita、MCP 等外部请求发布提示时界面可能静止，没有下一帧对话框就弹不出来
-        WidgetsBinding.instance.ensureVisualUpdate();
-      },
-      fireImmediately: true,
-    );
     if (kDebugMode) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -131,7 +115,6 @@ class _MainShellState extends ConsumerState<MainShell> {
     if (kDebugMode) {
       SchedulerBinding.instance.removeTimingsCallback(_frameTimingsCallback);
     }
-    _authPromptSubscription?.close();
     FocusManager.instance.removeListener(_handlePrimaryFocusChange);
     for (final scope in _branchFocusScopes.values) {
       scope.dispose();
@@ -419,56 +402,5 @@ class _MainShellState extends ConsumerState<MainShell> {
         _branchHasNestedRoute[index] = hasNestedRoute;
       });
     });
-  }
-
-  Future<void> _showAuthPrompt(AuthPromptRequest request) async {
-    if (_authPromptVisible) return;
-    _authPromptVisible = true;
-    try {
-      final details = switch (request.reason) {
-        AuthPromptReason.imageGeneration =>
-          context.l10n.auth_loginRequiredImageGeneration,
-        AuthPromptReason.queueExecution =>
-          context.l10n.auth_loginRequiredQueueExecution,
-        AuthPromptReason.directorTools =>
-          context.l10n.auth_loginRequiredDirectorTools,
-        AuthPromptReason.novelAiUpscale =>
-          context.l10n.auth_loginRequiredNovelAiUpscale,
-        AuthPromptReason.kritaBridge =>
-          context.l10n.auth_loginRequiredKritaBridge,
-        AuthPromptReason.vibeEncoding =>
-          context.l10n.auth_loginRequiredVibeEncoding,
-        AuthPromptReason.sessionExpired => context.l10n.api_error_401_hint,
-      };
-      final openLogin = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(context.l10n.auth_login),
-          content: Text(details),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(context.l10n.common_cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(context.l10n.settings_goToLogin),
-            ),
-          ],
-        ),
-      );
-      if (openLogin == true && mounted) {
-        context.push(AppRoutes.login);
-      }
-    } finally {
-      ref.read(authPromptRequestProvider.notifier).consume(request.id);
-      _authPromptVisible = false;
-      final pending = ref.read(authPromptRequestProvider);
-      if (pending != null && mounted) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _showAuthPrompt(pending);
-        });
-      }
-    }
   }
 }

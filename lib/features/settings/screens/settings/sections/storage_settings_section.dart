@@ -11,7 +11,6 @@ import '../../../../../core/platform/platform_capabilities.dart';
 import '../../../../../core/utils/app_logger.dart';
 import '../../../../../core/utils/hive_storage_helper.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../core/utils/vibe_library_path_helper.dart';
 import '../../../../gallery/data/services/local_onnx_model_service.dart';
 import '../../../providers/image_save_settings_provider.dart';
 import '../../../../gallery/providers/local_onnx_import_provider.dart';
@@ -374,9 +373,6 @@ class _StorageSettingsSectionState
                 ),
                 onTap: importingLocalOnnx ? null : _configureLocalOnnxTagger,
               ),
-              // Vibe库保存路径设置
-              const VibeLibraryPathTile(),
-              // Hive 数据存储路径设置
               const HiveStoragePathTile(),
             ],
           ),
@@ -407,123 +403,6 @@ class _StorageSettingsSectionState
         ),
         const DataSourceCacheSettings(),
       ],
-    );
-  }
-}
-
-/// Vibe库保存路径设置项
-class VibeLibraryPathTile extends StatefulWidget {
-  const VibeLibraryPathTile({super.key});
-
-  @override
-  State<VibeLibraryPathTile> createState() => _VibeLibraryPathTileState();
-}
-
-class _VibeLibraryPathTileState extends State<VibeLibraryPathTile> {
-  final _pathHelper = VibeLibraryPathHelper.instance;
-
-  Future<void> _selectVibeLibraryDirectory(BuildContext context) async {
-    try {
-      final result = await pickDirectoryPath(
-        dialogTitle: context.l10n.settings_selectVibeLibraryFolder,
-      );
-
-      if (result != null && context.mounted) {
-        await _pathHelper.setPath(result);
-        await _pathHelper.ensurePathExists(result);
-        setState(() {});
-
-        if (context.mounted) {
-          AppToast.success(context, context.l10n.settings_vibePathSaved);
-        }
-      }
-    } catch (e) {
-      if (context.mounted) {
-        AppToast.error(
-          context,
-          '${context.l10n.settings_selectFolderFailed}: ${e.toString()}',
-        );
-      }
-    }
-  }
-
-  Future<void> _resetToDefault(BuildContext context) async {
-    await _pathHelper.resetToDefault();
-    setState(() {});
-
-    if (context.mounted) {
-      AppToast.success(context, context.l10n.settings_pathReset);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final customPath = _pathHelper.getCustomPath();
-    final hasCustomPath = _pathHelper.hasCustomPath;
-
-    final supportsCustomDirectory =
-        PlatformCapabilities.current.supportsCustomStorageDirectories;
-    return ListTile(
-      leading: const Icon(Icons.style_outlined),
-      title: Text(context.l10n.settings_vibeLibraryPath),
-      subtitle: supportsCustomDirectory
-          ? FutureBuilder<String>(
-              future: _pathHelper.getPath(),
-              builder: (context, snapshot) {
-                final displayPath = hasCustomPath
-                    ? (customPath ?? '')
-                    : (snapshot.data != null
-                          ? context.l10n.settings_defaultVibePath(
-                              snapshot.data!,
-                            )
-                          : context.l10n.settings_defaultVibePath(
-                              'Documents/NAI_Launcher/vibes/',
-                            ));
-                return Text(
-                  displayPath,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                );
-              },
-            )
-          : Text(
-              context.l10n.settings_androidManagedStorage,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-      trailing: supportsCustomDirectory
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.folder_open, size: 20),
-                  tooltip: context.l10n.settings_openFolder,
-                  onPressed: () async {
-                    final openFolderFailed =
-                        context.l10n.settings_openFolderFailed;
-                    try {
-                      final path = await _pathHelper.getPath();
-                      await launchUrl(
-                        Uri.directory(path),
-                        mode: LaunchMode.externalApplication,
-                      );
-                    } catch (e) {
-                      AppLogger.e(openFolderFailed, e);
-                    }
-                  },
-                ),
-                if (hasCustomPath)
-                  IconButton(
-                    icon: const Icon(Icons.close, size: 20),
-                    tooltip: context.l10n.common_reset,
-                    onPressed: () => _resetToDefault(context),
-                  ),
-              ],
-            )
-          : null,
-      onTap: supportsCustomDirectory
-          ? () => _selectVibeLibraryDirectory(context)
-          : null,
     );
   }
 }

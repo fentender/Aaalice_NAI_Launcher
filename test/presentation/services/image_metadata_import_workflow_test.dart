@@ -6,10 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/core/constants/api_constants.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/gallery/utils/image_save_utils.dart';
-import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
 import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
@@ -20,8 +17,6 @@ import 'package:nai_launcher/features/prompt/data/services/fixed_tag/fixed_tag_u
 import 'package:nai_launcher/features/gallery/data/services/image_metadata_service.dart';
 import 'package:nai_launcher/features/gallery/data/services/metadata_import_selection_store.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/character/providers/character_prompt_provider.dart';
-import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
 import 'package:nai_launcher/features/gallery/services/image_metadata_import_workflow.dart';
 import 'package:nai_launcher/mobile/presentation/services/mobile_image_metadata_importer.dart';
 import 'package:nai_launcher/features/prompt/utils/fixed_tag_import_resolution.dart';
@@ -259,71 +254,6 @@ void main() {
       expect(find.text(message), findsOneWidget);
       expect(find.text('No parameters selected'), findsNothing);
       expect(opened, result == ImageMetadataImportResult.applied);
-      await tester.pump(const Duration(seconds: 4));
-      await tester.pumpAndSettle();
-    });
-  }
-
-  for (final (model, message) in [
-    (
-      ImageModels.animeDiffusionV45Full,
-      'You already have 8 characters, exceeding the selected model’s limit of 6. '
-          'Uncheck “Model” to append, or choose “Replace existing characters”.',
-    ),
-    (
-      ImageModels.animeDiffusionV3,
-      'This model supports up to 0 characters. Choose another model or turn off character import.',
-    ),
-  ]) {
-    testWidgets('reports the append conflict for $model', (tester) async {
-      var opened = false;
-      ImageMetadataImportResult? result;
-      final workflow = ImageMetadataImportWorkflow(
-        optionsPicker: (context, metadata, initialOptions) async =>
-            MetadataImportOptions.none().copyWith(
-              importModel: true,
-              importCharacterPrompts: true,
-              characterImportMode: CharacterImportMode.append,
-              selectedCharacterIndices: [0],
-            ),
-        generationPageOpener: (context) => opened = true,
-      );
-      await _pumpAction(
-        tester,
-        overrides: [
-          localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
-          generationParamsNotifierProvider.overrideWithValue(
-            const ImageParams(model: ImageModels.animeDiffusionV5Full),
-          ),
-          characterPromptNotifierProvider.overrideWithValue(
-            CharacterPromptConfig(
-              characters: [
-                for (var index = 0; index < 8; index++)
-                  CharacterPrompt(
-                    id: '$index',
-                    name: 'Existing $index',
-                    prompt: 'existing',
-                  ),
-              ],
-            ),
-          ),
-        ],
-        action: (context, ref) async => result = await workflow.run(
-          context: context,
-          read: ref.read,
-          metadata: NaiImageMetadata(
-            model: model,
-            characterInfos: const [CharacterPromptInfo(prompt: 'new')],
-          ),
-        ),
-      );
-      await tester.tap(find.text('run'));
-      await tester.pumpAndSettle();
-
-      expect(result, ImageMetadataImportResult.characterModelConflict);
-      expect(find.text(message), findsOneWidget);
-      expect(find.text('No parameters selected'), findsNothing);
-      expect(opened, isFalse);
       await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();
     });

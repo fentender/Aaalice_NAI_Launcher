@@ -1,10 +1,11 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import '../../../../character/data/models/character/character_prompt.dart';
 
 /// 标签性别限定
 ///
 /// 用于限定类别/词组适用的角色性别
+enum CharacterGender { female, male, other }
+
 enum TagGender {
   /// 女性
   @JsonValue('female')

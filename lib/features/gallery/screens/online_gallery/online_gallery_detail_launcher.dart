@@ -12,7 +12,6 @@ import '../../../../core/services/file_export_service.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../core/utils/media_mime_type.dart';
-import '../../../character/data/models/character/character_prompt.dart';
 import '../../data/models/online_gallery/ai_tag_generation_info.dart';
 import '../../data/models/online_gallery/gallery_item.dart';
 import '../../data/models/online_gallery/gallery_prompt_projection.dart';
@@ -455,35 +454,6 @@ class OnlineGalleryDetailLauncher {
     }
   }
 
-  List<CharacterPrompt> _codexCharacters(
-    GalleryItem item,
-    GalleryPromptProjection projection,
-  ) {
-    return [
-      for (var index = 0; index < projection.characterPrompts.length; index++)
-        CharacterPrompt(
-          id: 'codex-${item.stableKey}-$index',
-          name: projection.characterPrompts[index].label,
-          prompt: projection.characterPrompts[index].prompt,
-          negativePrompt: projection.characterPrompts[index].negativePrompt,
-          positionMode:
-              projection.characterPrompts[index].positionX != null &&
-                  projection.characterPrompts[index].positionY != null
-              ? CharacterPositionMode.custom
-              : CharacterPositionMode.aiChoice,
-          customPosition:
-              projection.characterPrompts[index].positionX != null &&
-                  projection.characterPrompts[index].positionY != null
-              ? CharacterPosition(
-                  mode: CharacterPositionMode.custom,
-                  row: projection.characterPrompts[index].positionY!,
-                  column: projection.characterPrompts[index].positionX!,
-                )
-              : null,
-        ),
-    ];
-  }
-
   void _sendCodexDetailToGeneration(
     BuildContext dialogContext,
     GalleryItem item,
@@ -492,9 +462,7 @@ class OnlineGalleryDetailLauncher {
     GenerationTransferConfiguration? configuration,
     Set<GenerationTransferSetting>? configurationSettings,
   }) {
-    promptTransfer
-      ..replaceCharacterPrompts(_codexCharacters(item, projection))
-      ..replaceMainPrompt(
+    promptTransfer.replaceMainPrompt(
         prompt: projection.positivePrompt,
         negativePrompt: projection.negativePrompt,
         configuration: configuration,

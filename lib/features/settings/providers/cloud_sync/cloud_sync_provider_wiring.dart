@@ -25,9 +25,7 @@ import '../../data/cloud_sync/app_cloud_sync_adapters.dart';
 import '../../data/cloud_sync/app_cloud_sync_data_source.dart';
 import '../../../agent/data/cloud_sync/agent_cloud_sync_adapters.dart';
 import '../../data/cloud_sync/cloud_sync_data_adapter_registry.dart';
-import '../../../generation/data/services/precise_ref_library_storage_service.dart';
 import '../../../prompt/data/services/tag_library_io_service.dart';
-import '../../../generation/data/services/vibe_library_storage_service.dart';
 import '../../../gallery/providers/online_gallery_local_favorites_provider.dart';
 import '../../../agent/agent_settings/providers/agent_settings_provider.dart';
 import 'cloud_sync_application_service.dart';
@@ -130,10 +128,6 @@ final cloudSyncApplicationServiceProvider =
               );
               final all = createAppCloudSyncAdapterRegistry(
                 localStorage: local,
-                vibeLibrary: ref.read(vibeLibraryStorageServiceProvider),
-                preciseRefLibrary: ref.read(
-                  preciseRefLibraryStorageServiceProvider,
-                ),
                 onlineFavorites: ref.read(
                   onlineGalleryLocalFavoritesRepositoryProvider,
                 ),

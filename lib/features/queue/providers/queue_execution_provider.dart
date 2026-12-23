@@ -17,12 +17,10 @@ import '../data/models/queue/replication_task.dart';
 import '../data/models/queue/replication_task_generation_snapshot.dart';
 import '../data/models/queue/replication_task_status.dart';
 import '../data/models/queue/failure_handling_strategy.dart';
-import '../../character/providers/character_prompt_provider.dart';
 import '../../generation/providers/generation/generation_error_classifier.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';
 import '../data/computer_queue_snapshot.dart';
 import '../../generation/providers/image_generation_provider.dart';
-import '../../settings/data/services/auth_provider.dart';
 import '../../../desktop/presentation/providers/krita/krita_bridge_notifier.dart';
 import '../../settings/providers/notification_settings_provider.dart';
 import 'queued_generation_request.dart';
@@ -363,10 +361,7 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     final local = firstTask.generationSnapshot?['computer'] != null;
     final computer = ref.read(localGenerationProvider);
     if (!local && computer.usesComputer) return;
-    if (!local &&
-        !requireAuthenticatedAction(ref, AuthPromptReason.queueExecution)) {
-      return;
-    }
+    if (!local) return;
 
     if (state.currentTaskId == null || state.currentTaskId != firstTask.id) {
       _processNextTask();
@@ -397,9 +392,8 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     if (!local && computer.usesComputer) {
       return QueueStartResult.channelMismatch;
     }
-    if (!local &&
-        !requireAuthenticatedAction(ref, AuthPromptReason.queueExecution)) {
-      return QueueStartResult.authRequired;
+    if (!local) {
+      return QueueStartResult.channelMismatch;
     }
 
     final generationState = ref.read(imageGenerationNotifierProvider);
@@ -468,24 +462,6 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     if (task.applyNegativePrompt) {
       paramsNotifier.updateNegativePrompt(task.negativePrompt);
     }
-
-    final characterPrompts = task.characterPrompts;
-    if (characterPrompts != null) {
-      final notifier = ref.read(characterPromptNotifierProvider.notifier);
-      notifier.replaceAll([
-        for (var index = 0; index < characterPrompts.length; index++)
-          characterPrompts[index].toCharacterPrompt(
-            id: '${task.id}-character-$index',
-            index: index,
-          ),
-      ]);
-      notifier.setGlobalAiChoice(
-        !characterPrompts.any(
-          (character) =>
-              character.positionX != null && character.positionY != null,
-        ),
-      );
-    }
   }
 
   /// 触发队列当前任务生成。
@@ -552,11 +528,7 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       return;
     }
     // 自己先查登录：交给生成层再失败会先后弹出生成与队列两个登录提示
-    if (!ref.read(authNotifierProvider).isAuthenticated) {
-      _runSettlement(pause);
-      publishAuthPrompt(ref, AuthPromptReason.queueExecution);
-      return;
-    }
+    
 
     if (await _submitToGeneration(generationNotifier, submission)) {
       _triggerAutoGenerate();

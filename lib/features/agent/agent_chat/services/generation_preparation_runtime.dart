@@ -2,8 +2,6 @@ import 'package:uuid/uuid.dart';
 
 import '../../../generation/data/models/image/image_params.dart';
 import '../../../generation/providers/generation/image_workflow_controller.dart';
-import '../../../settings/providers/subscription_billing.dart';
-import 'generation_enhance_resolver.dart';
 
 enum GenerationPreparationKind {
   generate,
@@ -56,14 +54,14 @@ class GenerationPreparation {
   int get requestCount => kind.requestCount(count);
 
   /// 估出 [estimatedAnlas] 时依据的订阅视图；审批时与当前视图不同就要重估。
-  final SubscriptionBillingView billing;
+  final Object? billing;
   final Map<String, dynamic> arguments;
   final String? savePath;
 
   /// null 表示这次既不落盘也不引用原图。
   final GenerationSavePathSource? savePathSource;
 
-  final GenerationEnhanceSelection? enhance;
+  final Object? enhance;
 
   /// 首次准备时的生成页增强偏好，更新时沿用，与 [baseParams] 同理。
   final EnhanceWorkflowSettings? enhanceDefaults;
@@ -94,24 +92,8 @@ class GenerationPreparation {
         'scale': request.scale,
         'seed': request.seed,
         'action': request.action.value,
-        'character_layout_mode': request.useCoords ? 'custom' : 'ai_choice',
-        'character_count': request.characters.length,
-        'characters': [
-          for (var index = 0; index < request.characters.length; index++)
-            {
-              'order': index,
-              'prompt': request.characters[index].prompt,
-              'negative_prompt': request.characters[index].negativePrompt,
-              if (request.useCoords)
-                'center': {
-                  'x': request.characters[index].positionX,
-                  'y': request.characters[index].positionY,
-                },
-            },
-        ],
         if (request.sourceImage != null) 'has_source_image': true,
         if (request.maskImage != null) 'has_mask_image': true,
-        if (enhance case final enhance?) 'enhance': enhance.toJson(),
       },
       'confirmation_required':
           status == GenerationPreparationStatus.prepared && estimatedAnlas != 0,

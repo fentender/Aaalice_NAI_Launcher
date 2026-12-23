@@ -18,7 +18,6 @@ import '../../../gallery/providers/online_gallery_blacklist_provider.dart';
 import '../../../gallery/providers/online_gallery_local_favorites_provider.dart';
 import '../../../gallery/providers/online_gallery_output_filter_provider.dart';
 import '../online_gallery_prompt_tag_settings_provider.dart';
-import '../../../generation/providers/precise_ref_library_provider.dart';
 import '../preview_transparency_provider.dart';
 import '../../../prompt/providers/prompt_regex_rules_provider.dart';
 import '../../../prompt/providers/quality_preset_provider.dart';
@@ -31,8 +30,6 @@ import '../../../prompt/providers/tag_library_page_provider.dart';
 import '../../../prompt/providers/tag_template_provider.dart';
 import '../theme_provider.dart';
 import '../../../prompt/providers/uc_preset_provider.dart';
-import '../../../generation/providers/vibe_library_category_provider.dart';
-import '../../../generation/providers/vibe_library_provider.dart';
 import '../watermark_settings_provider.dart';
 
 Future<void> refreshCloudSyncRuntime(Ref ref, Set<String> adapterIds) async {
@@ -105,12 +102,5 @@ Future<void> refreshCloudSyncRuntime(Ref ref, Set<String> adapterIds) async {
   }
   if (adapterIds.contains('gallery-albums')) {
     await ref.read(galleryAlbumNotifierProvider.notifier).refresh();
-  }
-  if (adapterIds.contains('vibe-library')) {
-    await ref.read(vibeLibraryNotifierProvider.notifier).reload();
-    ref.invalidate(vibeLibraryCategoryNotifierProvider);
-  }
-  if (adapterIds.contains('precise-ref-library')) {
-    await ref.read(preciseRefLibraryNotifierProvider.notifier).reload();
   }
 }

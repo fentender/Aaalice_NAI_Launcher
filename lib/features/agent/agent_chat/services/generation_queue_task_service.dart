@@ -33,16 +33,7 @@ class GenerationQueueTaskService {
     final count = requestedCount;
     final autoStart = prepared.autoStart;
     final negativePrompt = base.negativePrompt;
-    final characterPrompts = base.characters
-        .map(
-          (character) => ReplicationCharacterPromptSnapshot(
-            prompt: character.prompt,
-            negativePrompt: character.negativePrompt,
-            positionX: base.useCoords ? character.positionX : null,
-            positionY: base.useCoords ? character.positionY : null,
-          ),
-        )
-        .toList(growable: false);
+    const characterPrompts = <ReplicationCharacterPromptSnapshot>[];
     final queuedParams = base.copyWith(
       prompt: prompt,
       negativePrompt: negativePrompt,

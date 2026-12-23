@@ -5,7 +5,6 @@ import 'package:image/image.dart' as img;
 import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
 import 'package:nai_launcher/features/prompt/providers/reverse_prompt_provider.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/img2img_panel.dart';
-import 'package:nai_launcher/features/generation/screens/generation/widgets/precise_reference_panel.dart';
 import 'package:nai_launcher/features/prompt/screens/generation/widgets/reverse_prompt_panel.dart';
 
 import '../../../../helpers/light_theme_contrast.dart';
@@ -118,25 +117,6 @@ void main() {
 
       expectNoUnreadableLightText(tester, panelName: 'ReversePromptPanel');
     });
-
-    testWidgets('PreciseReferencePanel（展开）', (tester) async {
-      final container = createStorageFreeContainer();
-      addTearDown(container.dispose);
-
-      await pumpPanelInLightTheme(
-        tester,
-        container: container,
-        panel: const PreciseReferencePanel(),
-      );
-
-      expectNoUnreadableLightText(tester, panelName: 'PreciseReferencePanel');
-    });
-
-    // UnifiedReferencePanel（Vibe Transfer）未纳入：它在构建时会拉起 Vibe
-    // 库的存储与预编码链，widget test 中 pumpAndSettle 无法收敛（实测 >2
-    // 分钟仍未完成）。其内容组件 vibe_transfer_content.dart 里的白色已人工
-    // 核验，全部由 showBackground 条件门控，只在深色遮罩上生效，不受此类
-    // 问题影响。
   });
 }
 

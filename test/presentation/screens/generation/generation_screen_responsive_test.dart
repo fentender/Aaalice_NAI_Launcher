@@ -5,7 +5,6 @@ import 'package:nai_launcher/features/prompt/autocomplete/zh_dictionary_service.
 import 'package:nai_launcher/features/prompt/database/datasources/translation_data_source.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/creation_command.dart';
 import 'package:nai_launcher/features/queue/data/computer_queue_snapshot.dart';
-import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
 import 'package:nai_launcher/features/artwork/artwork_repository.dart';
 import 'package:nai_launcher/features/artwork/creation_store.dart';
 import 'dart:convert';
@@ -45,19 +44,15 @@ import 'package:nai_launcher/features/artwork/screens/generation/studio_editor.d
 import 'package:nai_launcher/core/platform/platform_capabilities.dart';
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
 import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart'
     show ImageParams;
-import 'package:nai_launcher/features/settings/data/models/user/user_subscription.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/features/character/providers/character_prompt_provider.dart';
 import 'package:nai_launcher/features/generation/providers/generation_layout_mode_provider.dart';
 import 'package:nai_launcher/shared/providers/layout_state_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/prompt_maximize_provider.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/features/settings/providers/subscription_provider.dart';
 import 'package:nai_launcher/features/generation/providers/generation/workflow_panel_reveal_provider.dart';
 import 'package:nai_launcher/features/generation/services/image_workflow_launcher.dart';
 import 'package:nai_launcher/shared/widgets/common/selectable_image_card.dart';
@@ -75,8 +70,6 @@ import 'package:nai_launcher/features/prompt/screens/generation/widgets/fixed_ta
 import 'package:nai_launcher/features/prompt/widgets/prompt/unified/unified_prompt_input.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/image_preview.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/resize_handle.dart';
-import 'package:nai_launcher/features/settings/widgets/anlas/anlas_balance_chip.dart';
-import 'package:nai_launcher/features/settings/widgets/anlas/opus_usage_chip.dart';
 
 import '../../../helpers/flutter_error_collector.dart';
 import '../../../helpers/memory_local_storage.dart';
@@ -146,7 +139,6 @@ void main() {
           ),
         ),
         localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
-        authNotifierProvider.overrideWith(_NoAuth.new),
         generationHistoryStorageServiceProvider.overrideWithValue(history),
         localGenerationProvider.overrideWith(_ModeComputer.new),
         agentChatNotifierProvider.overrideWith(_ModeAgent.new),
@@ -1233,7 +1225,6 @@ void main() {
         .updateNegativePrompt('letters');
     await tester.pump();
     final computer = container.read(localGenerationProvider) as _CanvasComputer;
-    expect(find.byType(AnlasBalanceChip), findsNothing);
     await tester.tap(
       find.byKey(const ValueKey('studio-generate')).hitTestable(),
     );
@@ -1551,9 +1542,6 @@ void main() {
               shortcutConfigNotifierProvider.overrideWith(
                 _FakeShortcutConfigNotifier.new,
               ),
-              characterPromptNotifierProvider.overrideWith(
-                _SingleCharacterNotifier.new,
-              ),
             ],
           );
           addTearDown(container.dispose);
@@ -1566,9 +1554,6 @@ void main() {
             await tester.pump(const Duration(milliseconds: 100));
             expect(tester.takeException(), isNull);
             expect(find.byType(MobileGenerationLayout), findsOneWidget);
-            final roles = container
-                .read(characterPromptNotifierProvider)
-                .characters;
             await _openMobilePromptEditor(tester);
             final characters = find.byKey(
               const ValueKey('generation_prompt_mobile_character_action'),
@@ -1600,12 +1585,6 @@ void main() {
                 .map((e) => e.widget as Semantics);
             expect(direction.any((s) => s.properties.selected == true), isTrue);
             expect(find.text('Ada'), findsNothing);
-            expect(
-              container.read(characterPromptNotifierProvider).characters,
-              roles,
-            );
-            expect(roles.single.prompt, 'blue hair');
-            expect(tester.takeException(), isNull);
           } finally {
             await tester.pumpWidget(const SizedBox.shrink());
             await tester.pump(const Duration(milliseconds: 500));
@@ -1935,95 +1914,6 @@ void main() {
     },
   );
 
-  testWidgets(
-    'mobile balance group keeps the extra usage chip intact at 320 and 3x',
-    (tester) async {
-      final flutterErrors = FlutterErrorCollector.install(tester);
-      addTearDown(flutterErrors.restoreAndAssertNoErrors);
-      PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
-        TargetPlatform.android,
-      );
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      for (final scenario in const [
-        (width: 320.0, textScale: 1.0),
-        (width: 320.0, textScale: 3.0),
-        (width: 600.0, textScale: 3.0),
-      ]) {
-        final reason =
-            'width=${scenario.width}, textScale=${scenario.textScale}';
-        final container = ProviderContainer(
-          overrides: [
-            shortcutConfigNotifierProvider.overrideWith(
-              _FakeShortcutConfigNotifier.new,
-            ),
-            subscriptionNotifierProvider.overrideWith(
-              _ExtraUsageSubscriptionNotifier.new,
-            ),
-          ],
-        );
-        addTearDown(container.dispose);
-        await tester.binding.setSurfaceSize(Size(scenario.width, 760));
-        await _pumpGeneration(
-          tester,
-          container: container,
-          textScaler: TextScaler.linear(scenario.textScale),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-
-        expect(find.byType(MobileGenerationLayout), findsOneWidget);
-        flutterErrors.expectNoErrors(reason: reason);
-        await tester.tap(find.byKey(const ValueKey('studio-tools')));
-        await tester.pumpAndSettle();
-        final barRect = tester
-            .getRect(find.byKey(const ValueKey('studio-tools-content')))
-            .inflate(0.01);
-        final groupRect = tester
-            .getRect(
-              find.byKey(const ValueKey('generation-mobile-balance-group')),
-            )
-            .inflate(0.01);
-        for (final part in [
-          find.byType(OpusUsageChip),
-          find.byType(AnlasBalanceChip),
-          find.text('+200%'),
-        ]) {
-          final rect = tester.getRect(part);
-          expect(
-            groupRect.contains(rect.topLeft) &&
-                groupRect.contains(rect.bottomRight) &&
-                barRect.contains(rect.topLeft) &&
-                barRect.contains(rect.bottomRight),
-            isTrue,
-            reason: '$reason clipped $part at $rect',
-          );
-        }
-        expect(find.text('45%'), findsOneWidget, reason: reason);
-        expect(
-          find.text('+200%').hitTestable(),
-          findsOneWidget,
-          reason: reason,
-        );
-        expect(
-          find.byKey(const ValueKey('creation-precision-menu')),
-          findsNothing,
-          reason: reason,
-        );
-        expect(
-          find.byKey(const ValueKey('generation-add-current-to-queue')),
-          findsNothing,
-        );
-        final save = find.byKey(const ValueKey('generation-auto-save'));
-        await tester.ensureVisible(save);
-        await tester.pumpAndSettle();
-        expect(save.hitTestable(), findsOneWidget, reason: reason);
-
-        await tester.pumpWidget(const SizedBox.shrink());
-        // 容器在测试结束前不释放，提示词计数的 400ms 防抖必须先走完。
-        await tester.pump(const Duration(milliseconds: 500));
-      }
-    },
-  );
 
   testWidgets('fixed-tags state survives overlay to side-panel transition', (
     tester,
@@ -2261,10 +2151,6 @@ class _PreviewImages extends ImageGenerationNotifier {
   }
 }
 
-class _NoAuth extends AuthNotifier {
-  @override
-  AuthState build() => const AuthState(status: AuthStatus.unauthenticated);
-}
 
 class _ModeAgent extends _ReviewAgent {
   @override
@@ -2530,24 +2416,7 @@ class _FixedLayoutModeNotifier extends GenerationLayoutModeNotifier {
   GenerationLayoutMode build() => mode;
 }
 
-class _SingleCharacterNotifier extends CharacterPromptNotifier {
-  @override
-  CharacterPromptConfig build() => const CharacterPromptConfig(
-    characters: [CharacterPrompt(id: 'ada', name: 'Ada', prompt: 'blue hair')],
-  );
-}
 
-class _ExtraUsageSubscriptionNotifier extends SubscriptionNotifier {
-  @override
-  SubscriptionState build() => const SubscriptionState.loaded(
-    UserSubscription(
-      tier: 3,
-      active: true,
-      trainingStepsLeft: TrainingStepsInfo(fixedTrainingStepsLeft: 7384),
-      usage: OpusUsageInfo(percent: 45, purchasedPercent: 200),
-    ),
-  );
-}
 
 class _FakeShortcutConfigNotifier extends ShortcutConfigNotifier {
   @override

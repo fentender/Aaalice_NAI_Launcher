@@ -12,14 +12,4 @@ ImageParams effectivePromptParams(ImageParams params) => params.copyWith(
   omitUcPresetTagHint: true,
   prompt: PromptEditDocument.effectiveText(params.prompt),
   negativePrompt: PromptEditDocument.effectiveText(params.negativePrompt),
-  characters: params.characters
-      .map(
-        (character) => character.copyWith(
-          prompt: PromptEditDocument.effectiveText(character.prompt),
-          negativePrompt: PromptEditDocument.effectiveText(
-            character.negativePrompt,
-          ),
-        ),
-      )
-      .toList(growable: false),
 );

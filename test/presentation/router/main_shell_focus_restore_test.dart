@@ -8,8 +8,6 @@ import 'package:go_router/go_router.dart';
 import 'package:nai_launcher/core/constants/app_version.dart';
 import 'package:nai_launcher/features/settings/shortcuts/default_shortcuts.dart';
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
-import 'package:nai_launcher/features/settings/data/services/account_manager_provider.dart';
-import 'package:nai_launcher/features/settings/data/services/auth_provider.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
 import 'package:nai_launcher/shared/router/app_branch.dart';
@@ -77,8 +75,6 @@ Widget _stubPage(
 Future<_Harness> _pumpShell(WidgetTester tester) async {
   final container = ProviderContainer(
     overrides: [
-      accountManagerNotifierProvider.overrideWith(_TestAccountManager.new),
-      authNotifierProvider.overrideWith(_UnauthenticatedAuth.new),
       shortcutConfigNotifierProvider.overrideWith(_DefaultShortcutConfig.new),
     ],
   );
@@ -256,16 +252,6 @@ void main() {
 
     expect(harness.location, _path(AppBranch.localGallery));
   });
-}
-
-class _TestAccountManager extends AccountManagerNotifier {
-  @override
-  AccountManagerState build() => const AccountManagerState();
-}
-
-class _UnauthenticatedAuth extends AuthNotifier {
-  @override
-  AuthState build() => const AuthState(status: AuthStatus.unauthenticated);
 }
 
 class _DefaultShortcutConfig extends ShortcutConfigNotifier {

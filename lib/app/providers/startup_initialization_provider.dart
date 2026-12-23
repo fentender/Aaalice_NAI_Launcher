@@ -4,7 +4,6 @@ import 'package:video_player_media_kit/video_player_media_kit.dart';
 import '../../core/constants/storage_keys.dart';
 import '../../shared/database/database_providers.dart';
 import '../../features/prompt/database/services/service_providers.dart';
-import '../../features/settings/services/avatar_image_cache.dart';
 import '../../core/network/startup_proxy_resolver.dart';
 import '../../core/network/system_proxy_http_overrides.dart';
 import '../../core/platform/platform_capabilities.dart';
@@ -26,11 +25,7 @@ import '../../features/gallery/data/services/gallery/gallery_album_import_coordi
 import '../../features/gallery/data/services/gallery/scan_state_manager.dart';
 import '../../features/gallery/data/services/image_metadata_service.dart';
 import '../../features/queue/data/services/replication_queue_snapshot_migration.dart';
-import '../../features/generation/data/services/vibe_library_migration_service.dart';
 import '../../features/prompt/data/services/wordlist_service.dart';
-import '../../features/settings/data/services/account_manager_provider.dart';
-import '../../features/settings/data/services/auth_provider.dart';
-import '../../features/character/providers/character_prompt_provider.dart';
 import '../../features/prompt/providers/fixed_tags_provider.dart';
 import '../../features/gallery/providers/gallery_album_provider.dart';
 import '../../features/gallery/providers/gallery_category_provider.dart';
@@ -38,11 +33,9 @@ import '../../features/generation/providers/image_generation_provider.dart';
 import '../../shared/providers/layout_state_provider.dart';
 import '../../features/gallery/providers/local_gallery_provider.dart';
 import '../../features/gallery/providers/online_gallery_provider.dart';
-import '../../features/generation/providers/precise_ref_library_provider.dart';
 import '../../features/prompt/providers/random_preset_provider.dart';
 import '../../features/prompt/providers/tag_library_page_provider.dart';
 import '../../features/prompt/providers/tag_library_provider.dart';
-import '../../features/generation/providers/vibe_library_provider.dart';
 import '../../features/agent/agent_chat/providers/agent_chat_dock_provider.dart';
 import '../../features/agent/agent_chat/providers/agent_chat_notifier.dart';
 import '../../features/gallery/screens/statistics/statistics_state.dart';
@@ -115,11 +108,6 @@ final startupInitializationTasksProvider = Provider<StartupInitializationTasks>(
         migrationService.onProgress = onProgress;
         try {
           final result = await migrationService.migrateAll();
-          final vibeResult = await VibeLibraryMigrationService()
-              .migrateIfNeeded();
-          if (!vibeResult.success) {
-            throw StateError('Vibe 库迁移失败: ${vibeResult.error ?? '未知错误'}');
-          }
           if (result.isSuccess) {
             completedMigration = result;
           }
@@ -206,10 +194,6 @@ final startupInitializationTasksProvider = Provider<StartupInitializationTasks>(
       initializeMainShellData: () async {
         // 这些数据直接决定主页首帧和左侧导航首次点击的内容，必须在
         // Splash 期间真实加载完成，而不是在主页上方做事件循环探测。
-        final accountManager = ref.read(
-          accountManagerNotifierProvider.notifier,
-        );
-        final accountLoad = accountManager.whenLoaded;
         final localGalleryInitialization = ref
             .read(localGalleryNotifierProvider.notifier)
             .initialize();
@@ -219,12 +203,6 @@ final startupInitializationTasksProvider = Provider<StartupInitializationTasks>(
         final albumInitialization = ref
             .read(galleryAlbumNotifierProvider.notifier)
             .whenLoaded();
-        final vibeInitialization = ref
-            .read(vibeLibraryNotifierProvider.notifier)
-            .initialize();
-        final preciseRefInitialization = ref
-            .read(preciseRefLibraryNotifierProvider.notifier)
-            .initialize();
         final layoutState = ref.read(layoutStateNotifierProvider);
         final agentChatInitialization =
             ref
@@ -256,28 +234,12 @@ final startupInitializationTasksProvider = Provider<StartupInitializationTasks>(
         // 这些包含同步本地解码；提前创建可避免首次切页时集中占用 UI isolate。
         ref.read(fixedTagsNotifierProvider);
         ref.read(tagLibraryPageNotifierProvider);
-        ref.read(characterPromptNotifierProvider);
         ref.read(onlineGalleryNotifierProvider);
-
-        await accountLoad;
-        final avatarPreload = AvatarImageCache.instance.preload(
-          ref
-              .read(accountManagerNotifierProvider)
-              .accounts
-              .map((account) => account.avatarPath)
-              .whereType<String>()
-              .where((path) => path.isNotEmpty),
-        );
-        final authInitialization = ref
-            .read(authNotifierProvider.notifier)
-            .whenInitialized;
 
         await Future.wait([
           localGalleryInitialization,
           categoryInitialization,
           albumInitialization,
-          vibeInitialization,
-          preciseRefInitialization,
           agentChatInitialization,
           statisticsInitialization,
           generationStateRestore,
@@ -287,8 +249,6 @@ final startupInitializationTasksProvider = Provider<StartupInitializationTasks>(
           officialWordlists,
           randomTagLibrary,
           tagGroupCache,
-          avatarPreload,
-          authInitialization,
         ]);
       },
       runDeferredDataMaintenance: () async {

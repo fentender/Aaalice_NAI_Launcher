@@ -8,7 +8,6 @@ import '../../../generation/providers/generation/creation_parameters.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import 'defined_agent_tool.dart';
 import 'toolbox_json.dart';
-import 'generation_anlas_estimator.dart';
 import 'generation_execution_service.dart';
 
 /// 仅在发起指令的这一轮可用。每次工具调用及费用审批返回后重新核对目标。
@@ -45,7 +44,7 @@ class CreationCommand {
   final Future<bool> Function(CreationParameters) apply;
   final Future<bool> Function(String?, String?) editPrompt;
   final Future<bool> Function(String)? selectModel;
-  final Future<int> Function(GenerationAnlasEstimator) estimate;
+  final Future<int> Function(Object?) estimate;
   final Future<GenerationOutcome> Function(AbortSignal?) generate;
   bool _submitted = false;
   bool _advice = false;

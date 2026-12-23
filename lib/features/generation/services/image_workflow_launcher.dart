@@ -22,8 +22,6 @@ import '../providers/generation/workflow_panel_reveal_provider.dart';
 import '../providers/image_generation_provider.dart';
 import '../../../desktop/presentation/providers/krita/krita_bridge_notifier.dart';
 import '../../prompt/providers/quality_preset_provider.dart';
-import '../../settings/providers/subscription_provider.dart';
-import '../screens/director_tools/director_tools_screen.dart';
 import '../../gallery/utils/metadata_import_applier.dart';
 import '../../prompt/utils/prompt_preset_import_utils.dart';
 import '../../../shared/widgets/common/app_toast.dart';
@@ -97,13 +95,7 @@ class ImageWorkflowLauncher {
           novelAiInpaint &&
           workflow.focusedInpaintEnabled &&
           workflow.focusedContextCrop == null,
-      focusedInpaintCostConfig: novelAiInpaint
-          ? ImageEditorFocusedInpaintCostConfig(
-              params: params,
-              batchSize: read(imagesPerRequestProvider),
-              billing: read(subscriptionBillingViewProvider),
-            )
-          : null,
+      focusedInpaintCostConfig: null,
       showMaskExport: isInpaint,
       supportsFocusOutpaint: novelAiInpaint,
       existingFrameRect: novelAiInpaint ? workflow.focusedContextCrop : null,
@@ -324,44 +316,6 @@ class ImageWorkflowLauncher {
     read(workflowPanelRevealProvider.notifier).request();
   }
 
-  static Future<void> openDirectorTools(
-    BuildContext context,
-    WidgetRef ref,
-    Uint8List imageBytes,
-  ) async {
-    await _openDirectorTools(context, ref.read, imageBytes);
-  }
-
-  static Future<bool> openDirectorToolsFromRef(
-    BuildContext context,
-    Ref ref,
-    Uint8List imageBytes, {
-    bool Function()? isCurrent,
-  }) => _openDirectorTools(context, ref.read, imageBytes, isCurrent: isCurrent);
-
-  static Future<bool> _openDirectorTools(
-    BuildContext context,
-    _ImageWorkflowRead read,
-    Uint8List imageBytes, {
-    bool Function()? isCurrent,
-  }) async {
-    final result = await DirectorToolsScreen.show(
-      context,
-      sourceImage: imageBytes,
-    );
-    if (result != null &&
-        context.mounted &&
-        (isCurrent == null || isCurrent())) {
-      final workflowNotifier = read(imageWorkflowControllerProvider.notifier);
-      workflowNotifier.replaceSourceImage(result);
-      workflowNotifier.setPanelExpanded(true);
-      AppToast.success(context, context.l10n.img2img_directorApplied);
-      return true;
-    }
-    return false;
-  }
-
-  /// Prepares variation source and settings without starting generation.
   static Future<void> prepareVariations(
     BuildContext context,
     WidgetRef ref,

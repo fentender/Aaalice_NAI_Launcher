@@ -2,7 +2,20 @@ import '../../generation/utils/focused_inpaint_utils.dart';
 import '../../generation/data/models/image/image_params.dart';
 import '../data/models/queue/replication_task.dart';
 import '../data/models/queue/replication_task_generation_snapshot.dart';
-import '../../generation/providers/generation/generation_request_preparation_service.dart';
+import 'package:flutter/painting.dart';
+
+class GenerationFocusedSnapshot {
+  const GenerationFocusedSnapshot({
+    required this.enabled,
+    this.minimumContextMegaPixels = 0,
+    this.selectionRect,
+    this.contextCrop,
+  });
+  final bool enabled;
+  final double minimumContextMegaPixels;
+  final Rect? selectionRect;
+  final Rect? contextCrop;
+}
 
 /// 队列任务实际提交的生成参数，执行与估价共用同一份推导。
 ///

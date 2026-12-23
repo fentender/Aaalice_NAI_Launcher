@@ -150,23 +150,9 @@ class StudioDraft {
       return null;
     }
     final base = ImageParams(model: model);
-    final characters = <CharacterPrompt>[];
-    for (var i = 2; i < fields.length; i += 2) {
-      final info = metadata.characterInfos.elementAtOrNull(i ~/ 2 - 1);
-      characters.add(
-        CharacterPrompt(
-          prompt: fields[i],
-          negativePrompt: fields[i + 1],
-          positionX: info?.centerX,
-          positionY: info?.centerY,
-          position: info?.position,
-        ),
-      );
-    }
     return base.copyWith(
       prompt: fields[0],
       negativePrompt: fields[1],
-      characters: characters,
       useCoords: metadata.characterUseCoords ?? false,
       modelMode: metadata.modelMode ?? base.modelMode,
       width: metadata.width ?? image.width,

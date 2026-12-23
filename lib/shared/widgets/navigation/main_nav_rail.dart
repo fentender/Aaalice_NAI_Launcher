@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
-import '../../../core/constants/community_links.dart';
 import '../../providers/layout_state_provider.dart';
 import '../../../features/queue/providers/queue_execution_provider.dart';
 import '../../../features/queue/providers/replication_queue_provider.dart';
@@ -11,7 +10,6 @@ import '../../../features/settings/providers/theme_provider.dart';
 import '../../../features/settings/providers/update_provider.dart';
 import '../../router/app_branch.dart';
 import '../../themes/theme_extension.dart';
-import 'nav_rail_account_button.dart';
 import 'nav_rail_expansion.dart';
 import 'nav_rail_items.dart';
 import 'nav_rail_metrics.dart';
@@ -29,8 +27,6 @@ class MainNavRail extends ConsumerWidget {
     AppBranch.generation,
     AppBranch.creation,
     AppBranch.localGallery,
-    AppBranch.vibeLibrary,
-    AppBranch.preciseRefLibrary,
     AppBranch.tagLibrary,
     AppBranch.statistics,
     AppBranch.settings,
@@ -116,8 +112,6 @@ class MainNavRail extends ConsumerWidget {
       child: Column(
         children: [
           const SizedBox(height: 16),
-          // 账户头像区域
-          NavRailAccountButton(ref: ref),
 
           Expanded(
             child: SingleChildScrollView(
@@ -150,33 +144,12 @@ class MainNavRail extends ConsumerWidget {
                     onTap: () => navigationShell.goBranch(library.index),
                   ),
 
-                  // Vibe库
-                  NavRailIcon(
-                    key: const Key('nav-branch-3'),
-                    icon: Icons.auto_awesome, // Vibe Library
-                    label: context.l10n.vibeLibrary_title,
-                    isSelected: selectedIndex == 3,
-                    onTap: () =>
-                        navigationShell.goBranch(AppBranch.vibeLibrary.index),
-                  ),
-
-                  // 精准参考库
-                  NavRailIcon(
-                    key: const Key('nav-branch-4'),
-                    icon: Icons.center_focus_strong,
-                    label: context.l10n.nav_preciseRefLibrary,
-                    isSelected: selectedIndex == 4,
-                    onTap: () => navigationShell.goBranch(
-                      AppBranch.preciseRefLibrary.index,
-                    ),
-                  ),
-
                   // 词库
                   NavRailIcon(
                     key: const Key('nav-branch-6'),
                     icon: Icons.book,
                     label: context.l10n.nav_dictionary,
-                    isSelected: selectedIndex == 5,
+                    isSelected: selectedIndex == 3,
                     onTap: () =>
                         navigationShell.goBranch(AppBranch.tagLibrary.index),
                   ),
@@ -186,7 +159,7 @@ class MainNavRail extends ConsumerWidget {
                     key: const Key('nav-branch-7'),
                     icon: Icons.bar_chart, // Gallery Statistics
                     label: context.l10n.nav_statistics,
-                    isSelected: selectedIndex == 6,
+                    isSelected: selectedIndex == 4,
                     onTap: () =>
                         navigationShell.goBranch(AppBranch.statistics.index),
                   ),
@@ -204,20 +177,6 @@ class MainNavRail extends ConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      // Discord 社群
-                      NavRailExternalLinkIcon(
-                        icon: Icons.discord,
-                        label: context.l10n.nav_discordCommunity,
-                        color: const Color(0xFF5865F2), // Discord 紫色
-                        url: CommunityLinks.discord,
-                      ),
-
-                      // GitHub 仓库
-                      NavRailGitHubIcon(
-                        url: CommunityLinks.github,
-                        label: context.l10n.nav_githubRepo,
-                      ),
-
                       NavRailIcon(
                         key: const Key('agent-nav-item'),
                         focusNode: agentFocusNode,
@@ -266,7 +225,7 @@ class MainNavRail extends ConsumerWidget {
                         key: const Key('nav-branch-8'),
                         icon: Icons.settings,
                         label: context.l10n.nav_settings,
-                        isSelected: selectedIndex == 7,
+                        isSelected: selectedIndex == 5,
                         showBadge: showUpdateBadge,
                         onTap: () =>
                             navigationShell.goBranch(AppBranch.settings.index),

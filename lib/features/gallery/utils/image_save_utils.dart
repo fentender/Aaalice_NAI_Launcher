@@ -16,9 +16,8 @@ import '../data/services/metadata/metadata_parse_executor.dart';
 import '../data/services/metadata/nai_comment_composer.dart';
 import '../data/services/metadata/unified_metadata_parser.dart';
 import '../../../core/constants/api_constants.dart';
-import '../../generation/constants/nai_model_source_fingerprints.dart';
+import '../data/models/gallery/nai_model_source_fingerprints.dart';
 import '../../../core/enums/image_model_mode.dart';
-import '../../../core/enums/precise_ref_type.dart';
 import '../../../core/save_naming/image_save_naming.dart';
 import '../save_naming/save_name_context.dart';
 import '../../../core/utils/app_logger.dart';
@@ -130,37 +129,6 @@ class ImageSaveUtils {
       };
     }
 
-    // Vibe Transfer 数据（关键！之前缺失）
-    if (request.hasVibeReferencesV4) {
-      final validVibes = request.enabledVibeReferencesV4
-          .where((v) => v.vibeEncoding.isNotEmpty)
-          .toList();
-
-      if (validVibes.isNotEmpty) {
-        commentJson['reference_image_multiple'] = validVibes
-            .map((v) => v.vibeEncoding)
-            .toList();
-        commentJson['reference_strength_multiple'] = validVibes
-            .map((v) => v.strength)
-            .toList();
-        commentJson['reference_information_extracted_multiple'] = validVibes
-            .map((v) => v.infoExtracted)
-            .toList();
-      }
-    }
-
-    // Precise Reference 数据
-    if (request.hasPreciseReferences) {
-      final preciseReferences = request.enabledPreciseReferences;
-      commentJson['use_precise_ref'] = true;
-      commentJson['precise_ref_type'] = preciseReferenceDescription(
-        preciseReferences.first.type,
-        preferSameOutfit: preciseReferences.first.preferSameOutfit,
-        outfitSupported: true,
-      );
-      // 注意：Precise Reference 的图像数据不直接存入元数据，
-      // 因为可能很大。这里只记录配置信息
-    }
 
     // V4.5 参数
     if (request.isV45Model) {
@@ -262,7 +230,7 @@ class ImageSaveUtils {
               metadata.ucPreset!,
             )
           : metadata.negativePrompt;
-      var params = ImageParams(
+      final params = ImageParams(
         prompt: metadata.prompt,
         negativePrompt: restoredNegativePrompt,
         model: metadata.model ?? 'nai-diffusion-4-full',
@@ -283,22 +251,6 @@ class ImageSaveUtils {
         transparentBackground: metadata.transparentBackground ?? false,
         modelMode: metadata.modelMode ?? ImageModelMode.anime,
       );
-
-      // 恢复Vibe数据
-      if (metadata.vibeReferences.isNotEmpty) {
-        params = params.copyWith(vibeReferencesV4: metadata.vibeReferences);
-      }
-
-      // 恢复多角色数据
-      if (metadata.characterPrompts.isNotEmpty) {
-        final characters = metadata.characterPrompts.map((prompt) {
-          return CharacterPrompt(
-            prompt: prompt,
-            // 其他字段使用默认值，因为元数据中可能不完整
-          );
-        }).toList();
-        params = params.copyWith(characters: characters);
-      }
 
       return params;
     } catch (e, stack) {

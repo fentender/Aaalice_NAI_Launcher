@@ -1,26 +1,12 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive_ce_flutter/hive_ce_flutter.dart';
-import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/enums/precise_ref_type.dart';
-import 'package:nai_launcher/features/generation/data/models/vibe/vibe_reference.dart';
 import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
-import 'package:nai_launcher/features/generation/data/services/vibe_library_storage_protocol.dart';
-import 'package:nai_launcher/features/generation/data/services/vibe_library_storage_service.dart';
-import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/shared/utils/internal_drag_protocol.dart';
-import 'package:nai_launcher/shared/widgets/drop/global_drop_action_coordinator.dart';
 import 'package:nai_launcher/shared/widgets/drop/global_drop_handler.dart';
 import 'package:nai_launcher/shared/widgets/drop/image_destination_dialog.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../helpers/adaptive_panel_expectations.dart';
 import '../../../helpers/novelai_exif_fixture.dart';
 import '../../../helpers/novelai_jpeg_layout_fixture.dart';
 import '../../../helpers/novelai_webp_layout_fixture.dart';
@@ -29,114 +15,7 @@ import '../../../helpers/webp_metadata_fixture.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late Directory hiveTempDir;
-
-  setUpAll(() async {
-    hiveTempDir = await Directory.systemTemp.createTemp(
-      'nai_launcher_global_drop_hive_',
-    );
-    Hive.init(hiveTempDir.path);
-    // 内存后端：落盘写一旦从 widget test 的 FakeAsync 时钟发起就不会完成，会锁死 box
-    await Hive.openBox(StorageKeys.settingsBox, bytes: Uint8List(0));
-  });
-
-  tearDownAll(() async {
-    // 有界等待：box 被锁死时快速失败，不把整个测试分片拖到看门狗超时
-    await Hive.close().timeout(const Duration(seconds: 10));
-    if (await hiveTempDir.exists()) {
-      await hiveTempDir.delete(recursive: true);
-    }
-  });
-
   group('GlobalDropHandler', () {
-    late ProviderContainer container;
-
-    setUp(() async {
-      await Hive.box(StorageKeys.settingsBox).clear();
-      SharedPreferences.setMockInitialValues({});
-      container = ProviderContainer(
-        overrides: [
-          // 生成状态保存不随用例等待：落盘会在删临时目录时占住句柄，也会被下个用例的恢复读到
-          vibeLibraryStorageServiceProvider.overrideWith((ref) {
-            final service = VibeLibraryStorageService(
-              generationStateRepository: _MemoryGenerationStateRepository(),
-            );
-            ref.onDispose(service.close);
-            return service;
-          }),
-        ],
-      );
-    });
-
-    tearDown(() {
-      container.dispose();
-    });
-
-    test('vibe name controller is disposed when dialog action fails', () async {
-      TextEditingController? controller;
-
-      await expectLater(
-        runWithVibeNameController<void>('vibe', (value) async {
-          controller = value;
-          throw StateError('dialog failed');
-        }),
-        throwsStateError,
-      );
-
-      expect(() => controller!.addListener(() {}), throwsFlutterError);
-    });
-
-    testWidgets('vibe naming uses adaptive form and returns edited name', (
-      tester,
-    ) async {
-      String? savedName;
-
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('zh'),
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => FilledButton(
-                onPressed: () async {
-                  savedName = await showVibeLibraryNamingForm(
-                    context: context,
-                    vibes: const [
-                      VibeReference(
-                        displayName: '原名称',
-                        vibeEncoding: 'encoded',
-                      ),
-                    ],
-                    initialName: '原名称',
-                  );
-                },
-                child: const Text('打开命名'),
-              ),
-            ),
-          ),
-        ),
-      );
-
-      await tester.tap(find.text('打开命名'));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(const ValueKey('adaptive-centered-form')),
-        findsOneWidget,
-      );
-      expect(find.byType(AlertDialog), findsNothing);
-      expectPanelHeaderScrollsWithContent(tester);
-      await tester.enterText(
-        find.byKey(const ValueKey('drop-vibe-library-name-field')),
-        '新名称',
-      );
-      await tester.tap(find.byKey(const ValueKey('drop-vibe-library-save')));
-      await tester.pumpAndSettle();
-
-      expect(savedName, '新名称');
-    });
-
     test('plain PNG has no importable dropped-image metadata', () async {
       final metadata = await detectImportableDroppedImageMetadata(
         'clipboard_image.png',
@@ -428,58 +307,6 @@ void main() {
       );
       expect(isGalleryInternalDragLocalData(null), isFalse);
     });
-
-    test(
-      'dropped character reference appends to existing precise references',
-      () async {
-        final notifier = container.read(
-          generationParamsNotifierProvider.notifier,
-        );
-
-        await notifier.addPreciseReferenceFromImage(
-          Uint8List.fromList(_transparentPngBytes),
-          type: PreciseRefType.character,
-          strength: 0.8,
-          fidelity: 0.9,
-        );
-        final existingReference = container
-            .read(generationParamsNotifierProvider)
-            .preciseReferences
-            .single;
-
-        await appendDroppedCharacterReference(
-          notifier: notifier,
-          image: Uint8List.fromList(_transparentPngBytes),
-        );
-
-        final references = container
-            .read(generationParamsNotifierProvider)
-            .preciseReferences;
-        expect(references, hasLength(2));
-        expect(references.first, same(existingReference));
-        expect(references.last.type, PreciseRefType.characterAndStyle);
-        expect(references.last.strength, 1.0);
-        expect(references.last.fidelity, 1.0);
-      },
-    );
-
-    test(
-      'dropped character reference returns after staging original image',
-      () async {
-        final notifier = container.read(
-          generationParamsNotifierProvider.notifier,
-        );
-        final image = Uint8List.fromList(_transparentPngBytes);
-
-        await appendDroppedCharacterReference(notifier: notifier, image: image);
-
-        final references = container
-            .read(generationParamsNotifierProvider)
-            .preciseReferences;
-        expect(references, hasLength(1));
-        expect(identical(references.single.image, image), isTrue);
-      },
-    );
   });
 }
 
@@ -575,21 +402,3 @@ const _transparentPngBytes = [
   0x60,
   0x82,
 ];
-
-class _MemoryGenerationStateRepository
-    implements VibeGenerationStateRepositoryProtocol {
-  String? _stateJson;
-
-  @override
-  Future<void> saveUtf8Json(Uint8List stateJson) async {
-    _stateJson = utf8.decode(stateJson);
-  }
-
-  @override
-  Future<String?> loadJson() async => _stateJson;
-
-  @override
-  Future<void> clear() async {
-    _stateJson = null;
-  }
-}

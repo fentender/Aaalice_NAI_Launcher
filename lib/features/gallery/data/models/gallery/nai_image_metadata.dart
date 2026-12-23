@@ -7,9 +7,7 @@ import '../../../../../core/constants/api_constants.dart';
 import '../../../../../core/constants/model_capabilities.dart';
 import '../../../../../core/enums/image_model_mode.dart';
 import '../../../../generation/utils/novelai_dataset_prefix.dart';
-import '../../../../generation/data/models/image/image_params.dart';
 import '../../../../prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
-import '../../../../generation/data/models/vibe/vibe_reference.dart';
 import 'fixed_tag_usage_projection.dart';
 import 'nai_image_metadata_raw_decoder.dart';
 import 'nai_metadata_prompt_projection.dart';
@@ -145,9 +143,6 @@ abstract class NaiImageMetadata with _$NaiImageMetadata {
 
     /// NovelAI V4 是否启用连续角色坐标
     @HiveField(37) bool? characterUseCoords,
-
-    /// Vibe数据列表
-    @HiveField(28) @Default([]) List<VibeReference> vibeReferences,
 
     /// 保留完整prompt用于兼容旧数据（当分离字段为空时使用）
     @HiveField(29) String? originalPrompt,
@@ -301,9 +296,6 @@ abstract class NaiImageMetadata with _$NaiImageMetadata {
         ),
         characterUseCoords:
             base.characterUseCoords ?? reparsed.characterUseCoords,
-        vibeReferences: base.vibeReferences.isEmpty
-            ? reparsed.vibeReferences
-            : base.vibeReferences,
         varietyPlus: base.varietyPlus ?? reparsed.varietyPlus,
         ucPreset: base.ucPreset ?? reparsed.ucPreset,
         qualityToggle: base.qualityToggle ?? reparsed.qualityToggle,
@@ -399,9 +391,6 @@ abstract class NaiImageMetadata with _$NaiImageMetadata {
   bool get hasSeparatedFields =>
       NaiMetadataPromptProjection(this).hasSeparatedFields;
 
-  List<PreciseReference> get preciseReferences =>
-      NaiMetadataPromptProjection(this).preciseReferences;
-
   String get mainPrompt => NaiMetadataPromptProjection(this).mainPrompt;
 
   String get promptWithoutFixedTags =>
@@ -483,7 +472,6 @@ NaiImageMetadata _rawMetadataFromFields(NaiImageMetadataFields fields) =>
           )
           .toList(growable: false),
       characterUseCoords: fields.characterUseCoords,
-      vibeReferences: fields.vibeReferences,
       originalPrompt: fields.originalPrompt,
       varietyPlus: fields.varietyPlus,
       preciseReferenceImages: fields.preciseReferenceImages,

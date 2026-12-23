@@ -2,22 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../agent/agent/agent_types.dart';
-import '../../storage/replication_queue_blob_store.dart';
-import '../../storage/replication_queue_blob_store_provider.dart';
-import '../../../generation/services/anlas_calculator.dart';
 import '../../../../core/utils/isolate_pool.dart';
 import '../../../../core/utils/json_utf8_stream.dart';
 import '../../data/models/queue/replication_task.dart';
-import '../../data/models/queue/replication_task_generation_snapshot.dart';
 import '../../data/models/queue/replication_task_status.dart';
-import '../../../generation/providers/generation/image_workflow_controller.dart';
-import '../../../generation/providers/image_generation_provider.dart';
 import '../../providers/queue_execution_provider.dart';
-import '../../providers/queued_generation_request.dart';
 import '../../providers/replication_queue_provider.dart';
-import '../../../settings/providers/subscription_billing.dart';
 import '../../../agent/agent_chat/services/defined_agent_tool.dart';
-import '../../../agent/agent_chat/services/generation_anlas_estimator.dart';
 import 'queue_toolbox_serialization.dart';
 import '../../../agent/agent_chat/services/toolbox_json.dart';
 
@@ -29,7 +20,6 @@ class QueueControlPreparation {
     required this.taskIds,
     required this.taskFingerprints,
     required this.estimatedAnlas,
-    required this.billing,
   }) : id = const Uuid().v4(),
        createdAt = DateTime.now();
 
@@ -39,9 +29,6 @@ class QueueControlPreparation {
   final List<String> taskIds;
   final List<String> taskFingerprints;
   final int estimatedAnlas;
-
-  /// 估出 [estimatedAnlas] 时依据的订阅视图；审批时与当前视图不同就不能沿用。
-  final SubscriptionBillingView billing;
 }
 
 class QueueControlRuntime {
@@ -223,40 +210,7 @@ class QueueToolbox {
       if (tasks.isEmpty) {
         return agentToolError('queue_empty', 'Queue is empty.');
       }
-      final estimator = GenerationAnlasEstimator(_ref);
-      final billing = await estimator.freshBilling();
-      late final int estimate;
-      try {
-        estimate = await _estimate(tasks, estimator, billing);
-      } on QueueBlobReadFailedException catch (error) {
-        // Windows 上读到正在删除的文件会报拒绝访问，同样可能只是并发变更的结果
-        if (!_samePendingTasks(tasks)) {
-          return agentToolError(
-            'queue_changed',
-            'Queue changed during estimation; prepare it again.',
-          );
-        }
-        return agentToolError(
-          'queue_images_unavailable',
-          'Queued images could not be read right now (${error.message}); '
-              'prepare the queue again shortly.',
-        );
-      } on FormatException catch (error) {
-        // 估价期间任务被删或被改时，缺图只是并发变更的结果
-        if (!_samePendingTasks(tasks)) {
-          return agentToolError(
-            'queue_changed',
-            'Queue changed during estimation; prepare it again.',
-          );
-        }
-        return agentToolError(
-          'invalid_queue_snapshot',
-          'A queued generation snapshot is invalid: ${error.message}',
-        );
-      }
-      if (estimate == AnlasCalculator.invalidCost) {
-        return agentToolError('invalid_cost', 'Unable to estimate queue cost.');
-      }
+      const estimate = 0;
       final fingerprints = await _taskFingerprints(tasks);
       if (!_samePendingTasks(tasks)) {
         return agentToolError(
@@ -270,7 +224,6 @@ class QueueToolbox {
           taskIds: tasks.map((task) => task.id).toList(),
           taskFingerprints: fingerprints,
           estimatedAnlas: estimate,
-          billing: billing,
         ),
       );
       return agentToolJsonResult({
@@ -496,56 +449,6 @@ class QueueToolbox {
       if (!identical(current[index], expected[index])) return false;
     }
     return true;
-  }
-
-  // 与执行端同源：快照记录的批量与聚焦状态优先，缺失时跟随生成页当前设置
-  Future<int> _estimate(
-    List<ReplicationTask> tasks,
-    GenerationAnlasEstimator estimator,
-    SubscriptionBillingView billing,
-  ) async {
-    final base = _ref.read(generationParamsNotifierProvider);
-    final pageFocused = _ref
-        .read(imageWorkflowControllerProvider)
-        .focusedSnapshot;
-    final blobStore = _ref.read(replicationQueueBlobStoreProvider);
-    var total = 0;
-    // 逐个解码：同一时刻只持有一份任务的图片
-    for (final task in tasks) {
-      final snapshot = task.generationSnapshot;
-      final snapshotParams = snapshot == null
-          ? null
-          : await ReplicationTaskGenerationSnapshot.decode(
-              snapshot,
-              blobStore,
-              // 估价只需参数与图片尺寸，完整摘要校验留给执行前
-              verify: QueueBlobVerification.lengthOnly,
-            );
-      final focused = snapshot == null
-          ? null
-          : queuedFocusedOverride(
-              ReplicationTaskGenerationSnapshot.decodeFocused(snapshot),
-            );
-      final params = await resolveFocusedBillingParams(
-        resolveQueuedTaskParams(
-          task,
-          base: base,
-          snapshotParams: snapshotParams,
-        ),
-        focused ?? pageFocused,
-      );
-      final cost = estimator.estimate(
-        params,
-        requestCount: 1,
-        batchSize: snapshot == null
-            ? null
-            : ReplicationTaskGenerationSnapshot.decodeBatchSize(snapshot),
-        billing: billing,
-      );
-      if (cost == AnlasCalculator.invalidCost) return cost;
-      total += cost;
-    }
-    return total;
   }
 }
 

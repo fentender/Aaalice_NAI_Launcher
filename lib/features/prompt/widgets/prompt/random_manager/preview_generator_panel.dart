@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../character/data/models/character/character_prompt.dart';
 import '../../../data/models/prompt/random_prompt_result.dart';
+import '../../../data/models/prompt/tag_gender.dart';
 import '../../../../generation/providers/generation/generation_params_notifier.dart';
 import '../../../providers/prompt_config_provider.dart';
 import '../../../providers/random_preset_provider.dart';

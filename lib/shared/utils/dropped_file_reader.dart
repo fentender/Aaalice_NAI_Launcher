@@ -11,7 +11,6 @@ import '../../core/utils/file_name_sanitizer.dart';
 import '../../core/utils/isolate_pool.dart';
 import '../../core/utils/log_url_redaction.dart';
 import '../../core/utils/share_temp_directories.dart';
-import '../../features/generation/utils/vibe_file_parser.dart';
 import 'dropped_data_request.dart';
 
 class DroppedFileData {
@@ -301,7 +300,7 @@ class DroppedFileReader {
     }
     return (allowPreciseReferenceFiles &&
             fileName.toLowerCase().endsWith('.naipreciseref')) ||
-        (allowVibeFiles && VibeFileParser.isSupportedFile(fileName));
+        (allowVibeFiles && false);
   }
 
   static Future<DroppedFileData?> _readDirectImageFile(

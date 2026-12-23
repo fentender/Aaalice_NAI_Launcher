@@ -5,9 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../../../../core/enums/precise_ref_type.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
-import '../../../../utils/vibe_file_parser.dart';
 import '../../../../../gallery/data/services/image_metadata_service.dart';
 import '../../../../../prompt/providers/alias_resolver_service.dart';
 import '../../../../providers/image_generation_provider.dart';
@@ -90,66 +88,13 @@ Future<void> sendHistoryImageToVibeTransfer(
   BuildContext context,
   WidgetRef ref,
   GeneratedImage image,
-) async {
-  final l10n = context.l10n;
-
-  try {
-    final currentState = ref.read(generationParamsNotifierProvider);
-    final currentCount = currentState.vibeReferencesV4.length;
-    const maxCount = 16;
-    final vibes = await VibeFileParser.parseFile(
-      historyImageFileName(image),
-      image.bytes,
-    );
-
-    if (!context.mounted) return;
-    if (currentCount + vibes.length > maxCount) {
-      AppToast.warning(context, l10n.toast_styleReferenceLimit(maxCount));
-      return;
-    }
-
-    ref
-        .read(generationParamsNotifierProvider.notifier)
-        .addVibeReferences(vibes);
-
-    final message = currentCount > 0
-        ? l10n.toast_appendedStyleReferences(vibes.length)
-        : vibes.length == 1
-        ? l10n.drop_addedToVibe
-        : l10n.drop_addedMultipleToVibe(vibes.length);
-    AppToast.success(context, message);
-  } catch (e) {
-    if (context.mounted) {
-      AppToast.error(context, '${l10n.vibeParseFailed}: $e');
-    }
-  }
-}
+) async {}
 
 Future<void> sendHistoryImageToPreciseReference(
   BuildContext context,
   WidgetRef ref,
   GeneratedImage image,
-) async {
-  final l10n = context.l10n;
-
-  try {
-    await ref
-        .read(generationParamsNotifierProvider.notifier)
-        .addPreciseReferenceFromImage(
-          image.bytes,
-          type: PreciseRefType.character,
-          strength: 1.0,
-          fidelity: 1.0,
-        );
-
-    if (!context.mounted) return;
-    AppToast.success(context, l10n.drop_addedToCharacterRef);
-  } catch (e) {
-    if (context.mounted) {
-      AppToast.error(context, l10n.gallery_sendFailed(e.toString()));
-    }
-  }
-}
+) async {}
 
 /// 显示保存到词库对话框
 Future<void> showSaveHistoryImageToLibraryDialog(

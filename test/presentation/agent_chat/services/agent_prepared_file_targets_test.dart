@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_prepared_file_targets.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_preparation_runtime.dart';
-import 'package:nai_launcher/features/settings/providers/subscription_billing.dart';
 
 void main() {
   GenerationPreparation prepare(
@@ -17,10 +16,7 @@ void main() {
       count: 1,
       autoStart: false,
       estimatedAnlas: 0,
-      billing: const SubscriptionBillingView(
-        isOpus: true,
-        opusQuotaExhausted: false,
-      ),
+      billing: null,
       arguments: const {'prompt': 'test'},
       savePath: savePath,
     ),

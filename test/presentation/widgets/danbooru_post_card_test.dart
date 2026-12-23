@@ -6,12 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nai_launcher/core/platform/platform_capabilities.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/character/data/models/character/character_prompt.dart';
 import 'package:nai_launcher/features/gallery/data/models/online_gallery/danbooru_post.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/features/character/providers/character_prompt_provider.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:nai_launcher/shared/widgets/common/image_card_actions.dart';
@@ -331,9 +329,6 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           localStorageServiceProvider.overrideWithValue(_MemoryStorage()),
-          characterPromptNotifierProvider.overrideWith(
-            _TestCharacterPromptNotifier.new,
-          ),
         ],
       );
       addTearDown(container.dispose);
@@ -1039,16 +1034,6 @@ Widget _pointerPolicy(Widget child) {
     ),
     child: child,
   );
-}
-
-class _TestCharacterPromptNotifier extends CharacterPromptNotifier {
-  @override
-  CharacterPromptConfig build() => const CharacterPromptConfig();
-
-  @override
-  void replaceAll(List<CharacterPrompt> characters) {
-    state = CharacterPromptConfig(characters: characters);
-  }
 }
 
 class _MemoryStorage extends LocalStorageService {

@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/constants/app_version.dart';
-import '../../../../../core/constants/community_links.dart';
 import '../../../services/diagnostic_log_export_service.dart';
 import '../../../services/update_check_service.dart';
 import '../../../../../core/storage/local_storage_service.dart';
@@ -93,21 +91,6 @@ class _AboutSettingsSectionState extends ConsumerState<AboutSettingsSection> {
         SettingsCard(
           title: context.l10n.settings_aboutUpdatesSection,
           child: _buildUpdatesContent(context),
-        ),
-        SettingsCard(
-          title: context.l10n.settings_aboutResourcesSection,
-          child: ListTile(
-            leading: const Icon(Icons.code),
-            title: Text(context.l10n.settings_openSource),
-            subtitle: Text(context.l10n.settings_openSourceSubtitle),
-            trailing: const Icon(Icons.open_in_new),
-            onTap: () async {
-              final uri = Uri.parse(CommunityLinks.github);
-              if (await canLaunchUrl(uri)) {
-                await launchUrl(uri, mode: LaunchMode.externalApplication);
-              }
-            },
-          ),
         ),
       ],
     );

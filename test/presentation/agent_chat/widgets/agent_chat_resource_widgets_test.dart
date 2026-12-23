@@ -15,9 +15,7 @@ import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_resource_widgets.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
-import 'package:nai_launcher/features/generation/providers/precise_ref_library_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/tag_library_page_provider.dart';
-import 'package:nai_launcher/features/generation/providers/vibe_library_provider.dart';
 
 void main() {
   testWidgets('generated resource picker ignores chunks but updates history', (
@@ -307,9 +305,8 @@ void main() {
       find.byKey(const ValueKey('adaptive-centered-form')),
       findsOneWidget,
     );
-    expect(find.text('标签词库'), findsOneWidget);
-    expect(find.text('Vibe 库'), findsOneWidget);
-    expect(find.text('精准参考库'), findsOneWidget);
+    expect(find.text('Vibe 库'), findsNothing);
+    expect(find.text('精准参考库'), findsNothing);
     await tester.enterText(
       find.byKey(const ValueKey('agent-chat-resource-search')),
       'long_hair',
@@ -403,10 +400,6 @@ class _TestApp extends StatelessWidget {
         ),
         tagLibraryPageNotifierProvider.overrideWith(
           _FakeTagLibraryPageNotifier.new,
-        ),
-        vibeLibraryNotifierProvider.overrideWith(_FakeVibeLibraryNotifier.new),
-        preciseRefLibraryNotifierProvider.overrideWith(
-          _FakePreciseRefLibraryNotifier.new,
         ),
       ],
       child: MaterialApp(
@@ -618,20 +611,4 @@ class _FakeTagLibraryPageNotifier extends TagLibraryPageNotifier {
       ).copyWith(id: 'tag-1'),
     ],
   );
-}
-
-class _FakeVibeLibraryNotifier extends VibeLibraryNotifier {
-  @override
-  VibeLibraryState build() => const VibeLibraryState();
-
-  @override
-  Future<void> initialize() async {}
-}
-
-class _FakePreciseRefLibraryNotifier extends PreciseRefLibraryNotifier {
-  @override
-  PreciseRefLibraryState build() => const PreciseRefLibraryState();
-
-  @override
-  Future<void> initialize() async {}
 }

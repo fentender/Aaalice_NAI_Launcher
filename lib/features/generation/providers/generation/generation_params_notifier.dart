@@ -9,22 +9,11 @@ import '../../../../core/constants/api_constants.dart';
 import '../../../../core/constants/model_capabilities.dart';
 import '../../../../core/enums/generation_effort.dart';
 import '../../../../core/enums/image_model_mode.dart';
-import '../../../../core/enums/precise_ref_type.dart';
 import '../../../../core/storage/local_storage_service.dart';
-import '../../../../core/utils/app_logger.dart';
-import '../../../../core/utils/nai_api_utils.dart';
-import '../../utils/vibe_performance_diagnostics.dart';
-import '../../data/datasources/remote/nai_image_enhancement_api_service.dart';
 import '../../data/models/image/image_params.dart';
-import '../../data/models/vibe/vibe_library_entry.dart';
-import '../../data/models/vibe/vibe_reference.dart';
-import '../../data/services/vibe_library_storage_service.dart';
-import '../../../settings/data/services/auth_provider.dart';
-import '../../../settings/providers/subscription_provider.dart';
 import '../../../prompt/providers/uc_preset_provider.dart';
 import 'generation_params_persistence_service.dart';
 import 'model_sampling_memory.dart';
-import 'vibe_reference_service.dart';
 
 part 'generation_params_notifier.g.dart';
 
@@ -34,68 +23,13 @@ class GenerationParamsNotifier extends _$GenerationParamsNotifier {
   LocalStorageService get _storage => ref.read(localStorageServiceProvider);
 
   late final GenerationParamsPersistenceService _persistence;
-  VibeReferenceService? _vibeReferenceService;
-  VibeReferenceService get _vibeReferences =>
-      _vibeReferenceService ??= _createVibeReferenceService();
-  SubscriptionNotifier? _subscriptionNotifier;
-  Future<void>? _generationStateRestoreInFlight;
-  bool _hasAppliedGenerationStateRestore = false;
   bool _isDisposed = false;
 
-  /// 获取最近使用的 Vibes (最多 5 个用于显示)
-  List<VibeLibraryEntry> get recentVibes => _vibeReferences.recentVibes;
-
-  GenerationStateSnapshot get _generationStateSnapshot =>
-      GenerationStateSnapshot(
-        vibeReferences: state.vibeReferencesV4,
-        preciseReferences: state.preciseReferences,
-        normalizeVibeStrength: state.normalizeVibeStrength,
-      );
-
-  void _scheduleGenerationStateSave({bool immediate = false}) {
-    _persistence.scheduleSave(_generationStateSnapshot, immediate: immediate);
-  }
-
-  /// 加载最近使用的 Vibes
-  Future<void> loadRecentVibes() async {
-    await _vibeReferences.loadRecent();
-    if (!_isDisposed) ref.notifyListeners();
-  }
-
-  /// 记录 Vibe 使用并更新最近列表
-  Future<void> _recordVibeUsage(VibeReference vibe) async {
-    await _vibeReferences.recordUsage(vibe);
-    if (!_isDisposed) ref.notifyListeners();
-  }
-
-  VibeReferenceService _createVibeReferenceService({
-    VibeLibraryStorageService? libraryStorage,
-  }) {
-    return VibeReferenceService(
-      libraryStorage:
-          libraryStorage ?? ref.read(vibeLibraryStorageServiceProvider),
-      enhancementApi: ref.read(naiImageEnhancementApiServiceProvider),
-      requestEncodingAuthentication: () =>
-          !_isDisposed &&
-          requireAuthenticatedAction(ref, AuthPromptReason.vibeEncoding),
-      preparePostBillingRefresh: _captureBillingNotifier,
-      schedulePostBillingRefresh: () {
-        if (!_isDisposed) {
-          _subscriptionNotifier?.schedulePostBillingRefresh();
-        }
-      },
-    );
-  }
 
   @override
   ImageParams build() {
-    final referenceStorage = ref.read(vibeLibraryStorageServiceProvider);
     _persistence = GenerationParamsPersistenceService(
       localStorage: ref.read(localStorageServiceProvider),
-      referenceStorage: referenceStorage,
-    );
-    _vibeReferenceService = _createVibeReferenceService(
-      libraryStorage: referenceStorage,
     );
     ref.onDispose(() {
       _isDisposed = true;
@@ -103,15 +37,9 @@ class GenerationParamsNotifier extends _$GenerationParamsNotifier {
     });
 
     final initialState = _persistence.buildDefaults();
-    Future.microtask(restoreGenerationState);
     return initialState;
   }
 
-  void _captureBillingNotifier() {
-    if (!_isDisposed && _subscriptionNotifier == null) {
-      _subscriptionNotifier = ref.read(subscriptionNotifierProvider.notifier);
-    }
-  }
 
   // ==================== 种子锁定 ====================
 
@@ -287,7 +215,6 @@ class GenerationParamsNotifier extends _$GenerationParamsNotifier {
   /// 画布精调仅提交当前配置，不修改其他作品或模型出厂值。
   void applyCreationParameters(ImageParams params) {
     state = params;
-    _scheduleGenerationStateSave();
   }
 
   /// 更新步数
@@ -361,7 +288,6 @@ class GenerationParamsNotifier extends _$GenerationParamsNotifier {
       height: storage.getDefaultHeight(),
       modelMode: storage.getImageModelMode(),
     );
-    _scheduleGenerationStateSave(immediate: true);
   }
 
   // ==================== 生成动作 ====================
@@ -431,466 +357,9 @@ class GenerationParamsNotifier extends _$GenerationParamsNotifier {
     );
   }
 
-  // ==================== V4 Vibe Transfer 参数 ====================
 
-  /// 添加 V4 Vibe 参考
-  /// 支持预编码 (.naiv4vibe, PNG 带元数据)
-  /// 对于原始图片，会自动检查编码缓存避免重复 API 调用
-  void addVibeReference(VibeReference vibe) {
-    if (state.vibeReferencesV4.length >= 16) return; // V4 支持最多 16 张
-
-    var vibeToAdd = vibe;
-
-    // 检查是否是原始图片且需要编码
-    if (vibe.canReencodeFromRawSource && vibe.vibeEncoding.isEmpty) {
-      final cachedEncoding = _vibeReferences.getCached(
-        vibe.rawImageData!,
-        model: state.model,
-        informationExtracted: vibe.infoExtracted,
-      );
-      if (cachedEncoding != null) {
-        vibeToAdd = vibe.withEncodedVibe(cachedEncoding, model: state.model);
-        _showCacheHitNotification(vibe.displayName);
-      }
-    }
-
-    _applyVibeReferences([...state.vibeReferencesV4, vibeToAdd]);
-  }
-
-  String? getCachedVibeEncoding(
-    Uint8List imageData, {
-    String? model,
-    required double informationExtracted,
-  }) => _vibeReferences.getCached(
-    imageData,
-    model: model ?? state.model,
-    informationExtracted: informationExtracted,
-  );
-
-  /// Vibe 列表的唯一写入口会建立缓存、补齐编码模型并执行 16 张上限。
-  void _applyVibeReferences(
-    List<VibeReference> vibes, {
-    bool immediateSave = true,
-  }) {
-    state = state.copyWith(
-      vibeReferencesV4: _vibeReferences.normalize(
-        vibes,
-        currentModel: state.model,
-      ),
-    );
-    _scheduleGenerationStateSave(immediate: immediateSave);
-  }
-
-  /// 显示缓存命中通知
-  void _showCacheHitNotification(String vibeName) {
-    // 使用 AppLogger 记录，UI 层可以监听并显示 Toast
-    AppLogger.i('Vibe 编码已从缓存加载: $vibeName', 'VibeCache');
-  }
-
-  /// 编码 Vibe 参考图（带缓存）
-  ///
-  /// [imageData] 原始图片数据
-  /// [model] 模型名称
-  /// [informationExtracted] 信息提取量
-  /// [vibeName] Vibe 名称（用于日志）
-  ///
-  /// 返回编码后的 vibe 字符串，如果出错返回 null
-  Future<String?> encodeVibeWithCache(
-    Uint8List imageData, {
-    required String model,
-    double informationExtracted = 1.0,
-    String? vibeName,
-  }) async {
-    final result = await _vibeReferences.encode(
-      imageData,
-      model: model,
-      informationExtracted: informationExtracted,
-      vibeName: vibeName,
-    );
-    if (result.isCacheHit) {
-      _showCacheHitNotification(vibeName ?? 'unknown');
-    }
-    return result.encoding;
-  }
-
-  bool hasCachedVibeEncoding(
-    Uint8List imageData, {
-    required String model,
-    double informationExtracted = 1.0,
-  }) => _vibeReferences.hasCached(
-    imageData,
-    model: model,
-    informationExtracted: informationExtracted,
-  );
-
-  /// 将编码存入缓存（供外部调用）
-  void storeVibeEncodingInCache(
-    Uint8List imageData,
-    String encoding, {
-    String? model,
-    double informationExtracted = 0.7,
-  }) {
-    _vibeReferences.storeCached(
-      imageData,
-      encoding,
-      model: model ?? state.model,
-      informationExtracted: informationExtracted,
-    );
-  }
-
-  /// 获取缓存大小
-  int get vibeEncodingCacheSize => _vibeReferences.cacheSize;
-
-  Future<List<VibeReference>> ensureVibeReferencesEncoded(
-    List<VibeReference> vibes, {
-    String? model,
-    bool syncCurrentState = true,
-  }) async {
-    final encoded = await _vibeReferences.ensureEncoded(
-      vibes,
-      model: model ?? state.model,
-    );
-    if (_isDisposed) return encoded;
-    if (!identical(encoded, vibes) &&
-        syncCurrentState &&
-        _vibeReferences.sameList(state.vibeReferencesV4, vibes)) {
-      _applyVibeReferences(encoded);
-    }
-    return encoded;
-  }
-
-  /// 为库内“显式保存参数”准备持久化后的 Vibe 数据。
-  ///
-  /// 只有用户明确点击保存时才应调用这条链。若当前条目可重新编码，且：
-  /// 1. 还没有编码，或
-  /// 2. 信息提取发生变化
-  /// 则会先生成新编码，再返回用于落文件的完整 Vibe 数据。
-  Future<VibeReference?> prepareVibeForLibraryParamSave(
-    VibeReference vibe, {
-    required double strength,
-    required double infoExtracted,
-    String? model,
-  }) {
-    return _vibeReferences.prepareForLibrarySave(
-      vibe,
-      model: model ?? state.model,
-      strength: strength,
-      informationExtracted: infoExtracted,
-    );
-  }
-
-  /// 清空编码缓存
-  void clearVibeEncodingCache() {
-    _vibeReferences.clearCache();
-    AppLogger.i('Vibe 编码缓存已清空', 'VibeCache');
-  }
-
-  /// 批量添加 V4 Vibe 参考
-  /// 如果 vibe 已存在，会移除旧的并添加新的（调整顺序）
-  void addVibeReferences(List<VibeReference> vibes, {bool recordUsage = true}) {
-    final merged = _vibeReferences.mergeReferences(
-      state.vibeReferencesV4,
-      vibes,
-    );
-    if (identical(merged, state.vibeReferencesV4)) return;
-    _applyVibeReferences(merged);
-    if (recordUsage) {
-      for (final vibe in vibes) {
-        _recordVibeUsage(vibe);
-      }
-    }
-  }
-
-  /// A multi-resource drop must fit as a whole before any group is applied.
-  void validateVibeReferenceBatch(List<VibeReference> incoming) {
-    _vibeReferences.mergeReferences(
-      state.vibeReferencesV4,
-      incoming,
-      requireAll: true,
-    );
-  }
-
-  /// 移除 V4 Vibe 参考
-  void removeVibeReference(int index) {
-    if (index < 0 || index >= state.vibeReferencesV4.length) return;
-    final newList = [...state.vibeReferencesV4];
-    newList.removeAt(index);
-    _applyVibeReferences(newList);
-  }
-
-  /// 更新 V4 Vibe 参考配置
-  void updateVibeReference(
-    int index, {
-    double? strength,
-    double? infoExtracted,
-    String? vibeEncoding, // 新增：编码哈希
-    bool? enabled,
-  }) {
-    if (index < 0 || index >= state.vibeReferencesV4.length) return;
-    final newList = [...state.vibeReferencesV4];
-    newList[index] = _vibeReferences.updateReference(
-      newList[index],
-      model: state.model,
-      strength: strength,
-      informationExtracted: infoExtracted,
-      vibeEncoding: vibeEncoding,
-      enabled: enabled,
-    );
-    _applyVibeReferences(newList, immediateSave: false);
-  }
-
-  /// 清除所有 V4 Vibe 参考
-  void clearVibeReferences() {
-    _applyVibeReferences(const []);
-  }
-
-  /// 设置 vibe references（替换现有）
-  void setVibeReferences(List<VibeReference> vibes) {
-    VibePerformanceDiagnostics.measureSync(
-      'generation.setVibeReferences',
-      () {
-        // 限制最多 16 个
-        _applyVibeReferences(vibes.take(16).toList());
-      },
-      details: {
-        'inputVibes': vibes.length,
-        'existingVibes': state.vibeReferencesV4.length,
-      },
-    );
-  }
-
-  /// 设置 Vibe 强度标准化开关
-  void setNormalizeVibeStrength(bool value) {
-    state = state.copyWith(normalizeVibeStrength: value);
-    _scheduleGenerationStateSave(immediate: true);
-  }
-
-  // ==================== Vibe Library 操作 ====================
-
-  /// 保存所有当前 Vibes 到库
-  ///
-  /// [name] 库条目名称
-  /// 返回创建的库条目 ID，失败返回 null
-  Future<String?> saveCurrentVibesToLibrary(String name) {
-    return _vibeReferences.saveReferencesToLibrary(
-      state.vibeReferencesV4,
-      model: state.model,
-      name: name,
-    );
-  }
-
-  /// 从库中添加 Vibe
-  ///
-  /// [entryId] 库条目 ID
-  /// 返回是否成功添加
-  Future<bool> addVibeFromLibrary(String entryId) async {
-    if (state.vibeReferencesV4.length >= 16) return false;
-    final vibe = await _vibeReferences.useLibraryEntry(entryId);
-    if (vibe == null || _isDisposed) return false;
-    addVibeReference(vibe);
-    ref.notifyListeners();
-    return true;
-  }
-
-  /// 使用库中的 Vibe 更新指定位置的 Vibe
-  ///
-  /// [index] 当前 vibes 列表中的索引
-  /// [entryId] 库条目 ID
-  /// 返回是否成功更新
-  Future<bool> updateVibeFromLibrary(int index, String entryId) async {
-    if (index < 0 || index >= state.vibeReferencesV4.length) return false;
-    final vibe = await _vibeReferences.useLibraryEntry(entryId);
-    if (vibe == null || _isDisposed || index >= state.vibeReferencesV4.length) {
-      return false;
-    }
-    final references = [...state.vibeReferencesV4];
-    references[index] = vibe;
-    _applyVibeReferences(references);
-    ref.notifyListeners();
-    return true;
-  }
-
-  // ==================== Precise Reference 参数 (V4+ 模型) ====================
-
-  /// 添加 Precise Reference
-  void addPreciseReference(
-    Uint8List image, {
-    required PreciseRefType type,
-    double strength = 1.0,
-    double fidelity = 1.0,
-    bool isNormalizedPng = false,
-    bool? preferSameOutfit,
-  }) {
-    if (isNormalizedPng) {
-      NAIApiUtils.markNormalizedPreciseReferencePng(image);
-    }
-    state = state.copyWith(
-      preciseReferences: [
-        ...state.preciseReferences,
-        PreciseReference(
-          image: image,
-          type: type,
-          preferSameOutfit: preferSameOutfit,
-          strength: strength,
-          fidelity: fidelity,
-        ),
-      ],
-    );
-    _scheduleGenerationStateSave(immediate: true);
-  }
-
-  /// 保留原图，后台准备需要缩放的请求载荷。
-  Future<void> addPreciseReferenceFromImage(
-    Uint8List image, {
-    required PreciseRefType type,
-    double strength = 1.0,
-    double fidelity = 1.0,
-    bool? preferSameOutfit,
-  }) async {
-    addPreciseReference(
-      image,
-      type: type,
-      preferSameOutfit: preferSameOutfit,
-      strength: strength,
-      fidelity: fidelity,
-    );
-
-    if (state.requestPreciseReferenceCapabilities.resizesImages) {
-      await _vibeReferences.normalizePrecisePng(image);
-    }
-  }
-
-  /// 移除 Precise Reference
-  void removePreciseReference(int index) {
-    if (index < 0 || index >= state.preciseReferences.length) return;
-    final newList = [...state.preciseReferences];
-    newList.removeAt(index);
-    state = state.copyWith(preciseReferences: newList);
-    _scheduleGenerationStateSave(immediate: true);
-  }
-
-  /// 更新 Precise Reference 配置
-  void updatePreciseReference(
-    int index, {
-    PreciseRefType? type,
-    double? strength,
-    double? fidelity,
-    bool? enabled,
-  }) {
-    if (index < 0 || index >= state.preciseReferences.length) return;
-    final newList = [...state.preciseReferences];
-    final current = newList[index];
-    newList[index] = current.copyWith(
-      type: type ?? current.type,
-      preferSameOutfit: type == null ? current.preferSameOutfit : null,
-      strength: strength ?? current.strength,
-      fidelity: fidelity ?? current.fidelity,
-      enabled: enabled ?? current.enabled,
-    );
-    state = state.copyWith(preciseReferences: newList);
-    _scheduleGenerationStateSave();
-  }
-
-  /// 更新 Precise Reference 类型
-  void updatePreciseReferenceType(int index, PreciseRefType type) {
-    if (index < 0 || index >= state.preciseReferences.length) return;
-    final newList = [...state.preciseReferences];
-    final current = newList[index];
-    newList[index] = current.copyWith(type: type, preferSameOutfit: null);
-    state = state.copyWith(preciseReferences: newList);
-    _scheduleGenerationStateSave(immediate: true);
-  }
-
-  void updatePreciseReferencePreferSameOutfit(int index, bool? value) {
-    if (index < 0 || index >= state.preciseReferences.length) return;
-    final newList = [...state.preciseReferences];
-    newList[index] = newList[index].copyWith(preferSameOutfit: value);
-    state = state.copyWith(preciseReferences: newList);
-    _scheduleGenerationStateSave(immediate: true);
-  }
-
-  /// 清除所有 Precise Reference
-  void clearPreciseReferences() {
-    state = state.copyWith(preciseReferences: []);
-    _scheduleGenerationStateSave(immediate: true);
-  }
-
-  // ==================== 状态持久化 ====================
-
-  /// 保存当前 Vibe 和精准参考状态。
-  Future<void> saveGenerationState() =>
-      _persistence.save(_generationStateSnapshot);
-
-  /// 恢复调用共享 service 的 single-flight Future；迟到结果不会写入已销毁状态。
-  Future<void> restoreGenerationState() {
-    if (_hasAppliedGenerationStateRestore) return Future<void>.value();
-    final active = _generationStateRestoreInFlight;
-    if (active != null) return active;
-
-    late final Future<void> operation;
-    operation = _restoreGenerationState().whenComplete(() {
-      if (identical(_generationStateRestoreInFlight, operation)) {
-        _generationStateRestoreInFlight = null;
-      }
-    });
-    _generationStateRestoreInFlight = operation;
-    return operation;
-  }
-
-  Future<void> _restoreGenerationState() async {
-    // 恢复失败不能沿 Future.wait 冒泡进 generate()，否则整次生成会无声中断。
-    try {
-      final restored = await _persistence.restore();
-      if (_isDisposed) return;
-      _hasAppliedGenerationStateRestore = restored.isTerminal;
-      if (!restored.shouldApply) return;
-
-      state = state.copyWith(
-        vibeReferencesV4: _vibeReferences.normalize(
-          restored.vibeReferences,
-          currentModel: state.model,
-        ),
-        preciseReferences: restored.preciseReferences,
-        normalizeVibeStrength: restored.normalizeVibeStrength,
-      );
-      if (restored.shouldRewrite) unawaited(saveGenerationState());
-      if (state.requestPreciseReferenceCapabilities.resizesImages) {
-        for (final reference in restored.preciseReferences) {
-          unawaited(_vibeReferences.normalizePrecisePng(reference.image));
-        }
-      }
-    } catch (error, stackTrace) {
-      AppLogger.e('恢复生成状态失败', error, stackTrace, 'GenerationParams');
-    }
-  }
-
-  // ==================== 多角色参数 (V4 模型) ====================
-
-  /// 添加角色
-  void addCharacter(CharacterPrompt character) {
-    state = state.copyWith(characters: [...state.characters, character]);
-  }
-
-  /// 移除角色
-  void removeCharacter(int index) {
-    if (index < 0 || index >= state.characters.length) return;
-    final newList = [...state.characters];
-    newList.removeAt(index);
-    state = state.copyWith(characters: newList);
-  }
-
-  /// 更新角色
-  void updateCharacter(int index, CharacterPrompt character) {
-    if (index < 0 || index >= state.characters.length) return;
-    final newList = [...state.characters];
-    newList[index] = character;
-    state = state.copyWith(characters: newList);
-  }
-
-  /// 清除所有角色
-  void clearCharacters() {
-    state = state.copyWith(characters: []);
-  }
+  Future<void> restoreGenerationState() async {}
+  Future<void> saveGenerationState() async {}
 
   /// 更新生成数量
   void updateNSamples(int nSamples) {

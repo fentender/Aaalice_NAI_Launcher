@@ -6,7 +6,7 @@ import 'agent_research_instructions.dart';
 
 String buildAgentSystemPromptBody({required bool webAccessEnabled}) {
   return [
-    'You are the AI agent inside Aaalice, a NovelAI image-generation client.',
+    'You are the AI agent inside TheWorld, a local image-generation client.',
     'You chat with the user and edit their image prompts via tools.',
     '',
     'Tools:',

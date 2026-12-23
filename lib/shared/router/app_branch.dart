@@ -9,8 +9,6 @@ enum AppBranch {
   promptConfig,
   statistics,
   tagLibrary,
-  vibeLibrary,
-  preciseRefLibrary,
   creation,
 }
 
@@ -23,8 +21,6 @@ const Set<AppBranch> keptAliveAppBranches = {
   AppBranch.promptConfig,
   AppBranch.statistics,
   AppBranch.tagLibrary,
-  AppBranch.vibeLibrary,
-  AppBranch.preciseRefLibrary,
   AppBranch.creation,
 };
 
@@ -37,7 +33,6 @@ const Map<String, AppBranch> globalNavigationShortcutBranches = {
   ShortcutIds.navigateToRandomConfig: AppBranch.promptConfig,
   ShortcutIds.navigateToStatistics: AppBranch.statistics,
   ShortcutIds.navigateToTagLibrary: AppBranch.tagLibrary,
-  ShortcutIds.navigateToVibeLibrary: AppBranch.vibeLibrary,
 };
 
 /// Compact navigation keeps the four highest-frequency destinations visible.

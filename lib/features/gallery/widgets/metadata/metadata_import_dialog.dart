@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/enums/precise_ref_type.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../data/models/gallery/nai_image_metadata.dart';
 import '../../data/models/gallery/nai_metadata_prompt_projection.dart';
@@ -92,22 +91,14 @@ class _MetadataImportDialogState extends State<MetadataImportDialog> {
     final qualityTags = widget.metadata.qualityTags;
     // 默认选择所有角色
     final characterCount = widget.metadata.characterInfos.length;
-    // 默认选择所有Vibe
-    final vibeCount = widget.metadata.vibeReferences.length;
-    // 默认选择所有精准参考
-    final preciseReferenceCount = widget.metadata.preciseReferences.length;
 
     _options = _options.copyWith(
       selectedQualityTags: qualityTags.isNotEmpty ? List.from(qualityTags) : [],
       selectedCharacterIndices: characterCount > 0
           ? List.generate(characterCount, (i) => i)
           : [],
-      selectedVibeIndices: vibeCount > 0
-          ? List.generate(vibeCount, (i) => i)
-          : [],
-      selectedPreciseReferenceIndices: preciseReferenceCount > 0
-          ? List.generate(preciseReferenceCount, (i) => i)
-          : [],
+      selectedVibeIndices: [],
+      selectedPreciseReferenceIndices: [],
     );
   }
 
@@ -537,109 +528,10 @@ class _MetadataImportDialogState extends State<MetadataImportDialog> {
     );
   }
 
-  bool _hasReferenceData() {
-    final metadata = widget.metadata;
-    return metadata.vibeReferences.isNotEmpty ||
-        metadata.preciseReferences.isNotEmpty;
-  }
+  bool _hasReferenceData() => false;
 
   /// 构建参考图分组
-  Widget _buildReferenceSection() {
-    final l10n = context.l10n;
-    final metadata = widget.metadata;
-    final preciseReferences = metadata.preciseReferences;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionTitle(
-          l10n.metadataImport_referenceSection,
-          Icons.auto_awesome,
-        ),
-        const SizedBox(height: 8),
-        if (metadata.vibeReferences.isNotEmpty)
-          _buildParentCheckboxTile(
-            title:
-                'Vibe Transfer (${l10n.metadataImport_countUnit(metadata.vibeReferences.length)})',
-            value: _options.importVibeReferences,
-            hasData: true,
-            onChanged: (v) => setState(
-              () => _options = _options.copyWith(importVibeReferences: v),
-            ),
-            children: metadata.vibeReferences.asMap().entries.map((entry) {
-              final index = entry.key;
-              final vibe = entry.value;
-              return _buildChildCheckboxTile(
-                title: l10n.metadataImport_vibeDetail(
-                  vibe.displayName,
-                  (vibe.strength * 100).toStringAsFixed(0),
-                  (vibe.infoExtracted * 100).toStringAsFixed(0),
-                ),
-                value: _options.selectedVibeIndices.contains(index),
-                onChanged: _options.importVibeReferences
-                    ? (v) => setState(() {
-                        final selected = List<int>.from(
-                          _options.selectedVibeIndices,
-                        );
-                        if (v) {
-                          if (!selected.contains(index)) selected.add(index);
-                        } else {
-                          selected.remove(index);
-                        }
-                        _options = _options.copyWith(
-                          selectedVibeIndices: selected,
-                        );
-                      })
-                    : null,
-              );
-            }).toList(),
-          ),
-        if (preciseReferences.isNotEmpty)
-          _buildParentCheckboxTile(
-            title: l10n.metadataImport_preciseReferenceCount(
-              preciseReferences.length,
-            ),
-            value: _options.importPreciseReferences,
-            hasData: true,
-            onChanged: (v) => setState(
-              () => _options = _options.copyWith(importPreciseReferences: v),
-            ),
-            children: preciseReferences.asMap().entries.map((entry) {
-              final index = entry.key;
-              final reference = entry.value;
-              return _buildChildCheckboxTile(
-                title: l10n.metadataImport_preciseReferenceDetail(
-                  index + 1,
-                  preciseReferenceDescription(
-                    reference.type,
-                    preferSameOutfit: reference.preferSameOutfit,
-                    outfitSupported: true,
-                  ),
-                  (reference.strength * 100).toStringAsFixed(0),
-                  (reference.fidelity * 100).toStringAsFixed(0),
-                ),
-                value: _options.selectedPreciseReferenceIndices.contains(index),
-                onChanged: _options.importPreciseReferences
-                    ? (v) => setState(() {
-                        final selected = List<int>.from(
-                          _options.selectedPreciseReferenceIndices,
-                        );
-                        if (v) {
-                          if (!selected.contains(index)) selected.add(index);
-                        } else {
-                          selected.remove(index);
-                        }
-                        _options = _options.copyWith(
-                          selectedPreciseReferenceIndices: selected,
-                        );
-                      })
-                    : null,
-              );
-            }).toList(),
-          ),
-      ],
-    );
-  }
+  Widget _buildReferenceSection() => const SizedBox.shrink();
 
   /// 构建生成参数分组
   Widget _buildGenerationSection() {

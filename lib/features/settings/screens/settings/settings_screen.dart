@@ -9,7 +9,6 @@ import '../../../../shared/themes/core/layered_surface_style.dart';
 import '../../../../shared/widgets/common/owned_scroll_controller.dart';
 import '../../../../shared/widgets/common/themed_confirm_dialog.dart';
 import '../cloud_sync/cloud_sync_screen.dart';
-import 'sections/account_settings_section.dart';
 import 'sections/appearance_settings_section.dart';
 import 'sections/generation_settings_section.dart';
 import 'sections/storage_settings_section.dart';
@@ -45,7 +44,7 @@ class _SettingsSection {
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({
     super.key,
-    this.initialSection = SettingsSection.account,
+    this.initialSection = SettingsSection.appearance,
     this.initiallyShowDlss = false,
   });
 
@@ -76,7 +75,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void initState() {
     super.initState();
     _selectedSection = widget.initialSection;
-    _showCompactDetail = widget.initialSection != SettingsSection.account;
+    _showCompactDetail = widget.initialSection != SettingsSection.appearance;
     _contentScrollController.addListener(_onContentScroll);
   }
 
@@ -90,7 +89,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         if (!mounted || revision != _externalSectionRevision) return;
         final changed = await _onSectionSelected(
           section,
-          showCompactDetail: section != SettingsSection.account,
+          showCompactDetail: section != SettingsSection.appearance,
         );
         if (!changed) _restoreSelectedSectionInRoute();
       });
@@ -99,13 +98,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   List<_SettingsSection> _buildSections(BuildContext context) {
     return [
-      _SettingsSection(
-        id: SettingsSection.account,
-        icon: Icons.person_outline,
-        selectedIcon: Icons.person,
-        label: context.l10n.settings_account,
-        widget: const AccountSettingsSection(),
-      ),
       _SettingsSection(
         id: SettingsSection.appearance,
         icon: Icons.palette_outlined,

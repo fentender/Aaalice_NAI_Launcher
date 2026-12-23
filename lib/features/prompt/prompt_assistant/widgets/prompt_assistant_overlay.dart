@@ -9,7 +9,6 @@ import '../../../../shared/widgets/common/context_menu_anchor.dart';
 import '../../../../shared/adaptive/adaptive_presenter.dart';
 import '../../../../shared/adaptive/interaction_policy.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../character/data/models/character/character_prompt.dart';
 import '../../providers/fixed_tags_provider.dart';
 import '../../../settings/providers/prompt_editor_preferences_provider.dart';
 import '../../providers/tag_library_page_provider.dart';
@@ -224,7 +223,7 @@ class _PromptAssistantOverlayState
     );
   }
 
-  Future<CharacterPrompt?> _pickReplacementCharacterFromLibrary() async {
+  Future<({String name, String prompt})?> _pickReplacementCharacterFromLibrary() async {
     final entry = await TagLibraryPickerDialog.show(
       context,
       title: context.l10n.reversePrompt_selectReplacementTargetTitle,
@@ -232,12 +231,7 @@ class _PromptAssistantOverlayState
     if (!mounted || entry == null) return null;
 
     ref.read(tagLibraryPageNotifierProvider.notifier).recordUsage(entry.id);
-    final character = CharacterPrompt.create(
-      name: entry.displayName,
-      prompt: entry.content,
-      thumbnailPath: entry.thumbnail,
-    );
-    return character;
+    return (name: entry.displayName, prompt: entry.content);
   }
 
   Future<void> _runAction(

@@ -59,21 +59,6 @@ class _PrivacySettingsSectionState
     );
   }
 
-  Future<void> _editHighAnlasThreshold() async {
-    final settings = ref.read(shareImageSettingsProvider);
-    final result = await _showNumberEditor(
-      title: context.l10n.settings_setHighAnlasCostThresholdTitle,
-      initialValue: settings.highAnlasCostThreshold.toString(),
-      label: context.l10n.settings_threshold,
-      suffix: 'Anlas',
-      helperText: context.l10n.settings_highAnlasCostThresholdHelper,
-      isValid: (value) => value > 0,
-    );
-    if (result == null) return;
-    await ref
-        .read(shareImageSettingsProvider.notifier)
-        .setHighAnlasCostThreshold(result);
-  }
 
   Future<void> _editGenerationInterval() async {
     final settings = ref.read(shareImageSettingsProvider);
@@ -202,37 +187,6 @@ class _PrivacySettingsSectionState
                             .read(shareImageSettingsProvider.notifier)
                             .setPreventOverwrite(value);
                       }
-                    : null,
-              ),
-              SwitchListTile(
-                secondary: const Icon(Icons.toll_outlined),
-                title: Text(context.l10n.settings_warnHighAnlasCostTitle),
-                subtitle: Text(
-                  context.l10n.settings_warnHighAnlasCostSubtitle(
-                    shareSettings.highAnlasCostThreshold,
-                  ),
-                ),
-                value: shareSettings.warnHighAnlasCost,
-                onChanged: shareSettings.protectionMode
-                    ? (value) async {
-                        await ref
-                            .read(shareImageSettingsProvider.notifier)
-                            .setWarnHighAnlasCost(value);
-                      }
-                    : null,
-              ),
-              ListTile(
-                enabled:
-                    shareSettings.protectionMode &&
-                    shareSettings.warnHighAnlasCost,
-                leading: const Icon(Icons.speed_outlined),
-                title: Text(context.l10n.settings_highAnlasCostThresholdTitle),
-                subtitle: Text('${shareSettings.highAnlasCostThreshold} Anlas'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap:
-                    shareSettings.protectionMode &&
-                        shareSettings.warnHighAnlasCost
-                    ? _editHighAnlasThreshold
                     : null,
               ),
               SwitchListTile(

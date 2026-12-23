@@ -7,7 +7,6 @@ import 'package:path_provider/path_provider.dart';
 import '../constants/storage_keys.dart';
 import '../utils/app_logger.dart';
 import '../utils/hive_storage_helper.dart';
-import '../utils/vibe_library_path_helper.dart';
 
 /// 数据迁移服务
 ///
@@ -52,15 +51,8 @@ class DataMigrationService {
       AppLogger.i('Hive 存储路径: $hivePath', 'DataMigration');
       result.hiveMigrated = true;
 
-      // 2. Vibe 库迁移（触发路径初始化和迁移）
-      onProgress?.call('迁移 Vibe 库数据', 0.4);
-      final vibePath = await VibeLibraryPathHelper.instance.getPath();
-      onProgress?.call('Vibe 库迁移完成', 0.65);
-      AppLogger.i('Vibe 库路径: $vibePath', 'DataMigration');
-      result.vibeMigrated = true;
-
-      // 3. 图片存储迁移（触发路径初始化和迁移）
-      onProgress?.call('迁移图片存储数据', 0.7);
+      // 2. 图片存储迁移（触发路径初始化和迁移）
+      onProgress?.call('迁移图片存储数据', 0.5);
       final imagePath = await _migrateImageStorage();
       onProgress?.call('图片存储迁移完成', 0.95);
       AppLogger.i('图片存储路径: $imagePath', 'DataMigration');
@@ -303,8 +295,7 @@ class MigrationResult {
   String? error;
 
   /// 是否全部成功
-  bool get isSuccess =>
-      hiveMigrated && vibeMigrated && imageMigrated && error == null;
+  bool get isSuccess => hiveMigrated && imageMigrated && error == null;
 
   @override
   String toString() {

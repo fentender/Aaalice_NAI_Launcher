@@ -1,22 +1,16 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:super_clipboard/super_clipboard.dart';
 
 import '../../features/agent/agent/resources/agent_chat_resource_reference.dart';
 import '../../core/utils/file_name_sanitizer.dart';
 import '../../core/utils/image_share_sanitizer.dart';
-import '../../features/generation/utils/vibe_export_utils.dart';
-import '../../features/generation/data/services/precise_ref_library_archive_service.dart';
-import '../../features/generation/data/services/precise_ref_library_storage_service.dart';
 import '../../features/agent/agent_chat/services/agent_resource_resolver.dart';
 import '../../features/agent/agent_chat/services/online_gallery_resource_identity.dart';
 import '../../features/generation/providers/copy_drag_watermark_provider.dart';
 import '../../features/settings/providers/share_image_settings_provider.dart';
-import '../../features/generation/providers/vibe_library_provider.dart';
 import '../../features/gallery/providers/online_gallery_provider.dart';
 import '../widgets/common/card_drag_resource.dart';
 import 'card_image_drag_factory.dart';
@@ -46,44 +40,11 @@ class CardResourceDragFactory {
     Future<Uint8List> Function() prepare;
     switch (reference.kind) {
       case AgentChatResourceKind.vibeLibraryEntry:
-        final owner = _ref.read(vibeLibraryNotifierProvider.notifier);
-        final entry = owner.getEntryById(reference.resourceId);
-        if (entry == null) {
-          throw StateError('Vibe is unavailable: ${reference.resourceId}');
-        }
-        extension = entry.isBundle ? 'naiv4vibebundle' : 'naiv4vibe';
-        format = _portableFormat(extension);
-        prepare = () async {
-          final entries = await owner.resolveEntriesByIds([
-            reference.resourceId,
-          ]);
-          if (entries.length != 1) {
-            throw StateError('Vibe is unavailable: ${reference.resourceId}');
-          }
-          return VibeExportUtils.portableEntryBytes(entries.single);
-        };
+        throw StateError('Vibe is unavailable: ${reference.resourceId}');
       case AgentChatResourceKind.preciseRefLibraryEntry:
-        extension = PreciseRefLibraryArchiveService.extension;
-        format = _portableFormat(extension);
-        final storage = _ref.read(preciseRefLibraryStorageServiceProvider);
-        prepare = () async {
-          final entry = (await storage.getAllEntries())
-              .where((entry) => entry.id == reference.resourceId)
-              .single;
-          final root = await getTemporaryDirectory();
-          final directory = await Directory(
-            '${root.path}/card-drag',
-          ).createTemp();
-          final file = File('${directory.path}/$name.$extension');
-          try {
-            await PreciseRefLibraryArchiveService(
-              storage,
-            ).exportToPath(entries: [entry], outputPath: file.path);
-            return await file.readAsBytes();
-          } finally {
-            await directory.delete(recursive: true);
-          }
-        };
+        throw StateError(
+          'Precise reference is unavailable: ${reference.resourceId}',
+        );
       case AgentChatResourceKind.tagLibraryEntry:
       case AgentChatResourceKind.fixedTag:
         extension = 'txt';

@@ -291,7 +291,7 @@ void main() {
 
       final notifier = container.read(agentSettingsProvider.notifier);
       final builtIn = notifier.buildDefaultSystemPrompt();
-      expect(builtIn, startsWith('You are the AI agent inside Aaalice'));
+      expect(builtIn, startsWith('You are the AI agent inside TheWorld'));
       expect(builtIn, isNot(contains(temp.path)));
       expect(builtIn, isNot(contains('<name>test-skill</name>')));
 

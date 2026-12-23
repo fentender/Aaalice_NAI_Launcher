@@ -1,7 +1,7 @@
 import 'dart:math' show Random;
 
 import '../../../../core/constants/model_capabilities.dart';
-import '../../../character/data/models/character/character_prompt.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt/tag_gender.dart';
 import '../models/prompt/official_wordlist.dart';
 import '../models/prompt/random_prompt_result.dart';
 import 'official_wordlist_errata.dart';

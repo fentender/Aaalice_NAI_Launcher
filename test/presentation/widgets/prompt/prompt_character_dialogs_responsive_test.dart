@@ -8,7 +8,7 @@ import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/prompt/providers/prompt_regex_rules_provider.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/tag_library_page_provider.dart';
-import 'package:nai_launcher/features/character/widgets/character/add_to_library_dialog.dart';
+import 'package:nai_launcher/shared/widgets/common/add_to_library_dialog.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/regex_rules_dialog.dart';
 import 'package:nai_launcher/features/settings/widgets/shortcuts/shortcut_help_dialog.dart';
 
@@ -124,7 +124,7 @@ class _PanelTestHost extends StatelessWidget {
           FilledButton(
             onPressed: () => AddToLibraryDialog.show(
               context,
-              name: 'Alice',
+              defaultName: 'Alice',
               content: '1girl, portrait',
             ),
             child: const Text('Library'),

@@ -8,14 +8,10 @@ import '../../../shared/router/app_routes.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../../../shared/widgets/common/app_toast.dart';
 import '../../artwork/screens/generation/creation_actions.dart';
-import '../../character/providers/character_prompt_provider.dart';
-import '../../character/data/models/character/character_prompt.dart' as role;
-import '../../character/utils/character_center_resolver.dart';
 import '../../generation/data/models/image/image_params.dart';
 import '../../generation/providers/generation/creation_parameters.dart';
 import '../../generation/providers/generation/image_workflow_controller.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';
-import '../../generation/providers/generation/resolved_canvas_prompt_provider.dart';
 import '../../generation/providers/image_generation_provider.dart';
 import '../providers/prompt_maximize_provider.dart';
 import 'prompt_scheme_sheet.dart';
@@ -86,16 +82,7 @@ Future<void> openSchemeCanvas(
   final paramsProvider = generationParamsNotifierProvider;
   final current = ref.read(paramsProvider);
   final editor = ref.read(paramsProvider.notifier);
-  final characters = [
-    for (var index = 2; index < fields.length; index += 2)
-      CharacterPrompt(
-        prompt: fields[index],
-        negativePrompt: fields[index + 1],
-        position: scheme.characters.elementAtOrNull(index ~/ 2 - 1)?.position,
-        positionX: scheme.characters.elementAtOrNull(index ~/ 2 - 1)?.centerX,
-        positionY: scheme.characters.elementAtOrNull(index ~/ 2 - 1)?.centerY,
-      ),
-  ];
+  const characters = <Never>[];
   var params = current;
   final workflow = options.parameters ? scheme.workflow : null;
   final saved = options.parameters ? scheme.settings : null;
@@ -119,8 +106,8 @@ Future<void> openSchemeCanvas(
         workflow?.id,
         needsNegative:
             fields[1].isNotEmpty ||
-            characters.any((character) => character.negativePrompt.isNotEmpty),
-        needsCharacters: characters.isNotEmpty,
+            false,
+        needsCharacters: false,
       )) {
         AppToast.warning(context, l.scheme_incompatible);
         return;
@@ -218,50 +205,11 @@ Future<void> openSchemeCanvas(
     maskImage: null,
     action: ImageGenerationAction.generate,
     isOutpaint: false,
-    characters: characters,
-    useCoords: scheme.useCoords,
   );
   editor.applyCreationParameters(resolved);
-  ref.read(resolvedCanvasPromptProvider.notifier).useResolved(resolved);
-  ref.read(characterPromptNotifierProvider.notifier).replaceCharacters([
-    for (final (index, character) in characters.indexed)
-      _canvasCharacter(character, index, characters.length, l.studio_character),
-  ], globalAiChoice: !scheme.useCoords);
   final router = GoRouter.of(context);
   Navigator.pop(context);
   router.go(AppRoutes.generation);
-}
-
-role.CharacterPrompt _canvasCharacter(
-  CharacterPrompt character,
-  int index,
-  int total,
-  String label,
-) {
-  final hasPosition =
-      character.position != null ||
-      character.positionX != null && character.positionY != null;
-  final center = CharacterCenterResolver.resolve(
-    character,
-    index: index,
-    total: total,
-    useCoords: hasPosition,
-  );
-  return role.CharacterPrompt.create(
-    name: '$label ${index + 1}',
-    prompt: character.prompt,
-    negativePrompt: character.negativePrompt,
-    positionMode: hasPosition
-        ? role.CharacterPositionMode.custom
-        : role.CharacterPositionMode.aiChoice,
-    customPosition: hasPosition
-        ? role.CharacterPosition(
-            mode: role.CharacterPositionMode.custom,
-            row: center.y,
-            column: center.x,
-          )
-        : null,
-  );
 }
 
 class _CanvasSettings extends StatefulWidget {

@@ -5,8 +5,6 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import '../../../../../core/constants/api_constants.dart';
 import '../../../../../core/constants/model_capabilities.dart';
 import '../../../../../core/enums/image_model_mode.dart';
-import '../../../../../core/enums/precise_ref_type.dart';
-import '../vibe/vibe_reference.dart';
 
 part 'image_params.freezed.dart';
 part 'image_params.g.dart';
@@ -25,62 +23,6 @@ extension ImageGenerationActionExtension on ImageGenerationAction {
         return 'infill';
     }
   }
-}
-
-/// 精准参考图片配置
-@freezed
-abstract class PreciseReference with _$PreciseReference {
-  const factory PreciseReference({
-    /// 参考图像数据
-    required Uint8List image,
-
-    /// Precise Reference 类型
-    required PreciseRefType type,
-
-    bool? preferSameOutfit,
-
-    /// 参考强度的数值输入不限范围，滑条上限由模型决定。
-    @Default(1.0) double strength,
-
-    /// 保真度（数值输入不设前端上下限，滑条范围 0-1）
-    @Default(1.0) double fidelity,
-
-    /// 是否参与下一次生成请求。
-    @Default(true) bool enabled,
-  }) = _PreciseReference;
-}
-
-/// 多角色提示词配置 (仅 V4 模型支持)
-@freezed
-abstract class CharacterPrompt with _$CharacterPrompt {
-  const CharacterPrompt._();
-
-  const factory CharacterPrompt({
-    /// 角色描述提示词
-    required String prompt,
-
-    /// 角色负向提示词
-    @Default('') String negativePrompt,
-
-    /// 角色位置 X (0-1, 可选)
-    double? positionX,
-
-    /// 角色位置 Y (0-1, 可选)
-    double? positionY,
-
-    /// 角色位置 (A1-E5 网格, 可选, V4+ 使用)
-    String? position,
-  }) = _CharacterPrompt;
-
-  /// 转换为 API 请求格式
-  Map<String, dynamic> toApiJson() => {
-    'prompt': prompt,
-    if (negativePrompt.isNotEmpty) 'uc': negativePrompt,
-    if (position != null) 'position': position,
-    // 如果使用旧版坐标格式
-    if (position == null && positionX != null && positionY != null)
-      'position': {'x': positionX, 'y': positionY},
-  };
 }
 
 /// 图像生成参数模型
@@ -241,30 +183,6 @@ abstract class ImageParams with _$ImageParams {
     @JsonKey(includeFromJson: false, includeToJson: false)
     bool isOutpaint,
 
-    // ========== Vibe Transfer 参数 ==========
-
-    /// V4 Vibe 参考列表 (支持预编码和原始图片)
-    @Default([])
-    @JsonKey(includeFromJson: false, includeToJson: false)
-    List<VibeReference> vibeReferencesV4,
-
-    /// 是否标准化多个 Vibe 参考的强度值
-    @Default(true) bool normalizeVibeStrength,
-
-    // ========== Precise Reference 参数 (仅 V4+ 模型) ==========
-
-    /// Precise Reference 图列表
-    @Default([])
-    @JsonKey(includeFromJson: false, includeToJson: false)
-    List<PreciseReference> preciseReferences,
-
-    // ========== 多角色参数 (仅 V4 模型) ==========
-
-    /// 角色列表
-    @Default([])
-    @JsonKey(includeFromJson: false, includeToJson: false)
-    List<CharacterPrompt> characters,
-
     // ========== UI 状态 ==========
 
     /// 高级选项面板展开状态
@@ -360,10 +278,6 @@ extension ImageParamsExtension on ImageParams {
       ucPreset: fixed.ucPreset,
       omitUcPresetTagHint: false,
       negativePrompt: '',
-      characters: [
-        for (final character in characters)
-          character.copyWith(negativePrompt: ''),
-      ],
     );
   }
 
@@ -405,29 +319,6 @@ extension ImageParamsExtension on ImageParams {
     }
     return smea && smeaDyn;
   }
-
-  /// 检查是否启用了多角色
-  bool get hasCharacters => characters.isNotEmpty;
-
-  /// 检查是否启用了 V4 Vibe Transfer
-  bool get hasVibeReferencesV4 => enabledVibeReferencesV4.isNotEmpty;
-
-  /// 检查是否有任何 Vibe 参考
-  bool get hasAnyVibeReferences => enabledVibeReferencesV4.isNotEmpty;
-
-  /// 检查是否启用了 Precise Reference
-  bool get hasPreciseReferences => enabledPreciseReferences.isNotEmpty;
-
-  /// 启用的精准参考数量。
-  int get preciseReferenceCount => enabledPreciseReferences.length;
-
-  /// 启用的 V4 Vibe Transfer 参考。
-  List<VibeReference> get enabledVibeReferencesV4 =>
-      vibeReferencesV4.where((reference) => reference.enabled).toList();
-
-  /// 启用的 Precise Reference 参考。
-  List<PreciseReference> get enabledPreciseReferences =>
-      preciseReferences.where((reference) => reference.enabled).toList();
 
   /// 检查是否为 img2img 模式
   bool get isImg2Img =>
