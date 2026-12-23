@@ -204,6 +204,43 @@
   "showroom_restoreAll": "Restore all",
   "showroom_displayChanged": "The showcase or connection changed. Refresh and try again.",
   "showroom_syncFailed": "Could not sync the images. Check your connection and try again.",
+  "showroom_displayAndWorks": "Display & Works",
+  "showroom_addDisplay": "Display",
+  "showroom_replaceSlot": "Replace",
+  "showroom_removeDisplay": "Remove",
+  "showroom_adjustFocus": "Focus",
+  "showroom_moveLeft": "Move left",
+  "showroom_moveRight": "Move right",
+  "showroom_moveToScene": "Move to scene",
+  "showroom_scenePortrait": "Portrait",
+  "showroom_sceneLandscape": "Landscape",
+  "showroom_sceneCity": "City",
+  "showroom_sceneCoverBadge": "Cover",
+  "showroom_defaultBadge": "Default",
+  "showroom_customQueue": "Extra displays",
+  "showroom_fixedScenesHint": "First 3 scene slots fall back to default samples",
+  "showroom_pickReplaceHint": "Tap a work below to replace {slot}",
+  "@showroom_pickReplaceHint": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "showroom_displayNumber": "Display {number}",
+  "@showroom_displayNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "showroom_legacyGatewayLimit": "The connected PC gateway supports up to 3 display slots. Update it to sync more.",
+  "showroom_discardTitle": "Discard unsynced changes?",
+  "showroom_discardKeep": "Keep editing",
+  "showroom_discardConfirm": "Discard",
+  "showroom_focusHint": "Drag the image to adjust crop focus",
+  "showroom_cachedOffline": "Showing local cache",
   "showroom_average": "≈ {seconds} s",
   "showroom_count": "{count} timed",
   "showroom_conflict": "These settings will be adjusted to suit the new model: {fields}.",

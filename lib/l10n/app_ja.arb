@@ -204,6 +204,43 @@
   "showroom_restoreAll": "すべて元に戻す",
   "showroom_displayChanged": "展示画像または接続が変わりました。更新して再試行してください。",
   "showroom_syncFailed": "展示画像を同期できませんでした。接続を確認して再試行してください。",
+  "showroom_displayAndWorks": "展示と作品",
+  "showroom_addDisplay": "展示",
+  "showroom_replaceSlot": "差替",
+  "showroom_removeDisplay": "外す",
+  "showroom_adjustFocus": "焦点",
+  "showroom_moveLeft": "前へ",
+  "showroom_moveRight": "後ろへ",
+  "showroom_moveToScene": "シーンへ",
+  "showroom_scenePortrait": "人物",
+  "showroom_sceneLandscape": "風景",
+  "showroom_sceneCity": "都市",
+  "showroom_sceneCoverBadge": "表紙",
+  "showroom_defaultBadge": "既定",
+  "showroom_customQueue": "追加展示",
+  "showroom_fixedScenesHint": "先頭3枠は未設定時に既定サンプルを表示",
+  "showroom_pickReplaceHint": "下の作品を選んで {slot} を差し替え",
+  "@showroom_pickReplaceHint": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "showroom_displayNumber": "展示 {number}",
+  "@showroom_displayNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "showroom_legacyGatewayLimit": "接続中のPCゲートウェイは3枠まで対応しています。追加するにはPC側を更新してください。",
+  "showroom_discardTitle": "未同期の変更を破棄しますか？",
+  "showroom_discardKeep": "編集を続ける",
+  "showroom_discardConfirm": "破棄",
+  "showroom_focusHint": "ドラッグして切り抜き焦点を調整",
+  "showroom_cachedOffline": "ローカルキャッシュを表示中",
   "showroom_average": "約 {seconds} 秒",
   "showroom_count": "計測済み {count} 枚",
   "showroom_conflict": "以下の設定は引き継げないため変更されます：{fields}。",

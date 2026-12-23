@@ -1121,6 +1121,144 @@ abstract class AppLocalizations {
   /// **'Could not sync the images. Check your connection and try again.'**
   String get showroom_syncFailed;
 
+  /// No description provided for @showroom_displayAndWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'Display & Works'**
+  String get showroom_displayAndWorks;
+
+  /// No description provided for @showroom_addDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Display'**
+  String get showroom_addDisplay;
+
+  /// No description provided for @showroom_replaceSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get showroom_replaceSlot;
+
+  /// No description provided for @showroom_removeDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get showroom_removeDisplay;
+
+  /// No description provided for @showroom_adjustFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get showroom_adjustFocus;
+
+  /// No description provided for @showroom_moveLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Move left'**
+  String get showroom_moveLeft;
+
+  /// No description provided for @showroom_moveRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Move right'**
+  String get showroom_moveRight;
+
+  /// No description provided for @showroom_moveToScene.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to scene'**
+  String get showroom_moveToScene;
+
+  /// No description provided for @showroom_scenePortrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait'**
+  String get showroom_scenePortrait;
+
+  /// No description provided for @showroom_sceneLandscape.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape'**
+  String get showroom_sceneLandscape;
+
+  /// No description provided for @showroom_sceneCity.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get showroom_sceneCity;
+
+  /// No description provided for @showroom_sceneCoverBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover'**
+  String get showroom_sceneCoverBadge;
+
+  /// No description provided for @showroom_defaultBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get showroom_defaultBadge;
+
+  /// No description provided for @showroom_customQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra displays'**
+  String get showroom_customQueue;
+
+  /// No description provided for @showroom_fixedScenesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'First 3 scene slots fall back to default samples'**
+  String get showroom_fixedScenesHint;
+
+  /// No description provided for @showroom_pickReplaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a work below to replace {slot}'**
+  String showroom_pickReplaceHint(String slot);
+
+  /// No description provided for @showroom_displayNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Display {number}'**
+  String showroom_displayNumber(int number);
+
+  /// No description provided for @showroom_legacyGatewayLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The connected PC gateway supports up to 3 display slots. Update it to sync more.'**
+  String get showroom_legacyGatewayLimit;
+
+  /// No description provided for @showroom_discardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard unsynced changes?'**
+  String get showroom_discardTitle;
+
+  /// No description provided for @showroom_discardKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get showroom_discardKeep;
+
+  /// No description provided for @showroom_discardConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get showroom_discardConfirm;
+
+  /// No description provided for @showroom_focusHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the image to adjust crop focus'**
+  String get showroom_focusHint;
+
+  /// No description provided for @showroom_cachedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing local cache'**
+  String get showroom_cachedOffline;
+
   /// No description provided for @showroom_average.
   ///
   /// In en, this message translates to:

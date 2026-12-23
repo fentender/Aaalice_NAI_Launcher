@@ -1,0 +1,173 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+import '../generation/data/datasources/remote/local_image_api.dart';
+
+class CachedCatalogSnapshot {
+  const CachedCatalogSnapshot({
+    required this.version,
+    required this.models,
+    required this.showcase,
+  });
+
+  final String version;
+  final List<LocalImageModel> models;
+  final Map<String, Map<String, dynamic>> showcase;
+}
+
+/// 模型展厅本地持久化缓存（目录快照 + 内容寻址样片/展图字节）。
+class ShowroomCache {
+  ShowroomCache({Future<Directory> Function()? directoryProvider})
+    : _directoryProvider = directoryProvider ?? _defaultDirectory;
+
+  static final ShowroomCache instance = ShowroomCache();
+
+  static Future<Directory> _defaultDirectory() async {
+    final base = await getApplicationSupportDirectory();
+    return Directory(p.join(base.path, 'showroom_cache'));
+  }
+
+  static final _safeId = RegExp(r'^[a-zA-Z0-9_-]+$');
+
+  final Future<Directory> Function() _directoryProvider;
+  Directory? _root;
+
+  Future<Directory?> _ensureRoot() async {
+    if (_root != null) return _root;
+    try {
+      final dir = await _directoryProvider();
+      await dir.create(recursive: true);
+      _root = dir;
+      return dir;
+    } on Object {
+      // 无插件平台（如未 mock path_provider 的纯单元测试）优雅降级为纯内存。
+      return null;
+    }
+  }
+
+  Future<Directory?> _ensureSamplesDir() async {
+    final root = await _ensureRoot();
+    if (root == null) return null;
+    try {
+      final dir = Directory(p.join(root.path, 'samples'));
+      await dir.create(recursive: true);
+      return dir;
+    } on FileSystemException {
+      return null;
+    }
+  }
+
+  String _catalogFileName(String peerKey) =>
+      'catalog_${sha256.convert(utf8.encode(peerKey)).toString().substring(0, 24)}.json';
+
+  Future<void> _writeAtomic(File target, List<int> bytes) async {
+    final temp = File(
+      '${target.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
+    );
+    try {
+      await temp.writeAsBytes(bytes, flush: true);
+      await temp.rename(target.path);
+    } on FileSystemException {
+      if (await temp.exists()) {
+        await temp.delete().catchError((_) => temp);
+      }
+    }
+  }
+
+  Future<CachedCatalogSnapshot?> loadCatalog(String peerKey) async {
+    if (peerKey.isEmpty) return null;
+    final root = await _ensureRoot();
+    if (root == null) return null;
+    final file = File(p.join(root.path, _catalogFileName(peerKey)));
+    try {
+      if (!await file.exists()) return null;
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded case {
+        'models': final List rawModels,
+        'showcase': final Map rawShowcase,
+      }) {
+        final models = List<LocalImageModel>.unmodifiable(
+          rawModels.map(LocalImageModel.fromJson),
+        );
+        final showcase = <String, Map<String, dynamic>>{
+          for (final entry in rawShowcase.entries)
+            if (entry.key is String && entry.value is Map)
+              entry.key as String: Map<String, dynamic>.from(
+                entry.value as Map,
+              ),
+        };
+        final version = (decoded['version'] as String?) ?? '';
+        return CachedCatalogSnapshot(
+          version: version,
+          models: models,
+          showcase: showcase,
+        );
+      }
+      return null;
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<void> saveCatalog(
+    String peerKey, {
+    required String version,
+    required List<LocalImageModel> models,
+    required Map<String, Map<String, dynamic>> showcase,
+  }) async {
+    if (peerKey.isEmpty) return;
+    final root = await _ensureRoot();
+    if (root == null) return;
+    final file = File(p.join(root.path, _catalogFileName(peerKey)));
+    final payload = jsonEncode({
+      'version': version,
+      'models': [for (final m in models) m.toJson()],
+      'showcase': showcase,
+    });
+    await _writeAtomic(file, utf8.encode(payload));
+  }
+
+  Future<Uint8List?> readSample(String resource) async {
+    if (!_safeId.hasMatch(resource)) return null;
+    final dir = await _ensureSamplesDir();
+    if (dir == null) return null;
+    final file = File(p.join(dir.path, resource));
+    try {
+      if (!await file.exists()) return null;
+      final bytes = await file.readAsBytes();
+      return bytes.isEmpty ? null : bytes;
+    } on FileSystemException {
+      return null;
+    }
+  }
+
+  Future<void> writeSample(String resource, Uint8List bytes) async {
+    if (!_safeId.hasMatch(resource) || bytes.isEmpty) return;
+    final dir = await _ensureSamplesDir();
+    if (dir == null) return;
+    final file = File(p.join(dir.path, resource));
+    await _writeAtomic(file, bytes);
+  }
+
+  /// 后台清理不再被有效模型目录引用的过期展图/样片缓存文件。
+  Future<void> pruneSamples(Set<String> keep) async {
+    final dir = await _ensureSamplesDir();
+    if (dir == null) return;
+    try {
+      await for (final entity in dir.list(followLinks: false)) {
+        if (entity is! File) continue;
+        final name = p.basename(entity.path);
+        if (name.endsWith('.tmp') || keep.contains(name)) continue;
+        await entity.delete().catchError((_) => entity);
+      }
+    } on FileSystemException {
+      // 忽略并发清理或临时 IO 异常，下次刷新时继续回收。
+    }
+  }
+}

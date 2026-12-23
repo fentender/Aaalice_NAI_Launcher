@@ -531,6 +531,79 @@ class AppLocalizationsZh extends AppLocalizations {
   String get showroom_syncFailed => '展图同步失败，请检查连接后重试。';
 
   @override
+  String get showroom_displayAndWorks => '展图与作品';
+
+  @override
+  String get showroom_addDisplay => '展图';
+
+  @override
+  String get showroom_replaceSlot => '替换';
+
+  @override
+  String get showroom_removeDisplay => '移出';
+
+  @override
+  String get showroom_adjustFocus => '调焦点';
+
+  @override
+  String get showroom_moveLeft => '前移';
+
+  @override
+  String get showroom_moveRight => '后移';
+
+  @override
+  String get showroom_moveToScene => '移至场景';
+
+  @override
+  String get showroom_scenePortrait => '人像';
+
+  @override
+  String get showroom_sceneLandscape => '风景';
+
+  @override
+  String get showroom_sceneCity => '城市';
+
+  @override
+  String get showroom_sceneCoverBadge => '封面';
+
+  @override
+  String get showroom_defaultBadge => '默认';
+
+  @override
+  String get showroom_customQueue => '自由展图';
+
+  @override
+  String get showroom_fixedScenesHint => '前 3 位固定场景，未设置时自动用默认样片';
+
+  @override
+  String showroom_pickReplaceHint(String slot) {
+    return '点下方作品可替换 $slot';
+  }
+
+  @override
+  String showroom_displayNumber(int number) {
+    return '展图 $number';
+  }
+
+  @override
+  String get showroom_legacyGatewayLimit => '当前电脑端服务仅支持 3 张展图，请更新电脑端后再同步更多展图。';
+
+  @override
+  String get showroom_discardTitle => '放弃未同步的改动？';
+
+  @override
+  String get showroom_discardKeep => '继续编辑';
+
+  @override
+  String get showroom_discardConfirm => '放弃改动';
+
+  @override
+  String get showroom_focusHint => '拖动图片调整裁切焦点';
+
+  @override
+  String get showroom_cachedOffline => '当前显示本地缓存';
+
+  @override
   String showroom_average(Object seconds) {
     return '约 $seconds 秒';
   }
@@ -15195,6 +15268,79 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get showroom_syncFailed => '展圖同步失敗，請檢查連線後重試。';
+
+  @override
+  String get showroom_displayAndWorks => '展圖與作品';
+
+  @override
+  String get showroom_addDisplay => '展圖';
+
+  @override
+  String get showroom_replaceSlot => '替換';
+
+  @override
+  String get showroom_removeDisplay => '移出';
+
+  @override
+  String get showroom_adjustFocus => '調焦點';
+
+  @override
+  String get showroom_moveLeft => '前移';
+
+  @override
+  String get showroom_moveRight => '後移';
+
+  @override
+  String get showroom_moveToScene => '移至場景';
+
+  @override
+  String get showroom_scenePortrait => '人像';
+
+  @override
+  String get showroom_sceneLandscape => '風景';
+
+  @override
+  String get showroom_sceneCity => '城市';
+
+  @override
+  String get showroom_sceneCoverBadge => '封面';
+
+  @override
+  String get showroom_defaultBadge => '預設';
+
+  @override
+  String get showroom_customQueue => '自由展圖';
+
+  @override
+  String get showroom_fixedScenesHint => '前 3 位固定場景，未設定時自動用預設樣片';
+
+  @override
+  String showroom_pickReplaceHint(String slot) {
+    return '點下方作品可替換 $slot';
+  }
+
+  @override
+  String showroom_displayNumber(int number) {
+    return '展圖 $number';
+  }
+
+  @override
+  String get showroom_legacyGatewayLimit => '目前電腦端服務僅支援 3 張展圖，請更新電腦端後再同步更多展圖。';
+
+  @override
+  String get showroom_discardTitle => '放棄未同步的改動？';
+
+  @override
+  String get showroom_discardKeep => '繼續編輯';
+
+  @override
+  String get showroom_discardConfirm => '放棄改動';
+
+  @override
+  String get showroom_focusHint => '拖曳圖片調整裁切焦點';
+
+  @override
+  String get showroom_cachedOffline => '目前顯示本機快取';
 
   @override
   String showroom_average(Object seconds) {

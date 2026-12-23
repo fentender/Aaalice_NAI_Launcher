@@ -138,10 +138,14 @@ class LocalGenerationController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Map<String, dynamic>? showcase(String id) => _api?.showcase[id];
+  Map<String, dynamic>? showcase(String id) =>
+      _connection.activeCatalog?.showcase[id] ?? _api?.showcase[id];
+
+  Uint8List? sampleSync(String resource) =>
+      _connection.activeCatalog?.sampleSync(resource);
 
   Future<Uint8List> sample(String resource) =>
-      _connection.catalog!.sample(resource);
+      _connection.activeCatalog!.sample(resource);
 
   /// 只写打开编辑器时看到的那台电脑和那个版本。重新配对或刷新后旧草稿不得转投。
   Future<bool> syncDisplay(
@@ -151,8 +155,13 @@ class LocalGenerationController extends ChangeNotifier {
     final api = _api;
     final model = card['id'] as String;
     if (api == null || !identical(showcase(model), card)) return false;
-    await api.updateDisplay(model, card['version'] as String, slots);
+    final updated = await api.updateDisplay(
+      model,
+      card['version'] as String,
+      slots,
+    );
     if (!_ref.mounted || api != _api) return false;
+    _connection.patchCard(updated);
     notifyListeners();
     return true;
   }
@@ -164,7 +173,8 @@ class LocalGenerationController extends ChangeNotifier {
   String get code => _connection.code;
   LocalPhase get phase => _phase;
   String? get error => _error;
-  List<LocalImageModel> get models => _connection.catalog?.models ?? const [];
+  List<LocalImageModel> get models =>
+      _connection.activeCatalog?.models ?? const [];
   bool get connected => _api != null;
   bool get restoringConnection => _restoring != null;
   Map<String, List<Object>> get results => _results;
@@ -188,7 +198,7 @@ class LocalGenerationController extends ChangeNotifier {
   }
 
   Map<String, String> get canvasChoices =>
-      _connection.catalog?.choices ?? const {};
+      _connection.activeCatalog?.choices ?? const {};
 
   String canvasOperation(ImageWorkflowState workflow, ImageParams params) =>
       switch (workflow.mode) {
@@ -385,7 +395,12 @@ class LocalGenerationController extends ChangeNotifier {
   }
 
   Future<void> _connectSaved(String saved) async {
-    await _connection.reconnect(saved);
+    await _connection.reconnect(
+      saved,
+      onCached: () {
+        if (_ref.mounted) notifyListeners();
+      },
+    );
     _resetCatalog();
   }
 
@@ -414,9 +429,15 @@ class LocalGenerationController extends ChangeNotifier {
 
   Future<void> refresh() async {
     if (busy || hasJob) return;
+    final previousVersion = _connection.catalog?.version;
     await _run(LocalPhase.connecting, () async {
       await _connection.refresh();
-      _drafts.clear();
+      final nextVersion = _connection.catalog?.version;
+      if (previousVersion == null ||
+          previousVersion.isEmpty ||
+          nextVersion != previousVersion) {
+        _drafts.clear();
+      }
       if (_selection == null || _selection!.isEmpty) {
         _selection = canvasChoices.keys.firstOrNull;
       }

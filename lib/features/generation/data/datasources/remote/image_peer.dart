@@ -254,12 +254,15 @@ class _Link {
       options.headers[Headers.contentLengthHeader]?.toString() ?? '0',
     );
     if (size > _limit) throw const FormatException('Request > 48 MiB');
+    final ifNoneMatch = options.headers['If-None-Match']?.toString();
     await channel.send(
       RTCDataChannelMessage(
         jsonEncode({
           'method': options.method,
           'path': options.path,
           'size': size,
+          if (ifNoneMatch != null && ifNoneMatch.isNotEmpty)
+            'if_none_match': ifNoneMatch,
         }),
       ),
     );
@@ -302,11 +305,13 @@ class _Link {
         relayed == null) {
       await _updateRoute();
     }
+    final etag = meta['etag'];
     return ResponseBody.fromBytes(
       output.takeBytes(),
       meta['status'] as int,
       headers: {
         Headers.contentTypeHeader: [meta['type'] as String],
+        if (etag is String && etag.isNotEmpty) 'etag': [etag],
       },
     );
   }

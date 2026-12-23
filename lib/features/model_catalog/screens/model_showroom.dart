@@ -379,6 +379,29 @@ class _ShowroomState extends ConsumerState<_Showroom> {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               slivers: [
                 header(pc, all),
+                if (!pc.connected && all.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                      child: Row(
+                        spacing: 6,
+                        children: [
+                          Icon(
+                            Icons.offline_bolt_outlined,
+                            size: 15,
+                            color: colors.onSurfaceVariant,
+                          ),
+                          Text(
+                            context.l10n.showroom_cachedOffline,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 if (models.isEmpty)
                   SliverToBoxAdapter(
                     child: Padding(
@@ -403,6 +426,7 @@ class _ShowroomState extends ConsumerState<_Showroom> {
                         works,
                         enabled:
                             prefs != null &&
+                            pc.connected &&
                             !choosing &&
                             !pc.busy &&
                             !pc.hasJob,

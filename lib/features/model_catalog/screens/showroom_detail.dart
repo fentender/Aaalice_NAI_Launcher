@@ -1,7 +1,5 @@
 part of 'model_showroom.dart';
 
-enum _WorkMenuAction { album, cover, display, delete }
-
 extension _ModelPages on _ShowroomState {
   String coverKey(ShowroomModel m) => 'studio.cover.${m.id}';
 
@@ -223,354 +221,66 @@ extension _ModelPages on _ShowroomState {
     onRemoved();
   }
 
-  Future<void> openWorks(
+  Future<bool?> openWorks(
     ShowroomModel m,
     List<GeneratedImage> works,
   ) async {
-    final l = context.l10n;
     final archive = _archivedWorks(m, works);
     final key = coverKey(m);
-    final visibleWorks = List<GeneratedImage>.of(works);
-    final removedSavedPaths = <String>{};
-    final id = await Navigator.push<String>(
+    String? openedCanvasId;
+    final saved = await openShowroomWorkspace(
       context,
-      _showroomRoute(
-        builder: (page) => Scaffold(
-          appBar: AppBar(title: Text(l.showroom_mine)),
-          body: SafeArea(
-            child: FutureBuilder(
-              future: archive,
-              builder: (page, snapshot) => StatefulBuilder(
-                builder: (page, refresh) {
-                  final cover = personalCover(m);
-                  final saved = (snapshot.data ?? const <GalleryImageRecord>[])
-                      .where((e) => !removedSavedPaths.contains(e.filePath))
-                      .toList();
-                  final isEmpty =
-                      snapshot.connectionState == ConnectionState.done &&
-                      !snapshot.hasError &&
-                      visibleWorks.isEmpty &&
-                      saved.isEmpty;
-                  return CustomScrollView(
-                    slivers: [
-                      if (snapshot.hasError)
-                        SliverToBoxAdapter(
-                          child: ListTile(
-                            title: Text(
-                              l.localGallery_loadFailed('${snapshot.error}'),
-                            ),
-                          ),
-                        )
-                      else if (snapshot.connectionState != ConnectionState.done)
-                        const SliverToBoxAdapter(
-                          child: LinearProgressIndicator(),
-                        )
-                      else if (isEmpty)
-                        SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                spacing: 10,
-                                children: [
-                                  Icon(
-                                    Icons.photo_library_outlined,
-                                    size: 36,
-                                    color: colors.onSurfaceVariant.withValues(
-                                      alpha: 0.65,
-                                    ),
-                                  ),
-                                  Text(
-                                    l.localGallery_emptyScopeTitle,
-                                    style: TextStyle(
-                                      color: colors.onSurfaceVariant,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      if (visibleWorks.isNotEmpty || saved.isNotEmpty)
-                        SliverPadding(
-                          padding: const EdgeInsets.all(12),
-                          sliver: SliverGrid.builder(
-                            gridDelegate:
-                                const SliverGridDelegateWithMaxCrossAxisExtent(
-                                  maxCrossAxisExtent: 210,
-                                  crossAxisSpacing: 8,
-                                  mainAxisSpacing: 8,
-                                ),
-                            itemCount: visibleWorks.length + saved.length,
-                            itemBuilder: (_, index) {
-                              final image = visibleWorks.elementAtOrNull(index);
-                              final entry = index < visibleWorks.length
-                                  ? null
-                                  : saved[index - visibleWorks.length];
-                              return _workTile(
-                                page,
-                                m,
-                                visibleWorks,
-                                image: image,
-                                entry: entry,
-                                cover: cover,
-                                coverKey: key,
-                                refresh: () => refresh(() {}),
-                                onRemoved: () {
-                                  if (image != null) {
-                                    visibleWorks.removeWhere(
-                                      (item) => item.id == image.id,
-                                    );
-                                  } else if (entry != null) {
-                                    removedSavedPaths.add(entry.filePath);
-                                  }
-                                  if (page.mounted) refresh(() {});
-                                },
-                              );
-                            },
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ),
-        ),
+      model: m,
+      works: works,
+      archivedFuture: archive,
+      loadArchived: _readArchivedWork,
+      getPersonalCover: () => personalCover(m),
+      onSetPersonalCover: (value) async {
+        if (value == null) {
+          await changeCover(key, null);
+          return;
+        }
+        final work = works
+            .where((w) => w.id == value || w.filePath == value)
+            .firstOrNull;
+        final savedPath = await _savedWorkPath(
+          context,
+          work,
+          work != null ? work.filePath : value,
+        );
+        if (!mounted || savedPath == null) return;
+        await changeCover(key, savedPath);
+      },
+      onAddToAlbum: _addWorkToAlbum,
+      onDeleteWork: (
+        page, {
+        required image,
+        required entry,
+        required path,
+        required onRemoved,
+      }) => _deleteWork(
+        page,
+        model: m,
+        coverKey: key,
+        image: image,
+        entry: entry,
+        path: path,
+        onRemoved: onRemoved,
       ),
+      onOpenInCanvas: (id) {
+        openedCanvasId = id;
+        Navigator.pop(context, false);
+      },
     );
-    if (id == null || !mounted) return;
-    ref.read(generationPreviewSelectionProvider.notifier).select(id);
-    // 创作版从根导航进入，选中作品时一并退出已保存的编辑页和创作首页。
-    Navigator.of(context).popUntil((route) => route.isFirst);
-  }
-
-  Widget _workTile(
-    BuildContext page,
-    ShowroomModel m,
-    List<GeneratedImage> works, {
-    required GeneratedImage? image,
-    required GalleryImageRecord? entry,
-    required String? cover,
-    required String coverKey,
-    required VoidCallback refresh,
-    required VoidCallback onRemoved,
-  }) {
-    final l = page.l10n;
-    final pageColors = Theme.of(page).colorScheme;
-    final path = image == null
-        ? entry!.filePath
-        : ref
-                  .read(imageGenerationNotifierProvider)
-                  .findImageById(image.id)
-                  ?.filePath ??
-              image.filePath;
-    final selected = cover != null && (cover == image?.id || cover == path);
-    Future<GeneratedImage?> load() async =>
-        image ?? await _readArchivedWork(page, entry!);
-    final pc = ref.read(localGenerationProvider);
-    final canManageDisplay =
-        m.editable &&
-        pc.connected &&
-        (image == null || displayTarget(pc, image) != null);
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        InkWell(
-          onTap: () async {
-            if (image != null) {
-              Navigator.pop(page, image.id);
-              return;
-            }
-            final archived = await load();
-            if (archived == null || !page.mounted) return;
-            await ImageDetailViewer.showSingle(
-              page,
-              image: FileImageDetailData(
-                filePath: entry!.filePath,
-                cachedBytes: archived.bytes,
-                initialMetadata: archived.metadata,
-              ),
-              callbacks: ImageDetailCallbacks(
-                onSaveScheme: (panel, _) => saveResultAsScheme(panel, archived),
-              ),
-            );
-          },
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: ImageViewportSurface(
-              child: image != null
-                  ? Image.memory(
-                      image.bytes,
-                      cacheWidth: 420,
-                      fit: BoxFit.cover,
-                    )
-                  : Image.file(
-                      File(path!),
-                      cacheWidth: 420,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) =>
-                          const Icon(Icons.broken_image_outlined),
-                    ),
-            ),
-          ),
-        ),
-        PositionedDirectional(
-          top: 6,
-          end: 6,
-          child: Theme(
-            data: Theme.of(page).copyWith(
-              dividerTheme: DividerThemeData(
-                color: pageColors.onSurface.withValues(alpha: 0.08),
-                thickness: 1,
-                space: 8,
-              ),
-            ),
-            child: PopupMenuButton<_WorkMenuAction>(
-              tooltip: l.common_moreActions,
-              padding: EdgeInsets.zero,
-              color: schemePanelColor(pageColors),
-              elevation: 4,
-              shadowColor: Colors.black54,
-              surfaceTintColor: Colors.transparent,
-              position: PopupMenuPosition.under,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(
-                  color: pageColors.onSurface.withValues(alpha: 0.08),
-                ),
-              ),
-            onSelected: (action) async {
-              switch (action) {
-                case _WorkMenuAction.album:
-                  await _addWorkToAlbum(page, image, path);
-                case _WorkMenuAction.cover:
-                  final saved = selected
-                      ? null
-                      : await _savedWorkPath(page, image, path);
-                  if (!mounted ||
-                      !page.mounted ||
-                      (!selected && saved == null)) {
-                    return;
-                  }
-                  await changeCover(coverKey, saved);
-                  if (page.mounted) refresh();
-                case _WorkMenuAction.display:
-                  final work = await load();
-                  if (work == null || !mounted || !page.mounted) return;
-                  final model = displayTarget(
-                    ref.read(localGenerationProvider),
-                    work,
-                  );
-                  if (model == null) {
-                    AppToast.warning(page, l.localImageUnsupportedOperation);
-                    return;
-                  }
-                  await editModelDisplay(
-                    page,
-                    model,
-                    image: work,
-                    works: works,
-                  );
-                case _WorkMenuAction.delete:
-                  await _deleteWork(
-                    page,
-                    model: m,
-                    coverKey: coverKey,
-                    image: image,
-                    entry: entry,
-                    path: path,
-                    onRemoved: onRemoved,
-                  );
-              }
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: _WorkMenuAction.album,
-                child: Row(
-                  spacing: 12,
-                  children: [
-                    Icon(
-                      Icons.photo_album_outlined,
-                      size: 20,
-                      color: pageColors.onSurfaceVariant,
-                    ),
-                    Text(l.localGallery_addToAlbum),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: _WorkMenuAction.cover,
-                enabled: prefs != null,
-                child: Row(
-                  spacing: 12,
-                  children: [
-                    Icon(
-                      selected
-                          ? Icons.restore_rounded
-                          : Icons.wallpaper_rounded,
-                      size: 20,
-                      color: pageColors.onSurfaceVariant,
-                    ),
-                    Text(selected ? l.showroom_restore : l.showroom_cover),
-                  ],
-                ),
-              ),
-              if (canManageDisplay)
-                PopupMenuItem(
-                  value: _WorkMenuAction.display,
-                  child: Row(
-                    spacing: 12,
-                    children: [
-                      Icon(
-                        Icons.dashboard_customize_outlined,
-                        size: 20,
-                        color: pageColors.onSurfaceVariant,
-                      ),
-                      Text(l.showroom_setDisplay),
-                    ],
-                  ),
-                ),
-              const PopupMenuDivider(height: 8),
-              PopupMenuItem(
-                value: _WorkMenuAction.delete,
-                child: Row(
-                  spacing: 12,
-                  children: [
-                    Icon(
-                      Icons.delete_outline,
-                      size: 20,
-                      color: pageColors.error,
-                    ),
-                    Text(
-                      l.common_delete,
-                      style: TextStyle(color: pageColors.error),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            child: Container(
-              width: 34,
-              height: 34,
-              decoration: const BoxDecoration(
-                color: Colors.black54,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.more_horiz,
-                size: 20,
-                color: ImageViewportSurface.foreground,
-              ),
-            ),
-          ),
-          ),
-        ),
-      ],
-    );
+    if (openedCanvasId != null && mounted) {
+      ref
+          .read(generationPreviewSelectionProvider.notifier)
+          .select(openedCanvasId!);
+      // 创作版从根导航进入，选中作品时一并退出已保存的编辑页和创作首页。
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      return saved;
+    }
+    return saved;
   }
 
   List<Widget> featuredImages(ShowroomModel m) {
@@ -579,17 +289,15 @@ extension _ModelPages on _ShowroomState {
     final titles = [
       for (final (i, slot) in display.indexed)
         if (slot != null)
-          slot['theme'] == null
-              ? _positionName(context.l10n, i)
-              : label(slot['theme'] as String),
+          i < 3 && slot['theme'] != null
+              ? label(slot['theme'] as String)
+              : _positionName(context.l10n, i),
     ];
     var next = 0;
     return [
       for (final slot in display)
         if (slot != null)
-          pictureGallery(gallery, titles, next++, model: m)
-        else
-          Icon(Icons.image_outlined, color: colors.onSurfaceVariant),
+          pictureGallery(gallery, titles, next++, model: m),
     ];
   }
 
@@ -723,11 +431,7 @@ extension _ModelPages on _ShowroomState {
                               title: Text(l.showroom_manageDisplay),
                               trailing: const Icon(Icons.chevron_right_rounded),
                               onTap: () async {
-                                final saved = await editModelDisplay(
-                                  page,
-                                  m,
-                                  works: works,
-                                );
+                                final saved = await openWorks(m, works);
                                 if (saved != true ||
                                     !page.mounted ||
                                     !mounted) {

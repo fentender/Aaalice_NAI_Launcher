@@ -204,6 +204,43 @@
   "showroom_restoreAll": "全部還原",
   "showroom_displayChanged": "展圖或連線已變更，請重新整理後重試。",
   "showroom_syncFailed": "展圖同步失敗，請檢查連線後重試。",
+  "showroom_displayAndWorks": "展圖與作品",
+  "showroom_addDisplay": "展圖",
+  "showroom_replaceSlot": "替換",
+  "showroom_removeDisplay": "移出",
+  "showroom_adjustFocus": "調焦點",
+  "showroom_moveLeft": "前移",
+  "showroom_moveRight": "後移",
+  "showroom_moveToScene": "移至場景",
+  "showroom_scenePortrait": "人像",
+  "showroom_sceneLandscape": "風景",
+  "showroom_sceneCity": "城市",
+  "showroom_sceneCoverBadge": "封面",
+  "showroom_defaultBadge": "預設",
+  "showroom_customQueue": "自由展圖",
+  "showroom_fixedScenesHint": "前 3 位固定場景，未設定時自動用預設樣片",
+  "showroom_pickReplaceHint": "點下方作品可替換 {slot}",
+  "@showroom_pickReplaceHint": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "showroom_displayNumber": "展圖 {number}",
+  "@showroom_displayNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "showroom_legacyGatewayLimit": "目前電腦端服務僅支援 3 張展圖，請更新電腦端後再同步更多展圖。",
+  "showroom_discardTitle": "放棄未同步的改動？",
+  "showroom_discardKeep": "繼續編輯",
+  "showroom_discardConfirm": "放棄改動",
+  "showroom_focusHint": "拖曳圖片調整裁切焦點",
+  "showroom_cachedOffline": "目前顯示本機快取",
   "showroom_average": "約 {seconds} 秒",
   "showroom_count": "{count} 張計時",
   "showroom_conflict": "下列設定無法沿用，將依新模型能力調整：{fields}。",

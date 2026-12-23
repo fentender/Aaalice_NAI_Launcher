@@ -534,6 +534,80 @@ class AppLocalizationsJa extends AppLocalizations {
   String get showroom_syncFailed => '展示画像を同期できませんでした。接続を確認して再試行してください。';
 
   @override
+  String get showroom_displayAndWorks => '展示と作品';
+
+  @override
+  String get showroom_addDisplay => '展示';
+
+  @override
+  String get showroom_replaceSlot => '差替';
+
+  @override
+  String get showroom_removeDisplay => '外す';
+
+  @override
+  String get showroom_adjustFocus => '焦点';
+
+  @override
+  String get showroom_moveLeft => '前へ';
+
+  @override
+  String get showroom_moveRight => '後ろへ';
+
+  @override
+  String get showroom_moveToScene => 'シーンへ';
+
+  @override
+  String get showroom_scenePortrait => '人物';
+
+  @override
+  String get showroom_sceneLandscape => '風景';
+
+  @override
+  String get showroom_sceneCity => '都市';
+
+  @override
+  String get showroom_sceneCoverBadge => '表紙';
+
+  @override
+  String get showroom_defaultBadge => '既定';
+
+  @override
+  String get showroom_customQueue => '追加展示';
+
+  @override
+  String get showroom_fixedScenesHint => '先頭3枠は未設定時に既定サンプルを表示';
+
+  @override
+  String showroom_pickReplaceHint(String slot) {
+    return '下の作品を選んで $slot を差し替え';
+  }
+
+  @override
+  String showroom_displayNumber(int number) {
+    return '展示 $number';
+  }
+
+  @override
+  String get showroom_legacyGatewayLimit =>
+      '接続中のPCゲートウェイは3枠まで対応しています。追加するにはPC側を更新してください。';
+
+  @override
+  String get showroom_discardTitle => '未同期の変更を破棄しますか？';
+
+  @override
+  String get showroom_discardKeep => '編集を続ける';
+
+  @override
+  String get showroom_discardConfirm => '破棄';
+
+  @override
+  String get showroom_focusHint => 'ドラッグして切り抜き焦点を調整';
+
+  @override
+  String get showroom_cachedOffline => 'ローカルキャッシュを表示中';
+
+  @override
   String showroom_average(Object seconds) {
     return '約 $seconds 秒';
   }

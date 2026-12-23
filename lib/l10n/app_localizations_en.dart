@@ -538,6 +538,81 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not sync the images. Check your connection and try again.';
 
   @override
+  String get showroom_displayAndWorks => 'Display & Works';
+
+  @override
+  String get showroom_addDisplay => 'Display';
+
+  @override
+  String get showroom_replaceSlot => 'Replace';
+
+  @override
+  String get showroom_removeDisplay => 'Remove';
+
+  @override
+  String get showroom_adjustFocus => 'Focus';
+
+  @override
+  String get showroom_moveLeft => 'Move left';
+
+  @override
+  String get showroom_moveRight => 'Move right';
+
+  @override
+  String get showroom_moveToScene => 'Move to scene';
+
+  @override
+  String get showroom_scenePortrait => 'Portrait';
+
+  @override
+  String get showroom_sceneLandscape => 'Landscape';
+
+  @override
+  String get showroom_sceneCity => 'City';
+
+  @override
+  String get showroom_sceneCoverBadge => 'Cover';
+
+  @override
+  String get showroom_defaultBadge => 'Default';
+
+  @override
+  String get showroom_customQueue => 'Extra displays';
+
+  @override
+  String get showroom_fixedScenesHint =>
+      'First 3 scene slots fall back to default samples';
+
+  @override
+  String showroom_pickReplaceHint(String slot) {
+    return 'Tap a work below to replace $slot';
+  }
+
+  @override
+  String showroom_displayNumber(int number) {
+    return 'Display $number';
+  }
+
+  @override
+  String get showroom_legacyGatewayLimit =>
+      'The connected PC gateway supports up to 3 display slots. Update it to sync more.';
+
+  @override
+  String get showroom_discardTitle => 'Discard unsynced changes?';
+
+  @override
+  String get showroom_discardKeep => 'Keep editing';
+
+  @override
+  String get showroom_discardConfirm => 'Discard';
+
+  @override
+  String get showroom_focusHint => 'Drag the image to adjust crop focus';
+
+  @override
+  String get showroom_cachedOffline => 'Showing local cache';
+
+  @override
   String showroom_average(Object seconds) {
     return '≈ $seconds s';
   }

@@ -644,17 +644,11 @@ void main() {
         )
         .hitTestable();
     final deck = find.byType(PageView);
-    await tester.ensureVisible(deck);
-    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('showroom.pageIndicator')), findsNothing);
+    expect(deck, findsNothing);
     expect(
       tester.getSize(visibleSample('portrait-thumb')).width,
       greaterThan(tester.getSize(visibleSample('landscape-thumb')).width),
-    );
-    await tester.drag(deck, const Offset(-230, 0));
-    await tester.pumpAndSettle();
-    expect(
-      tester.getSize(visibleSample('landscape-thumb')).width,
-      greaterThan(tester.getSize(visibleSample('portrait-thumb')).width),
     );
     await tap(visibleSample('landscape-thumb'));
     final sampleViewer = find.byType(SampleViewer);
@@ -825,12 +819,13 @@ void main() {
     await tester.tap(find.byTooltip('我的作品').first);
     await tester.pumpAndSettle();
 
-    // 确认菜单顺序与展图入口可见。
+    // 确认一级 + 展图 按钮可见，以及菜单顺序（加入相簿 / 恢复公共封面 / 场景位 / 删除）。
+    expect(find.text('展图'), findsOneWidget);
     await tester.tap(find.byTooltip('更多操作'));
     await tester.pumpAndSettle();
     final albumY = tester.getTopLeft(find.text('加入相簿')).dy;
     final coverY = tester.getTopLeft(find.text('恢复公共封面')).dy;
-    final displayY = tester.getTopLeft(find.text('设为模型展图')).dy;
+    final displayY = tester.getTopLeft(find.text('1 · 人像').last).dy;
     final deleteY = tester.getTopLeft(find.text('删除')).dy;
     expect(albumY, lessThan(coverY));
     expect(coverY, lessThan(displayY));
@@ -916,12 +911,26 @@ void main() {
     await tester.tap(find.widgetWithText(OutlinedButton, '取消'));
     await tester.pumpAndSettle();
 
-    // 管理模式：恢复按钮为 OutlinedButton 次级按钮。
+    // 管理模式：直达「展图与作品」一体化页面，展示前 3 场景位与默认角标。
     await tester.tap(find.text('open-manage'));
     await tester.pumpAndSettle();
-    expect(find.text('管理展图'), findsOneWidget);
-    expect(find.widgetWithText(OutlinedButton, '恢复此位置'), findsOneWidget);
-    expect(find.widgetWithText(OutlinedButton, '恢复全部'), findsOneWidget);
+    expect(find.text('展图与作品'), findsOneWidget);
+    expect(find.text('1 · 人像'), findsOneWidget);
+    expect(find.text('2 · 风景'), findsOneWidget);
+    expect(find.text('3 · 城市'), findsOneWidget);
+    expect(find.text('展图'), findsOneWidget);
+    final pageSync = find.widgetWithText(FilledButton, '同步到电脑');
+    expect(tester.widget<FilledButton>(pageSync).onPressed, isNull);
+    await tester.tap(find.byKey(const ValueKey('display.slot.0')));
+    await tester.pumpAndSettle();
+    expect(find.text('恢复此位置'), findsOneWidget);
+    expect(find.text('替换'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('display.slot.0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('展图'));
+    await tester.pumpAndSettle();
+    expect(find.text('展图 4'), findsOneWidget);
+    expect(tester.widget<FilledButton>(pageSync).onPressed, isNotNull);
   });
 }
 

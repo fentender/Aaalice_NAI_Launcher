@@ -35,24 +35,29 @@ class ShowroomSample extends ConsumerWidget {
       Icons.broken_image_outlined,
       semanticLabel: context.l10n.localGallery_progressiveLoadError,
     );
+    final cached = pc.sampleSync(resource);
+    Widget buildImage(Uint8List bytes) => Image.memory(
+      bytes,
+      fit: fit,
+      alignment: alignment,
+      gaplessPlayback: true,
+      errorBuilder: (_, _, _) => missing(),
+    );
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: ImageViewportSurface(
-        child: FutureBuilder<Uint8List>(
-          future: pc.sample(resource),
-          builder: (context, snapshot) {
-            if (snapshot.hasError) return missing();
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Icon(Icons.image_outlined);
-            }
-            return Image.memory(
-              snapshot.requireData,
-              fit: fit,
-              alignment: alignment,
-              errorBuilder: (_, _, _) => missing(),
-            );
-          },
-        ),
+        child: cached != null
+            ? buildImage(cached)
+            : FutureBuilder<Uint8List>(
+                future: pc.sample(resource),
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) return missing();
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return const Icon(Icons.image_outlined);
+                  }
+                  return buildImage(snapshot.requireData);
+                },
+              ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 
 import 'image_peer.dart';
@@ -202,6 +203,20 @@ class LocalGenerationReceipt {
   };
 }
 
+class CatalogResponse {
+  const CatalogResponse({
+    required this.notModified,
+    this.models = const [],
+    this.showcase = const {},
+    this.version,
+  });
+
+  final bool notModified;
+  final List<LocalImageModel> models;
+  final Map<String, Map<String, dynamic>> showcase;
+  final String? version;
+}
+
 /// 使用独立连接，避免携带 NovelAI 的认证信息。
 class LocalImageApi {
   LocalImageApi(String address, String code) {
@@ -232,20 +247,68 @@ class LocalImageApi {
 
   void close() => _dio.close(force: true);
 
-  Future<List<LocalImageModel>> models() async {
-    final response = await _dio.get<Object>('/models');
+  static String _stripEtag(String? raw) {
+    if (raw == null) return '';
+    final trimmed = raw.trim();
+    final unwrapped = trimmed.startsWith('W/')
+        ? trimmed.substring(2).trim()
+        : trimmed;
+    return unwrapped.replaceAll('"', '');
+  }
+
+  static String catalogContentVersion(
+    List<dynamic> models,
+    List<dynamic> showcase,
+  ) => sha256
+      .convert(utf8.encode(jsonEncode({'models': models, 'showcase': showcase})))
+      .toString();
+
+  Future<CatalogResponse> fetchModels({String? ifNoneMatch}) async {
+    final trimmedTag = ifNoneMatch?.trim();
+    final response = await _dio.get<Object>(
+      '/models',
+      options: Options(
+        headers: {
+          if (trimmedTag != null && trimmedTag.isNotEmpty)
+            'If-None-Match': '"${_stripEtag(trimmedTag)}"',
+        },
+        validateStatus: (status) => status == 200 || status == 304,
+      ),
+    );
+    final headerVersion = _stripEtag(response.headers.value('etag'));
+    if (response.statusCode == 304) {
+      return CatalogResponse(
+        notModified: true,
+        version: headerVersion.isNotEmpty ? headerVersion : _stripEtag(trimmedTag),
+      );
+    }
     if (response.data case {'models': final List models}) {
-      final cards = (response.data as Map)['showcase'] as List? ?? const [];
-      showcase = {
+      final map = response.data as Map;
+      final cards = map['showcase'] as List? ?? const [];
+      final parsedShowcase = <String, Map<String, dynamic>>{
         for (final card in cards.cast<Map<String, dynamic>>())
           card['id'] as String: card,
       };
-      return models.map(LocalImageModel.fromJson).toList();
+      showcase = parsedShowcase;
+      final bodyVersion = map['version'] as String?;
+      final version = (bodyVersion != null && bodyVersion.isNotEmpty)
+          ? bodyVersion
+          : (headerVersion.isNotEmpty
+                ? headerVersion
+                : catalogContentVersion(models, cards));
+      return CatalogResponse(
+        notModified: false,
+        models: models.map(LocalImageModel.fromJson).toList(),
+        showcase: parsedShowcase,
+        version: version,
+      );
     }
     throw const FormatException('Invalid /models response');
   }
 
-  Future<void> updateDisplay(
+  Future<List<LocalImageModel>> models() async => (await fetchModels()).models;
+
+  Future<Map<String, dynamic>> updateDisplay(
     String model,
     String version,
     List<Map<String, Object>?> slots,
@@ -257,12 +320,13 @@ class LocalImageApi {
     if (response.data case {
       'id': final String id,
       'version': String(),
-      'featured': [_, _, _],
-    } when id == model) {
+      'featured': final List featured,
+    } when id == model && featured.length >= 3) {
+      final card = response.data!;
       if (showcase[id]?['version'] == version) {
-        showcase[id] = response.data!;
+        showcase = {...showcase, id: card};
       }
-      return;
+      return card;
     }
     throw const FormatException('Invalid /showcase response');
   }

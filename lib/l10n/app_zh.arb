@@ -204,6 +204,43 @@
   "showroom_restoreAll": "恢复全部",
   "showroom_displayChanged": "展图或连接已变化，请刷新后重试。",
   "showroom_syncFailed": "展图同步失败，请检查连接后重试。",
+  "showroom_displayAndWorks": "展图与作品",
+  "showroom_addDisplay": "展图",
+  "showroom_replaceSlot": "替换",
+  "showroom_removeDisplay": "移出",
+  "showroom_adjustFocus": "调焦点",
+  "showroom_moveLeft": "前移",
+  "showroom_moveRight": "后移",
+  "showroom_moveToScene": "移至场景",
+  "showroom_scenePortrait": "人像",
+  "showroom_sceneLandscape": "风景",
+  "showroom_sceneCity": "城市",
+  "showroom_sceneCoverBadge": "封面",
+  "showroom_defaultBadge": "默认",
+  "showroom_customQueue": "自由展图",
+  "showroom_fixedScenesHint": "前 3 位固定场景，未设置时自动用默认样片",
+  "showroom_pickReplaceHint": "点下方作品可替换 {slot}",
+  "@showroom_pickReplaceHint": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "showroom_displayNumber": "展图 {number}",
+  "@showroom_displayNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "showroom_legacyGatewayLimit": "当前电脑端服务仅支持 3 张展图，请更新电脑端后再同步更多展图。",
+  "showroom_discardTitle": "放弃未同步的改动？",
+  "showroom_discardKeep": "继续编辑",
+  "showroom_discardConfirm": "放弃改动",
+  "showroom_focusHint": "拖动图片调整裁切焦点",
+  "showroom_cachedOffline": "当前显示本地缓存",
   "showroom_average": "约 {seconds} 秒",
   "showroom_count": "{count} 张计时",
   "showroom_conflict": "以下设置无法沿用，将按新模型能力调整：{fields}。",
