@@ -90,6 +90,7 @@ extension _StudioPanel on _StudioEditorState {
           original = original.useLibrary(result);
           doc = doc.useLibrary(result);
         });
+        if (widget.canvas != null) writeCanvas();
       }
     } on LibraryUnavailable {
       // 已移除的词库或切换至不支持官方词库的模型时允许重新选择。

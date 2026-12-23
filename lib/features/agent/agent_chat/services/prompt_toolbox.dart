@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../agent/agent_types.dart';
 import '../../agent/harness/env/dart_io_execution_env.dart';
 import '../../agent/harness/harness_types.dart';
+import '../../../artwork/canvas_prompt_state.dart';
 import '../../../generation/providers/generation/generation_params_notifier.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
+import 'creation_command.dart';
 import 'defined_agent_tool.dart';
 import '../../agent/harness/skills.dart';
 import '../../agent/private_data_guard.dart';
@@ -35,7 +37,9 @@ class PromptToolbox {
       DefinedAgentTool(
         name: 'get_prompt_state',
         label: 'Get Prompt State',
-        description: 'Read the current positive and negative prompts.',
+        description:
+            'Read the current positive and negative prompts, along with all '
+            'locked/protected terms that must be preserved verbatim.',
         parameters: const {
           'type': 'object',
           'properties': <String, dynamic>{},
@@ -43,10 +47,14 @@ class PromptToolbox {
         },
         executeFn: (_, __) async {
           final params = _ref.read(generationParamsNotifierProvider);
+          final locked = _ref.read(canvasPromptProvider.notifier).lockedSummary();
           return agentToolJsonResult({
             'model': _ref.read(localGenerationProvider).selection,
             'positive_prompt': params.prompt,
             'negative_prompt': params.negativePrompt,
+            'locked_terms': locked.all,
+            'locked_positive_terms': locked.positive,
+            'locked_negative_terms': locked.negative,
           });
         },
       ),
@@ -56,7 +64,10 @@ class PromptToolbox {
         description:
             'Write the main positive prompt. mode: "replace" '
             '(default), "append" (add at the end), or "prepend" (add at the '
-            'beginning). Follow the selected workflow’s prompt syntax.',
+            'beginning). Follow the selected workflow’s prompt syntax. '
+            'All locked/protected terms must be preserved verbatim; edits that '
+            'remove or modify locked terms or locked groups are rejected with '
+            'locked_terms_violation.',
         parameters: const {
           'type': 'object',
           'properties': {
@@ -80,7 +91,10 @@ class PromptToolbox {
         label: 'Set Negative Prompt',
         description:
             'Write the canvas negative prompt. mode: '
-            '"replace" (default), "append", or "prepend".',
+            '"replace" (default), "append", or "prepend". '
+            'All locked/protected terms must be preserved verbatim; edits that '
+            'remove or modify locked terms or locked groups are rejected with '
+            'locked_terms_violation.',
         parameters: const {
           'type': 'object',
           'properties': {
@@ -215,14 +229,16 @@ class PromptToolbox {
     final current = positive ? params.prompt : params.negativePrompt;
     final combined = combinePromptText(current, text, mode);
 
-    final notifier = _ref.read(generationParamsNotifierProvider.notifier);
-    if (positive) {
-      notifier.updatePrompt(combined);
-    } else {
-      notifier.updateNegativePrompt(combined);
+    final result = _ref
+        .read(canvasPromptProvider.notifier)
+        .applyAgentEdit(
+          positive: positive ? combined : null,
+          negative: positive ? null : combined,
+        );
+    if (!result.ok) {
+      return lockedTermsError(result.violation!);
     }
-    // updatePrompt 内部经 Future.microtask 写入 state，冲刷微任务队列后
-    // 再回读，保证返回给模型的是已生效的值。
+    // updatePrompt 内部在构建阶段可能延后写入，冲刷微任务队列后再回读。
     await Future<void>.delayed(Duration.zero);
     final applied = _ref.read(generationParamsNotifierProvider);
     return agentToolJsonResult({

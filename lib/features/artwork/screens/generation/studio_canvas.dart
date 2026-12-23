@@ -11,85 +11,78 @@ typedef CanvasPrompts = ({
 });
 
 class _CanvasPromptState {
-  CanvasPromptBinding? binding;
   List<String>? published;
-  List<String> characters = const [];
   String? model;
   bool visible = false;
   bool shuffling = false;
+  bool syncScheduled = false;
 }
 
 extension _CanvasEditing on _StudioEditorState {
-  Set<String> canvasTerms(int index) {
-    if (index > 1) return const {};
-    final pc = ref.read(localGenerationProvider);
-    final fixed = CanvasPresets(
-      ref.read(studioShelfProvider),
-      ref.read(fixedTagsNotifierProvider).entries,
-      modelKey,
-    );
-    return {
-      ...StudioSelection.keys(fixed.expand('', index)),
-      if (index == 0)
-        ...pc.pinnedTerms.map(PromptAudit.normalize),
-    };
-  }
+  Set<String> canvasTerms(int index) => ref
+      .read(canvasPromptProvider.notifier)
+      .fixedTermsFor(index, modelKey: modelKey);
 
-  // 外部工具与导入仍更新生成参数。只合并实际变动的字段，保留编辑器内未参与生成的词。
-  void readCanvas() {
-    final params = ref.read(generationParamsNotifierProvider);
-    final values = <String>[
-      params.prompt,
-      params.negativePrompt,
-    ];
+  // 画布草稿与锁状态由 canvasPromptProvider 长期持有；此处仅同步本地视图状态。
+  void readCanvas({bool mutate = false}) {
+    final notifier = ref.read(canvasPromptProvider.notifier);
     final previous = canvasState.published;
-    final model = modelKey;
-    if (previous == null || canvasState.model != model) {
+    final previousModel = canvasState.model;
+    final snapshot = mutate ? notifier.sync() : notifier.currentSnapshot();
+    if (!mutate && ref.read(canvasPromptProvider) == null && !canvasState.syncScheduled) {
+      canvasState.syncScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        canvasState.syncScheduled = false;
+        if (mounted) ref.read(canvasPromptProvider.notifier).sync();
+      });
+    }
+    if (previous == null) {
       releaseEditor();
       resetPanel();
       field = 0;
-      canvasState.model = model;
-      canvasState.characters = const [];
-      original = doc = StudioDraft(
-        values,
-        libraryId: previous == null ? null : doc.libraryId,
-      );
-      canvasState.published = values;
+      canvasState.model = snapshot.model;
+      original = doc = snapshot.draft;
+      canvasState.published = snapshot.published;
       attachEditor();
       return;
     }
-    if (listEquals(previous, values)) return;
-    for (var index = 0; index < values.length; index++) {
-      if (previous[index] == values[index]) continue;
-      final valuesNow = [...doc.fields]..[index] = values[index];
-      doc =
-          doc.replaceField(index, values[index]) ?? doc.copy(fields: valuesNow);
-      if (field == index && session != null) {
-        session!.controller.removeListener(changed);
-        session!.controller.text = values[index];
-        session!.controller.addListener(changed);
-      }
+    final changed =
+        !listEquals(previous, snapshot.published) ||
+        doc != snapshot.draft ||
+        previousModel != snapshot.model;
+    if (!changed) return;
+    original = doc = snapshot.draft;
+    canvasState.model = snapshot.model;
+    canvasState.published = snapshot.published;
+    if (session != null && session!.controller.text != doc.fields[field]) {
+      session!.controller.removeListener(changedListener);
+      session!.controller.text = doc.fields[field];
+      session!.controller.addListener(changedListener);
     }
-    canvasState.published = values;
-    editingWord = null;
-    beforeRandom = afterRandom = null;
-    selectedWords.clear();
+    if (!listEquals(previous, snapshot.published)) {
+      editingWord = null;
+      beforeRandom = afterRandom = null;
+      selectedWords.clear();
+    }
   }
 
+  void Function() get changedListener => changed;
+
   void writeCanvas() {
-    final previous = canvasState.published!;
-    final next = doc.presetFields;
-    final notifier = ref.read(generationParamsNotifierProvider.notifier);
-    if (previous[0] != next[0]) notifier.updatePrompt(next[0]);
-    if (previous[1] != next[1]) notifier.updateNegativePrompt(next[1]);
-    canvasState.published = next;
+    final notifier = ref.read(canvasPromptProvider.notifier);
+    notifier.commit(doc);
+    final snapshot = ref.read(canvasPromptProvider);
+    if (snapshot != null) {
+      canvasState.published = snapshot.published;
+      canvasState.model = snapshot.model;
+    }
   }
 
   Future<void> shuffleCanvas() async {
     if (canvasState.shuffling || loadingLibrary) return;
     canvasState.shuffling = true;
     try {
-      readCanvas();
+      readCanvas(mutate: true);
       if (library == null) await loadLibrary(doc.libraryId);
       if (!mounted) return;
       if (library == null) {
@@ -100,19 +93,6 @@ extension _CanvasEditing on _StudioEditorState {
     } finally {
       canvasState.shuffling = false;
     }
-  }
-
-  List<String> lockedCanvasTerms() => [
-    for (final w in doc.words)
-      if (w.field < 2 && isProtected(w)) w.span.raw,
-  ];
-
-  bool editCanvasPrompt(String? positive, String? negative) {
-    if (!mounted || !flush()) return false;
-    readCanvas();
-    var next = doc.replaceField(0, positive ?? doc.fields.first);
-    if (negative != null) next = next?.replaceField(1, negative);
-    return update(next);
   }
 
   Future<void> savePromptScheme() async {
@@ -187,21 +167,16 @@ extension _CanvasEditing on _StudioEditorState {
   }
 
   Widget buildCanvas(CanvasPrompts canvas) {
-    final binding = ref.watch(canvasPromptBindingProvider);
-    canvasState.binding = binding;
-    if (canvas.visible || canvasState.published != null) {
-      ref.watch(
-        generationParamsNotifierProvider.select(
-          (p) => (p.model, p.prompt, p.negativePrompt),
-        ),
-      );
-      ref.watch(localGenerationProvider);
-      ref.watch(imageWorkflowControllerProvider);
-      readCanvas();
-      listenToLibrary();
-      binding.lockedTerms = lockedCanvasTerms;
-      binding.edit = editCanvasPrompt;
-    }
+    ref.watch(canvasPromptProvider);
+    ref.watch(
+      generationParamsNotifierProvider.select(
+        (p) => (p.model, p.prompt, p.negativePrompt),
+      ),
+    );
+    ref.watch(localGenerationProvider);
+    ref.watch(imageWorkflowControllerProvider);
+    readCanvas();
+    listenToLibrary();
     final opening = canvas.visible && !canvasState.visible;
     canvasState.visible = canvas.visible;
     if (!canvas.visible) {

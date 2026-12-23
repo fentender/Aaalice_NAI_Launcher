@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/utils/localization_extension.dart';
+import '../artwork/canvas_prompt_state.dart';
 import '../generation/data/datasources/remote/local_image_api.dart';
 import '../generation/providers/generation/creation_parameters.dart';
 import '../generation/providers/generation/image_workflow_controller.dart';
@@ -275,6 +276,21 @@ Future<bool> selectCanvasModel(
   } on FormatException {
     return ModelChange.unavailable(context, context?.l10n.studio_locked);
   }
+  final recipePositive = recipe?.prompt('prompt');
+  final recipeNegative = recipe?.prompt('negative_prompt');
+  if (recipePositive != null || recipeNegative != null) {
+    final check = ref
+        .read(canvasPromptProvider.notifier)
+        .checkPromptsEdit(
+          positive: recipePositive,
+          negative: recipeNegative,
+          includeFixed: false,
+          protectIncomplete: false,
+        );
+    if (check.violation != null) {
+      return ModelChange.unavailable(context, context?.l10n.studio_locked);
+    }
+  }
   if (!await change.confirm(context)) return false;
   if (!current() ||
       pc.busy ||
@@ -288,11 +304,17 @@ Future<bool> selectCanvasModel(
   final save = pc.selectCanvas(id);
   pc.selectWorkflow(operation, workflow.id);
   pc.applyParameters(pc.canvasDraft(operation)!, parameters);
-  if (recipe != null) {
-    final editor = ref.read(generationParamsNotifierProvider.notifier);
-    if (recipe.prompt('prompt') case final prompt?) editor.updatePrompt(prompt);
-    if (recipe.prompt('negative_prompt') case final negative?) {
-      editor.updateNegativePrompt(negative);
+  if (recipePositive != null || recipeNegative != null) {
+    final check = ref
+        .read(canvasPromptProvider.notifier)
+        .checkPromptsEdit(
+          positive: recipePositive,
+          negative: recipeNegative,
+          includeFixed: false,
+          protectIncomplete: false,
+        );
+    if (check.draft != null) {
+      ref.read(canvasPromptProvider.notifier).commit(check.draft!);
     }
   }
   onApplied?.call();

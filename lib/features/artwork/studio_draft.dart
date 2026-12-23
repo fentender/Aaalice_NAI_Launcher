@@ -16,6 +16,59 @@ abstract interface class StudioGroups {
   int locate(String normalized);
 }
 
+/// 提示词修改触碰锁定词或锁定分组时的结构化明细。
+class StudioLockViolation {
+  const StudioLockViolation({
+    this.removedTerms = const [],
+    this.lockedGroups = const [],
+  });
+
+  /// 被删除或改动的锁定词 / 固定词 / 不完整片段原文（去重保序）。
+  final List<String> removedTerms;
+
+  /// 涉及锁定分组的改动项描述（去重保序）。
+  final List<String> lockedGroups;
+
+  bool get isEmpty => removedTerms.isEmpty && lockedGroups.isEmpty;
+
+  StudioLockViolation merge(StudioLockViolation other) => StudioLockViolation(
+    removedTerms: {...removedTerms, ...other.removedTerms}.toList(),
+    lockedGroups: {...lockedGroups, ...other.lockedGroups}.toList(),
+  );
+
+  String describe() {
+    final parts = <String>[];
+    if (removedTerms.isNotEmpty) {
+      parts.add(
+        'Cannot remove or modify locked/protected terms: '
+        '${removedTerms.join(', ')}.',
+      );
+    }
+    if (lockedGroups.isNotEmpty) {
+      parts.add(
+        'Cannot add or modify terms in locked groups: '
+        '${lockedGroups.join(', ')}.',
+      );
+    }
+    parts.add('Keep every locked term verbatim and unchanged, then retry.');
+    return parts.join(' ');
+  }
+}
+
+class LockedTermsException implements Exception {
+  const LockedTermsException(this.violation);
+
+  final StudioLockViolation violation;
+
+  @override
+  String toString() => violation.describe();
+}
+
+typedef StudioFieldEditResult = ({
+  StudioDraft? draft,
+  StudioLockViolation? violation,
+});
+
 /// 每对正负原文独立保存。第 0 对属于作品，后续各对属于相应角色。
 class StudioDraft {
   StudioDraft(
@@ -269,14 +322,48 @@ class StudioDraft {
     },
   );
 
-  StudioDraft? editField(
+  /// 返回指定字段范围内的所有受保护原文（手动锁、分组锁、固定/置顶词、可选不完整语法）。
+  List<String> protectedTerms({
+    int? field,
+    int? maxField,
+    Set<String> Function(int field)? fixedTerms,
+    bool protectIncomplete = true,
+  }) {
+    final result = <String>[];
+    final cache = <int, Set<String>>{};
+    for (final w in words) {
+      if (field != null && w.field != field) continue;
+      if (maxField != null && w.field >= maxField) continue;
+      final fixedSet = fixedTerms == null
+          ? const <String>{}
+          : (cache[w.field] ??= fixedTerms(w.field));
+      if (locked(w) ||
+          fixedSet.contains(w.normalized) ||
+          (protectIncomplete && !w.span.complete)) {
+        result.add(w.span.raw);
+      }
+    }
+    return result;
+  }
+
+  /// 校验并尝试改写单个字段，若违反锁定规则则返回明确明细。
+  StudioFieldEditResult checkFieldEdit(
     int field,
     String value, {
     int? group,
     int Function(StudioWord)? matchGroup,
+    Set<String> Function(int field)? fixedTerms,
+    bool protectIncomplete = false,
   }) {
-    if (fields[field] == value) return this;
-    if (group != null && groupLocked(field, group)) return null;
+    if (fields[field] == value) return (draft: this, violation: null);
+    if (group != null && groupLocked(field, group)) {
+      return (
+        draft: null,
+        violation: StudioLockViolation(
+          lockedGroups: [groupKeys[group] ?? 'group $group'],
+        ),
+      );
+    }
     var next = copy(fields: [...fields]..[field] = value);
     final previous = words.where((w) => w.field == field).toList();
     final current = next.words.where((w) => w.field == field).toList();
@@ -289,7 +376,14 @@ class StudioDraft {
         removed.removeAt(at);
       }
     }
-    if (removed.any(locked)) return null;
+    final fixedSet = fixedTerms?.call(field) ?? const <String>{};
+    final removedLocked = <String>{
+      for (final w in removed)
+        if (locked(w) ||
+            fixedSet.contains(w.normalized) ||
+            (protectIncomplete && !w.span.complete))
+          w.span.raw,
+    };
     // 随机抽取按词库顺序返回，可能与原文相反。仅在同一替换范围内按序继承来源。
     int? scope(StudioWord word) => matchGroup?.call(word);
     final additions = added.groupListsBy(scope);
@@ -317,9 +411,75 @@ class StudioDraft {
           e.key: e.value.changed(retained, replacements, previous),
       },
     );
-    if (added.any((w) => next.groupLocked(field, next.group(w)))) return null;
-    return next;
+    final addedInLockedGroup = <String>{
+      for (final w in added)
+        if (next.groupLocked(field, next.group(w)))
+          '${groupKeys[next.group(w)] ?? 'group ${next.group(w)}'} (${w.span.raw})',
+    };
+    if (removedLocked.isNotEmpty || addedInLockedGroup.isNotEmpty) {
+      return (
+        draft: null,
+        violation: StudioLockViolation(
+          removedTerms: removedLocked.toList(),
+          lockedGroups: addedInLockedGroup.toList(),
+        ),
+      );
+    }
+    return (draft: next, violation: null);
   }
+
+  /// 同时校验正/负字段改写，任一字段违规时整次拒绝并合并违规明细。
+  StudioFieldEditResult checkPromptsEdit({
+    String? positive,
+    String? negative,
+    Set<String> Function(int field)? fixedTerms,
+    bool protectIncomplete = true,
+  }) {
+    var next = this;
+    StudioLockViolation? violation;
+    if (positive != null) {
+      final result = next.checkFieldEdit(
+        0,
+        positive,
+        fixedTerms: fixedTerms,
+        protectIncomplete: protectIncomplete,
+      );
+      if (result.violation != null) {
+        violation = result.violation;
+      } else {
+        next = result.draft!;
+      }
+    }
+    if (negative != null && fields.length > 1) {
+      final result = next.checkFieldEdit(
+        1,
+        negative,
+        fixedTerms: fixedTerms,
+        protectIncomplete: protectIncomplete,
+      );
+      if (result.violation != null) {
+        violation = violation == null
+            ? result.violation
+            : violation.merge(result.violation!);
+      } else {
+        next = result.draft!;
+      }
+    }
+    if (violation != null) return (draft: null, violation: violation);
+    return (draft: next, violation: null);
+  }
+
+  StudioDraft? editField(
+    int field,
+    String value, {
+    int? group,
+    int Function(StudioWord)? matchGroup,
+  }) => checkFieldEdit(
+    field,
+    value,
+    group: group,
+    matchGroup: matchGroup,
+  ).draft;
 
   StudioDraft? replaceField(int index, String text) => editField(index, text);
 

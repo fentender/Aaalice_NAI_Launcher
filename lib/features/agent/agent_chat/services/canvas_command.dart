@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../artwork/canvas_prompt_state.dart';
+import '../../../artwork/studio_draft.dart';
 import '../../../generation/providers/generation/image_workflow_controller.dart';
 import '../../../model_catalog/model_selection.dart';
 import '../../../model_catalog/model_recommendations.dart';
@@ -10,17 +12,6 @@ import '../../../generation/providers/generation/preview_selection_provider.dart
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../agent/agent_types.dart';
 import 'creation_command.dart';
-
-/// 手机画布的编辑器与对话面板是同级视图。面板通过当前挂载的编辑器执行修改，
-/// 即使编辑器已折叠，也必须按原稿中的锁和来源校验正负词。
-final canvasPromptBindingProvider = Provider.autoDispose(
-  (_) => CanvasPromptBinding(),
-);
-
-class CanvasPromptBinding {
-  List<String> Function()? lockedTerms;
-  bool Function(String?, String?)? edit;
-}
 
 /// 画布指令捕获生成配置。浏览到的历史图不作为参数来源。
 CreationCommand? canvasCommand(
@@ -41,8 +32,7 @@ CreationCommand? canvasCommand(
       pc.canvasParameters(workflow, params) == null) {
     return null;
   }
-  final editor = ref.read(canvasPromptBindingProvider);
-  final notifier = ref.read(generationParamsNotifierProvider.notifier);
+  final canvasPrompts = ref.read(canvasPromptProvider.notifier);
   var selection = pc.selection;
   var draft = pc.canvasDraft(operation)!;
   var snapshot = pc.canvasParameters(workflow, params)!;
@@ -79,13 +69,18 @@ CreationCommand? canvasCommand(
     ],
     current: current,
     parameters: () => snapshot,
-    describe: () => {
-      'target': 'canvas',
-      'model': selection,
-      'operation': operation,
-      'positive': params.prompt,
-      'negative': params.negativePrompt,
-      if (editor.lockedTerms case final locked?) 'locked_terms': locked(),
+    describe: () {
+      final locked = canvasPrompts.lockedSummary();
+      return {
+        'target': 'canvas',
+        'model': selection,
+        'operation': operation,
+        'positive': params.prompt,
+        'negative': params.negativePrompt,
+        'locked_terms': locked.all,
+        'locked_positive_terms': locked.positive,
+        'locked_negative_terms': locked.negative,
+      };
     },
     apply: (next) async {
       pc.applyParameters(draft, next);
@@ -109,11 +104,12 @@ CreationCommand? canvasCommand(
       return current();
     },
     editPrompt: (positive, negative) async {
-      if (editor.edit case final edit?) {
-        if (!edit(positive, negative)) return false;
-      } else {
-        if (positive != null) notifier.updatePrompt(positive);
-        if (negative != null) notifier.updateNegativePrompt(negative);
+      final applied = canvasPrompts.applyAgentEdit(
+        positive: positive,
+        negative: negative,
+      );
+      if (!applied.ok) {
+        throw LockedTermsException(applied.violation!);
       }
       capture();
       return true;

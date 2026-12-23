@@ -55,6 +55,7 @@ import '../../../prompt/providers/alias_resolver_service.dart';
 import '../../../prompt/providers/fixed_tags_provider.dart';
 import '../../../prompt/providers/prompt_token_counter_provider.dart';
 import '../../../prompt/widgets/prompt/prompt_token_count_bar.dart';
+import '../../canvas_prompt_state.dart';
 import '../../studio_draft.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import 'studio_button.dart';
@@ -500,11 +501,6 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
 
   @override
   void dispose() {
-    final editor = canvasState.binding;
-    if (editor != null && editor.edit == editCanvasPrompt) {
-      editor.lockedTerms = null;
-      editor.edit = null;
-    }
     if (lifecycle != null) versionsStore.removeListener(receivedVersion);
     lifecycle?.dispose();
     pendingSave?.cancel();

@@ -343,6 +343,14 @@ extension _StudioParameters on _StudioEditorState {
           for (final word in doc.words)
             if (isProtected(word)) word.span.raw,
         ],
+        'locked_positive_terms': [
+          for (final word in doc.words)
+            if (word.field.isEven && isProtected(word)) word.span.raw,
+        ],
+        'locked_negative_terms': [
+          for (final word in doc.words)
+            if (word.field.isOdd && isProtected(word)) word.span.raw,
+        ],
       },
       parameters: () => version().parameters,
       apply: (p) => applied(changeParameters(version().parameterKey!, p)),
@@ -358,9 +366,30 @@ extension _StudioParameters on _StudioEditorState {
         if (incoming.expand(StudioSelection.keys).any(restricted.contains)) {
           return false;
         }
-        var next = doc.replaceField(0, positive ?? doc.fields.first);
-        if (negative != null) next = next?.replaceField(1, negative);
-        if (!update(next)) return false;
+        Set<String> fixedTerms(int i) => {
+          if (i == 0)
+            ...?work.metadata?.fixedPrefixTags.expand(PromptAudit.terms),
+          if (i == 0)
+            ...?work.metadata?.fixedSuffixTags.expand(PromptAudit.terms),
+          if (i == 1)
+            ...?work.metadata?.fixedNegativePrefixTags.expand(
+              PromptAudit.terms,
+            ),
+          if (i == 1)
+            ...?work.metadata?.fixedNegativeSuffixTags.expand(
+              PromptAudit.terms,
+            ),
+        };
+        final check = doc.checkPromptsEdit(
+          positive: positive,
+          negative: negative,
+          fixedTerms: fixedTerms,
+          protectIncomplete: true,
+        );
+        if (check.violation != null) {
+          throw LockedTermsException(check.violation!);
+        }
+        if (!update(check.draft)) return false;
         return applied(persist());
       },
       generate: (signal) async {

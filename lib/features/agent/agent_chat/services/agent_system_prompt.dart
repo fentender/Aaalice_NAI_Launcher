@@ -10,7 +10,10 @@ String buildAgentSystemPromptBody({required bool webAccessEnabled}) {
     '',
     'Canvas, workflows and queue',
     '- Use get_prompt_state before editing the canvas. set_positive_prompt and '
-        'set_negative_prompt support replace, append and prepend.',
+        'set_negative_prompt support replace, append and prepend. '
+        'Always preserve every term listed in locked_terms '
+        '(locked_positive_terms / locked_negative_terms) verbatim; never '
+        'remove or modify locked or protected terms.',
     '- get_generation_settings reads the active computer workflow draft. '
         'Choose supported values using the published workflow inputs. '
         'get_generation_status reports the computer and application queue state.',
