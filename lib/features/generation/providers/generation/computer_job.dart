@@ -7,6 +7,7 @@ import 'package:flutter/services.dart' show PlatformException;
 import '../../../../infrastructure/storage/secure_storage_service.dart';
 import '../../../../infrastructure/storage/secure_storage_unavailable_exception.dart';
 import '../../../../infrastructure/gateway/local_image_api.dart';
+import '../../../../infrastructure/gateway/local_composition.dart';
 import 'computer_agent_jobs.dart';
 import 'generation_outcome.dart';
 import 'local_workflow_draft.dart';
@@ -69,6 +70,8 @@ final class ComputerJob {
       model: request.workflow,
       mode: agent ? 'agent' : 'manual',
       strictMask: request.strictMask,
+      version: request.version,
+      conditions: request.conditions,
       inputs: resource == null
           ? request.inputs
           : {
@@ -92,6 +95,9 @@ final class ComputerJob {
     required String model,
     required Map<String, dynamic> inputs,
     List<String>? outputs,
+    LocalOperationVersion? version,
+    LocalConditions conditions = const LocalConditions(),
+    bool strictMask = false,
     Map<String, dynamic>? source,
   }) async {
     if (pending) {
@@ -106,6 +112,9 @@ final class ComputerJob {
         record,
         model: model,
         mode: 'agent',
+        version: version,
+        conditions: conditions,
+        strictMask: strictMask,
         inputs: inputs,
         outputs: outputs,
         save: () {
@@ -142,6 +151,8 @@ final class ComputerJob {
     required Future<void> Function() save,
     Future<void> Function()? discard,
     bool strictMask = false,
+    LocalOperationVersion? version,
+    LocalConditions conditions = const LocalConditions(),
     GenerationTask? task,
   }) async {
     // 先落盘请求别名；传输中断只继续查询这个别名。
@@ -153,6 +164,8 @@ final class ComputerJob {
     try {
       id = await api.submit(
         requestId: record.requestId!,
+        version: version,
+        conditions: conditions,
         model: model,
         strictMask: strictMask,
         mode: mode,
@@ -273,7 +286,10 @@ final class ComputerJob {
   }
 
   LocalGenerationReceipt? receiptFor(Map<String, dynamic> result) {
-    if (!result.containsKey('workflow')) return null;
+    if (!result.containsKey('workflow') ||
+        (result['canvas'] as Map?)?['operation'] == 'img2video') {
+      return null;
+    }
     final record = _foreground!;
     return LocalGenerationReceipt.fromJson({
       ...result,

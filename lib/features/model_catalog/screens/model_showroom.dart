@@ -38,12 +38,14 @@ import '../../../shared/utils/localization_extension.dart';
 import '../../../shared/widgets/common/image_viewport_surface.dart';
 import '../../../infrastructure/gateway/local_image_api.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';
+import '../../generation/providers/generation/local_workflow_draft.dart';
 import '../../generation/providers/image_generation_provider.dart';
 import '../../generation/providers/generation/preview_selection_provider.dart';
 import '../model_catalog.dart';
 import '../model_selection.dart';
 import '../showroom_display_material.dart';
 import 'showroom_sample.dart';
+import 'model_registry.dart';
 
 part 'showroom_detail.dart';
 part 'showroom_display.dart';
@@ -220,9 +222,10 @@ enum _Order { original, recent, speed }
 
 enum _Group { all, recent, favorites }
 
-class _ShowroomState extends ConsumerState<_Showroom> {
-  String label(String id) {
+extension ShowroomLabels on AppLocalizations {
+  String showroomLabel(String id) {
     if (id == '3d') return '3D';
+    if (id == 'img2video') return registry_imageToVideo;
     const keys = [
       'txt2img',
       'img2img',
@@ -237,9 +240,11 @@ class _ShowroomState extends ConsumerState<_Showroom> {
       'seconds',
     ];
     final i = keys.indexOf(id);
-    return i < 0 ? id : context.l10n.studio_labels.split(',')[i];
+    return i < 0 ? id : studio_labels.split(',')[i];
   }
+}
 
+class _ShowroomState extends ConsumerState<_Showroom> {
   final search = TextEditingController();
   bool compact = false, other = false, choosing = false;
   _Group group = _Group.all;
@@ -323,7 +328,7 @@ class _ShowroomState extends ConsumerState<_Showroom> {
           m.id.startsWith('#') != other) {
         return false;
       }
-      return (base.isEmpty || base == m.profile['family']) &&
+      return (base.isEmpty || base == m.architecture) &&
           (style.isEmpty || m.styles.contains(style)) &&
           (usage.isEmpty || usage == m.profile['usage']) &&
           (operation.isEmpty || m.operations.contains(operation)) &&
@@ -370,6 +375,15 @@ class _ShowroomState extends ConsumerState<_Showroom> {
               slivers: [
                 header(),
                 SliverToBoxAdapter(child: controls(pc, all)),
+                if (search.text.isEmpty && pc.registry.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: ListTile(
+                      leading: const Icon(Icons.storage_outlined),
+                      title: Text(context.l10n.registry_title),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: openRegistry,
+                    ),
+                  ),
                 if (!pc.connected && all.isNotEmpty)
                   SliverToBoxAdapter(
                     child: Padding(
@@ -520,6 +534,18 @@ class _ShowroomState extends ConsumerState<_Showroom> {
     );
   }
 
+  Future<void> openRegistry() async {
+    final id = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const ModelRegistryPage()),
+    );
+    if (!mounted || id == null) return;
+    final pc = ref.read(localGenerationProvider);
+    final title = pc.canvasChoices[id];
+    if (title != null && pc.connected) {
+      await choose(ShowroomModel(id, title, pc.showcase(id), pc.models));
+    }
+  }
+
   Future<void> refine(List<ShowroomModel> models) async {
     final l = context.l10n;
     final orders = [l.common_default, l.studioPicker_recent, l.showroom_speed];
@@ -560,7 +586,7 @@ class _ShowroomState extends ConsumerState<_Showroom> {
                   children: [
                     for (final v in values)
                       pillChip(
-                        label(v),
+                        context.l10n.showroomLabel(v),
                         v == selected,
                         (yes) => update(() => change(yes ? v : '')),
                       ),
@@ -646,7 +672,10 @@ class _ShowroomState extends ConsumerState<_Showroom> {
                           ),
                           options(
                             l.showroom_family,
-                            values('family'),
+                            models
+                                .map((model) => model.architecture)
+                                .whereType<String>()
+                                .toSet(),
                             base,
                             (v) => base = v,
                           ),
@@ -790,14 +819,14 @@ class _ShowroomState extends ConsumerState<_Showroom> {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-            tooltip: l.showroom_mine,
-            iconSize: 22,
-            icon: Icon(
-              Icons.photo_library_outlined,
-              color: colors.onSurfaceVariant,
-            ),
-            onPressed: () => openWorks(m, works),
+          tooltip: l.showroom_mine,
+          iconSize: 22,
+          icon: Icon(
+            Icons.photo_library_outlined,
+            color: colors.onSurfaceVariant,
           ),
+          onPressed: () => openWorks(m, works),
+        ),
         IconButton(
           isSelected: liked,
           tooltip: l.studio_favorite,

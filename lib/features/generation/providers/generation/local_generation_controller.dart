@@ -16,6 +16,9 @@ import '../../../prompt/application/studio_library.dart';
 import '../../../library/data/services/metadata/comfy_generation_metadata.dart';
 import '../../../../infrastructure/gateway/image_peer.dart';
 import '../../../../infrastructure/gateway/local_image_api.dart';
+import '../../../../infrastructure/gateway/local_composition.dart';
+import '../../../../infrastructure/gateway/local_model_resource.dart';
+import '../../../library/services/generation_history_storage_service.dart';
 import '../../data/models/image/image_params.dart';
 import '../image_generation_provider.dart';
 import '../../../prompt/providers/prompt_config_provider.dart';
@@ -158,6 +161,8 @@ class LocalGenerationController extends ChangeNotifier {
   String? get error => _error;
   List<LocalImageModel> get models =>
       _connection.activeCatalog?.models ?? const [];
+  List<LocalModelResource> get registry =>
+      _connection.activeCatalog?.registry ?? const [];
   bool get connected => _api != null;
   bool get restoringConnection => _restoring != null;
   Map<String, List<Object>> get results => _results;
@@ -348,12 +353,36 @@ class LocalGenerationController extends ChangeNotifier {
       final request = await prepare();
       if (run.cancellationRequested) return false;
       final model = models.where((m) => m.id == request.workflow).firstOrNull;
-      if (model == null) throw FormatException(request.workflow);
+      if (model == null ||
+          (request.version != null &&
+              model.operationVersion != request.version)) {
+        throw const FormatException('模型操作版本已更新或不可用，请刷新模型能力');
+      }
+      final conflict =
+          request.conditions.conflict(model.composition, agent: agent) ??
+          upscaleConflict(model, request.conditions, models, agent: agent);
+      if (conflict != null) throw FormatException(conflict);
+      final submission = agent ? request.forAgent(model) : request;
       final canvas = model.canvas;
       final source = canvas?.operation == 'upscale'
           ? request.inputs[canvas!.bindings['image']] as Uint8List?
           : null;
-      final resource = source == null ? null : _connection.resourceFor(source);
+      final resource = source == null
+          ? null
+          : request.publishedMedia(
+              canvas!.bindings['image'],
+              _connection.resourceFor,
+            );
+      if (origin?.project != null &&
+          request.version != null &&
+          canvas!.operation != 'upscale') {
+        final creations = _ref
+            .read(generationHistoryStorageServiceProvider)
+            .creations;
+        if (creations.enabled) {
+          await creations.saveSubmission(origin!, request, canvas);
+        }
+      }
       final uploadsImage = _hasInlineImageUpload(request, canvas, resource);
       if (_uploadingImage != uploadsImage) {
         _uploadingImage = uploadsImage;
@@ -361,7 +390,7 @@ class LocalGenerationController extends ChangeNotifier {
       }
       return _job.submit(
         _api!,
-        agent ? request.forAgent(model) : request,
+        submission,
         canvas,
         association?.id,
         origin,
@@ -523,6 +552,12 @@ class LocalGenerationController extends ChangeNotifier {
       if (association != null) {
         await association.settle(association.id, outcome);
       }
+      if (_job.origin?.project != null) {
+        final creations = _ref
+            .read(generationHistoryStorageServiceProvider)
+            .creations;
+        if (creations.enabled) await creations.clearSubmission();
+      }
       await _job.clear();
       cleared = true;
     } finally {
@@ -582,8 +617,14 @@ class LocalGenerationController extends ChangeNotifier {
     LocalImageModel model,
     Map<String, dynamic> inputs, {
     List<String>? outputs,
+    LocalConditions conditions = const LocalConditions(),
+    bool strictMask = false,
+    String? expectedTarget,
   }) async {
     final api = await _agentConnection();
+    if (expectedTarget != null && expectedTarget != target) {
+      throw const FormatException('已更换电脑连接');
+    }
     if (busy || hasJob) {
       throw const FormatException('Finish the pending local generation first.');
     }
@@ -623,6 +664,9 @@ class LocalGenerationController extends ChangeNotifier {
       target: target,
       model: model.id,
       inputs: data,
+      version: model.operationVersion,
+      conditions: conditions,
+      strictMask: strictMask,
       outputs: outputs,
       source: source,
     );
@@ -762,8 +806,12 @@ class LocalGenerationController extends ChangeNotifier {
     String? resource,
   ) {
     final reusedKey = resource == null ? null : canvas?.bindings['image'];
-    return request.inputs.entries.any(
-      (entry) => entry.key != reusedKey && _containsInlineBytes(entry.value),
-    );
+    return request.conditions.references.any(
+          (reference) => _containsInlineBytes(reference.image),
+        ) ||
+        request.inputs.entries.any(
+          (entry) =>
+              entry.key != reusedKey && _containsInlineBytes(entry.value),
+        );
   }
 }

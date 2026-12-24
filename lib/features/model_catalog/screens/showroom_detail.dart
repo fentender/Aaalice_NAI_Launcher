@@ -239,7 +239,7 @@ extension _ModelPages on _ShowroomState {
       for (final (i, slot) in display.indexed)
         if (slot != null)
           i < 3 && slot['theme'] != null
-              ? label(slot['theme'] as String)
+              ? context.l10n.showroomLabel(slot['theme'] as String)
               : _positionName(context.l10n, i),
     ];
     var next = 0;
@@ -251,7 +251,7 @@ extension _ModelPages on _ShowroomState {
   }
 
   Widget preview(ShowroomModel m, Map sample) => pictureGallery(m.samples, [
-    for (final s in m.samples) label(s['theme'] as String),
+    for (final s in m.samples) context.l10n.showroomLabel(s['theme'] as String),
   ], m.samples.indexOf(sample));
 
   Widget? recipeButton(BuildContext viewer, ShowroomModel model, Map sample) {
@@ -381,7 +381,11 @@ extension _ModelPages on _ShowroomState {
                           ),
                           ...modelInfo(m),
                           if (m.operations.isNotEmpty)
-                            section(m.operations.map(label).join(' · ')),
+                            section(
+                              m.operations
+                                  .map(context.l10n.showroomLabel)
+                                  .join(' · '),
+                            ),
                           if (m.editable)
                             ListTile(
                               contentPadding: EdgeInsets.zero,
@@ -487,7 +491,7 @@ extension _ModelPages on _ShowroomState {
                   children: [
                     AspectRatio(aspectRatio: 0.88, child: preview(m, s)),
                     Text(
-                      label(s['theme'] as String),
+                      context.l10n.showroomLabel(s['theme'] as String),
                       style: TextStyle(color: colors.onSurfaceVariant),
                     ),
                   ],
@@ -499,7 +503,7 @@ extension _ModelPages on _ShowroomState {
           ListTile(
             leading: SizedBox.square(dimension: 56, child: preview(m, s)),
             title: Text(
-              label(s['theme'] as String),
+              context.l10n.showroomLabel(s['theme'] as String),
               style: TextStyle(color: colors.onSurfaceVariant),
             ),
           ),
@@ -512,16 +516,6 @@ extension _ModelPages on _ShowroomState {
 
   Widget professional(ShowroomModel m) {
     final l = context.l10n;
-    final loader = m.workflows.any(
-      (w) => w.inputs.any(
-        (f) =>
-            f['display'] != 'hidden' &&
-            RegExp(
-              r'(^|_)lora(_|$)',
-              caseSensitive: false,
-            ).hasMatch(f['id'] as String),
-      ),
-    );
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
       title: Text(l.showroom_advanced),
@@ -540,12 +534,28 @@ extension _ModelPages on _ShowroomState {
               style: TextStyle(color: colors.onSurfaceVariant),
             ),
           defaults(model),
+          if (model.composition case final capability?) ...[
+            if (capability.roles.isNotEmpty)
+              Text(
+                '${l.studio_ref} (${capability.referenceLimit}) · '
+                '${capability.roles.values.map((role) => role.name).join(' · ')}',
+              ),
+            if (capability.loras.isNotEmpty)
+              Text(
+                'LoRA (${capability.loraLimit}) · '
+                '${capability.loras.values.map((lora) => lora.name).join(' · ')}',
+              ),
+            if (postUpscalers(model, ref.read(localGenerationProvider).models)
+                case final options when options.isNotEmpty)
+              Text(
+                '${l.composition_postUpscale} · '
+                '${options.map((option) => option.canvas!.name).join(' · ')}',
+              ),
+          ],
         ],
         if (!m.id.startsWith('#')) ...[
-          section(l.showroom_lora),
           if (m.family.isNotEmpty)
             Text(m.family, style: TextStyle(color: colors.onSurfaceVariant)),
-          Text(loader ? l.showroom_loraHint : l.showroom_noLoader),
           if (m.profile['evidence'] case final String source)
             Text('${l.showroom_source} · $source'),
         ],

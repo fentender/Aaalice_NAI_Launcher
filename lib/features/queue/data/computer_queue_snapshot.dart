@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'models/queue/replication_task_snapshot_blobs.dart';
 import '../storage/replication_queue_blob_store.dart';
 import '../../generation/providers/generation/local_workflow_draft.dart';
+import '../../../infrastructure/gateway/local_composition.dart';
 
 Map? queuedComputerSnapshot(Map<String, dynamic>? snapshot) {
   if (snapshot == null) return null;
@@ -52,6 +53,14 @@ Map<String, dynamic> encodeComputerQueueSnapshot(
     'computer': {
       'target': target,
       'workflow': request.workflow,
+      if (request.version case final version?)
+        'version': {
+          'model': version.model,
+          'operation': version.operation,
+          'revision': version.revision,
+        },
+      if (!request.conditions.isEmpty)
+        'conditions': encode(request.conditions.toJson()),
       if (request.strictMask) 'strictMask': true,
       'inputs': request.inputs.map((id, value) => MapEntry(id, encode(value))),
       'outputs': List<String>.unmodifiable(request.outputs),
@@ -83,6 +92,7 @@ Future<LocalWorkflowRequest> decodeComputerQueueSnapshot(
     {'media': final int index} when index >= 0 && index < media.length =>
       media[index],
     {'media': _} => throw const FormatException('无效的队列图片编号'),
+    final Map values => values.map((key, item) => MapEntry(key, decode(item))),
     _ => value,
   };
   final inputs = computer['inputs'] as Map;
@@ -91,12 +101,23 @@ Future<LocalWorkflowRequest> decodeComputerQueueSnapshot(
       outputs.any((output) => output is! String)) {
     throw const FormatException('无效的队列工作流字段');
   }
-  return (
+  final version = computer['version'] as Map?;
+  return LocalWorkflowRequest(
     workflow: computer['workflow'] as String,
     strictMask: computer['strictMask'] == true,
     inputs: Map<String, dynamic>.from(
       inputs,
     ).map((key, value) => MapEntry(key, decode(value))),
     outputs: List<String>.from(outputs),
+    version: version == null
+        ? null
+        : (
+            model: version['model'] as String,
+            operation: version['operation'] as String,
+            revision: version['revision'] as String,
+          ),
+    conditions: LocalConditions.fromJson(
+      decode(computer['conditions']) as Map? ?? const {},
+    ),
   );
 }

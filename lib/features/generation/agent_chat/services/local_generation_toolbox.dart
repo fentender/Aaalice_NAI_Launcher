@@ -19,6 +19,8 @@ import '../../../agent/agent_chat/services/generation_image_read_contract.dart';
 import '../../../agent/agent_chat/services/generation_image_resource.dart';
 import '../../../agent/agent_chat/services/toolbox_json.dart';
 import 'agent_delivery_retry.dart';
+import '../../providers/generation/local_workflow_draft.dart';
+import '../../../../infrastructure/gateway/local_composition.dart';
 
 /// 电脑保管中间媒体。只有明确交付的图片才成为应用生成记录。
 final class LocalGenerationToolbox {
@@ -62,24 +64,69 @@ final class LocalGenerationToolbox {
       name: 'list_local_generation_workflows',
       label: 'List Computer Workflows',
       description:
-          'Discover workflows published by the connected computer. Returns '
-          'workflow IDs, usage, writable inputs with defaults and constraints, '
-          'and named outputs. display controls the manual form only.',
-      parameters: toolboxObject(),
-      executeFn: (_, _) => _request(_list),
+          'Discover runnable computer workflows. Filter by name or operation, '
+          'then use the exact model_id (or standalone workflow ID) to see '
+          'writable inputs, available references and LoRAs, and named outputs.',
+      parameters: toolboxObject(
+        properties: {
+          'query': {'type': 'string'},
+          'operation': {'type': 'string'},
+          'model_id': {'type': 'string'},
+          'offset': {'type': 'integer', 'minimum': 0},
+        },
+      ),
+      executeFn: (_, args) => _request(() => _list(args)),
     ),
     DefinedAgentTool(
       name: 'run_local_generation_workflow',
       label: 'Run Computer Workflow',
       description:
-          'Submit one published computer workflow. Use exact field IDs from '
+          'Submit a model_id, operation and revision from the directory, or a '
+          'standalone workflow by model. Explicitly bind each reference image. '
+          'Use exact field IDs from '
           'list_local_generation_workflows. Omit optional fields to use their '
           'defaults. Returns task_id when accepted. On submission_unconfirmed '
           'use get_local_generation_task with the returned task_id. '
           'Do not submit the same request again.',
       parameters: toolboxObject(
         properties: {
-          'model': {'type': 'string', 'description': 'Workflow ID.'},
+          'model': {'type': 'string', 'description': 'Standalone workflow ID.'},
+          'model_id': {'type': 'string', 'description': 'Canvas model ID.'},
+          'operation': {'type': 'string'},
+          'revision': {'type': 'string'},
+          'strict_mask': {'type': 'boolean'},
+          'references': {
+            'type': 'array',
+            'items': toolboxObject(
+              properties: {
+                'id': {'type': 'string'},
+                'role': {'type': 'string'},
+                'strength': {'type': 'number'},
+                'image': {
+                  'type': 'object',
+                  'description':
+                      'One attachment_index, resource_ref or computer resource.',
+                },
+              },
+              required: const ['id', 'role', 'strength', 'image'],
+            ),
+          },
+          'loras': {
+            'type': 'array',
+            'items': toolboxObject(
+              properties: {
+                'id': {'type': 'string'},
+                'strength_model': {'type': 'number'},
+                'strength_clip': {'type': 'number'},
+              },
+              required: const ['id', 'strength_model'],
+            ),
+          },
+          'upscale_inputs': {
+            'type': 'object',
+            'description':
+                'Editable parameters for the inputs.post_upscale selection.',
+          },
           'inputs': {
             'type': 'object',
             'description':
@@ -95,7 +142,6 @@ final class LocalGenerationToolbox {
             'description': 'Output IDs. Omit to use the default selection.',
           },
         },
-        required: const ['model'],
       ),
       executionModeOverride: ToolExecutionMode.sequential,
       executeWithControl: (_, args, signal, _) =>
@@ -290,13 +336,64 @@ final class LocalGenerationToolbox {
 
   // 工作流目录与提交
 
-  Future<AgentToolResult> _list() async {
+  Future<AgentToolResult> _list(Map<String, dynamic> args) async {
     final models = await _computer.agentModels();
+    final id = args['model_id'] as String?;
+    final operation = args['operation'] as String?;
+    final query = (args['query'] as String? ?? '').trim().toLowerCase();
+    final offset = args['offset'] as int? ?? 0;
+    final matches = models
+        .where(
+          (model) =>
+              (id == null || id == (model.canvas?.model ?? model.id)) &&
+              (operation == null || operation == model.canvas?.operation) &&
+              [
+                model.id,
+                model.name,
+                model.canvas?.name,
+                model.composition?.family,
+              ].whereType<String>().any(
+                (text) => text.toLowerCase().contains(query),
+              ),
+        )
+        .toList();
+    const pageSize = 12;
+    final details = id != null || models.length <= pageSize;
     return agentToolJsonResult({
       'ok': true,
+      'total': matches.length,
+      if (offset + pageSize < matches.length) 'next_offset': offset + pageSize,
       'models': [
-        for (final model in models)
-          {...model.toJson(), 'inputs': model.agentInputs.values.toList()},
+        for (final model in matches.skip(offset).take(pageSize))
+          {
+            if (details) ...{
+              ...model.toJson(),
+              'inputs': model.agentInputs.values.toList(),
+            } else ...{
+              'id': model.id,
+              'name': model.canvas?.name ?? model.name,
+              if (model.canvas case final canvas?)
+                'operation': canvas.operation,
+              if (model.composition case final capability?)
+                'family': capability.family,
+            },
+            if (model.operationVersion case final version?) ...{
+              'model_id': version.model,
+              'operation': version.operation,
+              'revision': version.revision,
+            },
+            if (details && model.operationVersion != null) ...{
+              'composition': model.composition!.toJson(agent: true),
+              'post_upscalers': [
+                for (final option in postUpscalers(model, models, agent: true))
+                  {
+                    'id': option.canvas!.model,
+                    'name': option.canvas!.name,
+                    'inputs': postUpscaleFields(option, agent: true).toList(),
+                  },
+              ],
+            },
+          },
       ],
     });
   }
@@ -308,11 +405,12 @@ final class LocalGenerationToolbox {
     final operations = _ref.read(canvasModelOperationsProvider);
     final canvas = _useSharedCanvas ? operations.beginEdit() : null;
     final models = await _computer.agentModels();
-    final model = models.where((item) => item.id == args['model']).firstOrNull;
+    final model = _model(models, args);
+    final target = _computer.pairingTarget;
     if (model == null) {
       return agentToolError(
         'workflow_unavailable',
-        'Workflow ${args['model']} is unavailable to the agent. Refresh the list.',
+        'The specified workflow or operation revision is unavailable. Refresh the list.',
       );
     }
     final supplied = args['inputs'] as Map<String, dynamic>? ?? const {};
@@ -347,6 +445,15 @@ final class LocalGenerationToolbox {
         inputs[entry.key] = await _input(field, value, entry.key);
       }
     }
+    final conditions = await _conditions(model, args, inputs);
+    final conflict =
+        conditions.conflict(model.composition, agent: true) ??
+        upscaleConflict(model, conditions, models, agent: true);
+    if (conflict != null) throw FormatException(conflict);
+    final strictMask = args['strict_mask'] == true;
+    if (strictMask && model.canvas?.operation != 'inpaint') {
+      throw const FormatException('strict_mask requires inpaint.');
+    }
     throwIfAborted(signal);
     final shared = canvas != null
         ? await operations.prepareSharedCanvasGeneration(
@@ -369,8 +476,99 @@ final class LocalGenerationToolbox {
       shared == null ? model : shared.model!,
       shared == null ? inputs : shared.request!.inputs,
       outputs: (args['outputs'] as List?)?.cast<String>(),
+      conditions: conditions,
+      strictMask: strictMask,
+      expectedTarget: target,
     );
     return agentToolJsonResult({'ok': true, 'task_id': id});
+  }
+
+  LocalImageModel? _model(List<LocalImageModel> models, Map args) {
+    if (args['model'] case final String id) {
+      if ([
+        'model_id',
+        'operation',
+        'revision',
+        'references',
+        'loras',
+        'upscale_inputs',
+      ].any(args.containsKey)) {
+        throw const FormatException(
+          'Standalone workflow and versioned operation fields are mutually exclusive.',
+        );
+      }
+      return models
+          .where((item) => item.id == id && item.operationVersion == null)
+          .firstOrNull;
+    }
+    return models
+        .where(
+          (item) =>
+              item.operationVersion ==
+              (
+                model: args['model_id'],
+                operation: args['operation'],
+                revision: args['revision'],
+              ),
+        )
+        .singleOrNull;
+  }
+
+  Future<LocalConditions> _conditions(
+    LocalImageModel model,
+    Map<String, dynamic> args,
+    Map<String, dynamic> inputs,
+  ) async {
+    if (model.operationVersion == null) return const LocalConditions();
+    final refs = <LocalReference>[];
+    for (final ref in (args['references'] as List? ?? const []).cast<Map>()) {
+      if (ref.keys.any(
+            (key) => !{'id', 'role', 'strength', 'image'}.contains(key),
+          ) ||
+          ref['id'] is! String ||
+          ref['role'] is! String ||
+          ref['strength'] is! num) {
+        throw const FormatException(
+          'Reference needs id, role, strength and image.',
+        );
+      }
+      refs.add(
+        LocalReference(
+          ref['id'] as String,
+          ref['role'] as String,
+          ref['strength'] as num,
+          await _input(
+            const {'type': 'image', 'required': true},
+            ref['image'],
+            'references[${ref['id']}]',
+          ),
+        ),
+      );
+    }
+    final loras = <LocalLora>[];
+    for (final lora in (args['loras'] as List? ?? const []).cast<Map>()) {
+      if (lora.keys.any(
+            (key) => !{'id', 'strength_model', 'strength_clip'}.contains(key),
+          ) ||
+          lora['id'] is! String ||
+          lora['strength_model'] is! num ||
+          (lora.containsKey('strength_clip') &&
+              lora['strength_clip'] is! num)) {
+        throw const FormatException('Invalid LoRA identifier or strengths.');
+      }
+      loras.add(LocalLora.fromJson(lora));
+    }
+    final field = model.postUpscaleField;
+    final post = field == null
+        ? null
+        : inputs.remove('post_upscale') as String?;
+    return LocalConditions(
+      references: refs,
+      loras: loras,
+      upscaler: post == field?['default'] ? null : post,
+      upscaleInputs:
+          args['upscale_inputs'] as Map<String, dynamic>? ?? const {},
+    );
   }
 
   Future<Object?> _input(

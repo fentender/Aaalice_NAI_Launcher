@@ -6,6 +6,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/infrastructure/gateway/local_composition.dart';
+import 'package:nai_launcher/features/generation/providers/generation/local_workflow_draft.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_generation_snapshot.dart';
 import 'package:nai_launcher/features/queue/data/computer_queue_snapshot.dart';
@@ -43,7 +45,7 @@ void main() {
     final image = Uint8List.fromList([0, 130, 255]);
     final mask = Uint8List.fromList([10, 20, 30]);
     final encoded = encodeComputerQueueSnapshot(
-      (
+      LocalWorkflowRequest(
         workflow: 'retouch',
         strictMask: true,
         inputs: {
@@ -79,6 +81,80 @@ void main() {
       'images': [image, mask],
     });
     expect(ReplicationTaskGenerationSnapshot.blobDigests(edited), hasLength(2));
+  });
+
+  test('电脑队列冻结参考顺序、LoRA、操作版本和放大参数，丢图时拒绝恢复', () async {
+    final first = Uint8List.fromList([1, 2]);
+    final second = Uint8List.fromList([3, 4]);
+    final draft = [
+      LocalReference('second', 'structure', 0.9, second),
+      LocalReference('first', 'style', 0.6, first),
+    ];
+    const version = (
+      model: 'illustrious',
+      operation: 'txt2img',
+      revision: 'v1',
+    );
+    final request = LocalWorkflowRequest(
+      workflow: 'illustration',
+      version: version,
+      strictMask: false,
+      inputs: {'prompt': 'frozen', 'seed': 0},
+      outputs: ['result'],
+      conditions: LocalConditions(
+        references: draft,
+        loras: const [
+          LocalLora('detail', 0, 0.6),
+          LocalLora('outline', 0.7, null),
+        ],
+        upscaler: 'realesrgan',
+        upscaleInputs: const {'scale': 3},
+      ),
+    );
+    first[0] = 99;
+    draft.clear();
+    final snapshot = encodeComputerQueueSnapshot(
+      request,
+      'computer-1',
+      {},
+      null,
+    );
+    final stored = await ReplicationTaskGenerationSnapshot.intern([
+      snapshot,
+    ], store);
+    addTearDown(stored.release);
+    final reopened =
+        jsonDecode(jsonEncode(stored.snapshots.single)) as Map<String, dynamic>;
+    final restored = await decodeComputerQueueSnapshot(reopened, store);
+    expect(restored.version, version);
+    expect(restored.inputs, {'prompt': 'frozen', 'seed': 0});
+    expect(restored.conditions.toJson(), {
+      'references': [
+        {
+          'id': 'second',
+          'role': 'structure',
+          'strength': 0.9,
+          'image': [3, 4],
+        },
+        {
+          'id': 'first',
+          'role': 'style',
+          'strength': 0.6,
+          'image': [1, 2],
+        },
+      ],
+      'loras': [
+        {'id': 'detail', 'strength_model': 0, 'strength_clip': 0.6},
+        {'id': 'outline', 'strength_model': 0.7},
+      ],
+      'upscaler': 'realesrgan',
+      'upscale_inputs': {'scale': 3},
+    });
+    files.files.clear();
+    await expectLater(
+      decodeComputerQueueSnapshot(reopened, store),
+      throwsFormatException,
+    );
   });
 
   test('round-trips every billed and binary generation input', () async {

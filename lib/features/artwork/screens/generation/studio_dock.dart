@@ -3,10 +3,12 @@ import '../../../../design_system/theme/core/input_surface_style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/utils/localization_extension.dart';
+import '../../../../shared/widgets/common/app_toast.dart';
 import '../../../../core/utils/decoded_image_size.dart';
 import '../../../library/widgets/image_card/card_action_buttons.dart';
 import '../../../generation/providers/generation/generation_view_state_provider.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
+import '../../../generation/providers/generation/lora_suggestions.dart';
 import '../../../generation/screens/generation/widgets/creation_controls.dart';
 import '../../../generation/screens/generation/widgets/creation_action_row.dart';
 import '../../../generation/screens/generation/widgets/computer_progress.dart';
@@ -14,11 +16,14 @@ import '../../../generation/screens/generation/widgets/local_generation_panel.da
 import '../../../library/widgets/image_card/image_card_action.dart';
 import '../../../library/widgets/image_card/image_card_context_menu.dart';
 import '../../../library/widgets/image_card/selectable_image_card.dart';
+import '../../../generation/screens/generation/widgets/local_workflow_form.dart';
 import '../../../model_catalog/model_selection.dart';
 import '../../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../model_catalog/screens/model_showroom.dart';
+import '../../../creation/application/canvas_prompt_state.dart';
 import 'reference_images.dart';
 import '../../../creation/application/image_workflow_controller.dart';
+import 'condition_editor.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../../generation/screens/generation/mobile_generation_controller.dart';
 import '../../../library/presentation/generation_save_service.dart';
@@ -400,7 +405,9 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
   int referenceCapacity(
     LocalGenerationController pc,
     ImageWorkflowState workflow,
-  ) => workflow.mode == ImageWorkflowMode.base
+  ) =>
+      workflow.mode == ImageWorkflowMode.base ||
+          workflow.mode == ImageWorkflowMode.inpaint
       ? referenceLimit(
           pc,
           pc.canvas.selection,
@@ -438,7 +445,7 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(l.studio_ref),
+        title: Text(l.img2img_sourceImage),
         content: Text(
           !pc.connected
               ? l.localImage_offline
@@ -454,6 +461,52 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
     );
   }
 
+  Future<void> _conditions() async {
+    final pc = ref.read(localGenerationProvider);
+    final workflow = ref.read(imageWorkflowControllerProvider);
+    final params = ref.read(generationParamsNotifierProvider);
+    final operation = pc.canvas.canvasOperation(workflow, params);
+    final draft = pc.canvas.canvasDraft(operation);
+    final model = draft?.model;
+    final current = pc.canvas.conditions;
+    final suggestions = LoraSuggestions(
+      pc.registry,
+      draft?.parameters.withLocks(pc.canvas.canvasLocks),
+    );
+    final value = await editConditions(
+      context,
+      model,
+      pc.models,
+      current,
+      suggestions: suggestions,
+    );
+    if (!mounted ||
+        value == null ||
+        pc.busy ||
+        pc.hasJob ||
+        pc.canvas.conditions != current ||
+        pc.canvas.canvasDraft(operation)?.model != model ||
+        ref.read(imageWorkflowControllerProvider) != workflow) {
+      return;
+    }
+    if (suggestions.hasTriggers) {
+      final editor = ref.read(canvasPromptProvider.notifier);
+      final text = editor.currentSnapshot().draft.fields.first;
+      final next = editor
+          .checkPromptsEdit(positive: suggestions.withTriggers(text))
+          .draft;
+      if (next == null) {
+        AppToast.warning(context, context.l10n.studio_protected);
+        return;
+      }
+      editor.commit(next);
+    }
+    if (suggestions.appliedParameters case final parameters?) {
+      pc.canvas.applyParameters(draft!, parameters);
+    }
+    pc.canvas.editConditions(value);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -461,9 +514,24 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
     final workflow = ref.watch(imageWorkflowControllerProvider);
     final p = ref.watch(generationParamsNotifierProvider);
     final draft = pc.canvas.canvasDraft(pc.canvas.canvasOperation(workflow, p));
-    final source = workflow.mode == ImageWorkflowMode.base
+    final video = draft?.model.canvas?.operation == 'img2video';
+    final source =
+        workflow.mode == ImageWorkflowMode.base ||
+            workflow.mode == ImageWorkflowMode.inpaint
         ? p.sourceImage
         : null;
+    final conditions = pc.canvas.conditions;
+    final composition = draft?.model.composition;
+    final editing = !pc.busy && !pc.hasJob;
+    final showConditions =
+        draft?.model.canvas?.operation != 'upscale' &&
+        (composition != null || !conditions.isEmpty);
+    final conflict = showConditions
+        ? pc.canvas.conditionConflict(draft?.model, conditions)
+        : null;
+    final missingReceiptMedia =
+        (pc.canvas.receiptOperation == 'inpaint' && p.maskImage == null) ||
+        (pc.canvas.receiptOperation == 'img2img' && source == null);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -473,19 +541,53 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
               ? null
               : widget.openParameters,
           onEditPrompt: widget.onEditPrompt,
-          reference: ReferenceButton(
+          reference: SourceImageButton(
             count: source == null ? 0 : 1,
-            onPressed: referenceCapacity(pc, workflow) > 0 ? reference : null,
+            onPressed: editing && referenceCapacity(pc, workflow) > 0
+                ? reference
+                : null,
           ),
         ),
+        if (showConditions)
+          TextButton.icon(
+            onPressed: editing ? _conditions : null,
+            icon: const Icon(Icons.tune),
+            label: Text(l.composition_title),
+          ),
+        if (video)
+          TextButton.icon(
+            onPressed: editing
+                ? () => LocalWorkflowForm.openVideoSettings(context, draft!)
+                : null,
+            icon: const Icon(Icons.video_settings_outlined),
+            label: Text(l.registry_videoSettings),
+          ),
+        if (video &&
+            pc.results.values.any(
+              (items) => items.any((item) => item is LocalVideoOutput),
+            ))
+          const LocalCanvasResults(),
+        if (conflict != null)
+          Text(
+            conflict,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        if (missingReceiptMedia)
+          TextButton(
+            onPressed: editing ? pc.canvas.clearReceiptOperation : null,
+            child: Text(l.composition_restoreMedia),
+          ),
         if (source != null)
           ReferenceStrip(
             images: [source],
             sourceSize: DecodedImageSize.readDeclaredSize(source),
             onReplace: (_) => reference(),
-            onRemove: (_) => ref
-                .read(imageWorkflowControllerProvider.notifier)
-                .clearSourceImage(),
+            onRemove: (_) {
+              pc.canvas.clearReceiptOperation();
+              ref
+                  .read(imageWorkflowControllerProvider.notifier)
+                  .clearSourceImage();
+            },
           ),
 
         if (workflow.isInpaint && draft?.model.canvas?.operation == 'inpaint')

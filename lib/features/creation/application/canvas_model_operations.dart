@@ -63,9 +63,14 @@ class CanvasModelEdit {
         before?.encode(),
       );
 
-  LocalImageModel? _workflowFor(String model, {String? preferred}) {
+  List<LocalImageModel> _workflowsFor(String model, {String? preferred}) {
+    final operation = computer.canvas.canvasOperation(
+      flow,
+      input,
+      model: model,
+    );
     if (!model.startsWith('#')) {
-      return matchWorkflow(
+      return workflowChoices(
         computer.models,
         model,
         operation,
@@ -73,11 +78,13 @@ class CanvasModelEdit {
       );
     }
     if (operation != 'txt2img' || !computer.canvasChoices.containsKey(model)) {
-      return null;
+      return const [];
     }
-    return computer.models.firstWhereOrNull(
-      (workflow) => workflow.canvas == null && '#${workflow.id}' == model,
-    );
+    return computer.models
+        .where(
+          (workflow) => workflow.canvas == null && '#${workflow.id}' == model,
+        )
+        .toList();
   }
 
   Future<bool> _commit({
@@ -118,6 +125,7 @@ class CanvasModelOperations {
   Future<CanvasSelectionResult> selectModel({
     required String modelId,
     required bool Function() current,
+    required Future<LocalImageModel?> Function(List<LocalImageModel>) choose,
     required Future<bool> Function(ModelChange) confirm,
     DisplayRecipe? recipe,
     void Function()? onApplied,
@@ -131,14 +139,18 @@ class CanvasModelOperations {
         edit.locks.contains('model')) {
       return CanvasSelectionResult.locked;
     }
-    final model = edit._workflowFor(
+    final choices = edit._workflowsFor(
       modelId,
       preferred: recipe?.workflow.id ?? edit.original?.model.id,
     );
-    if (model == null ||
+    if (choices.isEmpty ||
         edit.flow.focusedInpaintEnabled ||
         edit.flow.isOutpaint) {
       return CanvasSelectionResult.unavailable;
+    }
+    final model = choices.length == 1 ? choices.single : await choose(choices);
+    if (model == null || !current() || !edit.current) {
+      return CanvasSelectionResult.abandoned;
     }
     final migration = ModelChange.prepare(
       edit.before,
@@ -288,7 +300,9 @@ class CanvasModelOperations {
         },
       );
     }
-    final model = edit._workflowFor(selection, preferred: preferredWorkflowId);
+    final model = edit
+        ._workflowsFor(selection, preferred: preferredWorkflowId)
+        .singleOrNull;
     if (model == null ||
         (!selection.startsWith('#') && !model.agentRunnable) ||
         (prepareGeneration && model.id != preferredWorkflowId)) {

@@ -218,7 +218,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('参考图仅用于支持的电脑模型，移除后恢复文生图尺寸', (tester) async {
+  testWidgets('原图仅用于支持的电脑模型，移除后恢复文生图尺寸', (tester) async {
     await tester.binding.setSurfaceSize(const Size(320, 740));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final prompt = PromptInputController(prompt: 'lake', negativePrompt: '');
@@ -246,7 +246,7 @@ void main() {
     await tester.pump();
     Future<void> tap(String text) async {
       await tester.tap(
-        text.startsWith('参考图') ? find.byTooltip(text) : find.text(text),
+        text.startsWith('源图像') ? find.byTooltip(text) : find.text(text),
       );
       await tester.pumpAndSettle();
     }
@@ -262,7 +262,7 @@ void main() {
     }
 
     final unsupported = find.descendant(
-      of: find.byTooltip('参考图'),
+      of: find.byTooltip('源图像'),
       matching: find.byType(TextButton),
     );
     expect(tester.widget<TextButton>(unsupported).onPressed, isNull);
@@ -286,7 +286,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tap('确定');
-    await tap('参考图');
+    await tap('源图像');
     expect(find.text('选择素材'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('material-recent-0')));
     await tester.pumpAndSettle();
@@ -303,9 +303,9 @@ void main() {
       container.read(imageWorkflowControllerProvider),
       container.read(generationParamsNotifierProvider),
     );
-    expect(request.inputs['image'], same(image.bytes));
+    expect(request.inputs['image'], orderedEquals(image.bytes));
     expect(request.inputs.containsKey('width'), isFalse);
-    await tap('参考图 1');
+    await tap('源图像 1');
     await tap('取消');
     final canvas = tester.element(find.byType(StudioDock));
     final change = selectCanvasModel(

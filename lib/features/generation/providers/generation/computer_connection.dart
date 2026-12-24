@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../infrastructure/storage/secure_storage_service.dart';
@@ -27,7 +28,8 @@ final class ComputerConnection {
   final _candidateReceipts = <String, LocalGenerationReceipt?>{};
   bool _closed = false;
 
-  String _peerKeyFor(String addr) => addr.trim();
+  String _peerKeyFor(String addr, String secret) =>
+      sha256.convert(utf8.encode(jsonEncode([addr.trim(), secret]))).toString();
 
   String? resourceFor(Uint8List bytes) => _resources[bytes];
 
@@ -64,7 +66,9 @@ final class ComputerConnection {
   }) {
     checkCurrent(connection);
     if (result['status'] != 'completed') return;
-    final receipt = result.containsKey('workflow')
+    final receipt =
+        result.containsKey('workflow') &&
+            (result['canvas'] as Map?)?['operation'] != 'img2video'
         ? LocalGenerationReceipt.fromJson({
             ...result,
             if (source != null) 'upscaleSource': source,
@@ -92,7 +96,7 @@ final class ComputerConnection {
     // 重连期间先挂上本地目录快照，保证模型展厅秒开且无需等网络。
     cachedCatalog ??= await ModelCatalog.fromCache(
       _cache,
-      _peerKeyFor(address),
+      _peerKeyFor(address, code),
     );
     if (cachedCatalog != null) onCached?.call();
     await _open(
@@ -121,7 +125,7 @@ final class ComputerConnection {
     required bool persist,
   }) async {
     final next = LocalImageApi(nextAddress, nextCode);
-    final peerKey = _peerKeyFor(nextAddress);
+    final peerKey = _peerKeyFor(nextAddress, nextCode);
     final samePeer = address == nextAddress && code == nextCode;
     try {
       // 换电脑时等待新连接成功后再替换目录，失败不能污染原电脑的离线快照。
@@ -165,7 +169,7 @@ final class ComputerConnection {
       connection,
       existing: catalog,
       cache: _cache,
-      peerKey: _peerKeyFor(address),
+      peerKey: _peerKeyFor(address, code),
     );
     checkCurrent(connection);
     catalog = next;

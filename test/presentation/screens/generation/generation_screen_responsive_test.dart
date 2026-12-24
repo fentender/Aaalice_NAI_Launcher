@@ -66,6 +66,8 @@ import 'package:nai_launcher/features/generation/screens/generation/generation_s
 import 'package:nai_launcher/features/generation/screens/generation/mobile_layout.dart';
 import 'package:nai_launcher/features/generation/screens/generation/mobile_generation_workspace.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/studio_dock.dart';
+import 'package:nai_launcher/features/artwork/screens/generation/condition_editor.dart';
+import 'package:nai_launcher/infrastructure/gateway/local_composition.dart';
 import 'package:nai_launcher/features/model_catalog/screens/model_showroom.dart';
 import 'package:nai_launcher/features/generation/screens/generation/web_style_layout.dart';
 import 'package:nai_launcher/features/prompt/screens/generation/widgets/fixed_tags_sidebar.dart';
@@ -112,6 +114,201 @@ void main() {
 
   tearDown(() {
     PlatformCapabilities.debugOverride = null;
+  });
+
+  Future<void> openConditions(
+    WidgetTester tester,
+    LocalConditions initial,
+    ValueChanged<LocalConditions?> save,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 720);
+    addTearDown(tester.view.reset);
+    const range = {'min': 0.05, 'max': 1.5, 'default': 0.7};
+    final model = LocalImageModel.fromJson({
+      'id': 'illustration',
+      'name': 'Illustration',
+      'description': '',
+      'canvas': {
+        'model': 'm',
+        'name': 'M',
+        'operation': 'txt2img',
+        'bindings': {},
+      },
+      'inputs': [
+        {
+          'id': 'post_upscale',
+          'type': 'choice',
+          'name': '生成后放大',
+          'default': '不放大（原尺寸）',
+          'choices': ['不放大（原尺寸）', 'super-resolution'],
+        },
+      ],
+      'outputs': [],
+      'composition': {
+        'revision': 'v1',
+        'family': 'sdxl',
+        'references': {
+          'max_count': 2,
+          'roles': [
+            {
+              'id': 'style',
+              'name': '画风',
+              ...range,
+              'max_count': 2,
+              'agent': true,
+            },
+            {
+              'id': 'shape',
+              'name': '轮廓',
+              ...range,
+              'max_count': 1,
+              'agent': true,
+            },
+          ],
+        },
+        'loras': {
+          'max_count': 2,
+          'items': [
+            {
+              'id': 'detail',
+              'name': '细节',
+              ...range,
+              'clip': true,
+              'agent': true,
+            },
+            {
+              'id': 'outline',
+              'name': '线稿',
+              ...range,
+              'clip': false,
+              'agent': true,
+            },
+          ],
+        },
+      },
+    });
+    final upscaler = LocalImageModel.fromJson({
+      'id': 'super-resolution',
+      'name': '通用超分',
+      'description': '',
+      'canvas': {
+        'model': 'super-resolution',
+        'name': '通用超分',
+        'operation': 'upscale',
+        'bindings': {'image': 'image'},
+      },
+      'inputs': [
+        {'id': 'scale', 'type': 'number', 'name': '放大倍率', 'default': 2},
+      ],
+      'outputs': [],
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async => save(
+                  await editConditions(context, model, [
+                    model,
+                    upscaler,
+                  ], initial),
+                ),
+                child: const Text('打开'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('打开'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('320dp 重排后编号按显示顺序更新，强度和用途跟随参考图', (tester) async {
+    final bytes = img.encodePng(img.Image(width: 16, height: 16));
+    final initial = LocalConditions(
+      references: [
+        LocalReference('a', 'style', 0.7, bytes),
+        LocalReference('b', 'shape', 0.6, bytes),
+      ],
+    );
+    LocalConditions? saved;
+    await openConditions(tester, initial, (value) => saved = value);
+    expect(find.text('图 1'), findsOneWidget);
+    expect(find.text('图 2'), findsOneWidget);
+    final first = find.byKey(const ValueKey('a'));
+    final move = find.descendant(of: first, matching: find.byTooltip('下移'));
+    await tester.ensureVisible(move);
+    await tester.tap(move);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: first, matching: find.text('图 2')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('应用'));
+    await tester.pumpAndSettle();
+    expect(saved!.references.map((r) => (r.id, r.role, r.strength)), [
+      ('b', 'shape', 0.6),
+      ('a', 'style', 0.7),
+    ]);
+  });
+
+  testWidgets('恢复放大默认值时显示倍率和提交值同步恢复', (tester) async {
+    const initial = LocalConditions(
+      upscaler: 'super-resolution',
+      upscaleInputs: {'scale': 1.5},
+    );
+    LocalConditions? saved;
+    await openConditions(tester, initial, (value) => saved = value);
+    final field = find.descendant(
+      of: find.widgetWithText(TextFormField, '放大倍率'),
+      matching: find.byType(EditableText),
+    );
+    expect(tester.widget<EditableText>(field).controller.text, '1.5');
+    final reset = find.text('恢复放大默认值');
+    await tester.ensureVisible(reset);
+    await tester.tap(reset);
+    await tester.pumpAndSettle();
+    expect(tester.widget<EditableText>(field).controller.text, '2');
+    await tester.tap(find.text('应用'));
+    await tester.pumpAndSettle();
+    expect(saved!.upscaleInputs, isEmpty);
+  });
+
+  testWidgets('320dp 组合表单保留缺图草稿，校验并应用 LoRA 顺序和文本强度', (tester) async {
+    const initial = LocalConditions(
+      references: [LocalReference('stable', 'style', 0.6, null)],
+      loras: [LocalLora('detail', 0.6, 0.8), LocalLora('outline', 0.7, null)],
+    );
+    LocalConditions? saved;
+    await openConditions(tester, initial, (value) => saved = value);
+    expect(find.textContaining('请重新选择参考图'), findsOneWidget);
+    final detail = find.byKey(const ValueKey('detail'));
+    final editClip = find
+        .descendant(of: detail, matching: find.byType(TextFormField))
+        .last;
+    await tester.ensureVisible(editClip);
+    await tester.enterText(editClip, '-');
+    await tester.pumpAndSettle();
+    final apply = find.widgetWithText(FilledButton, '应用');
+    expect(tester.widget<FilledButton>(apply).onPressed, isNull);
+    await tester.enterText(editClip, '0.25');
+    final move = find.descendant(of: detail, matching: find.byTooltip('下移'));
+    await tester.ensureVisible(move);
+    await tester.tap(move);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('应用'));
+    await tester.pumpAndSettle();
+    expect(saved!.references.single.id, 'stable');
+    expect(saved!.references.single.role, 'style');
+    expect(saved!.loras.map((item) => item.id), ['outline', 'detail']);
+    expect(saved!.loras.last.clip, 0.25);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('320dp 画布三档沿用比例和数量，画布与作品分别入参，迟到回执保持编辑', (tester) async {
@@ -378,6 +575,7 @@ void main() {
     await choose(mode, '精细');
 
     await tap(find.text('生成'));
+    expect(find.textContaining('Illustrious · 文生图'), findsOneWidget);
     await tap(find.widgetWithText(FilledButton, '生成'));
     expect(find.byType(StudioEditor), findsOneWidget);
     expect(pc.versions, 1);

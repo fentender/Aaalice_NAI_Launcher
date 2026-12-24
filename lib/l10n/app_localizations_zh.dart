@@ -9,6 +9,117 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get registry_title => '电脑资源';
+
+  @override
+  String get registry_search => '搜索资源名称';
+
+  @override
+  String get registry_architecture => '架构';
+
+  @override
+  String get registry_status => '状态';
+
+  @override
+  String get registry_ready => '可用';
+
+  @override
+  String get registry_component => '组件';
+
+  @override
+  String get registry_unavailable => '不可用';
+
+  @override
+  String get registry_models => '关联模型';
+
+  @override
+  String get registry_checkpoint => '完整底模';
+
+  @override
+  String get registry_diffusion => '扩散模型';
+
+  @override
+  String get registry_imageToVideo => '图生视频';
+
+  @override
+  String get registry_videoSettings => '视频参数';
+
+  @override
+  String get registry_searchLora => '搜索 LoRA';
+
+  @override
+  String get registry_highNoise => '高噪阶段';
+
+  @override
+  String get registry_lowNoise => '低噪阶段';
+
+  @override
+  String get registry_bothStages => '高噪和低噪阶段';
+
+  @override
+  String get registry_faceReference => '需要恰好一张主体参考图';
+
+  @override
+  String get composition_restoreMedia => '请为恢复的操作重选原图或蒙版。点按改用当前画布输入。';
+
+  @override
+  String get composition_chooseWorkflow => '选择工作流版本';
+
+  @override
+  String get composition_title => '生成条件';
+
+  @override
+  String get composition_addReference => '添加参考图';
+
+  @override
+  String get composition_addLora => '添加 LoRA';
+
+  @override
+  String get lora_suggestions => '使用建议（可选）';
+
+  @override
+  String get lora_baseModel => '标注底模';
+
+  @override
+  String get lora_triggers => '触发词';
+
+  @override
+  String get lora_scheduler => '调度器';
+
+  @override
+  String get lora_notes => '作者说明';
+
+  @override
+  String get lora_source => '查看发布页';
+
+  @override
+  String get lora_hint => '勾选的词会添加到正向提示词开头。未勾选的建议不会生效。';
+
+  @override
+  String get lora_applySettings => '采用可用的采样参数';
+
+  @override
+  String get composition_selectImage => '重新选图';
+
+  @override
+  String get composition_role => '参考用途';
+
+  @override
+  String get composition_strength => '参考强度';
+
+  @override
+  String get composition_modelStrength => '模型强度';
+
+  @override
+  String get composition_clipStrength => '文本强度';
+
+  @override
+  String get composition_postUpscale => '生成后放大';
+
+  @override
+  String get composition_resetUpscale => '恢复放大默认值';
+
+  @override
   String get scheme_randomConfirm => '抽卡模式会替换这套提示词。关闭抽卡模式并进入画布？';
 
   @override
@@ -14152,6 +14263,117 @@ class AppLocalizationsZh extends AppLocalizations {
 /// The translations for Chinese, using the Han script (`zh_Hant`).
 class AppLocalizationsZhHant extends AppLocalizationsZh {
   AppLocalizationsZhHant() : super('zh_Hant');
+
+  @override
+  String get registry_title => '電腦資源';
+
+  @override
+  String get registry_search => '搜尋資源名稱';
+
+  @override
+  String get registry_architecture => '架構';
+
+  @override
+  String get registry_status => '狀態';
+
+  @override
+  String get registry_ready => '可用';
+
+  @override
+  String get registry_component => '元件';
+
+  @override
+  String get registry_unavailable => '無法使用';
+
+  @override
+  String get registry_models => '關聯模型';
+
+  @override
+  String get registry_checkpoint => '完整底模';
+
+  @override
+  String get registry_diffusion => '擴散模型';
+
+  @override
+  String get registry_imageToVideo => '圖生影片';
+
+  @override
+  String get registry_videoSettings => '影片參數';
+
+  @override
+  String get registry_searchLora => '搜尋 LoRA';
+
+  @override
+  String get registry_highNoise => '高噪階段';
+
+  @override
+  String get registry_lowNoise => '低噪階段';
+
+  @override
+  String get registry_bothStages => '高噪和低噪階段';
+
+  @override
+  String get registry_faceReference => '需要恰好一張主體參考圖';
+
+  @override
+  String get composition_restoreMedia => '請為還原的操作重選原圖或遮罩。點按改用目前的畫布輸入。';
+
+  @override
+  String get composition_chooseWorkflow => '選擇工作流程版本';
+
+  @override
+  String get composition_title => '生成條件';
+
+  @override
+  String get composition_addReference => '新增參考圖';
+
+  @override
+  String get composition_addLora => '新增 LoRA';
+
+  @override
+  String get lora_suggestions => '使用建議（選用）';
+
+  @override
+  String get lora_baseModel => '標示底模';
+
+  @override
+  String get lora_triggers => '觸發詞';
+
+  @override
+  String get lora_scheduler => '排程器';
+
+  @override
+  String get lora_notes => '作者說明';
+
+  @override
+  String get lora_source => '檢視發佈頁';
+
+  @override
+  String get lora_hint => '勾選的詞會加入正向提示詞開頭。未勾選的建議不會生效。';
+
+  @override
+  String get lora_applySettings => '採用可用的取樣參數';
+
+  @override
+  String get composition_selectImage => '重新選圖';
+
+  @override
+  String get composition_role => '參考用途';
+
+  @override
+  String get composition_strength => '參考強度';
+
+  @override
+  String get composition_modelStrength => '模型強度';
+
+  @override
+  String get composition_clipStrength => '文字強度';
+
+  @override
+  String get composition_postUpscale => '生成後放大';
+
+  @override
+  String get composition_resetUpscale => '恢復放大預設值';
 
   @override
   String get scheme_randomConfirm => '抽卡模式會替換這組提示詞。關閉抽卡模式並進入畫布？';

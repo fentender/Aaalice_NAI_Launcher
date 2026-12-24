@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../infrastructure/gateway/local_image_api.dart';
+import '../../../infrastructure/gateway/local_composition.dart';
 import '../../../infrastructure/storage/secure_storage_service.dart';
 import '../../generation/data/models/image/image_params.dart';
 import '../../generation/providers/generation/generation_params_notifier.dart';
@@ -43,6 +44,10 @@ final class ComputerCanvas {
   final void Function() _onChanged;
 
   String? _selection;
+  LocalConditions _conditions = const LocalConditions();
+  LocalConditions get conditions => _conditions;
+  String? _receiptOperation;
+  String? get receiptOperation => _receiptOperation;
   Future<void> _selectionWrites = Future.value();
   final _drafts = <LocalImageModel, LocalWorkflowDraft>{};
   final _variantByOperation = <String, String>{};
@@ -61,6 +66,8 @@ final class ComputerCanvas {
 
   void resetWorkflowPreferences() {
     _variantByOperation.clear();
+    _conditions = const LocalConditions();
+    _receiptOperation = null;
     _canvasLocks = const {};
     _pins.clear();
   }
@@ -84,7 +91,11 @@ final class ComputerCanvas {
     ImageParams params,
   ) {
     final draft = canvasDraft(canvasOperation(workflow, params));
-    if (draft == null || draft.model.canvas == null) return null;
+    if (draft == null ||
+        draft.model.canvas == null ||
+        draft.model.canvas!.operation == 'img2video') {
+      return null;
+    }
     return draft.parameters.withLocks(_canvasLocks);
   }
 
@@ -113,40 +124,85 @@ final class ComputerCanvas {
     _onChanged();
   }
 
-  String canvasOperation(ImageWorkflowState workflow, ImageParams params) =>
-      switch (workflow.mode) {
-        ImageWorkflowMode.upscale => 'upscale',
-        ImageWorkflowMode.inpaint => 'inpaint',
-        ImageWorkflowMode.enhance => 'enhance',
-        ImageWorkflowMode.base =>
-          params.sourceImage == null ? 'txt2img' : 'img2img',
-      };
+  String canvasOperation(
+    ImageWorkflowState workflow,
+    ImageParams params, {
+    String? model,
+  }) => switch (workflow.mode) {
+    ImageWorkflowMode.upscale => 'upscale',
+    ImageWorkflowMode.inpaint => 'inpaint',
+    ImageWorkflowMode.enhance => 'enhance',
+    ImageWorkflowMode.base =>
+      _dedicatedOperation(model ?? selection) ??
+          (model == null ? _receiptOperation : null) ??
+          (params.sourceImage == null ? 'txt2img' : 'img2img'),
+  };
 
-  List<LocalImageModel> canvasWorkflows(String operation) => [
-    for (final model in models)
-      if (operation == 'upscale'
-          ? model.canvas?.operation == 'upscale'
-          : model.canvas == null
-          ? operation == 'txt2img' && selection == '#${model.id}'
-          : model.canvas!.model == selection &&
-                model.canvas!.operation == operation)
-        model,
-  ];
+  String? _dedicatedOperation(String? model) {
+    final operations = models
+        .map((item) => item.canvas)
+        .whereType<LocalCanvasOperation>()
+        .where((canvas) => canvas.model == model)
+        .map((canvas) => canvas.operation)
+        .toSet();
+    final only = operations.singleOrNull;
+    return only == 'img2video' || only == 'upscale' ? only : null;
+  }
+
+  List<LocalImageModel> canvasWorkflows(String operation) {
+    final anyUpscaler =
+        operation == 'upscale' && _dedicatedOperation(selection) != 'upscale';
+    return [
+      for (final model in models)
+        if (model.canvas case final canvas?
+            when canvas.operation == operation &&
+                (canvas.model == selection || anyUpscaler))
+          model
+        else if (model.canvas == null &&
+            operation == 'txt2img' &&
+            selection == '#${model.id}')
+          model,
+    ];
+  }
 
   LocalWorkflowDraft? canvasDraft(String operation) {
     final workflows = canvasWorkflows(operation);
-    final model =
-        workflows
-            .where((m) => m.id == _variantByOperation[operation])
-            .firstOrNull ??
-        workflows.firstOrNull;
-    return model == null
-        ? null
-        : _drafts.putIfAbsent(model, () => LocalWorkflowDraft(model));
+    final selected = _variantByOperation[_operationSelection(operation)];
+    final model = selected == null
+        ? workflows.singleOrNull
+        : workflows.where((m) => m.id == selected).firstOrNull;
+    if (model == null) return null;
+    return _drafts.putIfAbsent(model, () => LocalWorkflowDraft(model))
+      ..conditions = operation == 'upscale'
+          ? const LocalConditions()
+          : conditions;
   }
 
+  void editConditions(LocalConditions value) {
+    _conditions = value;
+    _onChanged();
+  }
+
+  String? conditionConflict(
+    LocalImageModel? model,
+    LocalConditions conditions,
+  ) =>
+      conditions.conflict(model?.composition) ??
+      (model == null ? null : upscaleConflict(model, conditions, models));
+
   void selectWorkflow(String operation, String id) {
-    _variantByOperation[operation] = id;
+    _variantByOperation[_operationSelection(operation)] = id;
+    _onChanged();
+  }
+
+  String _operationSelection(String operation) =>
+      operation == 'upscale' && _dedicatedOperation(selection) != 'upscale'
+      ? operation
+      : '$selection/$operation';
+
+  void clearReceiptOperation() {
+    if (_receiptOperation == null) return;
+    _receiptOperation = null;
     _onChanged();
   }
 
@@ -166,8 +222,12 @@ final class ComputerCanvas {
     final draft = _drafts.putIfAbsent(model, () => LocalWorkflowDraft(model));
     draft.applyParameters(parameters);
     _canvasLocks = Set.unmodifiable(parameters.locks);
-    _variantByOperation[model.canvas?.operation ?? 'txt2img'] = model.id;
     _selection = selection;
+    _receiptOperation = null;
+    _variantByOperation[_operationSelection(
+          model.canvas?.operation ?? 'txt2img',
+        )] =
+        model.id;
     if (prompt != null) {
       _ref.read(canvasPromptProvider.notifier).commit(prompt);
     }
@@ -175,8 +235,17 @@ final class ComputerCanvas {
     return _persistSelection(selection);
   }
 
+  LocalImageModel? receiptWorkflow(LocalGenerationReceipt receipt) {
+    if (receipt.operationVersion case final version?) {
+      return models
+          .where((model) => model.operationVersion == version)
+          .firstOrNull;
+    }
+    return models.where((model) => model.id == receipt.workflow).firstOrNull;
+  }
+
   bool hasReceiptWorkflow(LocalGenerationReceipt receipt) =>
-      models.any((model) => model.id == receipt.workflow);
+      receiptWorkflow(receipt) != null;
 
   bool acceptsSchemePrompt(String? workflow, {required bool needsNegative}) {
     final model = workflow == null
@@ -272,8 +341,11 @@ final class ComputerCanvas {
       final model = draft.model;
       final canvas = model.canvas!;
       _drafts[model] = draft;
-      _variantByOperation[canvas.operation] = model.id;
-      await selectCanvas(canvas.model);
+      _receiptOperation = null;
+      _selection = canvas.model;
+      _variantByOperation[_operationSelection(canvas.operation)] = model.id;
+      _onChanged();
+      await _persistSelection(canvas.model);
     }
   }
 
@@ -323,7 +395,7 @@ final class ComputerCanvas {
     if (_hasForegroundWork()) {
       throw const FormatException('电脑任务仍在进行');
     }
-    final model = models.where((m) => m.id == receipt.workflow).firstOrNull;
+    final model = receiptWorkflow(receipt);
     if (model == null) throw FormatException(receipt.workflow);
     final canvas = model.canvas;
     final draft = LocalWorkflowDraft(model)..restore(receipt);
@@ -354,8 +426,20 @@ final class ComputerCanvas {
     _checkRestoredParameters(draft);
 
     _drafts[model] = draft;
+    if (canvas?.operation != 'upscale') {
+      _conditions = draft.conditions;
+      _selection = canvas?.model ?? '#${model.id}';
+    }
+    _receiptOperation = null;
+    if (receipt.composition != null) {
+      _ref.read(imageWorkflowControllerProvider.notifier).clearSourceImage();
+      _receiptOperation = switch (canvas!.operation) {
+        'img2img' || 'inpaint' => canvas.operation,
+        _ => null,
+      };
+    }
     if (canvas != null) {
-      _variantByOperation[canvas.operation] = model.id;
+      _variantByOperation[_operationSelection(canvas.operation)] = model.id;
     }
     if (nextPrompt != null) {
       prompts.commit(
@@ -365,11 +449,8 @@ final class ComputerCanvas {
         persist: false,
       );
     }
-    if (canvas?.operation == 'upscale') {
-      _onChanged();
-    } else {
-      await selectCanvas(canvas?.model ?? '#${model.id}');
-    }
+    _onChanged();
+    if (canvas?.operation != 'upscale') await _persistSelection(_selection!);
   }
 
   void _checkRestoredParameters(LocalWorkflowDraft draft) {
@@ -414,6 +495,9 @@ final class ComputerCanvas {
     final operation = canvasOperation(workflow, params);
     final draft = canvasDraft(operation);
     if (draft == null) throw FormatException(operation);
+    if (conditionConflict(draft.model, draft.conditions) case final conflict?) {
+      throw FormatException(conflict);
+    }
     return _snapshotCanvas(workflow, params, draft);
   }
 

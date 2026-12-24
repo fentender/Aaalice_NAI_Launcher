@@ -9,6 +9,119 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get registry_title => 'Computer resources';
+
+  @override
+  String get registry_search => 'Search by resource name';
+
+  @override
+  String get registry_architecture => 'Architecture';
+
+  @override
+  String get registry_status => 'Status';
+
+  @override
+  String get registry_ready => 'Ready';
+
+  @override
+  String get registry_component => 'Component';
+
+  @override
+  String get registry_unavailable => 'Unavailable';
+
+  @override
+  String get registry_models => 'Associated models';
+
+  @override
+  String get registry_checkpoint => 'Checkpoint';
+
+  @override
+  String get registry_diffusion => 'Diffusion model';
+
+  @override
+  String get registry_imageToVideo => 'Image to video';
+
+  @override
+  String get registry_videoSettings => 'Video settings';
+
+  @override
+  String get registry_searchLora => 'Search LoRA';
+
+  @override
+  String get registry_highNoise => 'High-noise stage';
+
+  @override
+  String get registry_lowNoise => 'Low-noise stage';
+
+  @override
+  String get registry_bothStages => 'High- and low-noise stages';
+
+  @override
+  String get registry_faceReference => 'Requires exactly one subject reference';
+
+  @override
+  String get composition_restoreMedia =>
+      'Select the source image and mask for the restored operation. Tap to use the current canvas inputs instead.';
+
+  @override
+  String get composition_chooseWorkflow => 'Choose workflow version';
+
+  @override
+  String get composition_title => 'Generation conditions';
+
+  @override
+  String get composition_addReference => 'Add reference image';
+
+  @override
+  String get composition_addLora => 'Add LoRA';
+
+  @override
+  String get lora_suggestions => 'Optional suggestions';
+
+  @override
+  String get lora_baseModel => 'Listed base model';
+
+  @override
+  String get lora_triggers => 'Trigger words';
+
+  @override
+  String get lora_scheduler => 'Scheduler';
+
+  @override
+  String get lora_notes => 'Author notes';
+
+  @override
+  String get lora_source => 'View source';
+
+  @override
+  String get lora_hint =>
+      'Selected words go at the start of the positive prompt. Unchecked suggestions have no effect.';
+
+  @override
+  String get lora_applySettings => 'Use available sampling settings';
+
+  @override
+  String get composition_selectImage => 'Select image again';
+
+  @override
+  String get composition_role => 'Reference role';
+
+  @override
+  String get composition_strength => 'Reference strength';
+
+  @override
+  String get composition_modelStrength => 'Model strength';
+
+  @override
+  String get composition_clipStrength => 'Text strength';
+
+  @override
+  String get composition_postUpscale => 'Upscale after generation';
+
+  @override
+  String get composition_resetUpscale => 'Reset upscale settings';
+
+  @override
   String get scheme_randomConfirm =>
       'Random prompt mode will replace these prompts. Turn it off and open the canvas?';
 

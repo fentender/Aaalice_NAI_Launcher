@@ -728,11 +728,15 @@ class LocalGalleryActionCoordinator {
     try {
       final receipt = await _computerReceipt(record);
       if (!_mounted()) return;
-      if (receipt != null &&
-          _ref.read(localGenerationProvider).canvas.hasReceiptWorkflow(receipt)) {
-        await _ref.read(localGenerationProvider).canvas.restoreReceipt(receipt);
-        if (_mounted()) _context().go(AppRoutes.generation);
-        return;
+      if (receipt != null) {
+        final computer = _ref.read(localGenerationProvider);
+        if (!computer.connected) await computer.restore();
+        if (!_mounted()) return;
+        if (computer.canvas.hasReceiptWorkflow(receipt)) {
+          await computer.canvas.restoreReceipt(receipt);
+          if (_mounted()) _context().go(AppRoutes.generation);
+          return;
+        }
       }
       final metadata = await resolveLocalGalleryMetadata(record);
       if (!_mounted()) return;

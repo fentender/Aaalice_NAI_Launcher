@@ -8,6 +8,7 @@ import 'creation_store.dart';
 import '../../infrastructure/gateway/local_image_api.dart';
 import '../library/data/models/gallery/nai_image_metadata.dart';
 import '../library/services/generation_history_storage_service.dart';
+import '../../infrastructure/gateway/local_composition.dart';
 import '../generation/providers/image_generation_provider.dart';
 import '../library/providers/generation/generated_image_metadata_provider.dart';
 import '../generation/providers/generation/local_generation_controller.dart';
@@ -76,33 +77,43 @@ final class ArtworkRepository {
 
 /// 编辑会话的草稿与最近一次已保存的基线。
 final class ArtworkEditingDraft {
-  ArtworkEditingDraft(this._initial, CreationProgress? saved)
-    : references = saved?.references ?? const [],
-      mask = saved?.mask,
-      strictMask = saved?.strict ?? true,
-      parameterEdits = saved?.parameters ?? const {},
-      binding = saved?.binding;
+  ArtworkEditingDraft(
+    this._initial,
+    CreationProgress? saved, {
+    LocalConditions recorded = const LocalConditions(),
+  }) : conditions = saved?.conditions ?? recorded,
+       operationVersion = saved?.operationVersion,
+       references = saved?.references ?? const [],
+       mask = saved?.mask,
+       strictMask = saved?.strict ?? true,
+       parameterEdits = saved?.parameters ?? const {},
+       binding = saved?.binding;
 
   final StudioDraft? _initial;
   late StudioDraft original = _initial!;
   late StudioDraft doc = original;
   List<Uint8List> references;
+  LocalConditions conditions;
+  LocalOperationVersion? operationVersion;
   Uint8List? mask;
   bool strictMask;
   Map<String, Map> parameterEdits;
   ModelBinding? binding;
   CreationEdit edit = CreationEdit.prompt;
 
-  CreationProgress progress(({int tab, int field}) position) => CreationProgress(
-    doc.encoded,
-    tab: position.tab,
-    field: position.field,
-    references: references,
-    mask: mask,
-    strict: strictMask,
-    parameters: parameterEdits,
-    binding: binding,
-  );
+  CreationProgress progress(({int tab, int field}) position) =>
+      CreationProgress(
+        doc.encoded,
+        tab: position.tab,
+        field: position.field,
+        references: references,
+        conditions: conditions,
+        operationVersion: operationVersion,
+        mask: mask,
+        strict: strictMask,
+        parameters: parameterEdits,
+        binding: binding,
+      );
 
   CreationParameters? parametersFor(ArtworkVersion version) {
     final base = version.parameters;
@@ -132,6 +143,8 @@ final class ArtworkEditingDraft {
       tab: position.tab,
       field: position.field,
       references: references,
+      conditions: conditions,
+      operationVersion: target.workflow.operationVersion,
       mask: mask,
       strict: strictMask,
       parameters: nextEdits,
@@ -157,6 +170,7 @@ final class ArtworkEditingDraft {
     original = nextDoc;
     if (!newerBinding) {
       binding = target.binding;
+      operationVersion = target.workflow.operationVersion;
       doc = newerPrompt ? target.reconcile(doc, presets)! : nextDoc;
       parameterEdits = newerParameters
           ? {
@@ -198,6 +212,8 @@ final class ArtworkEditingDraft {
     Map<String, Map> parameterEdits,
     ModelBinding? binding,
     List<Uint8List> references,
+    LocalConditions conditions,
+    LocalOperationVersion? operationVersion,
     Uint8List? mask,
     bool strictMask,
   })
@@ -206,6 +222,8 @@ final class ArtworkEditingDraft {
     parameterEdits: parameterEdits,
     binding: binding,
     references: references,
+    conditions: conditions,
+    operationVersion: operationVersion,
     mask: mask,
     strictMask: strictMask,
   );
@@ -225,6 +243,8 @@ class StudioWork {
     this.progress,
   });
   CreationProgress? progress;
+  late final recordedConditions =
+      image.computerReceipt?.conditions ?? const LocalConditions();
   final GeneratedImage image;
   final NaiImageMetadata? metadata;
   final StudioDraft record, draft;
@@ -273,11 +293,14 @@ class StudioWork {
     if (progress?.mask != null) return 'inpaint';
     if (progress?.references.isNotEmpty == true) return 'img2img';
     final canvas = image.computerReceipt?.canvas;
+    if (image.computerReceipt?.composition != null) return 'txt2img';
     if (canvas != null) {
       return canvas.operation == 'txt2img' ? 'txt2img' : 'img2img';
     }
     return metadata?.importableModel == null ? 'img2img' : 'txt2img';
   }
+
+  LocalConditions get conditions => progress?.conditions ?? recordedConditions;
 
   String? get selected {
     final binding = progress?.binding;
@@ -295,12 +318,19 @@ class StudioWork {
     if (!computer.connected) return null;
     if (binding != null) {
       if (binding.workflow == null) return null;
-      return matchWorkflow(
+      final selected = matchWorkflow(
         computer.models,
         binding.model,
         operation,
         preferred: binding.workflow,
       );
+      final stored = progress?.operationVersion;
+      if (candidate == null &&
+          stored?.operation == operation &&
+          stored != selected?.operationVersion) {
+        return null;
+      }
+      return selected;
     }
     if (canvas == null) return null;
     final model = matchWorkflow(
@@ -311,6 +341,9 @@ class StudioWork {
     );
     if (operation == canvas.operation && model?.id != receipt.workflow) {
       return null;
+    }
+    if (operation == canvas.operation && receipt.composition != null) {
+      return computer.canvas.receiptWorkflow(receipt);
     }
     return model;
   }
@@ -330,7 +363,7 @@ class StudioWork {
     StudioDraft changes,
     LocalGenerationController computer,
     String id, {
-    DisplayRecipe? recipe,
+    String? preferredWorkflow,
   }) {
     if (changes.fields.length > 2) return null;
     final previous = version(changes, computer);
@@ -338,7 +371,7 @@ class StudioWork {
       computer.models,
       id,
       operation,
-      preferred: recipe?.workflow.id ?? previous.workflow?.id,
+      preferred: preferredWorkflow ?? previous.workflow?.id,
     );
     if (workflow == null) return null;
     final binding = (model: id, workflow: workflow.id);
@@ -434,6 +467,7 @@ final class ArtworkVersion {
       draft.restore(receipt);
     }
     if (progress?.mask != null) draft.strictMask = progress!.strict;
+    draft.conditions = work.conditions;
     return draft;
   }
 
@@ -447,6 +481,7 @@ final class ArtworkVersion {
   bool available(LocalGenerationController computer) =>
       workflow != null &&
       (progress?.references.length ?? 0) <= 1 &&
+      computer.canvas.conditionConflict(workflow, work.conditions) == null &&
       !computer.busy &&
       !computer.hasJob &&
       workflow == work.versionWorkflow(computer);

@@ -7,7 +7,11 @@ import 'package:uuid/uuid.dart';
 import '../library/services/generation_history_storage_service.dart';
 import '../library/storage/generation_history_box_storage.dart';
 import '../generation/providers/generation/generation_models.dart';
+import '../../infrastructure/gateway/local_composition.dart';
+import '../../infrastructure/gateway/local_image_api.dart';
+import '../generation/providers/generation/local_workflow_draft.dart';
 import 'creation_material.dart';
+import '../library/utils/recorded_studio_draft.dart';
 
 enum CreationEdit { prompt, mask, reference, version, restored, parameters }
 
@@ -64,6 +68,8 @@ class CreationProgress {
     this.strict = true,
     this.parameters = const {},
     this.binding,
+    this.conditions,
+    this.operationVersion,
   });
   CreationProgress.read(Map data)
     : prompt = data['prompt'] as String,
@@ -83,13 +89,27 @@ class CreationProgress {
       parameters = Map<String, Map>.from(
         data['parameters'] as Map? ?? const {},
       ),
+      conditions = data['conditions'] == null
+          ? null
+          : LocalConditions.fromJson(data['conditions'] as Map),
+      operationVersion = switch (data['operationVersion']) {
+        {
+          'model': final String model,
+          'operation': final String operation,
+          'revision': final String revision,
+        } =>
+          (model: model, operation: operation, revision: revision),
+        _ => null,
+      },
       strict = data['strict'] as bool;
 
   final String prompt;
   final int tab, field;
   final List<Uint8List> references;
   final Uint8List? mask;
-  Uint8List? get reference => mask == null ? references.singleOrNull : null;
+  Uint8List? get reference => references.singleOrNull;
+  final LocalConditions? conditions;
+  final LocalOperationVersion? operationVersion;
   final bool strict;
   final Map<String, Map> parameters;
   final ModelBinding? binding;
@@ -105,6 +125,13 @@ class CreationProgress {
       if (value.workflow != null) 'workflow': value.workflow,
     },
     if (parameters.isNotEmpty) 'parameters': parameters,
+    if (conditions != null) 'conditions': conditions!.toJson(),
+    if (operationVersion case final version?)
+      'operationVersion': {
+        'model': version.model,
+        'operation': version.operation,
+        'revision': version.revision,
+      },
   };
 }
 
@@ -119,6 +146,7 @@ class CreationStore extends ChangeNotifier {
   static const _legacy = 'studio_prompt_';
   static const _recent = 'creation_material_order';
   static const _photo = 'creation_material_photo_';
+  static const _submission = 'creation_pending_materials';
   final _projects = <String, Creation>{};
   // 回执到达时编辑页可能已经关闭。写盘失败时保留图像，供首页重试。
   final _unsavedResults = <String, Map<String, Object?>>{};
@@ -186,6 +214,25 @@ class CreationStore extends ChangeNotifier {
     final raw = await _box.read('$_progress$id');
     return raw == null ? null : CreationProgress.read(raw as Map);
   });
+
+  /// 保存任务发起时的本机素材，回执和 PNG 始终只保存公开参数。
+  Future<void> saveSubmission(
+    LocalImageOrigin origin,
+    LocalWorkflowRequest request,
+    LocalCanvasOperation canvas,
+  ) => _run(
+    () => _box.putAll({
+      _submission: {
+        'origin': origin.toJson(),
+        'conditions': request.conditions.toJson(),
+        'image': request.inputs[canvas.bindings['image']],
+        'mask': request.inputs[canvas.bindings['mask']],
+        'strict': request.strictMask,
+      },
+    }),
+  );
+
+  Future<void> clearSubmission() => _run(() => _box.deleteAll([_submission]));
 
   Future<List<Map>> _materialOrder() async =>
       List<Map>.from(await _box.read(_recent) as List? ?? const []);
@@ -437,11 +484,58 @@ class CreationStore extends ChangeNotifier {
     if (previous == null || previous.token != token) return;
     final entry = Creation.read(previous.encode());
     final changes = <String, Object>{};
+    final submission = await _box.read(_submission);
+    final materials = switch (submission) {
+      {
+        'origin': {
+          'id': final String id,
+          'project': final String project,
+          'revision': final int version,
+        },
+      }
+          when id == parent && project == token && version == revision =>
+        submission as Map,
+      _ => null,
+    };
     for (final result in images) {
       if (find(result.id) != null) continue;
       entry.parents[result.id] = parent;
       changes['$_image${result.id}'] =
           GenerationHistoryStorageService.encodeRecord(result);
+      if (result.computerReceipt case final receipt? when materials != null) {
+        final conditions = receipt.conditions;
+        final submitted = LocalConditions.fromJson(
+          materials['conditions'] as Map,
+        );
+        final byId = {
+          for (final reference in submitted.references)
+            reference.id: reference.image,
+        };
+        changes['$_progress${result.id}'] = CreationProgress(
+          recordedStudioDraft(result, null).encoded,
+          binding: (model: receipt.canvas!.model, workflow: receipt.workflow),
+          operationVersion: receipt.operationVersion,
+          references: [
+            if (materials['image'] case final Uint8List bytes) bytes,
+          ],
+          mask: materials['mask'] as Uint8List?,
+          strict: materials['strict'] as bool,
+          conditions: LocalConditions(
+            references: [
+              for (final item in conditions.references)
+                LocalReference(
+                  item.id,
+                  item.role,
+                  item.strength,
+                  byId[item.id],
+                ),
+            ],
+            loras: conditions.loras,
+            upscaler: conditions.upscaler,
+            upscaleInputs: conditions.upscaleInputs,
+          ),
+        ).encode();
+      }
     }
     if (changes.isEmpty) return;
     if (entry.current == parent && entry.revision == revision) {

@@ -121,34 +121,38 @@ class LocalCanvasParameters extends ConsumerWidget {
     final operation = computer.canvas.canvasOperation(workflow, params);
     final draft = computer.canvas.canvasDraft(operation);
     final alternatives = computer.canvas.canvasWorkflows(operation);
+    final chooseVersion =
+        alternatives.isNotEmpty && (alternatives.length > 1 || draft == null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
         ParamSectionTitle(context.l10n.localImage_pc),
+        if (chooseVersion)
+          ThemedDropdown<String>(
+            value: draft?.model.id,
+            hintText: context.l10n.composition_chooseWorkflow,
+            items: [
+              for (final model in alternatives)
+                DropdownMenuItem(
+                  value: model.id,
+                  child: Text(model.name, overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: computer.busy || computer.hasJob
+                ? null
+                : (id) => computer.canvas.selectWorkflow(operation, id!),
+          ),
         if (draft == null)
           Text(
             computer.connected
-                ? context.l10n.localImageUnsupportedOperation
+                ? alternatives.isEmpty
+                      ? context.l10n.localImageUnsupportedOperation
+                      : context.l10n.composition_chooseWorkflow
                 : context.l10n.localImage_offline,
           )
         else ...[
-          if (alternatives.length > 1)
-            ThemedDropdown<String>(
-              value: draft.model.id,
-              items: [
-                for (final model in alternatives)
-                  DropdownMenuItem(
-                    value: model.id,
-                    child: Text(model.name, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: computer.busy || computer.hasJob
-                  ? null
-                  : (id) => computer.canvas.selectWorkflow(operation, id!),
-            )
-          else
-            Text(draft.model.name),
+          if (!chooseVersion) Text(draft.model.name),
           if (draft.needsWorkflowForm)
             ElevatedCard(
               padding: const EdgeInsets.all(12),
@@ -158,7 +162,9 @@ class LocalCanvasParameters extends ConsumerWidget {
                   key: ObjectKey(draft),
                   draft: draft,
                   supplemental:
-                      draft.model.canvas != null && operation != 'upscale',
+                      draft.model.canvas != null &&
+                      operation != 'upscale' &&
+                      operation != 'img2video',
                 ),
               ),
             ),

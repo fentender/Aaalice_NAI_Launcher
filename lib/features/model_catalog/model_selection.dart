@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/utils/localization_extension.dart';
+import '../../infrastructure/gateway/local_image_api.dart';
 import '../creation/application/canvas_model_operations.dart';
 import '../generation/providers/generation/local_generation_controller.dart';
 import 'display_recipe.dart';
@@ -11,7 +12,7 @@ import 'model_compatibility.dart';
 export 'display_recipe.dart';
 export 'model_compatibility.dart';
 
-/// 画布只绑定图生图的单个 image 输入。角色参考和 Vibe 有各自独立的协议。
+/// 原图使用工作流的 image 输入，参考条件由组合面板单独管理。
 int referenceLimit(
   LocalGenerationController computer,
   String? model, {
@@ -19,13 +20,45 @@ int referenceLimit(
 }) {
   if (model == null || model.isEmpty) return 0;
   if (!computer.connected) return 0;
-  final workflow = matchWorkflow(
+  final workflows = workflowChoices(
     computer.models,
     model,
     'img2img',
     preferred: preferred,
   );
-  return workflow?.canvas?.bindings['image'] == null ? 0 : 1;
+  if (workflows.isNotEmpty) {
+    return workflows.any((item) => item.canvas!.bindings['image'] != null)
+        ? 1
+        : 0;
+  }
+  return computer.models.any(
+        (entry) =>
+            entry.canvas?.model == model &&
+            const {'img2video', 'upscale'}.contains(entry.canvas?.operation) &&
+            entry.canvas?.bindings['image'] != null,
+      )
+      ? 1
+      : 0;
+}
+
+Future<LocalImageModel?> chooseWorkflowVersion(
+  BuildContext? context,
+  List<LocalImageModel> choices,
+) async {
+  if (choices.length < 2 || context == null) return choices.singleOrNull;
+  return showDialog<LocalImageModel>(
+    context: context,
+    builder: (dialog) => SimpleDialog(
+      title: Text(dialog.l10n.composition_chooseWorkflow),
+      children: [
+        for (final choice in choices)
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(dialog, choice),
+            child: Text(choice.name),
+          ),
+      ],
+    ),
+  );
 }
 
 extension ModelChangeConfirmation on ModelChange {
@@ -101,6 +134,7 @@ Future<bool> selectCanvasModel(
       .selectModel(
         modelId: id,
         current: current,
+        choose: (choices) => chooseWorkflowVersion(context, choices),
         confirm: (change) => change.confirm(context),
         recipe: recipe,
         onApplied: onApplied,

@@ -88,8 +88,10 @@ String _buildRuntimeContext({
     '',
     'Generation on the connected computer:',
     '- For a workflow request, call list_local_generation_workflows and use '
-        'the exact workflow and field IDs. Use attachments and stable app '
-        'resource_ref values when available.',
+        'the exact model_id, operation and revision, or the ID of a standalone '
+        'workflow. Use the listed field, role and LoRA IDs. Bind each selected '
+        'attachment, app resource_ref or computer resource explicitly. A '
+        'reference image does not replace the source image or mask.',
     '- A text-to-image workflow submitted by an assistant is synchronized with '
         'the active canvas before submission. Its model, prompt, negative prompt '
         'and scalar parameters must pass the same lock and target checks as the '

@@ -25,7 +25,12 @@ import 'package:nai_launcher/features/agent/agent_chat/services/generation_save_
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_workspace_path_resolver.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/image_resource_action_service.dart';
 import 'package:nai_launcher/features/generation/agent_chat/services/image_upscale_toolbox.dart';
+import 'package:nai_launcher/features/generation/agent_chat/services/local_generation_toolbox.dart';
+import 'package:nai_launcher/features/generation/agent_chat/services/agent_delivery_retry.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
+
+import '../../../helpers/memory_local_storage.dart';
 
 final _refProvider = Provider<Ref>((ref) => ref);
 
@@ -260,6 +265,348 @@ void main() {
       );
     }, _Loopback()),
   );
+
+  test(
+    '助手按版本显式绑定参考图，越权和过期拒绝，结果显式交付',
+    () => HttpOverrides.runWithHttpOverrides(() async {
+      final source = _png(32, 32);
+      final h = await _Harness.create(source: source);
+      addTearDown(h.dispose);
+      final ref = h.container.read(_refProvider);
+      final toolbox = LocalGenerationToolbox(
+        ref,
+        activeSessionId: () => 'composition',
+        deliveries: AgentDeliveryRetryStore<AgentDeliveryAttempt>(),
+        onPairingRejected: h.toolbox.forgetDeliveryTarget,
+        resolver: _BytesResolver(ref, source),
+        readAttachedImage: (index) => index == 2 ? source : null,
+        readContract: GenerationImageReadContract(
+          GenerationWorkspacePathResolver(workspaceDir: h.workspace.path),
+        ),
+      );
+      final tools = {for (final tool in toolbox.tools()) tool.name: tool};
+      Future<Map<String, dynamic>> call(
+        String name,
+        Map<String, dynamic> args,
+      ) async => _json(await tools[name]!.execute(name, args));
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final requests = <Map>[];
+      const canvas = {
+        'model': 'illustration',
+        'name': 'Illustration',
+        'operation': 'txt2img',
+        'bindings': {'prompt': 'prompt'},
+      };
+      const range = {'min': 0.05, 'max': 1.5, 'default': 0.7};
+      const selected = {
+        'model_id': 'illustration',
+        'operation': 'txt2img',
+        'revision': 'v2',
+      };
+      const reference = {'id': '画风-1', 'role': 'style', 'strength': 0.6};
+      const lora = {'id': 'detail', 'strength_model': 0, 'strength_clip': 0.5};
+      const upscaleCanvas = {
+        'model': 'anime',
+        'operation': 'upscale',
+        'bindings': {'image': 'image'},
+        'name': 'Anime',
+      };
+      const resultReceipt = {
+        'workflow': 'workflow',
+        'canvas': canvas,
+        'inputs': {'prompt': 'finished prompt'},
+        'output_names': {'result': 'Result'},
+        'composition': {
+          'revision': 'v2',
+          'references': [reference],
+          'loras': [lora],
+        },
+        'upscale': {
+          'canvas': upscaleCanvas,
+          'inputs': {'scale': 3},
+        },
+      };
+      server.listen((request) async {
+        final response = request.response;
+        response.headers.contentType = ContentType.json;
+        switch (request.uri.path) {
+          case '/models':
+            response.write(
+              jsonEncode({
+                'models': [
+                  {
+                    'id': 'workflow',
+                    'name': 'Workflow',
+                    'description': '',
+                    'canvas': canvas,
+                    'inputs': [
+                      {
+                        'id': 'prompt',
+                        'name': 'Prompt',
+                        'type': 'text',
+                        'required': true,
+                        'agent': true,
+                      },
+                      {
+                        'id': 'post_upscale',
+                        'name': 'Upscale',
+                        'type': 'choice',
+                        'agent': true,
+                        'choices': ['不放大（原尺寸）', 'anime'],
+                        'default': '不放大（原尺寸）',
+                      },
+                    ],
+                    'outputs': [
+                      {
+                        'id': 'result',
+                        'name': 'Result',
+                        'type': 'image',
+                        'default': true,
+                      },
+                    ],
+                    'composition': {
+                      'revision': 'v2',
+                      'family': 'sdxl',
+                      'references': {
+                        'max_count': 2,
+                        'roles': [
+                          {
+                            'id': 'style',
+                            'name': 'Style',
+                            ...range,
+                            'max_count': 2,
+                            'agent': true,
+                          },
+                          {
+                            'id': 'private',
+                            'name': 'Private',
+                            ...range,
+                            'max_count': 1,
+                            'agent': false,
+                          },
+                        ],
+                      },
+                      'loras': {
+                        'max_count': 2,
+                        'items': [
+                          {
+                            'id': 'detail',
+                            'name': 'Detail',
+                            ...range,
+                            'min': -2,
+                            'max': 2,
+                            'clip': true,
+                            'agent': true,
+                          },
+                        ],
+                      },
+                    },
+                  },
+                  {
+                    'id': 'upscale',
+                    'name': 'Anime',
+                    'description': '',
+                    'canvas': upscaleCanvas,
+                    'inputs': [
+                      {
+                        'id': 'image',
+                        'name': 'Image',
+                        'type': 'image',
+                        'required': true,
+                        'agent': true,
+                      },
+                      {
+                        'id': 'scale',
+                        'name': 'Scale',
+                        'type': 'integer',
+                        'agent': true,
+                        'min': 1,
+                        'max': 4,
+                      },
+                      {
+                        'id': 'tile',
+                        'name': 'Tile',
+                        'type': 'integer',
+                        'agent': false,
+                      },
+                    ],
+                    'outputs': [
+                      {
+                        'id': 'result',
+                        'name': 'Result',
+                        'type': 'image',
+                        'default': true,
+                      },
+                    ],
+                  },
+                  for (var index = 0; index < 12; index++)
+                    {
+                      'id': 'workflow-$index',
+                      'name': 'Workflow $index',
+                      'description': '',
+                      'inputs': [],
+                      'outputs': [],
+                    },
+                ],
+                'registry': [
+                  {
+                    'id': 'owned-adapter',
+                    'name': 'Private installed resource',
+                    'kind': 'lora',
+                    'family': 'sdxl',
+                    'state': 'component',
+                    'reason': '',
+                    'models': ['illustration'],
+                  },
+                ],
+              }),
+            );
+          case '/generate':
+            requests.add(
+              jsonDecode(await utf8.decoder.bind(request).join()) as Map,
+            );
+            response.statusCode = 202;
+            response.write(jsonEncode({'id': 'job'}));
+          case '/tasks/job':
+            response.write(
+              jsonEncode({
+                'status': 'completed',
+                ...resultReceipt,
+                'outputs': {
+                  'result': [
+                    {'resource': 'image', 'type': 'image'},
+                  ],
+                },
+              }),
+            );
+          case '/images/image':
+            response.headers.contentType = ContentType('image', 'png');
+            response.add(source);
+          default:
+            response.statusCode = 404;
+        }
+        await response.close();
+      });
+      final pc = h.container.read(localGenerationProvider);
+      await pc.connect('http://127.0.0.1:${server.port}', 'test');
+      final summary = await call('list_local_generation_workflows', {});
+      expect(summary['total'], 14);
+      expect(summary['next_offset'], 12);
+      expect(summary['models'], hasLength(12));
+      expect((summary['models'] as List).first, isNot(contains('composition')));
+      expect(summary, isNot(contains('registry')));
+      final catalog = await call('list_local_generation_workflows', {
+        'model_id': 'illustration',
+      });
+      final models = catalog['models'] as List;
+      final publicModel = models.first as Map;
+      expect(publicModel, containsPair('revision', 'v2'));
+      expect(
+        publicModel['composition']['references']['roles'].map((r) => r['id']),
+        ['style'],
+      );
+      expect(
+        publicModel['post_upscalers'].single['inputs'].map((f) => f['id']),
+        ['scale'],
+      );
+      expect(
+        LocalImageModel.fromJson(
+          pc.models.first.toJson(),
+        ).composition!.roles.keys,
+        ['style', 'private'],
+      );
+      expect(
+        describeAgentToolPermission(
+          'list_local_generation_workflows',
+        ).operation,
+        AgentPermissionOperation.read,
+      );
+      for (final name in [
+        'run_local_generation_workflow',
+        'cancel_local_generation_task',
+        'deliver_local_generation_images',
+      ]) {
+        expect(
+          describeAgentToolPermission(name).operation,
+          isNot(AgentPermissionOperation.read),
+        );
+      }
+
+      const run = 'run_local_generation_workflow';
+      const args = {
+        ...selected,
+        'inputs': {'prompt': 'finished prompt', 'post_upscale': 'anime'},
+        'references': [
+          {
+            ...reference,
+            'image': {'attachment_index': 2},
+          },
+        ],
+        'loras': [lora],
+        'upscale_inputs': {'scale': 3},
+        'outputs': ['result'],
+      };
+      expect(
+        (await call(run, {...args, 'revision': 'v1'}))['code'],
+        'workflow_unavailable',
+      );
+      expect(
+        (await call(run, {
+          ...args,
+          'upscale_inputs': {'tile': 512},
+        }))['code'],
+        'invalid_workflow_request',
+      );
+      expect(
+        (await call(run, {
+          ...args,
+          'references': [
+            {
+              ...reference,
+              'role': 'private',
+              'image': {'attachment_index': 2},
+            },
+          ],
+        }))['code'],
+        'invalid_workflow_request',
+      );
+      expect(requests, isEmpty);
+      expect((await call(run, args))['task_id'], 'job');
+      expect(requests.single, {
+        ...selected,
+        'request_id': startsWith('req-'),
+        'mode': 'agent',
+        'inputs': args['inputs'],
+        'references': [
+          {
+            ...reference,
+            'image': {'base64': base64Encode(source)},
+          },
+        ],
+        'loras': [lora],
+        'upscale_inputs': {'scale': 3},
+        'outputs': ['result'],
+      });
+      expect(
+        (await call('get_local_generation_task', {'task_id': 'job'}))['status'],
+        'completed',
+      );
+      expect(h.registrar.receipts, isEmpty);
+      await call('deliver_local_generation_images', {
+        'resources': ['image'],
+      });
+      final receipt = h.registrar.receipts.single!;
+      final reopened = LocalGenerationReceipt.fromJson(receipt.toJson());
+      expect(reopened.composition, resultReceipt['composition']);
+      expect(reopened.upscale, resultReceipt['upscale']);
+      expect(reopened.conditions.references.single.image, isNull);
+      expect(
+        reopened.conditions.conflict(pc.models.first.composition),
+        contains('重新选择参考图'),
+      );
+    }, _Loopback()),
+  );
 }
 
 final class _Harness {
@@ -281,6 +628,7 @@ final class _Harness {
     final container = ProviderContainer(
       overrides: [
         secureStorageServiceProvider.overrideWith((ref) => _Storage()),
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
         imageGenerationNotifierProvider.overrideWith(() => registrar),
       ],
     );

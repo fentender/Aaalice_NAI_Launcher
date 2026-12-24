@@ -9,6 +9,118 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get registry_title => 'PC のリソース';
+
+  @override
+  String get registry_search => 'リソース名で検索';
+
+  @override
+  String get registry_architecture => 'アーキテクチャ';
+
+  @override
+  String get registry_status => '状態';
+
+  @override
+  String get registry_ready => '利用可能';
+
+  @override
+  String get registry_component => 'コンポーネント';
+
+  @override
+  String get registry_unavailable => '利用不可';
+
+  @override
+  String get registry_models => '関連モデル';
+
+  @override
+  String get registry_checkpoint => 'チェックポイント';
+
+  @override
+  String get registry_diffusion => '拡散モデル';
+
+  @override
+  String get registry_imageToVideo => '画像から動画';
+
+  @override
+  String get registry_videoSettings => '動画設定';
+
+  @override
+  String get registry_searchLora => 'LoRA を検索';
+
+  @override
+  String get registry_highNoise => '高ノイズ段階';
+
+  @override
+  String get registry_lowNoise => '低ノイズ段階';
+
+  @override
+  String get registry_bothStages => '高・低ノイズ段階';
+
+  @override
+  String get registry_faceReference => '被写体参照画像が 1 枚必要';
+
+  @override
+  String get composition_restoreMedia =>
+      '復元した操作の元画像とマスクを選択してください。現在のキャンバス入力を使うにはタップします。';
+
+  @override
+  String get composition_chooseWorkflow => 'ワークフローバージョンを選択';
+
+  @override
+  String get composition_title => '生成条件';
+
+  @override
+  String get composition_addReference => '参照画像を追加';
+
+  @override
+  String get composition_addLora => 'LoRA を追加';
+
+  @override
+  String get lora_suggestions => '使用のヒント（任意）';
+
+  @override
+  String get lora_baseModel => '記載のベースモデル';
+
+  @override
+  String get lora_triggers => 'トリガーワード';
+
+  @override
+  String get lora_scheduler => 'スケジューラー';
+
+  @override
+  String get lora_notes => '作者の説明';
+
+  @override
+  String get lora_source => '配布ページを開く';
+
+  @override
+  String get lora_hint => '選択した語をポジティブプロンプトの先頭に追加します。未選択の候補は適用されません。';
+
+  @override
+  String get lora_applySettings => '利用可能なサンプリング設定を採用';
+
+  @override
+  String get composition_selectImage => '画像を再選択';
+
+  @override
+  String get composition_role => '参照の用途';
+
+  @override
+  String get composition_strength => '参照の強度';
+
+  @override
+  String get composition_modelStrength => 'モデルの強度';
+
+  @override
+  String get composition_clipStrength => 'テキストの強度';
+
+  @override
+  String get composition_postUpscale => '生成後に拡大';
+
+  @override
+  String get composition_resetUpscale => '拡大設定をリセット';
+
+  @override
   String get scheme_randomConfirm =>
       'ランダム生成モードではプロンプトが置き換わります。ランダム生成をオフにしてキャンバスを開きますか？';
 

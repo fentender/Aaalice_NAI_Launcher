@@ -9,6 +9,8 @@ import '../../../../design_system/layouts/adaptive_layout.dart';
 import '../../../../app/composition/creation_feedback.dart';
 import 'reference_images.dart';
 import '../../../../infrastructure/platform/platform_capabilities.dart';
+import 'condition_editor.dart';
+import '../../../../infrastructure/gateway/local_composition.dart';
 import '../../../../core/utils/decoded_image_size.dart';
 import '../../../../core/utils/app_logger.dart';
 import 'studio_inpaint.dart';
@@ -71,6 +73,8 @@ import '../../../model_catalog/screens/model_showroom.dart';
 import '../../../agent/agent_chat/providers/agent_chat_notifier.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
 import '../../../creation/domain/creation_parameters.dart';
+import '../../../generation/providers/generation/local_workflow_draft.dart';
+import '../../../generation/providers/generation/lora_suggestions.dart';
 import '../../../generation/screens/generation/widgets/creation_controls.dart';
 import '../../../generation/screens/generation/widgets/creation_action_row.dart';
 import '../../../generation/screens/generation/widgets/local_generation_panel.dart';
@@ -317,6 +321,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   late final artworkDraft = ArtworkEditingDraft(
     widget.initial ?? _work?.draft,
     _work?.progress,
+    recorded: _work?.recordedConditions ?? const LocalConditions(),
   );
   StudioDraft get original => artworkDraft.original;
   set original(StudioDraft value) => artworkDraft.original = value;
@@ -324,6 +329,11 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   set doc(StudioDraft value) => artworkDraft.doc = value;
   List<Uint8List> get references => artworkDraft.references;
   set references(List<Uint8List> value) => artworkDraft.references = value;
+  LocalConditions get conditions => artworkDraft.conditions;
+  set conditions(LocalConditions value) => artworkDraft.conditions = value;
+  LocalOperationVersion? get operationVersion => artworkDraft.operationVersion;
+  set operationVersion(LocalOperationVersion? value) =>
+      artworkDraft.operationVersion = value;
   Uint8List? get mask => artworkDraft.mask;
   set mask(Uint8List? value) => artworkDraft.mask = value;
   bool get strictMask => artworkDraft.strictMask;
@@ -481,9 +491,11 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   bool get checking => widget.checking;
   bool get dirty =>
       binding != work.progress?.binding ||
+      operationVersion != work.progress?.operationVersion ||
       parameterEdits != (work.progress?.parameters ?? const <String, Map>{}) ||
       doc.encoded != original.encoded ||
       references != (work.progress?.references ?? const <Uint8List>[]) ||
+      conditions != work.conditions ||
       mask != work.progress?.mask ||
       choices.isNotEmpty ||
       session != null && session!.controller.text != doc.fields[field];
@@ -746,10 +758,12 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         favorite = null;
         _work = next;
         binding = next.progress?.binding;
+        operationVersion = next.progress?.operationVersion;
         doc = next.draft;
         doc = original = doc.reconcile(allPresets, modelKey);
         resetPanel();
         references = next.progress?.references ?? const [];
+        conditions = next.conditions;
         mask = next.progress?.mask;
         strictMask = next.progress?.strict ?? true;
         parameterEdits = next.progress?.parameters ?? const {};
@@ -793,11 +807,13 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
       releaseEditor();
       tab = field = 0;
       binding = null;
+      operationVersion = null;
       doc = work.record;
       doc = doc.reconcile(allPresets, modelKey);
       resetPanel();
       expanded = false;
       references = const [];
+      conditions = work.recordedConditions;
       mask = null;
       parameterEdits = const {};
       commandId++;
@@ -813,12 +829,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
           final current = references;
           final pc = ref.read(localGenerationProvider);
           final selected = work.selected;
-          int capacity() => referenceLimit(
-            pc,
-            selected,
-            preferred:
-                binding?.workflow ?? work.image.computerReceipt?.workflow,
-          );
+          int capacity() => referenceLimit(pc, selected);
           final limit = capacity();
           if (limit == 0 || references.length > limit || mask != null) {
             await showUnavailableModel(context);
@@ -833,11 +844,11 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
                 work == target &&
                 references == current &&
                 selected == work.selected &&
-                mask == null &&
                 capacity() == limit,
           );
           if (result == null || !mounted) return;
           references = result;
+          mask = null;
           edit = CreationEdit.reference;
         case _EditAction.mask:
           return editMask();
@@ -846,6 +857,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
           edit = CreationEdit.restored;
         case _EditAction.removeReference:
           references = [...references]..removeAt(index);
+          mask = null;
           edit = CreationEdit.restored;
         case _EditAction.discard:
         case _EditAction.display:
@@ -895,20 +907,20 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     final l = context.l10n;
     final pc = ref.read(localGenerationProvider);
     final version = work.version(doc, pc);
-    final workflow = version.workflow;
     if (generate) {
       if (!version.available(pc)) {
         AppToast.warning(context, l.studio_unavailable);
         return;
       }
+      final summary = _generationSummary(version, pc);
       final proceed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(l.generation_generate),
           content: Text(
             [
-              workflow!.name,
-              for (final entry in doc.effectiveFields.asMap().entries)
+              summary,
+              for (final entry in version.effective.fields.asMap().entries)
                 '${scope(entry.key)} · ${side(entry.key)}\n${entry.value.isEmpty ? l.common_emptyValue : entry.value}',
             ].join('\n\n'),
           ),
@@ -1506,7 +1518,8 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         : noModelRecord
         ? l.creation_noSource
         : !ready && !active
-        ? l.studio_unavailable
+        ? pc.canvas.conditionConflict(version.workflow, conditions) ??
+              l.studio_unavailable
         : null;
     final saved =
         !failed &&
