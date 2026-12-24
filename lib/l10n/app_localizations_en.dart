@@ -76,6 +76,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get composition_addLora => 'Add LoRA';
 
   @override
+  String get lora_suggestions => 'Optional suggestions';
+
+  @override
+  String get lora_baseModel => 'Listed base model';
+
+  @override
+  String get lora_triggers => 'Trigger words';
+
+  @override
+  String get lora_scheduler => 'Scheduler';
+
+  @override
+  String get lora_notes => 'Author notes';
+
+  @override
+  String get lora_source => 'View source';
+
+  @override
+  String get lora_hint =>
+      'Selected words go at the start of the positive prompt. Unchecked suggestions have no effect.';
+
+  @override
+  String get lora_applySettings => 'Use available sampling settings';
+
+  @override
   String get composition_selectImage => 'Select image again';
 
   @override

@@ -11,6 +11,8 @@ import '../../../../shared/widgets/common/themed_dropdown.dart';
 import '../../../generation/data/datasources/remote/local_composition.dart';
 import '../../../generation/data/datasources/remote/local_image_api.dart';
 import '../../../generation/providers/generation/local_workflow_draft.dart';
+import '../../../generation/providers/generation/lora_suggestions.dart';
+import '../../../model_catalog/screens/lora_recommendations.dart';
 import 'reference_images.dart';
 import 'lora_picker.dart';
 
@@ -18,8 +20,9 @@ Future<LocalConditions?> editConditions(
   BuildContext context,
   LocalImageModel? model,
   List<LocalImageModel> catalog,
-  LocalConditions current,
-) => AdaptivePresenter.showForm<LocalConditions>(
+  LocalConditions current, {
+  LoraSuggestions? suggestions,
+}) => AdaptivePresenter.showForm<LocalConditions>(
   context: context,
   title: context.l10n.composition_title,
   dialogWidth: 540,
@@ -27,6 +30,7 @@ Future<LocalConditions?> editConditions(
     model: model,
     catalog: catalog,
     initial: current,
+    suggestions: suggestions,
     scroll: scroll,
   ),
 );
@@ -36,12 +40,14 @@ class _ConditionEditor extends ConsumerStatefulWidget {
     required this.model,
     required this.catalog,
     required this.initial,
+    required this.suggestions,
     required this.scroll,
   });
 
   final LocalImageModel? model;
   final List<LocalImageModel> catalog;
   final LocalConditions initial;
+  final LoraSuggestions? suggestions;
   final ScrollController scroll;
 
   @override
@@ -51,6 +57,7 @@ class _ConditionEditor extends ConsumerStatefulWidget {
 class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
   late final references = widget.initial.references.toList();
   late final loras = widget.initial.loras.toList();
+  final _modelStrengths = <String, TextEditingController>{};
   late String? upscaler = widget.initial.upscaler;
   late Map<String, Object?> settings = {...widget.initial.upscaleInputs};
   LocalComposition? get capability => widget.model?.composition;
@@ -67,6 +74,14 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
       references.every((r) => r.strength.isFinite) &&
       loras.every((l) => l.model.isFinite && (l.clip?.isFinite ?? true)) &&
       settings.values.whereType<num>().every((v) => v.isFinite);
+
+  @override
+  void dispose() {
+    for (final controller in _modelStrengths.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
 
   Future<void> _pickImage([LocalReference? previous]) async {
     final selected = await pickReferences(
@@ -247,6 +262,14 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
   Widget _lora(int index, LocalLora lora) {
     final l = context.l10n;
     final option = capability?.loras[lora.id];
+    final selection = widget.suggestions;
+    final tips = selection?.forLora(lora.id);
+    final controller = _modelStrengths.putIfAbsent(
+      lora.id,
+      () => TextEditingController(text: lora.model.toString()),
+    );
+    void changeStrength(num strength) =>
+        setState(() => loras[index] = LocalLora(lora.id, strength, lora.clip));
     final requirements = option == null
         ? ''
         : loraRequirements(context, option);
@@ -260,17 +283,31 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
           style: Theme.of(context).textTheme.titleSmall,
         ),
         if (requirements.isNotEmpty) Text(requirements),
-        _strength(l.composition_modelStrength, lora.model, option, (strength) {
-          setState(
-            () => loras[index] = LocalLora(lora.id, strength, lora.clip),
-          );
-        }),
+        _strength(
+          l.composition_modelStrength,
+          lora.model,
+          option,
+          changeStrength,
+          controller: controller,
+        ),
         if (option?.clip == true || lora.clip != null)
           _strength(l.composition_clipStrength, lora.clip, option, (strength) {
             setState(
               () => loras[index] = LocalLora(lora.id, lora.model, strength),
             );
           }),
+        if (selection != null && tips != null && option != null)
+          LoraRecommendationPanel(
+            id: lora.id,
+            tips: tips,
+            editor: (selection: selection, update: setState),
+            useStrength: tips.strength != null && option.accepts(tips.strength!)
+                ? (value) {
+                    controller.text = value.toString();
+                    changeStrength(value);
+                  }
+                : null,
+          ),
         _order(loras, index, remove: true),
       ],
     );
@@ -383,10 +420,12 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
     String label,
     num? strength,
     LocalConditionOption? option,
-    ValueChanged<num> change,
-  ) => TextFormField(
+    ValueChanged<num> change, {
+    TextEditingController? controller,
+  }) => TextFormField(
     key: ValueKey((label, option?.id)),
-    initialValue: strength?.toString(),
+    controller: controller,
+    initialValue: controller == null ? strength?.toString() : null,
     keyboardType: const TextInputType.numberWithOptions(
       decimal: true,
       signed: true,
@@ -417,7 +456,12 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
         if (remove)
           IconButton(
             tooltip: l.common_delete,
-            onPressed: () => setState(() => items.removeAt(index)),
+            onPressed: () => setState(() {
+              if (items.removeAt(index) case LocalLora(:final id)) {
+                widget.suggestions?.remove(id);
+                _modelStrengths.remove(id)?.dispose();
+              }
+            }),
             icon: const Icon(Icons.close),
           ),
       ],

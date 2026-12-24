@@ -71,6 +71,7 @@ import '../../../agent/agent_chat/providers/agent_chat_notifier.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
 import '../../../generation/providers/generation/local_workflow_draft.dart';
 import '../../../generation/providers/generation/creation_parameters.dart';
+import '../../../generation/providers/generation/lora_suggestions.dart';
 import '../../../generation/screens/generation/widgets/creation_controls.dart';
 import '../../../generation/screens/generation/widgets/creation_action_row.dart';
 import '../../../generation/screens/generation/widgets/local_generation_panel.dart';

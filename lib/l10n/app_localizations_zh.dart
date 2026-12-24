@@ -75,6 +75,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get composition_addLora => '添加 LoRA';
 
   @override
+  String get lora_suggestions => '使用建议（可选）';
+
+  @override
+  String get lora_baseModel => '标注底模';
+
+  @override
+  String get lora_triggers => '触发词';
+
+  @override
+  String get lora_scheduler => '调度器';
+
+  @override
+  String get lora_notes => '作者说明';
+
+  @override
+  String get lora_source => '查看发布页';
+
+  @override
+  String get lora_hint => '勾选的词会添加到正向提示词开头。未勾选的建议不会生效。';
+
+  @override
+  String get lora_applySettings => '采用可用的采样参数';
+
+  @override
   String get composition_selectImage => '重新选图';
 
   @override
@@ -14899,6 +14923,30 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get composition_addLora => '新增 LoRA';
+
+  @override
+  String get lora_suggestions => '使用建議（選用）';
+
+  @override
+  String get lora_baseModel => '標示底模';
+
+  @override
+  String get lora_triggers => '觸發詞';
+
+  @override
+  String get lora_scheduler => '排程器';
+
+  @override
+  String get lora_notes => '作者說明';
+
+  @override
+  String get lora_source => '檢視發佈頁';
+
+  @override
+  String get lora_hint => '勾選的詞會加入正向提示詞開頭。未勾選的建議不會生效。';
+
+  @override
+  String get lora_applySettings => '採用可用的取樣參數';
 
   @override
   String get composition_selectImage => '重新選圖';

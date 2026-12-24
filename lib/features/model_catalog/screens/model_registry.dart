@@ -5,6 +5,7 @@ import '../../../shared/utils/localization_extension.dart';
 import '../../../shared/widgets/common/themed_dropdown.dart';
 import '../../generation/data/datasources/remote/local_model_resource.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';
+import 'lora_recommendations.dart';
 
 class ModelRegistryPage extends ConsumerStatefulWidget {
   const ModelRegistryPage({super.key});
@@ -166,6 +167,8 @@ class _RegistryTile extends StatelessWidget {
       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       children: [
         if (resource.reason.isNotEmpty) Text(resource.reason),
+        if (resource.recommendations case final tips?)
+          LoraRecommendationPanel(id: resource.id, tips: tips),
         if (resource.models.isNotEmpty) ...[
           Text(
             l.registry_models,

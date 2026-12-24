@@ -76,6 +76,30 @@ class AppLocalizationsJa extends AppLocalizations {
   String get composition_addLora => 'LoRA を追加';
 
   @override
+  String get lora_suggestions => '使用のヒント（任意）';
+
+  @override
+  String get lora_baseModel => '記載のベースモデル';
+
+  @override
+  String get lora_triggers => 'トリガーワード';
+
+  @override
+  String get lora_scheduler => 'スケジューラー';
+
+  @override
+  String get lora_notes => '作者の説明';
+
+  @override
+  String get lora_source => '配布ページを開く';
+
+  @override
+  String get lora_hint => '選択した語をポジティブプロンプトの先頭に追加します。未選択の候補は適用されません。';
+
+  @override
+  String get lora_applySettings => '利用可能なサンプリング設定を採用';
+
+  @override
   String get composition_selectImage => '画像を再選択';
 
   @override

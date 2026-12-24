@@ -233,6 +233,54 @@ abstract class AppLocalizations {
   /// **'Add LoRA'**
   String get composition_addLora;
 
+  /// No description provided for @lora_suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional suggestions'**
+  String get lora_suggestions;
+
+  /// No description provided for @lora_baseModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Listed base model'**
+  String get lora_baseModel;
+
+  /// No description provided for @lora_triggers.
+  ///
+  /// In en, this message translates to:
+  /// **'Trigger words'**
+  String get lora_triggers;
+
+  /// No description provided for @lora_scheduler.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduler'**
+  String get lora_scheduler;
+
+  /// No description provided for @lora_notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Author notes'**
+  String get lora_notes;
+
+  /// No description provided for @lora_source.
+  ///
+  /// In en, this message translates to:
+  /// **'View source'**
+  String get lora_source;
+
+  /// No description provided for @lora_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected words go at the start of the positive prompt. Unchecked suggestions have no effect.'**
+  String get lora_hint;
+
+  /// No description provided for @lora_applySettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Use available sampling settings'**
+  String get lora_applySettings;
+
   /// No description provided for @composition_selectImage.
   ///
   /// In en, this message translates to:

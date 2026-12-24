@@ -235,15 +235,22 @@ extension _StudioParameters on _StudioEditorState {
   }
 
   Future<void> editVersionConditions() async {
+    if (!flush()) return;
     final computer = ref.read(localGenerationProvider);
     final target = work;
-    final model = work.versionWorkflow(computer);
+    final version = work.version(doc, computer);
+    final model = version.workflow;
+    final suggestions = LoraSuggestions(
+      computer.registry,
+      canvasParameters(version),
+    );
     final previous = conditions;
     final value = await editConditions(
       context,
       model,
       computer.models,
       previous,
+      suggestions: suggestions,
     );
     if (!mounted ||
         value == null ||
@@ -252,8 +259,22 @@ extension _StudioParameters on _StudioEditorState {
         work.versionWorkflow(computer) != model) {
       return;
     }
-    conditions = value;
-    edit = CreationEdit.parameters;
+    if (suggestions.hasTriggers &&
+        !update(
+          doc.replaceField(0, suggestions.withTriggers(doc.fields.first)),
+        )) {
+      return;
+    }
+    refreshParameters(() {
+      if (suggestions.appliedParameters case final parameters?) {
+        parameterEdits = {
+          ...parameterEdits,
+          version.parameterKey!: parameters.encode(),
+        };
+      }
+      conditions = value;
+      edit = CreationEdit.parameters;
+    });
     await persist();
   }
 
