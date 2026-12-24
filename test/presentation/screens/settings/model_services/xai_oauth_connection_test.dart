@@ -14,7 +14,6 @@ import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt
 import 'package:nai_launcher/features/prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/services/prompt_assistant_service.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/services/provider_adapters/xai/xai_oauth_client.dart';
-import 'package:nai_launcher/features/prompt/prompt_assistant/services/provider_adapters/xai/xai_oauth_token_manager.dart';
 import 'package:nai_launcher/features/settings/screens/settings/sections/model_services/provider_connection_card.dart';
 import 'package:nai_launcher/features/settings/screens/settings/sections/model_services/xai_oauth_login_dialog.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
@@ -150,9 +149,6 @@ void main() {
         localStorageServiceProvider.overrideWithValue(local),
         secureStorageServiceProvider.overrideWithValue(secure),
         promptAssistantDioProvider.overrideWithValue(dio),
-        xaiOAuthClientProvider.overrideWithValue(
-          XaiOAuthClient(clock: () => DateTime.utc(2026, 12, 24, 1)),
-        ),
       ],
     );
     addTearDown(container.dispose);
