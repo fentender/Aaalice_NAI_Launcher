@@ -9,6 +9,42 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get composition_restoreMedia => '请为恢复的操作重选原图或蒙版。点按改用当前画布输入。';
+
+  @override
+  String get composition_chooseWorkflow => '选择工作流版本';
+
+  @override
+  String get composition_title => '生成条件';
+
+  @override
+  String get composition_addReference => '添加参考图';
+
+  @override
+  String get composition_addLora => '添加 LoRA';
+
+  @override
+  String get composition_selectImage => '重新选图';
+
+  @override
+  String get composition_role => '参考用途';
+
+  @override
+  String get composition_strength => '参考强度';
+
+  @override
+  String get composition_modelStrength => '模型强度';
+
+  @override
+  String get composition_clipStrength => '文本强度';
+
+  @override
+  String get composition_postUpscale => '生成后放大';
+
+  @override
+  String get composition_resetUpscale => '恢复放大默认值';
+
+  @override
   String get scheme_randomConfirm => '抽卡模式会替换这套提示词。关闭抽卡模式并进入画布？';
 
   @override
@@ -14746,6 +14782,42 @@ class AppLocalizationsZh extends AppLocalizations {
 /// The translations for Chinese, using the Han script (`zh_Hant`).
 class AppLocalizationsZhHant extends AppLocalizationsZh {
   AppLocalizationsZhHant() : super('zh_Hant');
+
+  @override
+  String get composition_restoreMedia => '請為還原的操作重選原圖或遮罩。點按改用目前的畫布輸入。';
+
+  @override
+  String get composition_chooseWorkflow => '選擇工作流程版本';
+
+  @override
+  String get composition_title => '生成條件';
+
+  @override
+  String get composition_addReference => '新增參考圖';
+
+  @override
+  String get composition_addLora => '新增 LoRA';
+
+  @override
+  String get composition_selectImage => '重新選圖';
+
+  @override
+  String get composition_role => '參考用途';
+
+  @override
+  String get composition_strength => '參考強度';
+
+  @override
+  String get composition_modelStrength => '模型強度';
+
+  @override
+  String get composition_clipStrength => '文字強度';
+
+  @override
+  String get composition_postUpscale => '生成後放大';
+
+  @override
+  String get composition_resetUpscale => '恢復放大預設值';
 
   @override
   String get scheme_randomConfirm => '抽卡模式會替換這組提示詞。關閉抽卡模式並進入畫布？';

@@ -1,14 +1,52 @@
 import 'dart:typed_data';
 
 import '../../data/datasources/remote/local_image_api.dart';
+import '../../data/datasources/remote/local_composition.dart';
 import 'creation_parameters.dart';
 
-typedef LocalWorkflowRequest = ({
-  bool strictMask,
-  String workflow,
-  Map<String, dynamic> inputs,
-  List<String> outputs,
-});
+class LocalWorkflowRequest {
+  LocalWorkflowRequest({
+    required this.workflow,
+    required this.strictMask,
+    required Map<String, dynamic> inputs,
+    required List<String> outputs,
+    this.version,
+    LocalConditions conditions = const LocalConditions(),
+  }) : inputs = Map.unmodifiable(
+         inputs.map((id, value) => MapEntry(id, _freeze(value))),
+       ),
+       outputs = List.unmodifiable(outputs),
+       _mediaKeys = {
+         for (final entry in inputs.entries)
+           if (entry.value case final Uint8List bytes) entry.key: bytes,
+       },
+       conditions = LocalConditions.fromJson(
+         _freeze(conditions.toJson()) as Map,
+       );
+
+  final String workflow;
+  final bool strictMask;
+  final Map<String, dynamic> inputs;
+  final List<String> outputs;
+  final LocalOperationVersion? version;
+  final LocalConditions conditions;
+  final Map<String, Uint8List> _mediaKeys;
+
+  /// 利用原图对象匹配本次连接已有的资源，上传时仍读取冻结字节。
+  String? publishedMedia(String? input, Expando<String> resources) {
+    final key = _mediaKeys[input];
+    return key == null ? null : resources[key];
+  }
+
+  static Object? _freeze(Object? item) => switch (item) {
+    final Uint8List bytes => Uint8List.fromList(bytes).asUnmodifiableView(),
+    final List values => List.unmodifiable(values.map(_freeze)),
+    final Map values => Map.unmodifiable(
+      values.map((key, value) => MapEntry(key, _freeze(value))),
+    ),
+    _ => item,
+  };
+}
 
 /// 文生图的可复用参数快照。回执和未提交的画布都可提供这一组值。
 typedef LocalWorkflowParameters = ({
@@ -40,6 +78,7 @@ class LocalWorkflowDraft {
   final List<LocalWorkflowField> fields;
   final Set<String> _outputs;
   bool strictMask = false;
+  LocalConditions conditions = const LocalConditions();
   String? _mode;
   Set<String> _locks = const {};
 
@@ -79,7 +118,12 @@ class LocalWorkflowDraft {
 
   Iterable<LocalWorkflowField> get editableFields {
     final bound = model.canvas?.bindings.values;
-    return fields.where((field) => bound == null || !bound.contains(field.id));
+    final postUpscale = model.postUpscaleField;
+    return fields.where(
+      (field) =>
+          !identical(postUpscale, field.definition) &&
+          (bound == null || !bound.contains(field.id)),
+    );
   }
 
   bool includesOutput(String id) => _outputs.contains(id);
@@ -112,6 +156,7 @@ class LocalWorkflowDraft {
 
   void restore(LocalGenerationReceipt receipt) {
     _mode = matchedMode(model, receipt);
+    conditions = receipt.conditions;
     for (final field in editableFields) {
       final value = receipt.inputs[field.id];
       for (var index = 0; index < field.count; index++) {
@@ -152,24 +197,33 @@ class LocalWorkflowDraft {
 
   LocalWorkflowRequest snapshot(Map<String, Object?> canvasValues) {
     if (_outputs.isEmpty) throw const FormatException('缺少工作流输出');
+    if (conditions.conflict(model.composition) case final conflict?) {
+      throw FormatException(conflict);
+    }
     final inputs = <String, dynamic>{};
+    final postUpscale = model.postUpscaleField;
     final rolesByField = {
       for (final entry
           in (model.canvas?.bindings ?? const <String, String>{}).entries)
         entry.value: entry.key,
     };
     for (final field in fields) {
+      if (identical(postUpscale, field.definition)) {
+        continue;
+      }
       final role = rolesByField[field.id];
       final value = field._submission(
         role == null ? null : [canvasValues[role]],
       );
       if (value != null) inputs[field.id] = value;
     }
-    return (
+    return LocalWorkflowRequest(
       workflow: model.id,
       strictMask: strictMask,
       inputs: Map.unmodifiable(inputs),
       outputs: List.unmodifiable(_outputs),
+      version: model.operationVersion,
+      conditions: conditions,
     );
   }
 }
@@ -227,4 +281,64 @@ class LocalWorkflowField {
     }
     return count == 1 ? items.single : items;
   }
+}
+
+List<LocalImageModel> postUpscalers(
+  LocalImageModel model,
+  Iterable<LocalImageModel> catalog, {
+  bool agent = false,
+}) {
+  final option = model.postUpscaleField;
+  if (option == null ||
+      (agent ? option['agent'] != true : option['display'] == 'hidden')) {
+    return const [];
+  }
+  final choices = option['choices'] as List;
+  return [
+    for (final candidate in catalog)
+      if (candidate.canvas case final canvas?
+          when canvas.operation == 'upscale' &&
+              choices.contains(canvas.model) &&
+              (!agent ||
+                  candidate.agentInputs.containsKey(canvas.bindings['image'])))
+        candidate,
+  ];
+}
+
+Iterable<Map<String, dynamic>> postUpscaleFields(
+  LocalImageModel model, {
+  bool agent = false,
+}) => model.inputs.where(
+  (field) =>
+      !{'image', 'mask', 'video'}.contains(field['type']) &&
+      (agent ? field['agent'] == true : field['display'] != 'hidden'),
+);
+
+String? upscaleConflict(
+  LocalImageModel model,
+  LocalConditions conditions,
+  Iterable<LocalImageModel> catalog, {
+  bool agent = false,
+}) {
+  final selected = conditions.upscaler;
+  if (selected == null) {
+    return conditions.upscaleInputs.isEmpty ? null : '请选择生成后放大方案';
+  }
+  final candidate = postUpscalers(
+    model,
+    catalog,
+    agent: agent,
+  ).where((option) => option.canvas!.model == selected).singleOrNull;
+  if (candidate == null) return '放大方案不可用：$selected';
+  final fields = {
+    for (final field in postUpscaleFields(candidate, agent: agent))
+      field['id']: field,
+  };
+  for (final entry in conditions.upscaleInputs.entries) {
+    final field = fields[entry.key];
+    if (field == null || !CreationParameters.validValue(field, entry.value)) {
+      return '放大参数无效：${entry.key}';
+    }
+  }
+  return null;
 }

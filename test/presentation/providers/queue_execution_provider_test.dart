@@ -21,7 +21,7 @@ import '../../helpers/queue_execution_harness.dart';
 class _ComputerStorage extends Mock implements SecureStorageService {}
 
 void main() {
-  for (final operation in ['resume', 'unknown', 'forget']) {
+  for (final operation in ['resume', 'unknown', 'forget', 'different computer']) {
     test('电脑队列恢复按原身份结算，不重发生成请求：$operation', () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(() => server.close(force: true));
@@ -49,6 +49,7 @@ void main() {
         'theworld.pendingJob': jsonEncode({
           'queue': task.id,
           if (operation != 'unknown') 'job': 'original',
+          'target': operation == 'different computer' ? 'original-peer' : 'pc',
         }),
       };
       when(
@@ -71,6 +72,12 @@ void main() {
           .read(queueExecutionNotifierProvider.notifier)
           .resumeComputer(forget: operation == 'forget');
       expect(paths, ['/models', if (operation == 'resume') '/tasks/original']);
+      if (operation == 'different computer') {
+        expect(computer.hasJob, isTrue);
+        expect(computer.error, '请连接受理该任务的电脑');
+        expect(saved.containsKey('theworld.pendingJob'), isTrue);
+        return;
+      }
       expect(computer.hasJob, isFalse);
       expect(saved.containsKey('theworld.pendingJob'), isFalse);
       final queue = container.read(replicationQueueNotifierProvider);

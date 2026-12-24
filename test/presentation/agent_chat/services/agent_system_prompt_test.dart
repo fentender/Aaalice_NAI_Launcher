@@ -133,7 +133,7 @@ void main() {
     expect(prompt, contains('act on the canvas source slot'));
     expect(
       prompt,
-      contains('Use attachments and stable app resource_ref values'),
+      contains('Bind each selected attachment, app resource_ref or computer resource explicitly.'),
     );
     expect(prompt, contains('set_generation_source_image'));
     expect(prompt, contains('clear_generation_source_image'));

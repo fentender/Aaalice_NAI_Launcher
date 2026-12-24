@@ -1,4 +1,16 @@
 {
+  "composition_restoreMedia": "復元した操作の元画像とマスクを選択してください。現在のキャンバス入力を使うにはタップします。",
+  "composition_chooseWorkflow": "ワークフローバージョンを選択",
+  "composition_title": "生成条件",
+  "composition_addReference": "参照画像を追加",
+  "composition_addLora": "LoRA を追加",
+  "composition_selectImage": "画像を再選択",
+  "composition_role": "参照の用途",
+  "composition_strength": "参照の強度",
+  "composition_modelStrength": "モデルの強度",
+  "composition_clipStrength": "テキストの強度",
+  "composition_postUpscale": "生成後に拡大",
+  "composition_resetUpscale": "拡大設定をリセット",
   "@scheme_selectedCount": {
     "placeholders": {
       "count": {

@@ -34,8 +34,8 @@ Future<List<Uint8List>?> pickReferences(
   return [for (final item in selected) item.bytes];
 }
 
-class ReferenceButton extends StatelessWidget {
-  const ReferenceButton({
+class SourceImageButton extends StatelessWidget {
+  const SourceImageButton({
     super.key,
     required this.count,
     required this.onPressed,
@@ -45,12 +45,8 @@ class ReferenceButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CreationShortcut(
-    label: [context.l10n.studio_ref, if (count > 0) count].join(' '),
-    shortLabel: [
-      context.l10n.creation_referenceShort,
-      if (count > 0) count,
-    ].join(' '),
-    icon: const Icon(Icons.photo_library_outlined, size: 18),
+    label: [context.l10n.img2img_sourceImage, if (count > 0) count].join(' '),
+    icon: const Icon(Icons.image_outlined, size: 18),
     onPressed: onPressed,
   );
 }
@@ -61,9 +57,12 @@ class ReferenceStrip extends StatelessWidget {
     required this.images,
     required this.onRemove,
     required this.onReplace,
+    this.startIndex = 0,
     this.sourceSize,
   });
   final List<Uint8List> images;
+  // 分行编辑时共享整个列表的编号。回调仍按当前 images 的局部下标取图。
+  final int startIndex;
   final (int, int)? sourceSize;
   final ValueChanged<int> onRemove;
   final ValueChanged<int> onReplace;
@@ -83,7 +82,7 @@ class ReferenceStrip extends StatelessWidget {
                   CloseButton(color: colors.onSurface),
                   Expanded(
                     child: Text(
-                      l.creation_imageNumber(index + 1),
+                      l.creation_imageNumber(startIndex + index + 1),
                       style: TextStyle(color: colors.onSurface),
                     ),
                   ),
@@ -129,6 +128,7 @@ class ReferenceStrip extends StatelessWidget {
     if (images.length == 1) {
       return _SingleReference(
         image: images.single,
+        index: startIndex,
         sourceSize: sourceSize,
         onPreview: () => preview(context, 0),
         onRemove: () => onRemove(0),
@@ -149,7 +149,7 @@ class ReferenceStrip extends StatelessWidget {
               top: 8,
               right: 8,
               child: TextButton(
-                key: ValueKey('reference-preview-$index'),
+                key: ValueKey('reference-preview-${startIndex + index}'),
                 style: TextButton.styleFrom(
                   padding: EdgeInsets.zero,
                   backgroundColor: ImageViewportSurface.background,
@@ -181,7 +181,7 @@ class ReferenceStrip extends StatelessWidget {
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            l.creation_imageNumber(index + 1),
+                            l.creation_imageNumber(startIndex + index + 1),
                             style: theme.textTheme.labelMedium?.copyWith(
                               color: ImageOverlayControlStyle.foreground,
                             ),
@@ -197,7 +197,7 @@ class ReferenceStrip extends StatelessWidget {
               top: 0,
               right: 0,
               child: IconButton(
-                key: ValueKey('reference-remove-$index'),
+                key: ValueKey('reference-remove-${startIndex + index}'),
                 tooltip: l.img2img_removeImage,
                 style: ImageOverlayControlStyle.iconButton(context, extent: 24)
                     .copyWith(
@@ -225,12 +225,14 @@ Widget _unreadable(BuildContext context, Object error, StackTrace? stack) =>
 class _SingleReference extends StatelessWidget {
   const _SingleReference({
     required this.image,
+    required this.index,
     required this.sourceSize,
     required this.onPreview,
     required this.onRemove,
   });
 
   final Uint8List image;
+  final int index;
   final (int, int)? sourceSize;
   final VoidCallback onPreview;
   final VoidCallback onRemove;
@@ -266,7 +268,7 @@ class _SingleReference extends StatelessWidget {
         singleLineTextWidth(context, dimensions, sizeStyle) >
             box.maxWidth - controls;
     final title = Text(
-      context.l10n.creation_imageNumber(1),
+      context.l10n.creation_imageNumber(index + 1),
       style: theme.textTheme.titleSmall!.copyWith(
         color: colors.onSurface,
         fontWeight: FontWeight.w600,
@@ -291,7 +293,7 @@ class _SingleReference extends StatelessWidget {
                 ),
         ),
         IconButton(
-          key: const ValueKey('reference-remove-0'),
+          key: ValueKey('reference-remove-$index'),
           tooltip: context.l10n.img2img_removeImage,
           style: IconButton.styleFrom(
             minimumSize: const Size.square(kMinInteractiveDimension),
@@ -330,7 +332,7 @@ class _SingleReference extends StatelessWidget {
   }
 
   Widget thumbnail(BuildContext context, {required bool compact}) => InkWell(
-    key: const ValueKey('reference-preview-0'),
+    key: ValueKey('reference-preview-$index'),
     onTap: onPreview,
     borderRadius: BorderRadius.circular(10),
     child: Padding(

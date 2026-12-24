@@ -22,24 +22,61 @@ LocalImageModel? matchWorkflow(
     (w) => w.canvas?.model == id && w.canvas?.operation == operation,
   );
   return choices.where((w) => w.id == preferred).firstOrNull ??
-      choices.firstOrNull;
+      choices.singleOrNull;
 }
 
-/// 画布只绑定图生图的单个 image 输入。角色参考和 Vibe 有各自独立的协议。
-int referenceLimit(
-  LocalGenerationController computer,
-  String? model, {
-  String? preferred,
-}) {
+/// 选入原图后可继续选择具体图生图工作流。
+int referenceLimit(LocalGenerationController computer, String? model) {
   if (model == null || model.isEmpty) return 0;
   if (!computer.connected) return 0;
-  final workflow = matchWorkflow(
+  return computer.models.any(
+        (workflow) =>
+            workflow.canvas?.model == model &&
+            workflow.canvas?.operation == 'img2img' &&
+            workflow.canvas?.bindings['image'] != null,
+      )
+      ? 1
+      : 0;
+}
+
+Future<LocalImageModel?> chooseWorkflow(
+  BuildContext? context,
+  LocalGenerationController computer,
+  String model,
+  String operation, {
+  String? preferred,
+}) async {
+  final matching = matchWorkflow(
     computer,
     model,
-    'img2img',
+    operation,
     preferred: preferred,
   );
-  return workflow?.canvas?.bindings['image'] == null ? 0 : 1;
+  if (matching != null || context == null) return matching;
+  final options = computer.models
+      .where(
+        (entry) =>
+            entry.canvas?.model == model &&
+            entry.canvas?.operation == operation,
+      )
+      .toList();
+  if (options.isEmpty) {
+    await ModelChange.unavailable(context);
+    return null;
+  }
+  return showDialog<LocalImageModel>(
+    context: context,
+    builder: (dialog) => SimpleDialog(
+      title: Text(dialog.l10n.composition_chooseWorkflow),
+      children: [
+        for (final option in options)
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(dialog, option),
+            child: Text(option.name),
+          ),
+      ],
+    ),
+  );
 }
 
 /// 精选图只携带画布提示词和可编辑的标量生成参数。原回执、父图和媒体留在本机。
@@ -256,15 +293,18 @@ Future<bool> selectCanvasModel(
   if (recipe != null && source != id && pc.canvasLocks.contains('model')) {
     return ModelChange.unavailable(context, context?.l10n.studio_locked);
   }
-  final workflow = matchWorkflow(
+  if (flow.focusedInpaintEnabled || flow.isOutpaint) {
+    return ModelChange.unavailable(context);
+  }
+  final workflow = await chooseWorkflow(
+    context,
     pc,
     id,
     operation,
     preferred: recipe?.workflow.id ?? original?.model.id,
   );
-  if (workflow == null || flow.focusedInpaintEnabled || flow.isOutpaint) {
-    return ModelChange.unavailable(context);
-  }
+  if (context != null && !context.mounted) return false;
+  if (workflow == null || !current()) return false;
   final destination = LocalWorkflowDraft(workflow).parameters;
   final change = ModelChange.prepare(
     before,

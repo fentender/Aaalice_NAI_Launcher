@@ -40,16 +40,17 @@ extension _StudioParameters on _StudioEditorState {
     if (!current() || saving) return false;
     final pc = ref.read(localGenerationProvider);
     if (pc.busy || pc.hasJob) return false;
+    if (doc.fields.length > 2) return ModelChange.unavailable(page);
     final before = work.version(doc, pc);
-    final local = matchWorkflow(
+    final local = await chooseWorkflow(
+      page,
       pc,
       id,
       work.operation,
       preferred: recipe?.workflow.id ?? before.workflow?.id,
     );
-    if (local == null || doc.fields.length > 2) {
-      return ModelChange.unavailable(page);
-    }
+    if (page != null && !page.mounted) return false;
+    if (local == null || !current()) return false;
     final next = (model: id, workflow: local.id);
     final after = work.version(doc, pc, candidate: next);
     final parameters = after.parameters!;
@@ -86,6 +87,7 @@ extension _StudioParameters on _StudioEditorState {
     refreshParameters(() {
       candidates = null;
       binding = next;
+      operationVersion = local.operationVersion;
       doc = nextDoc.reconcile(allPresets, modelKey);
       if (session != null && session!.controller.text != doc.fields[field]) {
         session!.controller.text = doc.fields[field];
@@ -185,18 +187,11 @@ extension _StudioParameters on _StudioEditorState {
     final computer = ref.watch(localGenerationProvider);
     final version = work.version(doc, computer);
     final p = canvasParameters(version);
-    final singleReference = mask == null && references.length == 1;
+    final singleReference = references.length == 1;
     final referenceSize = singleReference
         ? DecodedImageSize.readDeclaredSize(references.single)
         : null;
-    final capacity = mask == null
-        ? referenceLimit(
-            computer,
-            work.selected,
-            preferred:
-                binding?.workflow ?? work.image.computerReceipt?.workflow,
-          )
-        : 0;
+    final capacity = referenceLimit(computer, work.selected);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -213,20 +208,22 @@ extension _StudioParameters on _StudioEditorState {
               : (work.image.width, work.image.height),
           previousSeed: work.image.computerReceipt?.seed ?? work.metadata?.seed,
           onChanged: editCanvasParameters(version),
-          reference: mask == null
-              ? ReferenceButton(
-                  count: references.length,
-                  onPressed: capacity > 0 && references.length <= capacity
-                      ? () => action(_EditAction.reference)
-                      : null,
-                )
-              : CreationShortcut(
-                  label: context.l10n.studio_local,
-                  icon: const Icon(Icons.gesture),
-                  onPressed: () => action(_EditAction.mask),
-                ),
+          reference: SourceImageButton(
+            count: references.length,
+            onPressed: capacity > 0 && references.length <= capacity
+                ? () => action(_EditAction.reference)
+                : null,
+          ),
         ),
-        if (mask == null && references.isNotEmpty)
+        if (version.workflow?.composition != null || !conditions.isEmpty)
+          TextButton.icon(
+            onPressed: saving || generatingVersion
+                ? null
+                : editVersionConditions,
+            icon: const Icon(Icons.tune),
+            label: Text(context.l10n.composition_title),
+          ),
+        if (references.isNotEmpty)
           ReferenceStrip(
             images: references,
             sourceSize: referenceSize,
@@ -235,6 +232,70 @@ extension _StudioParameters on _StudioEditorState {
           ),
       ],
     );
+  }
+
+  Future<void> editVersionConditions() async {
+    final computer = ref.read(localGenerationProvider);
+    final target = work;
+    final model = work.versionWorkflow(computer);
+    final previous = conditions;
+    final value = await editConditions(
+      context,
+      model,
+      computer.models,
+      previous,
+    );
+    if (!mounted ||
+        value == null ||
+        work != target ||
+        conditions != previous ||
+        work.versionWorkflow(computer) != model) {
+      return;
+    }
+    conditions = value;
+    edit = CreationEdit.parameters;
+    await persist();
+  }
+
+  // 确认框只描述本次已校验的作品版本，素材顺序与条件编辑器保持一致。
+  String _generationSummary(
+    ArtworkVersion version,
+    LocalGenerationController computer,
+  ) {
+    final l = context.l10n;
+    final workflow = version.workflow!;
+    final selected = version.work.conditions;
+    final lines = [
+      '${workflow.name} · ${l.showroomLabel(version.work.operation)}',
+      if (version.work.operation == 'inpaint')
+        version.progress!.strict ? l.studio_strict : l.studio_blend,
+    ];
+    for (final (index, image) in selected.references.indexed) {
+      final role = workflow.composition!.roles[image.role]!;
+      lines.add(
+        '${l.creation_imageNumber(index + 1)} · ${role.name} ${image.strength}',
+      );
+    }
+    for (final item in selected.loras) {
+      final option = workflow.composition!.loras[item.id]!;
+      lines.add([
+        'LoRA · ${option.name}',
+        '${l.composition_modelStrength} ${item.model}',
+        if (item.clip != null) '${l.composition_clipStrength} ${item.clip}',
+      ].join(' · '));
+    }
+    if (selected.upscaler case final id?) {
+      final upscale = postUpscalers(
+        workflow,
+        computer.models,
+      ).singleWhere((model) => model.canvas!.model == id);
+      lines.add('${l.composition_postUpscale} · ${upscale.canvas!.name}');
+      for (final field in postUpscaleFields(upscale)) {
+        final value = selected.upscaleInputs[field['id']] ?? field['default'];
+        if (value != null) lines.add("${field['name']} $value");
+      }
+    }
+    return lines.join('\n');
   }
 
   Future<void> sendInstruction(String goal, {List<AgentTool>? only}) async {

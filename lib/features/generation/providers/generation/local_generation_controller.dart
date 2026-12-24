@@ -14,6 +14,7 @@ import '../../../../core/storage/secure_storage_service.dart';
 import '../../../prompt/utils/prompt_effective_params.dart';
 import '../../data/datasources/remote/image_peer.dart';
 import '../../data/datasources/remote/local_image_api.dart';
+import '../../data/datasources/remote/local_composition.dart';
 import '../../data/models/image/image_params.dart';
 import '../image_generation_provider.dart';
 import '../../../prompt/providers/alias_resolver_service.dart';
@@ -22,6 +23,7 @@ import '../../../prompt/providers/studio_presets.dart';
 import 'image_workflow_controller.dart';
 import '../../../gallery/data/services/metadata/unified_metadata_parser.dart';
 import '../../../gallery/data/services/metadata/comfy_generation_metadata.dart';
+import '../../../gallery/services/generation_history_storage_service.dart';
 import 'computer_connection.dart';
 import 'computer_job.dart';
 import 'computer_delivery.dart';
@@ -111,6 +113,10 @@ class LocalGenerationController extends ChangeNotifier {
   bool _restored = false;
   Future<void>? _restoring;
   final _drafts = <LocalImageModel, LocalWorkflowDraft>{};
+  LocalConditions _conditions = const LocalConditions();
+  LocalConditions get conditions => _conditions;
+  String? _receiptOperation;
+  String? get receiptOperation => _receiptOperation;
   final _variantByOperation = <String, String>{};
   final _pins = <String, Set<String>>{};
   Set<String> _canvasLocks = const {};
@@ -206,7 +212,8 @@ class LocalGenerationController extends ChangeNotifier {
         ImageWorkflowMode.inpaint => 'inpaint',
         ImageWorkflowMode.enhance => 'enhance',
         ImageWorkflowMode.base =>
-          params.sourceImage == null ? 'txt2img' : 'img2img',
+          _receiptOperation ??
+              (params.sourceImage == null ? 'txt2img' : 'img2img'),
       };
 
   List<LocalImageModel> canvasWorkflows(String operation) => [
@@ -222,18 +229,40 @@ class LocalGenerationController extends ChangeNotifier {
 
   LocalWorkflowDraft? canvasDraft(String operation) {
     final workflows = canvasWorkflows(operation);
-    final model =
-        workflows
-            .where((m) => m.id == _variantByOperation[operation])
-            .firstOrNull ??
-        workflows.firstOrNull;
-    return model == null
-        ? null
-        : _drafts.putIfAbsent(model, () => LocalWorkflowDraft(model));
+    final selected = _variantByOperation[_operationSelection(operation)];
+    final model = selected == null
+        ? workflows.singleOrNull
+        : workflows.where((m) => m.id == selected).firstOrNull;
+    if (model == null) return null;
+    return _drafts.putIfAbsent(model, () => LocalWorkflowDraft(model))
+      ..conditions = operation == 'upscale'
+          ? const LocalConditions()
+          : conditions;
   }
 
+  void editConditions(LocalConditions value) {
+    _conditions = value;
+    notifyListeners();
+  }
+
+  String? conditionConflict(
+    LocalImageModel? model,
+    LocalConditions conditions,
+  ) =>
+      conditions.conflict(model?.composition) ??
+      (model == null ? null : upscaleConflict(model, conditions, models));
+
   void selectWorkflow(String operation, String id) {
-    _variantByOperation[operation] = id;
+    _variantByOperation[_operationSelection(operation)] = id;
+    notifyListeners();
+  }
+
+  String _operationSelection(String operation) =>
+      operation == 'upscale' ? operation : '$selection/$operation';
+
+  void clearReceiptOperation() {
+    if (_receiptOperation == null) return;
+    _receiptOperation = null;
     notifyListeners();
   }
 
@@ -243,8 +272,17 @@ class LocalGenerationController extends ChangeNotifier {
     await _storage.write(_selectionKey, selection);
   }
 
+  LocalImageModel? receiptWorkflow(LocalGenerationReceipt receipt) {
+    if (receipt.operationVersion case final version?) {
+      return models
+          .where((model) => model.operationVersion == version)
+          .firstOrNull;
+    }
+    return models.where((model) => model.id == receipt.workflow).firstOrNull;
+  }
+
   bool hasReceiptWorkflow(LocalGenerationReceipt receipt) =>
-      models.any((model) => model.id == receipt.workflow);
+      receiptWorkflow(receipt) != null;
 
   bool acceptsSchemePrompt(String? workflow, {
     required bool needsNegative,
@@ -322,20 +360,27 @@ class LocalGenerationController extends ChangeNotifier {
       draft.selectOutput(id, outputs.contains(id));
     }
     _drafts[model] = draft;
-    _variantByOperation[canvas.operation] = model.id;
     await selectCanvas(canvas.model);
+    selectWorkflow(canvas.operation, model.id);
   }
 
   Future<void> restoreReceipt(LocalGenerationReceipt receipt) async {
     if (busy || hasJob) throw const FormatException('电脑任务仍在进行');
-    if (_api == null) await restore();
-    final model = models.where((m) => m.id == receipt.workflow).firstOrNull;
+    if (_api == null && models.isEmpty) await restore();
+    final model = receiptWorkflow(receipt);
     if (model == null) throw FormatException(receipt.workflow);
     final canvas = model.canvas;
     final draft = LocalWorkflowDraft(model)..restore(receipt);
+    if (canvas?.operation != 'upscale') _conditions = draft.conditions;
+    if (receipt.composition != null) {
+      _ref.read(imageWorkflowControllerProvider.notifier).clearSourceImage();
+      _receiptOperation = switch (canvas!.operation) {
+        'img2img' || 'inpaint' => canvas.operation,
+        _ => null,
+      };
+    }
     _drafts[model] = draft;
     if (canvas != null) {
-      _variantByOperation[canvas.operation] = model.id;
       final editor = _ref.read(generationParamsNotifierProvider.notifier);
       if (receipt.inputs[canvas.bindings['prompt']] case final String prompt) {
         editor.updatePrompt(prompt);
@@ -344,15 +389,15 @@ class LocalGenerationController extends ChangeNotifier {
           case final String prompt) {
         editor.updateNegativePrompt(prompt);
       }
+      _ref
+          .read(resolvedCanvasPromptProvider.notifier)
+          .useResolved(_ref.read(generationParamsNotifierProvider));
     }
     if (canvas?.operation == 'upscale') {
-      notifyListeners();
+      selectWorkflow(canvas!.operation, model.id);
     } else {
-      await selectCanvas(
-        canvas?.operation == 'upscale'
-            ? canvasChoices.keys.firstOrNull ?? '#${model.id}'
-            : canvas?.model ?? '#${model.id}',
-      );
+      await selectCanvas(canvas?.model ?? '#${model.id}');
+      if (canvas != null) selectWorkflow(canvas.operation, model.id);
     }
   }
 
@@ -492,6 +537,9 @@ class LocalGenerationController extends ChangeNotifier {
     final operation = canvasOperation(workflow, params);
     final draft = canvasDraft(operation);
     if (draft == null) throw FormatException(operation);
+    if (conditionConflict(draft.model, draft.conditions) case final conflict?) {
+      throw FormatException(conflict);
+    }
     if (workflow.focusedInpaintEnabled || workflow.isOutpaint) {
       throw const FormatException('电脑工作流仅支持整张原图与等尺寸蒙版');
     }
@@ -512,7 +560,8 @@ class LocalGenerationController extends ChangeNotifier {
     bool agent = false,
   }) => _submit(
     () async {
-      final draft = canvasDraft(canvasOperation(workflow, params))!;
+      final draft = canvasDraft(canvasOperation(workflow, params));
+      if (draft == null) throw const FormatException('当前模型不支持该操作');
       if (!agent &&
           draft.model.canvas?.bindings.containsKey('prompt') == true &&
           _ref.read(randomPromptModeProvider)) {
@@ -560,13 +609,30 @@ class LocalGenerationController extends ChangeNotifier {
       _results = const {};
       final request = await prepare();
       if (run.cancellationRequested) return false;
-      final canvas = models
-          .where((m) => m.id == request.workflow)
-          .firstOrNull
-          ?.canvas;
+      final model = models.where((m) => m.id == request.workflow).firstOrNull;
+      if (model == null ||
+          (request.version != null &&
+              model.operationVersion != request.version)) {
+        throw const FormatException('模型操作版本已更新或不可用，请刷新模型能力');
+      }
+      final conflict =
+          request.conditions.conflict(model.composition, agent: agent) ??
+          upscaleConflict(model, request.conditions, models, agent: agent);
+      if (conflict != null) throw FormatException(conflict);
+      final canvas = model.canvas;
       final source = canvas?.operation == 'upscale'
           ? request.inputs[canvas!.bindings['image']] as Uint8List?
           : null;
+      if (origin?.project != null &&
+          request.version != null &&
+          canvas!.operation != 'upscale') {
+        final creations = _ref
+            .read(generationHistoryStorageServiceProvider)
+            .creations;
+        if (creations.enabled) {
+          await creations.saveSubmission(origin!, request, canvas);
+        }
+      }
       await _job.submit(
         _api!,
         request,
@@ -574,7 +640,13 @@ class LocalGenerationController extends ChangeNotifier {
         association?.id,
         origin,
         source == null ? null : _sourceInfo(source),
-        source == null ? null : _connection.resources[source],
+        source == null
+            ? null
+            : request.publishedMedia(
+                canvas!.bindings['image'],
+                _connection.resources,
+              ),
+        connectionTarget: target,
         agent: agent,
       );
       return true;
@@ -590,6 +662,11 @@ class LocalGenerationController extends ChangeNotifier {
     return _execute(run, _association(settle), () async {
       if (!connected && _job.id != null) {
         await _connectSaved((await _connection.saved())!);
+      }
+      if (_job.id != null &&
+          _job.target != null &&
+          _job.target != _connection.target) {
+        throw const FormatException('请连接受理该任务的电脑');
       }
       return true;
     }, resuming: true);
@@ -718,6 +795,12 @@ class LocalGenerationController extends ChangeNotifier {
       if (association != null) {
         await association.settle(association.id, outcome);
       }
+      if (_job.origin?.project != null) {
+        final creations = _ref
+            .read(generationHistoryStorageServiceProvider)
+            .creations;
+        if (creations.enabled) await creations.clearSubmission();
+      }
       await _job.clear();
       cleared = true;
     } finally {
@@ -777,8 +860,14 @@ class LocalGenerationController extends ChangeNotifier {
     LocalImageModel model,
     Map<String, dynamic> inputs, {
     List<String>? outputs,
+    LocalConditions conditions = const LocalConditions(),
+    bool strictMask = false,
+    String? expectedTarget,
   }) async {
     final api = await _agentConnection();
+    if (expectedTarget != null && expectedTarget != target) {
+      throw const FormatException('已更换电脑连接');
+    }
     if (busy || hasJob) {
       throw const FormatException('Finish the pending local generation first.');
     }
@@ -817,6 +906,9 @@ class LocalGenerationController extends ChangeNotifier {
       model: model.id,
       mode: 'agent',
       inputs: data,
+      version: model.operationVersion,
+      conditions: conditions,
+      strictMask: strictMask,
       outputs: outputs,
     );
     if (api != _api) throw const FormatException('已更换电脑连接');

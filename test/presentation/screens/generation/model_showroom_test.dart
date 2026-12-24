@@ -33,6 +33,7 @@ import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_meta
 import 'package:nai_launcher/features/gallery/services/generation_history_storage_service.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/features/generation/data/datasources/remote/local_composition.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
@@ -47,6 +48,52 @@ void main() {
   tearDownAll(() async {
     await Hive.close();
   });
+
+  test('作品新版本采用受理时的原图和参考，重开时回执不含媒体', () async {
+    final box = _WorkBox();
+    final store = CreationStore(box, enabled: true);
+    final image = GeneratedImage(id: 'parent', bytes: _showroomPng, width: 1, height: 1);
+    const origin = LocalImageOrigin('parent', 'source', '', false, project: 'project', revision: 0);
+    final canvas = LocalCanvasOperation.fromJson({
+      'model': 'm', 'name': 'M', 'operation': 'img2img',
+      'bindings': {'image': 'image', 'prompt': 'prompt'},
+    });
+    final reference = Uint8List.fromList([7, 8, 9]);
+    final request = LocalWorkflowRequest(
+      workflow: 'redraw',
+      version: (model: 'm', operation: 'img2img', revision: 'v1'),
+      strictMask: false,
+      inputs: {'image': _showroomPng, 'prompt': 'submitted'},
+      outputs: ['result'],
+      conditions: LocalConditions(references: [LocalReference('r1', 'style', 0.6, reference)]),
+    );
+    await store.accept(image, 'project');
+    await store.saveSubmission(origin, request, canvas);
+    await store.save(image, CreationProgress(StudioDraft(['edited', '']).encoded), CreationEdit.prompt);
+    reference[0] = 0;
+    final receipt = LocalGenerationReceipt.fromJson({
+      'workflow': 'redraw',
+      'canvas': canvas.toJson(),
+      'inputs': {'prompt': 'submitted'},
+      'studioOrigin': origin.toJson(),
+      'output_names': {'result': 'Result'},
+      'composition': {'revision': 'v1', 'references': [
+        {'id': 'r1', 'role': 'style', 'strength': 0.6},
+      ], 'loras': []},
+    });
+    await store.append('parent', 'project', 0, [
+      GeneratedImage(id: 'child', bytes: _showroomPng, width: 1, height: 1, computerReceipt: receipt),
+    ]);
+    final reopened = CreationStore(box, enabled: true);
+    final child = (await reopened.progress('child'))!;
+    expect(child.operationVersion, request.version);
+    expect(child.reference, _showroomPng);
+    expect(child.conditions!.references.single.image, [7, 8, 9]);
+    expect(StudioDraft.decode(child.prompt).fields.first, 'submitted');
+    expect(reopened.find('parent')!.current, 'parent');
+    expect((await reopened.image('child')).computerReceipt!.conditions.references.single.image, isNull);
+  });
+
   test('作品按电脑回执身份匹配，排除旧云端来源和失败预览', () {
     const cloud = ImageModels.animeDiffusionV4Full;
     GeneratedImage work({
@@ -529,8 +576,7 @@ void main() {
     expect(find.text('电脑尚未发布样片'), findsOneWidget);
     await tap(find.textContaining('Very long model'));
     await tap(find.text('专业资料'));
-    expect(find.text('LoRA 适配'), findsOneWidget);
-    expect(find.textContaining('加载参数'), findsOneWidget);
+    expect(find.text('LoRA (1) · 细节增强'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(pc.chosen, isNull);
@@ -1005,6 +1051,25 @@ class _ShowroomComputer extends LocalGenerationController {
     'id': 'illustration',
     'name': 'Illustration',
     'description': '',
+    'composition': {
+      'revision': 'example',
+      'family': 'sdxl',
+      'references': {'max_count': 0, 'roles': []},
+      'loras': {
+        'max_count': 1,
+        'items': [
+          {
+            'id': 'detail',
+            'name': '细节增强',
+            'min': -2,
+            'max': 2,
+            'default': 0.7,
+            'clip': true,
+            'agent': true,
+          },
+        ],
+      },
+    },
     'canvas': {
       'model': 'illustrious',
       'name': 'Illustrious',
@@ -1066,6 +1131,7 @@ class _ShowroomComputer extends LocalGenerationController {
   late final _redraw = LocalImageModel.fromJson({
     ..._model.toJson(),
     'id': 'redraw',
+    'composition': null,
     'canvas': {
       ..._model.canvas!.toJson(),
       'operation': 'img2img',

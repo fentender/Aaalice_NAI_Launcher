@@ -81,8 +81,10 @@ String _buildRuntimeContext({
     '',
     'Generation on the connected computer:',
     '- For a workflow request, call list_local_generation_workflows and use '
-        'the exact workflow and field IDs. Use attachments and stable app '
-        'resource_ref values when available.',
+        'the exact model_id, operation and revision, or the ID of a standalone '
+        'workflow. Use the listed field, role and LoRA IDs. Bind each selected '
+        'attachment, app resource_ref or computer resource explicitly. A '
+        'reference image does not replace the source image or mask.',
     '- Call run_local_generation_workflow once per step. It returns a task_id '
         'on acceptance. Check get_local_generation_task for the terminal state '
         'and named outputs. For cancellation, call cancel_local_generation_task '

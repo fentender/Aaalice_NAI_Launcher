@@ -9,6 +9,43 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get composition_restoreMedia =>
+      '復元した操作の元画像とマスクを選択してください。現在のキャンバス入力を使うにはタップします。';
+
+  @override
+  String get composition_chooseWorkflow => 'ワークフローバージョンを選択';
+
+  @override
+  String get composition_title => '生成条件';
+
+  @override
+  String get composition_addReference => '参照画像を追加';
+
+  @override
+  String get composition_addLora => 'LoRA を追加';
+
+  @override
+  String get composition_selectImage => '画像を再選択';
+
+  @override
+  String get composition_role => '参照の用途';
+
+  @override
+  String get composition_strength => '参照の強度';
+
+  @override
+  String get composition_modelStrength => 'モデルの強度';
+
+  @override
+  String get composition_clipStrength => 'テキストの強度';
+
+  @override
+  String get composition_postUpscale => '生成後に拡大';
+
+  @override
+  String get composition_resetUpscale => '拡大設定をリセット';
+
+  @override
   String get scheme_randomConfirm =>
       'ランダム生成モードではプロンプトが置き換わります。ランダム生成をオフにしてキャンバスを開きますか？';
 

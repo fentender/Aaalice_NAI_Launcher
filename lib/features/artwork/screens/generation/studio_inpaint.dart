@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../artwork_repository.dart';
 import '../../../../shared/themes/creation_theme.dart';
 import '../../../../shared/utils/localization_extension.dart';
+import '../../../../core/utils/decoded_image_size.dart';
 import '../../../generation/providers/generation/image_workflow_controller.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
 import '../../../generation/providers/generation/local_workflow_draft.dart';
@@ -49,6 +50,7 @@ Future<({Uint8List mask, bool strict})?> editStudioImage(
   final canvas = studioInpaintDraft(pc);
   final work = project ?? await ref.read(artworkRepositoryProvider).load(image);
   if (!context.mounted) return null;
+  final source = project?.progress?.reference ?? image.bytes;
   final model = project == null
       ? canvas?.model
       : matchWorkflow(pc, work.selected ?? '', 'inpaint');
@@ -66,6 +68,7 @@ Future<({Uint8List mask, bool strict})?> editStudioImage(
   if (project == null && draft != null) {
     draft.applyParameters(canvas!.parameters);
   }
+  if (draft != null) draft.conditions = project?.conditions ?? pc.conditions;
   final result = await Navigator.of(context, rootNavigator: true)
       .push<ImageEditorResult>(
         MaterialPageRoute(
@@ -73,6 +76,7 @@ Future<({Uint8List mask, bool strict})?> editStudioImage(
             data: CreationTheme.of(routeContext),
             child: _Retouch(
               work: work,
+              source: source,
               initial: initial,
               strict: initial == null
                   ? true
@@ -106,6 +110,7 @@ Future<({Uint8List mask, bool strict})?> editStudioImage(
 class _Retouch extends ConsumerStatefulWidget {
   const _Retouch({
     required this.work,
+    required this.source,
     required this.initial,
     required this.prompt,
     required this.draft,
@@ -113,6 +118,7 @@ class _Retouch extends ConsumerStatefulWidget {
     required this.strict,
   });
   final StudioWork work;
+  final Uint8List source;
   final bool strict;
   final Uint8List? initial;
   final StudioDraft prompt;
@@ -164,12 +170,12 @@ class _RetouchState extends ConsumerState<_Retouch> {
       return false;
     }
     if (!mounted) return false;
+    final original = DecodedImageSize.readDeclaredSize(widget.source);
     if (!widget.current() ||
         result.hasOutpaintChanges ||
         result.focusOutpaint != null ||
         result.hasSourceImageChanges ||
-        result.outputWidth != image.width ||
-        result.outputHeight != image.height) {
+        original != (result.outputWidth, result.outputHeight)) {
       AppToast.warning(context, l.studio_originalSize);
       return false;
     }
@@ -187,8 +193,13 @@ class _RetouchState extends ConsumerState<_Retouch> {
       );
       return false;
     }
-    final request = draft!.snapshot({
-      'image': image.bytes,
+    if (pc.conditionConflict(draft!.model, draft.conditions)
+        case final conflict?) {
+      AppToast.warning(context, conflict);
+      return false;
+    }
+    final request = draft.snapshot({
+      'image': widget.source,
       'mask': mask,
       'prompt': prompt.effectiveFields.first,
       'negative_prompt': prompt == widget.prompt
@@ -462,7 +473,7 @@ class _RetouchState extends ConsumerState<_Retouch> {
     prepareSave: () => render = false,
     selectionChanged: selectionChanged,
     child: ImageEditorScreen(
-      initialImage: image.bytes,
+      initialImage: widget.source,
       preserveSourceSize: true,
       existingMask: widget.initial,
       title: context.l10n.img2img_inpaint,

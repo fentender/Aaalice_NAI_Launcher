@@ -2,6 +2,7 @@ import 'package:uuid/uuid.dart';
 import 'creation_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../generation/data/datasources/remote/local_image_api.dart';
+import '../generation/data/datasources/remote/local_composition.dart';
 import '../gallery/data/models/gallery/nai_image_metadata.dart';
 import '../gallery/services/generation_history_storage_service.dart';
 import '../generation/providers/image_generation_provider.dart';
@@ -54,6 +55,8 @@ class StudioWork {
     this.progress,
   });
   CreationProgress? progress;
+  late final recordedConditions =
+      image.computerReceipt?.conditions ?? const LocalConditions();
   final GeneratedImage image;
   final NaiImageMetadata? metadata;
   final StudioDraft record, draft;
@@ -102,11 +105,14 @@ class StudioWork {
     if (progress?.mask != null) return 'inpaint';
     if (progress?.references.isNotEmpty == true) return 'img2img';
     final canvas = image.computerReceipt?.canvas;
+    if (image.computerReceipt?.composition != null) return 'txt2img';
     if (canvas != null) {
       return canvas.operation == 'txt2img' ? 'txt2img' : 'img2img';
     }
     return metadata?.importableModel == null ? 'img2img' : 'txt2img';
   }
+
+  LocalConditions get conditions => progress?.conditions ?? recordedConditions;
 
   String? get selected {
     final binding = progress?.binding;
@@ -124,12 +130,19 @@ class StudioWork {
     if (!computer.connected) return null;
     if (binding != null) {
       if (binding.workflow == null) return null;
-      return matchWorkflow(
+      final selected = matchWorkflow(
         computer,
         binding.model,
         operation,
         preferred: binding.workflow,
       );
+      final stored = progress?.operationVersion;
+      if (candidate == null &&
+          stored?.operation == operation &&
+          stored != selected?.operationVersion) {
+        return null;
+      }
+      return selected;
     }
     if (canvas == null) return null;
     final model = matchWorkflow(
@@ -140,6 +153,9 @@ class StudioWork {
     );
     if (operation == canvas.operation && model?.id != receipt.workflow) {
       return null;
+    }
+    if (operation == canvas.operation && receipt.composition != null) {
+      return computer.receiptWorkflow(receipt);
     }
     return model;
   }
@@ -184,6 +200,7 @@ final class ArtworkVersion {
       draft.restore(receipt);
     }
     if (progress?.mask != null) draft.strictMask = progress!.strict;
+    draft.conditions = work.conditions;
     return draft;
   }
 
@@ -197,6 +214,7 @@ final class ArtworkVersion {
   bool available(LocalGenerationController computer) =>
       workflow != null &&
       (progress?.references.length ?? 0) <= 1 &&
+      computer.conditionConflict(workflow, work.conditions) == null &&
       !computer.busy &&
       !computer.hasJob &&
       workflow == work.versionWorkflow(computer);

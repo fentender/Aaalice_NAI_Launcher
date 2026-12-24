@@ -18,6 +18,7 @@ import '../../../model_catalog/model_selection.dart';
 import '../../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../model_catalog/screens/model_showroom.dart';
 import 'reference_images.dart';
+import 'condition_editor.dart';
 import '../../../generation/providers/generation/image_workflow_controller.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import 'creation_actions.dart';
@@ -383,12 +384,10 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
   int referenceCapacity(
     LocalGenerationController pc,
     ImageWorkflowState workflow,
-  ) => workflow.mode == ImageWorkflowMode.base
-      ? referenceLimit(
-          pc,
-          pc.selection,
-          preferred: pc.canvasDraft('img2img')?.model.id,
-        )
+  ) =>
+      workflow.mode == ImageWorkflowMode.base ||
+          workflow.mode == ImageWorkflowMode.inpaint
+      ? referenceLimit(pc, pc.selection)
       : 0;
 
   Future<void> reference() async {
@@ -419,7 +418,7 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(l.studio_ref),
+        title: Text(l.img2img_sourceImage),
         content: Text(
           !pc.connected
               ? l.localImage_offline
@@ -435,6 +434,26 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
     );
   }
 
+  Future<void> _conditions() async {
+    final pc = ref.read(localGenerationProvider);
+    final workflow = ref.read(imageWorkflowControllerProvider);
+    final params = ref.read(generationParamsNotifierProvider);
+    final operation = pc.canvasOperation(workflow, params);
+    final model = pc.canvasDraft(operation)?.model;
+    final current = pc.conditions;
+    final value = await editConditions(context, model, pc.models, current);
+    if (!mounted ||
+        value == null ||
+        pc.busy ||
+        pc.hasJob ||
+        pc.conditions != current ||
+        pc.canvasDraft(operation)?.model != model ||
+        ref.read(imageWorkflowControllerProvider) != workflow) {
+      return;
+    }
+    pc.editConditions(value);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -442,9 +461,23 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
     final workflow = ref.watch(imageWorkflowControllerProvider);
     final p = ref.watch(generationParamsNotifierProvider);
     final draft = pc.canvasDraft(pc.canvasOperation(workflow, p));
-    final source = workflow.mode == ImageWorkflowMode.base
+    final source =
+        workflow.mode == ImageWorkflowMode.base ||
+            workflow.mode == ImageWorkflowMode.inpaint
         ? p.sourceImage
         : null;
+    final conditions = pc.conditions;
+    final composition = draft?.model.composition;
+    final editing = !pc.busy && !pc.hasJob;
+    final showConditions =
+        draft?.model.canvas?.operation != 'upscale' &&
+        (composition != null || !conditions.isEmpty);
+    final conflict = showConditions
+        ? pc.conditionConflict(draft?.model, conditions)
+        : null;
+    final missingReceiptMedia =
+        (pc.receiptOperation == 'inpaint' && p.maskImage == null) ||
+        (pc.receiptOperation == 'img2img' && source == null);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -454,21 +487,40 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
               ? null
               : widget.openParameters,
           onEditPrompt: widget.onEditPrompt,
-          reference: ReferenceButton(
+          reference: SourceImageButton(
             count: source == null ? 0 : 1,
-            onPressed: referenceCapacity(pc, workflow) > 0
+            onPressed: editing && referenceCapacity(pc, workflow) > 0
                 ? reference
                 : null,
           ),
         ),
+        if (showConditions)
+          TextButton.icon(
+            onPressed: editing ? _conditions : null,
+            icon: const Icon(Icons.tune),
+            label: Text(l.composition_title),
+          ),
+        if (conflict != null)
+          Text(
+            conflict,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        if (missingReceiptMedia)
+          TextButton(
+            onPressed: editing ? pc.clearReceiptOperation : null,
+            child: Text(l.composition_restoreMedia),
+          ),
         if (source != null)
           ReferenceStrip(
             images: [source],
             sourceSize: DecodedImageSize.readDeclaredSize(source),
             onReplace: (_) => reference(),
-            onRemove: (_) => ref
-                .read(imageWorkflowControllerProvider.notifier)
-                .clearSourceImage(),
+            onRemove: (_) {
+              pc.clearReceiptOperation();
+              ref
+                  .read(imageWorkflowControllerProvider.notifier)
+                  .clearSourceImage();
+            },
           ),
 
         if (workflow.isInpaint && draft?.model.canvas?.operation == 'inpaint')

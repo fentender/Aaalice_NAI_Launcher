@@ -12,6 +12,7 @@ final class ComputerJob {
   static const _key = 'theworld.pendingJob';
   String? id;
   String? owner;
+  String? target;
   Uint8List? comparison;
   LocalImageOrigin? origin;
   Map<String, dynamic>? sourceInfo;
@@ -24,6 +25,7 @@ final class ComputerJob {
       sourceInfo = record['upscaleSource'] as Map<String, dynamic>?;
       id = record['job'] as String?;
       owner = record['queue'] as String?;
+      target = record['target'] as String?;
       if (record['origin'] case final Map data) {
         origin = LocalImageOrigin.fromJson(data);
       }
@@ -38,6 +40,7 @@ final class ComputerJob {
       'job': id,
       if (sourceInfo != null) 'upscaleSource': sourceInfo,
       'queue': owner,
+      if (target != null) 'target': target,
       if (origin != null) 'origin': origin!.toJson(),
     }),
   );
@@ -50,9 +53,11 @@ final class ComputerJob {
     LocalImageOrigin? parent,
     Map<String, dynamic>? source,
     String? resource, {
+    required String connectionTarget,
     bool agent = false,
   }) async {
     owner = association;
+    target = connectionTarget;
     origin = parent;
     sourceInfo = source;
     comparison = null;
@@ -73,6 +78,8 @@ final class ComputerJob {
               canvas!.bindings['image']!: {'resource': resource},
             },
       outputs: request.outputs,
+      version: request.version,
+      conditions: request.conditions,
     );
   }
 
@@ -94,6 +101,7 @@ final class ComputerJob {
     await storage.delete(_key);
     id = null;
     owner = null;
+    target = null;
     origin = null;
     sourceInfo = null;
     comparison = null;

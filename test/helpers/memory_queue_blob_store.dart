@@ -6,6 +6,7 @@ import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store
 import 'package:nai_launcher/core/storage/storage_file_system.dart';
 import 'package:path/path.dart' as p;
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/generation/providers/generation/local_workflow_draft.dart';
 import 'package:nai_launcher/features/queue/data/computer_queue_snapshot.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 
@@ -80,7 +81,7 @@ ReplicationQueueBlobStore memoryQueueBlobStore([
 /// 构造与电脑入队入口一致的索引和待落盘媒体。
 Map<String, dynamic> computerQueueSnapshotFixture(ImageParams params) =>
     encodeComputerQueueSnapshot(
-      (
+      LocalWorkflowRequest(
         workflow: params.maskImage != null
             ? 'inpaint'
             : params.sourceImage != null

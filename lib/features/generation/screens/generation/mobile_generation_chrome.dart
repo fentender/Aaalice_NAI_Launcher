@@ -104,9 +104,11 @@ class MobileGenerationChrome extends ConsumerWidget {
     final params = ref.watch(generationParamsNotifierProvider);
     final operation = pc.canvasOperation(workflow, params);
     final draft = pc.canvasDraft(operation);
+    final alternatives = pc.canvasWorkflows(operation);
     final showWorkflow =
-        draft != null &&
-        (draft.needsWorkflowForm || pc.canvasWorkflows(operation).length > 1);
+        draft?.needsWorkflowForm == true ||
+        alternatives.length > 1 ||
+        (draft == null && alternatives.isNotEmpty);
     return [
       MenuItemButton(
         leadingIcon: const Icon(Icons.computer_rounded),
@@ -125,9 +127,7 @@ class MobileGenerationChrome extends ConsumerWidget {
             ),
           ),
           leadingIcon: const Icon(Icons.account_tree_outlined),
-          child: Text(
-            showWorkflow ? draft.model.name : l.generation_paramsSettings,
-          ),
+          child: Text(draft?.model.name ?? l.generation_paramsSettings),
         ),
       Consumer(
         builder: (context, ref, _) {

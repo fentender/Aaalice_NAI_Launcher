@@ -5,6 +5,7 @@ import '../../generation/data/models/image/image_params.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';
 import '../../generation/providers/generation/image_workflow_models.dart';
 import '../../generation/providers/generation/local_workflow_draft.dart';
+import '../../generation/data/datasources/remote/local_composition.dart';
 
 Map? queuedComputerSnapshot(Map<String, dynamic>? snapshot) {
   if (snapshot == null) return null;
@@ -53,7 +54,13 @@ Map<String, dynamic> encodeComputerQueueSnapshot(
       media.add({SnapshotBlobSlots.computerBytes: PendingSnapshotBlob(value)});
       return {'media': index};
     }
-    return value is List ? value.map(encode).toList() : value;
+    return switch (value) {
+      final List values => values.map(encode).toList(),
+      final Map values => values.map(
+        (key, item) => MapEntry(key, encode(item)),
+      ),
+      _ => value,
+    };
   }
 
   return {
@@ -62,6 +69,14 @@ Map<String, dynamic> encodeComputerQueueSnapshot(
     'computer': {
       'target': target,
       'workflow': request.workflow,
+      if (request.version case final version?)
+        'version': {
+          'model': version.model,
+          'operation': version.operation,
+          'revision': version.revision,
+        },
+      if (!request.conditions.isEmpty)
+        'conditions': encode(request.conditions.toJson()),
       if (request.strictMask) 'strictMask': true,
       'inputs': request.inputs.map((id, value) => MapEntry(id, encode(value))),
       'outputs': request.outputs,
@@ -87,15 +102,29 @@ Future<LocalWorkflowRequest> decodeComputerQueueSnapshot(
   final media = await store.read(refs);
   Object? decode(Object? value) => switch (value) {
     final List values => values.map(decode).toList(),
-    {'media': final int index} => media[index],
+    {'media': final int index} when index >= 0 && index < media.length =>
+      media[index],
+    {'media': int()} => throw const FormatException('队列任务缺少电脑生成素材'),
+    final Map values => values.map((key, item) => MapEntry(key, decode(item))),
     _ => value,
   };
-  return (
+  final version = computer['version'] as Map?;
+  return LocalWorkflowRequest(
     workflow: computer['workflow'] as String,
     strictMask: computer['strictMask'] == true,
     inputs: Map<String, dynamic>.from(
       computer['inputs'] as Map,
     ).map((key, value) => MapEntry(key, decode(value))),
     outputs: List<String>.from(computer['outputs'] as List),
+    version: version == null
+        ? null
+        : (
+            model: version['model'] as String,
+            operation: version['operation'] as String,
+            revision: version['revision'] as String,
+          ),
+    conditions: LocalConditions.fromJson(
+      decode(computer['conditions']) as Map? ?? const {},
+    ),
   );
 }

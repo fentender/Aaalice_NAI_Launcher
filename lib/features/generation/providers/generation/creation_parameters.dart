@@ -33,9 +33,11 @@ class CreationParameters {
     Set<String> locks = const {},
     bool strict = false,
   }) {
+    final postUpscale = model.postUpscaleField;
     final fields = {
       for (final field in model.inputs)
         if (field['display'] != 'hidden' &&
+            !identical(postUpscale, field) &&
             field['count'] == null &&
             !{'image', 'video', 'mask'}.contains(field['type']) &&
             !(model.canvas?.bindings.containsValue(field['id']) ?? false) &&
@@ -146,6 +148,10 @@ class CreationParameters {
   bool valid(String key, Object? value) {
     final field = fields[key];
     if (field == null) return false;
+    return validValue(field, value);
+  }
+
+  static bool validValue(Map<String, dynamic> field, Object? value) {
     switch (field['type']) {
       case 'choice':
         return (field['choices'] as List).contains(value);

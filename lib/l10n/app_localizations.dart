@@ -101,6 +101,78 @@ abstract class AppLocalizations {
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
   ];
 
+  /// No description provided for @composition_restoreMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the source image and mask for the restored operation. Tap to use the current canvas inputs instead.'**
+  String get composition_restoreMedia;
+
+  /// No description provided for @composition_chooseWorkflow.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose workflow version'**
+  String get composition_chooseWorkflow;
+
+  /// No description provided for @composition_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Generation conditions'**
+  String get composition_title;
+
+  /// No description provided for @composition_addReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Add reference image'**
+  String get composition_addReference;
+
+  /// No description provided for @composition_addLora.
+  ///
+  /// In en, this message translates to:
+  /// **'Add LoRA'**
+  String get composition_addLora;
+
+  /// No description provided for @composition_selectImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Select image again'**
+  String get composition_selectImage;
+
+  /// No description provided for @composition_role.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference role'**
+  String get composition_role;
+
+  /// No description provided for @composition_strength.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference strength'**
+  String get composition_strength;
+
+  /// No description provided for @composition_modelStrength.
+  ///
+  /// In en, this message translates to:
+  /// **'Model strength'**
+  String get composition_modelStrength;
+
+  /// No description provided for @composition_clipStrength.
+  ///
+  /// In en, this message translates to:
+  /// **'Text strength'**
+  String get composition_clipStrength;
+
+  /// No description provided for @composition_postUpscale.
+  ///
+  /// In en, this message translates to:
+  /// **'Upscale after generation'**
+  String get composition_postUpscale;
+
+  /// No description provided for @composition_resetUpscale.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset upscale settings'**
+  String get composition_resetUpscale;
+
   /// No description provided for @scheme_randomConfirm.
   ///
   /// In en, this message translates to:

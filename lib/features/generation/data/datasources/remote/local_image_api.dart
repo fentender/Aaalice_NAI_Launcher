@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 
 import 'image_peer.dart';
+import 'local_composition.dart';
 
 /// 公开参数只带业务字段，节点绑定由发布工作流的电脑维护。
 class LocalImageModel {
@@ -17,6 +18,7 @@ class LocalImageModel {
     this.canvas,
     this.fixedScale,
     this.creationModes,
+    this.composition,
   );
 
   factory LocalImageModel.fromJson(Object? json) {
@@ -48,6 +50,9 @@ class LocalImageModel {
               in (json['creation_modes'] as Map? ?? const {}).entries)
             entry.key as String: CreationMode.fromJson(entry.value as Map),
         },
+        json['composition'] == null
+            ? null
+            : LocalComposition.fromJson(json['composition'] as Map),
       );
     }
     throw const FormatException('Invalid /models entry');
@@ -61,6 +66,32 @@ class LocalImageModel {
   final List<Map<String, dynamic>> inputs;
   final List<Map<String, dynamic>> outputs;
   final LocalCanvasOperation? canvas;
+  final LocalComposition? composition;
+
+  Map<String, dynamic>? get postUpscaleField {
+    if (operationVersion == null) return null;
+    // 自定义工作流可以使用同名字段。网关的生成后放大选项带有原尺寸默认项。
+    return inputs
+        .where(
+          (field) =>
+              field['id'] == 'post_upscale' &&
+              field['type'] == 'choice' &&
+              field['default'] == '不放大（原尺寸）',
+        )
+        .firstOrNull;
+  }
+
+  LocalOperationVersion? get operationVersion {
+    final operation = canvas;
+    final capability = composition;
+    return operation == null || capability == null
+        ? null
+        : (
+            model: operation.model,
+            operation: operation.operation,
+            revision: capability.revision,
+          );
+  }
 
   bool get agentRunnable => !inputs.any(
     (field) => field['required'] == true && field['agent'] != true,
@@ -92,6 +123,7 @@ class LocalImageModel {
         (id, mode) => MapEntry(id, mode.toJson()),
       ),
     if (canvas != null) 'canvas': canvas!.toJson(),
+    if (composition != null) 'composition': composition!.toJson(),
   };
 }
 
@@ -179,6 +211,8 @@ class LocalGenerationReceipt {
           ? null
           : LocalCanvasOperation.fromJson(json['canvas'] as Map),
       seed = json['seed'] as int?,
+      composition = (json['composition'] as Map?)?.cast<String, Object?>(),
+      upscale = (json['upscale'] as Map?)?.cast<String, Object?>(),
       inputs = Map<String, dynamic>.unmodifiable(json['inputs'] as Map),
       outputs = List<String>.unmodifiable((json['output_names'] as Map).keys);
 
@@ -190,6 +224,30 @@ class LocalGenerationReceipt {
   final int? seed;
   final Map<String, dynamic> inputs;
   final List<String> outputs;
+  final Map<String, Object?>? composition, upscale;
+
+  LocalOperationVersion? get operationVersion {
+    if ((canvas, composition)
+        case (final operation?, {'revision': final String revision})) {
+      return (
+        model: operation.model,
+        operation: operation.operation,
+        revision: revision,
+      );
+    }
+    return null;
+  }
+
+  LocalConditions get conditions => LocalConditions.fromJson({
+    ...?composition,
+    if (upscale case {
+      'canvas': {'model': final String id},
+      'inputs': final Map inputs,
+    }) ...{
+      'upscaler': id,
+      'upscale_inputs': inputs,
+    },
+  });
 
   Map<String, dynamic> toJson() => {
     'workflow': workflow,
@@ -200,6 +258,8 @@ class LocalGenerationReceipt {
     'seed': seed,
     'inputs': inputs,
     'output_names': {for (final output in outputs) output: output},
+    if (composition != null) 'composition': composition,
+    if (upscale != null) 'upscale': upscale,
   };
 }
 
@@ -337,13 +397,35 @@ class LocalImageApi {
     bool strictMask = false,
     required Map<String, dynamic> inputs,
     List<String>? outputs,
+    LocalOperationVersion? version,
+    LocalConditions conditions = const LocalConditions(),
   }) async {
+    if (version == null && !conditions.isEmpty) {
+      throw const FormatException('组合条件需要明确的模型操作版本');
+    }
     final payload = jsonEncode({
-      'model': model,
+      if (version == null)
+        'model': model
+      else ...{
+        'model_id': version.model,
+        'operation': version.operation,
+        'revision': version.revision,
+      },
       'mode': mode,
       if (strictMask) 'strict_mask': true,
-      if (inputs.isNotEmpty)
-        'inputs': inputs.map((id, value) => MapEntry(id, _encodeInput(value))),
+      if (inputs.isNotEmpty || conditions.upscaler != null)
+        'inputs': _encodeInput({
+          ...inputs,
+          if (conditions.upscaler case final id?) 'post_upscale': id,
+        }),
+      if (conditions.references.isNotEmpty)
+        'references': conditions.references
+            .map((r) => _encodeInput(r.toJson()))
+            .toList(),
+      if (conditions.loras.isNotEmpty)
+        'loras': conditions.loras.map((l) => l.toJson()).toList(),
+      if (conditions.upscaleInputs.isNotEmpty)
+        'upscale_inputs': _encodeInput(conditions.upscaleInputs),
       if (outputs != null) 'outputs': outputs,
     });
     if (utf8.encode(payload).length > 48 * 1024 * 1024) {
@@ -360,6 +442,9 @@ class LocalImageApi {
   static Object? _encodeInput(Object? value) => switch (value) {
     final Uint8List bytes => {'base64': base64Encode(bytes)},
     final List values => values.map(_encodeInput).toList(),
+    final Map values => values.map(
+      (key, item) => MapEntry(key, _encodeInput(item)),
+    ),
     _ => value,
   };
 

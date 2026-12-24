@@ -9,6 +9,43 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get composition_restoreMedia =>
+      'Select the source image and mask for the restored operation. Tap to use the current canvas inputs instead.';
+
+  @override
+  String get composition_chooseWorkflow => 'Choose workflow version';
+
+  @override
+  String get composition_title => 'Generation conditions';
+
+  @override
+  String get composition_addReference => 'Add reference image';
+
+  @override
+  String get composition_addLora => 'Add LoRA';
+
+  @override
+  String get composition_selectImage => 'Select image again';
+
+  @override
+  String get composition_role => 'Reference role';
+
+  @override
+  String get composition_strength => 'Reference strength';
+
+  @override
+  String get composition_modelStrength => 'Model strength';
+
+  @override
+  String get composition_clipStrength => 'Text strength';
+
+  @override
+  String get composition_postUpscale => 'Upscale after generation';
+
+  @override
+  String get composition_resetUpscale => 'Reset upscale settings';
+
+  @override
   String get scheme_randomConfirm =>
       'Random prompt mode will replace these prompts. Turn it off and open the canvas?';
 

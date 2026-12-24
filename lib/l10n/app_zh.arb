@@ -1,4 +1,16 @@
 {
+  "composition_restoreMedia": "请为恢复的操作重选原图或蒙版。点按改用当前画布输入。",
+  "composition_chooseWorkflow": "选择工作流版本",
+  "composition_title": "生成条件",
+  "composition_addReference": "添加参考图",
+  "composition_addLora": "添加 LoRA",
+  "composition_selectImage": "重新选图",
+  "composition_role": "参考用途",
+  "composition_strength": "参考强度",
+  "composition_modelStrength": "模型强度",
+  "composition_clipStrength": "文本强度",
+  "composition_postUpscale": "生成后放大",
+  "composition_resetUpscale": "恢复放大默认值",
   "@scheme_selectedCount": {
     "placeholders": {
       "count": {

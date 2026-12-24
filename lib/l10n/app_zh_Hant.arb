@@ -1,4 +1,16 @@
 {
+  "composition_restoreMedia": "請為還原的操作重選原圖或遮罩。點按改用目前的畫布輸入。",
+  "composition_chooseWorkflow": "選擇工作流程版本",
+  "composition_title": "生成條件",
+  "composition_addReference": "新增參考圖",
+  "composition_addLora": "新增 LoRA",
+  "composition_selectImage": "重新選圖",
+  "composition_role": "參考用途",
+  "composition_strength": "參考強度",
+  "composition_modelStrength": "模型強度",
+  "composition_clipStrength": "文字強度",
+  "composition_postUpscale": "生成後放大",
+  "composition_resetUpscale": "恢復放大預設值",
   "@scheme_selectedCount": {
     "placeholders": {
       "count": {

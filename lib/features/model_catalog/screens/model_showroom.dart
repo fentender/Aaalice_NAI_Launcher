@@ -38,6 +38,7 @@ import '../../../shared/utils/localization_extension.dart';
 import '../../../shared/widgets/common/image_viewport_surface.dart';
 import '../../generation/data/datasources/remote/local_image_api.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';
+import '../../generation/providers/generation/local_workflow_draft.dart';
 import '../../generation/providers/image_generation_provider.dart';
 import '../../generation/providers/generation/preview_selection_provider.dart';
 import '../model_catalog.dart';
@@ -230,8 +231,8 @@ enum _Order { original, recent, speed }
 
 enum _Group { all, recent, favorites }
 
-class _ShowroomState extends ConsumerState<_Showroom> {
-  String label(String id) {
+extension ShowroomLabels on AppLocalizations {
+  String showroomLabel(String id) {
     if (id == '3d') return '3D';
     const keys = [
       'txt2img',
@@ -247,9 +248,11 @@ class _ShowroomState extends ConsumerState<_Showroom> {
       'seconds',
     ];
     final i = keys.indexOf(id);
-    return i < 0 ? id : context.l10n.studio_labels.split(',')[i];
+    return i < 0 ? id : studio_labels.split(',')[i];
   }
+}
 
+class _ShowroomState extends ConsumerState<_Showroom> {
   final search = TextEditingController();
   bool searching = false, compact = false, other = false, choosing = false;
   _Group group = _Group.all;
@@ -613,7 +616,7 @@ class _ShowroomState extends ConsumerState<_Showroom> {
                   children: [
                     for (final v in values)
                       pillChip(
-                        label(v),
+                        context.l10n.showroomLabel(v),
                         v == selected,
                         (yes) => update(() => change(yes ? v : '')),
                       ),

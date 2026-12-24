@@ -1,4 +1,16 @@
 {
+  "composition_restoreMedia": "Select the source image and mask for the restored operation. Tap to use the current canvas inputs instead.",
+  "composition_chooseWorkflow": "Choose workflow version",
+  "composition_title": "Generation conditions",
+  "composition_addReference": "Add reference image",
+  "composition_addLora": "Add LoRA",
+  "composition_selectImage": "Select image again",
+  "composition_role": "Reference role",
+  "composition_strength": "Reference strength",
+  "composition_modelStrength": "Model strength",
+  "composition_clipStrength": "Text strength",
+  "composition_postUpscale": "Upscale after generation",
+  "composition_resetUpscale": "Reset upscale settings",
   "scheme_randomConfirm": "Random prompt mode will replace these prompts. Turn it off and open the canvas?",
   "scheme_selectedCount": "{count} selected",
   "@scheme_selectedCount": {
