@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
-import '../../../../../../shared/themes/theme_extension.dart';
-import '../../../../../../shared/widgets/common/provider_icon.dart';
+import '../../../../../../design_system/theme/theme_extension.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/provider_icon.dart';
 import '../../widgets/settings_card.dart';
 
 /// [selectedId] 为 null 表示单栏模式：点击进入详情页，行尾显示前进箭头。

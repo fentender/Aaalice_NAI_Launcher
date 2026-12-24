@@ -1,6 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../core/storage/local_storage_service.dart';
+import '../../../infrastructure/storage/local_storage_service.dart';
 
 part 'font_scale_provider.g.dart';
 

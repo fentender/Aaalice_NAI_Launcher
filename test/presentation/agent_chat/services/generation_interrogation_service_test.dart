@@ -11,13 +11,13 @@ import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_
 import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference_codec.dart';
 import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_draft_store.dart';
 import 'package:nai_launcher/features/agent/agent/validate_tool_arguments.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/secure_storage_service.dart';
 import 'package:nai_launcher/features/agent/data/models/agent/agent_settings.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_chat_draft_controller.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_state.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/generation_toolbox.dart';
+import 'package:nai_launcher/features/generation/agent_chat/services/generation_toolbox.dart';
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';

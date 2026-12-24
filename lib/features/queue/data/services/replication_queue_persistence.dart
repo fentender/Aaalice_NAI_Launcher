@@ -10,6 +10,7 @@ import '../../storage/replication_queue_storage.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../models/queue/replication_task.dart';
 import '../models/queue/replication_task_generation_snapshot.dart';
+import '../models/queue/replication_task_status.dart';
 
 /// 队列或失败池的图片落盘、索引写入失败。
 ///
@@ -90,7 +91,10 @@ class ReplicationQueuePersistence {
         ReplicationTaskGenerationSnapshot.isPending(task.generationSnapshot!),
   );
 
-  /// 同步读取两份索引，并把它们记为已落地的根。
+  bool get queueUnreadable => _queue.unreadable;
+  bool get failedTasksUnreadable => _failed.unreadable;
+
+  /// 同步读取两份索引。移动任务时先写目的地，中断后按原 ID 收束两份记录。
   ReplicationQueueLiveState load() {
     final tasks = _queueStorage.load();
     final failedTasks = _stateStorage.loadFailedTasks();
@@ -100,8 +104,38 @@ class ReplicationQueuePersistence {
     _failed
       ..settled = failedTasks
       ..unreadable = _stateStorage.lastFailedTasksLoadUnreadable;
-    return (tasks: tasks, failedTasks: failedTasks);
+    final failedById = {for (final task in failedTasks) task.id: task};
+    final active = <ReplicationTask>[];
+    for (final task in tasks) {
+      final failed = failedById[task.id];
+      if (failed != null &&
+          task.status != ReplicationTaskStatus.pending &&
+          !(task.startedAt?.isAfter(failed.completedAt ?? failed.createdAt) ??
+              false)) {
+        continue;
+      }
+      active.add(task);
+      failedById.remove(task.id);
+    }
+    return (tasks: active, failedTasks: failedById.values.toList());
   }
+
+  void requireQueueWritable() => _requireWritable(queueUnreadable, '队列索引不可读');
+
+  void requireFailedTasksWritable() =>
+      _requireWritable(failedTasksUnreadable, '队列失败池不可读');
+
+  static void _requireWritable(bool unreadable, String message) {
+    if (unreadable) {
+      throw ReplicationQueueWriteException(
+        message,
+        const FormatException('Unreadable queue index'),
+      );
+    }
+  }
+
+  bool hasStoredTask(String id) =>
+      _queue.candidates.any((tasks) => tasks.any((task) => task.id == id));
 
   // 后续保存可能已包含本批，须等保存链结束并携回原错误、堆栈与已保存的集合
   Future<({Set<String> held, Object? error, StackTrace? stackTrace})>
@@ -124,6 +158,7 @@ class ReplicationQueuePersistence {
 
   /// 落盘任务快照中的图片；失败时抛出 [ReplicationQueueWriteException]，不留租约。
   Future<InternedTasks> intern(List<ReplicationTask> tasks) async {
+    requireQueueWritable();
     final interned = await _guardWrite(
       'Failed to store queued images',
       () => ReplicationTaskGenerationSnapshot.intern([
@@ -135,7 +170,9 @@ class ReplicationQueuePersistence {
         identical(interned.snapshots[index], tasks[index].generationSnapshot)
             ? tasks[index]
             : tasks[index].copyWith(
-                generationSnapshot: interned.snapshots[index],
+                generationSnapshot: ReplicationTaskGenerationSnapshot.freeze(
+                  interned.snapshots[index]!,
+                ),
               ),
     ], interned);
   }
@@ -151,6 +188,7 @@ class ReplicationQueuePersistence {
 
   Future<void> saveTasks(List<ReplicationTask> tasks) =>
       _queue.write(tasks, () async {
+        requireQueueWritable();
         _checkPersistable(tasks);
         await _guardWrite(
           'Failed to save the queue index',
@@ -158,13 +196,14 @@ class ReplicationQueuePersistence {
         );
       });
 
-  Future<void> clearTasks() => _queue.write(
-    const [],
-    () => _guardWrite('Failed to clear the queue index', _queueStorage.clear),
-  );
+  Future<void> clearTasks() => _queue.write(const [], () async {
+    requireQueueWritable();
+    await _guardWrite('Failed to clear the queue index', _queueStorage.clear);
+  });
 
   Future<void> saveFailedTasks(List<ReplicationTask> tasks) =>
       _failed.write(tasks, () async {
+        requireFailedTasksWritable();
         _checkPersistable(tasks);
         await _guardWrite(
           'Failed to save the failed task pool',
@@ -252,7 +291,7 @@ class _DurableIndex {
   final void Function() _onReleased;
   List<ReplicationTask> settled = const [];
 
-  /// 启动时索引非空却解析失败；一次保存成功后磁盘上就只剩本版本写出的内容。
+  /// 启动时索引非空却解析失败；保留原文件，避免用空视图覆盖。
   bool unreadable = false;
   final List<List<ReplicationTask>> _inFlight = [];
   final List<_HoldWatch> _watches = [];
@@ -285,7 +324,6 @@ class _DurableIndex {
           }
           final released = _digests(settled).difference(_digests(tasks));
           settled = tasks;
-          unreadable = false;
           if (released.isNotEmpty) _onReleased();
         })
         .whenComplete(() => _inFlight.remove(tasks));

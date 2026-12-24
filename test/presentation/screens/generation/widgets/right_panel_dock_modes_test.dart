@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_dock_provider.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';

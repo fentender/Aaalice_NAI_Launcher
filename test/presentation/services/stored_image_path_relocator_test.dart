@@ -5,10 +5,10 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_models.dart';
-import 'package:nai_launcher/features/gallery/services/generation_history_storage_service.dart';
-import 'package:nai_launcher/features/gallery/services/stored_image_path_relocator.dart';
+import 'package:nai_launcher/features/library/services/generation_history_storage_service.dart';
+import 'package:nai_launcher/features/library/services/stored_image_path_relocator.dart';
 import 'package:path/path.dart' as p;
 
 void main() {

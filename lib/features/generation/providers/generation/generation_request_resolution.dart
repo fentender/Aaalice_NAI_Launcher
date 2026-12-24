@@ -8,8 +8,8 @@ import '../../utils/focused_inpaint_utils.dart';
 import '../../utils/nai_resolution_adapter.dart';
 import '../../data/models/image/image_params.dart';
 import 'generation_params_notifier.dart';
-import '../../../queue/providers/queued_generation_request.dart';
-import 'image_workflow_controller.dart';
+import '../../../creation/application/image_workflow_controller.dart';
+import '../../../creation/domain/image_workflow_models.dart';
 
 typedef FocusedRequestInput = ({
   Uint8List source,

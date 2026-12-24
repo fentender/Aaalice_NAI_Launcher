@@ -45,47 +45,11 @@ extension _ModelPages on _ShowroomState {
   ) async {
     if (model.id.startsWith('#')) return const [];
     final database = await ref.read(databaseManagerProvider.future);
-    final gallery = database.galleryDataSource!;
-    final ids = await gallery.advancedSearch(
-      hasGeneration: true,
-      model: model.id,
-      limit: -1,
+    return findGalleryModelOutputs(
+      database.galleryDataSource!,
+      model.id,
+      recent: recent,
     );
-    final metadata = await gallery.getMetadataByImageIds(ids);
-    final paths = {
-      for (final item in recent)
-        if (item.filePath case final path?) galleryFilePathKey(path),
-    };
-    bool matches(GalleryMetadataRecord? record) =>
-        record?.software == 'ComfyUI' && record?.model == model.id;
-
-    final records = await gallery.getImagesByIds([
-      for (final id in ids)
-        if (matches(metadata[id])) id,
-    ]);
-    final archived = <GalleryImageRecord>[];
-    for (final record in records) {
-      if (paths.contains(galleryFilePathKey(record.filePath))) continue;
-      if (await _hasModelReceipt(record.filePath, model.id)) {
-        archived.add(record);
-      }
-    }
-    return archived;
-  }
-
-  Future<bool> _hasModelReceipt(String path, String modelId) async {
-    try {
-      final receipt = LocalGenerationMetadata.read(
-        await File(path).readAsBytes(),
-      );
-      return receipt != null && _receiptModelId(receipt) == modelId;
-    } on FileSystemException {
-      // 文件可能在图库查询之后被移动或移除。
-      return false;
-    } on FormatException {
-      // 损坏的回执无法确认作品所属的电脑模型。
-      return false;
-    }
   }
 
   Future<GeneratedImage?> _readArchivedWork(
@@ -93,23 +57,7 @@ extension _ModelPages on _ShowroomState {
     GalleryImageRecord entry,
   ) async {
     try {
-      final bytes = await File(entry.filePath).readAsBytes();
-      final receipt = LocalGenerationMetadata.read(bytes);
-      final metadata = await ImageMetadataService.instance.getMetadataFromBytes(
-        bytes,
-      );
-      final size = await DecodedImageSize.tryRead(bytes);
-      if (size == null) throw const FormatException('Invalid image');
-      return GeneratedImage(
-        id: 'gallery-${entry.id}',
-        bytes: bytes,
-        width: size.$1,
-        height: size.$2,
-        createdAt: entry.createdAt,
-        filePath: entry.filePath,
-        metadata: metadata,
-        computerReceipt: receipt,
-      );
+      return await readGalleryArtwork(entry);
     } on FileSystemException {
       if (page.mounted) {
         AppToast.error(page, page.l10n.imagePicker_fileDataUnavailable);
@@ -175,15 +123,16 @@ extension _ModelPages on _ShowroomState {
   }) async {
     final l = page.l10n;
     if (image != null) {
-      await GenerationImageDeletion(
+      final result = await GenerationImageDeletion(
         context: page,
         ref: ref,
       ).confirmAndDelete([image]);
-      if (!mounted || !page.mounted) return;
-      final stillPresent =
-          ref.read(imageGenerationNotifierProvider).findImageById(image.id) !=
-          null;
-      if (stillPresent) return;
+      if (!mounted ||
+          !page.mounted ||
+          result == null ||
+          result.removedCount == 0) {
+        return;
+      }
     } else {
       final filePath = entry!.filePath;
       final confirmed = await ThemedConfirmDialog.show(
@@ -356,7 +305,7 @@ extension _ModelPages on _ShowroomState {
           if (reuse != true || !mounted || !viewer.mounted || choosing) return;
           final pc = ref.read(localGenerationProvider);
           if (!identical(pc.showcase(model.id), model.snapshot)) {
-            await ModelChange.unavailable(viewer, l.showroom_displayChanged);
+            await showUnavailableModel(viewer, l.showroom_displayChanged);
             return;
           }
           await choose(model, recipe: recipe);
@@ -377,7 +326,7 @@ extension _ModelPages on _ShowroomState {
       child: InkWell(
         onTap: () => Navigator.push<void>(
           context,
-          _showroomRoute(
+          MaterialPageRoute<void>(
             builder: (_) => SampleViewer(
               resources: [for (final s in images) s['image'] as String],
               titles: titles,
@@ -397,15 +346,16 @@ extension _ModelPages on _ShowroomState {
     final l = context.l10n;
     final action = await Navigator.push<String>(
       context,
-      _showroomRoute(
+      MaterialPageRoute<String>(
         builder: (page) => ColoredBox(
           color: Theme.of(page).scaffoldBackgroundColor,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: _contentWidth),
               child: Scaffold(
-                appBar: AppBar(
-                  title: Text(l.showroom_details),
+                appBar: PageTopBar(
+                  context: page,
+                  title: l.showroom_details,
                   actions: [
                     if (widget.canChat)
                       IconButton(

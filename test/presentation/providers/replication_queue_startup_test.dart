@@ -14,7 +14,7 @@ import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store
 import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store_provider.dart';
 import 'package:nai_launcher/features/queue/storage/replication_queue_startup_gate.dart';
 import 'package:nai_launcher/features/queue/storage/replication_queue_storage.dart';
-import 'package:nai_launcher/core/storage/storage_file_system.dart';
+import 'package:nai_launcher/infrastructure/storage/storage_file_system.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_generation_snapshot.dart';

@@ -3,18 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../../shared/adaptive/adaptive_form_footer.dart';
-import '../../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../../shared/adaptive/content_sized_adaptive_form.dart';
-import '../../../../../shared/themes/core/input_surface_style.dart';
-import '../../../../../shared/themes/core/layered_surface_style.dart';
-import '../../../../../shared/themes/creation_theme.dart';
+import '../../../../../design_system/layouts/adaptive_form_footer.dart';
+import '../../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../../design_system/layouts/content_sized_adaptive_form.dart';
+import '../../../../../design_system/theme/core/input_surface_style.dart';
+import '../../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../../shared/widgets/common/themed_slider.dart';
 import '../../../../../shared/widgets/common/horizontal_action_strip.dart';
 import '../../../data/models/image/image_params.dart';
-import '../../../providers/generation/creation_parameters.dart';
-import '../../../providers/generation/image_workflow_controller.dart';
+import '../../../../creation/domain/creation_parameters.dart';
+import '../../../../creation/application/image_workflow_controller.dart';
 import '../../../providers/generation/local_generation_controller.dart';
 import '../../../providers/generation/preview_selection_provider.dart';
 import '../../../providers/image_generation_provider.dart';
@@ -32,27 +31,24 @@ Future<CreationParameters?> editPrecision(
   bool side = false,
 }) {
   if (side) {
-    final theme = CreationTheme.of(context);
     return showGeneralDialog<CreationParameters>(
       context: context,
+      useRootNavigator: false,
       barrierDismissible: true,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       transitionDuration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
           : const Duration(milliseconds: 240),
-      pageBuilder: (routeContext, _, _) => Theme(
-        data: theme,
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: Drawer(
-            width: precisionPanelWidth(routeContext),
-            child: PrecisionPanel(
-              parameters: parameters,
-              previousSeed: previousSeed,
-              customSize: customSize,
-              close: () => Navigator.pop(routeContext),
-              confirm: (value) => Navigator.pop(routeContext, value),
-            ),
+      pageBuilder: (routeContext, _, _) => Align(
+        alignment: Alignment.centerLeft,
+        child: Drawer(
+          width: precisionPanelWidth(routeContext),
+          child: PrecisionPanel(
+            parameters: parameters,
+            previousSeed: previousSeed,
+            customSize: customSize,
+            close: () => Navigator.pop(routeContext),
+            confirm: (value) => Navigator.pop(routeContext, value),
           ),
         ),
       ),
@@ -68,39 +64,17 @@ Future<CreationParameters?> editPrecision(
   }
   return AdaptivePresenter.showPanel<CreationParameters>(
     context: context,
-    showHeader: false,
+    useRootNavigator: false,
+    title: context.l10n.creation_precision,
+    headerScrollsWithContent: true,
     dialogWidth: 480,
-    builder: (context, scroll) => Theme(
-      data: CreationTheme.of(context),
-      child: AdaptivePanelHeaderScope(
-        header: Builder(
-          builder: (context) => ColoredBox(
-            color: Theme.of(context).colorScheme.surface,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(start: 20, end: 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      context.l10n.creation_precision,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ),
-                  const CloseButton(),
-                ],
-              ),
-            ),
-          ),
-        ),
-        child: _Precision(
-          key: const ValueKey('creation-precision-dialog'),
-          parameters: parameters,
-          previousSeed: previousSeed,
-          customSize: customSize,
-          scrollController: scroll,
-          onConfirm: (value) => Navigator.pop(context, value),
-        ),
-      ),
+    builder: (context, scroll) => _Precision(
+      key: const ValueKey('creation-precision-dialog'),
+      parameters: parameters,
+      previousSeed: previousSeed,
+      customSize: customSize,
+      scrollController: scroll,
+      onConfirm: (value) => Navigator.pop(context, value),
     ),
   );
 }
@@ -277,7 +251,7 @@ class CanvasParameters extends ConsumerWidget {
         computer.phase == LocalPhase.offline) {
       return null;
     }
-    return computer.canvasParameters(workflow, params);
+    return computer.canvas.canvasParameters(workflow, params);
   }
 
   @override
@@ -285,8 +259,8 @@ class CanvasParameters extends ConsumerWidget {
     final pc = ref.watch(localGenerationProvider);
     final workflow = ref.watch(imageWorkflowControllerProvider);
     final p = ref.watch(generationParamsNotifierProvider);
-    final operation = pc.canvasOperation(workflow, p);
-    final draft = pc.canvasDraft(operation);
+    final operation = pc.canvas.canvasOperation(workflow, p);
+    final draft = pc.canvas.canvasDraft(operation);
     final parameters = availableParameters(pc, workflow, p);
     final images = ref.watch(
       imageGenerationNotifierProvider.select((v) => v.panelImages),
@@ -295,12 +269,12 @@ class CanvasParameters extends ConsumerWidget {
         images.findImageById(ref.watch(generationPreviewSelectionProvider)) ??
         images.displayImages.firstOrNull;
     void change(CreationParameters next) {
-      if (!context.mounted || draft == null || pc.canvasDraft(operation) != draft) return;
+      if (!context.mounted || draft == null || pc.canvas.canvasDraft(operation) != draft) return;
       if (ref.read(generationParamsNotifierProvider) != p ||
           ref.read(imageWorkflowControllerProvider) != workflow) {
         return;
       }
-      final current = pc.canvasParameters(workflow, p);
+      final current = pc.canvas.canvasParameters(workflow, p);
       if (parameters == null ||
           current == null ||
           current.mode != parameters.mode ||
@@ -309,7 +283,7 @@ class CanvasParameters extends ConsumerWidget {
           !setEquals(current.locks, parameters.locks)) {
         return;
       }
-      pc.applyParameters(draft, next);
+      pc.canvas.applyParameters(draft, next);
     }
 
     final previousSeed = image?.computerReceipt?.seed ?? image?.metadata?.seed;
@@ -677,7 +651,7 @@ class _AspectMenu extends StatelessWidget {
     Pixels size,
     VoidCallback? onTap,
   ) {
-    final colors = CreationTheme.of(context).colorScheme;
+    final colors = Theme.of(context).colorScheme;
     final selected = ratio == parameters.ratio;
     final (w, h) = size;
     return ListTile(
@@ -831,7 +805,7 @@ class CreationStrength extends StatelessWidget {
     final step = (f['step'] as num?)?.toDouble() ?? 0.01;
     final locked = parameters.locks.contains(id);
     final l = context.l10n;
-    final colors = CreationTheme.of(context).colorScheme;
+    final colors = Theme.of(context).colorScheme;
     final label =
         f['name'] as String? ??
         (id == 'noise' ? l.img2img_noise : l.img2img_inpaintStrength);

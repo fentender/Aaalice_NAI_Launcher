@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../gallery/data/models/metadata/metadata_import_options.dart';
+import '../../../library/data/models/metadata/metadata_import_options.dart';
 
 /// 用户确认导入多角色提示词后的回调（保留签名兼容调用方）。
 typedef ComfyuiImportCallback =

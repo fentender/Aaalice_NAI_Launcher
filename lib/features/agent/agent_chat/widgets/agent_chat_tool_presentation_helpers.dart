@@ -26,6 +26,7 @@ String agentToolLabel(BuildContext context, String toolName) {
     'deliver_local_generation_images' => l10n.comfyWorkflow_useResult,
     'generate_image' => l10n.agentChat_toolGenerateImage,
     'queue_image_task' => l10n.agentChat_toolQueueImageTask,
+    'enqueue_current_canvas' => l10n.queue_addCurrentTask,
     'interrogate_image' => l10n.agentChat_toolInterrogateImage,
     'get_recent_images' => l10n.agentChat_toolRecentImages,
     'inspect_images' => l10n.agentChat_toolInspectImages,
@@ -92,7 +93,7 @@ String agentToolLabel(BuildContext context, String toolName) {
 
 IconData agentToolIcon(String toolName) => switch (toolName) {
   'generate_image' || 'submit_generation' => Icons.auto_awesome_outlined,
-  'queue_image_task' => Icons.schedule_send_outlined,
+  'queue_image_task' || 'enqueue_current_canvas' => Icons.schedule_send_outlined,
   'upscale_image' => Icons.zoom_out_map_rounded,
   'interrogate_image' ||
   'get_recent_images' ||

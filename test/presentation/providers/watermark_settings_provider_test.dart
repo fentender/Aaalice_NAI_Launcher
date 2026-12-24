@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/settings/watermark/watermark_logo_service.dart';
 import 'package:nai_launcher/features/settings/data/models/watermark/watermark_settings.dart';
 import 'package:nai_launcher/features/settings/providers/watermark_settings_provider.dart';

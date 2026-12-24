@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_version.dart';
 import '../../../shared/utils/localization_extension.dart';
-import '../../../shared/adaptive/adaptive_layout.dart';
-import '../../providers/warmup_provider.dart';
+import '../../../design_system/layouts/adaptive_layout.dart';
+import '../../bootstrap/warmup_provider.dart';
 import '../../utils/warmup_message_localizer.dart';
 
 /// 启动画面

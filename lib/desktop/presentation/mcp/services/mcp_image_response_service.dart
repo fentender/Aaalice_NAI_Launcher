@@ -184,7 +184,7 @@ class McpImageResponseService {
       // details.files otherwise exposes the original via the MCP adapter.
       final displayMarkdown = _displayMarkdown(style, images);
       final output = <String, dynamic>{
-        'ok': true,
+        'ok': payload?['ok'] != false,
         'images': images,
         if (displayMarkdown.isNotEmpty) 'display_markdown': displayMarkdown,
         if (includeImages) 'image_resolution': 'original',

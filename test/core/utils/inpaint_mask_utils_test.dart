@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/core/models/image_generation_artifact.dart';
 import 'package:nai_launcher/features/generation/utils/inpaint_mask_utils.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/unified_metadata_parser.dart';
 
 import '../../helpers/image_pixel_matchers.dart';
 import '../../helpers/shared_compute_gate.dart';

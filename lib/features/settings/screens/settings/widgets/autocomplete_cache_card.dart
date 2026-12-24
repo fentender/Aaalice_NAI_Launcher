@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../prompt/autocomplete/autocomplete_providers.dart';
-import '../../../../../core/database/database_error_summary.dart';
+import '../../../../../infrastructure/database/database_error_summary.dart';
 import '../../../../../core/utils/app_logger.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../prompt/providers/autocomplete_cache_clear_provider.dart';

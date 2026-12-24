@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../../core/utils/decoded_image_size.dart';
-import '../gallery/data/models/gallery/local_image_record.dart';
-import '../gallery/data/services/gallery/gallery_path_utils.dart';
+import '../library/data/models/gallery/local_image_record.dart';
+import '../library/data/services/gallery/gallery_path_utils.dart';
 import '../generation/providers/generation/generation_models.dart';
 
 /// 选中时保留原始字节。生成记录另带回执，供新建作品沿用原版本。

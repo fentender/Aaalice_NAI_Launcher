@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../../shared/utils/localization_extension.dart';
-import '../../../../../gallery/data/models/gallery/nai_image_metadata.dart';
-import '../../../../../gallery/data/models/gallery/nai_prompt_export_codec.dart';
-import '../../../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../../../shared/adaptive/content_sized_adaptive_form.dart';
+import '../../../../../library/data/models/gallery/nai_image_metadata.dart';
+import '../../../../../library/data/models/gallery/nai_prompt_export_codec.dart';
+import '../../../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../../../design_system/layouts/content_sized_adaptive_form.dart';
 import '../../prompt_selection_tile.dart';
 
 /// Reuses the image-metadata prompt categories for both privacy-safe positive
@@ -86,7 +86,7 @@ class _PromptCopyDialogState extends State<PromptCopyDialog> {
   @override
   void initState() {
     super.initState();
-    _metadata = widget.metadata;
+    _metadata = widget.metadata.upgradeFromRawJsonIfNeeded();
     _includeMainPrompt = _hasMainPrompt;
     _includeCharacterPrompts = _hasCharacters;
     _exportSelection = NaiPromptCopySelection.all(_metadata);
@@ -99,8 +99,7 @@ class _PromptCopyDialogState extends State<PromptCopyDialog> {
     return body.trim().isNotEmpty;
   }
 
-  bool get _hasCharacters =>
-      _metadata.characterPrompts.any((prompt) => prompt.trim().isNotEmpty);
+  bool get _hasCharacters => _metadata.hasCharacters;
   bool get _hasQualityTags => NaiPromptExportCodec.hasQualityTags(_metadata);
   bool get _hasFixedTags => NaiPromptExportCodec.hasFixedPositive(_metadata);
 
@@ -205,7 +204,7 @@ class _PromptCopyDialogState extends State<PromptCopyDialog> {
                 title: context.l10n.detail_promptCategoryCharacters,
                 subtitle: context.l10n.detail_promptCategoryCharactersHint,
                 unavailableLabel: context.l10n.detail_promptCategoryUnavailable,
-                count: _metadata.characterPrompts.length,
+                count: _exportSelection.characterPositiveIndices.length,
                 value: _includeCharacterPrompts,
                 enabled: _hasCharacters,
                 onChanged: (value) =>

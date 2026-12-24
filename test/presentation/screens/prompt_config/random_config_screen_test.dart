@@ -12,7 +12,7 @@ import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/prompt/providers/random_preset_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/tag_library_provider.dart';
 import 'package:nai_launcher/features/prompt/screens/prompt_config/prompt_config_screen.dart';
-import 'package:nai_launcher/shared/themes/app_theme.dart';
+import 'package:nai_launcher/design_system/theme/app_theme.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/random_manager/category_card.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/random_manager/preset_selector_bar.dart';
 

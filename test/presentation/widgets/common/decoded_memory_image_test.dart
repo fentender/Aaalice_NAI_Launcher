@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/features/gallery/cache/box_fit_resize_image.dart';
+import 'package:nai_launcher/design_system/box_fit_resize_image.dart';
 import 'package:nai_launcher/shared/widgets/common/decoded_memory_image.dart';
 
 void main() {

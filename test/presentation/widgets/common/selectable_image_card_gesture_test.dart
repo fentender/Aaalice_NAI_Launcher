@@ -7,8 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/widgets/common/selectable_image_card.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/selectable_image_card.dart';
 
 void main() {
   testWidgets('linked double click is immediate tap then one double callback', (

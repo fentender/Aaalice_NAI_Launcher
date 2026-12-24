@@ -7,7 +7,7 @@ import '../../../../../../core/utils/image_share_sanitizer.dart';
 import '../../../../data/models/image/image_stream_chunk.dart';
 import '../../../../../settings/providers/history_click_behavior_provider.dart';
 import '../../../../providers/image_generation_provider.dart';
-import '../../../../../../shared/widgets/common/image_card_action.dart';
+import '../../../../../library/widgets/image_card/image_card_action.dart';
 import 'history_image_card.dart';
 import 'history_panel_layout.dart';
 import 'history_prepared_drag_item.dart';

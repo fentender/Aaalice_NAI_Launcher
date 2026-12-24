@@ -7,7 +7,7 @@ import 'package:hive_ce/hive_ce.dart';
 import '../../../../core/constants/storage_keys.dart';
 import '../../storage/replication_queue_blob_store.dart';
 import '../../storage/replication_queue_startup_gate.dart';
-import '../../../../core/storage/storage_file_system.dart';
+import '../../../../infrastructure/storage/storage_file_system.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../core/utils/hive_startup_box_opener.dart';
 import '../models/queue/replication_task_generation_snapshot.dart';

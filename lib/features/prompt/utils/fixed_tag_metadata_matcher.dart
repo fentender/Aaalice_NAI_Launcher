@@ -1,8 +1,8 @@
 import '../../../core/constants/api_constants.dart';
 import 'nai_prompt_parser.dart';
 import '../data/models/fixed_tag/fixed_tag_entry.dart';
-import '../../gallery/data/models/gallery/fixed_tag_usage_projection.dart';
-import '../../gallery/data/models/gallery/nai_image_metadata.dart';
+import '../../library/data/models/gallery/fixed_tag_usage_projection.dart';
+import '../../library/data/models/gallery/nai_image_metadata.dart';
 
 NaiImageMetadata matchMetadataFixedTags({
   required NaiImageMetadata metadata,

@@ -2,19 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
 import 'package:nai_launcher/features/agent/agent_chat/widgets/workspace_assistant.dart';
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/prompt/data/models/tag_library/tag_library_entry.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/tag_library_page_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/tag_library_selection_provider.dart';
 import 'package:nai_launcher/features/prompt/screens/tag_library_page/tag_library_page_screen.dart';
 import 'package:nai_launcher/shared/widgets/common/input_surface_container.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_sidebar.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/gallery_sidebar.dart';
 
 import '../../../helpers/light_theme_contrast.dart';
 

@@ -6,10 +6,10 @@ void main() {
   test('交互数据在 Splash 准备，维护与大型通用缓存保持延迟', () {
     final startupSource = [
       File(
-        'lib/app/providers/startup_initialization_provider.dart',
+        'lib/app/bootstrap/startup_initialization_provider.dart',
       ).readAsStringSync(),
       File(
-        'lib/app/providers/warmup_provider.dart',
+        'lib/app/bootstrap/warmup_provider.dart',
       ).readAsStringSync(),
     ].join('\n');
 
@@ -25,7 +25,7 @@ void main() {
     }
 
     final initializationSource = File(
-      'lib/app/providers/startup_initialization_provider.dart',
+      'lib/app/bootstrap/startup_initialization_provider.dart',
     ).readAsStringSync();
     final criticalStart = initializationSource.indexOf(
       'initializeCriticalServices: () async',
@@ -102,7 +102,7 @@ void main() {
     );
     expect(agentPanelSource, contains('.ensureInitialized'));
 
-    final mainSource = File('lib/app/bootstrap.dart').readAsStringSync();
+    final mainSource = File('lib/app/bootstrap/bootstrap.dart').readAsStringSync();
     expect(mainSource, contains('runDeferredDataMaintenance'));
     expect(mainSource, contains('InteractiveWorkGate.instance.runWhenIdle'));
     expect(mainSource, isNot(contains('Timer(const Duration(seconds: 5)')));

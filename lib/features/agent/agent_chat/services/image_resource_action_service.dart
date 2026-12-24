@@ -7,7 +7,7 @@ import '../../agent/harness/tools/image.dart';
 import '../../agent/resources/agent_chat_resource_reference.dart';
 import '../../agent/resources/agent_chat_resource_reference_codec.dart';
 import '../../../../desktop/core/krita/krita_outbound_image.dart';
-import '../../../../core/platform/platform_capabilities.dart';
+import '../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../shared/utils/clipboard_image.dart';
 import 'defined_agent_tool.dart';
 import 'generated_image_export_writer.dart';

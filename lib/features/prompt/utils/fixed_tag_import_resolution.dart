@@ -1,8 +1,8 @@
 import '../data/models/fixed_tag/fixed_tag_entry.dart';
 import '../data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import '../data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
-import '../../gallery/data/models/gallery/fixed_tag_usage_projection.dart';
-import '../../gallery/data/models/gallery/nai_image_metadata.dart';
+import '../../library/data/models/gallery/fixed_tag_usage_projection.dart';
+import '../../library/data/models/gallery/nai_image_metadata.dart';
 import 'fixed_tag_metadata_matcher.dart';
 
 enum FixedTagImportSource { structured, legacyFields, currentLibrary, unknown }

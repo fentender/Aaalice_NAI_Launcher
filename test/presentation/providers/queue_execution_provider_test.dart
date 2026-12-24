@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/secure_storage_service.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';

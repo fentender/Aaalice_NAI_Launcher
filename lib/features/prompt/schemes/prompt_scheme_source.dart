@@ -2,12 +2,13 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
-import '../../gallery/data/models/gallery/nai_image_metadata.dart';
-import '../../gallery/data/services/image_metadata_service.dart';
-import '../../gallery/data/services/metadata/comfy_generation_metadata.dart';
+import '../../library/data/models/gallery/nai_image_metadata.dart';
+import '../../library/data/services/image_metadata_service.dart';
+import '../../library/data/services/metadata/comfy_generation_metadata.dart';
 import '../../generation/providers/generation/generation_models.dart';
 import '../../generation/providers/generation/local_workflow_draft.dart';
-import '../../artwork/studio_draft.dart';
+import '../domain/studio_draft.dart';
+import '../../library/utils/recorded_studio_draft.dart';
 import 'prompt_scheme_store.dart';
 
 bool hasSchemePrompt(StudioDraft draft) =>
@@ -39,7 +40,7 @@ class PromptSchemeSource {
               await ImageMetadataService().getMetadataFromBytes(image.bytes);
     if (record == null) return null;
     final draft = receipt == null
-        ? StudioDraft.record(image, record)
+        ? recordedStudioDraft(image, record)
         : StudioDraft([record.prompt, record.negativePrompt]);
     if (!hasSchemePrompt(draft)) return null;
     final candidates = batch.where((item) => item.canSave).toList();

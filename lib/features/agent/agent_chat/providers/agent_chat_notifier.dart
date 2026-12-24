@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../agent/agent.dart';
-import '../services/creation_command.dart';
+import '../../../creation/agent_chat/services/creation_command.dart';
 import '../services/creation_images.dart';
 import '../../agent/context_usage.dart';
 import '../../agent/audit/jsonl_audit_sink.dart';
@@ -21,13 +21,13 @@ import '../../agent/harness/skills.dart';
 import '../../agent/resources/agent_chat_resource_draft_store.dart';
 import '../../agent/resources/agent_chat_resource_reference.dart';
 import '../../agent/skill_catalog.dart';
-import '../../../../core/storage/local_storage_service.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
 import '../../../../mobile/core/services/android_foreground_task_service.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../core/utils/locale_provider.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/models/agent/agent_settings.dart';
-import '../../../generation/data/models/interaction/user_question.dart';
+import '../../data/models/user_question.dart';
 import '../../agent_settings/providers/agent_settings_provider.dart';
 import '../models/agent_chat_compaction_outcome.dart';
 import '../models/agent_chat_slash_syntax.dart';
@@ -52,7 +52,8 @@ import '../services/agent_system_prompt.dart';
 import '../services/agent_prepared_file_targets.dart';
 import '../services/agent_resource_resolver.dart';
 import '../services/agent_workspace_directory.dart';
-import '../services/image_upscale_toolbox.dart';
+import '../../../generation/agent_chat/services/image_upscale_toolbox.dart';
+import '../../../generation/providers/generation/local_generation_controller.dart';
 import '../../../queue/agent_chat/services/queue_toolbox.dart';
 import '../services/agent_tool_permission_controller.dart';
 import '../services/agent_tool_registry_builder.dart';
@@ -125,6 +126,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
   final _queueControlRuntime = QueueControlRuntime();
   late final ImageUpscaleToolbox _imageUpscaleToolbox = ImageUpscaleToolbox(
     ref,
+    activeSessionId: () => state.activeSessionId,
   );
   late AgentApiClient _client;
   final Map<String, HarnessSkill> _skills = {};
@@ -136,7 +138,6 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
   Future<void> _sendDispatch = Future<void>.value();
   bool _settingsApplyPending = false;
   bool _preparingRun = false;
-  AgentPermissionMode? _activePermissionMode;
   AgentSettings? _activeAgentSettings;
   (ProviderConfig, String, String?)? _routeCache;
   (ProviderConfig, String, String?)? _activeRoute;
@@ -277,6 +278,10 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       activeSessionId: () => state.activeSessionId,
       isMounted: () => ref.mounted,
     );
+    ref.listen(
+      localGenerationProvider.select((computer) => computer.pairingTarget),
+      (_, target) => _toolRegistryBuilder.retainDeliveryTarget(target),
+    );
     _sessionControllerValue = AgentChatSessionController(
       repository: sessionRepository,
       localStorage: _local,
@@ -334,12 +339,6 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
   }
 
   Future<Agent> _buildAgent() async {
-    final permissionMode = ref
-        .read(agentSettingsProvider)
-        .settings
-        .chat
-        .permissionMode;
-    final fullAccess = permissionMode.grantsFullAccess;
     final capability = _modelCapability(_routeCache);
     final agent = Agent(
       AgentOptions(
@@ -348,7 +347,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
         initialModel: capability.model,
         // 提示词工具（含 read_skill）+ 只读文件工具 + 生成/反推/队列工具
         // + 标签检索工具。
-        initialTools: _buildTools(fullAccess: fullAccess),
+        initialTools: _buildTools(),
         convertToLlm: (messages) async => harnessConvertToLlm(messages),
         transformContext: (messages, signal) async =>
             (await _compactContext(messages, signal)).messages,
@@ -365,7 +364,9 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     AbortSignal? signal,
   ) async {
     final command = _creationCommand;
-    if (context.toolCall.name == 'submit_generation_target' && command != null) {
+    if (context.toolCall.name == 'submit_generation_target' &&
+        command != null &&
+        _permissionController!.advertises(context.toolCall.name)) {
       final reason = command.available
           ? command.submissionBlock
           : 'The creation target changed or is no longer available.';
@@ -400,19 +401,19 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
   final _sessionTargets = <String, String?>{};
   bool _changingTarget = false;
 
-  List<AgentTool> _buildTools({required bool fullAccess}) {
-    final permissionMode =
-        _activePermissionMode ??
-        ref.read(agentSettingsProvider).settings.chat.permissionMode;
+  List<AgentTool> _buildTools() {
+    final chatSettings =
+        (_activeAgentSettings ?? ref.read(agentSettingsProvider).settings).chat;
     final registry = _toolRegistryBuilder.build(
       creation: _creationCommand,
       artwork: isArtworkTarget(activeTarget),
       artworkConversation: _artworkConversation,
-      fullAccess: fullAccess,
-      permissionMode: permissionMode,
+      permissionMode: chatSettings.permissionMode,
+      webAccessEnabled: chatSettings.webAccessEnabled,
+      domainOverrides: chatSettings.permissionDomainOverrides,
     );
     _permissionController!.configure(registry);
-    return registry.tools;
+    return registry.dispatchTools;
   }
 
   Future<void> _refreshWebAccessTools() async {
@@ -422,8 +423,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     }
     final agent = _sessionControllerValue?.agent;
     if (agent == null) return;
-    final mode = ref.read(agentSettingsProvider).settings.chat.permissionMode;
-    agent.state.tools = _buildTools(fullAccess: mode.grantsFullAccess);
+    agent.state.tools = _buildTools();
     agent.setSystemPrompt(await _buildSystemPrompt());
   }
 
@@ -490,8 +490,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     state = state.copyWith(skills: _skills.values.toList(growable: false));
     final agent = _sessionController.agent;
     if (agent != null) {
-      final mode = ref.read(agentSettingsProvider).settings.chat.permissionMode;
-      agent.state.tools = _buildTools(fullAccess: mode.grantsFullAccess);
+      agent.state.tools = _buildTools();
       agent.setSystemPrompt(
         await _buildSystemPrompt(settingsOverride: _activeAgentSettings),
       );
@@ -508,8 +507,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     _refreshRoute();
     final agent = _sessionControllerValue?.agent;
     if (agent != null) {
-      final mode = ref.read(agentSettingsProvider).settings.chat.permissionMode;
-      agent.state.tools = _buildTools(fullAccess: mode.grantsFullAccess);
+      agent.state.tools = _buildTools();
       agent.setSystemPrompt(await _buildSystemPrompt());
     }
     if (ref.mounted) {
@@ -759,13 +757,14 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
         messages: List.unmodifiable(context.messages),
         tools: [
           for (final tool in context.tools ?? const <Tool>[])
-            Tool(
-              name: tool.name,
-              description: tool.description,
-              parameters: Map.unmodifiable(
-                Map<String, dynamic>.from(tool.parameters),
+            if (_permissionController!.advertises(tool.name))
+              Tool(
+                name: tool.name,
+                description: tool.description,
+                parameters: Map.unmodifiable(
+                  Map<String, dynamic>.from(tool.parameters),
+                ),
               ),
-            ),
         ],
         apiKey: route.$3,
         maxOutputTokens: _clampMaxOutputTokens(
@@ -1236,6 +1235,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     if (sessionId != state.activeSessionId &&
         !state.sessions.any((session) => session.id == sessionId)) {
       _sessionTargets.remove(sessionId);
+      _toolRegistryBuilder.forgetDeliverySession(sessionId);
     }
     _refreshRoute();
   }
@@ -1535,9 +1535,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
         return false;
       }
       final agentSettings = ref.read(agentSettingsProvider).settings;
-      final permissionMode = agentSettings.chat.permissionMode;
       _activeAgentSettings = agentSettings;
-      _activePermissionMode = permissionMode;
       _activeRoute = _routeCache;
       _activeThinkingLevel = state.thinkingLevel;
       agent.state.model = _modelCapability(_activeRoute).model;
@@ -1545,9 +1543,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       releaseForeground = await ref
           .read(androidForegroundTaskServiceProvider)
           .acquire();
-      agent.state.tools = _buildTools(
-        fullAccess: permissionMode.grantsFullAccess,
-      );
+      agent.state.tools = _buildTools();
       agent.setSystemPrompt(
         await _buildSystemPrompt(settingsOverride: agentSettings),
       );
@@ -1603,9 +1599,8 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       if (ownsRun && run == null) {
         _preparingRun = false;
         _autoRetry.endRun();
-        _releaseCreationCommand();
-        _activePermissionMode = null;
         _activeAgentSettings = null;
+        _releaseCreationCommand();
         _activeRoute = null;
         if (ref.mounted) {
           state = state.copyWith(
@@ -1635,10 +1630,9 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     } finally {
       _autoRetry.endRun();
       if (!await _settleDeferredRun(runError)) succeeded = false;
+      _activeAgentSettings = null;
       _releaseCreationCommand();
       if (!await _releaseForegroundTask(releaseForeground)) succeeded = false;
-      _activePermissionMode = null;
-      _activeAgentSettings = null;
       _activeRoute = null;
       if (ref.mounted) {
         state = state.copyWith(
@@ -1661,8 +1655,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     if (!ref.mounted) return;
     final agent = _sessionControllerValue?.agent;
     if (agent == null) return;
-    final mode = ref.read(agentSettingsProvider).settings.chat.permissionMode;
-    agent.state.tools = _buildTools(fullAccess: mode.grantsFullAccess);
+    agent.state.tools = _buildTools();
   }
 
   /// 失败后已推迟结算、却没有续跑成功的 operation：没有异常即是重试被取消。

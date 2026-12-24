@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../cloud_sync/backend/cloud_sync_backend.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../core/storage/local_storage_service.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
 import '../../data/cloud_sync/cloud_sync_content_selection_store.dart';
 import '../../../agent/agent_settings/providers/agent_settings_provider.dart';
 import '../../providers/cloud_sync/cloud_sync_ui_provider.dart';

@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/gallery/providers/bulk_operation_provider.dart';
+import 'package:nai_launcher/features/library/providers/bulk_operation_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/category_operation_error.dart';
-import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/features/library/providers/local_gallery_provider.dart';
 
 void main() {
   group('ARB parity', () {
@@ -131,15 +131,6 @@ void main() {
       japanese.networkError_connectionTimeout,
       '接続がタイムアウトしました。ネットワーク接続を確認してください。',
     );
-    expect(chinese.networkError_insufficientAnlas, 'Anlas 不足');
-  });
-
-  test('Vibe detail surfaces use generated translations', () {
-    final english = lookupAppLocalizations(const Locale('en'));
-    final japanese = lookupAppLocalizations(const Locale('ja'));
-
-    expect(english.vibeDetail_timesUsed(5), '5 times');
-    expect(japanese.vibeDetail_saveParameters, 'パラメーターを保存');
   });
 
   test('additional visible surfaces use generated translations', () {
@@ -155,7 +146,6 @@ void main() {
       'Failed to select file: denied',
     );
     expect(japanese.history_dragFilePreparing, 'ドラッグ用ファイルを準備しています...');
-    expect(chinese.vibeDetail_releasePreviewImage, '释放以设置预览图');
     expect(english.router_pageNotFound('missing'), 'Page not found: missing');
   });
 }

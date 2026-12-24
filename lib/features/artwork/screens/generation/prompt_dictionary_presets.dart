@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../../../design_system/collection_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/storage/secure_storage_service.dart';
+import '../../../../infrastructure/storage/secure_storage_service.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
 import '../../../agent/agent_chat/providers/agent_chat_notifier.dart';
-import '../../../agent/agent_chat/services/canvas_command.dart';
+import '../../../creation/agent_chat/services/canvas_command.dart';
 import '../../../agent/agent_chat/services/defined_agent_tool.dart';
 import '../../../agent/agent_chat/services/toolbox_json.dart';
 import '../../../agent/agent_chat/widgets/creation_status.dart';
@@ -13,11 +14,10 @@ import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../../prompt/providers/fixed_tags_provider.dart';
 import '../../artwork_repository.dart';
-import '../../studio_draft.dart';
-import '../../studio_presets.dart';
-import '../../studio_selection.dart';
-import 'creation_actions.dart';
-import 'prompt_dictionary_sources.dart';
+import '../../../prompt/domain/studio_draft.dart';
+import '../../../prompt/domain/studio_presets.dart';
+import '../../../prompt/domain/studio_selection.dart';
+import '../../../../app/composition/creation_feedback.dart';
 import 'prompt_dictionary_terms.dart';
 import 'studio_icons.dart';
 import 'studio_presets.dart';
@@ -128,9 +128,8 @@ Future<List<String>?> _pickTerms(
     ).chooseWorkTerms(context, null);
   }
   final terms = await Navigator.of(context, rootNavigator: true).push(
-    dictionaryRoute<List<String>>(
-      context,
-      DictionaryTerms(favorites: source == _TermSource.favorite),
+    MaterialPageRoute<List<String>>(
+      builder: (_) => DictionaryTerms(favorites: source == _TermSource.favorite),
     ),
   );
   if (terms == null || terms.isEmpty) return null;
@@ -282,8 +281,8 @@ class _AddToPresetState extends ConsumerState<_AddToPreset> {
           changed: (value) => setState(() => side = value),
         ),
         const SizedBox(height: 10),
-        DictionarySearch(
-          hint: l.dictionary_searchPresets,
+        CollectionSearchField(
+          hintText: l.dictionary_searchPresets,
           onChanged: (value) =>
               setState(() => query = PromptAudit.normalize(value)),
         ),

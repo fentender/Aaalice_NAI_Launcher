@@ -3,8 +3,8 @@ import 'dart:io';
 
 import '../../../../core/constants/storage_keys.dart';
 import '../../cloud_sync/content_selection.dart';
-import '../../../../core/storage/local_storage_service.dart';
-import '../../../../core/storage/secure_storage_service.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
+import '../../../../infrastructure/storage/secure_storage_service.dart';
 import 'cloud_sync_ui_provider.dart';
 
 class PersistedCloudSyncConnection {

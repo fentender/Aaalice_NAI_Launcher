@@ -2,7 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../adaptive/interaction_policy.dart';
+import '../../../design_system/layouts/interaction_policy.dart';
 
 /// 可拖拽调整的数值输入组件
 /// 支持：单击编辑、拖拽调整、滚轮微调

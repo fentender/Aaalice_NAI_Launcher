@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../providers/generation/generation_panel_expansion_provider.dart';
 import '../../../providers/generation/generation_params_selectors.dart';
-import '../../../providers/generation/image_workflow_controller.dart';
+import '../../../../creation/application/image_workflow_controller.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../../../shared/widgets/common/collapsible_image_panel.dart';
 import '../../../../../shared/widgets/common/decoded_memory_image.dart';

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../../shared/widgets/common/labeled_control_rows.dart';
 import '../../../../../shared/widgets/common/themed_input.dart';
 import '../../../../../shared/widgets/common/themed_slider.dart';

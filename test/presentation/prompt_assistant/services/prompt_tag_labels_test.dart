@@ -8,8 +8,8 @@ import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_providers
 import 'package:nai_launcher/features/prompt/autocomplete/zh_dictionary_service.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/features/prompt/database/datasources/translation_data_source.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/secure_storage_service.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/services/prompt_assistant_api_client.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/services/prompt_assistant_service.dart';

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import '../../agent/agent_types.dart';
-import '../../../generation/data/models/interaction/user_question.dart';
+import '../../data/models/user_question.dart';
 import '../models/agent_user_question_request.dart';
 
 /// Owns the pending tool call independently of the mounted question widget.

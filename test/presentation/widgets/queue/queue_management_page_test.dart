@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';

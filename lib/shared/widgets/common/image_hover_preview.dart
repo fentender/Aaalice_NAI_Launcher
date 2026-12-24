@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 
 import 'image_viewport_surface.dart';
 import '../../../core/utils/encoded_image_dimensions.dart';
-import '../../themes/core/layered_surface_style.dart';
+import '../../../design_system/theme/core/layered_surface_style.dart';
 
 enum ImageHoverPreviewTone { primary, secondary, tertiary, neutral }
 

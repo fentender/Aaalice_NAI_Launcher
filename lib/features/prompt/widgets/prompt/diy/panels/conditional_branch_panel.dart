@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import 'package:nai_launcher/shared/widgets/common/themed_form_input.dart';
 
-import '../../../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../data/models/prompt/conditional_branch.dart';
 import '../../../../../../shared/widgets/common/elevated_card.dart';
 import '../../../../../../shared/widgets/common/labeled_slider_rows.dart';

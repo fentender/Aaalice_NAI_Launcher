@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../../design_system/page_top_bar.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../../../prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
@@ -108,7 +109,10 @@ class ProviderDetailPage extends ConsumerWidget {
       ),
     );
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.settings_modelServices)),
+      appBar: PageTopBar(
+        context: context,
+        title: context.l10n.settings_modelServices,
+      ),
       body: SafeArea(
         top: false,
         child: provider == null

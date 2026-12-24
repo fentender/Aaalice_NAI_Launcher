@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../data/models/prompt/conditional_branch_targets.dart';
-import '../../../../../shared/adaptive/compact_control_metrics.dart';
-import '../../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../../design_system/layouts/compact_control_metrics.dart';
+import '../../../../../design_system/layouts/interaction_policy.dart';
 import 'random_config_l10n.dart';
 
 /// 词组只经由其他词组的条件分支输出时的说明徽标，点按打开引用它的分支

@@ -8,8 +8,8 @@ import '../../../data/models/prompt/tag_category.dart';
 import '../../../data/models/prompt/tag_library.dart';
 import '../../../data/models/prompt/weighted_tag.dart';
 import '../../../providers/tag_library_provider.dart';
-import '../../../../../shared/themes/core/layered_surface_style.dart';
-import '../../../../../shared/widgets/common/translated_tag_text.dart';
+import '../../../../../design_system/theme/core/layered_surface_style.dart';
+import '../translated_tag_text.dart';
 import '../../../../../shared/widgets/common/themed_input_dialog.dart';
 
 /// 词组编辑面板的标签页；内置词库的标签可达数千条，按需构建

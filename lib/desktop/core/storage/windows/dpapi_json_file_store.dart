@@ -7,7 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../../core/utils/app_logger.dart';
-import '../../../../core/storage/secure_storage_unavailable_exception.dart';
+import '../../../../infrastructure/storage/secure_storage_unavailable_exception.dart';
 import 'dpapi_cipher.dart';
 
 /// 文件被其他进程短暂占用时的重试节奏；[budget] 是一次读改写的总期限

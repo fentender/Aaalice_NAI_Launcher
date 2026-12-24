@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/data/services/local_onnx_tagger_labels.dart';
+import 'package:nai_launcher/features/library/data/services/local_onnx_tagger_labels.dart';
 import 'package:nai_launcher/features/prompt/providers/reverse_prompt_provider.dart';
 
 void main() {

@@ -2,38 +2,33 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../shared/themes/creation_theme.dart';
+import '../../../design_system/collection_controls.dart';
 import '../../../shared/utils/localization_extension.dart';
-import '../../artwork/screens/generation/creation_actions.dart';
-import '../../artwork/screens/generation/prompt_dictionary_sources.dart';
-import '../../artwork/studio_draft.dart';
+import '../../../app/composition/creation_feedback.dart';
+import '../screens/dictionary/prompt_dictionary_sources.dart';
+import '../domain/studio_draft.dart';
 import 'prompt_scheme_detail.dart';
 import 'prompt_scheme_editor.dart';
 import 'prompt_scheme_sheet.dart';
 import 'prompt_scheme_store.dart';
 
 void openPromptScheme(BuildContext context, PromptScheme scheme) {
-  final theme = CreationTheme.of(context);
   Navigator.of(context, rootNavigator: true).push(
     MaterialPageRoute<void>(
-      builder: (_) => Theme(
-        data: theme,
-        child: PromptSchemeDetail(
-          scheme.id,
-          initialPage: scheme.images
-              .indexWhere((image) => image.id == scheme.cover?.id)
-              .clamp(0, scheme.images.length),
-        ),
+      builder: (_) => PromptSchemeDetail(
+        scheme.id,
+        initialPage: scheme.images
+            .indexWhere((image) => image.id == scheme.cover?.id)
+            .clamp(0, scheme.images.length),
       ),
     ),
   );
 }
 
 Future<void> newPromptScheme(BuildContext context) async {
-  final theme = CreationTheme.of(context);
   await Navigator.of(context, rootNavigator: true).push(
     MaterialPageRoute<String>(
-      builder: (_) => Theme(data: theme, child: const PromptSchemeEditor()),
+      builder: (_) => const PromptSchemeEditor(),
     ),
   );
 }
@@ -73,8 +68,8 @@ class _PromptSchemeListState extends ConsumerState<PromptSchemeList> {
             spacing: 8,
             children: [
               Expanded(
-                child: DictionarySearch(
-                  hint: l.scheme_search,
+                child: CollectionSearchField(
+                  hintText: l.scheme_search,
                   onChanged: (value) =>
                       setState(() => query = PromptAudit.normalize(value)),
                 ),
@@ -83,10 +78,11 @@ class _PromptSchemeListState extends ConsumerState<PromptSchemeList> {
                 compact: compact,
                 onPressed: () => setState(() => compact = !compact),
               ),
-              DictionaryActionButton(
+              CollectionPrimaryAction(
                 key: const ValueKey('scheme-new-button'),
                 tooltip: l.scheme_new,
                 label: l.common_new,
+                iconOnly: dictionaryUsesIconActions(context),
                 onPressed: () => newPromptScheme(context),
               ),
             ],
@@ -108,14 +104,14 @@ class _PromptSchemeListState extends ConsumerState<PromptSchemeList> {
                   child: Row(
                     spacing: 7,
                     children: [
-                      DictionaryChip(
-                        label: l.scheme_all,
+                      CollectionFilterChip(
+                        label: Text(l.scheme_all),
                         selected: active.isEmpty,
                         onSelected: (_) => setState(filters.clear),
                       ),
                       for (final item in shelf.categories.entries)
-                        DictionaryChip(
-                          label: item.value,
+                        CollectionFilterChip(
+                          label: Text(item.value),
                           selected: active.contains(item.key),
                           onSelected: (_) => setState(() {
                             if (!filters.remove(item.key)) {
@@ -133,6 +129,7 @@ class _PromptSchemeListState extends ConsumerState<PromptSchemeList> {
                 onPressed: () => showSchemeSheet<void>(
                   context,
                   (_) => const _ManageCategories(),
+                  useRootNavigator: false,
                 ),
               ),
             ],

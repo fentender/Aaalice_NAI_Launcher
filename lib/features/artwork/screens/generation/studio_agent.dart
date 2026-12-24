@@ -68,11 +68,26 @@ extension _StudioAgent on _StudioEditorState {
         executeFn: (_, args) async {
           if (!current()) return rejected();
           final hidden = await hiddenTerms();
-          if (!current()) return rejected();
-          if (library == null && !loadingLibrary) {
-            await loadLibrary(doc.libraryId, current: current);
-            if (!mounted || library == null || !await commit() || !current()) {
-              return rejected();
+          if (!mounted || !current()) return rejected();
+          final StudioLibrary dictionary;
+          if (library case final loaded?) {
+            dictionary = loaded;
+          } else {
+            final provider = studioLibraryProvider((
+              library: doc.libraryId,
+              model: modelId,
+            ));
+            final container = ProviderScope.containerOf(context, listen: false);
+            final subscription = container.listen(provider, (_, _) {});
+            try {
+              dictionary = await container.read(provider.future);
+            } on LibraryUnavailable {
+              return agentToolError(
+                'library_unavailable',
+                'The prompt dictionary is unavailable.',
+              );
+            } finally {
+              subscription.close();
             }
           }
           final query = PromptAudit.normalize(args['query'] as String? ?? '');
@@ -87,6 +102,20 @@ extension _StudioAgent on _StudioEditorState {
           final items = allPresets;
           return agentToolJsonResult({
             ...snapshot(),
+            if (library == null)
+              'groups': [
+                for (final i in dictionary.keys.keys)
+                  {
+                    'group': i,
+                    'name': switch (dictionary.groups[i].category) {
+                      final category? => context.l10n.randomCategoryName(
+                        category,
+                      ),
+                      null => dictionary.groups[i].name,
+                    },
+                    'locked': doc.groupLocked(field, i),
+                  },
+              ],
             if (list)
               'libraries': [
                 for (final p in [
@@ -123,11 +152,8 @@ extension _StudioAgent on _StudioEditorState {
                     'enabled': doc.links[p.id]?.enabled,
                   },
             ],
-            if (group is int &&
-                group >= 0 &&
-                library != null &&
-                group < library!.other)
-              'candidates': library!.groups[group].sections
+            if (group is int && group >= 0 && group < dictionary.other)
+              'candidates': dictionary.groups[group].sections
                   .expand((s) => s.terms)
                   .where(
                     (s) =>
@@ -198,6 +224,15 @@ extension _StudioAgent on _StudioEditorState {
           final index = args['field'] as int? ?? field;
           if (index < 0 || index >= doc.fields.length) return rejected();
           final group = args['group'] as int?;
+          if (group != null && library == null && !loadingLibrary) {
+            await loadLibrary(doc.libraryId, current: current);
+            if (!mounted ||
+                library?.keys.containsKey(group) != true ||
+                !await commit() ||
+                !current()) {
+              return rejected();
+            }
+          }
           if (group != null && library?.keys.containsKey(group) != true) {
             return rejected();
           }

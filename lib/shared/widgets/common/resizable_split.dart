@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../adaptive/interaction_policy.dart';
+import '../../../design_system/layouts/interaction_policy.dart';
 import 'horizontal_resize_handle.dart';
 import 'vertical_resize_handle.dart';
 

@@ -504,14 +504,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showroom_manageDisplay => 'Manage showcase images';
 
   @override
-  String get showroom_mainImage => 'Main image';
-
-  @override
-  String showroom_sideImage(Object number) {
-    return 'Side image $number';
-  }
-
-  @override
   String get showroom_pickPosition => 'Select a position to replace';
 
   @override
@@ -575,9 +567,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showroom_defaultBadge => 'Default';
-
-  @override
-  String get showroom_customQueue => 'Extra displays';
 
   @override
   String get showroom_fixedScenesHint =>
@@ -652,10 +641,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showroom_empty => 'No matching models';
 
   @override
-  String get showroom_cloudInfo =>
-      'Choose a NovelAI model for the current canvas or artwork version.';
-
-  @override
   String get showroom_lora => 'LoRA compatibility';
 
   @override
@@ -709,10 +694,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get studio_originalSize =>
       'Keep original dimensions for PC inpainting. Use the advanced editor for cropping, resizing or layer edits.';
-
-  @override
-  String get studio_cloudText =>
-      'Send the prompts and settings below to NovelAI for one new image. May cost Anlas. No images are sent.';
 
   @override
   String get studio_update => 'Update draft';
@@ -776,10 +757,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get creation_failed => 'Save failed. Retry';
 
   @override
-  String get creation_imageCost =>
-      'Sends the selected image and prompt to NovelAI. May cost Anlas.';
-
-  @override
   String get creation_clearMask => 'Remove mask';
 
   @override
@@ -804,12 +781,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creation_ai => 'AI assistant';
-
-  @override
-  String get workspace_generated => 'AI images';
-
-  @override
-  String get workspace_ordinary => 'Other images';
 
   @override
   String get workspace_brushWidth => 'Width';
@@ -1025,13 +996,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get studio_restricted => 'Sensitive · hidden by default';
-
-  @override
-  String get studio_pcScope => 'This session · current PC model only';
-
-  @override
-  String get studio_includeCharacters =>
-      'Include enabled character prompts and negatives';
 
   @override
   String get studio_pin => 'Pin to model';
@@ -1291,9 +1255,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get app_title => 'TheWorld';
 
   @override
-  String get app_subtitle => 'Local Image Generation Client';
-
-  @override
   String get desktopWindow_minimize => 'Minimize';
 
   @override
@@ -1433,9 +1394,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get common_apply => 'Apply';
 
   @override
-  String get common_move => 'Move';
-
-  @override
   String get common_favorite => 'Favorite';
 
   @override
@@ -1514,9 +1472,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get networkError_authFailed => 'Authentication failed. Sign in again.';
 
   @override
-  String get networkError_insufficientAnlas => 'Insufficient Anlas';
-
-  @override
   String get networkError_forbidden =>
       'You do not have permission to access this resource';
 
@@ -1565,15 +1520,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get auth_login => 'Login';
-
-  @override
-  String get auth_logout => 'Logout';
-
-  @override
-  String get auth_addAccount => 'Add Account';
-
-  @override
-  String get auth_manageAccounts => 'Manage Accounts';
 
   @override
   String get common_paste => 'Paste';
@@ -2031,63 +1977,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Path updated, restart to apply changes';
 
   @override
-  String get settings_thirdPartyApiAccount => 'Third-party Site API';
-
-  @override
-  String get settings_apiSite => 'API Site';
-
-  @override
   String get settings_notLoggedIn => 'Log in to set avatar and nickname';
-
-  @override
-  String get settings_tapToChangeAvatar => 'Tap to change avatar';
-
-  @override
-  String get settings_changeAvatar => 'Change Avatar';
-
-  @override
-  String get settings_removeAvatar => 'Remove Avatar';
-
-  @override
-  String get settings_emailAccount => 'Email Account';
-
-  @override
-  String get settings_tokenAccount => 'Token Account';
-
-  @override
-  String get settings_setAsDefault => 'Set as Default';
-
-  @override
-  String get settings_defaultAccount => 'Default';
-
-  @override
-  String get settings_editNickname => 'Edit Nickname';
-
-  @override
-  String get settings_nickname => 'Nickname';
-
-  @override
-  String get settings_nicknameHint => 'Enter 2-32 characters';
-
-  @override
-  String get settings_nicknameEmpty => 'Please enter a nickname';
-
-  @override
-  String settings_nicknameTooLong(int maxLength) {
-    return 'Nickname cannot exceed $maxLength characters';
-  }
-
-  @override
-  String get settings_nicknameUpdated => 'Nickname updated';
-
-  @override
-  String get settings_avatarUpdated => 'Avatar updated';
-
-  @override
-  String get settings_avatarRemoved => 'Avatar removed';
-
-  @override
-  String get settings_setAsDefaultSuccess => 'Set as default account';
 
   @override
   String get generation_gestureEditPrompt => 'Swipe down to edit prompt';
@@ -2099,18 +1989,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get generation_generate => 'Generate';
 
   @override
-  String generation_cooldownRemaining(Object seconds) {
-    return 'Wait ${seconds}s';
-  }
-
-  @override
   String get generation_generating => 'Generating...';
 
   @override
   String get generation_cancelGeneration => 'Cancel Generation';
-
-  @override
-  String get generation_skipCurrentBatch => 'Skip Current Batch';
 
   @override
   String get generation_pleaseInputPrompt => 'Please enter prompt';
@@ -2131,11 +2013,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get generation_streamingUnsupportedHint =>
       'Go to Settings > Generation > Image Output, turn off Streaming preview, and try again.';
-
-  @override
-  String generation_progress(Object progress) {
-    return 'Generating... $progress%';
-  }
 
   @override
   String get generation_params => 'Parameters';
@@ -2206,12 +2083,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get agentChat_tagLibrary => 'Tag library';
-
-  @override
-  String get agentChat_vibeLibrary => 'Vibe library';
-
-  @override
-  String get agentChat_preciseRefLibrary => 'Precise reference library';
 
   @override
   String get agentChat_generatedImage => 'Generated image';
@@ -2526,12 +2397,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agentChat_toolLoadInpaintPanel => 'Load inpaint draft into panel';
 
   @override
-  String get agentChat_manualInpaintTitle => 'Manual inpaint';
-
-  @override
-  String get agentChat_manualInpaintComplete => 'Complete and return to Agent';
-
-  @override
   String get agentChat_resourceUnavailable => 'Unavailable';
 
   @override
@@ -2805,56 +2670,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String generation_opusUsageRemaining(Object percent) {
-    return '$percent% of Opus Generations remaining';
-  }
-
-  @override
-  String generation_opusUsageEstimate(Object count) {
-    return 'About $count images left';
-  }
-
-  @override
-  String generation_opusUsageRefillRate(Object percent, Object count) {
-    return 'Currently refills at $percent% per day (~$count images)';
-  }
-
-  @override
-  String get generation_opusUsageRefillPaused =>
-      'Recovery is paused above 100%';
-
-  @override
-  String get generation_opusUsageExhausted =>
-      'Your Opus allowance is used up. V5 generations will cost Anlas until it refills.';
-
-  @override
-  String get generation_opusUsagePoolsTitle => 'Opus Generations remaining';
-
-  @override
-  String generation_opusUsageRegularPool(Object percent) {
-    return 'Regular: $percent%';
-  }
-
-  @override
-  String generation_opusUsageExtraPool(Object percent) {
-    return 'Extra Usage: +$percent% (does not refill)';
-  }
-
-  @override
-  String generation_opusUsageCombinedEstimate(Object count) {
-    return 'About $count images left across both';
-  }
-
-  @override
   String get generation_imageSize => 'Image Size';
 
   @override
   String get generation_transparentBackground => 'Transparent BG';
-
-  @override
-  String generation_e2eUpscaleHint(Object size) {
-    return 'Server outputs $size';
-  }
 
   @override
   String get generation_sampler => 'Sampler';
@@ -2936,12 +2755,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get generation_seedRandom => 'Random';
 
   @override
-  String get generation_seedLock => 'Lock Seed';
-
-  @override
-  String get generation_seedUnlock => 'Unlock Seed';
-
-  @override
   String get generation_advancedOptions => 'Advanced Options';
 
   @override
@@ -3004,24 +2817,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get prompt_collapseFull => 'Collapse full text';
-
-  @override
-  String prompt_importedCharacters(int count) {
-    return 'Imported $count character(s)';
-  }
-
-  @override
-  String get prompt_characterPromptReplaced => 'Replaced character prompts';
-
-  @override
-  String prompt_characterPromptAppended(Object count) {
-    return 'Appended character prompts ($count character(s))';
-  }
-
-  @override
-  String prompt_smartDecomposedWithCharacters(Object count) {
-    return 'Decomposed into main prompt + $count character(s)';
-  }
 
   @override
   String get prompt_appliedToMainPrompt => 'Applied to main prompt';
@@ -3089,10 +2884,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get promptAssistant_desktopOverlay => 'Desktop bottom-right overlay';
-
-  @override
-  String get kritaBridge_busyGenerating =>
-      'Krita Bridge is generating. Wait for the current task to finish.';
 
   @override
   String get prompt_negativeFixedTagPrefix =>
@@ -3327,9 +3118,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get img2img_noiseHint => 'Add extra noise for more variation';
 
   @override
-  String get img2img_clearSettings => 'Clear Image2Image Settings';
-
-  @override
   String get img2img_changeImage => 'Change Image';
 
   @override
@@ -3384,9 +3172,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get img2img_directorResult => 'Result';
 
   @override
-  String get img2img_variationsStarted => 'Generating variations...';
-
-  @override
   String get img2img_enhance => 'Enhance';
 
   @override
@@ -3419,9 +3204,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get img2img_disabled => 'Disabled';
-
-  @override
-  String get img2img_startUpscale => 'Start Upscale';
 
   @override
   String get img2img_upscalePanelOpened =>
@@ -4251,15 +4033,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vibe_remove => 'Remove';
-
-  @override
-  String get reference_enabled => 'Enabled';
-
-  @override
-  String get reference_enable => 'Enable reference';
-
-  @override
-  String get reference_disable => 'Disable reference';
 
   @override
   String get vibe_strength => 'Strength';
@@ -5740,73 +5513,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drop_processing => 'Processing image...';
 
   @override
-  String get characterEditor_close => 'Close';
-
-  @override
-  String get characterEditor_clearAll => 'Clear All';
-
-  @override
-  String get characterEditor_clearAllTitle => 'Clear All Characters';
-
-  @override
-  String get characterEditor_clearAllConfirm =>
-      'Are you sure you want to delete all characters? This action cannot be undone.';
-
-  @override
-  String get characterEditor_editing => 'Editing';
-
-  @override
-  String get characterEditor_nameHint => 'Enter character name';
-
-  @override
-  String get characterEditor_enabled => 'Enabled';
-
-  @override
-  String get characterEditor_promptHint => 'Enter prompt for this character...';
-
-  @override
-  String get characterEditor_negativePromptHint =>
-      'Enter Undesired Content for this character...';
-
-  @override
-  String get characterCanvas_title => 'Character Positions';
-
-  @override
-  String get characterCanvas_aiChoice => 'AI\'s Choice';
-
-  @override
-  String get characterCanvas_custom => 'Custom';
-
-  @override
-  String get characterCanvas_aiHint =>
-      'AI will place all characters automatically';
-
-  @override
-  String get characterCanvas_dragHint =>
-      'Drag anchors to position characters; release to apply';
-
-  @override
-  String get characterCanvas_guide => 'Composition Guide';
-
-  @override
-  String get characterCanvas_guideNone => 'None';
-
-  @override
-  String get characterCanvas_guideThirds => 'Thirds';
-
-  @override
-  String get characterCanvas_guidePhi => 'Phi';
-
-  @override
-  String get characterCanvas_guideGrid => 'Grid';
-
-  @override
-  String get characterCanvas_guideColumns => 'Columns';
-
-  @override
-  String get characterCanvas_guideRows => 'Rows';
-
-  @override
   String get characterEditor_genderFemale => 'Female';
 
   @override
@@ -5814,24 +5520,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get characterEditor_genderOther => 'Other';
-
-  @override
-  String get characterEditor_addFemale => 'F';
-
-  @override
-  String get characterEditor_addMale => 'M';
-
-  @override
-  String get characterEditor_addOther => 'Other';
-
-  @override
-  String get characterEditor_addFromLibrary => 'Library';
-
-  @override
-  String get characterEditor_moveUp => 'Move Up';
-
-  @override
-  String get characterEditor_moveDown => 'Move Down';
 
   @override
   String get toolbar_randomPrompt => 'Random Prompt';
@@ -5851,25 +5539,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toolbar_settings => 'Settings';
-
-  @override
-  String get characterTooltip_disabledLabel => 'Disabled';
-
-  @override
-  String get characterTooltip_notSet => 'Not set';
-
-  @override
-  String get characterTooltip_previewTitle => 'Character preview';
-
-  @override
-  String characterTooltip_enabledSummary(int enabled, int total) {
-    return '$enabled / $total enabled';
-  }
-
-  @override
-  String tagLibrary_generatedCharacters(Object count) {
-    return 'Generated $count characters';
-  }
 
   @override
   String tagLibrary_generateFailed(Object error) {
@@ -6520,9 +6189,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scope_all => 'Both';
 
   @override
-  String get vibeParseFailed => 'Failed to parse Vibe file';
-
-  @override
   String get localGallery_progressiveLoadError => 'Failed to load image';
 
   @override
@@ -6565,9 +6231,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get localGallery_allImages => 'All Images';
-
-  @override
-  String get localGallery_categoryPanelTitle => 'Categories';
 
   @override
   String get localGallery_searchFilenamePromptPlaceholder =>
@@ -6844,12 +6507,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get localGallery_sendToReversePrompt => 'Send to Reverse Prompt';
 
   @override
-  String get localGallery_sendToStyleTransfer => 'Send to Vibe Transfer';
-
-  @override
-  String get localGallery_sendToPreciseReference => 'Send to Precise Reference';
-
-  @override
   String get localGallery_sendToKrita => 'Send to Krita';
 
   @override
@@ -6999,72 +6656,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String statistics_daysAgo(Object count) {
     return '$count days ago';
   }
-
-  @override
-  String get statistics_anlasCost => 'Anlas Cost';
-
-  @override
-  String get statistics_totalAnlasCost => 'Total Cost';
-
-  @override
-  String get statistics_avgDailyCost => 'Daily Average';
-
-  @override
-  String get statistics_noAnlasData => 'No Anlas consumption data';
-
-  @override
-  String get statistics_noAnlasInPeriod =>
-      'No Anlas consumption in this period';
-
-  @override
-  String get statistics_periodSelectorTooltip => 'Select statistics period';
-
-  @override
-  String get statistics_periodWeek => 'Last week';
-
-  @override
-  String get statistics_periodMonth => 'Last month';
-
-  @override
-  String get statistics_periodThreeMonths => 'Last 3 months';
-
-  @override
-  String get statistics_periodYear => 'Last year';
-
-  @override
-  String get statistics_periodAll => 'All time';
-
-  @override
-  String get statistics_periodCustom => 'Custom days';
-
-  @override
-  String statistics_periodDays(int count) {
-    return 'Last $count days';
-  }
-
-  @override
-  String statistics_periodSummary(String start, String end, int count) {
-    return '$start to $end · $count days';
-  }
-
-  @override
-  String statistics_partialCoverage(String date, int count) {
-    return 'Available records begin on $date. The daily average uses the available $count days.';
-  }
-
-  @override
-  String get statistics_customPeriodTitle => 'Custom statistics period';
-
-  @override
-  String get statistics_customDaysHint => 'Number of days';
-
-  @override
-  String statistics_customDaysError(int max) {
-    return 'Enter an integer from 1 to $max';
-  }
-
-  @override
-  String get statistics_daysUnit => 'days';
 
   @override
   String get statistics_peakActivity => 'Peak Activity';
@@ -9021,6 +8612,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get queue_empty => 'Queue is empty';
 
   @override
+  String get queue_storageReadFailed => 'Couldn’t read the saved queue data';
+
+  @override
+  String get queue_recoveryPending =>
+      'Waiting to recover the previous queue session. Check local storage and the original task before resuming.';
+
+  @override
   String get queue_emptyHint => 'No tasks in the queue';
 
   @override
@@ -9561,34 +9159,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get metadataImport_referenceSection => 'References';
-
-  @override
-  String metadataImport_countUnit(int count) {
-    return '$count';
-  }
-
-  @override
-  String metadataImport_preciseReferenceCount(int count) {
-    return 'Precise Reference ($count)';
-  }
-
-  @override
-  String metadataImport_vibeDetail(Object name, Object strength, Object info) {
-    return '$name (Reference Strength $strength%, Information Extracted $info%)';
-  }
-
-  @override
-  String metadataImport_preciseReferenceDetail(
-    int index,
-    Object type,
-    Object strength,
-    Object fidelity,
-  ) {
-    return 'Reference $index: $type (strength $strength%, fidelity $fidelity%)';
-  }
-
-  @override
   String get metadataImport_noData => '(no data)';
 
   @override
@@ -9948,24 +9518,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drop_characterReference => 'Precise Reference';
 
   @override
-  String get drop_unsupportedFormat => 'Unsupported file format';
-
-  @override
   String get drop_addedToImg2Img => 'Added to Image2Image';
 
   @override
   String get drop_addedToReversePrompt => 'Added to Reverse Prompt';
-
-  @override
-  String get drop_addedToVibe => 'Added to Vibe Transfer';
-
-  @override
-  String drop_addedMultipleToVibe(int count) {
-    return 'Added $count vibe references';
-  }
-
-  @override
-  String get drop_addedToCharacterRef => 'Added to Precise Reference';
 
   @override
   String get drop_extractMetadata => 'Send to Text to Image';
@@ -9980,31 +9536,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get drop_addToQueueSubtitle =>
       'Extract prompt and add to generation queue';
-
-  @override
-  String get drop_vibeDetected => 'Pre-encoded Vibe detected (saves 2 Anlas)';
-
-  @override
-  String drop_vibeStrength(Object value) {
-    return 'Strength: $value%';
-  }
-
-  @override
-  String drop_vibeInfoExtracted(Object value) {
-    return 'Information Extracted: $value%';
-  }
-
-  @override
-  String get drop_reuseVibe => 'Reuse Vibe';
-
-  @override
-  String get drop_reuseVibeSubtitle => 'Use pre-encoded data directly (free)';
-
-  @override
-  String get drop_useAsRawImage => 'Use as Raw Image';
-
-  @override
-  String get drop_useAsRawImageSubtitle => 'Re-encode (costs 2 Anlas)';
 
   @override
   String get drop_dragToImg2ImgOrOther =>
@@ -10138,23 +9669,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drop_promptLibraryNegativeName => 'Undesired content snippet';
 
   @override
-  String get preciseRef_outfitUnsupported =>
-      'This model skips outfit references during generation.';
-
-  @override
-  String get preciseRef_inpaintUnsupported =>
-      'This model skips Precise Reference during inpainting.';
-
-  @override
-  String preciseRef_limitExceeded(int max) {
-    return 'Use at most $max precise references. Remove or disable the extras.';
-  }
-
-  @override
-  String get preciseRef_costHint =>
-      'Using Precise Reference consumes extra Anlas';
-
-  @override
   String categoryError_loadFailed(String error) {
     return 'Failed to load categories: $error';
   }
@@ -10217,40 +9731,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get vibeBulkTag_actionPreview => 'Change preview';
-
-  @override
-  String get vibeDetail_strengthDescription =>
-      'Controls how strongly this Vibe influences generated results';
-
-  @override
-  String get vibeDetail_infoExtractedDescription =>
-      'Controls how much information is extracted from the source image (costs 2 Anlas)';
-
-  @override
-  String get vibeDetail_statistics => 'Statistics';
-
-  @override
-  String get vibeDetail_usageCount => 'Times used';
-
-  @override
-  String vibeDetail_timesUsed(int count) {
-    return '$count times';
-  }
-
-  @override
-  String get vibeDetail_lastUsed => 'Last used';
-
-  @override
-  String get vibeDetail_neverUsed => 'Never used';
-
-  @override
-  String get vibeDetail_createdAt => 'Created';
-
-  @override
-  String get vibeDetail_saveParameters => 'Save Parameters';
-
-  @override
   String get shortcuts_customize => 'Customize Shortcuts';
 
   @override
@@ -10266,54 +9746,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selection_cut_to_layer => 'Cut to Layer';
 
   @override
-  String get search_results => 'Search Results';
-
-  @override
-  String get search_noResults => 'No matching results';
-
-  @override
-  String get addToCurrent => 'Add to Current';
-
-  @override
-  String get replaceExisting => 'Replace Existing';
-
-  @override
-  String get confirmSelection => 'Confirm Selection';
-
-  @override
   String get selectAll => 'Select All';
 
   @override
   String get clearSelection => 'Clear';
 
   @override
-  String get clearFilters => 'Clear Filters';
-
-  @override
   String get shortcut_context_vibe_detail => 'Vibe Detail';
-
-  @override
-  String get vibeSelectorFilterFavorites => 'Favorites';
-
-  @override
-  String get vibeSelectorFilterSourceAll => 'All Types';
-
-  @override
-  String get vibeSelectorSortCreated => 'Created';
-
-  @override
-  String get vibeSelectorSortLastUsed => 'Last Used';
-
-  @override
-  String get vibeSelectorSortUsedCount => 'Usage Count';
-
-  @override
-  String get vibeSelectorSortName => 'Name';
-
-  @override
-  String vibeSelectorItemsCount(int count) {
-    return '$count items';
-  }
 
   @override
   String get tray_show => 'Show Window';
@@ -10329,9 +9768,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settings_openFolderFailed => 'Failed to open folder';
-
-  @override
-  String get settings_pleaseLoginFirst => 'Please login first';
 
   @override
   String get settings_goToLoginPage => 'Go to login page';
@@ -10701,9 +10137,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Automatically number duplicate export or package paths to avoid replacing existing assets by mistake.';
 
   @override
-  String get settings_threshold => 'Threshold';
-
-  @override
   String get settings_limitGenerationIntervalTitle =>
       'Limit generation frequency';
 
@@ -10751,9 +10184,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settings_confirmExternalSend => 'Send';
-
-  @override
-  String get settings_continueGeneration => 'Continue Generation';
 
   @override
   String get settings_comfyUiServerUrl => 'Server URL';
@@ -10950,11 +10380,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toast_previewUpdated => 'Preview image updated';
 
   @override
-  String toast_styleReferenceLimit(Object max) {
-    return 'Style References reached the limit ($max images)';
-  }
-
-  @override
   String get toast_noValidPromptFound => 'No valid prompt found';
 
   @override
@@ -10965,10 +10390,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get toast_noValidMaskIgnored =>
       'No valid mask detected; save result was ignored.';
-
-  @override
-  String get toast_kritaBusy =>
-      'Krita Bridge is generating. Wait for the current task to finish.';
 
   @override
   String get toast_kritaNotConnected =>
@@ -10982,40 +10403,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'This image format cannot be sent to Krita. Use a common image format.';
 
   @override
-  String toast_deletedNamed(Object name) {
-    return 'Deleted: $name';
-  }
-
-  @override
-  String get toast_vibeParamSaveReencodeFailed =>
-      'Failed to save parameters because Vibe re-encoding failed';
-
-  @override
-  String get toast_exportSuccess => 'Export successful';
-
-  @override
   String toast_exportFailed(Object error) {
     return 'Export failed: $error';
   }
-
-  @override
-  String get toast_selectVibeToExport => 'Select a Vibe to export first';
-
-  @override
-  String get toast_embedPngSingleVibeOnly =>
-      'Embedding into PNG only supports exporting one Vibe';
-
-  @override
-  String get toast_selectPngCarrier => 'Select a PNG carrier image for export';
-
-  @override
-  String get toast_renameSuccess => 'Renamed successfully';
-
-  @override
-  String get toast_paramsSaved => 'Parameters saved';
-
-  @override
-  String get toast_paramsSaveFailed => 'Failed to save parameters';
 
   @override
   String get toast_contentCannotBeEmpty => 'Content cannot be empty';
@@ -11071,21 +10461,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get toast_tagAlreadyExists => 'Tag already exists';
-
-  @override
-  String get toast_nameRequired => 'Enter a name';
-
-  @override
-  String get toast_savedToVibeLibrary => 'Saved to Vibe Library';
-
-  @override
-  String get toast_saveBundleFailed => 'Failed to save bundle';
-
-  @override
-  String get toast_saveEntryFailed => 'Failed to save entry';
-
-  @override
   String get toast_presetNameRequired => 'Enter a preset name';
 
   @override
@@ -11108,9 +10483,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Image data is unavailable and cannot be copied';
 
   @override
-  String get toast_vibeDataCopied => 'Vibe data copied';
-
-  @override
   String get toast_tagCopied => 'Tags copied';
 
   @override
@@ -11122,51 +10494,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String toast_replacedVibesCount(Object count, Object name) {
-    return 'Replaced with $count Vibes: $name';
-  }
-
-  @override
-  String toast_sentVibesCount(Object count, Object name) {
-    return 'Sent $count Vibes to generation: $name';
-  }
-
-  @override
-  String toast_replacedVibe(Object name) {
-    return 'Replaced with: $name';
-  }
-
-  @override
-  String toast_sentVibeToGeneration(Object name) {
-    return 'Sent to generation: $name';
-  }
-
-  @override
   String get toast_unreadableDroppedImageSource =>
       'The drop source did not provide a readable image file or image URL';
-
-  @override
-  String toast_appendedStyleReferences(Object count) {
-    return 'Appended $count Style References';
-  }
-
-  @override
-  String get toast_appendedPreencodedVibe =>
-      'Appended 1 Style Reference (reused pre-encoded Vibe)';
-
-  @override
-  String get toast_addedPreencodedVibe =>
-      'Added Style Reference (reused pre-encoded Vibe, saved 2 Anlas)';
-
-  @override
-  String toast_vibesMissingEncoding(Object count) {
-    return '$count Vibes are missing encoded data and cannot be saved';
-  }
-
-  @override
-  String toast_savedBundle(Object count) {
-    return 'Saved Bundle ($count Vibes)';
-  }
 
   @override
   String toast_extractMetadataFailed(Object error) {
@@ -11183,28 +10512,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toast_addedToFixedTags => 'Added to fixed tags';
-
-  @override
-  String get toast_renameNameRequired => 'Name is required';
-
-  @override
-  String get toast_renameNameConflict =>
-      'Name already exists. Use another name.';
-
-  @override
-  String get toast_renameEntryNotFound =>
-      'The entry no longer exists and may have been deleted';
-
-  @override
-  String get toast_renameFilePathMissing =>
-      'This entry has no file path and cannot be renamed';
-
-  @override
-  String get toast_renameFileFailed =>
-      'Failed to rename file. Try again later.';
-
-  @override
-  String get toast_renameFailed => 'Rename failed. Try again later.';
 
   @override
   String toast_processImageFailed(Object error) {
@@ -11229,12 +10536,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get common_saving => 'Saving...';
-
-  @override
-  String get common_pleaseWait => 'Please wait';
-
-  @override
-  String get common_change => 'Change';
 
   @override
   String get common_expand => 'Expand';
@@ -11340,12 +10641,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get detail_copyCharacterPrompt => 'Copy Character Prompt';
-
-  @override
-  String get detail_copyAllVibeData => 'Copy all Vibe data';
-
-  @override
-  String get detail_saveToVibeLibrary => 'Save to Vibe Library';
 
   @override
   String get detail_collapseThumbnails => 'Collapse thumbnails';
@@ -11756,10 +11051,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get img2img_fromPreciseRefLibrary => 'From Precise Ref Library';
-
-  @override
-  String get localGallery_saveToPreciseRefLibrary =>
-      'Save to Precise Ref Library';
 
   @override
   String get drop_saveToPreciseRefLibrary => 'Save to Precise Ref Library';
@@ -12342,16 +11633,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get diy_activeBadge => 'ACTIVE';
 
   @override
-  String get common_optional => 'Optional';
-
-  @override
   String get common_emptyValue => '(Empty)';
 
   @override
   String get common_previewLoadFailed => 'Failed to load preview';
-
-  @override
-  String get common_clickToRetry => 'Click to retry';
 
   @override
   String get common_opening => 'Opening...';
@@ -12391,18 +11676,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newPresetDialog_creationMode => 'Creation Method';
 
   @override
-  String get drop_saveVibeBundle => 'Save Vibe Bundle';
-
-  @override
-  String drop_saveVibeBundleSubtitle(String name) {
-    return 'Save $name and the other Vibes to the library';
-  }
-
-  @override
-  String get drop_saveEncodedVibeSubtitle =>
-      'Save the pre-encoded Vibe data to the library';
-
-  @override
   String get history_dragFilePreparationFailed =>
       'Failed to prepare the drag file. Try again later.';
 
@@ -12432,23 +11705,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get galleryScan_pending => 'Pending';
-
-  @override
-  String get vibeDetail_useAll => 'Use All';
-
-  @override
-  String get vibeDetail_longPressSetCover => 'Long-press to set as cover';
-
-  @override
-  String get vibeDetail_noPreviewImage => 'No preview image';
-
-  @override
-  String get vibeDetail_dropPreviewImage =>
-      'Drop an image here to set the preview';
-
-  @override
-  String get vibeDetail_releasePreviewImage =>
-      'Release to set the preview image';
 
   @override
   String imagePicker_dropReadFailed(String error) {
@@ -12748,11 +12004,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get savePreset_metadataDescription => 'Saved from image metadata';
-
-  @override
-  String savePreset_vibeData(int count) {
-    return 'Vibe Data ($count)';
-  }
 
   @override
   String get onlineGallery_videoLoadFailed => 'Failed to load video';
@@ -13346,22 +12597,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Android\'s system installer will open. After you confirm, Android will replace the app without clearing local data. Active generation and download tasks may stop, so save anything important first.';
 
   @override
-  String get vibeDetail_setAsCover => 'Set selected image as cover';
-
-  @override
-  String vibeDetail_bundleChildParameters(int index) {
-    return 'Showing import parameters for child Vibe $index.';
-  }
-
-  @override
-  String get vibeDetail_bundleDefaultParameters =>
-      'Showing Bundle default parameters. Select a child below to view its parameters.';
-
-  @override
-  String get vibeDetail_choosePreviewImage =>
-      'Use the image button to choose a preview';
-
-  @override
   String get cloudSync_title => 'Backup & Restore';
 
   @override
@@ -13538,14 +12773,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cloudSync_fixedTagUsageDescription =>
       'Stores a lightweight record of which fixed tags each image used, never the images';
-
-  @override
-  String get cloudSync_optionalResources =>
-      'Optional resources (off by default)';
-
-  @override
-  String get cloudSync_largeResourceDescription =>
-      'Includes resources required for recovery and may significantly increase size';
 
   @override
   String get cloudSync_neverBackedUp =>
@@ -14104,6 +13331,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get agentSettings_toolPermission => 'Tool permissions';
+
+  @override
+  String get agentSettings_domainPermissions => 'Permissions by area';
+
+  @override
+  String get agentSettings_domainPermissionsDescription =>
+      'Limit individual areas within the overall permission mode. Settings here apply to new assistant requests.';
+
+  @override
+  String get agentSettings_domainInherit => 'Use overall mode';
+
+  @override
+  String get agentSettings_domainBlocked => 'Blocked';
+
+  @override
+  String get agentSettings_domainReadOnly => 'Read only';
+
+  @override
+  String get agentSettings_domainAskBeforeWrite => 'Ask before changes';
+
+  @override
+  String get agentSettings_domainAllowWrite => 'Allow changes';
+
+  @override
+  String get agentSettings_domainNavigation => 'Navigation';
+
+  @override
+  String get agentSettings_domainTags => 'Tags and fixed tags';
+
+  @override
+  String get agentSettings_domainOnlineGallery => 'Online gallery';
+
+  @override
+  String get agentSettings_domainLocalGallery => 'Local library';
+
+  @override
+  String get agentSettings_domainInpaint => 'Inpainting';
+
+  @override
+  String get agentSettings_domainQueue => 'Generation queue';
+
+  @override
+  String get agentSettings_domainPrompt => 'Prompts and canvas edits';
+
+  @override
+  String get agentSettings_domainGeneration => 'Image generation';
+
+  @override
+  String get agentSettings_domainStatus => 'Application status';
+
+  @override
+  String get agentSettings_domainSkills => 'Skills';
+
+  @override
+  String get agentSettings_domainWeb => 'Web access';
+
+  @override
+  String get agentSettings_domainFiles => 'Files';
+
+  @override
+  String get agentSettings_domainExternal => 'External applications';
+
+  @override
+  String get agentSettings_domainHighImpact => 'High-impact actions';
 
   @override
   String get agentSettings_permissionSafe => 'Safe';
@@ -15473,14 +14764,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dlss_activation => 'Activation and automation';
-
-  @override
-  String settings_subscriptionExpiresOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
-    final String dateString = dateDateFormat.format(date);
-
-    return 'Subscription expiry: $dateString';
-  }
 
   @override
   String get nav_switchToLightMode => 'Switch to light';

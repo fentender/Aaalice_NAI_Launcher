@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/generation/providers/generation/image_card_selection_provider.dart';
+import 'package:nai_launcher/features/generation/presentation/providers/image_card_selection_provider.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/features/generation/screens/generation/services/generation_image_batch_actions.dart';
-import 'package:nai_launcher/features/generation/screens/generation/services/generation_image_deletion.dart';
-import 'package:nai_launcher/shared/widgets/common/image_card_action.dart';
+import 'package:nai_launcher/app/composition/workflows/generation_image_batch_actions.dart';
+import 'package:nai_launcher/features/library/presentation/generation_image_deletion.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/image_card_action.dart';
 
 typedef _BatchSave = Future<bool> Function(List<GeneratedImage> images);
 

@@ -1,21 +1,21 @@
 import 'dart:convert';
 
-import 'package:nai_launcher/features/gallery/database/datasources/gallery_data_source.dart';
+import 'package:nai_launcher/features/library/database/datasources/gallery_data_source.dart';
 
 import '../../../../core/constants/storage_keys.dart';
 import '../../cloud_sync/content_selection.dart';
 import '../../shortcuts/shortcut_config.dart';
-import '../../../../core/storage/local_storage_service.dart';
-import '../../../gallery/data/models/gallery/gallery_album.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
+import '../../../library/data/models/gallery/gallery_album.dart';
 import '../../../prompt/data/models/prompt/random_preset.dart';
 import '../../../prompt/data/models/prompt/tag_favorite.dart';
 import '../../../prompt/data/models/prompt/tag_template.dart';
-import '../../../gallery/data/repositories/gallery_folder_repository.dart';
+import '../../../library/data/repositories/gallery_folder_repository.dart';
 import '../../../prompt/data/services/fixed_tag/fixed_tag_usage_record_store.dart';
 import '../../../prompt/data/services/tag_library_io_service.dart';
-import '../../../gallery/data/repositories/online_gallery_local_favorites_repository.dart';
-import '../../../gallery/data/repositories/online_gallery_blacklist_repository.dart';
-import '../../../gallery/data/services/gallery/gallery_album_sidecar_service.dart';
+import '../../../library/data/repositories/online_gallery_local_favorites_repository.dart';
+import '../../../library/data/repositories/online_gallery_blacklist_repository.dart';
+import '../../../library/data/services/gallery/gallery_album_sidecar_service.dart';
 import 'cloud_sync_data_adapter.dart';
 import 'cloud_sync_data_adapter_registry.dart';
 import '../../../agent/data/cloud_sync/agent_cloud_sync_adapters.dart';

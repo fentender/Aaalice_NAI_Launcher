@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/local_image_record.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/gallery/utils/image_date_grouping.dart';
-import 'package:nai_launcher/shared/widgets/grouped_grid_view.dart';
+import 'package:nai_launcher/features/library/utils/image_date_grouping.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/grouped_grid_view.dart';
 
 const Size _viewport = Size(600, 500);
 const double _cardHeight = 70;

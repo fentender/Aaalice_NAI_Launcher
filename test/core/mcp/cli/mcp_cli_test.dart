@@ -222,7 +222,7 @@ void main() {
       expect(await run(['print-config', 'cursor']), 2);
       expect(
         (await diagnostics.text()).trim(),
-        'NAI Launcher is not running or its MCP server is disabled '
+        'TheWorld is not running or its MCP server is disabled '
         '(looked for ${store.file.path})',
       );
     });
@@ -243,7 +243,7 @@ void main() {
         expect(await run(const <String>[]), 2);
         expect(
           await diagnostics.text(),
-          contains('NAI Launcher is not running'),
+          contains('TheWorld is not running'),
         );
       },
     );

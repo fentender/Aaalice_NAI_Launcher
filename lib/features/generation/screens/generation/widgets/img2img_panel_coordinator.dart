@@ -5,10 +5,10 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../../core/platform/image_file_picker.dart';
+import '../../../../../infrastructure/platform/image_file_picker.dart';
 import '../../../providers/generation/generation_params_notifier.dart';
-import '../../../providers/generation/image_workflow_controller.dart';
-import '../../../services/image_workflow_launcher.dart';
+import '../../../../creation/application/image_workflow_controller.dart';
+import '../../../../../app/composition/workflows/image_workflow_launcher.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
 import '../../../widgets/image_editor/image_editor_screen.dart';
 import '../../../../../shared/utils/localization_extension.dart';

@@ -12,8 +12,8 @@ import 'package:nai_launcher/features/agent/agent/skill_catalog.dart';
 import 'package:nai_launcher/features/agent/agent/agent_profile_service.dart';
 import 'package:nai_launcher/features/agent/agent/harness/harness_types.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/secure_storage_service.dart';
 import 'package:nai_launcher/features/agent/data/models/agent/agent_settings.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
@@ -337,9 +337,11 @@ void main() {
 
       await tester.tap(find.text('替换正文'));
       await tester.pumpAndSettle();
+      const builtInIntroduction =
+          'You are the assistant inside TheWorld, a local image-generation client.';
       expect(
         promptField.controller!.text,
-        startsWith('You are the AI agent inside Aaalice'),
+        startsWith(builtInIntroduction),
       );
       expect(
         promptField.controller!.text,
@@ -364,7 +366,7 @@ void main() {
       expect(preview, startsWith(custom));
       expect(preview, contains(root.path));
       expect(preview, contains('<aaalice_runtime_context>'));
-      expect(preview, isNot(contains('You are the AI agent inside Aaalice')));
+      expect(preview, isNot(contains(builtInIntroduction)));
       await tester.ensureVisible(find.text('编辑'));
       await tester.tap(find.text('编辑'));
       await tester.pumpAndSettle();
@@ -393,7 +395,7 @@ void main() {
       final restoredChat = container.read(agentSettingsProvider).settings.chat;
       expect(
         restoredChat.customSystemPrompt,
-        startsWith('You are the AI agent inside Aaalice'),
+        startsWith(builtInIntroduction),
       );
       expect(
         restoredChat.customSystemPrompt,

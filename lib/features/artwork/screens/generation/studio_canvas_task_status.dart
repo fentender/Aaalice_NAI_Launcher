@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -13,6 +15,7 @@ class CanvasTaskStatus extends ConsumerWidget {
     this.idleMessage,
     this.idleConfirmation,
     this.busyMessage,
+    this.onOfflineDetails,
   });
 
   final bool busy;
@@ -21,6 +24,7 @@ class CanvasTaskStatus extends ConsumerWidget {
   final String? idleMessage;
   final String? idleConfirmation;
   final String? busyMessage;
+  final VoidCallback? onOfflineDetails;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -66,13 +70,44 @@ class CanvasTaskStatus extends ConsumerWidget {
               idleMessage;
     final progress = task?.total != null ? task!.step! / task.total! : null;
     final style = Theme.of(context).textTheme.labelSmall!;
+    final details = message == l.localImage_offline ? onOfflineDetails : null;
+    final label = message == null
+        ? null
+        : Text(
+            message,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style.copyWith(color: colors.onSurfaceVariant),
+          );
+    final status = label == null
+        ? null
+        : details == null
+        ? Tooltip(message: message!, child: label)
+        : InkWell(
+            key: const ValueKey('canvas-offline-details'),
+            borderRadius: BorderRadius.circular(8),
+            onTap: details,
+            child: Row(
+              spacing: 6,
+              children: [
+                Expanded(child: label),
+                Icon(
+                  Icons.info_outline,
+                  size: 18,
+                  color: colors.onSurfaceVariant,
+                ),
+              ],
+            ),
+          );
     final confirmation =
         busy || waitingForConnection || recoveryPending || pc?.error != null
         ? null
         : idleConfirmation;
     return SizedBox(
-      height:
-          MediaQuery.textScalerOf(context).scale(style.fontSize!) * 1.25 + 6,
+      height: math.max(
+        MediaQuery.textScalerOf(context).scale(style.fontSize!) * 1.25 + 6,
+        details == null ? 0 : kMinInteractiveDimension + 4,
+      ),
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -81,18 +116,7 @@ class CanvasTaskStatus extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(3, 2, 3, 2),
               child: Row(
                 children: [
-                  if (message != null)
-                    Expanded(
-                      child: Tooltip(
-                        message: message,
-                        child: Text(
-                          message,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: style.copyWith(color: colors.onSurfaceVariant),
-                        ),
-                      ),
-                    ),
+                  if (status != null) Expanded(child: status),
                   if (message != null && confirmation != null)
                     const SizedBox(width: 8),
                   if (confirmation != null)

@@ -3,10 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
 
 import '../../../../../shared/utils/text_selection_utils.dart';
-import '../../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../prompt_assistant/widgets/prompt_assistant_overlay.dart';
 import '../../autocomplete/autocomplete_wrapper.dart';
-import '../../../../../shared/widgets/common/weight_adjust_toolbar.dart';
+import '../weight_adjust_toolbar.dart';
 import '../comfyui_import_wrapper.dart';
 import '../prompt_tag_mode_toggle.dart';
 import '../prompt_weight_editing.dart';

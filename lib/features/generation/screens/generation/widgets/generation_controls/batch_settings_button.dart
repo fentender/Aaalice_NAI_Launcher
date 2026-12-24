@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/adaptive_presenter.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/adaptive_presenter.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/shared/widgets/common/surface_ink_well.dart';
 import 'package:nai_launcher/shared/widgets/common/themed_divider.dart';

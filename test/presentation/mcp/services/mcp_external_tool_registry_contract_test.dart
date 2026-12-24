@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/features/agent/agent/agent_types.dart';
 import 'package:nai_launcher/features/agent/agent/permissions/permissions.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_image_observation_ledger.dart';
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
 import 'package:nai_launcher/desktop/presentation/mcp/services/mcp_external_tool_registry_factory.dart';
@@ -223,6 +223,7 @@ void main() {
     final tools = factory.build(AgentPermissionMode.fullAccess).tools;
     final names = tools.map((tool) => tool.name);
     expect(names, contains('prepare_generation_queue_execution'));
+    expect(names, isNot(contains('enqueue_current_canvas')));
     for (final name in ['start_generation_queue', 'resume_generation_queue']) {
       final tool = tools.singleWhere((tool) => tool.name == name);
       expect(tool.parameters['required'], [

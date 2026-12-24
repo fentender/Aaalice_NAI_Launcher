@@ -2,10 +2,10 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/gallery/screens/statistics/widgets/cards/chart_card.dart';
-import 'package:nai_launcher/features/gallery/screens/statistics/widgets/charts/heatmap_chart.dart';
-import 'package:nai_launcher/features/gallery/screens/statistics/widgets/charts/polar_activity_chart.dart';
-import 'package:nai_launcher/shared/themes/theme_extension.dart';
+import 'package:nai_launcher/features/library/screens/statistics/widgets/cards/chart_card.dart';
+import 'package:nai_launcher/features/library/screens/statistics/widgets/charts/heatmap_chart.dart';
+import 'package:nai_launcher/features/library/screens/statistics/widgets/charts/polar_activity_chart.dart';
+import 'package:nai_launcher/design_system/theme/theme_extension.dart';
 
 void main() {
   testWidgets(

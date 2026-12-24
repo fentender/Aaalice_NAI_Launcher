@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../cloud_sync/content_selection.dart';
 import '../../cloud_sync/oauth/cloud_drive_oauth_client.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../core/storage/local_storage_service.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../data/cloud_sync/cloud_sync_content_selection_store.dart';
 import '../../../agent/agent_settings/providers/agent_settings_provider.dart';

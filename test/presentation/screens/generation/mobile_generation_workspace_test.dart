@@ -1,8 +1,8 @@
 import 'dart:convert';
-import 'package:nai_launcher/features/artwork/studio_library.dart';
+import 'package:nai_launcher/features/prompt/application/studio_library.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/generation/screens/generation/generation_screen.dart';
 
 import 'package:flutter/material.dart';
@@ -13,11 +13,11 @@ import 'package:mocktail/mocktail.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/features/prompt/services/prompt_token_counter_service.dart';
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/studio_editor.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/prompt_assistant_overlay.dart';
-import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/features/creation/application/image_workflow_controller.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/prompt_token_counter_provider.dart';
@@ -270,7 +270,7 @@ void main() {
       container.read(generationParamsNotifierProvider).sourceImage,
       isNull,
     );
-    await pc.selectCanvas('illustrious');
+    await pc.canvas.selectCanvas('illustrious');
     await tester.pump();
     await checkSize('1024×1024');
     await tester.tap(find.byKey(const ValueKey('creation-ratio')));
@@ -299,7 +299,7 @@ void main() {
     );
     await checkSize('原图 · 1:1 · 1×1');
     expect(find.text('832×1216'), findsNothing);
-    final request = pc.prepareCanvas(
+    final request = pc.canvas.prepareCanvas(
       container.read(imageWorkflowControllerProvider),
       container.read(generationParamsNotifierProvider),
     );
@@ -318,7 +318,7 @@ void main() {
     expect(find.byType(AlertDialog), findsOneWidget);
     await tap('关闭');
     expect(await change, isFalse);
-    expect(pc.selection, 'illustrious');
+    expect(pc.canvas.selection, 'illustrious');
     expect(
       container.read(generationParamsNotifierProvider).sourceImage,
       same(image.bytes),
@@ -327,7 +327,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('13:19'), findsOneWidget);
     await checkSize('832×1216');
-    final restored = pc.prepareCanvas(
+    final restored = pc.canvas.prepareCanvas(
       container.read(imageWorkflowControllerProvider),
       container.read(generationParamsNotifierProvider),
     );

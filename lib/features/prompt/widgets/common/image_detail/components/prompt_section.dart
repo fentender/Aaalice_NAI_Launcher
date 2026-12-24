@@ -5,10 +5,10 @@ import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
 import '../../../../autocomplete/tag_translation_lookup.dart';
 import '../../../../utils/nai_prompt_parser.dart';
-import '../../../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../../../shared/widgets/common/app_toast.dart';
-import '../../../../../../shared/widgets/common/translated_tag_text.dart';
-import '../../../../../../shared/widgets/common/image_detail/components/selection_copy_shortcuts.dart';
+import '../../../prompt/translated_tag_text.dart';
+import '../../../../../library/widgets/image_detail/components/selection_copy_shortcuts.dart';
 
 /// 提示词分组展示组件
 ///

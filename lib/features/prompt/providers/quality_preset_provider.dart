@@ -1,7 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/constants/api_constants.dart';
-import '../../../core/storage/local_storage_service.dart';
+import '../../../infrastructure/storage/local_storage_service.dart';
 import '../data/models/prompt/prompt_preset_mode.dart';
 import '../data/models/tag_library/tag_library_entry.dart';
 import '../../generation/providers/generation/generation_params_notifier.dart';

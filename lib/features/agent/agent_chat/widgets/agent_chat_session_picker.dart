@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../shared/themes/theme_extension.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../design_system/theme/theme_extension.dart';
 
 class AgentChatSessionOption {
   const AgentChatSessionOption({

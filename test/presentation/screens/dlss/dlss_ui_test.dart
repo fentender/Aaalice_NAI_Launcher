@@ -8,9 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/gateway/local_image_api.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/desktop/data/services/dlss/dlss_device_probe.dart';
 import 'package:nai_launcher/desktop/data/services/dlss/dlss_environment_service.dart';
@@ -21,7 +21,7 @@ import 'package:nai_launcher/desktop/data/services/dlss/dlss_worker.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/desktop/presentation/providers/dlss_provider.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/shared/widgets/common/image_comparison_view.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/image_comparison_view.dart';
 import 'package:nai_launcher/desktop/presentation/screens/dlss/dlss_enhancement_panel.dart';
 import 'package:nai_launcher/desktop/presentation/screens/dlss/dlss_settings_section.dart';
 import 'package:nai_launcher/desktop/presentation/screens/dlss/dlss_options_editor.dart';
@@ -29,7 +29,7 @@ import 'package:nai_launcher/desktop/presentation/screens/dlss/dlss_preset_edito
 import 'package:nai_launcher/features/settings/screens/settings/sections/generation_settings_section.dart';
 import 'package:nai_launcher/features/settings/screens/settings/sections/integrations_settings_section.dart';
 import 'package:nai_launcher/features/settings/screens/settings/widgets/settings_card.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/local_image_context_menu.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/local_image_context_menu.dart';
 
 void main() {
   testWidgets(

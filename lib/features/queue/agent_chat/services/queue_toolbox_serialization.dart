@@ -1,6 +1,18 @@
 import '../../data/models/queue/replication_task.dart';
 import '../../data/models/queue/replication_task_generation_snapshot.dart';
 import '../../providers/queue_execution_provider.dart';
+import '../../providers/replication_queue_provider.dart';
+
+Map<String, String> queueStorageJson(ReplicationQueueState queue) => {
+  'pending': _storageStatus(queue.isLoading, queue.queueUnreadable),
+  'failed': _storageStatus(queue.isLoading, queue.failedTasksUnreadable),
+  'execution': _storageStatus(queue.isLoading, queue.executionUnreadable),
+};
+
+String _storageStatus(bool loading, bool unreadable) {
+  if (loading) return 'loading';
+  return unreadable ? 'unreadable' : 'ready';
+}
 
 Map<String, dynamic> queueExecutionJson(QueueExecutionState state) => {
   'status': state.status.name,

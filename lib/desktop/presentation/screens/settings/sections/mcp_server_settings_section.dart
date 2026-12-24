@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../shared/themes/design_tokens.dart';
+import '../../../../../design_system/theme/design_tokens.dart';
 import 'mcp_server/mcp_server_clients_card.dart';
 import 'mcp_server/mcp_server_connection_card.dart';
 import 'mcp_server/mcp_server_permission_card.dart';

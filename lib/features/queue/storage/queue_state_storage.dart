@@ -7,7 +7,7 @@ import '../../../core/constants/storage_keys.dart';
 import '../data/models/queue/replication_task.dart';
 
 import '../data/models/queue/failure_handling_strategy.dart';
-import '../../../core/storage/base_hive_storage.dart';
+import '../../../infrastructure/storage/base_hive_storage.dart';
 import 'replication_queue_startup_gate.dart';
 
 part 'queue_state_storage.g.dart';
@@ -65,8 +65,9 @@ class QueueExecutionStateData {
           : FailureHandlingStrategy.skip,
       isPaused: json['isPaused'] as bool? ?? false,
       currentTaskId: json['currentTaskId'] as String?,
-      failedTaskIds:
-          (json['failedTaskIds'] as List<dynamic>?)?.cast<String>() ?? [],
+      failedTaskIds: List<String>.from(
+        json['failedTaskIds'] as List? ?? const [],
+      ),
     );
   }
 
@@ -104,32 +105,43 @@ class QueueStateStorage extends BaseHiveStorage<void> {
   Box<String> get _queueStateBox =>
       Hive.box<String>(StorageKeys.queueExecutionStateBox);
 
+  bool _lastExecutionStateLoadUnreadable = false;
+  bool get lastExecutionStateLoadUnreadable =>
+      _lastExecutionStateLoadUnreadable;
+
   /// 保存执行状态
   Future<void> saveExecutionState(QueueExecutionStateData state) async {
+    if (_lastExecutionStateLoadUnreadable) {
+      throw const FormatException('队列执行状态不可读');
+    }
     final jsonString = jsonEncode(state.toJson());
     await _queueStateBox.put(StorageKeys.queueExecutionStateData, jsonString);
   }
 
   /// 加载执行状态（同步加载）
   QueueExecutionStateData loadExecutionState() {
+    ReplicationQueueStartupGate.checkReadable(
+      'QueueStateStorage.loadExecutionState',
+    );
+    _lastExecutionStateLoadUnreadable = false;
     try {
       final jsonString = _queueStateBox.get(
         StorageKeys.queueExecutionStateData,
       );
-
-      if (jsonString == null || jsonString.isEmpty) {
-        return const QueueExecutionStateData();
-      }
-
+      if (jsonString == null) return const QueueExecutionStateData();
       final json = jsonDecode(jsonString) as Map<String, dynamic>;
       return QueueExecutionStateData.fromJson(json);
     } catch (e) {
+      _lastExecutionStateLoadUnreadable = true;
       return const QueueExecutionStateData();
     }
   }
 
   /// 保存失败任务列表
   Future<void> saveFailedTasks(List<ReplicationTask> tasks) async {
+    if (_lastFailedTasksLoadUnreadable) {
+      throw const FormatException('队列失败池不可读');
+    }
     final taskList = ReplicationTaskList(tasks: tasks);
     final jsonString = jsonEncode(taskList.toJson());
     await _queueStateBox.put(StorageKeys.queueFailedTasksData, jsonString);
@@ -146,14 +158,11 @@ class QueueStateStorage extends BaseHiveStorage<void> {
       'QueueStateStorage.loadFailedTasks',
     );
     _lastFailedTasksLoadUnreadable = false;
+    final jsonString = _queueStateBox.get(StorageKeys.queueFailedTasksData);
+    if (jsonString == null) return [];
     try {
-      final jsonString = _queueStateBox.get(StorageKeys.queueFailedTasksData);
-
-      if (jsonString == null || jsonString.isEmpty) {
-        return [];
-      }
-
       final json = jsonDecode(jsonString) as Map<String, dynamic>;
+      if (json['tasks'] is! List) throw const FormatException('Missing tasks');
       final taskList = ReplicationTaskList.fromJson(json);
       return taskList.tasks;
     } catch (e) {

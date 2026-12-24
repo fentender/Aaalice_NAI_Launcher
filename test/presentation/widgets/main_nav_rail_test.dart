@@ -4,13 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nai_launcher/core/constants/app_version.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:nai_launcher/features/settings/providers/theme_provider.dart';
-import 'package:nai_launcher/shared/router/app_branch.dart';
-import 'package:nai_launcher/shared/widgets/navigation/main_nav_rail.dart';
+import 'package:nai_launcher/app/routing/app_branch.dart';
+import 'package:nai_launcher/app/shell/navigation/main_nav_rail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 class _MockNavigationShell extends Mock implements StatefulNavigationShell {

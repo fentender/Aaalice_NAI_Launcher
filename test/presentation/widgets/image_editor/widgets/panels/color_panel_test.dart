@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/adaptive_form_footer.dart';
+import 'package:nai_launcher/design_system/layouts/adaptive_form_footer.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/core/editor_state.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/widgets/panels/color_panel.dart';
 

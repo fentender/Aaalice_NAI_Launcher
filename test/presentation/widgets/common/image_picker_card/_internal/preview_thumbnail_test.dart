@@ -5,7 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/shared/widgets/common/image_picker_card/_internal/preview_thumbnail.dart';
+import 'package:nai_launcher/features/library/widgets/image_picker_card/_internal/preview_thumbnail.dart';
 
 import '../../../../../helpers/real_async_pump.dart';
 

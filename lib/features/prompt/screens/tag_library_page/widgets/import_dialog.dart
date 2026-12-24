@@ -10,13 +10,13 @@ import '../../../data/models/tag_library/import_plan.dart';
 import '../../../data/models/tag_library/tag_library_entry.dart';
 import '../../../data/services/tag_library_import_planner.dart';
 import '../../../data/services/tag_library_io_service.dart';
-import '../../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../providers/tag_library_page_provider.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
 import '../../../../../shared/widgets/common/menu_action_label.dart';
 import '../../../../../shared/widgets/common/surface_ink_well.dart';
-import '../../../../../shared/widgets/common/translated_tag_text.dart';
+import '../../../widgets/prompt/translated_tag_text.dart';
 import '../../../../../shared/widgets/library_export/library_selection_controller.dart';
 
 /// 导入对话框

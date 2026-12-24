@@ -14,7 +14,7 @@ import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_shared
 import 'package:nai_launcher/features/agent/data/models/agent/agent_settings.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_composer.dart';
 import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_panel_controller.dart';
 import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_panel_view_data.dart';
@@ -22,8 +22,8 @@ import 'package:nai_launcher/features/agent/agent_settings/providers/agent_setti
 import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/providers/web_access_provider.dart';
-import 'package:nai_launcher/shared/themes/core/layered_surface_style.dart';
-import 'package:nai_launcher/shared/themes/modules/color/palettes/grunge_palette.dart';
+import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
+import 'package:nai_launcher/design_system/theme/modules/color/palettes/grunge_palette.dart';
 import 'package:nai_launcher/shared/utils/dropped_file_reader.dart';
 import 'package:nai_launcher/shared/widgets/common/model_family_icon.dart';
 import 'package:nai_launcher/shared/widgets/common/ai_brand_icon.dart';

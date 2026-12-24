@@ -5,7 +5,7 @@ import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../../agent/data/models/agent/agent_settings.dart';
 import '../../../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../../../../l10n/app_localizations.dart';
-import '../../../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../../agent/agent_settings/providers/agent_settings_provider.dart';
 import '../../../../../prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
 import '../../../../../../shared/widgets/common/themed_confirm_dialog.dart';

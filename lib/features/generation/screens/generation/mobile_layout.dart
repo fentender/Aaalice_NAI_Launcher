@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/platform/platform_capabilities.dart';
-import '../../providers/generation/image_card_selection_provider.dart';
+import '../../../../infrastructure/platform/platform_capabilities.dart';
+import '../../presentation/providers/image_card_selection_provider.dart';
 import '../../providers/generation/image_generation_selectors.dart';
-import '../../providers/generation/image_workflow_controller.dart';
+import '../../../creation/application/image_workflow_controller.dart';
 import '../../providers/generation/workflow_panel_reveal_provider.dart';
 import '../../providers/image_generation_provider.dart';
 import '../../../../desktop/presentation/providers/krita/krita_bridge_notifier.dart';

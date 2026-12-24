@@ -133,8 +133,12 @@ abstract final class ReplicationTaskGenerationSnapshot {
   /// 复制任务用：引用同一组图片文件，不读写任何文件。
   static Map<String, dynamic> clone(Map<String, dynamic> snapshot) {
     _checkVersion(snapshot);
-    return _deepCopy(snapshot) as Map<String, dynamic>;
+    return freeze(snapshot);
   }
+
+  /// 任务持有自己的快照容器，界面与调用方只能通过队列操作编辑。
+  static Map<String, dynamic> freeze(Map<String, dynamic> snapshot) =>
+      _freeze(snapshot) as Map<String, dynamic>;
 
   /// 只改写提示词，图片槽位保持不变。
   static Map<String, dynamic> withTaskText(
@@ -270,12 +274,12 @@ abstract final class ReplicationTaskGenerationSnapshot {
     }
   }
 
-  static Object? _deepCopy(Object? value) => switch (value) {
-    final Map<dynamic, dynamic> map => <String, dynamic>{
+  static Object? _freeze(Object? value) => switch (value) {
+    final Map<dynamic, dynamic> map => Map<String, dynamic>.unmodifiable({
       for (final MapEntry(:key, :value) in map.entries)
-        key as String: _deepCopy(value),
-    },
-    final List<dynamic> list => [for (final item in list) _deepCopy(item)],
+        key as String: _freeze(value),
+    }),
+    final List<dynamic> list => List<dynamic>.unmodifiable(list.map(_freeze)),
     _ => value,
   };
 

@@ -3,14 +3,14 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_album.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_category.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/gallery_album.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/gallery_category.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/gallery/providers/gallery_album_provider.dart';
-import 'package:nai_launcher/features/gallery/providers/gallery_category_provider.dart';
-import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
-import 'package:nai_launcher/features/gallery/screens/local_gallery/local_gallery_category_panel.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_sidebar.dart';
+import 'package:nai_launcher/features/library/providers/gallery_album_provider.dart';
+import 'package:nai_launcher/features/library/providers/gallery_category_provider.dart';
+import 'package:nai_launcher/features/library/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/features/library/screens/local_gallery/local_gallery_category_panel.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/gallery_sidebar.dart';
 
 void main() {
   final now = DateTime(2026);

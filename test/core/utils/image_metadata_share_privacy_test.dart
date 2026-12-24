@@ -5,10 +5,10 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/features/gallery/utils/image_save_utils.dart';
+import 'package:nai_launcher/features/library/utils/image_save_utils.dart';
 import 'package:nai_launcher/core/utils/image_share_sanitizer.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata/image_metadata_container_codec.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/image_metadata_container_codec.dart';
 
 const _secret = 'PRIVATE_METADATA_295_\u4e2d\u6587';
 

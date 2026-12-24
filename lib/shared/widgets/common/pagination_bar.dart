@@ -1,12 +1,12 @@
 import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
-import 'package:nai_launcher/shared/themes/core/layered_surface_style.dart';
+import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
 import 'package:nai_launcher/shared/widgets/common/ink_host.dart';
 import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_sidebar.dart';
+import 'package:nai_launcher/design_system/collection_footer_surface.dart';
 
 /// Enhanced pagination bar with complete navigation features
 /// 增强分页栏，包含完整的导航功能
@@ -207,7 +207,7 @@ class _PaginationBarState extends State<PaginationBar> {
             ),
           );
           if (!widget.tonalCard) return bar;
-          return GalleryCollectionFooterSurface(child: bar);
+          return CollectionFooterSurface(child: bar);
         },
       ),
     );

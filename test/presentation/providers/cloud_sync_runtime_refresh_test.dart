@@ -6,15 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/settings/providers/cloud_sync/cloud_sync_runtime_refresh.dart';
 import 'package:nai_launcher/features/settings/providers/history_click_behavior_provider.dart';
 import 'package:nai_launcher/core/utils/locale_provider.dart';
-import 'package:nai_launcher/features/gallery/providers/online_gallery_output_filter_provider.dart';
+import 'package:nai_launcher/features/library/providers/online_gallery_output_filter_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/tag_library_page_provider.dart';
 import 'package:nai_launcher/features/settings/providers/theme_provider.dart';
 import 'package:nai_launcher/features/settings/providers/watermark_settings_provider.dart';
-import 'package:nai_launcher/shared/themes/app_theme.dart';
+import 'package:nai_launcher/design_system/theme/app_theme.dart';
 import 'package:nai_launcher/features/prompt/data/models/tag_library/tag_library_entry.dart';
 import 'package:nai_launcher/features/settings/data/models/watermark/watermark_settings.dart';
 

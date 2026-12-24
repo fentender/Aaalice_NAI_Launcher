@@ -1,11 +1,12 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:uuid/uuid.dart';
 
-import '../../../../core/storage/secure_storage_service.dart';
+import '../../../../infrastructure/storage/secure_storage_service.dart';
 import '../../../model_catalog/model_catalog.dart';
 import '../../../model_catalog/showroom_cache.dart';
-import '../../data/datasources/remote/local_image_api.dart';
+import '../../../../infrastructure/gateway/local_image_api.dart';
 
 final class ComputerConnection {
   ComputerConnection(this.storage, {ShowroomCache? cache})
@@ -21,13 +22,65 @@ final class ComputerConnection {
   ModelCatalog? cachedCatalog;
   LocalImageApi? get api => catalog?.api;
   ModelCatalog? get activeCatalog => catalog ?? cachedCatalog;
-  final receipts = <String, LocalGenerationReceipt>{};
   // 仅复用本次连接签发且仍由客户端持有的图片。
-  var resources = Expando<String>();
-  final agentJobs = <String, Map<String, dynamic>?>{};
+  var _resources = Expando<String>();
+  final _candidateReceipts = <String, LocalGenerationReceipt?>{};
   bool _closed = false;
 
   String _peerKeyFor(String addr) => addr.trim();
+
+  String? resourceFor(Uint8List bytes) => _resources[bytes];
+
+  LocalGenerationReceipt? receiptFor(String resource) =>
+      _candidateReceipts[resource];
+
+  void checkCurrent(LocalImageApi connection) {
+    if (_closed || api != connection) {
+      throw const FormatException('已更换电脑连接');
+    }
+  }
+
+  void checkCandidates(LocalImageApi connection, Iterable<String> resources) {
+    checkCurrent(connection);
+    if (!resources.every(_candidateReceipts.containsKey)) {
+      throw const FormatException('包含尚未查收的助手候选资源');
+    }
+  }
+
+  void rememberResources(
+    LocalImageApi connection,
+    Iterable<(Uint8List, String)> resources,
+  ) {
+    if (_closed || api != connection) return;
+    for (final (bytes, id) in resources) {
+      _resources[bytes] = id;
+    }
+  }
+
+  void rememberAgentOutputs(
+    LocalImageApi connection,
+    Map<String, dynamic> result, {
+    Map<String, dynamic>? source,
+  }) {
+    checkCurrent(connection);
+    if (result['status'] != 'completed') return;
+    final receipt = result.containsKey('workflow')
+        ? LocalGenerationReceipt.fromJson({
+            ...result,
+            if (source != null) 'upscaleSource': source,
+          })
+        : null;
+    for (final group in (result['outputs'] as Map).values) {
+      for (final item in group as List) {
+        if (item case {
+          'resource': final String id,
+          'type': 'image' || 'mask',
+        }) {
+          _candidateReceipts[id] = receipt;
+        }
+      }
+    }
+  }
 
   Future<String?> saved() => storage().read(_key);
 
@@ -42,28 +95,31 @@ final class ComputerConnection {
       _peerKeyFor(address),
     );
     if (cachedCatalog != null) onCached?.call();
-    await _open(address, code);
-    if (_closed) return;
-    if (target == null) await _save(const Uuid().v4());
+    await _open(
+      address,
+      code,
+      target ?? const Uuid().v4(),
+      persist: target == null,
+    );
   }
 
   Future<bool> connect(String nextAddress, String nextCode) async {
     final changed = address != nextAddress || code != nextCode;
-    await _open(nextAddress, nextCode);
-    if (_closed) return false;
-    await _save(changed ? const Uuid().v4() : target ?? const Uuid().v4());
-    return changed;
-  }
-
-  Future<void> _save(String id) async {
-    target = id;
-    await storage().write(
-      _key,
-      jsonEncode({'address': address, 'code': code, 'target': id}),
+    await _open(
+      nextAddress,
+      nextCode,
+      changed ? const Uuid().v4() : target ?? const Uuid().v4(),
+      persist: true,
     );
+    return !_closed && changed;
   }
 
-  Future<void> _open(String nextAddress, String nextCode) async {
+  Future<void> _open(
+    String nextAddress,
+    String nextCode,
+    String nextTarget, {
+    required bool persist,
+  }) async {
     final next = LocalImageApi(nextAddress, nextCode);
     final peerKey = _peerKeyFor(nextAddress);
     final samePeer = address == nextAddress && code == nextCode;
@@ -79,26 +135,40 @@ final class ComputerConnection {
         peerKey: peerKey,
       );
       if (_closed) return;
+      if (persist) {
+        await storage().write(
+          _key,
+          jsonEncode({
+            'address': nextAddress,
+            'code': nextCode,
+            'target': nextTarget,
+          }),
+        );
+        if (_closed) return;
+      }
       api?.close();
-      receipts.clear();
-      resources = Expando<String>();
-      if (!samePeer) agentJobs.clear();
+      _candidateReceipts.clear();
+      _resources = Expando<String>();
       catalog = loaded;
       cachedCatalog = null;
       address = nextAddress;
       code = nextCode;
+      target = nextTarget;
     } finally {
       if (api != next) next.close();
     }
   }
 
   Future<void> refresh() async {
-    catalog = await ModelCatalog.load(
-      api!,
+    final connection = api!;
+    final next = await ModelCatalog.load(
+      connection,
       existing: catalog,
       cache: _cache,
       peerKey: _peerKeyFor(address),
     );
+    checkCurrent(connection);
+    catalog = next;
   }
 
   void patchCard(Map<String, dynamic> card) {
@@ -111,5 +181,7 @@ final class ComputerConnection {
   void close() {
     _closed = true;
     api?.close();
+    _candidateReceipts.clear();
+    _resources = Expando<String>();
   }
 }

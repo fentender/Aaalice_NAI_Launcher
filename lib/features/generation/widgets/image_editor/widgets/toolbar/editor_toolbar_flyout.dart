@@ -7,8 +7,8 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 
 import '../../../../../../shared/utils/localization_extension.dart';
-import '../../../../../../shared/adaptive/interaction_policy.dart';
-import '../../../../../../shared/themes/design_tokens.dart';
+import '../../../../../../design_system/layouts/interaction_policy.dart';
+import '../../../../../../design_system/theme/design_tokens.dart';
 
 /// 二级菜单里的一项
 @immutable

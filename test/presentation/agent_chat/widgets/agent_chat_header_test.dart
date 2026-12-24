@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/agent/agent/harness/session/session_types.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_session_view.dart';
 import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_header.dart';

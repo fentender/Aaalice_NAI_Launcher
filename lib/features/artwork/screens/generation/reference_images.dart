@@ -3,12 +3,11 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../shared/themes/core/layered_surface_style.dart';
-import '../../../../shared/themes/creation_theme.dart';
-import '../../../../shared/themes/theme_extension.dart';
+import '../../../../design_system/theme/core/layered_surface_style.dart';
+import '../../../../design_system/theme/theme_extension.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/utils/single_line_text_width.dart';
-import '../../../../shared/widgets/common/card_action_buttons.dart';
+import '../../../library/widgets/image_card/card_action_buttons.dart';
 import '../../../../shared/widgets/common/image_viewport_surface.dart';
 import '../../../generation/screens/generation/widgets/creation_controls.dart';
 import '../../creation_material.dart';
@@ -70,7 +69,7 @@ class ReferenceStrip extends StatelessWidget {
 
   Future<void> preview(BuildContext context, int index) async {
     final l = context.l10n;
-    final colors = CreationTheme.of(context).colorScheme;
+    final colors = Theme.of(context).colorScheme;
     final replace = await showDialog<bool>(
       context: context,
       builder: (ctx) => Dialog.fullscreen(

@@ -2,15 +2,15 @@ import '../../../../../shared/selection/card_selection_scope.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../shared/widgets/common/image_viewport_surface.dart';
-import '../../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../../design_system/theme/core/layered_surface_style.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../data/models/tag_library/tag_library_entry.dart';
-import '../../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
 import '../../../../../shared/widgets/common/library_card_badges.dart';
-import '../../../../../shared/widgets/common/thumbnail_display.dart';
+import '../../../../../design_system/thumbnail_display.dart';
 import '../../../widgets/tag_library/tag_library_entry_hover_preview.dart';
 
 enum _EntryAction { select, send, edit, favorite, classify, copy, delete }

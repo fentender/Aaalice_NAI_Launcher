@@ -5,8 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/app/router/app_router_config.dart';
-import 'package:nai_launcher/shared/router/app_routes.dart';
+import 'package:nai_launcher/app/routing/app_router_config.dart';
+import 'package:nai_launcher/app/routing/app_routes.dart';
 
 void main() {
   testWidgets('appRouter sends an unknown location to its error entry', (
@@ -35,6 +35,7 @@ void main() {
       final harness = _RouterHarness();
       addTearDown(harness.dispose);
       final nestedRouter = GoRouter(
+        navigatorKey: harness.router.routerDelegate.navigatorKey,
         initialLocation: path,
         routes: [
           GoRoute(

@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'app/bootstrap.dart';
+import 'app/bootstrap/bootstrap.dart';
 import 'core/utils/app_error_reporter.dart';
 
 void main() {

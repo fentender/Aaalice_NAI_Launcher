@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/storage/secure_storage_unavailable_exception.dart';
+import 'package:nai_launcher/infrastructure/storage/secure_storage_unavailable_exception.dart';
 import 'package:nai_launcher/desktop/core/storage/windows/dpapi_json_file_store.dart';
 import 'package:path/path.dart' as p;
 

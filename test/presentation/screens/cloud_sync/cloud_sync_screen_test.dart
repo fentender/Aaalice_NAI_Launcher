@@ -8,7 +8,7 @@ import 'package:nai_launcher/features/settings/cloud_sync/cloud_drive_provider.d
 import 'package:nai_launcher/features/settings/cloud_sync/oauth/cloud_drive_oauth_client.dart';
 import 'package:nai_launcher/features/settings/cloud_sync/oauth/cloud_drive_oauth_config.dart';
 import 'package:nai_launcher/features/settings/cloud_sync/oauth/cloud_drive_oauth_models.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/settings/providers/cloud_sync/cloud_sync_flight_gate.dart';
 import 'package:nai_launcher/features/settings/providers/cloud_sync/cloud_sync_provider_wiring.dart';

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../../core/platform/image_file_picker.dart';
+import '../../../../../infrastructure/platform/image_file_picker.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../providers/generation/local_workflow_draft.dart';
 import '../../../utils/nai_resolution_adapter.dart';

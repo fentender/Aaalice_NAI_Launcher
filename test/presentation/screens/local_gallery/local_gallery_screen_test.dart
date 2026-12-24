@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/providers/bulk_operation_provider.dart';
-import 'package:nai_launcher/features/gallery/providers/gallery_category_provider.dart';
-import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
-import 'package:nai_launcher/features/gallery/screens/local_gallery/local_gallery_view_model.dart';
+import 'package:nai_launcher/features/library/providers/bulk_operation_provider.dart';
+import 'package:nai_launcher/features/library/providers/gallery_category_provider.dart';
+import 'package:nai_launcher/features/library/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/features/library/screens/local_gallery/local_gallery_view_model.dart';
 
 void main() {
   LocalGalleryViewModel buildViewModel(

@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import '../../../../../core/database/asset_database_manager.dart';
+import '../../../../../infrastructure/database/asset_database_manager.dart';
 import '../../../../../core/utils/app_logger.dart';
 import '../../../../../core/utils/kaomoji_tags.dart';
 import '../../models/prompt/weighted_tag.dart';

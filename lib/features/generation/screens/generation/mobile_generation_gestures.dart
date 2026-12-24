@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/themes/design_tokens.dart';
-import '../../../../shared/themes/theme_extension.dart';
+import '../../../../design_system/theme/design_tokens.dart';
+import '../../../../design_system/theme/theme_extension.dart';
 import '../../../../shared/widgets/common/drag_claim_notification.dart';
 
 class MobileGenerationGestures extends StatelessWidget {

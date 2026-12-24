@@ -10,21 +10,21 @@ import 'package:image/image.dart' as img;
 import 'package:nai_launcher/core/utils/image_share_sanitizer.dart';
 import 'package:nai_launcher/features/generation/providers/copy_drag_watermark_provider.dart';
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_stream_chunk.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/features/generation/providers/generation/image_card_selection_provider.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
+import 'package:nai_launcher/features/generation/presentation/providers/image_card_selection_provider.dart';
 import 'package:nai_launcher/features/generation/providers/generation/preview_selection_provider.dart';
 import 'package:nai_launcher/features/settings/providers/history_click_behavior_provider.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/history_panel.dart';
-import 'package:nai_launcher/shared/widgets/common/image_detail/components/detail_image_page.dart';
-import 'package:nai_launcher/shared/widgets/common/image_detail/components/detail_top_bar.dart';
+import 'package:nai_launcher/features/library/widgets/image_detail/components/detail_image_page.dart';
+import 'package:nai_launcher/features/library/widgets/image_detail/components/detail_top_bar.dart';
 import 'package:nai_launcher/shared/widgets/common/image_card_hover_motion.dart';
-import 'package:nai_launcher/shared/widgets/common/image_detail/image_detail_viewer.dart';
-import 'package:nai_launcher/shared/widgets/common/selectable_image_card.dart';
+import 'package:nai_launcher/features/library/widgets/image_detail/image_detail_viewer.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/selectable_image_card.dart';
 import 'package:nai_launcher/shared/widgets/common/workspace_panel_header.dart';
 
 void main() {

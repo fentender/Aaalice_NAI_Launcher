@@ -5,12 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart';
-import 'package:nai_launcher/features/gallery/data/services/gallery/gallery_filter_service.dart';
-import 'package:nai_launcher/features/gallery/data/services/gallery/gallery_stream_scanner.dart';
-import 'package:nai_launcher/features/gallery/data/services/gallery/unified_gallery_service.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata/isolate_metadata_service.dart';
-import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/features/library/data/services/gallery/gallery_filter_service.dart';
+import 'package:nai_launcher/features/library/data/services/gallery/gallery_stream_scanner.dart';
+import 'package:nai_launcher/features/library/data/services/gallery/unified_gallery_service.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/isolate_metadata_service.dart';
+import 'package:nai_launcher/features/library/providers/local_gallery_provider.dart';
 import 'package:path/path.dart' as p;
 
 import '../../helpers/gallery_database_sandbox.dart';

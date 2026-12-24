@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../../design_system/layouts/interaction_policy.dart';
 
 import '../../../data/models/tag_library/tag_library_entry.dart';
-import '../../../../../shared/widgets/common/thumbnail_display.dart';
-import '../../../../../shared/widgets/common/translated_tag_text.dart';
+import '../../../../../design_system/thumbnail_display.dart';
+import '../translated_tag_text.dart';
 
 /// 词库条目菜单项组件
 ///

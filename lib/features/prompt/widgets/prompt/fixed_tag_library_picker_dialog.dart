@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
 import '../../data/models/tag_library/tag_library_entry.dart';
-import '../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../shared/adaptive/window_size_class.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../design_system/layouts/window_size_class.dart';
 import '../../../../shared/widgets/common/adaptive_dialog_frame.dart';
 import '../../../../shared/widgets/common/themed_input.dart';
-import '../../../../shared/widgets/common/translated_tag_text.dart';
+import 'translated_tag_text.dart';
 import '../tag_library/tag_library_entry_hover_preview.dart';
 
 class FixedTagLibraryPickerDialog extends StatefulWidget {

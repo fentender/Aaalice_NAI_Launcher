@@ -7,7 +7,7 @@ import 'package:hive_ce/hive_ce.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
-import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/infrastructure/gateway/local_image_api.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/prompt/data/services/fixed_tag/fixed_tag_usage_record_store.dart';
 import 'package:nai_launcher/features/generation/providers/generation/derivative_image_adopter.dart';

@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../../shared/utils/dropped_file_reader.dart';
-import '../../../../shared/widgets/drop/image_paste_shortcuts.dart';
+import '../../../../app/composition/drop/image_paste_shortcuts.dart';
 import '../services/agent_chat_inline_image_policy.dart';
 
 class _AgentChatPasteIntent extends Intent {

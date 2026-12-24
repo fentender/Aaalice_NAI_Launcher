@@ -8,8 +8,12 @@ import 'package:nai_launcher/features/agent/agent/harness/harness_types.dart';
 import 'package:nai_launcher/features/agent/agent/harness/skills.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart'
     show ImageParams;
-import 'package:nai_launcher/features/agent/agent_chat/services/prompt_toolbox.dart';
+import 'package:nai_launcher/features/prompt/agent_chat/services/prompt_toolbox.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/skill_toolbox.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
+
+import '../../../helpers/memory_local_storage.dart';
 
 final _refProvider = Provider<Ref>((ref) => ref);
 
@@ -37,10 +41,7 @@ void main() {
     await File(
       '${root.path}${Platform.pathSeparator}secret.txt',
     ).writeAsString('outside');
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-    final toolbox = PromptToolbox(
-      container.read(_refProvider),
+    final toolbox = SkillToolbox(
       skills: {
         'demo-skill': HarnessSkill(
           name: 'demo-skill',
@@ -86,10 +87,7 @@ void main() {
   });
 
   test('read_skill redacts absolute paths from instructions', () async {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-    final tool = PromptToolbox(
-      container.read(_refProvider),
+    final tool = SkillToolbox(
       skills: const {
         'demo': HarnessSkill(
           name: 'demo',
@@ -107,10 +105,7 @@ void main() {
   });
 
   test('get_skill_diagnostics exposes the latest load warnings', () async {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-    final tool = PromptToolbox(
-      container.read(_refProvider),
+    final tool = SkillToolbox(
       skillDiagnostics: const [
         SkillDiagnostic(
           code: SkillDiagnosticCode.invalidMetadata,
@@ -132,6 +127,7 @@ void main() {
   test('prompt results carry the same JSON in text and details', () async {
     final container = ProviderContainer(
       overrides: [
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
         generationParamsNotifierProvider.overrideWith(
           _RecordingGenerationParamsNotifier.new,
         ),

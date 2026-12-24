@@ -4,10 +4,10 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 
-import '../../../../../../shared/adaptive/interaction_policy.dart';
-import '../../../../../../shared/widgets/common/image_card_action.dart';
-import '../../../../../../shared/widgets/common/image_card_action_dispatch.dart';
-import '../../../../../../shared/widgets/common/image_card_batch_scope.dart';
+import '../../../../../../design_system/layouts/interaction_policy.dart';
+import '../../../../../library/widgets/image_card/image_card_action.dart';
+import '../../../../../library/widgets/image_card/image_card_action_dispatch.dart';
+import '../../../../../library/widgets/image_card/image_card_batch_scope.dart';
 
 class HistoryPanelBottomActions extends StatelessWidget {
   const HistoryPanelBottomActions({

@@ -6,10 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../../../shared/adaptive/adaptive_form_footer.dart';
-import '../../../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../../../shared/adaptive/content_sized_adaptive_form.dart';
-import '../../../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../../../design_system/layouts/adaptive_form_footer.dart';
+import '../../../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../../../design_system/layouts/content_sized_adaptive_form.dart';
+import '../../../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../../prompt/prompt_assistant/services/prompt_assistant_service.dart';
 import '../../../../../prompt/prompt_assistant/services/provider_adapters/xai/xai_oauth_client.dart';

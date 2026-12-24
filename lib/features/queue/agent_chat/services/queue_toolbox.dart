@@ -16,6 +16,7 @@ enum QueueControlPreparationKind { start, resume }
 class QueueControlPreparation {
   QueueControlPreparation({
     required this.kind,
+    required this.sessionId,
     required this.taskIds,
     required this.taskFingerprints,
   }) : id = const Uuid().v4(),
@@ -24,6 +25,7 @@ class QueueControlPreparation {
   final String id;
   final DateTime createdAt;
   final QueueControlPreparationKind kind;
+  final String sessionId;
   final List<String> taskIds;
   final List<String> taskFingerprints;
 }
@@ -36,21 +38,24 @@ class QueueControlRuntime {
     return value;
   }
 
-  QueueControlPreparation? take(String id) => _values.remove(id);
-
-  QueueControlPreparation? get(String id) => _values[id];
+  QueueControlPreparation? take(String sessionId, String id) {
+    if (_values[id]?.sessionId != sessionId) return null;
+    return _values.remove(id);
+  }
 }
 
 /// Full lifecycle controls for the application's persistent generation queue.
 class QueueToolbox {
-  QueueToolbox(this._ref, this._runtime);
+  QueueToolbox(this._ref, this._runtime, {required this.activeSessionId});
 
   final Ref _ref;
   final QueueControlRuntime _runtime;
+  final String Function() activeSessionId;
 
   List<AgentTool> tools() => [
     _inspectQueue(),
     _inspectTask(),
+    enqueueCurrentCanvas(),
     _reorder(),
     _deleteTask(),
     _prepareControl(),
@@ -81,24 +86,37 @@ class QueueToolbox {
       final queue = _ref.read(replicationQueueNotifierProvider);
       final execution = _ref.read(queueExecutionNotifierProvider);
       final limit = (params['limit'] as int? ?? 50).clamp(1, 100);
-      return agentToolJsonResult({
-        'ok': true,
-        'execution': queueExecutionJson(execution),
+      final storage = queueStorageJson(queue);
+      final snapshot = {
+        'storage': storage,
+        if (storage['execution'] == 'ready')
+          'execution': queueExecutionJson(execution),
         'capacity': kMaxQueueCapacity,
-        'remaining_capacity': queue.remainingCapacity,
-        'pending': [
-          for (final task in queue.tasks.take(limit)) replicationTaskJson(task),
-        ],
-        'failed': [
-          for (final task in queue.failedTasks.take(limit))
-            replicationTaskJson(task),
-        ],
+        if (storage['pending'] == 'ready') ...{
+          'remaining_capacity': queue.remainingCapacity,
+          'pending': [
+            for (final task in queue.tasks.take(limit))
+              replicationTaskJson(task),
+          ],
+        },
+        if (storage['failed'] == 'ready')
+          'failed': [
+            for (final task in queue.failedTasks.take(limit))
+              replicationTaskJson(task),
+          ],
         if (params['include_completed'] == true)
           'completed': [
             for (final task in queue.completedTasks.reversed.take(limit))
               replicationTaskJson(task),
           ],
-      });
+      };
+      return storage.values.every((status) => status == 'ready')
+          ? agentToolJsonResult({'ok': true, ...snapshot})
+          : agentToolError(
+              'queue_storage_unavailable',
+              'Part of the queue state is loading or could not be read.',
+              details: snapshot,
+            );
     },
   );
 
@@ -110,13 +128,84 @@ class QueueToolbox {
         'The snapshot summary does not check referenced images; see inspect_generation_queue.',
     parameters: _taskIdSchema,
     executeFn: (_, params) async {
-      final task = _findTask(params['task_id'] as String);
-      return task == null
-          ? agentToolError('not_found', 'Queue task not found.')
-          : agentToolJsonResult({
-              'ok': true,
-              'task': replicationTaskJson(task, full: true),
-            });
+      final queue = _ref.read(replicationQueueNotifierProvider);
+      final id = params['task_id'] as String;
+      final task = [
+        ...queue.tasks,
+        ...queue.failedTasks,
+        ...queue.completedTasks,
+      ].where((task) => task.id == id).firstOrNull;
+      if (task != null) {
+        return agentToolJsonResult({
+          'ok': true,
+          'task': replicationTaskJson(task, full: true),
+        });
+      }
+      if (queue.isLoading ||
+          queue.queueUnreadable ||
+          queue.failedTasksUnreadable) {
+        return agentToolError(
+          'queue_storage_unavailable',
+          'A queue storage section could not be checked for this task.',
+          details: {'storage': queueStorageJson(queue)},
+        );
+      }
+      return agentToolError('not_found', 'Queue task not found.');
+    },
+  );
+
+  DefinedAgentTool enqueueCurrentCanvas({
+    String? Function()? blockedReason,
+  }) => DefinedAgentTool(
+    name: 'enqueue_current_canvas',
+    label: 'Add Current Canvas to Queue',
+    description:
+        'Save the current canvas as one immutable queue task after user '
+        'approval. The canvas batch_size controls images within this one '
+        'task. For separate tasks, enqueue each intended canvas snapshot '
+        'separately. Does not request generation or start the queue.',
+    parameters: toolboxObject(),
+    executionModeOverride: ToolExecutionMode.sequential,
+    executeFn: (_, _) async {
+      if (blockedReason?.call() case final reason?) {
+        return agentToolError('canvas_enqueue_blocked', reason);
+      }
+      final EnqueueResult result;
+      try {
+        result = await _ref
+            .read(replicationQueueNotifierProvider.notifier)
+            .addCurrentCanvas();
+      } on FormatException catch (error) {
+        return agentToolError('canvas_not_ready', error.message);
+      }
+      if (result.queuedTaskIds case [final id]) {
+        return agentToolJsonResult({
+          'ok': true,
+          'status': 'queued',
+          'task_id': id,
+          'task_count': 1,
+        });
+      }
+      if (result.startedTaskIds case [final id]) {
+        return agentToolError(
+          'queue_persistence_failed_after_claim',
+          'The queue already took ownership of this task before the '
+              'initial save failed. Inspect this task; do not enqueue it again.',
+          details: {'task_id': id, 'index_saved': result.indexSaved},
+        );
+      }
+      if (result.accepted == 0) {
+        return agentToolError('queue_full', 'The queue accepted no task.');
+      }
+      return agentToolError(
+        result.failure != null ? 'queue_persistence_failed' : 'queue_changed',
+        'The task did not remain queued.',
+        details: {
+          'failed_task_ids': result.failedTaskIds,
+          'withdrawn_task_ids': result.withdrawnTaskIds,
+          'removed_task_ids': result.removedTaskIds,
+        },
+      );
     },
   );
 
@@ -143,14 +232,11 @@ class QueueToolbox {
           .read(replicationQueueNotifierProvider.notifier)
           .reorder(oldIndex, params['new_index'] as int);
       return moved
-          ? agentToolJsonResult({
-              'ok': true,
-              'task_id': params['task_id'],
-              'new_index': params['new_index'],
-            })
+          ? agentToolJsonResult({'ok': true, 'task_id': params['task_id']})
           : agentToolError(
-              'not_pending',
-              'Only pending tasks can be reordered.',
+              'reorder_rejected',
+              'The task could not be reordered. Check that it is pending, '
+                  'unlocked, and the position is within the queue.',
             );
     },
   );
@@ -203,12 +289,23 @@ class QueueToolbox {
       final kind = QueueControlPreparationKind.values.firstWhere(
         (value) => value.name == params['action'],
       );
-      final tasks = _activeTasks().toList();
+      final sessionId = activeSessionId();
+      final queue = _ref.read(replicationQueueNotifierProvider);
+      if (queue.isLoading ||
+          queue.queueUnreadable ||
+          queue.executionUnreadable) {
+        return agentToolError(
+          'queue_storage_unavailable',
+          'The queue or its execution state could not be checked.',
+          details: {'storage': queueStorageJson(queue)},
+        );
+      }
+      final tasks = queue.tasks;
       if (tasks.isEmpty) {
         return agentToolError('queue_empty', 'Queue is empty.');
       }
       final fingerprints = await _taskFingerprints(tasks);
-      if (!_sameActiveTasks(tasks)) {
+      if (sessionId != activeSessionId() || !_sameActiveTasks(tasks)) {
         return agentToolError(
           'queue_changed',
           'Queue changed during preparation; prepare it again.',
@@ -217,6 +314,7 @@ class QueueToolbox {
       final preparation = _runtime.add(
         QueueControlPreparation(
           kind: kind,
+          sessionId: sessionId,
           taskIds: tasks.map((task) => task.id).toList(),
           taskFingerprints: fingerprints,
         ),
@@ -371,6 +469,7 @@ class QueueToolbox {
         );
       }
       final preparation = _runtime.take(
+        activeSessionId(),
         params['queue_preparation_id'] as String,
       );
       if (preparation == null || preparation.kind != kind) {
@@ -397,7 +496,9 @@ class QueueToolbox {
       final notifier = _ref.read(queueExecutionNotifierProvider.notifier);
       final (code, message) = switch (await action(
         notifier,
-        () => _sameActiveTasks(currentTasks),
+        () =>
+            preparation.sessionId == activeSessionId() &&
+            _sameActiveTasks(currentTasks),
       )) {
         QueueStartResult.started => (null, null),
         QueueStartResult.queueChanged => (
@@ -440,15 +541,6 @@ class QueueToolbox {
       });
     },
   );
-
-  ReplicationTask? _findTask(String id) {
-    final state = _ref.read(replicationQueueNotifierProvider);
-    return [
-      ...state.tasks,
-      ...state.failedTasks,
-      ...state.completedTasks,
-    ].where((task) => task.id == id).firstOrNull;
-  }
 
   List<ReplicationTask> _activeTasks() =>
       _ref.read(replicationQueueNotifierProvider).tasks;

@@ -5,8 +5,8 @@ import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/gallery/data/services/local_onnx_model_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/library/data/services/local_onnx_model_service.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 

@@ -4,12 +4,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/cache/online_gallery_detail_coordinator.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_item.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/features/library/cache/online_gallery_detail_coordinator.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gallery_item.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gallery_source.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/gallery/screens/online_gallery/gallery_grid_item.dart';
-import 'package:nai_launcher/features/gallery/widgets/online_gallery/online_gallery_image_placeholder.dart';
+import 'package:nai_launcher/features/library/screens/online_gallery/gallery_grid_item.dart';
+import 'package:nai_launcher/features/library/widgets/online_gallery/online_gallery_image_placeholder.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 void main() {

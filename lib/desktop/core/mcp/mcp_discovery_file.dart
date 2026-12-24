@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import '../../../core/platform/launcher_discovery_directory.dart';
-import '../../../core/platform/owner_only_permissions.dart';
+import '../../../infrastructure/platform/launcher_discovery_directory.dart';
+import '../../../infrastructure/platform/owner_only_permissions.dart';
 import 'mcp_server_constants.dart';
 
 /// Contents of `mcp-server.json`, the handshake file the stdio proxy reads.

@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/constants/storage_keys.dart';
-import '../../../../core/storage/local_storage_service.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../data/models/image/image_params.dart';
 

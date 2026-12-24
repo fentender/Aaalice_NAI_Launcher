@@ -8,10 +8,10 @@ import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
-import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/features/creation/application/image_workflow_controller.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_request_resolution.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/features/generation/services/image_workflow_launcher.dart';
+import 'package:nai_launcher/app/composition/workflows/image_workflow_launcher.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/image_editor_types.dart';
 
 void main() {

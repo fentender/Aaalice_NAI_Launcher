@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/gallery/providers/online_gallery_output_filter_provider.dart';
-import 'package:nai_launcher/features/gallery/widgets/online_gallery/output_filter_settings_panel.dart';
-import 'package:nai_launcher/features/gallery/widgets/online_gallery/gallery_tag_rules_editor.dart';
+import 'package:nai_launcher/features/library/providers/online_gallery_output_filter_provider.dart';
+import 'package:nai_launcher/features/library/widgets/online_gallery/output_filter_settings_panel.dart';
+import 'package:nai_launcher/features/library/widgets/online_gallery/gallery_tag_rules_editor.dart';
 
 void main() {
   testWidgets('adds multiple output filter tags from one input', (

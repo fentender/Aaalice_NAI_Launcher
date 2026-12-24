@@ -1,29 +1,27 @@
 import '../../../agent/agent_chat/widgets/agent_chat_entry_button.dart';
-import '../../../../shared/themes/core/input_surface_style.dart';
+import '../../../../design_system/theme/core/input_surface_style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../core/utils/decoded_image_size.dart';
-import '../../../../shared/widgets/common/card_action_buttons.dart';
+import '../../../library/widgets/image_card/card_action_buttons.dart';
 import '../../../generation/providers/generation/generation_view_state_provider.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
 import '../../../generation/screens/generation/widgets/creation_controls.dart';
 import '../../../generation/screens/generation/widgets/creation_action_row.dart';
 import '../../../generation/screens/generation/widgets/computer_progress.dart';
 import '../../../generation/screens/generation/widgets/local_generation_panel.dart';
-import '../../../../shared/widgets/common/image_card_action.dart';
-import '../../../../shared/widgets/common/image_card_context_menu.dart';
-import '../../../../shared/widgets/common/selectable_image_card.dart';
+import '../../../library/widgets/image_card/image_card_action.dart';
+import '../../../library/widgets/image_card/image_card_context_menu.dart';
+import '../../../library/widgets/image_card/selectable_image_card.dart';
 import '../../../model_catalog/model_selection.dart';
 import '../../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../model_catalog/screens/model_showroom.dart';
 import 'reference_images.dart';
-import '../../../generation/providers/generation/image_workflow_controller.dart';
+import '../../../creation/application/image_workflow_controller.dart';
 import '../../../generation/providers/image_generation_provider.dart';
-import 'creation_actions.dart';
-import '../../../generation/services/image_workflow_launcher.dart';
 import '../../../generation/screens/generation/mobile_generation_controller.dart';
-import '../../../generation/screens/generation/services/generation_save_service.dart';
+import '../../../library/presentation/generation_save_service.dart';
 import 'creation_home.dart';
 import 'studio_canvas_task_status.dart';
 import 'studio_inpaint.dart';
@@ -39,6 +37,24 @@ class StudioDock extends ConsumerWidget {
   final VoidCallback onShuffle;
   final MobileGenerationViewData data;
   final MobileGenerationController controller;
+
+  void _showOfflineDetails(BuildContext context) {
+    final l = context.l10n;
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l.localImage_title),
+        content: Text(l.localImage_offline),
+        scrollable: true,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l.common_close),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -132,6 +148,7 @@ class StudioDock extends ConsumerWidget {
               busy: executing,
               computer: pc,
               waitingForConnection: pc.restoringConnection,
+              onOfflineDetails: () => _showOfflineDetails(context),
             ),
             if (pc.trackingAgent) const AgentComputerProgress(),
           ],
@@ -160,12 +177,10 @@ class _CanvasSubmit extends ConsumerWidget {
     final active = data.isExecuting(pc);
     final hasWorkflow =
         pc.connected &&
-        pc.canvasDraft(pc.canvasOperation(workflow, params)) != null;
+        pc.canvas.canvasDraft(pc.canvas.canvasOperation(workflow, params)) !=
+            null;
     final canGenerate =
-        !active &&
-        !pc.hasJob &&
-        !pc.restoringConnection &&
-        hasWorkflow;
+        !active && !pc.hasJob && !pc.restoringConnection && hasWorkflow;
     return CreationSubmitButton(
       key: const ValueKey('studio-generate'),
       onPressed: canCancel
@@ -202,7 +217,7 @@ class _CanvasImageActionsState extends ConsumerState<CanvasImageActions> {
   Future<void> favorite(GeneratedImage image) async {
     setState(() => saving = true);
     try {
-      await toggleCreationFavorite(ref, image);
+      await GenerationSaveService.toggleFavorite(ref, image);
     } finally {
       if (mounted) setState(() => saving = false);
     }
@@ -388,8 +403,8 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
   ) => workflow.mode == ImageWorkflowMode.base
       ? referenceLimit(
           pc,
-          pc.selection,
-          preferred: pc.canvasDraft('img2img')?.model.id,
+          pc.canvas.selection,
+          preferred: pc.canvas.canvasDraft('img2img')?.model.id,
         )
       : 0;
 
@@ -397,7 +412,7 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
     final pc = ref.read(localGenerationProvider);
     final params = ref.read(generationParamsNotifierProvider);
     final workflow = ref.read(imageWorkflowControllerProvider);
-    final model = pc.selection;
+    final model = pc.canvas.selection;
     final limit = referenceCapacity(pc, workflow);
     if (limit > 0) {
       final result = await pickReferences(
@@ -406,13 +421,15 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
         current: [if (params.sourceImage case final source?) source],
         stillCurrent: () =>
             mounted &&
-            model == pc.selection &&
+            model == pc.canvas.selection &&
             ref.read(generationParamsNotifierProvider) == params &&
             ref.read(imageWorkflowControllerProvider) == workflow &&
             referenceCapacity(pc, workflow) == limit,
       );
       if (result != null && mounted) {
-        ImageWorkflowLauncher.openImageToImage(ref, result.single);
+        ref
+            .read(imageWorkflowControllerProvider.notifier)
+            .useForImageToImage(result.single);
       }
       return;
     }
@@ -443,7 +460,7 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
     final pc = ref.watch(localGenerationProvider);
     final workflow = ref.watch(imageWorkflowControllerProvider);
     final p = ref.watch(generationParamsNotifierProvider);
-    final draft = pc.canvasDraft(pc.canvasOperation(workflow, p));
+    final draft = pc.canvas.canvasDraft(pc.canvas.canvasOperation(workflow, p));
     final source = workflow.mode == ImageWorkflowMode.base
         ? p.sourceImage
         : null;
@@ -458,9 +475,7 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
           onEditPrompt: widget.onEditPrompt,
           reference: ReferenceButton(
             count: source == null ? 0 : 1,
-            onPressed: referenceCapacity(pc, workflow) > 0
-                ? reference
-                : null,
+            onPressed: referenceCapacity(pc, workflow) > 0 ? reference : null,
           ),
         ),
         if (source != null)

@@ -1,7 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_input_controller.dart';
 import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_type_switch.dart';
 

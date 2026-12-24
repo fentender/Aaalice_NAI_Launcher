@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/creation_command.dart';
+import 'package:nai_launcher/features/creation/agent_chat/services/creation_command.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 

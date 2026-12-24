@@ -1,7 +1,7 @@
-import 'abort_signal.dart';
+import '../../../shared/concurrency/abort_signal.dart';
 import 'llm_types.dart';
 
-export 'abort_signal.dart';
+export '../../../shared/concurrency/abort_signal.dart';
 export 'event_stream.dart';
 export 'llm_types.dart';
 

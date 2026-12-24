@@ -4,10 +4,10 @@ import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
 import '../../../data/models/tag_library/tag_library_category.dart';
 import '../../../data/models/tag_library/tag_library_entry.dart';
-import '../../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../widgets/autocomplete/autocomplete_config.dart';
 import '../../../widgets/autocomplete/autocomplete_wrapper.dart';
-import '../../../../../shared/widgets/common/thumbnail_display.dart';
+import '../../../../../design_system/thumbnail_display.dart';
 
 /// 条目选择对话框
 ///

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../design_system/theme/core/layered_surface_style.dart';
 import 'tag_editor_session.dart';
 
 /// Shows the moving selection without mounting another editable capsule.

@@ -6,14 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
 import '../../data/models/queue/replication_task.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../data/models/queue/replication_task_status.dart';
 import '../../../generation/providers/generation/image_generation_selectors.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../providers/queue_execution_provider.dart';
 import '../../providers/replication_queue_provider.dart';
 import '../../../generation/utils/generation_error_l10n.dart';
-import '../../../../shared/widgets/common/translated_tag_text.dart';
+import '../../../prompt/widgets/prompt/translated_tag_text.dart';
 import 'queue_task_thumbnail.dart';
 
 enum _TaskItemAction { select, edit, delete }

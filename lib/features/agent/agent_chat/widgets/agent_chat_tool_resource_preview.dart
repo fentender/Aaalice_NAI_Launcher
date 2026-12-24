@@ -6,13 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../agent/resources/agent_chat_resource_reference.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../gallery/screens/online_gallery/online_gallery_detail_launcher.dart';
-import '../../../gallery/utils/image_detail_opener.dart';
+import '../../../library/screens/online_gallery/online_gallery_detail_launcher.dart';
+import '../../../library/utils/image_detail_opener.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
 import '../../../../shared/widgets/common/decoded_memory_image.dart';
 import '../../../../shared/widgets/common/image_card_hover_motion.dart';
-import '../../../../shared/widgets/common/image_detail/file_image_detail_data.dart';
-import '../../../../shared/widgets/common/image_detail/image_detail_data.dart';
+import '../../../library/widgets/image_detail/file_image_detail_data.dart';
+import '../../../library/widgets/image_detail/image_detail_data.dart';
 import '../../../../shared/widgets/common/surface_ink_well.dart';
 import '../providers/agent_chat_notifier.dart';
 import '../services/agent_resource_resolver.dart';

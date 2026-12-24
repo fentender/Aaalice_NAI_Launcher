@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
-enum ImagePostprocessPhase { preparing, enhancing, finalizing }
+import '../../../../../shared/image/image_preview.dart';
+
+export '../../../../../shared/image/image_preview.dart' show ImagePostprocessPhase;
 
 typedef ImagePostprocessor =
     Future<Uint8List> Function(

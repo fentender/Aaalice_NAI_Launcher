@@ -6,8 +6,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:synchronized/synchronized.dart';
 
 import '../../../../core/utils/app_logger.dart';
-import '../../../../core/database/data_source.dart';
-import '../../../../core/database/utils/lru_cache.dart';
+import '../../../../infrastructure/database/data_source.dart';
+import '../../../../infrastructure/database/utils/lru_cache.dart';
 
 class TranslationRecord {
   const TranslationRecord({

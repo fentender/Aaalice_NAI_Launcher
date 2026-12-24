@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import '../../../../shared/widgets/common/themed_switch.dart';
 import 'fixed_tags_dialog_models.dart';

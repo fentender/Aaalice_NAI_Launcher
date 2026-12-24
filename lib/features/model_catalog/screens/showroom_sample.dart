@@ -2,9 +2,11 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../design_system/page_top_bar.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../../../shared/widgets/common/image_viewport_surface.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';
+import '../showroom_display_material.dart';
 
 class ShowroomSample extends ConsumerWidget {
   const ShowroomSample(
@@ -16,12 +18,7 @@ class ShowroomSample extends ConsumerWidget {
 
   factory ShowroomSample.thumbnail(Map slot) => ShowroomSample(
     slot['thumbnail'] as String,
-    alignment: slotAlignment(slot),
-  );
-
-  static Alignment slotAlignment(Map slot) => Alignment(
-    (slot['x'] as num?)?.toDouble() ?? 0,
-    (slot['y'] as num?)?.toDouble() ?? 0,
+    alignment: ShowroomDisplayMaterial.alignmentOf(slot),
   );
 
   final Alignment alignment;
@@ -97,22 +94,17 @@ class _SampleViewerState extends State<SampleViewer> {
   Widget build(BuildContext context) {
     final l = MaterialLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(
+      appBar: PageTopBar.workspace(
+        context: context,
         titleSpacing: 0,
-        title: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(widget.titles[index]),
-        ),
+        title: PageTitle(widget.titles[index]),
         actions: [
           IconButton(
             tooltip: l.previousPageTooltip,
             onPressed: index == 0 ? null : () => pages.jumpToPage(index - 1),
             icon: const Icon(Icons.chevron_left_rounded),
           ),
-          MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 2,
-            child: Text('${index + 1} / ${widget.resources.length}'),
-          ),
+          Center(child: Text('${index + 1} / ${widget.resources.length}')),
           IconButton(
             tooltip: l.nextPageTooltip,
             onPressed: index + 1 == widget.resources.length

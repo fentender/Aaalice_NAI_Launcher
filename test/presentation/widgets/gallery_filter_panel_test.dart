@@ -3,7 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery_filter_panel.dart';
+import 'package:nai_launcher/features/library/widgets/gallery_filter_panel.dart';
 
 void main() {
   for (final width in [320.0, 360.0, 390.0]) {

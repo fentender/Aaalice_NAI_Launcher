@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/database/datasources/gallery_data_source.dart';
+import 'package:nai_launcher/features/library/database/datasources/gallery_data_source.dart';
 import 'package:nai_launcher/core/utils/app_logger.dart';
-import 'package:nai_launcher/features/gallery/data/services/gallery/gallery_filter_service.dart';
-import 'package:nai_launcher/features/gallery/data/services/gallery/local_gallery_query.dart';
-import 'package:nai_launcher/features/gallery/data/services/gallery/local_gallery_repository.dart';
+import 'package:nai_launcher/features/library/data/services/gallery/gallery_filter_service.dart';
+import 'package:nai_launcher/features/library/data/services/gallery/local_gallery_query.dart';
+import 'package:nai_launcher/features/library/data/services/gallery/local_gallery_repository.dart';
 
 const String _root = '/gallery_remove_paths';
 

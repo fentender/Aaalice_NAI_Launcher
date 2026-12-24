@@ -5,7 +5,6 @@ import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
-import '../../../shared/database/database_manager.dart';
 import '../../../core/utils/app_logger.dart';
 
 /// 桌面应用统一退出入口。
@@ -75,13 +74,6 @@ class DesktopAppShutdownService {
       } catch (error) {
         AppLogger.w('Shutdown cleanup failed: $error', 'AppShutdown');
       }
-    }
-
-    try {
-      await DatabaseManager.instance.dispose();
-      AppLogger.i('Database closed successfully', 'AppShutdown');
-    } catch (error) {
-      AppLogger.w('Database shutdown skipped or failed: $error', 'AppShutdown');
     }
 
     try {

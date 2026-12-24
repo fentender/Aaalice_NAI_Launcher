@@ -4,7 +4,7 @@ import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
 import '../../utils/prompt_regex_replacer.dart';
 import '../../data/models/prompt/prompt_regex_rule.dart';
-import '../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../providers/prompt_regex_rules_provider.dart';
 
 /// 正则替换规则管理对话框

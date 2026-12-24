@@ -1,8 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/online_gallery/gallery_source_adapter.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_source.dart';
-import 'package:nai_launcher/features/gallery/data/services/online_gallery/online_gallery_search_service.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/online_gallery/gallery_source_adapter.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/features/library/data/services/online_gallery/online_gallery_search_service.dart';
 
 import '../../../helpers/ai_tag_character_gallery.dart';
 import '../../../helpers/database_error_probe.dart';

@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../shared/widgets/common/image_viewport_surface.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../../shared/widgets/common/adaptive_dialog_frame.dart';
 import '../../../../../shared/widgets/common/themed_slider.dart';
 import '../image_editor_processing_service.dart';

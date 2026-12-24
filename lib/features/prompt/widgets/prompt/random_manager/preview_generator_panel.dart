@@ -8,9 +8,9 @@ import '../../../data/models/prompt/tag_gender.dart';
 import '../../../../generation/providers/generation/generation_params_notifier.dart';
 import '../../../providers/prompt_config_provider.dart';
 import '../../../providers/random_preset_provider.dart';
-import '../../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
-import '../../../../../shared/widgets/common/translated_tag_text.dart';
+import '../translated_tag_text.dart';
 
 class PreviewGeneratorController {
   VoidCallback? _generateAction;

@@ -4,10 +4,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/constants/api_constants.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart'
     show ImageParams;
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/ai_tag_generation_info.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/ai_tag_generation_info.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt/random_prompt_result.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/pending_prompt_provider.dart';
@@ -15,6 +15,8 @@ import 'package:nai_launcher/features/prompt/providers/prompt_config_provider.da
 import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_input_controller.dart';
 import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_input_coordinator.dart';
 import 'package:nai_launcher/features/generation/services/generation_prompt_transfer_service.dart';
+
+import '../../helpers/memory_local_storage.dart';
 
 void main() {
   for (final enabled in [false, true]) {
@@ -152,6 +154,7 @@ void main() {
   test('cross-page prompt transfer updates generation state immediately', () {
     final container = ProviderContainer(
       overrides: [
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
         generationParamsNotifierProvider.overrideWith(
           _TestGenerationParamsNotifier.new,
         ),
@@ -178,6 +181,7 @@ void main() {
   test('recognized NAI settings can be applied independently', () {
     final container = ProviderContainer(
       overrides: [
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
         generationParamsNotifierProvider.overrideWith(
           _TestGenerationParamsNotifier.new,
         ),
@@ -304,16 +308,6 @@ class _TestGenerationParamsNotifier extends GenerationParamsNotifier {
   ImageParams build() => const ImageParams();
 
   @override
-  void updatePrompt(String prompt) {
-    state = state.copyWith(prompt: prompt);
-  }
-
-  @override
-  void updateNegativePrompt(String prompt) {
-    state = state.copyWith(negativePrompt: prompt);
-  }
-
-  @override
   void updateModel(
     String model, {
     bool persist = true,
@@ -368,14 +362,10 @@ class _TestGenerationParamsNotifier extends GenerationParamsNotifier {
   }
 }
 
-class _SettingsStorage extends LocalStorageService {
-  _SettingsStorage(this.values);
-
-  final Map<String, Object> values;
-
-  @override
-  T? getSetting<T>(String key, {T? defaultValue}) =>
-      values[key] as T? ?? defaultValue;
+class _SettingsStorage extends MemoryLocalStorage {
+  _SettingsStorage(Map<String, Object> settings) {
+    values.addAll(settings);
+  }
 }
 
 class _FixedRandomPrompt extends PromptConfigNotifier {

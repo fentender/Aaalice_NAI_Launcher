@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../adaptive/interaction_policy.dart';
+import '../../../design_system/layouts/interaction_policy.dart';
 
 /// 项目统一开关。
 ///

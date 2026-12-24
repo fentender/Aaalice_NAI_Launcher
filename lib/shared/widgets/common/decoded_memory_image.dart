@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../../features/gallery/cache/box_fit_resize_image.dart';
+import 'package:nai_launcher/design_system/box_fit_resize_image.dart';
 
 /// 根据布局尺寸限制内存图解码尺寸，避免列表里反复全尺寸解码大图。
 class DecodedMemoryImage extends StatefulWidget {

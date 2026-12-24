@@ -3,11 +3,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
-import 'package:nai_launcher/features/gallery/cache/gallery_cache_manager.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata/cache_manager.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata/metadata_cache_entry_codec.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata/metadata_cache_evictor.dart';
+import 'package:nai_launcher/features/library/cache/gallery_cache_manager.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/cache_manager.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/metadata_cache_entry_codec.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/metadata_cache_evictor.dart';
 
 void main() {
   group('MetadataCacheEntryCodec', () {

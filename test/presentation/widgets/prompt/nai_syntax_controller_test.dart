@@ -153,36 +153,39 @@ void main() {
       );
     });
 
-    testWidgets('tints the complete negative block without hiding weights', (
+    testWidgets('styles a disabled fragment without leaking its emphasis', (
       tester,
     ) async {
       final controller = NaiSyntaxController(
-        text: 'girl, negative({red hair}, 1.2::glasses::)',
+        text: '/*disabled:1.2::glasses*/, plain, {red hair}',
       );
       addTearDown(controller.dispose);
 
       final children = await _buildTextSpanChildren(tester, controller);
-      final negativeSpans = children
-          .where((span) => span.style?.color != null)
+      final disabledSpans = children
+          .where((span) => span.style?.decoration == TextDecoration.lineThrough)
           .toList();
 
       expect(
-        negativeSpans.map((span) => span.text).join(),
-        'negative({red hair}, 1.2::glasses::)',
+        disabledSpans.map((span) => span.text).join(),
+        '/*disabled:1.2::glasses*/',
       );
       expect(
-        negativeSpans.any((span) => span.style?.backgroundColor != null),
+        disabledSpans.every((span) => span.style?.backgroundColor == null),
         isTrue,
       );
+      expect(_highlightedTexts(children), ['{red hair']);
       expect(controller.syntaxErrors, isEmpty);
     });
 
-    testWidgets('keeps negative semantics when search highlighting overlaps', (
+    testWidgets('keeps disabled styling when search highlighting overlaps', (
       tester,
     ) async {
-      final controller = NaiSyntaxController(text: 'girl, negative(red hair)')
+      const text = 'girl, /*disabled:red hair*/';
+      final start = text.indexOf('red hair');
+      final controller = NaiSyntaxController(text: text)
         ..updateSearchHighlights(
-          matches: const [TextRange(start: 15, end: 23)],
+          matches: [TextRange(start: start, end: start + 'red hair'.length)],
           activeMatchIndex: 0,
         );
       addTearDown(controller.dispose);
@@ -190,20 +193,22 @@ void main() {
       final children = await _buildTextSpanChildren(tester, controller);
       final match = children.singleWhere((span) => span.text == 'red hair');
 
-      expect(match.style?.color, isNotNull);
+      expect(match.style?.decoration, TextDecoration.lineThrough);
       expect(match.style?.backgroundColor, isNotNull);
     });
 
-    testWidgets('reports malformed negative block syntax', (tester) async {
+    testWidgets('reports malformed numeric weight placement', (tester) async {
       final controller = NaiSyntaxController(
-        text: 'negative(), negative(red hair',
+        text: '1.2 ::coat, ::1.5 glasses',
       );
       addTearDown(controller.dispose);
 
       await _buildTextSpanChildren(tester, controller);
 
-      expect(controller.syntaxErrors, contains('negative(...) 块未闭合'));
-      expect(controller.syntaxErrors, contains('negative(...) 块不能为空'));
+      expect(controller.syntaxErrors, [
+        '权重数字与 :: 之间不能有空格：1.2 ::',
+        '数值权重应写在 :: 前：::1.5',
+      ]);
     });
   });
 

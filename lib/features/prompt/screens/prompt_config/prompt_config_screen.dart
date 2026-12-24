@@ -10,7 +10,7 @@ import '../../widgets/prompt/diy/dialogs/preset_import_dialog.dart';
 import '../../widgets/prompt/global_settings_dialog.dart';
 import '../../widgets/prompt/random_manager/category_card_list.dart';
 import '../../widgets/prompt/random_manager/preview_generator_panel.dart';
-import '../../../settings/widgets/shortcuts/fallback_focus_home.dart';
+import '../../../../shared/keyboard/fallback_focus_home.dart';
 import 'widgets/preset_transfer_chooser.dart';
 import 'widgets/prompt_config_compact_workspace.dart';
 import 'widgets/prompt_config_expanded_workspace.dart';

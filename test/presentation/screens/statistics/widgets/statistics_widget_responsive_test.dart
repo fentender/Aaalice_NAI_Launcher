@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/features/gallery/screens/statistics/widgets/animated/animated_number.dart';
-import 'package:nai_launcher/features/gallery/screens/statistics/widgets/cards/chart_card.dart';
-import 'package:nai_launcher/features/gallery/screens/statistics/widgets/cards/metric_card.dart';
-import 'package:nai_launcher/features/gallery/screens/statistics/widgets/charts/aspect_ratio_chart.dart';
-import 'package:nai_launcher/features/gallery/screens/statistics/widgets/charts/heatmap_chart.dart';
-import 'package:nai_launcher/features/gallery/screens/statistics/widgets/common/section_container.dart';
-import 'package:nai_launcher/shared/themes/core/layered_surface_style.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
+import 'package:nai_launcher/features/library/screens/statistics/widgets/animated/animated_number.dart';
+import 'package:nai_launcher/features/library/screens/statistics/widgets/cards/chart_card.dart';
+import 'package:nai_launcher/features/library/screens/statistics/widgets/cards/metric_card.dart';
+import 'package:nai_launcher/features/library/screens/statistics/widgets/charts/aspect_ratio_chart.dart';
+import 'package:nai_launcher/features/library/screens/statistics/widgets/charts/heatmap_chart.dart';
+import 'package:nai_launcher/features/library/screens/statistics/widgets/common/section_container.dart';
+import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
 
 import '../../../../helpers/ink_expectations.dart';
 

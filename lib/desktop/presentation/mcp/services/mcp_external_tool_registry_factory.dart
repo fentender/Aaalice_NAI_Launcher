@@ -22,6 +22,7 @@ abstract final class McpExternalToolSurface {
   /// 排除依赖内置聊天交互、应用配对电脑的工具和外部客户端自带的检索与技能。
   static const Set<String> excludedToolNames = {
     'ask_user_question',
+    'enqueue_current_canvas',
     'list_local_generation_workflows',
     'run_local_generation_workflow',
     'get_local_generation_task',
@@ -55,12 +56,17 @@ abstract final class McpExternalToolSurface {
           else
             tool,
     ];
+    final blockedTools = registry.blockedTools
+        .where((tool) => !excludedToolNames.contains(tool.name))
+        .toList();
+    final registeredTools = [...tools, ...blockedTools];
     return AgentToolRegistry(
       tools: tools,
+      blockedTools: blockedTools,
       catalog: AgentToolPermissionCatalog(
-        toolNames: tools.map((tool) => tool.name),
-        descriptors: tools.map(
-          (tool) => describeAgentToolPermission(tool.name),
+        toolNames: registeredTools.map((tool) => tool.name),
+        descriptors: registeredTools.map(
+          (tool) => registry.catalog.descriptorFor(tool.name),
         ),
       ),
       policy: registry.policy,
@@ -145,8 +151,6 @@ class McpExternalToolRegistryFactory {
   late final McpImageResponseService imageResponses;
 
   AgentToolRegistry build(AgentPermissionMode mode) {
-    return McpExternalToolSurface.filter(
-      _builder.build(fullAccess: mode.grantsFullAccess, permissionMode: mode),
-    );
+    return McpExternalToolSurface.filter(_builder.build(permissionMode: mode));
   }
 }

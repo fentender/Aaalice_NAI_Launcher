@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 
 import 'image_viewport_surface.dart';
 import 'decoded_memory_image.dart';
-import 'thumbnail_display.dart';
+import '../../../design_system/thumbnail_display.dart';
 
 /// 鼠标悬浮时显示大图预览的组件
 ///

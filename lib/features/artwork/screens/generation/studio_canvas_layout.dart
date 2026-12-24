@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../gallery/widgets/raster_cache/raster_cache_boundary.dart';
+import '../../../library/widgets/raster_cache/raster_cache_boundary.dart';
 
 /// 生成与创作共用图像区和底部操作区的尺寸规则。
 class StudioCanvasLayout extends StatelessWidget {

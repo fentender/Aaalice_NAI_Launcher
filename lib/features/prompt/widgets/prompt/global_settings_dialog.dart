@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../shared/widgets/common/themed_checkbox.dart';
-import '../../../../shared/adaptive/adaptive_form_footer.dart';
-import '../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../shared/adaptive/window_size_class.dart';
+import '../../../../design_system/layouts/adaptive_form_footer.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../design_system/layouts/window_size_class.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import '../../data/models/prompt/algorithm_config.dart';
 import '../../data/models/prompt/character_count_config.dart';

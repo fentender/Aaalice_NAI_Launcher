@@ -6,16 +6,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../../../../shared/utils/localization_extension.dart';
-import '../../../../../gallery/data/services/image_metadata_service.dart';
+import '../../../../../library/data/services/image_metadata_service.dart';
 import '../../../../../prompt/providers/alias_resolver_service.dart';
 import '../../../../providers/image_generation_provider.dart';
 import '../../../../providers/generation/local_generation_controller.dart';
+import '../../../../../creation/application/image_workflow_controller.dart';
 import '../../../../../model_catalog/screens/model_showroom.dart';
 import '../../../../../model_catalog/model_selection.dart';
-import '../../../../../../shared/widgets/common/image_card_action.dart';
+import '../../../../../library/widgets/image_card/image_card_action.dart';
 import '../../../../../prompt/providers/reverse_prompt_provider.dart';
 import '../../../../../prompt/providers/tag_library_page_provider.dart';
-import '../../../../services/image_workflow_launcher.dart';
 import '../../../../../../shared/widgets/common/app_toast.dart';
 import '../../../../../../shared/widgets/common/themed_confirm_dialog.dart';
 import '../../../../../prompt/screens/tag_library_page/widgets/entry_add_dialog.dart';
@@ -35,7 +35,7 @@ ImageCardAction? historyModelDisplayAction(
     invoke: () async {
       final current = displayTarget(computer, image);
       if (current == null) {
-        await ModelChange.unavailable(
+        await showUnavailableModel(
           context,
           context.l10n.showroom_displayChanged,
         );
@@ -80,7 +80,7 @@ void sendHistoryImageToImageToImage(
   WidgetRef ref,
   GeneratedImage image,
 ) {
-  ImageWorkflowLauncher.openImageToImage(ref, image.bytes);
+  ref.read(imageWorkflowControllerProvider.notifier).useForImageToImage(image.bytes);
   AppToast.success(context, context.l10n.drop_addedToImg2Img);
 }
 

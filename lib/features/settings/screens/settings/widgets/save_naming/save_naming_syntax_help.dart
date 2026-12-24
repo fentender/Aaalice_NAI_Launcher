@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../../core/save_naming/image_save_naming.dart';
-import '../../../../../gallery/save_naming/save_name_context.dart';
+import '../../../../../library/save_naming/save_name_context.dart';
 import '../../../../../../core/save_naming/save_name_template.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
-import '../../../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../../../shared/adaptive/content_sized_adaptive_form.dart';
-import '../../../../../../shared/themes/design_tokens.dart';
+import '../../../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../../../design_system/layouts/content_sized_adaptive_form.dart';
+import '../../../../../../design_system/theme/design_tokens.dart';
 import '../settings_card.dart';
 import 'save_naming_messages.dart';
 

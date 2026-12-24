@@ -4,16 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/settings/shortcuts/default_shortcuts.dart';
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/danbooru_post.dart';
-import 'package:nai_launcher/features/gallery/data/services/danbooru_auth_service.dart';
-import 'package:nai_launcher/features/gallery/data/services/gelbooru_auth_service.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/danbooru_post.dart';
+import 'package:nai_launcher/features/library/data/services/danbooru_auth_service.dart';
+import 'package:nai_launcher/features/library/data/services/gelbooru_auth_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/gallery/providers/online_gallery_provider.dart';
+import 'package:nai_launcher/features/library/providers/online_gallery_provider.dart';
 import 'package:nai_launcher/shared/providers/selection_mode_provider.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/features/gallery/screens/online_gallery/online_gallery_content.dart';
-import 'package:nai_launcher/features/gallery/screens/online_gallery/online_gallery_screen.dart';
-import 'package:nai_launcher/features/gallery/screens/online_gallery/online_gallery_screen_controller.dart';
+import 'package:nai_launcher/features/library/screens/online_gallery/online_gallery_content.dart';
+import 'package:nai_launcher/features/library/screens/online_gallery/online_gallery_screen.dart';
+import 'package:nai_launcher/features/library/screens/online_gallery/online_gallery_screen_controller.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 void main() {

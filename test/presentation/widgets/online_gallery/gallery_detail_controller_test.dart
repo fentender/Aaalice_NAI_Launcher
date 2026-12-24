@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_item.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_source.dart';
-import 'package:nai_launcher/features/gallery/widgets/online_gallery/gallery_detail_controller.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gallery_item.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/features/library/widgets/online_gallery/gallery_detail_controller.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

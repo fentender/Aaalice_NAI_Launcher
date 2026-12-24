@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/secure_storage_service.dart';
 import 'package:nai_launcher/features/agent/agent/skill_catalog.dart';
 import 'package:nai_launcher/desktop/core/windowing/desktop_window_controller.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
@@ -20,7 +20,7 @@ import 'package:nai_launcher/features/settings/screens/settings/sections/prompt_
 import 'package:nai_launcher/features/settings/screens/settings/sections/shortcut_settings_section.dart';
 import 'package:nai_launcher/features/settings/screens/settings/settings_screen.dart';
 import 'package:nai_launcher/features/settings/screens/settings/settings_section.dart';
-import 'package:nai_launcher/shared/themes/core/layered_surface_style.dart';
+import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
 import 'package:nai_launcher/desktop/presentation/widgets/common/desktop_window_frame.dart';
 import 'package:window_manager/window_manager.dart';
 

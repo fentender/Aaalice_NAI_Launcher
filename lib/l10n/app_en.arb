@@ -194,8 +194,6 @@
   "showroom_setDisplay": "Set as model showcase image",
   "showroom_displayTitle": "Set model showcase image",
   "showroom_manageDisplay": "Manage showcase images",
-  "showroom_mainImage": "Main image",
-  "showroom_sideImage": "Side image {number}",
   "showroom_pickPosition": "Select a position to replace",
   "showroom_syncDisplay": "Sync to computer",
   "showroom_featured": "Featured images",
@@ -217,7 +215,6 @@
   "showroom_sceneCity": "City",
   "showroom_sceneCoverBadge": "Cover",
   "showroom_defaultBadge": "Default",
-  "showroom_customQueue": "Extra displays",
   "showroom_fixedScenesHint": "First 3 scene slots fall back to default samples",
   "showroom_pickReplaceHint": "Tap a work below to replace {slot}",
   "@showroom_pickReplaceHint": {
@@ -251,7 +248,6 @@
   "showroom_noSamples": "No published samples yet",
   "showroom_noTheme": "No sample for this theme",
   "showroom_empty": "No matching models",
-  "showroom_cloudInfo": "Choose a NovelAI model for the current canvas or artwork version.",
   "showroom_lora": "LoRA compatibility",
   "showroom_loraHint": "Check the required base and version. No tested compatibility list is available.",
   "showroom_noLoader": "This workflow exposes no LoRA loading controls.",
@@ -275,7 +271,6 @@
   "studio_patch": "Local instruction",
   "studio_inherited": "Draft combines prior prompts and the local instruction",
   "studio_originalSize": "Keep original dimensions for PC inpainting. Use the advanced editor for cropping, resizing or layer edits.",
-  "studio_cloudText": "Send the prompts and settings below to NovelAI for one new image. May cost Anlas. No images are sent.",
   "studio_update": "Update draft",
   "studio_readonly": "Locked or read-only tags must stay",
   "studio_work": "Artwork draft",
@@ -296,7 +291,6 @@
   "creation_delete": "Delete this creation and keep the original in the library?",
   "creation_saved": "Autosaved",
   "creation_failed": "Save failed. Retry",
-  "creation_imageCost": "Sends the selected image and prompt to NovelAI. May cost Anlas.",
   "creation_clearMask": "Remove mask",
   "creation_file": "Open image file",
   "creation_noSource": "No source model recorded. You can still edit.",
@@ -305,8 +299,6 @@
   "creation_normal": "Daily",
   "creation_fineShort": "Fine",
   "creation_ai": "AI assistant",
-  "workspace_generated": "AI images",
-  "workspace_ordinary": "Other images",
   "workspace_brushWidth": "Width",
   "workspace_versions": "Versions",
   "workspace_compare": "Compare results",
@@ -376,8 +368,6 @@
   "studio_suggestions": "Suggestions",
   "studio_random": "Random mode picks new terms at generation time. This is the current draft.",
   "studio_restricted": "Sensitive · hidden by default",
-  "studio_pcScope": "This session · current PC model only",
-  "studio_includeCharacters": "Include enabled character prompts and negatives",
   "studio_pin": "Pin to model",
   "studio_general": "General",
   "studio_after": "Edited",
@@ -481,7 +471,6 @@
   "generation_enhancementFinalizing": "Compositing and encoding image…",
   "@@locale": "en",
   "app_title": "TheWorld",
-  "app_subtitle": "Local Image Generation Client",
   "desktopWindow_minimize": "Minimize",
   "desktopWindow_maximize": "Maximize",
   "desktopWindow_restore": "Restore",
@@ -542,7 +531,6 @@
   "common_refresh": "Refresh",
   "common_download": "Download",
   "common_apply": "Apply",
-  "common_move": "Move",
   "common_favorite": "Favorite",
   "common_unfavorite": "Unfavorite",
   "common_ok": "OK",
@@ -568,7 +556,6 @@
   "networkError_noResponse": "The server did not respond",
   "networkError_badRequest": "The request parameters are invalid",
   "networkError_authFailed": "Authentication failed. Sign in again.",
-  "networkError_insufficientAnlas": "Insufficient Anlas",
   "networkError_forbidden": "You do not have permission to access this resource",
   "networkError_notFound": "The requested resource does not exist",
   "networkError_conflict": "The request conflicts with the current state",
@@ -591,9 +578,6 @@
   "nav_expandSidebar": "Expand sidebar",
   "nav_collapseSidebar": "Collapse sidebar",
   "auth_login": "Login",
-  "auth_logout": "Logout",
-  "auth_addAccount": "Add Account",
-  "auth_manageAccounts": "Manage Accounts",
   "common_paste": "Paste",
   "common_default": "Default",
   "settings_title": "Settings",
@@ -789,56 +773,18 @@
   "settings_hiveStoragePath": "Data Storage Path",
   "settings_selectHiveFolder": "Select Data Storage Folder",
   "settings_pathSavedRestartRequired": "Path updated, restart to apply changes",
-  "settings_thirdPartyApiAccount": "Third-party Site API",
-  "settings_apiSite": "API Site",
   "settings_notLoggedIn": "Log in to set avatar and nickname",
-  "settings_tapToChangeAvatar": "Tap to change avatar",
-  "settings_changeAvatar": "Change Avatar",
-  "settings_removeAvatar": "Remove Avatar",
-  "settings_emailAccount": "Email Account",
-  "settings_tokenAccount": "Token Account",
-  "settings_setAsDefault": "Set as Default",
-  "settings_defaultAccount": "Default",
-  "settings_editNickname": "Edit Nickname",
-  "settings_nickname": "Nickname",
-  "settings_nicknameHint": "Enter 2-32 characters",
-  "settings_nicknameEmpty": "Please enter a nickname",
-  "settings_nicknameTooLong": "Nickname cannot exceed {maxLength} characters",
-  "@settings_nicknameTooLong": {
-    "placeholders": {
-      "maxLength": {
-        "type": "int"
-      }
-    }
-  },
-  "settings_nicknameUpdated": "Nickname updated",
-  "settings_avatarUpdated": "Avatar updated",
-  "settings_avatarRemoved": "Avatar removed",
-  "settings_setAsDefaultSuccess": "Set as default account",
   "generation_gestureEditPrompt": "Swipe down to edit prompt",
   "generation_gestureOpenAgent": "Swipe up to open AI assistant",
   "generation_generate": "Generate",
-  "generation_cooldownRemaining": "Wait {seconds}s",
-  "@generation_cooldownRemaining": {
-    "placeholders": {
-      "seconds": {}
-    }
-  },
   "generation_generating": "Generating...",
   "generation_cancelGeneration": "Cancel Generation",
-  "generation_skipCurrentBatch": "Skip Current Batch",
   "generation_pleaseInputPrompt": "Please enter prompt",
   "generation_emptyPromptHint": "Enter prompt and click generate",
   "generation_imageWillShowHere": "Image will be displayed here",
   "generation_generationFailed": "Generation failed",
   "generation_streamingUnsupported": "This site does not support streaming generation",
   "generation_streamingUnsupportedHint": "Go to Settings > Generation > Image Output, turn off Streaming preview, and try again.",
-  "generation_progress": "Generating... {progress}%",
-  "@generation_progress": {
-    "placeholders": {
-      "progress": {}
-    }
-  },
   "generation_params": "Parameters",
   "generation_paramsSettings": "Parameter Settings",
   "generation_history": "History",
@@ -862,8 +808,6 @@
   "agentChat_generationHistory": "Generation history",
   "agentChat_localGallery": "Local gallery",
   "agentChat_tagLibrary": "Tag library",
-  "agentChat_vibeLibrary": "Vibe library",
-  "agentChat_preciseRefLibrary": "Precise reference library",
   "agentChat_generatedImage": "Generated image",
   "agentChat_reference": "Reference",
   "agentChat_noResources": "No resources are available here yet.",
@@ -1033,8 +977,6 @@
   "agentChat_toolCreateInpaintMask": "Create inpaint mask",
   "agentChat_toolExpandInpaintCanvas": "Expand canvas",
   "agentChat_toolLoadInpaintPanel": "Load inpaint draft into panel",
-  "agentChat_manualInpaintTitle": "Manual inpaint",
-  "agentChat_manualInpaintComplete": "Complete and return to Agent",
   "agentChat_resourceUnavailable": "Unavailable",
   "agentChat_addResource": "Send to Agent",
   "agentChat_resourceAdded": "Added to the Agent composer",
@@ -1218,18 +1160,8 @@
       "ucPreset": {}
     }
   },
-  "generation_opusUsageRemaining": "{percent}% of Opus Generations remaining",
-  "generation_opusUsageEstimate": "About {count} images left",
-  "generation_opusUsageRefillRate": "Currently refills at {percent}% per day (~{count} images)",
-  "generation_opusUsageRefillPaused": "Recovery is paused above 100%",
-  "generation_opusUsageExhausted": "Your Opus allowance is used up. V5 generations will cost Anlas until it refills.",
-  "generation_opusUsagePoolsTitle": "Opus Generations remaining",
-  "generation_opusUsageRegularPool": "Regular: {percent}%",
-  "generation_opusUsageExtraPool": "Extra Usage: +{percent}% (does not refill)",
-  "generation_opusUsageCombinedEstimate": "About {count} images left across both",
   "generation_imageSize": "Image Size",
   "generation_transparentBackground": "Transparent BG",
-  "generation_e2eUpscaleHint": "Server outputs {size}",
   "generation_sampler": "Sampler",
   "canvasStatus_sampling": "Sampling",
   "generation_steps": "Steps: {steps}",
@@ -1241,42 +1173,6 @@
   "generation_stepsLabel": "Steps",
   "generation_cfgScale": "CFG Scale: {scale}",
   "generation_cfgScaleLabel": "CFG Scale",
-  "@generation_opusUsageRemaining": {
-    "placeholders": {
-      "percent": {}
-    }
-  },
-  "@generation_opusUsageEstimate": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "@generation_opusUsageRefillRate": {
-    "placeholders": {
-      "percent": {},
-      "count": {}
-    }
-  },
-  "@generation_opusUsageRegularPool": {
-    "placeholders": {
-      "percent": {}
-    }
-  },
-  "@generation_opusUsageExtraPool": {
-    "placeholders": {
-      "percent": {}
-    }
-  },
-  "@generation_opusUsageCombinedEstimate": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "@generation_e2eUpscaleHint": {
-    "placeholders": {
-      "size": {}
-    }
-  },
   "@generation_cfgScale": {
     "placeholders": {
       "scale": {}
@@ -1300,8 +1196,6 @@
   "generation_transparencyBlue": "Blue",
   "generation_transparencyCustom": "Custom Color",
   "generation_seedRandom": "Random",
-  "generation_seedLock": "Lock Seed",
-  "generation_seedUnlock": "Unlock Seed",
   "generation_advancedOptions": "Advanced Options",
   "generation_smea": "SMEA",
   "generation_smeaSubtitle": "Improve generation quality for large images",
@@ -1327,27 +1221,6 @@
   "prompt_composition": "Prompt Composition",
   "prompt_expandFull": "Expand full text",
   "prompt_collapseFull": "Collapse full text",
-  "prompt_importedCharacters": "Imported {count} character(s)",
-  "@prompt_importedCharacters": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "prompt_characterPromptReplaced": "Replaced character prompts",
-  "prompt_characterPromptAppended": "Appended character prompts ({count} character(s))",
-  "@prompt_characterPromptAppended": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "prompt_smartDecomposedWithCharacters": "Decomposed into main prompt + {count} character(s)",
-  "@prompt_smartDecomposedWithCharacters": {
-    "placeholders": {
-      "count": {}
-    }
-  },
   "prompt_appliedToMainPrompt": "Applied to main prompt",
   "prompt_resizeHeight": "Drag to resize the editor; double-click or press Home to restore automatic height",
   "prompt_inputPrompt": "Describe the image you want to create",
@@ -1383,7 +1256,6 @@
   },
   "promptAssistant_enableAssistant": "Enable Prompt Assistant",
   "promptAssistant_desktopOverlay": "Desktop bottom-right overlay",
-  "kritaBridge_busyGenerating": "Krita Bridge is generating. Wait for the current task to finish.",
   "prompt_negativeFixedTagPrefix": "Undesired Content Fixed Tag Prefix",
   "prompt_negativeFixedTagSuffix": "Undesired Content Fixed Tag Suffix",
   "prompt_unwantedContent": "Content you don't want in the image...",
@@ -1495,7 +1367,6 @@
   "img2img_strengthHint": "Higher values create greater difference from original",
   "img2img_noise": "Noise",
   "img2img_noiseHint": "Add extra noise for more variation",
-  "img2img_clearSettings": "Clear Image2Image Settings",
   "img2img_changeImage": "Change Image",
   "img2img_removeImage": "Remove Image",
   "img2img_selectFailed": "Failed to select image: {error}",
@@ -1517,7 +1388,6 @@
   "img2img_generateVariations": "Generate Variations",
   "img2img_directorTools": "Director Tools",
   "img2img_directorResult": "Result",
-  "img2img_variationsStarted": "Generating variations...",
   "img2img_enhance": "Enhance",
   "img2img_enhanceHint": "Enhance keeps using the current prompt while it upscales and regenerates the source image in latent space.",
   "img2img_enhanceMagnitude": "Magnitude",
@@ -1528,7 +1398,6 @@
   "img2img_focusedInpaintEnabledHint": "Enabled. Adjust the focus area and Minimum Context Area from the top-left control in the inpaint editor.",
   "img2img_focusedInpaintDisabledHint": "Regular inpaint is the default. To use Focused Inpaint, enable it from the top-left control in the inpaint editor and draw a focus area.",
   "img2img_disabled": "Disabled",
-  "img2img_startUpscale": "Start Upscale",
   "img2img_upscalePanelOpened": "Opened the Image2Image Upscale panel",
   "editor_done": "Done",
   "editor_tolerance": "Tolerance",
@@ -1978,9 +1847,6 @@
   "layer_moveUp": "Move Up",
   "layer_moveDown": "Move Down",
   "vibe_remove": "Remove",
-  "reference_enabled": "Enabled",
-  "reference_enable": "Enable reference",
-  "reference_disable": "Disable reference",
   "vibe_strength": "Strength",
   "character_number": "Character {index}",
   "@character_number": {
@@ -2668,62 +2534,15 @@
   "api_error_network": "Network error",
   "api_error_network_hint": "Cannot connect to server. Please check your network",
   "drop_processing": "Processing image...",
-  "characterEditor_close": "Close",
-  "characterEditor_clearAll": "Clear All",
-  "characterEditor_clearAllTitle": "Clear All Characters",
-  "characterEditor_clearAllConfirm": "Are you sure you want to delete all characters? This action cannot be undone.",
-  "characterEditor_editing": "Editing",
-  "characterEditor_nameHint": "Enter character name",
-  "characterEditor_enabled": "Enabled",
-  "characterEditor_promptHint": "Enter prompt for this character...",
-  "characterEditor_negativePromptHint": "Enter Undesired Content for this character...",
-  "characterCanvas_title": "Character Positions",
-  "characterCanvas_aiChoice": "AI's Choice",
-  "characterCanvas_custom": "Custom",
-  "characterCanvas_aiHint": "AI will place all characters automatically",
-  "characterCanvas_dragHint": "Drag anchors to position characters; release to apply",
-  "characterCanvas_guide": "Composition Guide",
-  "characterCanvas_guideNone": "None",
-  "characterCanvas_guideThirds": "Thirds",
-  "characterCanvas_guidePhi": "Phi",
-  "characterCanvas_guideGrid": "Grid",
-  "characterCanvas_guideColumns": "Columns",
-  "characterCanvas_guideRows": "Rows",
   "characterEditor_genderFemale": "Female",
   "characterEditor_genderMale": "Male",
   "characterEditor_genderOther": "Other",
-  "characterEditor_addFemale": "F",
-  "characterEditor_addMale": "M",
-  "characterEditor_addOther": "Other",
-  "characterEditor_addFromLibrary": "Library",
-  "characterEditor_moveUp": "Move Up",
-  "characterEditor_moveDown": "Move Down",
   "toolbar_randomPrompt": "Random Prompt",
   "randomPromptToolsHiddenHint": "Random prompt tools are hidden in Settings",
   "toolbar_fullscreenEdit": "Fullscreen Edit",
   "toolbar_clear": "Clear",
   "toolbar_confirmClear": "Confirm Clear",
   "toolbar_settings": "Settings",
-  "characterTooltip_disabledLabel": "Disabled",
-  "characterTooltip_notSet": "Not set",
-  "characterTooltip_previewTitle": "Character preview",
-  "characterTooltip_enabledSummary": "{enabled} / {total} enabled",
-  "@characterTooltip_enabledSummary": {
-    "placeholders": {
-      "enabled": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "tagLibrary_generatedCharacters": "Generated {count} characters",
-  "@tagLibrary_generatedCharacters": {
-    "placeholders": {
-      "count": {}
-    }
-  },
   "tagLibrary_generateFailed": "Generation failed: {error}",
   "@tagLibrary_generateFailed": {
     "placeholders": {
@@ -3048,7 +2867,6 @@
   "randomManager_moreActions": "More Actions",
   "scope_character": "Char",
   "scope_all": "Both",
-  "vibeParseFailed": "Failed to parse Vibe file",
   "localGallery_progressiveLoadError": "Failed to load image",
   "localGallery_noImagesFound": "No images found",
   "localGallery_unknownError": "Unknown error",
@@ -3073,7 +2891,6 @@
   },
   "localGallery_title": "Local Gallery",
   "localGallery_allImages": "All Images",
-  "localGallery_categoryPanelTitle": "Categories",
   "localGallery_searchFilenamePromptPlaceholder": "Search images, tags, models",
   "localGallery_selectCurrentPage": "Select Page",
   "localGallery_deselectCurrentPage": "Deselect Page",
@@ -3231,8 +3048,6 @@
   "localGallery_sendToImg2Img": "Send to Image2Image",
   "localGallery_moreImageActions": "More image actions",
   "localGallery_sendToReversePrompt": "Send to Reverse Prompt",
-  "localGallery_sendToStyleTransfer": "Send to Vibe Transfer",
-  "localGallery_sendToPreciseReference": "Send to Precise Reference",
   "localGallery_sendToKrita": "Send to Krita",
   "localGallery_importImageMetadata": "Import Image Metadata",
   "localGallery_sendPromptsOnly": "Send prompts only",
@@ -3295,62 +3110,6 @@
       "count": {}
     }
   },
-  "statistics_anlasCost": "Anlas Cost",
-  "statistics_totalAnlasCost": "Total Cost",
-  "statistics_avgDailyCost": "Daily Average",
-  "statistics_noAnlasData": "No Anlas consumption data",
-  "statistics_noAnlasInPeriod": "No Anlas consumption in this period",
-  "statistics_periodSelectorTooltip": "Select statistics period",
-  "statistics_periodWeek": "Last week",
-  "statistics_periodMonth": "Last month",
-  "statistics_periodThreeMonths": "Last 3 months",
-  "statistics_periodYear": "Last year",
-  "statistics_periodAll": "All time",
-  "statistics_periodCustom": "Custom days",
-  "statistics_periodDays": "Last {count} days",
-  "@statistics_periodDays": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "statistics_periodSummary": "{start} to {end} · {count} days",
-  "@statistics_periodSummary": {
-    "placeholders": {
-      "start": {
-        "type": "String"
-      },
-      "end": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "statistics_partialCoverage": "Available records begin on {date}. The daily average uses the available {count} days.",
-  "@statistics_partialCoverage": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "statistics_customPeriodTitle": "Custom statistics period",
-  "statistics_customDaysHint": "Number of days",
-  "statistics_customDaysError": "Enter an integer from 1 to {max}",
-  "@statistics_customDaysError": {
-    "placeholders": {
-      "max": {
-        "type": "int"
-      }
-    }
-  },
-  "statistics_daysUnit": "days",
   "statistics_peakActivity": "Peak Activity",
   "statistics_timeMorning": "Morning",
   "statistics_timeAfternoon": "Afternoon",
@@ -4360,6 +4119,8 @@
   "tagLibrary_dragToMove": "Drag to move, scroll or pinch to zoom",
   "queue_management": "Queue Management",
   "queue_empty": "Queue is empty",
+  "queue_storageReadFailed": "Couldn’t read the saved queue data",
+  "queue_recoveryPending": "Waiting to recover the previous queue session. Check local storage and the original task before resuming.",
   "queue_emptyHint": "No tasks in the queue",
   "queue_pending": "Pending",
   "queue_running": "Running",
@@ -4699,42 +4460,6 @@
       "text": {}
     }
   },
-  "metadataImport_referenceSection": "References",
-  "metadataImport_countUnit": "{count}",
-  "@metadataImport_countUnit": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "metadataImport_preciseReferenceCount": "Precise Reference ({count})",
-  "@metadataImport_preciseReferenceCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "metadataImport_vibeDetail": "{name} (Reference Strength {strength}%, Information Extracted {info}%)",
-  "@metadataImport_vibeDetail": {
-    "placeholders": {
-      "name": {},
-      "strength": {},
-      "info": {}
-    }
-  },
-  "metadataImport_preciseReferenceDetail": "Reference {index}: {type} (strength {strength}%, fidelity {fidelity}%)",
-  "@metadataImport_preciseReferenceDetail": {
-    "placeholders": {
-      "index": {
-        "type": "int"
-      },
-      "type": {},
-      "strength": {},
-      "fidelity": {}
-    }
-  },
   "metadataImport_noData": "(no data)",
   "metadataImport_selectedCount": "{count} selected",
   "@metadataImport_selectedCount": {
@@ -4870,40 +4595,12 @@
   "drop_reversePrompt": "Reverse Prompt",
   "drop_vibeTransfer": "Vibe Transfer",
   "drop_characterReference": "Precise Reference",
-  "drop_unsupportedFormat": "Unsupported file format",
   "drop_addedToImg2Img": "Added to Image2Image",
   "drop_addedToReversePrompt": "Added to Reverse Prompt",
-  "drop_addedToVibe": "Added to Vibe Transfer",
-  "drop_addedMultipleToVibe": "Added {count} vibe references",
-  "@drop_addedMultipleToVibe": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "drop_addedToCharacterRef": "Added to Precise Reference",
   "drop_extractMetadata": "Send to Text to Image",
   "drop_extractMetadataSubtitle": "Choose prompts, fixed tags, and generation parameters to apply",
   "drop_addToQueue": "Add to Queue",
   "drop_addToQueueSubtitle": "Extract prompt and add to generation queue",
-  "drop_vibeDetected": "Pre-encoded Vibe detected (saves 2 Anlas)",
-  "drop_vibeStrength": "Strength: {value}%",
-  "@drop_vibeStrength": {
-    "placeholders": {
-      "value": {}
-    }
-  },
-  "drop_vibeInfoExtracted": "Information Extracted: {value}%",
-  "@drop_vibeInfoExtracted": {
-    "placeholders": {
-      "value": {}
-    }
-  },
-  "drop_reuseVibe": "Reuse Vibe",
-  "drop_reuseVibeSubtitle": "Use pre-encoded data directly (free)",
-  "drop_useAsRawImage": "Use as Raw Image",
-  "drop_useAsRawImageSubtitle": "Re-encode (costs 2 Anlas)",
   "drop_dragToImg2ImgOrOther": "Drag to Image2Image or another target",
   "drop_metadataDetected": "NovelAI metadata detected",
   "drop_metadataParseFailed": "Metadata could not be parsed",
@@ -4980,17 +4677,6 @@
   "drop_promptLibrarySaveFailed": "Failed to save the library entry",
   "drop_promptLibraryPositiveName": "Prompt snippet",
   "drop_promptLibraryNegativeName": "Undesired content snippet",
-  "preciseRef_outfitUnsupported": "This model skips outfit references during generation.",
-  "preciseRef_inpaintUnsupported": "This model skips Precise Reference during inpainting.",
-  "preciseRef_limitExceeded": "Use at most {max} precise references. Remove or disable the extras.",
-  "@preciseRef_limitExceeded": {
-    "placeholders": {
-      "max": {
-        "type": "int"
-      }
-    }
-  },
-  "preciseRef_costHint": "Using Precise Reference consumes extra Anlas",
   "categoryError_loadFailed": "Failed to load categories: {error}",
   "@categoryError_loadFailed": {
     "placeholders": {
@@ -5068,57 +4754,19 @@
       }
     }
   },
-  "vibeBulkTag_actionPreview": "Change preview",
-  "vibeDetail_strengthDescription": "Controls how strongly this Vibe influences generated results",
-  "vibeDetail_infoExtractedDescription": "Controls how much information is extracted from the source image (costs 2 Anlas)",
-  "vibeDetail_statistics": "Statistics",
-  "vibeDetail_usageCount": "Times used",
-  "vibeDetail_timesUsed": "{count} times",
-  "@vibeDetail_timesUsed": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "vibeDetail_lastUsed": "Last used",
-  "vibeDetail_neverUsed": "Never used",
-  "vibeDetail_createdAt": "Created",
-  "vibeDetail_saveParameters": "Save Parameters",
   "shortcuts_customize": "Customize Shortcuts",
   "image_editor_select_tool": "Select Tool",
   "selection_clear_selection": "Clear Selection",
   "selection_invert_selection": "Invert Selection",
   "selection_cut_to_layer": "Cut to Layer",
-  "search_results": "Search Results",
-  "search_noResults": "No matching results",
-  "addToCurrent": "Add to Current",
-  "replaceExisting": "Replace Existing",
-  "confirmSelection": "Confirm Selection",
   "selectAll": "Select All",
   "clearSelection": "Clear",
-  "clearFilters": "Clear Filters",
   "shortcut_context_vibe_detail": "Vibe Detail",
-  "vibeSelectorFilterFavorites": "Favorites",
-  "vibeSelectorFilterSourceAll": "All Types",
-  "vibeSelectorSortCreated": "Created",
-  "vibeSelectorSortLastUsed": "Last Used",
-  "vibeSelectorSortUsedCount": "Usage Count",
-  "vibeSelectorSortName": "Name",
-  "vibeSelectorItemsCount": "{count} items",
-  "@vibeSelectorItemsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "tray_show": "Show Window",
   "tray_exit": "Exit",
   "settings_shortcutsSubtitle": "Customize keyboard shortcuts",
   "settings_openFolder": "Open folder",
   "settings_openFolderFailed": "Failed to open folder",
-  "settings_pleaseLoginFirst": "Please login first",
   "settings_goToLoginPage": "Go to login page",
   "settings_selectFolderFailed": "Failed to select folder",
   "settings_hivePathSaved": "Data storage path saved, effective after restart",
@@ -5258,7 +4906,6 @@
   "settings_warnExternalImageSendSubtitle": "Confirm before local images cross the app boundary to LLMs, NovelAI, ComfyUI, or similar services.",
   "settings_preventOverwriteTitle": "Avoid overwriting existing files on export",
   "settings_preventOverwriteSubtitle": "Automatically number duplicate export or package paths to avoid replacing existing assets by mistake.",
-  "settings_threshold": "Threshold",
   "settings_limitGenerationIntervalTitle": "Limit generation frequency",
   "settings_limitGenerationIntervalSubtitle": "Require the configured minimum time between generation starts. The Generate button is disabled during the cooldown.",
   "settings_generationIntervalTitle": "Generation interval",
@@ -5283,7 +4930,6 @@
     }
   },
   "settings_confirmExternalSend": "Send",
-  "settings_continueGeneration": "Continue Generation",
   "settings_comfyUiServerUrl": "Server URL",
   "comfyWorkflow_pickImageFailed": "Failed to select image: {error}",
   "@comfyWorkflow_pickImageFailed": {
@@ -5381,12 +5027,6 @@
   "shortcut_settings_reset_all_confirm": "Reset all shortcuts to their default settings? This cannot be undone.",
   "shortcut_settings_reset_to_default": "Reset to default",
   "toast_previewUpdated": "Preview image updated",
-  "toast_styleReferenceLimit": "Style References reached the limit ({max} images)",
-  "@toast_styleReferenceLimit": {
-    "placeholders": {
-      "max": {}
-    }
-  },
   "toast_noValidPromptFound": "No valid prompt found",
   "toast_addedToQueue": "Added to queue: {prompt}",
   "@toast_addedToQueue": {
@@ -5395,30 +5035,15 @@
     }
   },
   "toast_noValidMaskIgnored": "No valid mask detected; save result was ignored.",
-  "toast_kritaBusy": "Krita Bridge is generating. Wait for the current task to finish.",
   "toast_kritaNotConnected": "Krita is not connected. Enable the bridge in Settings and connect the plugin first.",
   "toast_sentToKrita": "Image sent to Krita",
   "toast_kritaUnsupportedImageFormat": "This image format cannot be sent to Krita. Use a common image format.",
-  "toast_deletedNamed": "Deleted: {name}",
-  "@toast_deletedNamed": {
-    "placeholders": {
-      "name": {}
-    }
-  },
-  "toast_vibeParamSaveReencodeFailed": "Failed to save parameters because Vibe re-encoding failed",
-  "toast_exportSuccess": "Export successful",
   "toast_exportFailed": "Export failed: {error}",
   "@toast_exportFailed": {
     "placeholders": {
       "error": {}
     }
   },
-  "toast_selectVibeToExport": "Select a Vibe to export first",
-  "toast_embedPngSingleVibeOnly": "Embedding into PNG only supports exporting one Vibe",
-  "toast_selectPngCarrier": "Select a PNG carrier image for export",
-  "toast_renameSuccess": "Renamed successfully",
-  "toast_paramsSaved": "Parameters saved",
-  "toast_paramsSaveFailed": "Failed to save parameters",
   "toast_contentCannotBeEmpty": "Content cannot be empty",
   "toast_addedToLibrary": "Added to library",
   "toast_addFailed": "Add failed: {error}",
@@ -5459,11 +5084,6 @@
       "path": {}
     }
   },
-  "toast_tagAlreadyExists": "Tag already exists",
-  "toast_nameRequired": "Enter a name",
-  "toast_savedToVibeLibrary": "Saved to Vibe Library",
-  "toast_saveBundleFailed": "Failed to save bundle",
-  "toast_saveEntryFailed": "Failed to save entry",
   "toast_presetNameRequired": "Enter a preset name",
   "toast_selectPresetContent": "Select at least one item to save",
   "toast_presetSaved": "Preset saved successfully",
@@ -5471,7 +5091,6 @@
   "toast_imageHasNoPrompt": "This image has no Prompt",
   "toast_imageHasNoMetadata": "This image has no metadata",
   "toast_imageDataUnavailable": "Image data is unavailable and cannot be copied",
-  "toast_vibeDataCopied": "Vibe data copied",
   "toast_tagCopied": "Tags copied",
   "toast_characterPromptCopied": "Character prompt copied",
   "toast_copiedTitle": "{title} copied",
@@ -5480,53 +5099,7 @@
       "title": {}
     }
   },
-  "toast_replacedVibesCount": "Replaced with {count} Vibes: {name}",
-  "@toast_replacedVibesCount": {
-    "placeholders": {
-      "count": {},
-      "name": {}
-    }
-  },
-  "toast_sentVibesCount": "Sent {count} Vibes to generation: {name}",
-  "@toast_sentVibesCount": {
-    "placeholders": {
-      "count": {},
-      "name": {}
-    }
-  },
-  "toast_replacedVibe": "Replaced with: {name}",
-  "@toast_replacedVibe": {
-    "placeholders": {
-      "name": {}
-    }
-  },
-  "toast_sentVibeToGeneration": "Sent to generation: {name}",
-  "@toast_sentVibeToGeneration": {
-    "placeholders": {
-      "name": {}
-    }
-  },
   "toast_unreadableDroppedImageSource": "The drop source did not provide a readable image file or image URL",
-  "toast_appendedStyleReferences": "Appended {count} Style References",
-  "@toast_appendedStyleReferences": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "toast_appendedPreencodedVibe": "Appended 1 Style Reference (reused pre-encoded Vibe)",
-  "toast_addedPreencodedVibe": "Added Style Reference (reused pre-encoded Vibe, saved 2 Anlas)",
-  "toast_vibesMissingEncoding": "{count} Vibes are missing encoded data and cannot be saved",
-  "@toast_vibesMissingEncoding": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "toast_savedBundle": "Saved Bundle ({count} Vibes)",
-  "@toast_savedBundle": {
-    "placeholders": {
-      "count": {}
-    }
-  },
   "toast_extractMetadataFailed": "Failed to extract metadata: {error}",
   "@toast_extractMetadataFailed": {
     "placeholders": {
@@ -5541,12 +5114,6 @@
   },
   "toast_smartDecomposeSent": "Smart decomposed and sent",
   "toast_addedToFixedTags": "Added to fixed tags",
-  "toast_renameNameRequired": "Name is required",
-  "toast_renameNameConflict": "Name already exists. Use another name.",
-  "toast_renameEntryNotFound": "The entry no longer exists and may have been deleted",
-  "toast_renameFilePathMissing": "This entry has no file path and cannot be renamed",
-  "toast_renameFileFailed": "Failed to rename file. Try again later.",
-  "toast_renameFailed": "Rename failed. Try again later.",
   "toast_processImageFailed": "Failed to process image: {error}",
   "@toast_processImageFailed": {
     "placeholders": {
@@ -5568,8 +5135,6 @@
     }
   },
   "common_saving": "Saving...",
-  "common_pleaseWait": "Please wait",
-  "common_change": "Change",
   "common_expand": "Expand",
   "common_collapse": "Collapse",
   "detail_sendToImg2Img": "Send to Image2Image",
@@ -5607,8 +5172,6 @@
   "detail_promptCategoryUnavailable": "This category is not stored in the image",
   "detail_copyPromptDefaultHint": "Subject and character prompts are selected by default; quality and fixed tags are excluded.",
   "detail_copyCharacterPrompt": "Copy Character Prompt",
-  "detail_copyAllVibeData": "Copy all Vibe data",
-  "detail_saveToVibeLibrary": "Save to Vibe Library",
   "detail_collapseThumbnails": "Collapse thumbnails",
   "detail_expandThumbnails": "Expand thumbnails",
   "pagination_firstPage": "First page",
@@ -5787,7 +5350,6 @@
   "model3d_webview2Missing": "The 3D editor requires the Microsoft Edge WebView2 Runtime. It ships with Windows 10/11; if missing, install the Evergreen runtime from Microsoft and retry.",
   "preciseRefLib_saveCurrentToLibrary": "Save to Library",
   "img2img_fromPreciseRefLibrary": "From Precise Ref Library",
-  "localGallery_saveToPreciseRefLibrary": "Save to Precise Ref Library",
   "drop_saveToPreciseRefLibrary": "Save to Precise Ref Library",
   "common_enabled": "Enabled",
   "common_disabled": "Disabled",
@@ -6142,10 +5704,8 @@
     }
   },
   "diy_activeBadge": "ACTIVE",
-  "common_optional": "Optional",
   "common_emptyValue": "(Empty)",
   "common_previewLoadFailed": "Failed to load preview",
-  "common_clickToRetry": "Click to retry",
   "common_opening": "Opening...",
   "common_swap": "Swap",
   "common_prefix": "Prefix",
@@ -6158,16 +5718,6 @@
   "newPresetDialog_nameLabel": "Preset Name",
   "newPresetDialog_nameHint": "Enter a name for the new preset",
   "newPresetDialog_creationMode": "Creation Method",
-  "drop_saveVibeBundle": "Save Vibe Bundle",
-  "drop_saveVibeBundleSubtitle": "Save {name} and the other Vibes to the library",
-  "@drop_saveVibeBundleSubtitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "drop_saveEncodedVibeSubtitle": "Save the pre-encoded Vibe data to the library",
   "history_dragFilePreparationFailed": "Failed to prepare the drag file. Try again later.",
   "history_dragFilePreparing": "Preparing the drag file...",
   "history_dragFileNotReady": "The drag file is not ready yet",
@@ -6197,11 +5747,6 @@
   },
   "galleryScan_processing": "Processing",
   "galleryScan_pending": "Pending",
-  "vibeDetail_useAll": "Use All",
-  "vibeDetail_longPressSetCover": "Long-press to set as cover",
-  "vibeDetail_noPreviewImage": "No preview image",
-  "vibeDetail_dropPreviewImage": "Drop an image here to set the preview",
-  "vibeDetail_releasePreviewImage": "Release to set the preview image",
   "imagePicker_dropReadFailed": "Failed to read the dropped image: {error}",
   "@imagePicker_dropReadFailed": {
     "placeholders": {
@@ -6441,14 +5986,6 @@
   "savePreset_title": "Save as Preset",
   "savePreset_nameHint": "Enter preset name",
   "savePreset_metadataDescription": "Saved from image metadata",
-  "savePreset_vibeData": "Vibe Data ({count})",
-  "@savePreset_vibeData": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "onlineGallery_videoLoadFailed": "Failed to load video",
   "onlineGallery_videoPositionLabel": "Playback position",
   "onlineGallery_videoPlay": "Play",
@@ -6817,17 +6354,6 @@
   },
   "updateAndroidInstallingHint": "Opening Android's system installer. Follow the system prompt to confirm the update.",
   "updateAndroidInstallConfirmationBody": "Android's system installer will open. After you confirm, Android will replace the app without clearing local data. Active generation and download tasks may stop, so save anything important first.",
-  "vibeDetail_setAsCover": "Set selected image as cover",
-  "vibeDetail_bundleChildParameters": "Showing import parameters for child Vibe {index}.",
-  "@vibeDetail_bundleChildParameters": {
-    "placeholders": {
-      "index": {
-        "type": "int"
-      }
-    }
-  },
-  "vibeDetail_bundleDefaultParameters": "Showing Bundle default parameters. Select a child below to view its parameters.",
-  "vibeDetail_choosePreviewImage": "Use the image button to choose a preview",
   "cloudSync_title": "Backup & Restore",
   "cloudSync_description": "Push settings, prompts, and more to your own WebDAV or GitHub storage, or pull a cloud backup onto this device.",
   "cloudSync_restoringConnection": "Restoring connection",
@@ -6900,8 +6426,6 @@
   "cloudSync_galleryAlbumsDescription": "Stores album structure and image references, never original images",
   "cloudSync_fixedTagUsage": "Fixed-tag usage records",
   "cloudSync_fixedTagUsageDescription": "Stores a lightweight record of which fixed tags each image used, never the images",
-  "cloudSync_optionalResources": "Optional resources (off by default)",
-  "cloudSync_largeResourceDescription": "Includes resources required for recovery and may significantly increase size",
   "cloudSync_neverBackedUp": "Cloud credentials, caches, logs, browsing history, and remote gallery originals are never backed up.",
   "cloudSync_restoreDefaults": "Restore defaults",
   "cloudSync_saveSelection": "Save selection",
@@ -7112,6 +6636,27 @@
   "agentSettings_contextWindowReset": "Restore the built-in value",
   "agentSettings_contextWindowInvalid": "Enter a whole number between 1 and 20000000",
   "agentSettings_toolPermission": "Tool permissions",
+  "agentSettings_domainPermissions": "Permissions by area",
+  "agentSettings_domainPermissionsDescription": "Limit individual areas within the overall permission mode. Settings here apply to new assistant requests.",
+  "agentSettings_domainInherit": "Use overall mode",
+  "agentSettings_domainBlocked": "Blocked",
+  "agentSettings_domainReadOnly": "Read only",
+  "agentSettings_domainAskBeforeWrite": "Ask before changes",
+  "agentSettings_domainAllowWrite": "Allow changes",
+  "agentSettings_domainNavigation": "Navigation",
+  "agentSettings_domainTags": "Tags and fixed tags",
+  "agentSettings_domainOnlineGallery": "Online gallery",
+  "agentSettings_domainLocalGallery": "Local library",
+  "agentSettings_domainInpaint": "Inpainting",
+  "agentSettings_domainQueue": "Generation queue",
+  "agentSettings_domainPrompt": "Prompts and canvas edits",
+  "agentSettings_domainGeneration": "Image generation",
+  "agentSettings_domainStatus": "Application status",
+  "agentSettings_domainSkills": "Skills",
+  "agentSettings_domainWeb": "Web access",
+  "agentSettings_domainFiles": "Files",
+  "agentSettings_domainExternal": "External applications",
+  "agentSettings_domainHighImpact": "High-impact actions",
   "agentSettings_permissionSafe": "Safe",
   "agentSettings_permissionSafeDescription": "Run read-only and low-risk operations only, without sensitive-action prompts.",
   "agentSettings_permissionAsk": "Ask before sensitive actions",
@@ -7623,16 +7168,6 @@
   "dlss_modelStrengths": "Model strengths",
   "dlss_modelSwitches": "Model options",
   "dlss_activation": "Activation and automation",
-  "settings_subscriptionExpiresOn": "Subscription expiry: {date}",
-  "@settings_subscriptionExpiresOn": {
-    "description": "Subscription expiry date in the device local time zone.",
-    "placeholders": {
-      "date": {
-        "type": "DateTime",
-        "format": "yMMMd"
-      }
-    }
-  },
   "nav_switchToLightMode": "Switch to light",
   "nav_switchToDarkMode": "Switch to dark",
   "settings_themeMode": "Theme Mode",

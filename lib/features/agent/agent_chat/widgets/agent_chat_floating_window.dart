@@ -5,10 +5,10 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/windowing/floating_panel_geometry.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
-import '../../../../shared/themes/core/layered_surface_style.dart';
-import '../../../../shared/themes/theme_extension.dart';
+import '../../../../infrastructure/platform/windowing/floating_panel_geometry.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
+import '../../../../design_system/theme/core/layered_surface_style.dart';
+import '../../../../design_system/theme/theme_extension.dart';
 import '../providers/agent_chat_dock_provider.dart';
 import '../providers/agent_chat_surface_registry.dart';
 import 'agent_chat_panel.dart';

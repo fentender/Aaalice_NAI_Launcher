@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/adaptive/adaptive_pinned_header_sliver.dart';
-import 'package:nai_launcher/shared/adaptive/adaptive_presenter.dart';
-import 'package:nai_launcher/shared/adaptive/content_sized_adaptive_form.dart';
+import 'package:nai_launcher/design_system/layouts/adaptive_pinned_header_sliver.dart';
+import 'package:nai_launcher/design_system/layouts/adaptive_presenter.dart';
+import 'package:nai_launcher/design_system/layouts/content_sized_adaptive_form.dart';
 
 import '../../helpers/adaptive_panel_expectations.dart';
 

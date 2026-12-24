@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 import 'completion_non_focusable_icon_button.dart';
 
 class CompletionOverlayHeader extends StatelessWidget {

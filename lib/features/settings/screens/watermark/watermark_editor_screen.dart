@@ -8,8 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../gallery/derivatives/derivative_registry.dart';
-import '../../../gallery/derivatives/derivative_render.dart';
+import '../../../library/derivatives/derivative_registry.dart';
+import '../../../library/derivatives/derivative_render.dart';
 import '../../../../core/services/native_share_service.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../core/utils/image_share_sanitizer.dart';
@@ -20,12 +20,12 @@ import '../../watermark/watermark_scene.dart';
 import '../../watermark/watermark_source_analysis.dart';
 import '../../watermark/watermark_tone.dart';
 import '../../data/models/watermark/watermark_settings.dart';
-import '../../../../shared/adaptive/adaptive_layout.dart';
+import '../../../../design_system/layouts/adaptive_layout.dart';
 import '../../providers/share_image_settings_provider.dart';
 import '../../providers/watermark_settings_provider.dart';
-import '../../../../shared/router/app_routes.dart';
-import '../../../gallery/screens/derivatives/derivative_copy_save_run.dart';
-import '../../../gallery/screens/derivatives/derivative_copy_saver.dart';
+import '../../../../app/routing/app_routes.dart';
+import '../../../library/screens/derivatives/derivative_copy_save_run.dart';
+import '../../../library/screens/derivatives/derivative_copy_saver.dart';
 import 'watermark_editor_controls.dart';
 import 'watermark_editor_preview.dart';
 

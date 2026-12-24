@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/prompt/data/models/tag_library/import_models.dart';
 import 'package:nai_launcher/features/prompt/data/models/tag_library/import_plan.dart';
 import 'package:nai_launcher/features/prompt/data/models/tag_library/tag_library_category.dart';

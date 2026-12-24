@@ -1,8 +1,8 @@
 import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../../shared/themes/core/layered_surface_style.dart';
-import '../../../../../shared/themes/design_tokens.dart';
+import '../../../../../design_system/theme/core/layered_surface_style.dart';
+import '../../../../../design_system/theme/design_tokens.dart';
 
 /// 设置卡片组件
 ///

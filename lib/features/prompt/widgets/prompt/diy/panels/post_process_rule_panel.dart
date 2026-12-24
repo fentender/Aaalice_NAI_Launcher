@@ -4,7 +4,7 @@ import 'package:nai_launcher/shared/widgets/common/themed_form_input.dart';
 
 import '../../../../data/models/prompt/diy_category_references.dart';
 import '../../../../data/models/prompt/post_process_rule.dart';
-import '../../../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../../../shared/widgets/common/surface_ink_well.dart';
 import '../diy_badges.dart';
 import '../diy_category_field.dart';

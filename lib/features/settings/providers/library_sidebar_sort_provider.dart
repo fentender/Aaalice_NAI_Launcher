@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/storage_keys.dart';
-import '../../../core/storage/local_storage_service.dart';
+import '../../../infrastructure/storage/local_storage_service.dart';
 import '../../../shared/utils/library_sidebar_sort.dart';
 
 enum LibrarySidebarSection {

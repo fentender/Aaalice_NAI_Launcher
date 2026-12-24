@@ -2,8 +2,8 @@ import 'dart:typed_data';
 
 import 'package:collection/collection.dart';
 
-import '../../data/datasources/remote/local_image_api.dart';
-import 'creation_parameters.dart';
+import '../../../../infrastructure/gateway/local_image_api.dart';
+import '../../../creation/domain/creation_parameters.dart';
 
 typedef LocalWorkflowRequest = ({
   bool strictMask,
@@ -162,9 +162,13 @@ class LocalWorkflowDraft {
     }
   }
 
-  LocalWorkflowRequest snapshot(Map<String, Object?> canvasValues) {
+  LocalWorkflowRequest snapshot(
+    Map<String, Object?> canvasValues, {
+    CreationParameters? parameters,
+  }) {
     if (_outputs.isEmpty) throw const FormatException('缺少工作流输出');
-    final inputs = <String, dynamic>{if (_mode != null) 'creation_mode': _mode};
+    final mode = parameters == null ? _mode : parameters.mode;
+    final inputs = <String, dynamic>{if (mode != null) 'creation_mode': mode};
     final rolesByField = {
       for (final entry
           in (model.canvas?.bindings ?? const <String, String>{}).entries)
@@ -172,8 +176,13 @@ class LocalWorkflowDraft {
     };
     for (final field in fields) {
       final role = rolesByField[field.id];
+      final replacement = parameters?.values[field.id];
       final value = field._submission(
-        role == null ? null : [canvasValues[role]],
+        role != null
+            ? [canvasValues[role]]
+            : replacement == null
+            ? null
+            : [replacement, ...field._values.skip(1)],
       );
       if (value != null) inputs[field.id] = value;
     }
@@ -237,6 +246,6 @@ class LocalWorkflowField {
       }
       items.add(item);
     }
-    return count == 1 ? items.single : items;
+    return count == 1 ? items.single : List<Object>.unmodifiable(items);
   }
 }

@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store.dart';
-import 'package:nai_launcher/core/storage/storage_file_system.dart';
+import 'package:nai_launcher/infrastructure/storage/storage_file_system.dart';
 import 'package:path/path.dart' as p;
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/queue/data/computer_queue_snapshot.dart';

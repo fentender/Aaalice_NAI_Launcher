@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../../../core/storage/secure_storage_unavailable_exception.dart';
+import '../../../../../../infrastructure/storage/secure_storage_unavailable_exception.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../mcp/providers/mcp_server_notifier.dart';
 import '../../../../../../shared/widgets/common/app_toast.dart';

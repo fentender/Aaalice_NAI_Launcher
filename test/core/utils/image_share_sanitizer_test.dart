@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/core/utils/image_share_sanitizer.dart';
 import 'package:nai_launcher/core/utils/png_share_source.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/unified_metadata_parser.dart';
 
 import '../../helpers/exif_orientation_fixture.dart';
 import '../../helpers/image_pixel_matchers.dart';

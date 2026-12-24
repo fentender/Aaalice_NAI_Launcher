@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../generation/utils/comfyui_prompt_parser/pipe_parser.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../gallery/data/models/metadata/metadata_import_options.dart';
+import '../../../../library/data/models/metadata/metadata_import_options.dart';
 import '../../../prompt_assistant/widgets/prompt_assistant_quick_settings.dart';
 import '../../../../generation/providers/image_generation_provider.dart';
 import '../../../providers/pending_prompt_provider.dart';

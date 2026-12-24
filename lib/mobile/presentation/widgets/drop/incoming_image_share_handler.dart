@@ -10,8 +10,8 @@ import '../../../../shared/utils/localization_extension.dart';
 import '../../services/incoming_image_share_reader.dart';
 import '../../../../shared/utils/dropped_file_reader.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
-import '../../../../shared/widgets/drop/global_drop_action_coordinator.dart';
-import '../../../../shared/widgets/drop/global_drop_overlay.dart';
+import '../../../../app/composition/drop/global_drop_action_coordinator.dart';
+import '../../../../app/composition/drop/global_drop_overlay.dart';
 
 class IncomingImageShareHandler extends ConsumerStatefulWidget {
   const IncomingImageShareHandler({

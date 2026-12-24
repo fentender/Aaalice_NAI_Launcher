@@ -4,12 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/gallery/providers/collection_provider.dart';
-import 'package:nai_launcher/features/gallery/providers/gallery_category_provider.dart';
-import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
-import 'package:nai_launcher/features/gallery/screens/local_gallery/local_gallery_action_coordinator.dart';
-import 'package:nai_launcher/features/gallery/screens/local_gallery/local_gallery_screen_controller.dart';
-import 'package:nai_launcher/shared/widgets/grouped_grid_view.dart';
+import 'package:nai_launcher/features/library/providers/collection_provider.dart';
+import 'package:nai_launcher/features/library/providers/gallery_category_provider.dart';
+import 'package:nai_launcher/features/library/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/features/library/screens/local_gallery/local_gallery_action_coordinator.dart';
+import 'package:nai_launcher/features/library/screens/local_gallery/local_gallery_screen_controller.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/grouped_grid_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // 自动释放的 provider 每次读取都可能新建，计数放在实例之外

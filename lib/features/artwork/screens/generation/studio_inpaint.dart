@@ -3,28 +3,26 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../artwork_repository.dart';
-import '../../../../shared/themes/creation_theme.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../generation/providers/generation/image_workflow_controller.dart';
+import '../../../creation/application/image_workflow_controller.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
 import '../../../generation/providers/generation/local_workflow_draft.dart';
 import '../../../generation/providers/image_generation_provider.dart';
-import '../../../generation/services/image_workflow_launcher.dart';
+import '../../../../app/composition/workflows/image_workflow_launcher.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
 import '../../../generation/widgets/image_editor/image_editor_screen.dart';
 import '../../../generation/widgets/image_editor/workspace/inpaint_action_panel.dart';
 import '../../../generation/screens/generation/widgets/computer_progress.dart';
 import 'studio_button.dart';
 import 'studio_editor.dart';
-import '../../studio_draft.dart';
+import '../../../prompt/domain/studio_draft.dart';
 import '../../../agent/agent/llm_types.dart';
 import '../../../agent/agent_chat/widgets/creation_status.dart';
 import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
-import '../../../agent/agent_chat/services/creation_command.dart';
-import '../../../agent/agent_chat/services/defined_agent_tool.dart';
-import '../../../agent/agent_chat/services/toolbox_json.dart';
+import '../../../creation/agent_chat/services/creation_command.dart';
+import '../../agent_chat/services/inpaint_suggestions_tool.dart';
 import '../../../agent/agent_chat/providers/agent_chat_notifier.dart';
-import '../../../generation/providers/generation/creation_parameters.dart';
+import '../../../creation/domain/creation_parameters.dart';
 import '../../../generation/screens/generation/widgets/creation_controls.dart';
 import '../../../generation/screens/generation/widgets/parameter_menu.dart';
 import '../../../generation/utils/inpaint_mask_utils.dart';
@@ -33,7 +31,7 @@ import '../../../model_catalog/model_selection.dart';
 import 'result_comparison.dart';
 
 LocalWorkflowDraft? studioInpaintDraft(LocalGenerationController pc) {
-  final draft = pc.canvasDraft('inpaint');
+  final draft = pc.canvas.canvasDraft('inpaint');
   return draft?.model.canvas?.operation == 'inpaint' ? draft : null;
 }
 
@@ -51,7 +49,7 @@ Future<({Uint8List mask, bool strict})?> editStudioImage(
   if (!context.mounted) return null;
   final model = project == null
       ? canvas?.model
-      : matchWorkflow(pc, work.selected ?? '', 'inpaint');
+      : matchWorkflow(pc.models, work.selected ?? '', 'inpaint');
   if (model == null && project == null) {
     await ImageWorkflowLauncher.openInpaint(context, ref, image.bytes);
     return null;
@@ -69,25 +67,22 @@ Future<({Uint8List mask, bool strict})?> editStudioImage(
   final result = await Navigator.of(context, rootNavigator: true)
       .push<ImageEditorResult>(
         MaterialPageRoute(
-          builder: (routeContext) => Theme(
-            data: CreationTheme.of(routeContext),
-            child: _Retouch(
-              work: work,
-              initial: initial,
-              strict: initial == null
-                  ? true
-                  : project?.progress?.strict ?? canvas?.strictMask ?? true,
-              prompt: prompt ?? work.draft,
-              draft: draft,
-              current: () =>
-                  context.mounted &&
-                  (project == null
-                      ? studioInpaintDraft(pc) == canvas &&
-                            ref.read(generationParamsNotifierProvider) == params
-                      : model == null ||
-                            matchWorkflow(pc, work.selected ?? '', 'inpaint') ==
-                                model),
-            ),
+          builder: (routeContext) => _Retouch(
+            work: work,
+            initial: initial,
+            strict: initial == null
+                ? true
+                : project?.progress?.strict ?? canvas?.strictMask ?? true,
+            prompt: prompt ?? work.draft,
+            draft: draft,
+            current: () =>
+                context.mounted &&
+                (project == null
+                    ? studioInpaintDraft(pc) == canvas &&
+                          ref.read(generationParamsNotifierProvider) == params
+                    : model == null ||
+                          matchWorkflow(pc.models, work.selected ?? '', 'inpaint') ==
+                              model),
           ),
         ),
       );
@@ -98,7 +93,7 @@ Future<({Uint8List mask, bool strict})?> editStudioImage(
     workflow.replaceSourceImage(image.bytes);
     ImageWorkflowLauncher.applyInpaintEditorResult(workflow, result, mask);
     canvas!.strictMask = draft!.strictMask;
-    pc.applyParameters(canvas, draft.parameters);
+    pc.canvas.applyParameters(canvas, draft.parameters);
   }
   return (mask: mask, strict: draft?.strictMask ?? true);
 }
@@ -307,29 +302,14 @@ class _RetouchState extends ConsumerState<_Retouch> {
           'Image: ${image.id}, draft: ${jsonEncode(original.effectiveFields)}\n',
       current: current,
       onlyTools: [
-        DefinedAgentTool(
-          name: 'suggest_local_prompts',
+        inpaintSuggestionsTool(
           label: context.l10n.studio_adopt,
-          description: 'Offer alternatives for the user to choose from.',
-          parameters: toolboxObject(
-            properties: {
-              'prompts': {
-                'type': 'array',
-                'items': {'type': 'string'},
-              },
-            },
-            required: ['prompts'],
-          ),
-          executeFn: (_, args) async {
-            if (!current()) {
-              return agentToolError('target_changed', 'Selection changed');
-            }
-            final values = (args['prompts'] as List).cast<String>();
+          current: current,
+          showSuggestions: (values) {
             setState(() {
               canAdopt = current;
-              suggestions = values.where((s) => s.trim().isNotEmpty).toList();
+              suggestions = values;
             });
-            return agentToolJsonResult({'suggested': suggestions.length});
           },
         ),
       ],

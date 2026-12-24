@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:image/image.dart' as img;
 
-import '../network/error_mappers/api_error_mapper.dart';
+import '../../infrastructure/network/error_mappers/api_error_mapper.dart';
 import 'app_logger.dart';
 import 'exif_orientation.dart';
 import 'isolate_pool.dart';

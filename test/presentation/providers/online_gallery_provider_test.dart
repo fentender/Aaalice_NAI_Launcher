@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/online_gallery/gallery_source_adapter.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gelbooru_post_parser.dart';
-import 'package:nai_launcher/features/gallery/providers/online_gallery_provider.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/online_gallery/gallery_source_adapter.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gelbooru_post_parser.dart';
+import 'package:nai_launcher/features/library/providers/online_gallery_provider.dart';
 
 void main() {
   group('OnlineGalleryState.copyWith', () {

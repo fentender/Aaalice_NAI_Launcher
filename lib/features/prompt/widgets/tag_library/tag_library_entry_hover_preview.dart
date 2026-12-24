@@ -6,10 +6,10 @@ import 'package:intl/intl.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
 import '../../data/models/tag_library/tag_library_entry.dart';
-import '../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../shared/widgets/common/image_hover_preview_controller.dart';
-import '../../../../shared/widgets/common/thumbnail_display.dart';
-import '../../../../shared/widgets/common/translated_tag_text.dart';
+import '../../../../design_system/thumbnail_display.dart';
+import '../prompt/translated_tag_text.dart';
 
 const _tagLibraryEntryPreviewSize = Size(320, 520);
 

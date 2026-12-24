@@ -4,9 +4,9 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/platform/image_file_picker.dart';
+import '../../../../infrastructure/platform/image_file_picker.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../services/provider_adapters/prompt_assistant_adapter.dart';
 
 class PromptAssistantCustomDialogResult {

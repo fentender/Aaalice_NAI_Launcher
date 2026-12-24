@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../providers/prompt_assistant_config_provider.dart';
 
 class PromptAssistantQuickSettings {

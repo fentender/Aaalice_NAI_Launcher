@@ -5,7 +5,7 @@ import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import '../../../../../core/constants/app_version.dart';
 import '../../../services/diagnostic_log_export_service.dart';
 import '../../../services/update_check_service.dart';
-import '../../../../../core/storage/local_storage_service.dart';
+import '../../../../../infrastructure/storage/local_storage_service.dart';
 import '../../../../../core/utils/app_logger.dart';
 import '../../../providers/update_provider.dart';
 import '../../../widgets/common/update_check_dialog.dart';

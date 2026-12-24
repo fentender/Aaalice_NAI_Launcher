@@ -2,33 +2,33 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../../../../design_system/collection_controls.dart';
+import '../../../../design_system/feedback/app_state_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_ce/hive_ce.dart' show HiveError;
 
-import '../../../../core/platform/image_file_picker.dart';
-import '../../../../shared/adaptive/adaptive_pinned_header_sliver.dart';
-import '../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../shared/themes/core/layered_surface_style.dart';
-import '../../../../shared/themes/creation_theme.dart';
-import '../../../../shared/themes/theme_extension.dart';
+import '../../../../infrastructure/platform/image_file_picker.dart';
+import '../../../../design_system/layouts/adaptive_pinned_header_sliver.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../design_system/theme/theme_extension.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/utils/single_line_text_width.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
 import '../../../../shared/widgets/common/horizontal_segmented_control.dart';
 import '../../../../shared/widgets/common/image_viewport_surface.dart';
-import '../../../gallery/cache/local_file_image.dart';
-import '../../../gallery/data/models/gallery/gallery_album.dart';
-import '../../../gallery/data/models/gallery/local_image_record.dart';
-import '../../../gallery/data/services/gallery/gallery_filter_service.dart';
-import '../../../gallery/exceptions/gallery_exceptions.dart';
-import '../../../gallery/providers/gallery_album_provider.dart';
-import '../../../gallery/providers/local_gallery_provider.dart';
-import '../../../gallery/widgets/gallery_filter_panel.dart';
+import '../../../../design_system/local_file_image.dart';
+import '../../../library/data/models/gallery/gallery_album.dart';
+import '../../../library/data/models/gallery/local_image_record.dart';
+import '../../../library/data/services/gallery/gallery_filter_service.dart';
+import '../../../library/exceptions/gallery_exceptions.dart';
+import '../../../library/providers/gallery_album_provider.dart';
+import '../../../library/providers/local_gallery_provider.dart';
+import '../../../library/widgets/gallery_filter_panel.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../artwork_repository.dart';
 import '../../creation_material.dart';
-import 'creation_actions.dart';
+import '../../../../app/composition/creation_feedback.dart';
 
 enum MaterialSource { recent, favorites, library, photos }
 
@@ -48,14 +48,11 @@ Future<List<CreationMaterial>?> pickCreationMaterials(
   showHeader: false,
   expandCompact: true,
   dialogWidth: 480,
-  builder: (context, scroll) => Theme(
-    data: CreationTheme.of(context),
-    child: _MaterialPicker(
-      limit: limit,
-      initial: initial,
-      source: source,
-      scroll: scroll,
-    ),
+  builder: (context, scroll) => _MaterialPicker(
+    limit: limit,
+    initial: initial,
+    source: source,
+    scroll: scroll,
   ),
 );
 
@@ -306,10 +303,7 @@ class _MaterialPickerState extends ConsumerState<_MaterialPicker> {
       context: context,
       title: context.l10n.localGallery_advancedFilters,
       dialogWidth: 460,
-      builder: (context, scroll) => Theme(
-        data: CreationTheme.of(context),
-        child: GalleryFilterPanel(scrollController: scroll, initial: filters),
-      ),
+      builder: (context, scroll) => GalleryFilterPanel(scrollController: scroll, initial: filters),
     );
     if (mounted && result != null) {
       filters = result;
@@ -520,16 +514,10 @@ class _MaterialPickerState extends ConsumerState<_MaterialPicker> {
       child: Row(
         children: [
           Expanded(
-            child: TextField(
+            child: CollectionSearchField(
               controller: search,
-              style: TextStyle(color: colors.onSurface),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: l.common_search,
-                filled: true,
-                fillColor: controlSurfaceColor(colors),
-              ),
-              textInputAction: TextInputAction.search,
+              hintText: l.common_search,
+              clearTooltip: l.common_clear,
               onChanged: (_) {
                 debounce?.cancel();
                 debounce = Timer(const Duration(milliseconds: 250), refresh);
@@ -598,22 +586,16 @@ class _MaterialPickerState extends ConsumerState<_MaterialPicker> {
   Widget footer() {
     final l = context.l10n;
     if (failure != null) {
-      return TextButton.icon(
-        onPressed: load,
-        icon: const Icon(Icons.refresh),
-        label: Text(
-          '${l.imagePicker_fileSelectionFailed(failure.toString())} · ${l.common_retry}',
-        ),
+      return AppStateView.error(
+        title: l.imagePicker_fileSelectionFailed(failure.toString()),
+        actionLabel: l.common_retry,
+        onAction: load,
       );
     }
     if (!loading && !more) {
-      return Center(
-        child: Text(
-          l.localGallery_noImagesFound,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
+      return AppStateView.empty(
+        icon: Icons.photo_library_outlined,
+        title: l.localGallery_noImagesFound,
       );
     }
     if (!loading) {

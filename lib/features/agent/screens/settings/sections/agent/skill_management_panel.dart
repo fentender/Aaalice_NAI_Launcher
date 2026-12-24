@@ -9,7 +9,7 @@ import 'package:nai_launcher/features/agent/agent/skill_archive_service.dart';
 import 'package:nai_launcher/features/agent/agent/skill_catalog.dart';
 import 'package:nai_launcher/core/services/file_export_service.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
-import 'package:nai_launcher/shared/adaptive/adaptive_presenter.dart';
+import 'package:nai_launcher/design_system/layouts/adaptive_presenter.dart';
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
 import 'package:nai_launcher/shared/widgets/common/app_toast.dart';
 import '../../../../../settings/screens/settings/widgets/settings_card.dart';

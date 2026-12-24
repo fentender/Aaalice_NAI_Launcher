@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/themes/core/layered_surface_style.dart';
+import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
 import 'package:nai_launcher/shared/widgets/common/surface_ink_well.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_sidebar.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/gallery_sidebar.dart';
 
 import '../../../helpers/ink_expectations.dart';
 

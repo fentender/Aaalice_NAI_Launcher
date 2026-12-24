@@ -1,7 +1,7 @@
 import '../../agent/resources/agent_chat_resource_identifier.dart';
 import '../../agent/resources/agent_chat_resource_reference.dart';
-import '../../../gallery/data/models/online_gallery/gallery_item.dart';
-import '../../../gallery/data/models/online_gallery/gallery_source.dart';
+import '../../../library/data/models/online_gallery/gallery_item.dart';
+import '../../../library/data/models/online_gallery/gallery_source.dart';
 
 /// Source work identity behind an online gallery resource reference.
 final class OnlineGalleryResourceIdentity {

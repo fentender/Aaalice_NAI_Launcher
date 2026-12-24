@@ -1,6 +1,6 @@
 import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
 import 'package:flutter/material.dart';
-import '../../../../../shared/widgets/common/provider_icon.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/provider_icon.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/extensions/list_sort_extensions.dart';
@@ -12,11 +12,13 @@ import '../../../agent_settings/widgets/agent_permission_mode_confirmation.dart'
 import '../../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../../prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_state_view.dart';
 import '../../../../../shared/widgets/common/searchable_model_picker.dart';
 import '../../../../settings/screens/settings/widgets/settings_card.dart';
 import '../../../../settings/screens/settings/widgets/settings_page_layout.dart';
 import '../../../../settings/screens/settings/sections/web_access_settings.dart';
 import 'agent/agent_chat_placement_card.dart';
+import 'agent/agent_domain_permissions.dart';
 import 'agent/agent_profile_actions.dart';
 import 'agent/context_window_field.dart';
 import 'agent/skill_management_panel.dart';
@@ -43,11 +45,10 @@ class _AgentSettingsSectionState extends ConsumerState<AgentSettingsSection> {
       return SettingsPageLayout(
         title: context.l10n.settings_agent,
         description: context.l10n.agentSettings_subtitle,
-        children: const [
+        children: [
           SettingsCard(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: CircularProgressIndicator(),
+            child: AppStateView.loading(
+              title: context.l10n.common_loading,
             ),
           ),
         ],
@@ -59,23 +60,11 @@ class _AgentSettingsSectionState extends ConsumerState<AgentSettingsSection> {
         description: context.l10n.agentSettings_subtitle,
         children: [
           SettingsCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.error_outline,
-                  color: Theme.of(context).colorScheme.error,
-                ),
-                const SizedBox(height: 12),
-                Text(context.l10n.agentSettings_operationFailed(state.error)),
-                const SizedBox(height: 12),
-                FilledButton.tonal(
-                  onPressed: () => ref
-                      .read(agentSettingsProvider.notifier)
-                      .retryInitialization(),
-                  child: Text(context.l10n.common_retry),
-                ),
-              ],
+            child: AppStateView.error(
+              title: context.l10n.agentSettings_operationFailed(state.error),
+              actionLabel: context.l10n.common_retry,
+              onAction: () =>
+                  ref.read(agentSettingsProvider.notifier).retryInitialization(),
             ),
           ),
         ],
@@ -385,6 +374,7 @@ class _PermissionCard extends ConsumerWidget {
     return SettingsCard(
       title: context.l10n.agentSettings_toolPermission,
       icon: Icons.admin_panel_settings_outlined,
+      trailing: const AgentDomainPermissionsButton(),
       child: RadioGroup<AgentPermissionMode>(
         groupValue: settings.chat.permissionMode,
         onChanged: (value) {

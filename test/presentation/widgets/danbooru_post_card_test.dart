@@ -4,18 +4,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/danbooru_post.dart';
+import 'package:nai_launcher/infrastructure/gateway/local_image_api.dart';
+import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/danbooru_post.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
+import 'package:nai_launcher/features/queue/data/computer_queue_snapshot.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
-import 'package:nai_launcher/shared/widgets/common/image_card_actions.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/image_card_actions.dart';
 import 'package:nai_launcher/shared/widgets/common/image_card_hover_motion.dart';
 import 'package:nai_launcher/shared/widgets/common/image_hover_preview.dart';
-import 'package:nai_launcher/features/gallery/widgets/danbooru_post_card.dart';
+import 'package:nai_launcher/features/library/widgets/danbooru_post_card.dart';
 
 void main() {
   setUp(() {
@@ -698,7 +701,7 @@ void main() {
     expect(find.byTooltip('Unfavorite'), findsNothing);
   });
 
-  testWidgets('queue does not apply an omitted negative prompt', (
+  testWidgets('queue freezes the canvas negative when the post omits it', (
     tester,
   ) async {
     const post = DanbooruPost(
@@ -713,6 +716,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          localStorageServiceProvider.overrideWithValue(_MemoryStorage()),
+          localGenerationProvider.overrideWith(_QueueComputer.new),
           replicationQueueNotifierProvider.overrideWith(
             _TestReplicationQueueNotifier.new,
           ),
@@ -738,6 +743,11 @@ void main() {
     );
 
     final card = find.byType(DanbooruPostCard);
+    final container = ProviderScope.containerOf(tester.element(card));
+    final computer = container.read(localGenerationProvider) as _QueueComputer;
+    final params = container.read(generationParamsNotifierProvider.notifier);
+    params.updateNegativePrompt('low quality');
+    await tester.pump();
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);
     await mouse.addPointer(location: tester.getCenter(card));
@@ -747,10 +757,32 @@ void main() {
     await tester.tap(find.byTooltip('Add to Queue'));
     await tester.pump();
 
-    final container = ProviderScope.containerOf(tester.element(card));
+    expect(find.textContaining('Added to queue.'), findsOneWidget);
     final task = container.read(replicationQueueNotifierProvider).tasks.single;
     expect(task.negativePrompt, isEmpty);
     expect(task.applyNegativePrompt, isFalse);
+    final snapshot = queuedComputerSnapshot(task.generationSnapshot)!;
+    expect(snapshot['target'], 'queue-test-computer');
+    expect(snapshot['workflow'], 'illustration');
+    expect(snapshot['inputs'], {'positive': 'solo', 'negative': 'low quality'});
+    params.updateNegativePrompt('out of focus');
+    expect(
+      queuedComputerSnapshot(task.generationSnapshot)!['inputs']['negative'],
+      'low quality',
+    );
+    await tester.pump(const Duration(seconds: 3));
+
+    computer.disconnect();
+    await tester.pump();
+    await mouse.moveTo(Offset.zero);
+    await mouse.moveTo(tester.getCenter(card));
+    await tester.pump(const Duration(milliseconds: 301));
+    await tester.tap(find.byTooltip('Add to Queue'));
+    await tester.pump();
+
+    expect(find.textContaining('电脑未连接'), findsOneWidget);
+    expect(find.textContaining('Added to queue.'), findsNothing);
+    expect(container.read(replicationQueueNotifierProvider).tasks, [task]);
     await tester.pump(const Duration(seconds: 3));
   });
 
@@ -1068,5 +1100,48 @@ class _TestReplicationQueueNotifier extends ReplicationQueueNotifier {
   Future<EnqueueResult> add(ReplicationTask task) async {
     state = state.copyWith(tasks: [...state.tasks, task]);
     return EnqueueResult.saved([task.id]);
+  }
+}
+
+class _QueueComputer extends LocalGenerationController {
+  _QueueComputer(super.ref) {
+    canvas.reconcileCatalog();
+  }
+
+  final _model = LocalImageModel.fromJson({
+    'id': 'illustration',
+    'name': 'Illustration',
+    'description': '',
+    'canvas': {
+      'model': 'test-model',
+      'name': 'Illustration',
+      'operation': 'txt2img',
+      'bindings': {'prompt': 'positive', 'negative_prompt': 'negative'},
+    },
+    'inputs': [
+      {'id': 'positive', 'name': 'Prompt', 'type': 'text', 'required': true},
+      {'id': 'negative', 'name': 'Negative', 'type': 'text', 'required': false},
+    ],
+    'outputs': [
+      {'id': 'image', 'name': 'Image', 'type': 'image', 'default': true},
+    ],
+  });
+  bool _connected = true;
+
+  @override
+  bool get connected => _connected;
+
+  @override
+  String get target => 'queue-test-computer';
+
+  @override
+  List<LocalImageModel> get models => [_model];
+
+  @override
+  Map<String, String> get canvasChoices => const {'test-model': 'Test model'};
+
+  void disconnect() {
+    _connected = false;
+    notifyListeners();
   }
 }

@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
-import 'package:nai_launcher/features/gallery/data/services/gallery/gallery_image_files.dart';
+import 'package:nai_launcher/features/library/data/services/gallery/gallery_image_files.dart';
 import 'package:path/path.dart' as p;
 
 void main() {

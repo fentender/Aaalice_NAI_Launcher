@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/canvas/editor_canvas.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/core/canvas_controller.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/core/editor_state.dart';

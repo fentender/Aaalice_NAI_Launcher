@@ -5,8 +5,8 @@ import '../../shortcuts/shortcut_config.dart';
 import '../../shortcuts/shortcut_manager.dart';
 import '../../providers/shortcuts_provider.dart';
 import '../../../../shared/selection/card_selection_scope.dart';
-import 'editable_text_focus.dart';
-import 'fallback_focus_home.dart';
+import '../../../../shared/keyboard/editable_text_focus.dart';
+import '../../../../shared/keyboard/fallback_focus_home.dart';
 
 /// 快捷键感知包装器
 /// 按用户配置把快捷键分派给回调，配置未就绪时使用默认绑定

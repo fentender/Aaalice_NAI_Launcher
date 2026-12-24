@@ -8,20 +8,20 @@ import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_
 import 'package:nai_launcher/features/agent/agent/harness/env/dart_io_execution_env.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/application_context_toolbox.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/fixed_tags_toolbox.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/gallery_toolbox.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_favorite_toolbox.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_workflow_service.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_workflow_toolbox.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/generation_resource_toolbox.dart';
+import 'package:nai_launcher/features/prompt/agent_chat/services/fixed_tags_toolbox.dart';
+import 'package:nai_launcher/features/library/agent_chat/services/gallery_toolbox.dart';
+import 'package:nai_launcher/features/library/agent_chat/services/generation_image_favorite_toolbox.dart';
+import 'package:nai_launcher/features/creation/agent_chat/services/generation_image_workflow_service.dart';
+import 'package:nai_launcher/features/creation/agent_chat/services/generation_image_workflow_toolbox.dart';
+import 'package:nai_launcher/features/generation/agent_chat/services/generation_resource_toolbox.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/image_resource_action_service.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/image_resource_action_toolbox.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/image_presentation_toolbox.dart';
 import 'package:nai_launcher/features/queue/agent_chat/services/queue_toolbox.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/tag_toolbox.dart';
+import 'package:nai_launcher/features/prompt/agent_chat/services/tag_toolbox.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/user_question_toolbox.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_user_question_controller.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/tag_library_toolbox.dart';
+import 'package:nai_launcher/features/prompt/agent_chat/services/tag_library_toolbox.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 
 final _refProvider = Provider<Ref>((ref) => ref);
@@ -40,7 +40,11 @@ void main() {
       ...FixedTagsToolbox(ref).tools(),
       ...GalleryToolbox(ref).tools(),
       ...ImagePresentationToolbox(AgentResourceResolver(ref)).tools(),
-      ...QueueToolbox(ref, QueueControlRuntime()).tools(),
+      ...QueueToolbox(
+        ref,
+        QueueControlRuntime(),
+        activeSessionId: () => 's',
+      ).tools(),
       ...TagToolbox(ref).tools(),
       ...GenerationResourceToolbox.withService(
         GenerationResourceService(
@@ -88,6 +92,7 @@ void main() {
         'inspect_images',
         'display_images',
         'inspect_generation_queue',
+        'enqueue_current_canvas',
         'prepare_generation_queue_execution',
         'start_generation_queue',
         'pause_generation_queue',
@@ -125,6 +130,10 @@ void main() {
         reason: tool.name,
       );
     }
+    final enqueue = describeAgentToolPermission('enqueue_current_canvas');
+    expect(enqueue.effect, AgentToolEffect.generationAndQueue);
+    expect(enqueue.target, AgentToolTarget.sharedCanvas);
+    expect(enqueue.alwaysConfirm, isTrue);
   });
 }
 

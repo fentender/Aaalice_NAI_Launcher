@@ -3,16 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/danbooru_api_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/danbooru_api_service.dart';
 import 'package:nai_launcher/features/prompt/data/models/danbooru/danbooru_user.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_source.dart';
-import 'package:nai_launcher/features/gallery/data/services/danbooru_auth_service.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/features/library/data/services/danbooru_auth_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/features/gallery/widgets/danbooru_login_dialog.dart';
-import 'package:nai_launcher/features/gallery/widgets/online_gallery/blacklist_settings_panel.dart';
-import 'package:nai_launcher/features/gallery/widgets/online_gallery/gallery_tag_rules_editor.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
+import 'package:nai_launcher/features/library/widgets/danbooru_login_dialog.dart';
+import 'package:nai_launcher/features/library/widgets/online_gallery/blacklist_settings_panel.dart';
+import 'package:nai_launcher/features/library/widgets/online_gallery/gallery_tag_rules_editor.dart';
 
 void main() {
   Future<_FakeDanbooruApiService> pumpPanel(

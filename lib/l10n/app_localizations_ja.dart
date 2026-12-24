@@ -502,14 +502,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get showroom_manageDisplay => '展示画像を管理';
 
   @override
-  String get showroom_mainImage => 'メイン画像';
-
-  @override
-  String showroom_sideImage(Object number) {
-    return 'サブ画像 $number';
-  }
-
-  @override
   String get showroom_pickPosition => '差し替える位置を選択してください';
 
   @override
@@ -571,9 +563,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get showroom_defaultBadge => '既定';
-
-  @override
-  String get showroom_customQueue => '追加展示';
 
   @override
   String get showroom_fixedScenesHint => '先頭3枠は未設定時に既定サンプルを表示';
@@ -646,10 +635,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get showroom_empty => '該当するモデルはありません';
 
   @override
-  String get showroom_cloudInfo =>
-      '現在のキャンバスまたは作品のバージョンで使用する NovelAI モデルを選択します。';
-
-  @override
   String get showroom_lora => 'LoRA 対応';
 
   @override
@@ -699,10 +684,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get studio_originalSize => '元のサイズを維持してください。レイヤーやサイズ変更は詳細編集から行えます。';
-
-  @override
-  String get studio_cloudText =>
-      '以下のプロンプトと設定を NovelAI に送信します。1 枚生成し、Anlas がかかる場合があります。画像は送信しません。';
 
   @override
   String get studio_update => '下書きを更新';
@@ -765,10 +746,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get creation_failed => '保存できませんでした。再試行';
 
   @override
-  String get creation_imageCost =>
-      '選択した画像とプロンプトを NovelAI に送信します。Anlas を消費する場合があります。';
-
-  @override
   String get creation_clearMask => 'マスクを削除';
 
   @override
@@ -791,12 +768,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get creation_ai => 'AI アシスタント';
-
-  @override
-  String get workspace_generated => '生成画像';
-
-  @override
-  String get workspace_ordinary => '通常画像';
 
   @override
   String get workspace_brushWidth => '太さ';
@@ -1006,12 +977,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get studio_restricted => 'センシティブ・初期非表示';
-
-  @override
-  String get studio_pcScope => 'このセッション・選択中の PC モデルのみ';
-
-  @override
-  String get studio_includeCharacters => '有効なキャラの正負プロンプトを追加';
 
   @override
   String get studio_pin => 'モデルに固定';
@@ -1262,9 +1227,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get app_title => 'TheWorld';
 
   @override
-  String get app_subtitle => 'ローカル画像生成クライアント';
-
-  @override
   String get desktopWindow_minimize => '最小化';
 
   @override
@@ -1404,9 +1366,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get common_apply => '適用する';
 
   @override
-  String get common_move => '移動';
-
-  @override
   String get common_favorite => 'お気に入り';
 
   @override
@@ -1484,9 +1443,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get networkError_authFailed => '認証に失敗しました。再度ログインしてください。';
 
   @override
-  String get networkError_insufficientAnlas => 'Anlas が不足しています';
-
-  @override
   String get networkError_forbidden => 'このリソースにアクセスする権限がありません';
 
   @override
@@ -1532,15 +1488,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get auth_login => 'ログイン';
-
-  @override
-  String get auth_logout => 'ログアウト';
-
-  @override
-  String get auth_addAccount => 'アカウントを追加';
-
-  @override
-  String get auth_manageAccounts => 'アカウント管理';
 
   @override
   String get common_paste => '貼り付け';
@@ -1982,63 +1929,7 @@ class AppLocalizationsJa extends AppLocalizations {
       'パスが更新されました。変更を適用するには再起動してください';
 
   @override
-  String get settings_thirdPartyApiAccount => 'サードパーティのサイト API';
-
-  @override
-  String get settings_apiSite => 'API サイト';
-
-  @override
   String get settings_notLoggedIn => 'ログインしてアバターとニックネームを設定してください';
-
-  @override
-  String get settings_tapToChangeAvatar => 'タップしてアバターを変更します';
-
-  @override
-  String get settings_changeAvatar => 'アバターの変更';
-
-  @override
-  String get settings_removeAvatar => 'アバターを削除';
-
-  @override
-  String get settings_emailAccount => '電子メール アカウント';
-
-  @override
-  String get settings_tokenAccount => 'トークンアカウント';
-
-  @override
-  String get settings_setAsDefault => 'デフォルトとして設定';
-
-  @override
-  String get settings_defaultAccount => 'デフォルト';
-
-  @override
-  String get settings_editNickname => 'ニックネームの編集';
-
-  @override
-  String get settings_nickname => 'ニックネーム';
-
-  @override
-  String get settings_nicknameHint => '2 ～ 32 文字を入力してください';
-
-  @override
-  String get settings_nicknameEmpty => 'ニックネームを入力してください';
-
-  @override
-  String settings_nicknameTooLong(int maxLength) {
-    return 'ニックネームは $maxLength 文字を超えることはできません';
-  }
-
-  @override
-  String get settings_nicknameUpdated => 'ニックネームが更新されました';
-
-  @override
-  String get settings_avatarUpdated => 'アバターが更新されました';
-
-  @override
-  String get settings_avatarRemoved => 'アバターが削除されました';
-
-  @override
-  String get settings_setAsDefaultSuccess => 'デフォルトのアカウントとして設定';
 
   @override
   String get generation_gestureEditPrompt => '下にスワイプしてプロンプトを編集';
@@ -2050,18 +1941,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get generation_generate => '生成';
 
   @override
-  String generation_cooldownRemaining(Object seconds) {
-    return 'あと$seconds秒';
-  }
-
-  @override
   String get generation_generating => '生成中...';
 
   @override
   String get generation_cancelGeneration => '生成のキャンセル';
-
-  @override
-  String get generation_skipCurrentBatch => '現在のバッチをスキップ';
 
   @override
   String get generation_pleaseInputPrompt => 'プロンプトを入力してください';
@@ -2081,11 +1964,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get generation_streamingUnsupportedHint =>
       '［設定］>［生成］>［画像出力］で［ストリーミングプレビュー］をオフにしてから、もう一度お試しください。';
-
-  @override
-  String generation_progress(Object progress) {
-    return '生成中...$progress%';
-  }
 
   @override
   String get generation_params => 'パラメータ';
@@ -2155,12 +2033,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get agentChat_tagLibrary => 'タグライブラリ';
-
-  @override
-  String get agentChat_vibeLibrary => 'Vibe ライブラリ';
-
-  @override
-  String get agentChat_preciseRefLibrary => '精密参照ライブラリ';
 
   @override
   String get agentChat_generatedImage => '生成画像';
@@ -2468,12 +2340,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get agentChat_toolLoadInpaintPanel => 'インペイントドラフトをパネルに読み込む';
 
   @override
-  String get agentChat_manualInpaintTitle => '手動インペイント';
-
-  @override
-  String get agentChat_manualInpaintComplete => '完了してエージェントに戻る';
-
-  @override
   String get agentChat_resourceUnavailable => '利用できません';
 
   @override
@@ -2739,55 +2605,10 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String generation_opusUsageRemaining(Object percent) {
-    return 'Opus 無料生成の残り $percent%';
-  }
-
-  @override
-  String generation_opusUsageEstimate(Object count) {
-    return 'あと約 $count 枚生成可能';
-  }
-
-  @override
-  String generation_opusUsageRefillRate(Object percent, Object count) {
-    return '現在は 1 日あたり $percent% 回復（約 $count 枚）';
-  }
-
-  @override
-  String get generation_opusUsageRefillPaused => '最大 100% まで自動回復します';
-
-  @override
-  String get generation_opusUsageExhausted =>
-      'Opus の無料枠を使い切りました。回復するまで V5 の生成には Anlas を消費します。';
-
-  @override
-  String get generation_opusUsagePoolsTitle => 'Opus 無料生成の残り枠';
-
-  @override
-  String generation_opusUsageRegularPool(Object percent) {
-    return '通常枠 $percent%';
-  }
-
-  @override
-  String generation_opusUsageExtraPool(Object percent) {
-    return '追加利用枠 +$percent%（回復しません）';
-  }
-
-  @override
-  String generation_opusUsageCombinedEstimate(Object count) {
-    return '合計であと約 $count 枚生成可能';
-  }
-
-  @override
   String get generation_imageSize => '画像サイズ';
 
   @override
   String get generation_transparentBackground => '透過背景';
-
-  @override
-  String generation_e2eUpscaleHint(Object size) {
-    return 'サーバー出力 $size';
-  }
 
   @override
   String get generation_sampler => 'サンプラー';
@@ -2866,12 +2687,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get generation_seedRandom => 'ランダム';
 
   @override
-  String get generation_seedLock => 'ロックシード';
-
-  @override
-  String get generation_seedUnlock => 'シードのロックを解除する';
-
-  @override
   String get generation_advancedOptions => '詳細オプション';
 
   @override
@@ -2933,24 +2748,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get prompt_collapseFull => '全文を折りたたむ';
-
-  @override
-  String prompt_importedCharacters(int count) {
-    return '$count キャラクターをインポートしました';
-  }
-
-  @override
-  String get prompt_characterPromptReplaced => 'キャラクタープロンプトを置き換えました';
-
-  @override
-  String prompt_characterPromptAppended(Object count) {
-    return 'キャラクタープロンプトを追加しました ($count キャラクター)';
-  }
-
-  @override
-  String prompt_smartDecomposedWithCharacters(Object count) {
-    return 'メインプロンプト + $count キャラクターに分解';
-  }
 
   @override
   String get prompt_appliedToMainPrompt => 'メイン プロンプトに適用されます';
@@ -3015,10 +2812,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get promptAssistant_desktopOverlay => 'デスクトップ右下のオーバーレイ';
-
-  @override
-  String get kritaBridge_busyGenerating =>
-      'Krita Bridge で生成中です。現在のタスクが完了するまで待ってください。';
 
   @override
   String get prompt_negativeFixedTagPrefix => '除外したい要素固定タグプレフィックス';
@@ -3245,9 +3038,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get img2img_noiseHint => 'ノイズを追加してバリエーションを増やします';
 
   @override
-  String get img2img_clearSettings => 'Image2Image 設定をクリア';
-
-  @override
   String get img2img_changeImage => '画像の変更';
 
   @override
@@ -3301,9 +3091,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get img2img_directorResult => '結果';
 
   @override
-  String get img2img_variationsStarted => 'バリエーションを生成しています...';
-
-  @override
   String get img2img_enhance => '品質向上';
 
   @override
@@ -3335,9 +3122,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get img2img_disabled => '無効';
-
-  @override
-  String get img2img_startUpscale => '拡大を開始';
 
   @override
   String get img2img_upscalePanelOpened => 'Image2Image の拡大パネルを開きました';
@@ -4148,15 +3932,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get vibe_remove => '削除';
-
-  @override
-  String get reference_enabled => '有効';
-
-  @override
-  String get reference_enable => '参照を有効化';
-
-  @override
-  String get reference_disable => '参照を無効化';
 
   @override
   String get vibe_strength => '強度';
@@ -5595,71 +5370,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get drop_processing => '画像を処理しています...';
 
   @override
-  String get characterEditor_close => '閉じる';
-
-  @override
-  String get characterEditor_clearAll => 'すべてクリア';
-
-  @override
-  String get characterEditor_clearAllTitle => 'すべてのキャラクターをクリア';
-
-  @override
-  String get characterEditor_clearAllConfirm =>
-      'すべてのキャラクターを削除しますか？この操作は元に戻せません。';
-
-  @override
-  String get characterEditor_editing => '編集中';
-
-  @override
-  String get characterEditor_nameHint => 'キャラクター名を入力してください';
-
-  @override
-  String get characterEditor_enabled => '有効';
-
-  @override
-  String get characterEditor_promptHint => 'このキャラクターのプロンプトを入力してください...';
-
-  @override
-  String get characterEditor_negativePromptHint =>
-      'このキャラクターの除外したい要素を入力してください...';
-
-  @override
-  String get characterCanvas_title => 'キャラクター位置';
-
-  @override
-  String get characterCanvas_aiChoice => 'AIにおまかせ';
-
-  @override
-  String get characterCanvas_custom => 'カスタム';
-
-  @override
-  String get characterCanvas_aiHint => 'AIがすべてのキャラクターの位置を自動で決めます';
-
-  @override
-  String get characterCanvas_dragHint => 'アンカーをドラッグして位置を設定し、離すと反映されます';
-
-  @override
-  String get characterCanvas_guide => '構図ガイド';
-
-  @override
-  String get characterCanvas_guideNone => 'なし';
-
-  @override
-  String get characterCanvas_guideThirds => '三分割';
-
-  @override
-  String get characterCanvas_guidePhi => '黄金比';
-
-  @override
-  String get characterCanvas_guideGrid => 'グリッド';
-
-  @override
-  String get characterCanvas_guideColumns => '列';
-
-  @override
-  String get characterCanvas_guideRows => '行';
-
-  @override
   String get characterEditor_genderFemale => '女性';
 
   @override
@@ -5667,24 +5377,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get characterEditor_genderOther => 'その他';
-
-  @override
-  String get characterEditor_addFemale => 'F';
-
-  @override
-  String get characterEditor_addMale => 'M';
-
-  @override
-  String get characterEditor_addOther => 'その他';
-
-  @override
-  String get characterEditor_addFromLibrary => 'ライブラリ';
-
-  @override
-  String get characterEditor_moveUp => '上に移動';
-
-  @override
-  String get characterEditor_moveDown => '下に移動';
 
   @override
   String get toolbar_randomPrompt => 'ランダムなプロンプト';
@@ -5703,25 +5395,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get toolbar_settings => '設定';
-
-  @override
-  String get characterTooltip_disabledLabel => '無効';
-
-  @override
-  String get characterTooltip_notSet => '未設定';
-
-  @override
-  String get characterTooltip_previewTitle => 'キャラクタープレビュー';
-
-  @override
-  String characterTooltip_enabledSummary(int enabled, int total) {
-    return '$enabled / $total 有効';
-  }
-
-  @override
-  String tagLibrary_generatedCharacters(Object count) {
-    return '$count キャラクターを生成しました';
-  }
 
   @override
   String tagLibrary_generateFailed(Object error) {
@@ -6353,9 +6026,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get scope_all => '両方';
 
   @override
-  String get vibeParseFailed => 'Vibe ファイルの解析に失敗しました';
-
-  @override
   String get localGallery_progressiveLoadError => '画像のロードに失敗しました';
 
   @override
@@ -6397,9 +6067,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get localGallery_allImages => 'すべての画像';
-
-  @override
-  String get localGallery_categoryPanelTitle => 'カテゴリ';
 
   @override
   String get localGallery_searchFilenamePromptPlaceholder => '画像、タグ、モデルを検索';
@@ -6667,12 +6334,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get localGallery_sendToReversePrompt => '逆プロンプトに送信';
 
   @override
-  String get localGallery_sendToStyleTransfer => 'バイブストランスファーに送信';
-
-  @override
-  String get localGallery_sendToPreciseReference => '精密参照に送信';
-
-  @override
   String get localGallery_sendToKrita => 'Krita に送信';
 
   @override
@@ -6820,71 +6481,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String statistics_daysAgo(Object count) {
     return '$count 日前';
   }
-
-  @override
-  String get statistics_anlasCost => 'Anlas コスト';
-
-  @override
-  String get statistics_totalAnlasCost => '総コスト';
-
-  @override
-  String get statistics_avgDailyCost => '1 日の平均';
-
-  @override
-  String get statistics_noAnlasData => 'Anlas 消費データがありません';
-
-  @override
-  String get statistics_noAnlasInPeriod => '選択した期間に Anlas 消費はありません';
-
-  @override
-  String get statistics_periodSelectorTooltip => '集計期間を選択';
-
-  @override
-  String get statistics_periodWeek => '直近 1 週間';
-
-  @override
-  String get statistics_periodMonth => '直近 1 か月';
-
-  @override
-  String get statistics_periodThreeMonths => '直近 3 か月';
-
-  @override
-  String get statistics_periodYear => '直近 1 年';
-
-  @override
-  String get statistics_periodAll => '全期間';
-
-  @override
-  String get statistics_periodCustom => '日数を指定';
-
-  @override
-  String statistics_periodDays(int count) {
-    return '直近 $count 日';
-  }
-
-  @override
-  String statistics_periodSummary(String start, String end, int count) {
-    return '$start～$end・$count 日間';
-  }
-
-  @override
-  String statistics_partialCoverage(String date, int count) {
-    return '利用可能な記録は $date からです。1 日の平均は既存の $count 日間で計算されます';
-  }
-
-  @override
-  String get statistics_customPeriodTitle => '集計日数を指定';
-
-  @override
-  String get statistics_customDaysHint => '日数';
-
-  @override
-  String statistics_customDaysError(int max) {
-    return '1 から $max までの整数を入力してください';
-  }
-
-  @override
-  String get statistics_daysUnit => '日';
 
   @override
   String get statistics_peakActivity => 'ピークアクティビティ';
@@ -8795,6 +8391,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get queue_empty => 'キューが空です';
 
   @override
+  String get queue_storageReadFailed => '保存済みのキューデータを読み込めませんでした';
+
+  @override
+  String get queue_recoveryPending =>
+      '前回のキューの復旧を待機しています。再開する前に、端末のストレージと元のタスクの状態を確認してください。';
+
+  @override
   String get queue_emptyHint => 'キューにタスクがありません';
 
   @override
@@ -9322,34 +8925,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get metadataImport_referenceSection => '参照';
-
-  @override
-  String metadataImport_countUnit(int count) {
-    return '$count';
-  }
-
-  @override
-  String metadataImport_preciseReferenceCount(int count) {
-    return '精密参照 ($count)';
-  }
-
-  @override
-  String metadataImport_vibeDetail(Object name, Object strength, Object info) {
-    return '$name (参照強度 $strength%、抽出情報 $info%)';
-  }
-
-  @override
-  String metadataImport_preciseReferenceDetail(
-    int index,
-    Object type,
-    Object strength,
-    Object fidelity,
-  ) {
-    return '参照 $index: $type (強度 $strength%、忠実度 $fidelity%)';
-  }
-
-  @override
   String get metadataImport_noData => '(データなし)';
 
   @override
@@ -9705,24 +9280,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get drop_characterReference => '精密参照';
 
   @override
-  String get drop_unsupportedFormat => 'サポートされていないファイル形式です';
-
-  @override
   String get drop_addedToImg2Img => 'Image2Image に追加しました';
 
   @override
   String get drop_addedToReversePrompt => 'リバースプロンプトに追加されました';
-
-  @override
-  String get drop_addedToVibe => 'バイブストランスファーに追加しました';
-
-  @override
-  String drop_addedMultipleToVibe(int count) {
-    return '$count 件のバイブストランスファー参照を追加しました';
-  }
-
-  @override
-  String get drop_addedToCharacterRef => '精密参照に追加しました';
 
   @override
   String get drop_extractMetadata => 'テキストから画像へ送信';
@@ -9735,31 +9296,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get drop_addToQueueSubtitle => 'プロンプトを抽出して生成キューに追加します';
-
-  @override
-  String get drop_vibeDetected => '事前にエンコードされた Vibe を検出しました (2 Anlas を節約)';
-
-  @override
-  String drop_vibeStrength(Object value) {
-    return '強度: $value%';
-  }
-
-  @override
-  String drop_vibeInfoExtracted(Object value) {
-    return '抽出情報: $value%';
-  }
-
-  @override
-  String get drop_reuseVibe => 'バイブを再利用';
-
-  @override
-  String get drop_reuseVibeSubtitle => '事前にエンコードされたデータを直接使用する (無料)';
-
-  @override
-  String get drop_useAsRawImage => 'Raw 画像として使用';
-
-  @override
-  String get drop_useAsRawImageSubtitle => '再エンコード (2 Anlas を消費します)';
 
   @override
   String get drop_dragToImg2ImgOrOther => 'Image2Image または別のターゲットにドラッグします';
@@ -9890,20 +9426,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get drop_promptLibraryNegativeName => '除外したい要素の抜粋';
 
   @override
-  String get preciseRef_outfitUnsupported => 'このモデルでは生成時に衣装参照がスキップされます。';
-
-  @override
-  String get preciseRef_inpaintUnsupported => 'このモデルでは部分修正時に精密参照が送信されません。';
-
-  @override
-  String preciseRef_limitExceeded(int max) {
-    return '精密参照は最大 $max 件までです。超過分を削除するか無効にしてください。';
-  }
-
-  @override
-  String get preciseRef_costHint => '精密参照を使用すると追加の Anlas を消費します';
-
-  @override
   String categoryError_loadFailed(String error) {
     return 'カテゴリの読み込みに失敗しました: $error';
   }
@@ -9965,39 +9487,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get vibeBulkTag_actionPreview => '変更内容';
-
-  @override
-  String get vibeDetail_strengthDescription => 'この Vibe が生成結果に与える影響の強さを調整します';
-
-  @override
-  String get vibeDetail_infoExtractedDescription =>
-      '元画像から抽出する情報量を調整します（2 Anlas を消費）';
-
-  @override
-  String get vibeDetail_statistics => '統計情報';
-
-  @override
-  String get vibeDetail_usageCount => '使用回数';
-
-  @override
-  String vibeDetail_timesUsed(int count) {
-    return '$count 回';
-  }
-
-  @override
-  String get vibeDetail_lastUsed => '最終使用';
-
-  @override
-  String get vibeDetail_neverUsed => '未使用';
-
-  @override
-  String get vibeDetail_createdAt => '作成日時';
-
-  @override
-  String get vibeDetail_saveParameters => 'パラメーターを保存';
-
-  @override
   String get shortcuts_customize => 'ショートカットをカスタマイズする';
 
   @override
@@ -10013,54 +9502,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get selection_cut_to_layer => 'レイヤーにカット';
 
   @override
-  String get search_results => '検索結果';
-
-  @override
-  String get search_noResults => '一致する結果はありません';
-
-  @override
-  String get addToCurrent => '現在に追加';
-
-  @override
-  String get replaceExisting => '既存のものを置き換えます';
-
-  @override
-  String get confirmSelection => '選択を確認';
-
-  @override
   String get selectAll => 'すべて選択';
 
   @override
   String get clearSelection => 'クリア';
 
   @override
-  String get clearFilters => 'フィルターをクリア';
-
-  @override
   String get shortcut_context_vibe_detail => 'Vibe 詳細';
-
-  @override
-  String get vibeSelectorFilterFavorites => 'お気に入り';
-
-  @override
-  String get vibeSelectorFilterSourceAll => 'すべてのタイプ';
-
-  @override
-  String get vibeSelectorSortCreated => '作成されました';
-
-  @override
-  String get vibeSelectorSortLastUsed => '最後に使用したもの';
-
-  @override
-  String get vibeSelectorSortUsedCount => '使用回数';
-
-  @override
-  String get vibeSelectorSortName => '名前';
-
-  @override
-  String vibeSelectorItemsCount(int count) {
-    return '$count アイテム';
-  }
 
   @override
   String get tray_show => 'ウィンドウを表示';
@@ -10076,9 +9524,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settings_openFolderFailed => 'フォルダーを開けませんでした';
-
-  @override
-  String get settings_pleaseLoginFirst => 'まずログインしてください';
 
   @override
   String get settings_goToLoginPage => 'ログインページに移動';
@@ -10427,9 +9872,6 @@ class AppLocalizationsJa extends AppLocalizations {
       '既存のアセットを誤って置き換えることを避けるために、重複するエクスポートまたはパッケージのパスに自動的に番号を付けます。';
 
   @override
-  String get settings_threshold => 'しきい値';
-
-  @override
   String get settings_limitGenerationIntervalTitle => '画像生成の頻度を制限';
 
   @override
@@ -10475,9 +9917,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settings_confirmExternalSend => '送信';
-
-  @override
-  String get settings_continueGeneration => '生成を続行';
 
   @override
   String get settings_comfyUiServerUrl => 'サーバー URL';
@@ -10671,11 +10110,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get toast_previewUpdated => 'プレビュー画像が更新されました';
 
   @override
-  String toast_styleReferenceLimit(Object max) {
-    return '絵柄参照が上限に達しました ($max 画像)';
-  }
-
-  @override
   String get toast_noValidPromptFound => '有効なプロンプトが見つかりません';
 
   @override
@@ -10685,9 +10119,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get toast_noValidMaskIgnored => '有効なマスクが検出されませんでした。保存結果は無視されました。';
-
-  @override
-  String get toast_kritaBusy => 'Krita Bridge が生成されています。現在のタスクが完了するまで待ちます。';
 
   @override
   String get toast_kritaNotConnected =>
@@ -10701,40 +10132,9 @@ class AppLocalizationsJa extends AppLocalizations {
       'この画像形式は Krita に送信できません。一般的な画像形式を使用します。';
 
   @override
-  String toast_deletedNamed(Object name) {
-    return '削除されました: $name';
-  }
-
-  @override
-  String get toast_vibeParamSaveReencodeFailed =>
-      'Vibe の再エンコードに失敗したため、パラメーターを保存できませんでした';
-
-  @override
-  String get toast_exportSuccess => 'エクスポートが成功しました';
-
-  @override
   String toast_exportFailed(Object error) {
     return 'エクスポートに失敗しました: $error';
   }
-
-  @override
-  String get toast_selectVibeToExport => '先にエクスポートする Vibe を選択してください';
-
-  @override
-  String get toast_embedPngSingleVibeOnly =>
-      'PNG への埋め込みでは、1 つの Vibe のエクスポートのみがサポートされます';
-
-  @override
-  String get toast_selectPngCarrier => 'エクスポートする PNG キャリア画像を選択してください';
-
-  @override
-  String get toast_renameSuccess => '名前が正常に変更されました';
-
-  @override
-  String get toast_paramsSaved => 'パラメータが保存されました';
-
-  @override
-  String get toast_paramsSaveFailed => 'パラメータの保存に失敗しました';
 
   @override
   String get toast_contentCannotBeEmpty => 'コンテンツを空にすることはできません';
@@ -10789,21 +10189,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get toast_tagAlreadyExists => 'タグはすでに存在します';
-
-  @override
-  String get toast_nameRequired => '名前を入力してください';
-
-  @override
-  String get toast_savedToVibeLibrary => 'バイブライブラリに保存しました';
-
-  @override
-  String get toast_saveBundleFailed => 'バンドルの保存に失敗しました';
-
-  @override
-  String get toast_saveEntryFailed => 'エントリの保存に失敗しました';
-
-  @override
   String get toast_presetNameRequired => 'プリセット名を入力してください';
 
   @override
@@ -10825,9 +10210,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get toast_imageDataUnavailable => '画像データが利用できないため、コピーできません';
 
   @override
-  String get toast_vibeDataCopied => 'Vibe データをコピーしました';
-
-  @override
   String get toast_tagCopied => 'タグがコピーされました';
 
   @override
@@ -10839,50 +10221,8 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String toast_replacedVibesCount(Object count, Object name) {
-    return '$count 件の Vibe を置換しました: $name';
-  }
-
-  @override
-  String toast_sentVibesCount(Object count, Object name) {
-    return '$count 件の Vibe を生成に送信しました: $name';
-  }
-
-  @override
-  String toast_replacedVibe(Object name) {
-    return '$name に置き換えました';
-  }
-
-  @override
-  String toast_sentVibeToGeneration(Object name) {
-    return '生成に送信しました: $name';
-  }
-
-  @override
   String get toast_unreadableDroppedImageSource =>
       'ドロップ ソースは読み取り可能な画像ファイルまたは画像 URL を提供しませんでした';
-
-  @override
-  String toast_appendedStyleReferences(Object count) {
-    return '$count 件の絵柄参照を追加しました';
-  }
-
-  @override
-  String get toast_appendedPreencodedVibe => '1 つの絵柄参照を追加 (事前にエンコード済みのバイブを再利用)';
-
-  @override
-  String get toast_addedPreencodedVibe =>
-      '絵柄参照を追加しました (事前にエンコード済みのバイブを再利用し、2 Anlas を節約)';
-
-  @override
-  String toast_vibesMissingEncoding(Object count) {
-    return '$count 件の Vibe にはエンコード済みデータがないため保存できません';
-  }
-
-  @override
-  String toast_savedBundle(Object count) {
-    return 'バンドルを保存しました ($count 件の Vibe)';
-  }
 
   @override
   String toast_extractMetadataFailed(Object error) {
@@ -10899,24 +10239,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get toast_addedToFixedTags => '固定タグに追加しました';
-
-  @override
-  String get toast_renameNameRequired => '名前は必須です';
-
-  @override
-  String get toast_renameNameConflict => '名前はすでに存在します。別の名前を使用してください。';
-
-  @override
-  String get toast_renameEntryNotFound => 'エントリはもう存在しないため、削除された可能性があります';
-
-  @override
-  String get toast_renameFilePathMissing => 'このエントリにはファイル パスがないため、名前を変更できません';
-
-  @override
-  String get toast_renameFileFailed => 'ファイル名の変更に失敗しました。後でもう一度試してください。';
-
-  @override
-  String get toast_renameFailed => '名前の変更に失敗しました。後でもう一度試してください。';
 
   @override
   String toast_processImageFailed(Object error) {
@@ -10941,12 +10263,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get common_saving => '保存中...';
-
-  @override
-  String get common_pleaseWait => 'お待ちください';
-
-  @override
-  String get common_change => '変更';
 
   @override
   String get common_expand => '展開する';
@@ -11047,12 +10363,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get detail_copyCharacterPrompt => 'キャラクタープロンプトをコピー';
-
-  @override
-  String get detail_copyAllVibeData => 'すべての Vibe データをコピーします';
-
-  @override
-  String get detail_saveToVibeLibrary => 'バイブライブラリに保存';
 
   @override
   String get detail_collapseThumbnails => 'サムネイルを折りたたむ';
@@ -11452,9 +10762,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get img2img_fromPreciseRefLibrary => '精密参照ライブラリから';
-
-  @override
-  String get localGallery_saveToPreciseRefLibrary => '精密参照ライブラリへ保存';
 
   @override
   String get drop_saveToPreciseRefLibrary => '精密参照ライブラリへ保存';
@@ -12016,16 +11323,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get diy_activeBadge => '有効';
 
   @override
-  String get common_optional => '任意';
-
-  @override
   String get common_emptyValue => '（空）';
 
   @override
   String get common_previewLoadFailed => 'プレビューを読み込めませんでした';
-
-  @override
-  String get common_clickToRetry => 'クリックして再試行';
 
   @override
   String get common_opening => '開いています...';
@@ -12064,17 +11365,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get newPresetDialog_creationMode => '作成方法';
 
   @override
-  String get drop_saveVibeBundle => 'Vibe Bundleを保存';
-
-  @override
-  String drop_saveVibeBundleSubtitle(String name) {
-    return '$name などのVibeをライブラリに保存';
-  }
-
-  @override
-  String get drop_saveEncodedVibeSubtitle => 'エンコード済みVibeデータをライブラリに保存';
-
-  @override
   String get history_dragFilePreparationFailed =>
       'ドラッグ用ファイルの準備に失敗しました。後でもう一度お試しください。';
 
@@ -12104,21 +11394,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get galleryScan_pending => '処理待ち';
-
-  @override
-  String get vibeDetail_useAll => 'すべて使用';
-
-  @override
-  String get vibeDetail_longPressSetCover => '長押ししてカバーに設定';
-
-  @override
-  String get vibeDetail_noPreviewImage => 'プレビュー画像がありません';
-
-  @override
-  String get vibeDetail_dropPreviewImage => 'ここに画像をドロップしてプレビューを設定';
-
-  @override
-  String get vibeDetail_releasePreviewImage => '離すとプレビュー画像を設定';
 
   @override
   String imagePicker_dropReadFailed(String error) {
@@ -12414,11 +11689,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get savePreset_metadataDescription => '画像メタデータから保存';
-
-  @override
-  String savePreset_vibeData(int count) {
-    return 'Vibeデータ（$count）';
-  }
 
   @override
   String get onlineGallery_videoLoadFailed => '動画を読み込めませんでした';
@@ -12988,21 +12258,6 @@ class AppLocalizationsJa extends AppLocalizations {
       'Android のシステムインストーラーを開きます。確認後、ローカルデータを消去せずにアプリが更新されます。実行中の生成・ダウンロードタスクが停止する場合があるため、必要な内容を先に保存してください。';
 
   @override
-  String get vibeDetail_setAsCover => '選択した画像をカバーに設定';
-
-  @override
-  String vibeDetail_bundleChildParameters(int index) {
-    return '子 Vibe $index のインポートパラメーターを表示しています。';
-  }
-
-  @override
-  String get vibeDetail_bundleDefaultParameters =>
-      'Bundle の既定パラメーターを表示しています。下の子項目を選択すると、そのパラメーターを確認できます。';
-
-  @override
-  String get vibeDetail_choosePreviewImage => '画像ボタンからプレビューを選択してください';
-
-  @override
   String get cloudSync_title => 'バックアップと復元';
 
   @override
@@ -13175,13 +12430,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get cloudSync_fixedTagUsageDescription =>
       '各画像がどの固定タグを使ったかの軽量な記録のみを保存し、画像はアップロードしません';
-
-  @override
-  String get cloudSync_optionalResources => '任意のリソース（既定はオフ）';
-
-  @override
-  String get cloudSync_largeResourceDescription =>
-      '復元用リソースを含むため、サイズが大幅に増える場合があります';
 
   @override
   String get cloudSync_neverBackedUp =>
@@ -13727,6 +12975,70 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get agentSettings_toolPermission => 'ツール権限';
+
+  @override
+  String get agentSettings_domainPermissions => '領域別の権限';
+
+  @override
+  String get agentSettings_domainPermissionsDescription =>
+      '全体の権限モードの範囲内で、領域ごとの操作を制限できます。設定はアシスタントの次のリクエストから適用されます。';
+
+  @override
+  String get agentSettings_domainInherit => '全体モードに従う';
+
+  @override
+  String get agentSettings_domainBlocked => '禁止';
+
+  @override
+  String get agentSettings_domainReadOnly => '閲覧のみ';
+
+  @override
+  String get agentSettings_domainAskBeforeWrite => '変更前に確認';
+
+  @override
+  String get agentSettings_domainAllowWrite => '変更を許可';
+
+  @override
+  String get agentSettings_domainNavigation => '画面の移動';
+
+  @override
+  String get agentSettings_domainTags => 'タグと固定タグ';
+
+  @override
+  String get agentSettings_domainOnlineGallery => 'オンラインギャラリー';
+
+  @override
+  String get agentSettings_domainLocalGallery => 'ローカル素材';
+
+  @override
+  String get agentSettings_domainInpaint => '部分修正';
+
+  @override
+  String get agentSettings_domainQueue => '生成キュー';
+
+  @override
+  String get agentSettings_domainPrompt => 'プロンプトとキャンバスの編集';
+
+  @override
+  String get agentSettings_domainGeneration => '画像生成';
+
+  @override
+  String get agentSettings_domainStatus => 'アプリの状態';
+
+  @override
+  String get agentSettings_domainSkills => 'スキル';
+
+  @override
+  String get agentSettings_domainWeb => 'ウェブアクセス';
+
+  @override
+  String get agentSettings_domainFiles => 'ファイル';
+
+  @override
+  String get agentSettings_domainExternal => '外部アプリ';
+
+  @override
+  String get agentSettings_domainHighImpact => '影響の大きい操作';
 
   @override
   String get agentSettings_permissionSafe => '安全';
@@ -15048,14 +14360,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get dlss_activation => '有効化と自動処理';
-
-  @override
-  String settings_subscriptionExpiresOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
-    final String dateString = dateDateFormat.format(date);
-
-    return 'メンバーシップ有効期限：$dateString';
-  }
 
   @override
   String get nav_switchToLightMode => 'ライトに切替';

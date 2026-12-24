@@ -9,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../agent/agent_types.dart';
 import '../../agent/resources/agent_chat_resource_reference_codec.dart';
 import '../../agent/resources/agent_chat_resource_reference.dart';
-import '../../../../core/platform/image_file_picker.dart';
+import '../../../../infrastructure/platform/image_file_picker.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../core/utils/token_count_format.dart';
 import '../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';

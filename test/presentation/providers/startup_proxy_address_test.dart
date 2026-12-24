@@ -4,8 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/app/providers/startup_initialization_provider.dart';
+import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
+import 'package:nai_launcher/app/bootstrap/startup_initialization_provider.dart';
 
 void main() {
   late Directory hiveDir;

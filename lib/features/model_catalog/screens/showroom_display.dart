@@ -144,29 +144,14 @@ ShowroomModel? displayTarget(
   LocalGenerationController pc,
   GeneratedImage image,
 ) {
-  final receipt = image.computerReceipt;
-  final canvas = receipt?.canvas;
-  if (receipt == null || canvas == null || !image.canUseAsGenerationInput) {
-    return null;
-  }
+  final canvas = image.computerReceipt?.canvas;
+  if (canvas == null) return null;
   final card = pc.showcase(canvas.model);
   if (card == null) return null;
   final model = ShowroomModel(canvas.model, canvas.name, card, pc.models);
-  return model.editable && _belongsToDisplay(model, image) ? model : null;
-}
-
-bool _belongsToDisplay(ShowroomModel model, GeneratedImage image) {
-  final receipt = image.computerReceipt;
-  final canvas = receipt?.canvas;
-  return image.canUseAsGenerationInput &&
-      canvas != null &&
-      canvas.model == model.id &&
-      canvas.operation != 'upscale' &&
-      model.workflows.any(
-        (w) =>
-            w.id == receipt!.workflow &&
-            w.canvas?.operation == canvas.operation,
-      );
+  return model.editable && ShowroomDisplayMaterial.accepts(model, image)
+      ? model
+      : null;
 }
 
 Future<bool?> editModelDisplay(
@@ -176,7 +161,7 @@ Future<bool?> editModelDisplay(
   List<GeneratedImage> works = const [],
 }) {
   final filteredWorks = works
-      .where((w) => _belongsToDisplay(model, w))
+      .where((w) => ShowroomDisplayMaterial.accepts(model, w))
       .toList();
   // 管理模式统一进入「展图与作品」一体化页面。
   if (image == null) {
@@ -186,6 +171,7 @@ Future<bool?> editModelDisplay(
       works: filteredWorks,
     );
   }
+  if (!ShowroomDisplayMaterial.accepts(model, image)) return Future.value();
   if (context.adaptiveWindow.isCompact) {
     return showSchemeSheet<bool>(
       context,
@@ -225,7 +211,7 @@ Future<bool?> openShowroomWorkspace(
 }) {
   return Navigator.push<bool>(
     context,
-    _showroomRoute(
+    MaterialPageRoute<bool>(
       builder: (_) => _ShowroomWorkspacePage(
         model: model,
         works: works,
@@ -240,80 +226,6 @@ Future<bool?> openShowroomWorkspace(
       ),
     ),
   );
-}
-
-class _Position {
-  _Position.existing(Map source, {this.originSlot})
-    : sample = source,
-      work = null,
-      workKey = null,
-      alignment = ShowroomSample.slotAlignment(source);
-  _Position.local(GeneratedImage image, {this.workKey})
-    : work = image,
-      sample = null,
-      originSlot = null,
-      alignment = Alignment.center;
-
-  final Map? sample;
-  final GeneratedImage? work;
-  final String? workKey;
-  final int? originSlot;
-  Alignment alignment;
-
-  String? get identityKey {
-    if (workKey != null) return workKey;
-    if (work != null) return work!.filePath ?? work!.id;
-    return sample?['image'] as String?;
-  }
-
-  Future<Map<String, Object>> encode(ShowroomModel model, String code) async {
-    final offset = {'x': alignment.x, 'y': alignment.y};
-    final image = work;
-    if (image == null) {
-      final slot = originSlot ?? model.featured.indexOf(sample);
-      if (slot >= 0 && slot < model.featured.length) {
-        return {...offset, 'slot': slot};
-      }
-      return {...offset, 'image': sample!['image'] as String};
-    }
-    final receipt = image.computerReceipt!;
-    final workflow = model.workflows.firstWhere(
-      (w) => w.id == receipt.workflow,
-    );
-    final recipe = DisplayRecipe.fromReceipt(receipt, workflow, code);
-    // 先在设备上只导出缩放后的像素，避免把源 PNG 的提示词、工作流和路径带到电脑。
-    final data = await _displayPng(image.bytes);
-    return {
-      ...offset,
-      'workflow': workflow.id,
-      'inputs': recipe.inputs,
-      'data': base64Encode(data),
-    };
-  }
-}
-
-Future<Uint8List> _displayPng(Uint8List bytes) async {
-  final size = DecodedImageSize.readHeader(bytes);
-  if (size == null) throw const FormatException('Invalid image');
-  final (width, height) = size;
-  final codec = await ui.instantiateImageCodec(
-    bytes,
-    targetWidth: width >= height ? 960 : null,
-    targetHeight: height > width ? 960 : null,
-    allowUpscaling: false,
-  );
-  try {
-    final frame = await codec.getNextFrame();
-    try {
-      final data = await frame.image.toByteData(format: ui.ImageByteFormat.png);
-      if (data == null) throw const FormatException('Invalid image');
-      return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-    } finally {
-      frame.image.dispose();
-    }
-  } finally {
-    codec.dispose();
-  }
 }
 
 String _displaySyncError(
@@ -333,12 +245,12 @@ String _displaySyncError(
 Widget _positionPreviewImage(
   BuildContext context,
   WidgetRef ref,
-  _Position? position, {
+  ShowroomDisplayMaterial? position, {
   BoxFit fit = BoxFit.cover,
   Alignment? alignment,
   Widget Function(Uint8List data)? builder,
 }) {
-  final colors = CreationTheme.of(context).colorScheme;
+  final colors = Theme.of(context).colorScheme;
   Widget placeholder(IconData icon, {String? semanticLabel}) => DecoratedBox(
     decoration: BoxDecoration(
       color: colors.surfaceContainer,
@@ -390,7 +302,7 @@ Widget _positionPreviewImage(
 Future<Alignment?> _showFocusCropSheet(
   BuildContext context,
   WidgetRef ref,
-  _Position position,
+  ShowroomDisplayMaterial position,
   String title,
 ) {
   var alignment = position.alignment;
@@ -398,136 +310,133 @@ Future<Alignment?> _showFocusCropSheet(
     context,
     (sheet) => StatefulBuilder(
       builder: (sheet, refresh) {
-        final theme = CreationTheme.of(sheet);
+        final theme = Theme.of(sheet);
         final colors = theme.colorScheme;
         final l = sheet.l10n;
-        return Theme(
-          data: theme,
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      IconButton(
-                        tooltip: l.common_close,
-                        onPressed: () => Navigator.pop(sheet),
-                        icon: const Icon(Icons.close),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    l.showroom_focusHint,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: colors.onSurfaceVariant,
                     ),
+                    IconButton(
+                      tooltip: l.common_close,
+                      onPressed: () => Navigator.pop(sheet),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+                Text(
+                  l.showroom_focusHint,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: colors.onSurfaceVariant,
                   ),
-                  const SizedBox(height: 12),
-                  AspectRatio(
-                    aspectRatio: 16 / 10,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: _positionPreviewImage(
-                        sheet,
-                        ref,
-                        position,
-                        alignment: alignment,
-                        builder: (data) {
-                          final size = DecodedImageSize.readHeader(data);
-                          if (size == null) {
-                            return const Icon(Icons.broken_image_outlined);
-                          }
-                          return LayoutBuilder(
-                            builder: (_, box) {
-                              final imageSize = Size(
-                                size.$1.toDouble(),
-                                size.$2.toDouble(),
-                              );
-                              final view = box.biggest;
-                              final factor = math.max(
-                                view.width / imageSize.width,
-                                view.height / imageSize.height,
-                              );
-                              double shift(
-                                double value,
-                                double delta,
-                                double excess,
-                              ) => excess < 0.5
-                                  ? value
-                                  : (value - 2 * delta / excess)
-                                        .clamp(-1.0, 1.0)
-                                        .toDouble();
-                              void move(DragUpdateDetails d) => refresh(() {
-                                alignment = Alignment(
-                                  shift(
-                                    alignment.x,
-                                    d.delta.dx,
-                                    imageSize.width * factor - view.width,
-                                  ),
-                                  shift(
-                                    alignment.y,
-                                    d.delta.dy,
-                                    imageSize.height * factor - view.height,
-                                  ),
-                                );
-                              });
-                              return GestureDetector(
-                                dragStartBehavior: DragStartBehavior.down,
-                                onVerticalDragUpdate:
-                                    imageSize.aspectRatio < view.aspectRatio
-                                    ? move
-                                    : null,
-                                onHorizontalDragUpdate:
-                                    imageSize.aspectRatio > view.aspectRatio
-                                    ? move
-                                    : null,
-                                child: ImageViewportSurface(
-                                  child: Image.memory(
-                                    data,
-                                    fit: BoxFit.cover,
-                                    alignment: alignment,
-                                    gaplessPlayback: true,
-                                    cacheWidth: size.$1 > 960 ? 960 : null,
-                                  ),
+                ),
+                const SizedBox(height: 12),
+                AspectRatio(
+                  aspectRatio: 16 / 10,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: _positionPreviewImage(
+                      sheet,
+                      ref,
+                      position,
+                      alignment: alignment,
+                      builder: (data) {
+                        final size = DecodedImageSize.readHeader(data);
+                        if (size == null) {
+                          return const Icon(Icons.broken_image_outlined);
+                        }
+                        return LayoutBuilder(
+                          builder: (_, box) {
+                            final imageSize = Size(
+                              size.$1.toDouble(),
+                              size.$2.toDouble(),
+                            );
+                            final view = box.biggest;
+                            final factor = math.max(
+                              view.width / imageSize.width,
+                              view.height / imageSize.height,
+                            );
+                            double shift(
+                              double value,
+                              double delta,
+                              double excess,
+                            ) => excess < 0.5
+                                ? value
+                                : (value - 2 * delta / excess)
+                                      .clamp(-1.0, 1.0)
+                                      .toDouble();
+                            void move(DragUpdateDetails d) => refresh(() {
+                              alignment = Alignment(
+                                shift(
+                                  alignment.x,
+                                  d.delta.dx,
+                                  imageSize.width * factor - view.width,
+                                ),
+                                shift(
+                                  alignment.y,
+                                  d.delta.dy,
+                                  imageSize.height * factor - view.height,
                                 ),
                               );
-                            },
-                          );
-                        },
-                      ),
+                            });
+                            return GestureDetector(
+                              dragStartBehavior: DragStartBehavior.down,
+                              onVerticalDragUpdate:
+                                  imageSize.aspectRatio < view.aspectRatio
+                                  ? move
+                                  : null,
+                              onHorizontalDragUpdate:
+                                  imageSize.aspectRatio > view.aspectRatio
+                                  ? move
+                                  : null,
+                              child: ImageViewportSurface(
+                                child: Image.memory(
+                                  data,
+                                  fit: BoxFit.cover,
+                                  alignment: alignment,
+                                  gaplessPlayback: true,
+                                  cacheWidth: size.$1 > 960 ? 960 : null,
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  Row(
-                    spacing: 12,
-                    children: [
-                      OutlinedButton(
-                        onPressed: () => refresh(() => alignment = Alignment.center),
-                        child: Text(l.common_reset),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  spacing: 12,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => refresh(() => alignment = Alignment.center),
+                      child: Text(l.common_reset),
+                    ),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => Navigator.pop(sheet, alignment),
+                        child: Text(l.common_confirm),
                       ),
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: () => Navigator.pop(sheet, alignment),
-                          child: Text(l.common_confirm),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         );
@@ -581,7 +490,8 @@ enum _WorkspaceWorkAction { album, cover, scene0, scene1, scene2, delete }
 class _ShowroomWorkspacePageState
     extends ConsumerState<_ShowroomWorkspacePage> {
   late ShowroomModel _model = widget.model;
-  late List<_Position?> _positions = _initPositions(widget.model);
+  late List<ShowroomDisplayMaterial?> _positions =
+      ShowroomDisplayMaterial.openDraft(widget.model);
   late final List<GeneratedImage> _visibleWorks = List.of(widget.works);
   final _removedPaths = <String>{};
   int? _selected;
@@ -590,36 +500,10 @@ class _ShowroomWorkspacePageState
   bool _savedOnce = false;
   String? _error;
 
-  static List<_Position?> _initPositions(ShowroomModel model) {
-    final result = <_Position?>[];
-    for (var i = 0; i < 3; i++) {
-      final explicit = model.featured.elementAtOrNull(i);
-      if (explicit != null) {
-        result.add(_Position.existing(explicit, originSlot: i));
-      } else {
-        final fallback = model.defaultSampleFor(i);
-        result.add(fallback == null ? null : _Position.existing(fallback));
-      }
-    }
-    for (var i = 3; i < model.featured.length; i++) {
-      final slot = model.featured[i];
-      if (slot != null) {
-        result.add(_Position.existing(slot, originSlot: i));
-      }
-    }
-    return result;
-  }
-
-  bool _isDefaultSlot(int i) {
-    if (i < 0 || i >= 3) return false;
-    final position = _positions[i];
-    if (position == null) return true;
-    final fallback = _model.defaultSampleFor(i);
-    return position.work == null &&
-        position.alignment == Alignment.center &&
-        fallback != null &&
-        position.sample?['image'] == fallback['image'];
-  }
+  bool _isDefaultSlot(int i) =>
+      i >= 0 &&
+      i < 3 &&
+      ShowroomDisplayMaterial.isDefaultScene(_model, i, _positions[i]);
 
   bool get _hasAnyCustom =>
       _positions.length > 3 ||
@@ -635,9 +519,8 @@ class _ShowroomWorkspacePageState
 
   void _restoreSlot(int i) {
     if (i < 0 || i >= 3) return;
-    final fallback = _model.defaultSampleFor(i);
     setState(() {
-      _positions[i] = fallback == null ? null : _Position.existing(fallback);
+      _positions[i] = ShowroomDisplayMaterial.defaultScene(_model, i);
       _dirty = true;
       _error = null;
     });
@@ -647,9 +530,7 @@ class _ShowroomWorkspacePageState
     setState(() {
       _positions = [
         for (var i = 0; i < 3; i++)
-          _model.defaultSampleFor(i) == null
-              ? null
-              : _Position.existing(_model.defaultSampleFor(i)!),
+          ShowroomDisplayMaterial.defaultScene(_model, i),
       ];
       _selected = (_selected != null && _selected! < 3) ? _selected : 0;
       _dirty = true;
@@ -691,7 +572,7 @@ class _ShowroomWorkspacePageState
       final item = _positions[from];
       final previous = _positions[scene];
       _positions[scene] = item;
-      if (previous != null && !_isDefaultSnapshot(scene, previous)) {
+      if (!ShowroomDisplayMaterial.isDefaultScene(_model, scene, previous)) {
         _positions[from] = previous;
       } else {
         _positions.removeAt(from);
@@ -702,14 +583,6 @@ class _ShowroomWorkspacePageState
     });
   }
 
-  bool _isDefaultSnapshot(int scene, _Position pos) {
-    final fallback = _model.defaultSampleFor(scene);
-    return pos.work == null &&
-        pos.alignment == Alignment.center &&
-        fallback != null &&
-        pos.sample?['image'] == fallback['image'];
-  }
-
   void _placeWork(GeneratedImage work, String workKey, {int? targetSlot}) {
     setState(() {
       final existing = _findWorkIndex(workKey);
@@ -717,16 +590,16 @@ class _ShowroomWorkspacePageState
         if (existing >= 3) {
           _positions.removeAt(existing);
         } else if (existing >= 0 && existing != targetSlot) {
-          final fallback = _model.defaultSampleFor(existing);
-          _positions[existing] = fallback == null
-              ? null
-              : _Position.existing(fallback);
+          _positions[existing] = ShowroomDisplayMaterial.defaultScene(
+            _model,
+            existing,
+          );
         }
-        _positions[targetSlot] = _Position.local(work, workKey: workKey);
+        _positions[targetSlot] = ShowroomDisplayMaterial.local(work, workKey: workKey);
         _selected = targetSlot;
       } else {
         if (existing >= 0) return;
-        _positions.add(_Position.local(work, workKey: workKey));
+        _positions.add(ShowroomDisplayMaterial.local(work, workKey: workKey));
         _selected = _positions.length - 1;
       }
       _dirty = true;
@@ -759,12 +632,11 @@ class _ShowroomWorkspacePageState
       _error = null;
     });
     try {
-      final slots = <Map<String, Object>?>[
-        for (var i = 0; i < 3; i++)
-          _isDefaultSlot(i) ? null : await _positions[i]!.encode(_model, pc.code),
-        for (var i = 3; i < _positions.length; i++)
-          if (_positions[i] case final pos?) await pos.encode(_model, pc.code),
-      ];
+      final slots = await ShowroomDisplayMaterial.encodeSlots(
+        _model,
+        pc.code,
+        _positions,
+      );
       if (!mounted) return;
       final saved = await pc.syncDisplay(_model.snapshot!, slots);
       if (!mounted) return;
@@ -773,7 +645,7 @@ class _ShowroomWorkspacePageState
         setState(() {
           if (card != null) {
             _model = ShowroomModel(_model.id, _model.name, card, pc.models);
-            _positions = _initPositions(_model);
+            _positions = ShowroomDisplayMaterial.openDraft(_model);
           }
           _dirty = false;
           _savedOnce = true;
@@ -1213,7 +1085,7 @@ class _ShowroomWorkspacePageState
     Future<void> onPrimaryTap() async {
       final loaded = await load();
       if (loaded == null || !mounted || !context.mounted) return;
-      if (!_belongsToDisplay(_model, loaded)) {
+      if (!ShowroomDisplayMaterial.accepts(_model, loaded)) {
         AppToast.warning(context, l.localImageUnsupportedOperation);
         return;
       }
@@ -1329,7 +1201,7 @@ class _ShowroomWorkspacePageState
                 case _WorkspaceWorkAction.scene2:
                   final loaded = await load();
                   if (loaded == null || !mounted || !context.mounted) return;
-                  if (!_belongsToDisplay(_model, loaded)) {
+                  if (!ShowroomDisplayMaterial.accepts(_model, loaded)) {
                     AppToast.warning(context, l.localImageUnsupportedOperation);
                     return;
                   }
@@ -1477,7 +1349,7 @@ class _ShowroomWorkspacePageState
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final theme = CreationTheme.of(context);
+    final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final pc = ref.watch(localGenerationProvider);
     final editable = _model.editable && pc.connected;
@@ -1492,153 +1364,151 @@ class _ShowroomWorkspacePageState
           Navigator.pop(context, _savedOnce);
         }
       },
-      child: Theme(
-        data: theme,
-        child: Scaffold(
-          appBar: AppBar(
-            titleSpacing: 0,
-            title: Text(l.showroom_displayAndWorks),
-            actions: [
-              if (editable)
-                Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: FilledButton(
-                    onPressed: canSync ? _sync : null,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 36),
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      backgroundColor: colors.primary,
-                      foregroundColor: colors.onPrimary,
-                      disabledBackgroundColor: colors.onSurface.withValues(
-                        alpha: 0.08,
-                      ),
-                      disabledForegroundColor: colors.onSurfaceVariant
-                          .withValues(alpha: 0.52),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      textStyle: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                      ),
+      child: Scaffold(
+        appBar: PageTopBar.workspace(
+          context: context,
+          titleSpacing: 0,
+          title: PageTitle(l.showroom_displayAndWorks),
+          actions: [
+            if (editable)
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: FilledButton(
+                  onPressed: canSync ? _sync : null,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
+                    disabledBackgroundColor: colors.onSurface.withValues(
+                      alpha: 0.08,
                     ),
-                    child: _syncing
-                        ? const SizedBox.square(
-                            dimension: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(l.showroom_syncDisplay),
+                    disabledForegroundColor: colors.onSurfaceVariant
+                        .withValues(alpha: 0.52),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
+                  child: _syncing
+                      ? const SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(l.showroom_syncDisplay),
                 ),
-            ],
-          ),
-          body: SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: _contentWidth),
-                child: FutureBuilder<List<GalleryImageRecord>>(
-                  future:
-                      widget.archivedFuture ??
-                      Future.value(const <GalleryImageRecord>[]),
-                  builder: (context, snapshot) {
-                    final saved =
-                        (snapshot.data ?? const <GalleryImageRecord>[])
-                            .where((e) => !_removedPaths.contains(e.filePath))
-                            .toList();
-                    final loading =
-                        widget.archivedFuture != null &&
-                        snapshot.connectionState != ConnectionState.done;
-                    final isEmpty =
-                        !loading &&
-                        !snapshot.hasError &&
-                        _visibleWorks.isEmpty &&
-                        saved.isEmpty;
-                    return CustomScrollView(
-                      slivers: [
-                        if (showQueue)
-                          SliverToBoxAdapter(
-                            child: _queueSection(colors, editable),
+              ),
+          ],
+        ),
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _contentWidth),
+              child: FutureBuilder<List<GalleryImageRecord>>(
+                future:
+                    widget.archivedFuture ??
+                    Future.value(const <GalleryImageRecord>[]),
+                builder: (context, snapshot) {
+                  final saved =
+                      (snapshot.data ?? const <GalleryImageRecord>[])
+                          .where((e) => !_removedPaths.contains(e.filePath))
+                          .toList();
+                  final loading =
+                      widget.archivedFuture != null &&
+                      snapshot.connectionState != ConnectionState.done;
+                  final isEmpty =
+                      !loading &&
+                      !snapshot.hasError &&
+                      _visibleWorks.isEmpty &&
+                      saved.isEmpty;
+                  return CustomScrollView(
+                    slivers: [
+                      if (showQueue)
+                        SliverToBoxAdapter(
+                          child: _queueSection(colors, editable),
+                        ),
+                      if (showQueue)
+                        SliverToBoxAdapter(
+                          child: Divider(
+                            height: 1,
+                            color: colors.onSurface.withValues(alpha: 0.08),
                           ),
-                        if (showQueue)
-                          SliverToBoxAdapter(
-                            child: Divider(
-                              height: 1,
-                              color: colors.onSurface.withValues(alpha: 0.08),
+                        ),
+                      if (snapshot.hasError)
+                        SliverToBoxAdapter(
+                          child: ListTile(
+                            title: Text(
+                              l.localGallery_loadFailed('${snapshot.error}'),
                             ),
                           ),
-                        if (snapshot.hasError)
-                          SliverToBoxAdapter(
-                            child: ListTile(
-                              title: Text(
-                                l.localGallery_loadFailed('${snapshot.error}'),
-                              ),
-                            ),
-                          )
-                        else if (loading)
-                          const SliverToBoxAdapter(
-                            child: LinearProgressIndicator(),
-                          )
-                        else if (isEmpty)
-                          SliverFillRemaining(
-                            hasScrollBody: false,
-                            child: Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(24),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  spacing: 10,
-                                  children: [
-                                    Icon(
-                                      Icons.photo_library_outlined,
-                                      size: 36,
-                                      color: colors.onSurfaceVariant.withValues(
-                                        alpha: 0.65,
-                                      ),
+                        )
+                      else if (loading)
+                        const SliverToBoxAdapter(
+                          child: LinearProgressIndicator(),
+                        )
+                      else if (isEmpty)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                spacing: 10,
+                                children: [
+                                  Icon(
+                                    Icons.photo_library_outlined,
+                                    size: 36,
+                                    color: colors.onSurfaceVariant.withValues(
+                                      alpha: 0.65,
                                     ),
-                                    Text(
-                                      l.localGallery_emptyScopeTitle,
-                                      style: TextStyle(
-                                        color: colors.onSurfaceVariant,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        if (_visibleWorks.isNotEmpty || saved.isNotEmpty)
-                          SliverPadding(
-                            padding: const EdgeInsets.all(12),
-                            sliver: SliverGrid.builder(
-                              gridDelegate:
-                                  const SliverGridDelegateWithMaxCrossAxisExtent(
-                                    maxCrossAxisExtent: 210,
-                                    crossAxisSpacing: 8,
-                                    mainAxisSpacing: 8,
                                   ),
-                              itemCount: _visibleWorks.length + saved.length,
-                              itemBuilder: (_, index) {
-                                final image = _visibleWorks.elementAtOrNull(
-                                  index,
-                                );
-                                final entry = index < _visibleWorks.length
-                                    ? null
-                                    : saved[index - _visibleWorks.length];
-                                return _workGridTile(
-                                  context,
-                                  image: image,
-                                  entry: entry,
-                                  editable: editable,
-                                  colors: colors,
-                                );
-                              },
+                                  Text(
+                                    l.localGallery_emptyScopeTitle,
+                                    style: TextStyle(
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                      ],
-                    );
-                  },
-                ),
+                        ),
+                      if (_visibleWorks.isNotEmpty || saved.isNotEmpty)
+                        SliverPadding(
+                          padding: const EdgeInsets.all(12),
+                          sliver: SliverGrid.builder(
+                            gridDelegate:
+                                const SliverGridDelegateWithMaxCrossAxisExtent(
+                                  maxCrossAxisExtent: 210,
+                                  crossAxisSpacing: 8,
+                                  mainAxisSpacing: 8,
+                                ),
+                            itemCount: _visibleWorks.length + saved.length,
+                            itemBuilder: (_, index) {
+                              final image = _visibleWorks.elementAtOrNull(
+                                index,
+                              );
+                              final entry = index < _visibleWorks.length
+                                  ? null
+                                  : saved[index - _visibleWorks.length];
+                              return _workGridTile(
+                                context,
+                                image: image,
+                                entry: entry,
+                                editable: editable,
+                                colors: colors,
+                              );
+                            },
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -1667,44 +1537,17 @@ class _QuickDisplaySetter extends ConsumerStatefulWidget {
 }
 
 class _QuickDisplaySetterState extends ConsumerState<_QuickDisplaySetter> {
-  late final _original = <_Position?>[
-    for (var i = 0; i < 3; i++)
-      if ((widget.model.featured.elementAtOrNull(i) ??
-              widget.model.defaultSampleFor(i))
-          case final Map slot)
-        _Position.existing(
-          slot,
-          originSlot: widget.model.featured.elementAtOrNull(i) != null
-              ? i
-              : null,
-        )
-      else
-        null,
-    for (var i = 3; i < widget.model.featured.length; i++)
-      if (widget.model.featured[i] case final Map slot)
-        _Position.existing(slot, originSlot: i),
-  ];
-  late List<_Position?> _positions = [..._original];
+  late final _original = ShowroomDisplayMaterial.openDraft(widget.model);
+  late List<ShowroomDisplayMaterial?> _positions = [..._original];
   int? _selected;
   bool _changed = false;
   bool _syncing = false;
   String? _error;
 
-  bool _isDefault(int i) {
-    if (i >= 3) return false;
-    final position = _positions[i];
-    if (position == null) return true;
-    final fallback = widget.model.defaultSampleFor(i);
-    return position.work == null &&
-        position.alignment == Alignment.center &&
-        fallback != null &&
-        position.sample?['image'] == fallback['image'];
-  }
-
   void _selectScene(int i) {
     setState(() {
       _positions = [..._original];
-      _positions[i] = _Position.local(widget.image);
+      _positions[i] = ShowroomDisplayMaterial.local(widget.image);
       _selected = i;
       _changed = true;
       _error = null;
@@ -1713,7 +1556,7 @@ class _QuickDisplaySetterState extends ConsumerState<_QuickDisplaySetter> {
 
   void _appendExtra() {
     setState(() {
-      _positions = [..._original, _Position.local(widget.image)];
+      _positions = [..._original, ShowroomDisplayMaterial.local(widget.image)];
       _selected = _positions.length - 1;
       _changed = true;
       _error = null;
@@ -1729,15 +1572,11 @@ class _QuickDisplaySetterState extends ConsumerState<_QuickDisplaySetter> {
     });
     try {
       final pc = ref.read(localGenerationProvider);
-      final slots = <Map<String, Object>?>[
-        for (var i = 0; i < 3; i++)
-          _isDefault(i)
-              ? null
-              : await _positions[i]!.encode(widget.model, pc.code),
-        for (var i = 3; i < _positions.length; i++)
-          if (_positions[i] case final pos?)
-            await pos.encode(widget.model, pc.code),
-      ];
+      final slots = await ShowroomDisplayMaterial.encodeSlots(
+        widget.model,
+        pc.code,
+        _positions,
+      );
       if (!mounted) return;
       final saved = await pc.syncDisplay(widget.model.snapshot!, slots);
       if (!mounted) return;
@@ -1821,177 +1660,174 @@ class _QuickDisplaySetterState extends ConsumerState<_QuickDisplaySetter> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final theme = CreationTheme.of(context);
+    final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final canSync = !_syncing && _changed;
     final appended = _selected != null && _selected! >= 3;
     return PopScope(
       canPop: !_syncing,
-      child: Theme(
-        data: theme,
-        child: Material(
-          color: schemePanelColor(colors),
-          child: SafeArea(
-            top: false,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * 0.85,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      18,
-                      widget.compactSheet ? 9 : 14,
-                      10,
-                      6,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            l.showroom_displayTitle,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+      child: Material(
+        color: schemePanelColor(colors),
+        child: SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    18,
+                    widget.compactSheet ? 9 : 14,
+                    10,
+                    6,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l.showroom_displayTitle,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                        IconButton(
-                          tooltip: l.common_close,
+                      ),
+                      IconButton(
+                        tooltip: l.common_close,
+                        icon: Icon(
+                          Icons.close,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        onPressed: _syncing
+                            ? null
+                            : () => Navigator.maybePop(context),
+                      ),
+                    ],
+                  ),
+                ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    controller: widget.scroll,
+                    padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _DisplayLayout([
+                          for (var i = 0; i < 3; i++) _slotCard(i, colors),
+                        ]),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          key: const ValueKey('display.append'),
+                          onPressed: _syncing ? null : _appendExtra,
                           icon: Icon(
-                            Icons.close,
+                            appended
+                                ? Icons.check_rounded
+                                : Icons.add_photo_alternate_outlined,
+                            size: 18,
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(
+                              color: appended
+                                  ? colors.primary
+                                  : colors.onSurface.withValues(alpha: 0.16),
+                            ),
+                            foregroundColor: appended
+                                ? colors.primary
+                                : colors.onSurface,
+                          ),
+                          label: Text(
+                            '+ ${l.showroom_displayNumber(_original.length + 1)}',
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          l.showroom_pickPosition,
+                          style: TextStyle(
+                            fontSize: 13,
                             color: colors.onSurfaceVariant,
                           ),
+                        ),
+                        if (_error != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            _error!,
+                            style: TextStyle(color: colors.error),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(
+                        color: colors.onSurface.withValues(alpha: 0.08),
+                      ),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+                    child: Row(
+                      spacing: 12,
+                      children: [
+                        OutlinedButton(
                           onPressed: _syncing
                               ? null
                               : () => Navigator.maybePop(context),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 45),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                            ),
+                            backgroundColor: colors.surfaceContainer,
+                            foregroundColor: colors.onSurface,
+                            side: BorderSide(
+                              color: colors.onSurface.withValues(alpha: 0.14),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: Text(l.common_cancel),
+                        ),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: canSync ? _sync : null,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 45),
+                              backgroundColor: colors.primary,
+                              foregroundColor: colors.onPrimary,
+                              disabledBackgroundColor: colors.onSurface
+                                  .withValues(alpha: 0.08),
+                              disabledForegroundColor: colors.onSurfaceVariant
+                                  .withValues(alpha: 0.52),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              textStyle: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            child: _syncing
+                                ? const SizedBox.square(
+                                    dimension: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Text(l.showroom_syncDisplay),
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      controller: widget.scroll,
-                      padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _DisplayLayout([
-                            for (var i = 0; i < 3; i++) _slotCard(i, colors),
-                          ]),
-                          const SizedBox(height: 12),
-                          OutlinedButton.icon(
-                            key: const ValueKey('display.append'),
-                            onPressed: _syncing ? null : _appendExtra,
-                            icon: Icon(
-                              appended
-                                  ? Icons.check_rounded
-                                  : Icons.add_photo_alternate_outlined,
-                              size: 18,
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              side: BorderSide(
-                                color: appended
-                                    ? colors.primary
-                                    : colors.onSurface.withValues(alpha: 0.16),
-                              ),
-                              foregroundColor: appended
-                                  ? colors.primary
-                                  : colors.onSurface,
-                            ),
-                            label: Text(
-                              '+ ${l.showroom_displayNumber(_original.length + 1)}',
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            l.showroom_pickPosition,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                          if (_error != null) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              _error!,
-                              style: TextStyle(color: colors.error),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border(
-                        top: BorderSide(
-                          color: colors.onSurface.withValues(alpha: 0.08),
-                        ),
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
-                      child: Row(
-                        spacing: 12,
-                        children: [
-                          OutlinedButton(
-                            onPressed: _syncing
-                                ? null
-                                : () => Navigator.maybePop(context),
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(0, 45),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                              ),
-                              backgroundColor: colors.surfaceContainer,
-                              foregroundColor: colors.onSurface,
-                              side: BorderSide(
-                                color: colors.onSurface.withValues(alpha: 0.14),
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: Text(l.common_cancel),
-                          ),
-                          Expanded(
-                            child: FilledButton(
-                              onPressed: canSync ? _sync : null,
-                              style: FilledButton.styleFrom(
-                                minimumSize: const Size(0, 45),
-                                backgroundColor: colors.primary,
-                                foregroundColor: colors.onPrimary,
-                                disabledBackgroundColor: colors.onSurface
-                                    .withValues(alpha: 0.08),
-                                disabledForegroundColor: colors.onSurfaceVariant
-                                    .withValues(alpha: 0.52),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                textStyle: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              child: _syncing
-                                  ? const SizedBox.square(
-                                      dimension: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : Text(l.showroom_syncDisplay),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

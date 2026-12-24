@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/settings/shortcuts/default_shortcuts.dart';
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/features/settings/widgets/shortcuts/editable_text_focus.dart';
+import 'package:nai_launcher/shared/keyboard/editable_text_focus.dart';
 import 'package:nai_launcher/features/settings/widgets/shortcuts/shortcut_aware_widget.dart';
 
 class _ControlledShortcutConfigNotifier extends ShortcutConfigNotifier {

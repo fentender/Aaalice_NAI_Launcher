@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_category.dart';
-import 'package:nai_launcher/features/gallery/data/repositories/gallery_category_repository.dart';
-import 'package:nai_launcher/features/gallery/providers/gallery_category_provider.dart';
-import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
-import 'package:nai_launcher/features/gallery/screens/local_gallery/local_gallery_action_coordinator.dart';
-import 'package:nai_launcher/features/gallery/screens/local_gallery/local_gallery_screen_controller.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/gallery_category.dart';
+import 'package:nai_launcher/features/library/data/repositories/gallery_category_repository.dart';
+import 'package:nai_launcher/features/library/providers/gallery_category_provider.dart';
+import 'package:nai_launcher/features/library/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/features/library/screens/local_gallery/local_gallery_action_coordinator.dart';
+import 'package:nai_launcher/features/library/screens/local_gallery/local_gallery_screen_controller.dart';
 
 void main() {
   late List<String> calls;

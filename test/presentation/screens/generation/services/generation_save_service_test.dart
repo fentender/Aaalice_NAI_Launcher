@@ -3,10 +3,10 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/services/system_gallery_publisher.dart';
-import 'package:nai_launcher/features/gallery/utils/image_save_utils.dart';
+import 'package:nai_launcher/features/library/utils/image_save_utils.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/generation/screens/generation/services/generation_result_saver.dart';
-import 'package:nai_launcher/features/generation/screens/generation/services/generation_save_service.dart';
+import 'package:nai_launcher/features/library/services/generation_result_saver.dart';
+import 'package:nai_launcher/features/library/presentation/generation_save_service.dart';
 
 void main() {
   const root = 'gallery-root';

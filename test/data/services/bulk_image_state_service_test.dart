@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
 import 'package:nai_launcher/core/utils/app_logger.dart';
-import 'package:nai_launcher/features/gallery/data/services/bulk_gallery_store.dart';
-import 'package:nai_launcher/features/gallery/data/services/bulk_image_state_service.dart';
-import 'package:nai_launcher/features/gallery/data/services/bulk_operation_types.dart';
+import 'package:nai_launcher/features/library/data/services/bulk_gallery_store.dart';
+import 'package:nai_launcher/features/library/data/services/bulk_image_state_service.dart';
+import 'package:nai_launcher/features/library/data/services/bulk_operation_types.dart';
 
 import '../../helpers/gallery_statistics_probe.dart';
 
@@ -387,10 +387,13 @@ class _CountingBulkGalleryStore implements BulkGalleryStore {
   }
 
   @override
-  Future<bool> toggleFavorite(int imageId) async {
+  Future<bool> setFavorite(int imageId, bool favorite) async {
     favoriteToggles.add(imageId);
-    if (_favoriteIds.remove(imageId)) return false;
-    _favoriteIds.add(imageId);
-    return true;
+    if (favorite) {
+      _favoriteIds.add(imageId);
+    } else {
+      _favoriteIds.remove(imageId);
+    }
+    return favorite;
   }
 }

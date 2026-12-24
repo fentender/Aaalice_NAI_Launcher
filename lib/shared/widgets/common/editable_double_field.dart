@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../adaptive/interaction_policy.dart';
-import '../../themes/core/input_surface_style.dart';
+import '../../../design_system/layouts/interaction_policy.dart';
+import '../../../design_system/theme/core/input_surface_style.dart';
 import '../../utils/single_line_text_width.dart';
 
 class EditableDoubleField extends StatefulWidget {

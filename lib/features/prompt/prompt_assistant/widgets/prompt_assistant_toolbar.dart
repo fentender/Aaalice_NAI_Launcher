@@ -1,12 +1,12 @@
 import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import 'prompt_assistant_processing_button.dart';
 import 'prompt_assistant_hover_icon.dart';
-import '../../../../shared/widgets/common/card_action_buttons.dart';
-import '../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../library/widgets/image_card/card_action_buttons.dart';
+import '../../../../design_system/theme/core/layered_surface_style.dart';
 
 /// Geometry is shared by every mounting surface and both expansion states.
 class PromptAssistantToolbarMetrics {

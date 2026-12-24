@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nai_launcher/features/agent/agent/agent_profile_service.dart';
 import 'package:nai_launcher/core/services/file_export_service.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
-import 'package:nai_launcher/shared/adaptive/adaptive_presenter.dart';
+import 'package:nai_launcher/design_system/layouts/adaptive_presenter.dart';
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_prompt_draft_provider.dart';
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';

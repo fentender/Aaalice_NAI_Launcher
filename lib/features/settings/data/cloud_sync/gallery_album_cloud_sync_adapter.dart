@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
-import '../../../gallery/data/models/gallery/gallery_album.dart';
-import '../../../gallery/data/services/gallery/gallery_album_sidecar_service.dart';
+import '../../../library/data/models/gallery/gallery_album.dart';
+import '../../../library/data/services/gallery/gallery_album_sidecar_service.dart';
 import 'cloud_sync_data_adapter.dart';
 import 'portable_sync_record.dart';
 

@@ -4,9 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:nai_launcher/features/settings/providers/font_provider.dart';
-import 'package:nai_launcher/shared/themes/app_theme.dart';
-import 'package:nai_launcher/shared/themes/theme_extension.dart';
+import 'package:nai_launcher/design_system/font_config.dart';
+import 'package:nai_launcher/design_system/theme/app_theme.dart';
+import 'package:nai_launcher/design_system/theme/theme_extension.dart';
 import 'package:nai_launcher/shared/widgets/common/themed_text_selection_toolbar.dart';
 
 import '../helpers/wcag_contrast.dart';

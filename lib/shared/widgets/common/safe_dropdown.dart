@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../adaptive/interaction_policy.dart';
+import '../../../design_system/layouts/interaction_policy.dart';
 import 'input_surface_container.dart';
 
 /// 安全的下拉框 - 自动验证value是否在items中

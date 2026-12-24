@@ -1,7 +1,7 @@
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../autocomplete/cooccurrence_data_pack_service.dart';
-import '../../../../core/database/data_source.dart';
+import '../../../../infrastructure/database/data_source.dart';
 
 class RelatedTag {
   const RelatedTag({

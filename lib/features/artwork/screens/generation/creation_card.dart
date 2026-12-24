@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../shared/adaptive/interaction_policy.dart';
-import '../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
+import '../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/widgets/common/card_action_buttons.dart';
+import '../../../library/widgets/image_card/card_action_buttons.dart';
 import '../../../../shared/widgets/common/image_viewport_surface.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../artwork_repository.dart';
 import '../../creation_store.dart';
-import 'creation_actions.dart';
+import '../../../../app/composition/creation_feedback.dart';
 
 class CreationCard extends ConsumerStatefulWidget {
   const CreationCard({
@@ -201,7 +201,7 @@ class _CreationCardState extends ConsumerState<CreationCard> {
                   }
                   return Image.memory(
                     snapshot.requireData.bytes,
-                    fit: BoxFit.contain,
+                    fit: BoxFit.cover,
                     cacheWidth: 600,
                   );
                 },

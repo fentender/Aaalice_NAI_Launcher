@@ -15,7 +15,6 @@ import '../providers/agent_chat_notifier.dart';
 import '../providers/agent_chat_surface_registry.dart';
 import 'agent_chat_composer.dart';
 import 'agent_chat_header.dart';
-import '../../../../shared/themes/creation_theme.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
 import '../../../generation/screens/generation/widgets/local_generation_panel.dart';
@@ -199,7 +198,7 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
           };
     final commands = _commands;
 
-    final layout = LayoutBuilder(
+    return LayoutBuilder(
       builder: (context, constraints) {
         final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
         final viewData = AgentChatPanelViewData(
@@ -272,7 +271,6 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
         );
       },
     );
-    return Theme(data: CreationTheme.of(context), child: layout);
   }
 }
 

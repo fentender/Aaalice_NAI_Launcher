@@ -7,9 +7,9 @@ import '../../../utils/sd_to_nai_converter.dart';
 import '../../../data/models/tag_library/tag_library_entry.dart';
 import '../../../../generation/providers/generation/generation_settings_notifiers.dart';
 import '../../../providers/pending_prompt_provider.dart';
-import '../../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../../shared/widgets/common/adaptive_dialog_frame.dart';
-import '../../../../../shared/widgets/common/translated_tag_text.dart';
+import '../../../widgets/prompt/translated_tag_text.dart';
 
 // 使用现有的 SendTargetType 从 pending_prompt_provider.dart
 

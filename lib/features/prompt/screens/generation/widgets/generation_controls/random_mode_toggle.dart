@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/shared/themes/theme_extension.dart';
+import 'package:nai_launcher/design_system/theme/theme_extension.dart';
 
 /// 抽卡模式状态按钮。
 class RandomModeToggle extends ConsumerStatefulWidget {

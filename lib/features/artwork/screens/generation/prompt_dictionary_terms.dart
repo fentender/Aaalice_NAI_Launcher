@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../../../design_system/collection_controls.dart';
+import '../../../../design_system/page_top_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/storage/secure_storage_service.dart';
+import '../../../../infrastructure/storage/secure_storage_service.dart';
 import '../../../../core/utils/app_logger.dart';
-import '../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../prompt/autocomplete/completion_models.dart';
 import '../../../prompt/autocomplete/fast_tag_service_provider.dart';
@@ -13,11 +15,11 @@ import '../../../prompt/data/models/prompt/random_preset.dart';
 import '../../../prompt/providers/random_preset_provider.dart';
 import '../../../prompt/providers/tag_library_page_provider.dart';
 import '../../../prompt/widgets/prompt/random_manager/random_config_l10n.dart';
-import '../../studio_catalog.dart';
-import '../../studio_draft.dart';
-import '../../studio_library.dart';
-import '../../studio_selection.dart';
-import 'prompt_dictionary_sources.dart';
+import '../../../prompt/application/studio_catalog.dart';
+import '../../../prompt/domain/studio_draft.dart';
+import '../../../prompt/application/studio_library.dart';
+import '../../../prompt/domain/studio_selection.dart';
+import '../../../prompt/screens/dictionary/prompt_dictionary_sources.dart';
 import 'studio_translations.dart';
 
 typedef DictionarySelectionActions = Widget Function(WidgetRef, List<String>);
@@ -144,10 +146,11 @@ class _DictionaryTermsState extends ConsumerState<DictionaryTerms> {
     final standalone = widget.actions != null;
     final libraryChoice = _libraryChoice(options, item, model);
     return Scaffold(
-      appBar: AppBar(
+      appBar: PageTopBar.workspace(
+        context: context,
         title: standalone
             ? libraryChoice
-            : Text(
+            : PageTitle(
                 widget.favorites
                     ? l.dictionary_fromFavorites
                     : l.studio_pickFromLibrary,
@@ -190,9 +193,9 @@ class _DictionaryTermsState extends ConsumerState<DictionaryTerms> {
                         _favoriteToggle(),
                       ],
                     ),
-                  DictionarySearch(
+                  CollectionSearchField(
                     controller: search,
-                    hint: l.dictionary_searchTerms,
+                    hintText: l.dictionary_searchTerms,
                     onChanged: searchChanged,
                   ),
                 ],

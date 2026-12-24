@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/cache/gallery_cache_manager.dart';
+import 'package:nai_launcher/features/library/cache/gallery_cache_manager.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/settings/screens/settings/widgets/cache_statistics_tile.dart';
 

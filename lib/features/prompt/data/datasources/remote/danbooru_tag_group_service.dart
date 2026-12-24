@@ -7,7 +7,7 @@ import '../../models/prompt/tag_group.dart';
 import '../../models/prompt/tag_group_mapping.dart';
 import '../../models/prompt/weighted_tag.dart';
 import '../local/tag_group_cache_service.dart';
-import '../../../../gallery/data/datasources/remote/danbooru_api_service.dart';
+import '../../../../library/data/datasources/remote/danbooru_api_service.dart';
 import '../../../../generation/data/datasources/remote/dtext_parser.dart';
 
 part 'danbooru_tag_group_service.g.dart';

@@ -6,8 +6,8 @@ import 'package:flutter/material.dart';
 import '../../agent/private_data_guard.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import 'agent_chat_shared_widgets.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
-import '../../../../shared/themes/theme_extension.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
+import '../../../../design_system/theme/theme_extension.dart';
 import 'agent_chat_tool_widgets.dart';
 
 /// Adapts an authoritative approval request to the approval surface shared by

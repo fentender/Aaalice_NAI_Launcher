@@ -1,5 +1,5 @@
-import '../../gallery/derivatives/derivative_registry.dart';
-import '../../../core/storage/local_storage_service.dart';
+import '../../library/derivatives/derivative_registry.dart';
+import '../../../infrastructure/storage/local_storage_service.dart';
 
 class WatermarkDerivativeRegistry extends DerivativeRegistry {
   WatermarkDerivativeRegistry(LocalStorageService storage)

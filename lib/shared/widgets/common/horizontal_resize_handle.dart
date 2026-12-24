@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../adaptive/interaction_policy.dart';
+import '../../../design_system/layouts/interaction_policy.dart';
 
 /// 左右面板之间的通用宽度调整手柄。
 class ResizeHandle extends StatefulWidget {

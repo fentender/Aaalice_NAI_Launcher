@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
 import '../../../../data/models/prompt/time_condition.dart';
-import '../../../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../../../shared/utils/single_line_text_width.dart';
 import '../../../../../../shared/widgets/common/elevated_card.dart';
 import '../../../../../../shared/widgets/common/surface_ink_well.dart';

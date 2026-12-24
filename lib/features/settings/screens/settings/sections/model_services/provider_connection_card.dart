@@ -4,7 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../../../prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';

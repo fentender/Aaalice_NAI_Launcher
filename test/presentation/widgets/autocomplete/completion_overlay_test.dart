@@ -6,7 +6,7 @@ import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_settings.
 import 'package:nai_launcher/features/prompt/autocomplete/completion_models.dart';
 import 'package:nai_launcher/features/prompt/autocomplete/zh_dictionary_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/prompt/widgets/autocomplete/completion_overlay.dart';
 
 void main() {

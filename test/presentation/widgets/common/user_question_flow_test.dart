@@ -5,11 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nai_launcher/features/settings/shortcuts/default_shortcuts.dart';
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/shared/themes/core/layered_surface_style.dart';
+import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/generation/data/models/interaction/user_question.dart';
+import 'package:nai_launcher/features/agent/data/models/user_question.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/widgets/common/user_question_flow.dart';
+import 'package:nai_launcher/features/agent/agent_chat/widgets/user_question_flow.dart';
 import 'package:nai_launcher/features/settings/widgets/shortcuts/shortcut_aware_widget.dart';
 
 import '../../../fixtures/user_questions.dart';

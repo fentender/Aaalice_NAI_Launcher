@@ -117,19 +117,16 @@ void main() {
 
     test('still ask before deleting saved data', () async {
       final requests = <AgentToolApprovalRequest?>[];
-      final controller = fullAccessController(
-        'delete_vibe_library_entry',
-        requests.add,
-      );
+      final controller = fullAccessController('delete_fixed_tag', requests.add);
       const call = ToolCallContent(
         id: 'delete',
-        name: 'delete_vibe_library_entry',
+        name: 'delete_fixed_tag',
         arguments: {'entry_id': 'vibe-1'},
       );
 
       final pending = gate(controller, call);
       await pumpEventQueue();
-      expect(requests.single?.toolName, 'delete_vibe_library_entry');
+      expect(requests.single?.toolName, 'delete_fixed_tag');
       expect(requests.single?.estimatedAnlas, isNull);
 
       expect(controller.resolveApproval('delete', false), isTrue);
@@ -140,13 +137,13 @@ void main() {
 
     test('run page-state removals without approval', () async {
       final controller = fullAccessController(
-        'remove_character',
-        (_) => fail('Removing a character must not ask in full access'),
+        'clear_generation_source_image',
+        (_) => fail('Clearing the canvas source must not ask in full access'),
       );
       const call = ToolCallContent(
         id: 'remove',
-        name: 'remove_character',
-        arguments: {'index': 0},
+        name: 'clear_generation_source_image',
+        arguments: {},
       );
 
       expect(await gate(controller, call), isNull);
@@ -462,6 +459,7 @@ AgentToolPermissionController _controller({
       policy: AgentPermissionPolicy({
         descriptor.domain: mode,
         AgentPermissionDomain.file: mode,
+        AgentPermissionDomain.highImpact: mode,
       }, chargeApproval: chargeApproval),
     ),
   );

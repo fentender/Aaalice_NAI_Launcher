@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
+import 'package:nai_launcher/features/creation/application/image_workflow_controller.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/desktop/presentation/providers/krita/krita_bridge_notifier.dart';
@@ -48,7 +48,7 @@ class _GenerationControlsState extends ConsumerState<GenerationControls> {
     final workflow = ref.watch(imageWorkflowControllerProvider);
     final count =
         computer
-                .canvasDraft(computer.canvasOperation(workflow, params))
+                .canvas.canvasDraft(computer.canvas.canvasOperation(workflow, params))
                 ?.parameters
                 .values['batch_size']
             as int?;

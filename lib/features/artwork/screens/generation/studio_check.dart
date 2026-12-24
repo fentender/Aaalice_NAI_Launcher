@@ -275,7 +275,7 @@ extension _StudioCheck on _StudioEditorState {
     final parameters = isCanvas
         ? ref
               .read(localGenerationProvider)
-              .canvasParameters(
+              .canvas.canvasParameters(
                 ref.read(imageWorkflowControllerProvider),
                 ref.read(generationParamsNotifierProvider),
               )

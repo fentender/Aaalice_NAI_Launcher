@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/app/app.dart';
+import 'package:nai_launcher/app/bootstrap/app_bootstrap_effects.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart'
     show ImageParams;
 import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';

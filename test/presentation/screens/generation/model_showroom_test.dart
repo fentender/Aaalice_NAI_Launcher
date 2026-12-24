@@ -2,27 +2,29 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/features/gallery/database/datasources/gallery_data_source.dart';
-import 'package:nai_launcher/shared/database/database_manager.dart';
-import 'package:nai_launcher/shared/database/database_providers.dart';
+import 'package:nai_launcher/features/library/database/datasources/gallery_data_source.dart';
+import 'package:nai_launcher/app/composition/database/database_manager.dart';
+import 'package:nai_launcher/app/composition/database/database_providers.dart';
 import 'package:nai_launcher/features/agent/agent/permissions/permissions.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/canvas_command.dart';
+import 'package:nai_launcher/features/creation/agent_chat/services/canvas_command.dart';
+import 'package:nai_launcher/features/creation/application/canvas_model_operations.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/studio_editor.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/creation_command.dart';
+import 'package:nai_launcher/features/creation/agent_chat/services/creation_command.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_read_contract.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_workspace_path_resolver.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/local_generation_toolbox.dart';
+import 'package:nai_launcher/features/generation/agent_chat/services/local_generation_toolbox.dart';
+import 'package:nai_launcher/features/generation/agent_chat/services/agent_delivery_retry.dart';
 import 'package:nai_launcher/features/model_catalog/model_recommendations.dart';
 import 'package:nai_launcher/features/model_catalog/model_selection.dart';
 import 'package:nai_launcher/features/artwork/artwork_repository.dart';
-import 'package:nai_launcher/features/artwork/studio_draft.dart';
+import 'package:nai_launcher/features/prompt/domain/studio_draft.dart';
 import 'package:nai_launcher/features/artwork/creation_store.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_workflow_draft.dart';
-import 'package:nai_launcher/features/generation/providers/generation/creation_parameters.dart';
-import 'package:nai_launcher/features/gallery/storage/generation_history_box_storage.dart';
+import 'package:nai_launcher/features/creation/domain/creation_parameters.dart';
+import 'package:nai_launcher/features/library/storage/generation_history_box_storage.dart';
 import 'dart:typed_data';
 import 'package:nai_launcher/features/model_catalog/model_catalog.dart';
 import 'package:nai_launcher/features/generation/providers/generation/preview_selection_provider.dart';
@@ -34,14 +36,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/core/constants/api_constants.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/features/gallery/services/generation_history_storage_service.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/library/services/generation_history_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/gateway/local_image_api.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
-import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/model_catalog/screens/model_showroom.dart';
 import '../../../helpers/memory_local_storage.dart';
@@ -143,7 +144,7 @@ void main() {
     expect(pc.last!.workflow, 'redraw');
     expect(pc.last!.inputs['image'], photo.bytes);
     expect(pc.last!.inputs['text_1'], 'trees');
-    expect(pc.selection, isEmpty);
+    expect(pc.canvas.selection, isNull);
     await repository.save(
       reopened,
       CreationProgress(
@@ -158,7 +159,7 @@ void main() {
     expect(unavailable.workflow, isNull);
     expect(unavailable.available(pc), isFalse);
     expect(pc.last!.workflow, 'redraw');
-    expect(pc.selection, isEmpty);
+    expect(pc.canvas.selection, isNull);
   });
 
   test('助手候选仅显示当前可用资料，点名切换遵从锁，生成只受理一次', () async {
@@ -245,7 +246,7 @@ void main() {
     expect((await preview.execute('6', {'items': []})).isError, isTrue);
   });
 
-  test('普通助手修改共享画布正负提示词后只提交一次且使用新值', () async {
+  test('普通助手提交已确认快照，同时保留提交后用户修改的提示词', () async {
     final container = ProviderContainer(
       overrides: [
         localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
@@ -257,8 +258,14 @@ void main() {
     final params = container.read(generationParamsNotifierProvider.notifier);
     params.updatePrompt('旧正向');
     params.updateNegativePrompt('旧负向');
+    final computer =
+        container.read(localGenerationProvider) as _SharedCanvasComputer;
+    computer.externalPromptDuringSelection = '用户并发提示词';
     final toolbox = LocalGenerationToolbox(
       ref,
+      activeSessionId: () => 'shared-canvas-test',
+      deliveries: AgentDeliveryRetryStore(),
+      onPairingRejected: (_) {},
       resolver: AgentResourceResolver(ref),
       readAttachedImage: (_) => null,
       readContract: GenerationImageReadContract(
@@ -274,12 +281,37 @@ void main() {
       'inputs': {'text_1': '新正向', 'text_2': '新负向'},
     });
 
-    final computer =
-        container.read(localGenerationProvider) as _SharedCanvasComputer;
     expect(result.isError, isFalse, reason: result.details.toString());
     expect(computer.submissions, hasLength(1));
     expect(computer.submissions.single['text_1'], '新正向');
     expect(computer.submissions.single['text_2'], '新负向');
+    expect(container.read(generationParamsNotifierProvider).prompt, '用户并发提示词');
+
+    final deliver = toolbox.tools().firstWhere(
+      (tool) => tool.name == 'deliver_local_generation_images',
+    );
+    const candidates = ['second-output', 'first-output'];
+    final failure = await deliver.execute('deliver-original', {
+      'resources': candidates,
+    });
+    expect(failure.isError, isTrue);
+    expect(failure.details['resources'], candidates);
+    final retryId = failure.details['retry_delivery_id'];
+    expect(retryId, isA<String>());
+    final rejected = await deliver.execute('deliver-replaced', {
+      'retry_delivery_id': retryId,
+      'resources': ['different-output'],
+    });
+    expect(rejected.isError, isTrue);
+    expect(computer.deliveries, hasLength(1));
+    final retried = await deliver.execute('deliver-new-call', {
+      'retry_delivery_id': retryId,
+    });
+    expect(retried.isError, isFalse);
+    expect(computer.deliveries, hasLength(2));
+    expect(computer.deliveries.last.$1, computer.deliveries.first.$1);
+    expect(computer.deliveries.last.$2, candidates);
+    expect(computer.submissions, hasLength(1));
   });
 
   test('普通助手检测到用户并发改词时拒绝提交且保留用户状态', () async {
@@ -293,10 +325,13 @@ void main() {
     final ref = _makeRef(container);
     final computer =
         container.read(localGenerationProvider) as _SharedCanvasComputer;
-    computer.externalPromptDuringSelection = '用户并发提示词';
+    computer.externalPromptDuringLookup = '用户并发提示词';
     final run =
         LocalGenerationToolbox(
           ref,
+          activeSessionId: () => 'shared-canvas-test',
+          deliveries: AgentDeliveryRetryStore(),
+          onPairingRejected: (_) {},
           resolver: AgentResourceResolver(ref),
           readAttachedImage: (_) => null,
           readContract: GenerationImageReadContract(
@@ -332,6 +367,9 @@ void main() {
     final run =
         LocalGenerationToolbox(
           ref,
+          activeSessionId: () => 'shared-canvas-test',
+          deliveries: AgentDeliveryRetryStore(),
+          onPairingRejected: (_) {},
           resolver: AgentResourceResolver(ref),
           readAttachedImage: (_) => null,
           readContract: GenerationImageReadContract(
@@ -358,17 +396,9 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    final pc = container.read(localGenerationProvider) as _StandaloneComputer;
-    final workflow = container.read(imageWorkflowControllerProvider);
-    final input = container.read(generationParamsNotifierProvider);
-
-    final outcome = await selectCanvasModelForAgent(
-      pc: pc,
-      workflow: workflow,
-      input: input,
-      mounted: () => true,
-      currentWorkflow: () => container.read(imageWorkflowControllerProvider),
-      currentParameters: () => container.read(generationParamsNotifierProvider),
+    final operations = container.read(canvasModelOperationsProvider);
+    final outcome = await operations.editCanvasForAgent(
+      baseline: operations.beginEdit(),
       request: const ModelSwitchRequest(modelId: '#standalone'),
       current: () => true,
     );
@@ -394,7 +424,7 @@ void main() {
     addTearDown(container.dispose);
     final pc = container.read(localGenerationProvider) as _ShowroomComputer;
     pc.seededAvailable = true;
-    await pc.selectCanvas('seeded');
+    await pc.canvas.selectCanvas('seeded');
     late WidgetRef ref;
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -423,28 +453,28 @@ void main() {
       updated: () {},
     )!;
     final old = instruct();
-    pc.toggleModelLock();
+    pc.canvas.toggleModelLock();
     expect(old.available, isFalse);
     final command = instruct();
     final action = command.tools().first;
     final blocked = await action.execute('locked', {'model': 'illustrious'});
     expect(blocked.isError, isTrue);
-    expect(pc.selection, 'seeded');
+    expect(pc.canvas.selection, 'seeded');
     final switched = await action.execute('explicit', {
       'model': 'illustrious',
       'explicit_locked': ['model'],
     });
     expect(switched.isError, isFalse, reason: switched.details.toString());
     expect(command.context['model'], 'illustrious');
-    expect(pc.selection, 'illustrious');
-    expect(pc.canvasLocks, contains('model'));
+    expect(pc.canvas.selection, 'illustrious');
+    expect(pc.canvas.canvasLocks, contains('model'));
     expect(container.read(generationParamsNotifierProvider), prior);
     expect(pc.last, isNull);
     await tester.pumpAndSettle();
-    pc.toggleModelLock();
-    await pc.selectCanvas('seeded');
-    final draft = pc.canvasDraft('txt2img')!;
-    pc.applyParameters(draft, draft.parameters.change({'seed': 98}));
+    pc.canvas.toggleModelLock();
+    await pc.canvas.selectCanvas('seeded');
+    final draft = pc.canvas.canvasDraft('txt2img')!;
+    pc.canvas.applyParameters(draft, draft.parameters.change({'seed': 98}));
     final changed = container.read(generationParamsNotifierProvider);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(ModelSwitcher));
@@ -454,7 +484,7 @@ void main() {
     expect(find.textContaining('种子'), findsOneWidget);
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
-    expect(pc.selection, 'seeded');
+    expect(pc.canvas.selection, 'seeded');
     expect(container.read(generationParamsNotifierProvider), changed);
     expect(draft.parameters.values['seed'], 98);
     await tester.binding.handlePopRoute();
@@ -592,7 +622,7 @@ void main() {
     );
     expect(pc.last!.inputs['image'], original.bytes);
     expect(pc.last!.workflow, 'redraw');
-    expect(pc.selection, isEmpty);
+    expect(pc.canvas.selection, isNull);
     expect(container.read(generationParamsNotifierProvider), config);
     await tester.pumpAndSettle();
   });
@@ -659,16 +689,16 @@ void main() {
 
     await tester.longPress(find.byType(ModelSwitcher));
     await tester.pumpAndSettle();
-    expect(pc.canvasLocks, contains('model'));
+    expect(pc.canvas.canvasLocks, contains('model'));
     expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
     await tester.longPress(find.byType(ModelSwitcher));
     await tester.pumpAndSettle();
-    expect(pc.canvasLocks, isEmpty);
+    expect(pc.canvas.canvasLocks, isEmpty);
     await tap(find.byType(ModelSwitcher));
     expect(find.text('对比'), findsNothing);
     await tap(find.byTooltip('收藏'));
-    await tap(find.byTooltip('搜索'));
-    await tester.enterText(find.byType(TextField).first, 'sdxl');
+    final search = find.byKey(const ValueKey('showroom-model-search'));
+    await tester.enterText(search, 'sdxl');
     await tester.pumpAndSettle();
     expect(find.text('NovelAI'), findsNothing);
     expect(find.text('电脑尚未发布样片'), findsOneWidget);
@@ -697,7 +727,7 @@ void main() {
       ],
     }, pc.models);
     expect(model.averageMs, isNull);
-    await tap(find.byTooltip('关闭'));
+    await tap(find.descendant(of: search, matching: find.byTooltip('清除')));
     expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
     await tap(find.byTooltip('刷新'));
     await tap(find.text('分类'));
@@ -1188,9 +1218,7 @@ class _ShowroomComputer extends LocalGenerationController {
 
   @override
   Future<Uint8List> sample(String resource) async => _showroomPng;
-  String? chosen;
-  @override
-  String get selection => chosen ?? '';
+  String? get chosen => canvas.selection;
   @override
   Map<String, String> get canvasChoices => {
     'illustrious': 'Illustration',
@@ -1277,10 +1305,7 @@ class _ShowroomComputer extends LocalGenerationController {
         }
       : null;
   @override
-  Future<void> selectCanvas(String selection) async {
-    chosen = selection;
-    notifyListeners();
-  }
+  Future<void> persistCanvasSelection(String selection) async {}
 }
 
 class _SharedCanvasComputer extends _ShowroomComputer {
@@ -1288,12 +1313,40 @@ class _SharedCanvasComputer extends _ShowroomComputer {
 
   final Ref testRef;
   String? externalPromptDuringSelection;
+  String? externalPromptDuringLookup;
   bool failSubmission = false;
 
   final submissions = <Map<String, dynamic>>[];
+  final deliveries = <(String, List<String>)>[];
 
   @override
-  Future<List<LocalImageModel>> agentModels() async => models;
+  String get pairingTarget => 'shared-canvas-test-computer';
+
+  @override
+  Future<List<GeneratedImage>> deliverAgentImages(
+    List<String> resources, {
+    required String deliveryId,
+    required String expectedTarget,
+    Uint8List? source,
+  }) async {
+    expect(expectedTarget, pairingTarget);
+    deliveries.add((deliveryId, List.of(resources)));
+    if (deliveries.length == 1) throw const FileSystemException('Simulated save failure');
+    final bytes = Uint8List.fromList(img.encodePng(img.Image(width: 2, height: 2)));
+    return [
+      for (final id in resources)
+        GeneratedImage(id: id, bytes: bytes, width: 2, height: 2),
+    ];
+  }
+
+  @override
+  Future<List<LocalImageModel>> agentModels() async {
+    if (externalPromptDuringLookup case final prompt?) {
+      testRef.read(generationParamsNotifierProvider.notifier).updatePrompt(prompt);
+      externalPromptDuringLookup = null;
+    }
+    return models;
+  }
 
   @override
   Future<String> agentSubmit(
@@ -1307,8 +1360,8 @@ class _SharedCanvasComputer extends _ShowroomComputer {
   }
 
   @override
-  Future<void> selectCanvas(String value) async {
-    await super.selectCanvas(value);
+  Future<void> persistCanvasSelection(String value) async {
+    await super.persistCanvasSelection(value);
     final prompt = externalPromptDuringSelection;
     if (prompt != null) {
       testRef

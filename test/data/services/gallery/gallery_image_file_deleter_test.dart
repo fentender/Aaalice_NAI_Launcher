@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/features/gallery/mosaic/mosaic_derivative_registry.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/library/mosaic/mosaic_derivative_registry.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/settings/watermark/watermark_derivative_registry.dart';
-import 'package:nai_launcher/features/gallery/data/services/gallery/gallery_image_file_deleter.dart';
+import 'package:nai_launcher/features/library/data/services/gallery/gallery_image_file_deleter.dart';
 
 void main() {
   late Directory directory;

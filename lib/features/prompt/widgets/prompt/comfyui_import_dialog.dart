@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
-import '../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../generation/utils/comfyui_prompt_parser.dart';
 import '../../../generation/utils/comfyui_prompt_parser/models/comfyui_parse_result.dart';
 import '../../../generation/utils/comfyui_prompt_parser/position_converter.dart';
-import '../../../gallery/data/models/metadata/metadata_import_options.dart';
-import '../../../gallery/widgets/metadata/metadata_import_radio_group.dart';
+import '../../../library/data/models/metadata/metadata_import_options.dart';
+import '../../../library/widgets/metadata/metadata_import_radio_group.dart';
 
 /// ComfyUI 导入结果
 class ComfyuiImportResult {

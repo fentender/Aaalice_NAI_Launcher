@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../core/storage/local_storage_service.dart';
+import '../../../infrastructure/storage/local_storage_service.dart';
 import '../data/models/fixed_tag/fixed_tag_entry.dart';
 import '../data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import '../utils/prompt_edit_document.dart';

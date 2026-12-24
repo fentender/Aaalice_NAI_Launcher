@@ -7,7 +7,7 @@ import 'package:image/image.dart' as img;
 import 'package:nai_launcher/features/generation/utils/focused_inpaint_input_exception.dart';
 import 'package:nai_launcher/features/generation/utils/focused_inpaint_utils.dart';
 import 'package:nai_launcher/features/generation/utils/inpaint_mask_utils.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/unified_metadata_parser.dart';
 
 import '../../helpers/corrupt_png.dart';
 import '../../helpers/exif_orientation_fixture.dart';

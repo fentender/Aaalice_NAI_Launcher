@@ -194,8 +194,6 @@
   "showroom_setDisplay": "设为模型展图",
   "showroom_displayTitle": "设置模型展图",
   "showroom_manageDisplay": "管理展图",
-  "showroom_mainImage": "主图",
-  "showroom_sideImage": "副图 {number}",
   "showroom_pickPosition": "点击选择要替换的位置",
   "showroom_syncDisplay": "同步到电脑",
   "showroom_featured": "精选展图",
@@ -217,7 +215,6 @@
   "showroom_sceneCity": "城市",
   "showroom_sceneCoverBadge": "封面",
   "showroom_defaultBadge": "默认",
-  "showroom_customQueue": "自由展图",
   "showroom_fixedScenesHint": "前 3 位固定场景，未设置时自动用默认样片",
   "showroom_pickReplaceHint": "点下方作品可替换 {slot}",
   "@showroom_pickReplaceHint": {
@@ -251,7 +248,6 @@
   "showroom_noSamples": "电脑尚未发布样片",
   "showroom_noTheme": "这个主题还没有样片",
   "showroom_empty": "没有符合条件的模型",
-  "showroom_cloudInfo": "选择用于当前画布或创作版本的 NovelAI 型号。",
   "showroom_lora": "LoRA 适配",
   "showroom_loraHint": "请核对 LoRA 指定的底模及版本。此工作流未提供已验证的适配清单。",
   "showroom_noLoader": "当前工作流没有开放 LoRA 加载参数。",
@@ -275,7 +271,6 @@
   "studio_patch": "本次局部指令",
   "studio_inherited": "草稿含上张作品和局部指令，请核对",
   "studio_originalSize": "电脑重绘需保持原尺寸。改图层、裁剪或压缩请用专业编辑。",
-  "studio_cloudText": "向 NovelAI 发送下列提示词和参数，生成一张新图，可能消耗 Anlas。不会发送原图或参考图。",
   "studio_update": "更新作品草稿",
   "studio_readonly": "锁定或只读的词必须保留",
   "studio_work": "作品草稿",
@@ -296,7 +291,6 @@
   "creation_delete": "删除创作并保留素材库原图？",
   "creation_saved": "已自动保存",
   "creation_failed": "保存失败，请重试",
-  "creation_imageCost": "将向 NovelAI 发送所选图片及提示词，可能消耗 Anlas。",
   "creation_clearMask": "移除蒙版",
   "creation_file": "打开图片文件",
   "creation_noSource": "原图缺少模型记录，可继续编辑",
@@ -305,8 +299,6 @@
   "creation_normal": "日常",
   "creation_fineShort": "精细",
   "creation_ai": "AI 助手",
-  "workspace_generated": "生成图",
-  "workspace_ordinary": "普通图片",
   "workspace_brushWidth": "粗细",
   "workspace_versions": "版本",
   "workspace_compare": "效果对比",
@@ -376,8 +368,6 @@
   "studio_suggestions": "建议修改",
   "studio_random": "随机模式会在生成时重新抽词。以下为当前草稿。",
   "studio_restricted": "敏感 · 默认隐藏",
-  "studio_pcScope": "本次会话 · 仅当前电脑模型",
-  "studio_includeCharacters": "带入已启用角色的正负词",
   "studio_pin": "固定到本模型",
   "studio_general": "常规",
   "studio_after": "修改后",
@@ -481,7 +471,6 @@
   "generation_enhancementFinalizing": "合成并编码图像…",
   "@@locale": "zh",
   "app_title": "TheWorld",
-  "app_subtitle": "本地生图客户端",
   "desktopWindow_minimize": "最小化",
   "desktopWindow_maximize": "最大化",
   "desktopWindow_restore": "还原",
@@ -542,7 +531,6 @@
   "common_refresh": "刷新",
   "common_download": "下载",
   "common_apply": "应用",
-  "common_move": "移动",
   "common_favorite": "收藏",
   "common_unfavorite": "取消收藏",
   "common_ok": "确定",
@@ -568,7 +556,6 @@
   "networkError_noResponse": "服务器无响应",
   "networkError_badRequest": "请求参数错误",
   "networkError_authFailed": "认证失败，请重新登录。",
-  "networkError_insufficientAnlas": "Anlas 不足",
   "networkError_forbidden": "无权限访问该资源",
   "networkError_notFound": "请求的资源不存在",
   "networkError_conflict": "请求与当前状态冲突",
@@ -591,9 +578,6 @@
   "nav_expandSidebar": "展开侧边栏",
   "nav_collapseSidebar": "收起侧边栏",
   "auth_login": "登录",
-  "auth_logout": "退出登录",
-  "auth_addAccount": "添加账号",
-  "auth_manageAccounts": "管理账号",
   "common_paste": "粘贴",
   "common_default": "默认",
   "settings_title": "设置",
@@ -779,51 +763,18 @@
   "settings_hiveStoragePath": "数据存储路径",
   "settings_selectHiveFolder": "选择数据存储文件夹",
   "settings_pathSavedRestartRequired": "路径已更新，重启后生效",
-  "settings_thirdPartyApiAccount": "第三方站点 API",
-  "settings_apiSite": "API 站点",
   "settings_notLoggedIn": "登录后可设置头像和昵称",
-  "settings_tapToChangeAvatar": "点击更换头像",
-  "settings_changeAvatar": "更换头像",
-  "settings_removeAvatar": "移除头像",
-  "settings_emailAccount": "邮箱登录",
-  "settings_tokenAccount": "Token 账号",
-  "settings_setAsDefault": "设为默认",
-  "settings_defaultAccount": "默认",
-  "settings_editNickname": "编辑昵称",
-  "settings_nickname": "昵称",
-  "settings_nicknameHint": "输入2-32个字符",
-  "settings_nicknameEmpty": "请输入昵称",
-  "settings_nicknameTooLong": "昵称不能超过{maxLength}个字符",
-  "@settings_nicknameTooLong": {
-    "placeholders": {
-      "maxLength": {
-        "type": "int"
-      }
-    }
-  },
-  "settings_nicknameUpdated": "昵称已更新",
-  "settings_avatarUpdated": "头像已更新",
-  "settings_avatarRemoved": "头像已移除",
-  "settings_setAsDefaultSuccess": "已设为默认账号",
   "generation_gestureEditPrompt": "下滑编辑提示词",
   "generation_gestureOpenAgent": "上滑打开 AI 助手",
   "generation_generate": "生成",
-  "generation_cooldownRemaining": "等待 {seconds} 秒",
-  "@generation_cooldownRemaining": {
-    "placeholders": {
-      "seconds": {}
-    }
-  },
   "generation_generating": "生成中...",
   "generation_cancelGeneration": "取消生成",
-  "generation_skipCurrentBatch": "跳过当前批次",
   "generation_pleaseInputPrompt": "请输入提示词",
   "generation_emptyPromptHint": "输入提示词并点击生成",
   "generation_imageWillShowHere": "图像将在这里显示",
   "generation_generationFailed": "生成失败",
   "generation_streamingUnsupported": "站点不支持流式生成",
   "generation_streamingUnsupportedHint": "请前往「设置 > 生成 > 图像输出」，关闭「流式预览」后重试。",
-  "generation_progress": "生成中... {progress}%",
   "generation_params": "参数",
   "generation_paramsSettings": "生成参数",
   "generation_history": "历史",
@@ -847,8 +798,6 @@
   "agentChat_generationHistory": "生成历史",
   "agentChat_localGallery": "本地图库",
   "agentChat_tagLibrary": "标签词库",
-  "agentChat_vibeLibrary": "Vibe 库",
-  "agentChat_preciseRefLibrary": "精准参考库",
   "agentChat_generatedImage": "生成图片",
   "agentChat_reference": "引用资源",
   "agentChat_noResources": "这里暂时没有可用资源。",
@@ -1018,8 +967,6 @@
   "agentChat_toolCreateInpaintMask": "创建重绘蒙版",
   "agentChat_toolExpandInpaintCanvas": "扩展画布",
   "agentChat_toolLoadInpaintPanel": "装载重绘草稿到面板",
-  "agentChat_manualInpaintTitle": "手动局部重绘",
-  "agentChat_manualInpaintComplete": "完成并返回智能体",
   "agentChat_resourceUnavailable": "资源不可用",
   "agentChat_addResource": "发送到智能体",
   "agentChat_resourceAdded": "已添加到 Agent 输入区",
@@ -1203,18 +1150,8 @@
       "ucPreset": {}
     }
   },
-  "generation_opusUsageRemaining": "Opus 免费生成剩余 {percent}%",
-  "generation_opusUsageEstimate": "约可再生成 {count} 张",
-  "generation_opusUsageRefillRate": "当前每天恢复 {percent}%（约 {count} 张）",
-  "generation_opusUsageRefillPaused": "超过 100% 时暂停恢复",
-  "generation_opusUsageExhausted": "Opus 免费额度已用完，V5 生成将消耗 Anlas，额度会随时间自动恢复",
-  "generation_opusUsagePoolsTitle": "Opus 免费生成剩余额度",
-  "generation_opusUsageRegularPool": "常规额度 {percent}%",
-  "generation_opusUsageExtraPool": "额外用量 +{percent}%（不会自动恢复）",
-  "generation_opusUsageCombinedEstimate": "两项合计约可再生成 {count} 张",
   "generation_imageSize": "图像尺寸",
   "generation_transparentBackground": "透明背景",
-  "generation_e2eUpscaleHint": "服务端输出 {size}",
   "generation_sampler": "采样器",
   "canvasStatus_sampling": "采样中",
   "generation_steps": "步数: {steps}",
@@ -1239,8 +1176,6 @@
   "generation_transparencyBlue": "蓝色",
   "generation_transparencyCustom": "自定义颜色",
   "generation_seedRandom": "随机",
-  "generation_seedLock": "固定种子",
-  "generation_seedUnlock": "解锁种子",
   "generation_advancedOptions": "高级选项",
   "generation_smea": "SMEA",
   "generation_smeaSubtitle": "改善大图像的生成质量",
@@ -1261,27 +1196,6 @@
   "prompt_composition": "提示词构成",
   "prompt_expandFull": "展开全文",
   "prompt_collapseFull": "收起全文",
-  "prompt_importedCharacters": "已导入 {count} 个角色",
-  "@prompt_importedCharacters": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "prompt_characterPromptReplaced": "已替换角色提示词",
-  "prompt_characterPromptAppended": "已追加角色提示词 ({count} 个角色)",
-  "@prompt_characterPromptAppended": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "prompt_smartDecomposedWithCharacters": "已分解：主提示词 + {count} 个角色",
-  "@prompt_smartDecomposedWithCharacters": {
-    "placeholders": {
-      "count": {}
-    }
-  },
   "prompt_appliedToMainPrompt": "已应用到主提示词",
   "prompt_resizeHeight": "拖动调整输入框高度，双击或按 Home 恢复自动高度",
   "prompt_inputPrompt": "描述你想生成的画面",
@@ -1317,7 +1231,6 @@
   },
   "promptAssistant_enableAssistant": "启用提示词助手",
   "promptAssistant_desktopOverlay": "桌面右下角浮层",
-  "kritaBridge_busyGenerating": "Krita Bridge 正在生成，请等待当前任务结束",
   "prompt_negativeFixedTagPrefix": "负向固定词前缀",
   "prompt_negativeFixedTagSuffix": "负向固定词后缀",
   "prompt_unwantedContent": "不想出现在图像中的内容...",
@@ -1414,7 +1327,6 @@
   "img2img_strengthHint": "值越高，生成的图像与原图差异越大",
   "img2img_noise": "噪声量",
   "img2img_noiseHint": "添加额外噪声以增加变化",
-  "img2img_clearSettings": "清除图生图设置",
   "img2img_changeImage": "更换图片",
   "img2img_removeImage": "移除图片",
   "img2img_selectFailed": "选择图片失败: {error}",
@@ -1431,7 +1343,6 @@
   "img2img_generateVariations": "生成变体",
   "img2img_directorTools": "导演工具",
   "img2img_directorResult": "处理结果",
-  "img2img_variationsStarted": "正在生成变体...",
   "img2img_enhance": "增强",
   "img2img_enhanceHint": "增强会继续参考当前提示词，对源图进行潜空间放大与再生成。",
   "img2img_enhanceMagnitude": "幅度",
@@ -1442,7 +1353,6 @@
   "img2img_focusedInpaintEnabledHint": "已启用。请在重绘编辑器左上角按钮里调整聚焦区域与 Minimum Context Area。",
   "img2img_focusedInpaintDisabledHint": "默认是普通重绘；如需聚焦重绘，请在重绘编辑器左上角按钮中开启并框选区域。",
   "img2img_disabled": "未启用",
-  "img2img_startUpscale": "开始超分",
   "img2img_upscalePanelOpened": "已打开图生图超分面板",
   "editor_tolerance": "容差",
   "editor_intensity": "强度",
@@ -1884,9 +1794,6 @@
   "layer_add": "添加图层",
   "layer_mergeDown": "向下合并",
   "vibe_remove": "移除",
-  "reference_enabled": "启用",
-  "reference_enable": "启用参考",
-  "reference_disable": "禁用参考",
   "vibe_strength": "强度",
   "character_number": "角色 {index}",
   "gallery_generationParams": "生成参数",
@@ -2571,40 +2478,12 @@
   "drop_reversePrompt": "反推",
   "drop_vibeTransfer": "风格迁移",
   "drop_characterReference": "精准参考",
-  "drop_unsupportedFormat": "不支持的文件格式",
   "drop_addedToImg2Img": "已添加到图生图",
   "drop_addedToReversePrompt": "已添加到反推",
-  "drop_addedToVibe": "已添加到风格迁移",
-  "drop_addedMultipleToVibe": "已添加 {count} 个风格参考",
-  "@drop_addedMultipleToVibe": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "drop_addedToCharacterRef": "已添加到精准参考",
   "drop_extractMetadata": "发送到文生图",
   "drop_extractMetadataSubtitle": "选择要套用的提示词、固定词和生成参数",
   "drop_addToQueue": "加入队列",
   "drop_addToQueueSubtitle": "提取正面提示词并加入生成队列",
-  "drop_vibeDetected": "检测到预编码 Vibe（可节省 2 Anlas）",
-  "drop_vibeStrength": "强度: {value}%",
-  "@drop_vibeStrength": {
-    "placeholders": {
-      "value": {}
-    }
-  },
-  "drop_vibeInfoExtracted": "信息提取: {value}%",
-  "@drop_vibeInfoExtracted": {
-    "placeholders": {
-      "value": {}
-    }
-  },
-  "drop_reuseVibe": "复用 Vibe",
-  "drop_reuseVibeSubtitle": "直接使用预编码数据（免费）",
-  "drop_useAsRawImage": "作为原始图片",
-  "drop_useAsRawImageSubtitle": "重新编码（消耗 2 Anlas）",
   "drop_dragToImg2ImgOrOther": "拖拽到图生图或其他区域",
   "drop_metadataDetected": "检测到 NovelAI 元数据",
   "drop_metadataParseFailed": "元数据解析失败",
@@ -2681,73 +2560,15 @@
   "drop_promptLibrarySaveFailed": "词库保存失败",
   "drop_promptLibraryPositiveName": "正向提示词摘取",
   "drop_promptLibraryNegativeName": "负向提示词摘取",
-  "preciseRef_outfitUnsupported": "当前模型不支持服装参考，生成时将跳过。",
-  "preciseRef_inpaintUnsupported": "当前模型局部重绘时不会发送精准参考。",
-  "preciseRef_limitExceeded": "精准参考最多 {max} 个，请移除或禁用多余的参考。",
-  "@preciseRef_limitExceeded": {
-    "placeholders": {
-      "max": {
-        "type": "int"
-      }
-    }
-  },
-  "preciseRef_costHint": "使用精准参考会消耗额外点数",
-  "characterEditor_close": "关闭",
-  "characterEditor_clearAll": "清空所有",
-  "characterEditor_clearAllTitle": "清空所有角色",
-  "characterEditor_clearAllConfirm": "确定要删除所有角色吗？此操作无法撤销。",
-  "characterEditor_editing": "正在编辑",
-  "characterEditor_nameHint": "输入角色名称",
-  "characterEditor_enabled": "启用",
-  "characterEditor_promptHint": "输入角色的正向提示词...",
-  "characterEditor_negativePromptHint": "输入角色的负面提示词...",
-  "characterCanvas_title": "角色位置",
-  "characterCanvas_aiChoice": "AI 选择",
-  "characterCanvas_custom": "自定义",
-  "characterCanvas_aiHint": "AI 将自动安排角色位置",
-  "characterCanvas_dragHint": "拖动锚点设置角色位置，松开即生效",
-  "characterCanvas_guide": "构图参考线",
-  "characterCanvas_guideNone": "无",
-  "characterCanvas_guideThirds": "三分法",
-  "characterCanvas_guidePhi": "黄金比",
-  "characterCanvas_guideGrid": "网格",
-  "characterCanvas_guideColumns": "列",
-  "characterCanvas_guideRows": "行",
   "characterEditor_genderFemale": "女性",
   "characterEditor_genderMale": "男性",
   "characterEditor_genderOther": "其他",
-  "characterEditor_addFemale": "女",
-  "characterEditor_addMale": "男",
-  "characterEditor_addOther": "其他",
-  "characterEditor_addFromLibrary": "词库",
-  "characterEditor_moveUp": "上移",
-  "characterEditor_moveDown": "下移",
   "toolbar_randomPrompt": "随机提示词",
   "randomPromptToolsHiddenHint": "随机提示词工具已在设置中隐藏",
   "toolbar_fullscreenEdit": "全屏编辑",
   "toolbar_clear": "清空",
   "toolbar_confirmClear": "确认清空",
   "toolbar_settings": "设置",
-  "characterTooltip_disabledLabel": "已禁用",
-  "characterTooltip_notSet": "未设置",
-  "characterTooltip_previewTitle": "角色预览",
-  "characterTooltip_enabledSummary": "{enabled} / {total} 启用",
-  "@characterTooltip_enabledSummary": {
-    "placeholders": {
-      "enabled": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "tagLibrary_generatedCharacters": "已生成 {count} 个角色",
-  "@tagLibrary_generatedCharacters": {
-    "placeholders": {
-      "count": {}
-    }
-  },
   "tagLibrary_generateFailed": "生成失败: {error}",
   "@tagLibrary_generateFailed": {
     "placeholders": {
@@ -3072,7 +2893,6 @@
   "randomManager_moreActions": "更多操作",
   "scope_character": "角色",
   "scope_all": "通用",
-  "vibeParseFailed": "无法解析 Vibe 文件",
   "localGallery_progressiveLoadError": "图片加载失败",
   "localGallery_noImagesFound": "未找到图片",
   "localGallery_unknownError": "未知错误",
@@ -3097,7 +2917,6 @@
   },
   "localGallery_title": "本地画廊",
   "localGallery_allImages": "全部图片",
-  "localGallery_categoryPanelTitle": "分类",
   "localGallery_searchFilenamePromptPlaceholder": "搜索图片、标签、模型",
   "localGallery_selectCurrentPage": "选择本页",
   "localGallery_deselectCurrentPage": "取消本页",
@@ -3255,8 +3074,6 @@
   "localGallery_sendToImg2Img": "发送到图生图",
   "localGallery_moreImageActions": "更多图片操作",
   "localGallery_sendToReversePrompt": "发送到反推",
-  "localGallery_sendToStyleTransfer": "发送到风格迁移",
-  "localGallery_sendToPreciseReference": "发送到精准参考",
   "localGallery_sendToKrita": "发送到 Krita",
   "localGallery_importImageMetadata": "导入图片元数据",
   "localGallery_sendPromptsOnly": "仅发送提示词",
@@ -3319,62 +3136,6 @@
       "count": {}
     }
   },
-  "statistics_anlasCost": "点数消耗",
-  "statistics_totalAnlasCost": "总消耗",
-  "statistics_avgDailyCost": "日均消耗",
-  "statistics_noAnlasData": "暂无点数消耗数据",
-  "statistics_noAnlasInPeriod": "该周期暂无点数消耗",
-  "statistics_periodSelectorTooltip": "选择统计周期",
-  "statistics_periodWeek": "近一周",
-  "statistics_periodMonth": "近一个月",
-  "statistics_periodThreeMonths": "近三个月",
-  "statistics_periodYear": "近一年",
-  "statistics_periodAll": "全部",
-  "statistics_periodCustom": "自定义天数",
-  "statistics_periodDays": "最近 {count} 天",
-  "@statistics_periodDays": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "statistics_periodSummary": "{start} 至 {end} · {count} 天",
-  "@statistics_periodSummary": {
-    "placeholders": {
-      "start": {
-        "type": "String"
-      },
-      "end": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "statistics_partialCoverage": "现有记录始于 {date}，日均按现有 {count} 天计算",
-  "@statistics_partialCoverage": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "statistics_customPeriodTitle": "自定义统计周期",
-  "statistics_customDaysHint": "统计天数",
-  "statistics_customDaysError": "请输入 1 至 {max} 之间的整数",
-  "@statistics_customDaysError": {
-    "placeholders": {
-      "max": {
-        "type": "int"
-      }
-    }
-  },
-  "statistics_daysUnit": "天",
   "statistics_peakActivity": "活跃高峰",
   "statistics_timeMorning": "上午",
   "statistics_timeAfternoon": "下午",
@@ -4392,6 +4153,8 @@
   "tagLibrary_dragToMove": "拖拽移动，滚轮或双指缩放",
   "queue_management": "队列管理",
   "queue_empty": "队列为空",
+  "queue_storageReadFailed": "无法读取已保存的队列数据",
+  "queue_recoveryPending": "正在等待恢复先前的队列会话。继续前请检查本地存储和原任务状态。",
   "queue_emptyHint": "没有待执行的任务",
   "queue_pending": "等待中",
   "queue_running": "执行中",
@@ -4731,42 +4494,6 @@
       "text": {}
     }
   },
-  "metadataImport_referenceSection": "参考图",
-  "metadataImport_countUnit": "{count}个",
-  "@metadataImport_countUnit": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "metadataImport_preciseReferenceCount": "精准参考 ({count}个)",
-  "@metadataImport_preciseReferenceCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "metadataImport_vibeDetail": "{name} (强度 {strength}%, 信息提取 {info}%)",
-  "@metadataImport_vibeDetail": {
-    "placeholders": {
-      "name": {},
-      "strength": {},
-      "info": {}
-    }
-  },
-  "metadataImport_preciseReferenceDetail": "参考{index}: {type} (强度 {strength}%, 保真 {fidelity}%)",
-  "@metadataImport_preciseReferenceDetail": {
-    "placeholders": {
-      "index": {
-        "type": "int"
-      },
-      "type": {},
-      "strength": {},
-      "fidelity": {}
-    }
-  },
   "metadataImport_noData": "（无数据）",
   "metadataImport_selectedCount": "已选择 {count} 项",
   "@metadataImport_selectedCount": {
@@ -4972,57 +4699,19 @@
       }
     }
   },
-  "vibeBulkTag_actionPreview": "操作预览",
-  "vibeDetail_strengthDescription": "控制 Vibe 对生成结果的影响强度",
-  "vibeDetail_infoExtractedDescription": "控制从原图提取的信息量（消耗 2 Anlas）",
-  "vibeDetail_statistics": "统计信息",
-  "vibeDetail_usageCount": "使用次数",
-  "vibeDetail_timesUsed": "{count} 次",
-  "@vibeDetail_timesUsed": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "vibeDetail_lastUsed": "最后使用",
-  "vibeDetail_neverUsed": "从未使用",
-  "vibeDetail_createdAt": "创建时间",
-  "vibeDetail_saveParameters": "保存参数",
   "shortcuts_customize": "自定义快捷键",
   "image_editor_select_tool": "选择工具",
   "selection_clear_selection": "清除选区",
   "selection_invert_selection": "反转选区",
   "selection_cut_to_layer": "剪切到新图层",
-  "search_results": "搜索结果",
-  "search_noResults": "未找到匹配结果",
-  "addToCurrent": "添加到当前",
-  "replaceExisting": "替换现有",
-  "confirmSelection": "确认选择",
   "selectAll": "全选",
   "clearSelection": "清空",
-  "clearFilters": "清除筛选",
   "shortcut_context_vibe_detail": "Vibe 详情",
-  "vibeSelectorFilterFavorites": "收藏",
-  "vibeSelectorFilterSourceAll": "全部类型",
-  "vibeSelectorSortCreated": "创建时间",
-  "vibeSelectorSortLastUsed": "最近使用",
-  "vibeSelectorSortUsedCount": "使用次数",
-  "vibeSelectorSortName": "名称",
-  "vibeSelectorItemsCount": "{count} 项",
-  "@vibeSelectorItemsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "tray_show": "显示窗口",
   "tray_exit": "退出",
   "settings_shortcutsSubtitle": "自定义键盘快捷键",
   "settings_openFolder": "打开文件夹",
   "settings_openFolderFailed": "打开文件夹失败",
-  "settings_pleaseLoginFirst": "请先登录",
   "settings_goToLoginPage": "请前往登录页面",
   "settings_selectFolderFailed": "选择文件夹失败",
   "settings_hivePathSaved": "数据存储路径已保存，重启后生效",
@@ -5162,7 +4851,6 @@
   "settings_warnExternalImageSendSubtitle": "把本地图片发送到 LLM、NovelAI、ComfyUI 等外部边界前进行确认。",
   "settings_preventOverwriteTitle": "导出时避免覆盖已有文件",
   "settings_preventOverwriteSubtitle": "导出/打包路径重名时自动编号，避免误覆盖原有资产。",
-  "settings_threshold": "阈值",
   "settings_limitGenerationIntervalTitle": "限制生图频率",
   "settings_limitGenerationIntervalSubtitle": "开启后，两次生图开始时间必须至少间隔设定秒数；冷却期间生图按钮不可点击。",
   "settings_generationIntervalTitle": "生图间隔",
@@ -5187,7 +4875,6 @@
     }
   },
   "settings_confirmExternalSend": "确认发送",
-  "settings_continueGeneration": "继续生成",
   "settings_comfyUiServerUrl": "服务器地址",
   "comfyWorkflow_pickImageFailed": "选择图像失败: {error}",
   "@comfyWorkflow_pickImageFailed": {
@@ -5285,12 +4972,6 @@
   "shortcut_settings_reset_all_confirm": "确定要将所有快捷键重置为默认设置吗？此操作不可撤销。",
   "shortcut_settings_reset_to_default": "重置为默认",
   "toast_previewUpdated": "预览图已更新",
-  "toast_styleReferenceLimit": "风格参考已达上限 ({max} 张)",
-  "@toast_styleReferenceLimit": {
-    "placeholders": {
-      "max": {}
-    }
-  },
   "toast_noValidPromptFound": "未找到有效的提示词",
   "toast_addedToQueue": "已加入队列: {prompt}",
   "@toast_addedToQueue": {
@@ -5299,30 +4980,15 @@
     }
   },
   "toast_noValidMaskIgnored": "没有检测到有效蒙版，保存结果已忽略。",
-  "toast_kritaBusy": "Krita Bridge 正在生成，请等待当前任务结束",
   "toast_kritaNotConnected": "Krita 未连接，请先在设置中启用桥接并连接插件",
   "toast_sentToKrita": "图片已发送到 Krita",
   "toast_kritaUnsupportedImageFormat": "图片格式无法发送到 Krita，请换用常见图片格式",
-  "toast_deletedNamed": "已删除: {name}",
-  "@toast_deletedNamed": {
-    "placeholders": {
-      "name": {}
-    }
-  },
-  "toast_vibeParamSaveReencodeFailed": "保存参数失败，Vibe 重新编码失败",
-  "toast_exportSuccess": "导出成功",
   "toast_exportFailed": "导出失败: {error}",
   "@toast_exportFailed": {
     "placeholders": {
       "error": {}
     }
   },
-  "toast_selectVibeToExport": "请先选择要导出的 Vibe",
-  "toast_embedPngSingleVibeOnly": "嵌入 PNG 仅支持单个 Vibe 导出",
-  "toast_selectPngCarrier": "请选择一个 PNG 载体图用于导出",
-  "toast_renameSuccess": "重命名成功",
-  "toast_paramsSaved": "参数已保存",
-  "toast_paramsSaveFailed": "保存参数失败",
   "toast_contentCannotBeEmpty": "内容不能为空",
   "toast_addedToLibrary": "已添加到词库",
   "toast_addFailed": "添加失败: {error}",
@@ -5363,11 +5029,6 @@
       "path": {}
     }
   },
-  "toast_tagAlreadyExists": "标签已存在",
-  "toast_nameRequired": "请输入名称",
-  "toast_savedToVibeLibrary": "已保存到 Vibe 库",
-  "toast_saveBundleFailed": "保存组合失败",
-  "toast_saveEntryFailed": "保存条目失败",
   "toast_presetNameRequired": "请输入预设名称",
   "toast_selectPresetContent": "请至少选择一项要保存的内容",
   "toast_presetSaved": "预设保存成功",
@@ -5375,7 +5036,6 @@
   "toast_imageHasNoPrompt": "此图片没有 Prompt",
   "toast_imageHasNoMetadata": "此图片没有元数据",
   "toast_imageDataUnavailable": "图像数据不可用，无法复制",
-  "toast_vibeDataCopied": "Vibe 数据已复制",
   "toast_tagCopied": "标签已复制",
   "toast_characterPromptCopied": "角色提示词已复制",
   "toast_copiedTitle": "{title}已复制",
@@ -5384,53 +5044,7 @@
       "title": {}
     }
   },
-  "toast_replacedVibesCount": "已替换为 {count} 个 Vibe: {name}",
-  "@toast_replacedVibesCount": {
-    "placeholders": {
-      "count": {},
-      "name": {}
-    }
-  },
-  "toast_sentVibesCount": "已发送 {count} 个 Vibe 到生成页面: {name}",
-  "@toast_sentVibesCount": {
-    "placeholders": {
-      "count": {},
-      "name": {}
-    }
-  },
-  "toast_replacedVibe": "已替换为: {name}",
-  "@toast_replacedVibe": {
-    "placeholders": {
-      "name": {}
-    }
-  },
-  "toast_sentVibeToGeneration": "已发送到生成页面: {name}",
-  "@toast_sentVibeToGeneration": {
-    "placeholders": {
-      "name": {}
-    }
-  },
   "toast_unreadableDroppedImageSource": "拖入源未提供可读取的图片文件或图片链接",
-  "toast_appendedStyleReferences": "已追加 {count} 个风格参考",
-  "@toast_appendedStyleReferences": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "toast_appendedPreencodedVibe": "已追加 1 个风格参考（复用预编码 Vibe）",
-  "toast_addedPreencodedVibe": "已添加风格参考（复用预编码 Vibe，节省 2 Anlas）",
-  "toast_vibesMissingEncoding": "{count} 个 Vibe 缺少编码数据，无法保存",
-  "@toast_vibesMissingEncoding": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "toast_savedBundle": "已保存 Bundle ({count} 个 Vibe)",
-  "@toast_savedBundle": {
-    "placeholders": {
-      "count": {}
-    }
-  },
   "toast_extractMetadataFailed": "提取元数据失败: {error}",
   "@toast_extractMetadataFailed": {
     "placeholders": {
@@ -5445,12 +5059,6 @@
   },
   "toast_smartDecomposeSent": "已智能分解并发送",
   "toast_addedToFixedTags": "已添加到固定词",
-  "toast_renameNameRequired": "名称不能为空",
-  "toast_renameNameConflict": "名称已存在，请使用其他名称",
-  "toast_renameEntryNotFound": "条目不存在，可能已被删除",
-  "toast_renameFilePathMissing": "该条目缺少文件路径，无法重命名",
-  "toast_renameFileFailed": "重命名文件失败，请稍后重试",
-  "toast_renameFailed": "重命名失败，请稍后重试",
   "toast_processImageFailed": "处理图片失败: {error}",
   "@toast_processImageFailed": {
     "placeholders": {
@@ -5472,8 +5080,6 @@
     }
   },
   "common_saving": "保存中...",
-  "common_pleaseWait": "请稍候",
-  "common_change": "更换",
   "common_expand": "展开",
   "common_collapse": "收起",
   "detail_sendToImg2Img": "发送到图生图",
@@ -5511,8 +5117,6 @@
   "detail_promptCategoryUnavailable": "此图片未记录该类别",
   "detail_copyPromptDefaultHint": "默认复制主体和角色提示词，不包含质量词与固定词。",
   "detail_copyCharacterPrompt": "复制角色提示词",
-  "detail_copyAllVibeData": "复制全部 Vibe 数据",
-  "detail_saveToVibeLibrary": "保存到 Vibe 库",
   "detail_collapseThumbnails": "收起缩略图",
   "detail_expandThumbnails": "展开缩略图",
   "pagination_firstPage": "首页",
@@ -5691,7 +5295,6 @@
   "model3d_webview2Missing": "3D 编辑器需要 Microsoft Edge WebView2 运行时。Windows 10/11 通常已自带;若缺失请从微软官网安装 Evergreen 版本后重试。",
   "preciseRefLib_saveCurrentToLibrary": "保存到库",
   "img2img_fromPreciseRefLibrary": "从精准参考库导入",
-  "localGallery_saveToPreciseRefLibrary": "保存到精准参考库",
   "drop_saveToPreciseRefLibrary": "存入精准参考库",
   "common_enabled": "已启用",
   "common_disabled": "已禁用",
@@ -6056,50 +5659,9 @@
       "value": {}
     }
   },
-  "@generation_opusUsageRemaining": {
-    "placeholders": {
-      "percent": {}
-    }
-  },
-  "@generation_opusUsageEstimate": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "@generation_opusUsageRefillRate": {
-    "placeholders": {
-      "percent": {},
-      "count": {}
-    }
-  },
-  "@generation_opusUsageRegularPool": {
-    "placeholders": {
-      "percent": {}
-    }
-  },
-  "@generation_opusUsageExtraPool": {
-    "placeholders": {
-      "percent": {}
-    }
-  },
-  "@generation_opusUsageCombinedEstimate": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "@generation_e2eUpscaleHint": {
-    "placeholders": {
-      "size": {}
-    }
-  },
   "@generation_cfgScale": {
     "placeholders": {
       "scale": {}
-    }
-  },
-  "@generation_progress": {
-    "placeholders": {
-      "progress": {}
     }
   },
   "@generation_steps": {
@@ -6142,10 +5704,8 @@
       "version": {}
     }
   },
-  "common_optional": "可选",
   "common_emptyValue": "（空）",
   "common_previewLoadFailed": "无法加载预览",
-  "common_clickToRetry": "点击重试",
   "common_opening": "正在打开...",
   "common_swap": "交换",
   "common_prefix": "前缀",
@@ -6158,16 +5718,6 @@
   "newPresetDialog_nameLabel": "预设名称",
   "newPresetDialog_nameHint": "输入新预设的名称",
   "newPresetDialog_creationMode": "创建方式",
-  "drop_saveVibeBundle": "保存 Vibe Bundle",
-  "drop_saveVibeBundleSubtitle": "将 {name} 等 Vibe 保存到库中",
-  "@drop_saveVibeBundleSubtitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "drop_saveEncodedVibeSubtitle": "将预编码 Vibe 数据保存到库中",
   "history_dragFilePreparationFailed": "拖拽文件准备失败，请稍后重试",
   "history_dragFilePreparing": "正在准备拖拽文件...",
   "history_dragFileNotReady": "拖拽文件尚未准备完成",
@@ -6197,11 +5747,6 @@
   },
   "galleryScan_processing": "处理中",
   "galleryScan_pending": "待处理",
-  "vibeDetail_useAll": "使用全部",
-  "vibeDetail_longPressSetCover": "长按设为封面",
-  "vibeDetail_noPreviewImage": "无预览图像",
-  "vibeDetail_dropPreviewImage": "拖拽图片到此处设置预览图",
-  "vibeDetail_releasePreviewImage": "释放以设置预览图",
   "imagePicker_dropReadFailed": "读取拖入图片失败: {error}",
   "@imagePicker_dropReadFailed": {
     "placeholders": {
@@ -6441,14 +5986,6 @@
   "savePreset_title": "另存为预设",
   "savePreset_nameHint": "输入预设名称",
   "savePreset_metadataDescription": "从图片元数据保存",
-  "savePreset_vibeData": "Vibe 数据（{count}）",
-  "@savePreset_vibeData": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "onlineGallery_videoLoadFailed": "视频加载失败",
   "onlineGallery_videoPositionLabel": "播放进度",
   "onlineGallery_videoPlay": "播放",
@@ -6817,17 +6354,6 @@
   },
   "updateAndroidInstallingHint": "正在打开 Android 系统安装界面，请按系统提示确认更新。",
   "updateAndroidInstallConfirmationBody": "将打开 Android 系统安装界面。确认安装后，系统会替换应用且不会清除本地数据；进行中的生成和下载任务可能停止，请先保存必要内容。",
-  "vibeDetail_setAsCover": "将所选图片设为封面",
-  "vibeDetail_bundleChildParameters": "正在显示第 {index} 个子 Vibe 的导入参数。",
-  "@vibeDetail_bundleChildParameters": {
-    "placeholders": {
-      "index": {
-        "type": "int"
-      }
-    }
-  },
-  "vibeDetail_bundleDefaultParameters": "正在显示合集默认参数。选择下方子项可查看其参数。",
-  "vibeDetail_choosePreviewImage": "点击图片按钮选择预览图",
   "cloudSync_title": "备份与恢复",
   "cloudSync_description": "将设置、提示词等内容推送到你自己的 WebDAV 或 GitHub，或从云端备份拉取到当前设备。",
   "cloudSync_restoringConnection": "正在恢复连接",
@@ -6900,8 +6426,6 @@
   "cloudSync_galleryAlbumsDescription": "只保存相册结构与图片引用，不上传原图",
   "cloudSync_fixedTagUsage": "固定词使用记录",
   "cloudSync_fixedTagUsageDescription": "只保存每张图用了哪些固定词的轻量记录，不上传图片",
-  "cloudSync_optionalResources": "可选资源（默认关闭）",
-  "cloudSync_largeResourceDescription": "包含恢复所需资源，可能显著增加体积",
   "cloudSync_neverBackedUp": "云端凭据、缓存、日志、浏览历史和远程图库原图始终不会备份。",
   "cloudSync_restoreDefaults": "恢复默认",
   "cloudSync_saveSelection": "保存选择",
@@ -7112,6 +6636,27 @@
   "agentSettings_contextWindowReset": "恢复为内置值",
   "agentSettings_contextWindowInvalid": "请填写 1 到 20000000 之间的整数",
   "agentSettings_toolPermission": "工具权限",
+  "agentSettings_domainPermissions": "分域权限",
+  "agentSettings_domainPermissionsDescription": "在总体权限模式的范围内限制各领域。设置从助手的下一次请求起生效。",
+  "agentSettings_domainInherit": "使用总体模式",
+  "agentSettings_domainBlocked": "禁止",
+  "agentSettings_domainReadOnly": "仅查看",
+  "agentSettings_domainAskBeforeWrite": "更改前询问",
+  "agentSettings_domainAllowWrite": "允许更改",
+  "agentSettings_domainNavigation": "页面导航",
+  "agentSettings_domainTags": "标签与固定词",
+  "agentSettings_domainOnlineGallery": "在线图库",
+  "agentSettings_domainLocalGallery": "本地素材",
+  "agentSettings_domainInpaint": "局部重绘",
+  "agentSettings_domainQueue": "生成队列",
+  "agentSettings_domainPrompt": "提示词与画布编辑",
+  "agentSettings_domainGeneration": "图片生成",
+  "agentSettings_domainStatus": "应用状态",
+  "agentSettings_domainSkills": "技能",
+  "agentSettings_domainWeb": "网页访问",
+  "agentSettings_domainFiles": "文件",
+  "agentSettings_domainExternal": "外部应用",
+  "agentSettings_domainHighImpact": "高影响操作",
   "agentSettings_permissionSafe": "安全",
   "agentSettings_permissionSafeDescription": "仅运行只读和低风险操作，不弹出敏感操作授权。",
   "agentSettings_permissionAsk": "敏感操作前询问",
@@ -7623,16 +7168,6 @@
   "dlss_modelStrengths": "模型强度",
   "dlss_modelSwitches": "模型开关",
   "dlss_activation": "启用与自动处理",
-  "settings_subscriptionExpiresOn": "会员到期日期：{date}",
-  "@settings_subscriptionExpiresOn": {
-    "description": "Subscription expiry date in the device local time zone.",
-    "placeholders": {
-      "date": {
-        "type": "DateTime",
-        "format": "yMMMd"
-      }
-    }
-  },
   "nav_switchToLightMode": "切换浅色模式",
   "nav_switchToDarkMode": "切换深色模式",
   "settings_themeMode": "主题模式",

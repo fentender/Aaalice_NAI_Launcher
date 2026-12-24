@@ -194,8 +194,6 @@
   "showroom_setDisplay": "モデルの展示画像に設定",
   "showroom_displayTitle": "モデルの展示画像を設定",
   "showroom_manageDisplay": "展示画像を管理",
-  "showroom_mainImage": "メイン画像",
-  "showroom_sideImage": "サブ画像 {number}",
   "showroom_pickPosition": "差し替える位置を選択してください",
   "showroom_syncDisplay": "パソコンに同期",
   "showroom_featured": "ピックアップ画像",
@@ -217,7 +215,6 @@
   "showroom_sceneCity": "都市",
   "showroom_sceneCoverBadge": "表紙",
   "showroom_defaultBadge": "既定",
-  "showroom_customQueue": "追加展示",
   "showroom_fixedScenesHint": "先頭3枠は未設定時に既定サンプルを表示",
   "showroom_pickReplaceHint": "下の作品を選んで {slot} を差し替え",
   "@showroom_pickReplaceHint": {
@@ -251,7 +248,6 @@
   "showroom_noSamples": "公開サンプルなし",
   "showroom_noTheme": "このテーマのサンプルなし",
   "showroom_empty": "該当するモデルはありません",
-  "showroom_cloudInfo": "現在のキャンバスまたは作品のバージョンで使用する NovelAI モデルを選択します。",
   "showroom_lora": "LoRA 対応",
   "showroom_loraHint": "LoRA の指定ベースとバージョンを確認してください。検証済みの一覧はありません。",
   "showroom_noLoader": "このワークフローには LoRA 読み込み設定がありません。",
@@ -275,7 +271,6 @@
   "studio_patch": "部分編集の指示",
   "studio_inherited": "元の記録と部分指示を含みます",
   "studio_originalSize": "元のサイズを維持してください。レイヤーやサイズ変更は詳細編集から行えます。",
-  "studio_cloudText": "以下のプロンプトと設定を NovelAI に送信します。1 枚生成し、Anlas がかかる場合があります。画像は送信しません。",
   "studio_update": "下書きを更新",
   "studio_readonly": "ロック・読み取り専用のタグは削除できません",
   "studio_work": "作品の下書き",
@@ -296,7 +291,6 @@
   "creation_delete": "素材の原本を残して作品を削除しますか？",
   "creation_saved": "自動保存済み",
   "creation_failed": "保存できませんでした。再試行",
-  "creation_imageCost": "選択した画像とプロンプトを NovelAI に送信します。Anlas を消費する場合があります。",
   "creation_clearMask": "マスクを削除",
   "creation_file": "画像ファイルを開く",
   "creation_noSource": "元画像のモデル記録がありません。編集は続けられます。",
@@ -305,8 +299,6 @@
   "creation_normal": "日常",
   "creation_fineShort": "精密",
   "creation_ai": "AI アシスタント",
-  "workspace_generated": "生成画像",
-  "workspace_ordinary": "通常画像",
   "workspace_brushWidth": "太さ",
   "workspace_versions": "履歴",
   "workspace_compare": "結果を比較",
@@ -376,8 +368,6 @@
   "studio_suggestions": "変更案",
   "studio_random": "ランダムモードでは生成時に再抽選します。現在の下書きを表示しています。",
   "studio_restricted": "センシティブ・初期非表示",
-  "studio_pcScope": "このセッション・選択中の PC モデルのみ",
-  "studio_includeCharacters": "有効なキャラの正負プロンプトを追加",
   "studio_pin": "モデルに固定",
   "studio_general": "一般",
   "studio_after": "編集後",
@@ -481,7 +471,6 @@
   "generation_enhancementFinalizing": "画像を合成・エンコード中…",
   "@@locale": "ja",
   "app_title": "TheWorld",
-  "app_subtitle": "ローカル画像生成クライアント",
   "desktopWindow_minimize": "最小化",
   "desktopWindow_maximize": "最大化",
   "desktopWindow_restore": "元に戻す",
@@ -541,7 +530,6 @@
   "common_refresh": "更新",
   "common_download": "ダウンロード",
   "common_apply": "適用する",
-  "common_move": "移動",
   "common_favorite": "お気に入り",
   "common_unfavorite": "お気に入りから削除",
   "common_ok": "OK",
@@ -567,7 +555,6 @@
   "networkError_noResponse": "サーバーから応答がありません",
   "networkError_badRequest": "リクエストパラメーターが無効です",
   "networkError_authFailed": "認証に失敗しました。再度ログインしてください。",
-  "networkError_insufficientAnlas": "Anlas が不足しています",
   "networkError_forbidden": "このリソースにアクセスする権限がありません",
   "networkError_notFound": "リクエストされたリソースが存在しません",
   "networkError_conflict": "リクエストが現在の状態と競合しています",
@@ -590,9 +577,6 @@
   "nav_expandSidebar": "サイドバーを展開",
   "nav_collapseSidebar": "サイドバーを折りたたむ",
   "auth_login": "ログイン",
-  "auth_logout": "ログアウト",
-  "auth_addAccount": "アカウントを追加",
-  "auth_manageAccounts": "アカウント管理",
   "common_paste": "貼り付け",
   "common_default": "デフォルト",
   "settings_title": "設定",
@@ -788,56 +772,18 @@
   "settings_hiveStoragePath": "データ ストレージ パス",
   "settings_selectHiveFolder": "データ保存フォルダーの選択",
   "settings_pathSavedRestartRequired": "パスが更新されました。変更を適用するには再起動してください",
-  "settings_thirdPartyApiAccount": "サードパーティのサイト API",
-  "settings_apiSite": "API サイト",
   "settings_notLoggedIn": "ログインしてアバターとニックネームを設定してください",
-  "settings_tapToChangeAvatar": "タップしてアバターを変更します",
-  "settings_changeAvatar": "アバターの変更",
-  "settings_removeAvatar": "アバターを削除",
-  "settings_emailAccount": "電子メール アカウント",
-  "settings_tokenAccount": "トークンアカウント",
-  "settings_setAsDefault": "デフォルトとして設定",
-  "settings_defaultAccount": "デフォルト",
-  "settings_editNickname": "ニックネームの編集",
-  "settings_nickname": "ニックネーム",
-  "settings_nicknameHint": "2 ～ 32 文字を入力してください",
-  "settings_nicknameEmpty": "ニックネームを入力してください",
-  "settings_nicknameTooLong": "ニックネームは {maxLength} 文字を超えることはできません",
-  "@settings_nicknameTooLong": {
-    "placeholders": {
-      "maxLength": {
-        "type": "int"
-      }
-    }
-  },
-  "settings_nicknameUpdated": "ニックネームが更新されました",
-  "settings_avatarUpdated": "アバターが更新されました",
-  "settings_avatarRemoved": "アバターが削除されました",
-  "settings_setAsDefaultSuccess": "デフォルトのアカウントとして設定",
   "generation_gestureEditPrompt": "下にスワイプしてプロンプトを編集",
   "generation_gestureOpenAgent": "上にスワイプして AI アシスタントを開く",
   "generation_generate": "生成",
-  "generation_cooldownRemaining": "あと{seconds}秒",
-  "@generation_cooldownRemaining": {
-    "placeholders": {
-      "seconds": {}
-    }
-  },
   "generation_generating": "生成中...",
   "generation_cancelGeneration": "生成のキャンセル",
-  "generation_skipCurrentBatch": "現在のバッチをスキップ",
   "generation_pleaseInputPrompt": "プロンプトを入力してください",
   "generation_emptyPromptHint": "プロンプトを入力し、「生成」をクリックします",
   "generation_imageWillShowHere": "ここに画像が表示されます",
   "generation_generationFailed": "生成に失敗しました",
   "generation_streamingUnsupported": "このサイトはストリーミング生成に対応していません",
   "generation_streamingUnsupportedHint": "［設定］>［生成］>［画像出力］で［ストリーミングプレビュー］をオフにしてから、もう一度お試しください。",
-  "generation_progress": "生成中...{progress}%",
-  "@generation_progress": {
-    "placeholders": {
-      "progress": {}
-    }
-  },
   "generation_params": "パラメータ",
   "generation_paramsSettings": "パラメータ設定",
   "generation_history": "履歴",
@@ -861,8 +807,6 @@
   "agentChat_generationHistory": "生成履歴",
   "agentChat_localGallery": "ローカルギャラリー",
   "agentChat_tagLibrary": "タグライブラリ",
-  "agentChat_vibeLibrary": "Vibe ライブラリ",
-  "agentChat_preciseRefLibrary": "精密参照ライブラリ",
   "agentChat_generatedImage": "生成画像",
   "agentChat_reference": "参照",
   "agentChat_noResources": "利用できるリソースはまだありません。",
@@ -1032,8 +976,6 @@
   "agentChat_toolCreateInpaintMask": "インペイントマスクを作成",
   "agentChat_toolExpandInpaintCanvas": "キャンバスを拡張",
   "agentChat_toolLoadInpaintPanel": "インペイントドラフトをパネルに読み込む",
-  "agentChat_manualInpaintTitle": "手動インペイント",
-  "agentChat_manualInpaintComplete": "完了してエージェントに戻る",
   "agentChat_resourceUnavailable": "利用できません",
   "agentChat_addResource": "Agent に送信",
   "agentChat_resourceAdded": "Agent の入力欄に追加しました",
@@ -1217,18 +1159,8 @@
       "ucPreset": {}
     }
   },
-  "generation_opusUsageRemaining": "Opus 無料生成の残り {percent}%",
-  "generation_opusUsageEstimate": "あと約 {count} 枚生成可能",
-  "generation_opusUsageRefillRate": "現在は 1 日あたり {percent}% 回復（約 {count} 枚）",
-  "generation_opusUsageRefillPaused": "最大 100% まで自動回復します",
-  "generation_opusUsageExhausted": "Opus の無料枠を使い切りました。回復するまで V5 の生成には Anlas を消費します。",
-  "generation_opusUsagePoolsTitle": "Opus 無料生成の残り枠",
-  "generation_opusUsageRegularPool": "通常枠 {percent}%",
-  "generation_opusUsageExtraPool": "追加利用枠 +{percent}%（回復しません）",
-  "generation_opusUsageCombinedEstimate": "合計であと約 {count} 枚生成可能",
   "generation_imageSize": "画像サイズ",
   "generation_transparentBackground": "透過背景",
-  "generation_e2eUpscaleHint": "サーバー出力 {size}",
   "generation_sampler": "サンプラー",
   "canvasStatus_sampling": "サンプリング中",
   "generation_steps": "ステップ: {steps}",
@@ -1240,42 +1172,6 @@
   "generation_stepsLabel": "ステップ",
   "generation_cfgScale": "CFG スケール: {scale}",
   "generation_cfgScaleLabel": "CFG スケール",
-  "@generation_opusUsageRemaining": {
-    "placeholders": {
-      "percent": {}
-    }
-  },
-  "@generation_opusUsageEstimate": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "@generation_opusUsageRefillRate": {
-    "placeholders": {
-      "percent": {},
-      "count": {}
-    }
-  },
-  "@generation_opusUsageRegularPool": {
-    "placeholders": {
-      "percent": {}
-    }
-  },
-  "@generation_opusUsageExtraPool": {
-    "placeholders": {
-      "percent": {}
-    }
-  },
-  "@generation_opusUsageCombinedEstimate": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "@generation_e2eUpscaleHint": {
-    "placeholders": {
-      "size": {}
-    }
-  },
   "@generation_cfgScale": {
     "placeholders": {
       "scale": {}
@@ -1299,8 +1195,6 @@
   "generation_transparencyBlue": "青",
   "generation_transparencyCustom": "カスタムカラー",
   "generation_seedRandom": "ランダム",
-  "generation_seedLock": "ロックシード",
-  "generation_seedUnlock": "シードのロックを解除する",
   "generation_advancedOptions": "詳細オプション",
   "generation_smea": "SMEA",
   "generation_smeaSubtitle": "大きな画像の生成品質を向上させます",
@@ -1326,27 +1220,6 @@
   "prompt_composition": "プロンプトの構成",
   "prompt_expandFull": "全文を展開",
   "prompt_collapseFull": "全文を折りたたむ",
-  "prompt_importedCharacters": "{count} キャラクターをインポートしました",
-  "@prompt_importedCharacters": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "prompt_characterPromptReplaced": "キャラクタープロンプトを置き換えました",
-  "prompt_characterPromptAppended": "キャラクタープロンプトを追加しました ({count} キャラクター)",
-  "@prompt_characterPromptAppended": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "prompt_smartDecomposedWithCharacters": "メインプロンプト + {count} キャラクターに分解",
-  "@prompt_smartDecomposedWithCharacters": {
-    "placeholders": {
-      "count": {}
-    }
-  },
   "prompt_appliedToMainPrompt": "メイン プロンプトに適用されます",
   "prompt_resizeHeight": "ドラッグで高さを調整、ダブルクリックまたは Home キーで自動調整に戻す",
   "prompt_inputPrompt": "生成したい画像を説明",
@@ -1382,7 +1255,6 @@
   },
   "promptAssistant_enableAssistant": "Prompt Assistant を有効にする",
   "promptAssistant_desktopOverlay": "デスクトップ右下のオーバーレイ",
-  "kritaBridge_busyGenerating": "Krita Bridge で生成中です。現在のタスクが完了するまで待ってください。",
   "prompt_negativeFixedTagPrefix": "除外したい要素固定タグプレフィックス",
   "prompt_negativeFixedTagSuffix": "除外したい要素固定タグサフィックス",
   "prompt_unwantedContent": "画像に含めたくないコンテンツ...",
@@ -1494,7 +1366,6 @@
   "img2img_strengthHint": "値が高いほど、元画像との差が大きくなります",
   "img2img_noise": "ノイズ",
   "img2img_noiseHint": "ノイズを追加してバリエーションを増やします",
-  "img2img_clearSettings": "Image2Image 設定をクリア",
   "img2img_changeImage": "画像の変更",
   "img2img_removeImage": "画像を削除",
   "img2img_selectFailed": "画像の選択に失敗しました: {error}",
@@ -1516,7 +1387,6 @@
   "img2img_generateVariations": "バリエーションの生成",
   "img2img_directorTools": "ディレクターツール",
   "img2img_directorResult": "結果",
-  "img2img_variationsStarted": "バリエーションを生成しています...",
   "img2img_enhance": "品質向上",
   "img2img_enhanceHint": "品質向上は、潜在スペースでソース画像を拡大して再生成する間、現在のプロンプトを使用し続けます。",
   "img2img_enhanceMagnitude": "大きさ",
@@ -1527,7 +1397,6 @@
   "img2img_focusedInpaintEnabledHint": "有効になりました。インペイント エディターの左上のコントロールからフォーカス エリアと最小コンテキスト エリアを調整します。",
   "img2img_focusedInpaintDisabledHint": "通常のインペイントがデフォルトです。Focused インペイントを使うには、インペイントエディター左上のコントロールから有効にし、フォーカスエリアを描画します。",
   "img2img_disabled": "無効",
-  "img2img_startUpscale": "拡大を開始",
   "img2img_upscalePanelOpened": "Image2Image の拡大パネルを開きました",
   "editor_done": "完了",
   "editor_tolerance": "許容差",
@@ -1977,9 +1846,6 @@
   "layer_moveUp": "上に移動",
   "layer_moveDown": "下に移動",
   "vibe_remove": "削除",
-  "reference_enabled": "有効",
-  "reference_enable": "参照を有効化",
-  "reference_disable": "参照を無効化",
   "vibe_strength": "強度",
   "character_number": "キャラクター {index}",
   "@character_number": {
@@ -2668,62 +2534,15 @@
   "api_error_network_hint": "サーバーに接続できません。ネットワークを確認してください",
   "common_close": "閉じる",
   "drop_processing": "画像を処理しています...",
-  "characterEditor_close": "閉じる",
-  "characterEditor_clearAll": "すべてクリア",
-  "characterEditor_clearAllTitle": "すべてのキャラクターをクリア",
-  "characterEditor_clearAllConfirm": "すべてのキャラクターを削除しますか？この操作は元に戻せません。",
-  "characterEditor_editing": "編集中",
-  "characterEditor_nameHint": "キャラクター名を入力してください",
-  "characterEditor_enabled": "有効",
-  "characterEditor_promptHint": "このキャラクターのプロンプトを入力してください...",
-  "characterEditor_negativePromptHint": "このキャラクターの除外したい要素を入力してください...",
-  "characterCanvas_title": "キャラクター位置",
-  "characterCanvas_aiChoice": "AIにおまかせ",
-  "characterCanvas_custom": "カスタム",
-  "characterCanvas_aiHint": "AIがすべてのキャラクターの位置を自動で決めます",
-  "characterCanvas_dragHint": "アンカーをドラッグして位置を設定し、離すと反映されます",
-  "characterCanvas_guide": "構図ガイド",
-  "characterCanvas_guideNone": "なし",
-  "characterCanvas_guideThirds": "三分割",
-  "characterCanvas_guidePhi": "黄金比",
-  "characterCanvas_guideGrid": "グリッド",
-  "characterCanvas_guideColumns": "列",
-  "characterCanvas_guideRows": "行",
   "characterEditor_genderFemale": "女性",
   "characterEditor_genderMale": "男性",
   "characterEditor_genderOther": "その他",
-  "characterEditor_addFemale": "F",
-  "characterEditor_addMale": "M",
-  "characterEditor_addOther": "その他",
-  "characterEditor_addFromLibrary": "ライブラリ",
-  "characterEditor_moveUp": "上に移動",
-  "characterEditor_moveDown": "下に移動",
   "toolbar_randomPrompt": "ランダムなプロンプト",
   "randomPromptToolsHiddenHint": "ランダムプロンプトツールは設定で非表示になっています",
   "toolbar_fullscreenEdit": "フルスクリーン編集",
   "toolbar_clear": "クリア",
   "toolbar_confirmClear": "クリアの確認",
   "toolbar_settings": "設定",
-  "characterTooltip_disabledLabel": "無効",
-  "characterTooltip_notSet": "未設定",
-  "characterTooltip_previewTitle": "キャラクタープレビュー",
-  "characterTooltip_enabledSummary": "{enabled} / {total} 有効",
-  "@characterTooltip_enabledSummary": {
-    "placeholders": {
-      "enabled": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "tagLibrary_generatedCharacters": "{count} キャラクターを生成しました",
-  "@tagLibrary_generatedCharacters": {
-    "placeholders": {
-      "count": {}
-    }
-  },
   "tagLibrary_generateFailed": "生成に失敗しました: {error}",
   "@tagLibrary_generateFailed": {
     "placeholders": {
@@ -3048,7 +2867,6 @@
   "randomManager_moreActions": "その他のアクション",
   "scope_character": "キャラクター",
   "scope_all": "両方",
-  "vibeParseFailed": "Vibe ファイルの解析に失敗しました",
   "localGallery_progressiveLoadError": "画像のロードに失敗しました",
   "localGallery_noImagesFound": "画像が見つかりませんでした",
   "localGallery_unknownError": "不明なエラー",
@@ -3073,7 +2891,6 @@
   },
   "localGallery_title": "ローカル ギャラリー",
   "localGallery_allImages": "すべての画像",
-  "localGallery_categoryPanelTitle": "カテゴリ",
   "localGallery_searchFilenamePromptPlaceholder": "画像、タグ、モデルを検索",
   "localGallery_selectCurrentPage": "ページを選択",
   "localGallery_deselectCurrentPage": "ページの選択を解除",
@@ -3231,8 +3048,6 @@
   "localGallery_sendToImg2Img": "Image2Image に送信",
   "localGallery_moreImageActions": "その他の画像操作",
   "localGallery_sendToReversePrompt": "逆プロンプトに送信",
-  "localGallery_sendToStyleTransfer": "バイブストランスファーに送信",
-  "localGallery_sendToPreciseReference": "精密参照に送信",
   "localGallery_sendToKrita": "Krita に送信",
   "localGallery_importImageMetadata": "画像メタデータをインポート",
   "localGallery_sendPromptsOnly": "プロンプトのみ送信",
@@ -3295,62 +3110,6 @@
       "count": {}
     }
   },
-  "statistics_anlasCost": "Anlas コスト",
-  "statistics_totalAnlasCost": "総コスト",
-  "statistics_avgDailyCost": "1 日の平均",
-  "statistics_noAnlasData": "Anlas 消費データがありません",
-  "statistics_noAnlasInPeriod": "選択した期間に Anlas 消費はありません",
-  "statistics_periodSelectorTooltip": "集計期間を選択",
-  "statistics_periodWeek": "直近 1 週間",
-  "statistics_periodMonth": "直近 1 か月",
-  "statistics_periodThreeMonths": "直近 3 か月",
-  "statistics_periodYear": "直近 1 年",
-  "statistics_periodAll": "全期間",
-  "statistics_periodCustom": "日数を指定",
-  "statistics_periodDays": "直近 {count} 日",
-  "@statistics_periodDays": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "statistics_periodSummary": "{start}～{end}・{count} 日間",
-  "@statistics_periodSummary": {
-    "placeholders": {
-      "start": {
-        "type": "String"
-      },
-      "end": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "statistics_partialCoverage": "利用可能な記録は {date} からです。1 日の平均は既存の {count} 日間で計算されます",
-  "@statistics_partialCoverage": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "statistics_customPeriodTitle": "集計日数を指定",
-  "statistics_customDaysHint": "日数",
-  "statistics_customDaysError": "1 から {max} までの整数を入力してください",
-  "@statistics_customDaysError": {
-    "placeholders": {
-      "max": {
-        "type": "int"
-      }
-    }
-  },
-  "statistics_daysUnit": "日",
   "statistics_peakActivity": "ピークアクティビティ",
   "statistics_timeMorning": "朝",
   "statistics_timeAfternoon": "午後",
@@ -4360,6 +4119,8 @@
   "tagLibrary_dragToMove": "ドラッグして移動、スクロールまたはピンチしてズームします",
   "queue_management": "キュー管理",
   "queue_empty": "キューが空です",
+  "queue_storageReadFailed": "保存済みのキューデータを読み込めませんでした",
+  "queue_recoveryPending": "前回のキューの復旧を待機しています。再開する前に、端末のストレージと元のタスクの状態を確認してください。",
   "queue_emptyHint": "キューにタスクがありません",
   "queue_pending": "保留中",
   "queue_running": "実行中",
@@ -4695,42 +4456,6 @@
       "text": {}
     }
   },
-  "metadataImport_referenceSection": "参照",
-  "metadataImport_countUnit": "{count}",
-  "@metadataImport_countUnit": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "metadataImport_preciseReferenceCount": "精密参照 ({count})",
-  "@metadataImport_preciseReferenceCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "metadataImport_vibeDetail": "{name} (参照強度 {strength}%、抽出情報 {info}%)",
-  "@metadataImport_vibeDetail": {
-    "placeholders": {
-      "name": {},
-      "strength": {},
-      "info": {}
-    }
-  },
-  "metadataImport_preciseReferenceDetail": "参照 {index}: {type} (強度 {strength}%、忠実度 {fidelity}%)",
-  "@metadataImport_preciseReferenceDetail": {
-    "placeholders": {
-      "index": {
-        "type": "int"
-      },
-      "type": {},
-      "strength": {},
-      "fidelity": {}
-    }
-  },
   "metadataImport_noData": "(データなし)",
   "metadataImport_selectedCount": "{count} が選択されました",
   "@metadataImport_selectedCount": {
@@ -4870,40 +4595,12 @@
   "drop_reversePrompt": "逆プロンプト",
   "drop_vibeTransfer": "バイブストランスファー",
   "drop_characterReference": "精密参照",
-  "drop_unsupportedFormat": "サポートされていないファイル形式です",
   "drop_addedToImg2Img": "Image2Image に追加しました",
   "drop_addedToReversePrompt": "リバースプロンプトに追加されました",
-  "drop_addedToVibe": "バイブストランスファーに追加しました",
-  "drop_addedMultipleToVibe": "{count} 件のバイブストランスファー参照を追加しました",
-  "@drop_addedMultipleToVibe": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "drop_addedToCharacterRef": "精密参照に追加しました",
   "drop_extractMetadata": "テキストから画像へ送信",
   "drop_extractMetadataSubtitle": "適用するプロンプト、固定タグ、生成パラメータを選択します",
   "drop_addToQueue": "キューに追加",
   "drop_addToQueueSubtitle": "プロンプトを抽出して生成キューに追加します",
-  "drop_vibeDetected": "事前にエンコードされた Vibe を検出しました (2 Anlas を節約)",
-  "drop_vibeStrength": "強度: {value}%",
-  "@drop_vibeStrength": {
-    "placeholders": {
-      "value": {}
-    }
-  },
-  "drop_vibeInfoExtracted": "抽出情報: {value}%",
-  "@drop_vibeInfoExtracted": {
-    "placeholders": {
-      "value": {}
-    }
-  },
-  "drop_reuseVibe": "バイブを再利用",
-  "drop_reuseVibeSubtitle": "事前にエンコードされたデータを直接使用する (無料)",
-  "drop_useAsRawImage": "Raw 画像として使用",
-  "drop_useAsRawImageSubtitle": "再エンコード (2 Anlas を消費します)",
   "drop_dragToImg2ImgOrOther": "Image2Image または別のターゲットにドラッグします",
   "drop_metadataDetected": "NovelAI メタデータを検出しました",
   "drop_metadataParseFailed": "メタデータを解析できませんでした",
@@ -4980,17 +4677,6 @@
   "drop_promptLibrarySaveFailed": "ライブラリへの保存に失敗しました",
   "drop_promptLibraryPositiveName": "プロンプト抜粋",
   "drop_promptLibraryNegativeName": "除外したい要素の抜粋",
-  "preciseRef_outfitUnsupported": "このモデルでは生成時に衣装参照がスキップされます。",
-  "preciseRef_inpaintUnsupported": "このモデルでは部分修正時に精密参照が送信されません。",
-  "preciseRef_limitExceeded": "精密参照は最大 {max} 件までです。超過分を削除するか無効にしてください。",
-  "@preciseRef_limitExceeded": {
-    "placeholders": {
-      "max": {
-        "type": "int"
-      }
-    }
-  },
-  "preciseRef_costHint": "精密参照を使用すると追加の Anlas を消費します",
   "categoryError_loadFailed": "カテゴリの読み込みに失敗しました: {error}",
   "@categoryError_loadFailed": {
     "placeholders": {
@@ -5068,57 +4754,19 @@
       }
     }
   },
-  "vibeBulkTag_actionPreview": "変更内容",
-  "vibeDetail_strengthDescription": "この Vibe が生成結果に与える影響の強さを調整します",
-  "vibeDetail_infoExtractedDescription": "元画像から抽出する情報量を調整します（2 Anlas を消費）",
-  "vibeDetail_statistics": "統計情報",
-  "vibeDetail_usageCount": "使用回数",
-  "vibeDetail_timesUsed": "{count} 回",
-  "@vibeDetail_timesUsed": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "vibeDetail_lastUsed": "最終使用",
-  "vibeDetail_neverUsed": "未使用",
-  "vibeDetail_createdAt": "作成日時",
-  "vibeDetail_saveParameters": "パラメーターを保存",
   "shortcuts_customize": "ショートカットをカスタマイズする",
   "image_editor_select_tool": "ツールの選択",
   "selection_clear_selection": "選択をクリア",
   "selection_invert_selection": "選択範囲を反転",
   "selection_cut_to_layer": "レイヤーにカット",
-  "search_results": "検索結果",
-  "search_noResults": "一致する結果はありません",
-  "addToCurrent": "現在に追加",
-  "replaceExisting": "既存のものを置き換えます",
-  "confirmSelection": "選択を確認",
   "selectAll": "すべて選択",
   "clearSelection": "クリア",
-  "clearFilters": "フィルターをクリア",
   "shortcut_context_vibe_detail": "Vibe 詳細",
-  "vibeSelectorFilterFavorites": "お気に入り",
-  "vibeSelectorFilterSourceAll": "すべてのタイプ",
-  "vibeSelectorSortCreated": "作成されました",
-  "vibeSelectorSortLastUsed": "最後に使用したもの",
-  "vibeSelectorSortUsedCount": "使用回数",
-  "vibeSelectorSortName": "名前",
-  "vibeSelectorItemsCount": "{count} アイテム",
-  "@vibeSelectorItemsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "tray_show": "ウィンドウを表示",
   "tray_exit": "終了",
   "settings_shortcutsSubtitle": "キーボード ショートカットをカスタマイズする",
   "settings_openFolder": "フォルダーを開く",
   "settings_openFolderFailed": "フォルダーを開けませんでした",
-  "settings_pleaseLoginFirst": "まずログインしてください",
   "settings_goToLoginPage": "ログインページに移動",
   "settings_selectFolderFailed": "フォルダーの選択に失敗しました",
   "settings_hivePathSaved": "データ ストレージ パスが保存され、再起動後に有効になります",
@@ -5258,7 +4906,6 @@
   "settings_warnExternalImageSendSubtitle": "ローカル画像がアプリの境界を越えて LLM、NovelAI、ComfyUI、または同様のサービスに到達する前に確認してください。",
   "settings_preventOverwriteTitle": "エクスポート時に既存のファイルを上書きしないようにします",
   "settings_preventOverwriteSubtitle": "既存のアセットを誤って置き換えることを避けるために、重複するエクスポートまたはパッケージのパスに自動的に番号を付けます。",
-  "settings_threshold": "しきい値",
   "settings_limitGenerationIntervalTitle": "画像生成の頻度を制限",
   "settings_limitGenerationIntervalSubtitle": "画像生成の開始間隔を設定値以上に制限します。クールダウン中は生成ボタンを使用できません。",
   "settings_generationIntervalTitle": "画像生成の間隔",
@@ -5283,7 +4930,6 @@
     }
   },
   "settings_confirmExternalSend": "送信",
-  "settings_continueGeneration": "生成を続行",
   "settings_comfyUiServerUrl": "サーバー URL",
   "comfyWorkflow_pickImageFailed": "画像の選択に失敗しました: {error}",
   "@comfyWorkflow_pickImageFailed": {
@@ -5381,12 +5027,6 @@
   "shortcut_settings_reset_all_confirm": "すべてのショートカットをデフォルト設定にリセットしますか?これを元に戻すことはできません。",
   "shortcut_settings_reset_to_default": "デフォルトにリセット",
   "toast_previewUpdated": "プレビュー画像が更新されました",
-  "toast_styleReferenceLimit": "絵柄参照が上限に達しました ({max} 画像)",
-  "@toast_styleReferenceLimit": {
-    "placeholders": {
-      "max": {}
-    }
-  },
   "toast_noValidPromptFound": "有効なプロンプトが見つかりません",
   "toast_addedToQueue": "キューに追加されました: {prompt}",
   "@toast_addedToQueue": {
@@ -5395,30 +5035,15 @@
     }
   },
   "toast_noValidMaskIgnored": "有効なマスクが検出されませんでした。保存結果は無視されました。",
-  "toast_kritaBusy": "Krita Bridge が生成されています。現在のタスクが完了するまで待ちます。",
   "toast_kritaNotConnected": "Krita が接続されていません。設定でブリッジを有効にし、最初にプラグインを接続します。",
   "toast_sentToKrita": "画像が Krita に送信されました",
   "toast_kritaUnsupportedImageFormat": "この画像形式は Krita に送信できません。一般的な画像形式を使用します。",
-  "toast_deletedNamed": "削除されました: {name}",
-  "@toast_deletedNamed": {
-    "placeholders": {
-      "name": {}
-    }
-  },
-  "toast_vibeParamSaveReencodeFailed": "Vibe の再エンコードに失敗したため、パラメーターを保存できませんでした",
-  "toast_exportSuccess": "エクスポートが成功しました",
   "toast_exportFailed": "エクスポートに失敗しました: {error}",
   "@toast_exportFailed": {
     "placeholders": {
       "error": {}
     }
   },
-  "toast_selectVibeToExport": "先にエクスポートする Vibe を選択してください",
-  "toast_embedPngSingleVibeOnly": "PNG への埋め込みでは、1 つの Vibe のエクスポートのみがサポートされます",
-  "toast_selectPngCarrier": "エクスポートする PNG キャリア画像を選択してください",
-  "toast_renameSuccess": "名前が正常に変更されました",
-  "toast_paramsSaved": "パラメータが保存されました",
-  "toast_paramsSaveFailed": "パラメータの保存に失敗しました",
   "toast_contentCannotBeEmpty": "コンテンツを空にすることはできません",
   "toast_addedToLibrary": "ライブラリに追加されました",
   "toast_addFailed": "追加に失敗しました: {error}",
@@ -5459,11 +5084,6 @@
       "path": {}
     }
   },
-  "toast_tagAlreadyExists": "タグはすでに存在します",
-  "toast_nameRequired": "名前を入力してください",
-  "toast_savedToVibeLibrary": "バイブライブラリに保存しました",
-  "toast_saveBundleFailed": "バンドルの保存に失敗しました",
-  "toast_saveEntryFailed": "エントリの保存に失敗しました",
   "toast_presetNameRequired": "プリセット名を入力してください",
   "toast_selectPresetContent": "保存する項目を少なくとも 1 つ選択してください",
   "toast_presetSaved": "プリセットは正常に保存されました",
@@ -5471,7 +5091,6 @@
   "toast_imageHasNoPrompt": "この画像にはプロンプトがありません",
   "toast_imageHasNoMetadata": "この画像にはメタデータがありません",
   "toast_imageDataUnavailable": "画像データが利用できないため、コピーできません",
-  "toast_vibeDataCopied": "Vibe データをコピーしました",
   "toast_tagCopied": "タグがコピーされました",
   "toast_characterPromptCopied": "キャラクタープロンプトをコピーしました",
   "toast_copiedTitle": "{title} がコピーされました",
@@ -5480,53 +5099,7 @@
       "title": {}
     }
   },
-  "toast_replacedVibesCount": "{count} 件の Vibe を置換しました: {name}",
-  "@toast_replacedVibesCount": {
-    "placeholders": {
-      "count": {},
-      "name": {}
-    }
-  },
-  "toast_sentVibesCount": "{count} 件の Vibe を生成に送信しました: {name}",
-  "@toast_sentVibesCount": {
-    "placeholders": {
-      "count": {},
-      "name": {}
-    }
-  },
-  "toast_replacedVibe": "{name} に置き換えました",
-  "@toast_replacedVibe": {
-    "placeholders": {
-      "name": {}
-    }
-  },
-  "toast_sentVibeToGeneration": "生成に送信しました: {name}",
-  "@toast_sentVibeToGeneration": {
-    "placeholders": {
-      "name": {}
-    }
-  },
   "toast_unreadableDroppedImageSource": "ドロップ ソースは読み取り可能な画像ファイルまたは画像 URL を提供しませんでした",
-  "toast_appendedStyleReferences": "{count} 件の絵柄参照を追加しました",
-  "@toast_appendedStyleReferences": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "toast_appendedPreencodedVibe": "1 つの絵柄参照を追加 (事前にエンコード済みのバイブを再利用)",
-  "toast_addedPreencodedVibe": "絵柄参照を追加しました (事前にエンコード済みのバイブを再利用し、2 Anlas を節約)",
-  "toast_vibesMissingEncoding": "{count} 件の Vibe にはエンコード済みデータがないため保存できません",
-  "@toast_vibesMissingEncoding": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "toast_savedBundle": "バンドルを保存しました ({count} 件の Vibe)",
-  "@toast_savedBundle": {
-    "placeholders": {
-      "count": {}
-    }
-  },
   "toast_extractMetadataFailed": "メタデータの抽出に失敗しました: {error}",
   "@toast_extractMetadataFailed": {
     "placeholders": {
@@ -5541,12 +5114,6 @@
   },
   "toast_smartDecomposeSent": "スマートに分解して送信",
   "toast_addedToFixedTags": "固定タグに追加しました",
-  "toast_renameNameRequired": "名前は必須です",
-  "toast_renameNameConflict": "名前はすでに存在します。別の名前を使用してください。",
-  "toast_renameEntryNotFound": "エントリはもう存在しないため、削除された可能性があります",
-  "toast_renameFilePathMissing": "このエントリにはファイル パスがないため、名前を変更できません",
-  "toast_renameFileFailed": "ファイル名の変更に失敗しました。後でもう一度試してください。",
-  "toast_renameFailed": "名前の変更に失敗しました。後でもう一度試してください。",
   "toast_processImageFailed": "画像の処理に失敗しました: {error}",
   "@toast_processImageFailed": {
     "placeholders": {
@@ -5568,8 +5135,6 @@
     }
   },
   "common_saving": "保存中...",
-  "common_pleaseWait": "お待ちください",
-  "common_change": "変更",
   "common_expand": "展開する",
   "common_collapse": "折りたたむ",
   "detail_sendToImg2Img": "Image2Image に送信",
@@ -5607,8 +5172,6 @@
   "detail_promptCategoryUnavailable": "このカテゴリは画像に記録されていません",
   "detail_copyPromptDefaultHint": "主体とキャラクターは既定で選択され、品質タグと固定タグは除外されます。",
   "detail_copyCharacterPrompt": "キャラクタープロンプトをコピー",
-  "detail_copyAllVibeData": "すべての Vibe データをコピーします",
-  "detail_saveToVibeLibrary": "バイブライブラリに保存",
   "detail_collapseThumbnails": "サムネイルを折りたたむ",
   "detail_expandThumbnails": "サムネイルを展開",
   "pagination_firstPage": "最初のページ",
@@ -5787,7 +5350,6 @@
   "model3d_webview2Missing": "3DエディタにはMicrosoft Edge WebView2ランタイムが必要です。Windows 10/11には通常同梱されています。無い場合はMicrosoftからEvergreen版をインストールして再試行してください。",
   "preciseRefLib_saveCurrentToLibrary": "ライブラリへ保存",
   "img2img_fromPreciseRefLibrary": "精密参照ライブラリから",
-  "localGallery_saveToPreciseRefLibrary": "精密参照ライブラリへ保存",
   "drop_saveToPreciseRefLibrary": "精密参照ライブラリへ保存",
   "common_enabled": "有効",
   "common_disabled": "無効",
@@ -6142,10 +5704,8 @@
     }
   },
   "diy_activeBadge": "有効",
-  "common_optional": "任意",
   "common_emptyValue": "（空）",
   "common_previewLoadFailed": "プレビューを読み込めませんでした",
-  "common_clickToRetry": "クリックして再試行",
   "common_opening": "開いています...",
   "common_swap": "入れ替え",
   "common_prefix": "プレフィックス",
@@ -6158,16 +5718,6 @@
   "newPresetDialog_nameLabel": "プリセット名",
   "newPresetDialog_nameHint": "新しいプリセットの名前を入力",
   "newPresetDialog_creationMode": "作成方法",
-  "drop_saveVibeBundle": "Vibe Bundleを保存",
-  "drop_saveVibeBundleSubtitle": "{name} などのVibeをライブラリに保存",
-  "@drop_saveVibeBundleSubtitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "drop_saveEncodedVibeSubtitle": "エンコード済みVibeデータをライブラリに保存",
   "history_dragFilePreparationFailed": "ドラッグ用ファイルの準備に失敗しました。後でもう一度お試しください。",
   "history_dragFilePreparing": "ドラッグ用ファイルを準備しています...",
   "history_dragFileNotReady": "ドラッグ用ファイルはまだ準備できていません",
@@ -6197,11 +5747,6 @@
   },
   "galleryScan_processing": "処理中",
   "galleryScan_pending": "処理待ち",
-  "vibeDetail_useAll": "すべて使用",
-  "vibeDetail_longPressSetCover": "長押ししてカバーに設定",
-  "vibeDetail_noPreviewImage": "プレビュー画像がありません",
-  "vibeDetail_dropPreviewImage": "ここに画像をドロップしてプレビューを設定",
-  "vibeDetail_releasePreviewImage": "離すとプレビュー画像を設定",
   "imagePicker_dropReadFailed": "ドロップした画像を読み込めませんでした: {error}",
   "@imagePicker_dropReadFailed": {
     "placeholders": {
@@ -6441,14 +5986,6 @@
   "savePreset_title": "プリセットとして保存",
   "savePreset_nameHint": "プリセット名を入力",
   "savePreset_metadataDescription": "画像メタデータから保存",
-  "savePreset_vibeData": "Vibeデータ（{count}）",
-  "@savePreset_vibeData": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "onlineGallery_videoLoadFailed": "動画を読み込めませんでした",
   "onlineGallery_videoPositionLabel": "再生位置",
   "onlineGallery_videoPlay": "再生",
@@ -6817,17 +6354,6 @@
   },
   "updateAndroidInstallingHint": "Android のシステムインストーラーを開いています。システムの案内に従って更新を確認してください。",
   "updateAndroidInstallConfirmationBody": "Android のシステムインストーラーを開きます。確認後、ローカルデータを消去せずにアプリが更新されます。実行中の生成・ダウンロードタスクが停止する場合があるため、必要な内容を先に保存してください。",
-  "vibeDetail_setAsCover": "選択した画像をカバーに設定",
-  "vibeDetail_bundleChildParameters": "子 Vibe {index} のインポートパラメーターを表示しています。",
-  "@vibeDetail_bundleChildParameters": {
-    "placeholders": {
-      "index": {
-        "type": "int"
-      }
-    }
-  },
-  "vibeDetail_bundleDefaultParameters": "Bundle の既定パラメーターを表示しています。下の子項目を選択すると、そのパラメーターを確認できます。",
-  "vibeDetail_choosePreviewImage": "画像ボタンからプレビューを選択してください",
   "cloudSync_title": "バックアップと復元",
   "cloudSync_description": "設定やプロンプトなどを自分の WebDAV または GitHub へプッシュするか、クラウドのバックアップをこのデバイスへプルします。",
   "cloudSync_restoringConnection": "接続を復元中",
@@ -6900,8 +6426,6 @@
   "cloudSync_galleryAlbumsDescription": "アルバム構造と画像参照のみを保存し、原画像はアップロードしません",
   "cloudSync_fixedTagUsage": "固定タグの使用記録",
   "cloudSync_fixedTagUsageDescription": "各画像がどの固定タグを使ったかの軽量な記録のみを保存し、画像はアップロードしません",
-  "cloudSync_optionalResources": "任意のリソース（既定はオフ）",
-  "cloudSync_largeResourceDescription": "復元用リソースを含むため、サイズが大幅に増える場合があります",
   "cloudSync_neverBackedUp": "クラウド認証情報、キャッシュ、ログ、閲覧履歴、リモートギャラリーの原画像は常に除外されます。",
   "cloudSync_restoreDefaults": "既定に戻す",
   "cloudSync_saveSelection": "選択を保存",
@@ -7112,6 +6636,27 @@
   "agentSettings_contextWindowReset": "内蔵値に戻す",
   "agentSettings_contextWindowInvalid": "1 から 20000000 までの整数を入力してください",
   "agentSettings_toolPermission": "ツール権限",
+  "agentSettings_domainPermissions": "領域別の権限",
+  "agentSettings_domainPermissionsDescription": "全体の権限モードの範囲内で、領域ごとの操作を制限できます。設定はアシスタントの次のリクエストから適用されます。",
+  "agentSettings_domainInherit": "全体モードに従う",
+  "agentSettings_domainBlocked": "禁止",
+  "agentSettings_domainReadOnly": "閲覧のみ",
+  "agentSettings_domainAskBeforeWrite": "変更前に確認",
+  "agentSettings_domainAllowWrite": "変更を許可",
+  "agentSettings_domainNavigation": "画面の移動",
+  "agentSettings_domainTags": "タグと固定タグ",
+  "agentSettings_domainOnlineGallery": "オンラインギャラリー",
+  "agentSettings_domainLocalGallery": "ローカル素材",
+  "agentSettings_domainInpaint": "部分修正",
+  "agentSettings_domainQueue": "生成キュー",
+  "agentSettings_domainPrompt": "プロンプトとキャンバスの編集",
+  "agentSettings_domainGeneration": "画像生成",
+  "agentSettings_domainStatus": "アプリの状態",
+  "agentSettings_domainSkills": "スキル",
+  "agentSettings_domainWeb": "ウェブアクセス",
+  "agentSettings_domainFiles": "ファイル",
+  "agentSettings_domainExternal": "外部アプリ",
+  "agentSettings_domainHighImpact": "影響の大きい操作",
   "agentSettings_permissionSafe": "安全",
   "agentSettings_permissionSafeDescription": "読み取り専用および低リスクの操作だけを実行します。",
   "agentSettings_permissionAsk": "機密操作の前に確認",
@@ -7623,16 +7168,6 @@
   "dlss_modelStrengths": "モデル強度",
   "dlss_modelSwitches": "モデルオプション",
   "dlss_activation": "有効化と自動処理",
-  "settings_subscriptionExpiresOn": "メンバーシップ有効期限：{date}",
-  "@settings_subscriptionExpiresOn": {
-    "description": "Subscription expiry date in the device local time zone.",
-    "placeholders": {
-      "date": {
-        "type": "DateTime",
-        "format": "yMMMd"
-      }
-    }
-  },
   "nav_switchToLightMode": "ライトに切替",
   "nav_switchToDarkMode": "ダークに切替",
   "settings_themeMode": "テーマモード",

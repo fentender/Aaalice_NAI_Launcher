@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../agent/agent/skill_catalog.dart';
 import '../../cloud_sync/content_selection.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
 
 Future<Set<String>?> showCloudSyncSkillSelectionDialog({
   required BuildContext context,

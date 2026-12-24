@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/constants/api_constants.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/nai_image_metadata.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/prompt/widgets/common/image_detail/components/prompt_copy_dialog.dart';
 
@@ -37,7 +37,7 @@ void main() {
         fixedPrefixTags: ['private-prefix'],
         fixedSuffixTags: ['private-suffix'],
         qualityTags: ['very aesthetic'],
-        characterPrompts: ['cat ears, green eyes'],
+        characterInfos: [CharacterPromptInfo(prompt: 'cat ears, green eyes')],
       );
       String? copiedPrompt;
 

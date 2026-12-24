@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import '../../../../../shared/providers/layout_state_provider.dart';
-import '../../../../gallery/widgets/raster_cache/raster_cache_boundary.dart';
+import '../../../../library/widgets/raster_cache/raster_cache_boundary.dart';
 import 'collapsed_panel.dart';
 import 'generation_controls/generation_controls.dart';
 import 'generation_workspace_header.dart';

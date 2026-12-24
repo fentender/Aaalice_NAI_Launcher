@@ -1,8 +1,8 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../../features/settings/widgets/shortcuts/editable_text_focus.dart';
-import '../../../features/settings/widgets/shortcuts/fallback_focus_home.dart';
+import '../../keyboard/editable_text_focus.dart';
+import '../../keyboard/fallback_focus_home.dart';
 
 /// 子组件出现后显式请求焦点
 /// autofocus 只在所在作用域没有已聚焦节点时生效，页面锚点、多选处理器、画布持有焦点时它会被静默丢弃

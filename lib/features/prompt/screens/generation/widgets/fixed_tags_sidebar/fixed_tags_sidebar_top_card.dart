@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../../shared/utils/localization_extension.dart';
-import '../../../../../../shared/adaptive/interaction_policy.dart';
-import '../../../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../../../design_system/layouts/interaction_policy.dart';
+import '../../../../../../design_system/theme/core/layered_surface_style.dart';
 import 'fixed_tags_sidebar_models.dart';
 
 class FixedTagsSidebarTopCard extends StatelessWidget {

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:nai_launcher/shared/themes/core/layered_surface_style.dart';
+import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/adaptive/adaptive_form_footer.dart';
-import '../../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../../shared/adaptive/content_sized_adaptive_form.dart';
-import '../../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../../design_system/layouts/adaptive_form_footer.dart';
+import '../../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../../design_system/layouts/content_sized_adaptive_form.dart';
+import '../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../providers/random_preset_provider.dart';
 import '../../../data/models/prompt/random_category.dart';
 import '../../../data/models/prompt/random_tag_group.dart';

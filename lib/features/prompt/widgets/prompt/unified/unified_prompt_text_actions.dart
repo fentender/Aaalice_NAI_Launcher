@@ -13,7 +13,7 @@ import '../../../prompt_assistant/services/prompt_assistant_service.dart';
 import '../../../providers/fixed_tags_provider.dart';
 import '../../../providers/prompt_regex_rules_provider.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
-import '../prompt_blur_formatting.dart';
+import '../../../domain/prompt_blur_formatting.dart';
 import 'unified_prompt_config.dart';
 
 /// 执行提示词助手流式优化或翻译操作，并返回新的流订阅。

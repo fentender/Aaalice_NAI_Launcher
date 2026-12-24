@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/tools/closed_region_fill_tool.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/tools/frame_tool.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/widgets/toolbar/mobile_toolbar.dart';

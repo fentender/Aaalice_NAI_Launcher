@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../core/constants/storage_keys.dart';
-import '../../../../core/storage/local_storage_service.dart';
-import '../../../../core/storage/secure_storage_service.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
+import '../../../../infrastructure/storage/secure_storage_service.dart';
 import '../../data/models/prompt_assistant/assistant_execution_settings.dart';
 import '../../data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../data/models/prompt_assistant/vertex_target.dart';

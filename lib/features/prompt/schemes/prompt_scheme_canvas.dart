@@ -3,12 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/api_constants.dart';
-import '../../../shared/router/app_routes.dart';
+import '../../../app/routing/app_routes.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../../../shared/widgets/common/app_toast.dart';
-import '../../artwork/screens/generation/creation_actions.dart';
-import '../../artwork/studio_draft.dart';
+import '../../../app/composition/creation_feedback.dart';
+import '../domain/studio_draft.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';
+import '../../creation/application/computer_canvas.dart';
 import '../../generation/providers/image_generation_provider.dart';
 import '../providers/prompt_maximize_provider.dart';
 import 'prompt_scheme_sheet.dart';
@@ -86,7 +87,7 @@ Future<void> openSchemeCanvas(
     AppToast.warning(context, l.scheme_unavailable);
     return;
   }
-  if (!computer.acceptsSchemePrompt(
+  if (!computer.canvas.acceptsSchemePrompt(
     workflow?.id,
     needsNegative: fields[1].isNotEmpty,
   )) {
@@ -94,7 +95,7 @@ Future<void> openSchemeCanvas(
     return;
   }
   try {
-    await computer.applyPromptScheme(
+    await computer.canvas.applyPromptScheme(
       positive: fields[0],
       negative: fields[1],
       snapshot: workflow,

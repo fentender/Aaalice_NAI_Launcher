@@ -3,14 +3,14 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
-import 'package:nai_launcher/features/gallery/utils/local_gallery_metadata_resolver.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/features/library/utils/local_gallery_metadata_resolver.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_models.dart';
 import 'package:nai_launcher/features/prompt/schemes/prompt_scheme_source.dart';
 import 'package:nai_launcher/features/prompt/schemes/prompt_scheme_store.dart';
-import 'package:nai_launcher/shared/widgets/common/image_detail/image_detail_data.dart';
+import 'package:nai_launcher/features/library/widgets/image_detail/image_detail_data.dart';
 
 void main() {
   test('reads embedded metadata when the gallery record has none', () async {

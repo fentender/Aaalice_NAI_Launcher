@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/secure_storage_service.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/xai_auth_mode.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/services/provider_adapters/xai/xai_oauth_client.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/services/provider_adapters/xai/xai_oauth_session.dart';

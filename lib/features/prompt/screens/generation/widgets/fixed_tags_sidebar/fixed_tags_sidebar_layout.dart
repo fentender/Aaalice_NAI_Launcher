@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../../../shared/providers/layout_state_provider.dart';
 import '../../../../../../shared/widgets/common/tile_action_button.dart';
 import '../../../../../generation/screens/generation/widgets/sidebar_entry_tile.dart';

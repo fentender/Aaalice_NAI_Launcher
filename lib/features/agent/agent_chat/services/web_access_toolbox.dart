@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 import '../../agent/agent_types.dart';
-import '../../../../core/network/web_access/safe_web_reader.dart';
-import '../../../../core/network/web_access/web_access_models.dart';
-import '../../../../core/network/web_access/web_access_service.dart';
+import '../../../../infrastructure/network/web_access/safe_web_reader.dart';
+import '../../../../infrastructure/network/web_access/web_access_models.dart';
+import '../../../../infrastructure/network/web_access/web_access_service.dart';
 import '../../../../core/utils/app_logger.dart';
 import 'defined_agent_tool.dart';
 

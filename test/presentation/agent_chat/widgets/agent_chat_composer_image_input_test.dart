@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_composer_image_input.dart';
 import 'package:nai_launcher/shared/utils/dropped_file_reader.dart';
-import 'package:nai_launcher/shared/widgets/drop/image_paste_shortcuts.dart';
+import 'package:nai_launcher/app/composition/drop/image_paste_shortcuts.dart';
 
 void main() {
   group('AgentChatImagePasteScope', () {

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/themes/modules/color/palettes/grunge_palette.dart';
-import 'package:nai_launcher/shared/themes/core/layered_surface_style.dart';
+import 'package:nai_launcher/design_system/theme/modules/color/palettes/grunge_palette.dart';
+import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/prompt_action_overlay.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/prompt_weight_controls.dart';
 

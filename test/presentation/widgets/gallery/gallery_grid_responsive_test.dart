@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/local_image_record.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/draggable_image_card.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_grid.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/local_image_card_3d.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/draggable_image_card.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/gallery_grid.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/local_image_card_3d.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 void main() {

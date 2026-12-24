@@ -10,7 +10,7 @@ import 'tag_editor_view.dart';
 import 'nai_syntax_controller.dart';
 import 'prompt_viewport_actions.dart';
 import '../../../../shared/widgets/common/themed_confirm_dialog.dart';
-import '../../../../shared/widgets/common/weight_adjust_toolbar.dart';
+import 'weight_adjust_toolbar.dart';
 
 /// Keeps the text editor mounted so its viewport and native editing state
 /// survive mode switches. Tag edits are transactions on the same controller.

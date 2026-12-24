@@ -10,7 +10,7 @@ import '../../../../core/utils/app_logger.dart';
 import '../../../../core/utils/locale_provider.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../utils/prompt_edit_document.dart';
-import '../../../../core/network/proxy_settings_provider.dart';
+import '../../../../infrastructure/network/proxy_settings_provider.dart';
 import '../../../agent/prompt_assistant/models/agent_protocol.dart';
 import '../models/assistant_model_capability.dart';
 import '../../data/models/prompt_assistant/prompt_assistant_models.dart';

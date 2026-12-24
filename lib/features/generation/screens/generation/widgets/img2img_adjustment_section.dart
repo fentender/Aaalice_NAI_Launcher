@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/constants/api_constants.dart';
-import '../../../../../core/platform/platform_capabilities.dart';
+import '../../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../../desktop/presentation/screens/dlss/dlss_enhancement_panel.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../data/models/image/image_params.dart';
 import '../../../providers/generation/generation_params_notifier.dart';
 import '../../../providers/generation/generation_request_resolution.dart';
-import '../../../providers/generation/image_workflow_controller.dart';
+import '../../../../creation/application/image_workflow_controller.dart';
 import '../../../../../shared/widgets/common/ink_host.dart';
 import '../../../../../shared/widgets/common/themed_slider.dart';
 import 'img2img_panel_data.dart';

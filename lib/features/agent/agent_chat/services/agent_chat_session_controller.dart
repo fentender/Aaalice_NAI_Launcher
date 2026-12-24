@@ -14,7 +14,7 @@ import '../../agent/harness/session/session_types.dart'
 import '../../agent/resources/agent_chat_resource_reference.dart';
 import '../../agent/resources/agent_chat_resource_reference_codec.dart';
 import '../../../../core/constants/storage_keys.dart';
-import '../../../../core/storage/local_storage_service.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../generation/data/models/inpaint/inpaint_draft.dart';
 import '../models/agent_chat_prompt_envelope.dart';

@@ -5,7 +5,7 @@ import 'package:nai_launcher/features/agent/agent/skill_catalog.dart';
 import 'package:nai_launcher/features/settings/cloud_sync/content_selection.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/settings/screens/cloud_sync/cloud_sync_content_selection_dialog.dart';
-import 'package:nai_launcher/shared/themes/core/layered_surface_style.dart';
+import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
 
 void main() {
   for (final width in const [320.0, 600.0, 840.0, 1180.0, 1600.0]) {

@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt/random_preset.dart';
-import 'package:nai_launcher/shared/adaptive/adaptive_presenter.dart';
-import 'package:nai_launcher/shared/themes/core/layered_surface_style.dart';
+import 'package:nai_launcher/design_system/layouts/adaptive_presenter.dart';
+import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
 import '../../../../../../shared/widgets/common/app_toast.dart';
 import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
 

@@ -7,22 +7,22 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../gallery/cache/local_file_image.dart';
-import '../../../../core/database/utils/lru_cache.dart';
-import '../../../../core/utils/local_file_identity.dart';
+import '../../../../design_system/local_file_image.dart';
+import '../../../../infrastructure/database/utils/lru_cache.dart';
+import '../../../../infrastructure/filesystem/local_file_identity.dart';
 import '../../../generation/utils/nai_resolution_adapter.dart';
-import '../../../gallery/data/models/gallery/local_image_record.dart';
-import '../../../gallery/data/services/image_metadata_service.dart';
+import '../../../library/data/models/gallery/local_image_record.dart';
+import '../../../library/data/services/image_metadata_service.dart';
 import '../../../../desktop/presentation/providers/krita/krita_bridge_notifier.dart';
 import '../../../settings/providers/mosaic_settings_provider.dart';
 import '../../../settings/providers/watermark_settings_provider.dart';
-import '../../../generation/services/image_send_action_dispatcher.dart';
-import '../../../gallery/utils/image_detail_opener.dart';
-import '../../../../shared/widgets/common/image_card_context_menu.dart';
+import '../../../../app/composition/workflows/image_send_action_dispatcher.dart';
+import '../../../library/utils/image_detail_opener.dart';
+import '../../../library/widgets/image_card/image_card_context_menu.dart';
 import '../../../../shared/widgets/common/image_card_hover_motion.dart';
-import '../../../../shared/widgets/common/image_detail/file_image_detail_data.dart';
-import '../../../gallery/widgets/gallery/draggable_image_card.dart';
-import '../../../gallery/widgets/gallery/local_image_context_menu.dart';
+import '../../../library/widgets/image_detail/file_image_detail_data.dart';
+import '../../../library/widgets/gallery/draggable_image_card.dart';
+import '../../../library/widgets/gallery/local_image_context_menu.dart';
 
 typedef AgentChatToolResultAspect = ({
   LocalFileIdentity identity,

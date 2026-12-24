@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../shared/themes/theme_extension.dart';
+import '../../../../design_system/theme/theme_extension.dart';
 import '../../../../shared/widgets/common/keyboard_dismiss_region.dart';
 import 'mobile_generation_controller.dart';
 import '../../../artwork/screens/generation/studio_dock.dart';
@@ -131,6 +131,7 @@ class _MobileGenerationWorkspaceState
                             ImagePreviewWidget(
                               key: _previewKey,
                               immersive: true,
+                              showOfflineReason: false,
                               openChat: controller.openAgentChat,
                             ),
                             MobileGenerationGestureFeedback(

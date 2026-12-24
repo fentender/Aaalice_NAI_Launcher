@@ -6,15 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:nai_launcher/core/constants/api_constants.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/nai_image_metadata.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
-import 'package:nai_launcher/features/gallery/data/models/metadata/metadata_import_options.dart';
+import 'package:nai_launcher/features/library/data/models/metadata/metadata_import_options.dart';
 import 'package:nai_launcher/l10n/app_localizations_en.dart';
 import 'package:nai_launcher/features/prompt/providers/fixed_tags_provider.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
-import 'package:nai_launcher/features/gallery/utils/metadata_import_coordinator.dart';
+import 'package:nai_launcher/features/library/utils/metadata_import_coordinator.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

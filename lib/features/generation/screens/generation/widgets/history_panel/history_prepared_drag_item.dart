@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../../core/utils/image_share_sanitizer.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../providers/image_generation_provider.dart';
-import '../../../../../../shared/widgets/common/draggable_memory_image.dart';
+import '../../../../../library/widgets/image_card/draggable_memory_image.dart';
 
 class HistoryPreparedDragItem extends StatelessWidget {
   const HistoryPreparedDragItem({

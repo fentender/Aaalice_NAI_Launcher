@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../utils/prompt_edit_document.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import 'tag_editor_weight_style.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 
 /// Displays the existing wrapper without rewriting or distributing its weight.
 class TagEditorWeightLabel extends StatefulWidget {

@@ -4,8 +4,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../data/datasources/remote/github_api_service.dart';
 import '../data/models/version/version_info.dart';
-import '../../../core/platform/platform_capabilities.dart';
-import '../../../core/storage/local_storage_service.dart';
+import '../../../infrastructure/platform/platform_capabilities.dart';
+import '../../../infrastructure/storage/local_storage_service.dart';
 import 'app_installation_service.dart';
 
 part 'update_check_service.g.dart';

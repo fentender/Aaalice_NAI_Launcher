@@ -4,21 +4,21 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:image/image.dart' as image_lib;
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
 import 'package:nai_launcher/core/save_naming/image_save_naming.dart';
-import 'package:nai_launcher/features/gallery/save_naming/save_name_context.dart';
+import 'package:nai_launcher/features/library/save_naming/save_name_context.dart';
 import 'package:nai_launcher/core/services/system_gallery_publisher.dart';
-import 'package:nai_launcher/features/gallery/utils/image_save_utils.dart';
+import 'package:nai_launcher/features/library/utils/image_save_utils.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_index_admission.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/gallery_index_admission.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/nai_image_metadata.dart';
 import 'package:nai_launcher/features/prompt/data/services/fixed_tag/fixed_tag_usage_record_store.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/unified_metadata_parser.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_models.dart';
-import 'package:nai_launcher/features/generation/screens/generation/services/generation_result_saver.dart';
-import 'package:nai_launcher/shared/widgets/common/image_detail/image_detail_data.dart';
+import 'package:nai_launcher/features/library/services/generation_result_saver.dart';
+import 'package:nai_launcher/features/library/widgets/image_detail/image_detail_data.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
@@ -474,10 +474,10 @@ void main() {
 
     const entries = [
       ...pages,
-      'lib/features/generation/screens/generation/services/generation_save_service.dart',
-      'lib/features/generation/screens/generation/services/generation_image_batch_actions.dart',
-      'lib/features/generation/screens/generation/services/generated_image_file_link.dart',
-      'lib/shared/widgets/common/image_card_actions.dart',
+      'lib/features/library/presentation/generation_save_service.dart',
+      'lib/app/composition/workflows/generation_image_batch_actions.dart',
+      'lib/features/library/services/generated_image_file_link.dart',
+      'lib/features/library/widgets/image_card/image_card_actions.dart',
     ];
     for (final entry in entries) {
       final source = File(entry).readAsStringSync();

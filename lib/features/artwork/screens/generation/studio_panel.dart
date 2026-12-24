@@ -1234,13 +1234,13 @@ extension _StudioPanel on _StudioEditorState {
   }
 
   Widget rawUsage() {
-    final pc = ref.watch(localGenerationProvider);
+    if (isCanvas) ref.watch(localGenerationProvider);
     final negative = field.isOdd;
     // 电脑工作流没有分词器信息，沿用画布当前模型的估算口径。
     final current = ref.watch(generationParamsNotifierProvider);
     final ({String positive, String negative}) prompt;
     if (isCanvas) {
-      prompt = pc.canvasPrompts(current);
+      prompt = ref.read(canvasPromptProvider.notifier).expandedForGeneration(current);
     } else {
       final draft = doc.replaceField(field, session!.controller.text) ?? doc;
       final fields = draft.effectiveFields;
@@ -1276,7 +1276,7 @@ extension _StudioPanel on _StudioEditorState {
       decoration: InputDecoration(
         hintText: side(field),
         filled: true,
-        fillColor: inputSurfaceFillColor(CreationTheme.of(context).colorScheme),
+        fillColor: inputSurfaceFillColor(Theme.of(context).colorScheme),
       ),
     ),
   );

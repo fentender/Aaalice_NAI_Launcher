@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -10,26 +11,21 @@ import 'package:path/path.dart' as p;
 import 'package:hive_ce/hive.dart' show HiveError;
 
 import '../../../../core/services/file_export_service.dart';
-import '../../../../core/storage/secure_storage_service.dart';
-import '../../../artwork/studio_library.dart';
-import '../../../gallery/data/services/metadata/comfy_generation_metadata.dart';
-import '../../../prompt/utils/prompt_effective_params.dart';
-import '../../data/datasources/remote/image_peer.dart';
-import '../../data/datasources/remote/local_image_api.dart';
+import '../../../../infrastructure/storage/secure_storage_service.dart';
+import '../../../prompt/application/studio_library.dart';
+import '../../../library/data/services/metadata/comfy_generation_metadata.dart';
+import '../../../../infrastructure/gateway/image_peer.dart';
+import '../../../../infrastructure/gateway/local_image_api.dart';
 import '../../data/models/image/image_params.dart';
 import '../image_generation_provider.dart';
-import '../../../prompt/providers/alias_resolver_service.dart';
-import '../../../prompt/providers/fixed_tags_provider.dart';
 import '../../../prompt/providers/prompt_config_provider.dart';
-import '../../../prompt/providers/studio_presets.dart';
-import 'image_workflow_controller.dart';
-import '../../../gallery/data/services/metadata/unified_metadata_parser.dart';
+import '../../../creation/application/image_workflow_controller.dart';
+import '../../../library/data/services/metadata/unified_metadata_parser.dart';
 import 'computer_connection.dart';
 import 'computer_job.dart';
 import 'computer_delivery.dart';
 import 'local_workflow_draft.dart';
-import 'creation_parameters.dart';
-import 'resolved_canvas_prompt_provider.dart';
+import '../../../creation/application/computer_canvas.dart';
 
 // 面板关闭后仍由同一控制器收取图片，避免重新打开时再次提交。
 final localGenerationProvider =
@@ -77,10 +73,6 @@ typedef LocalVideoOutput = ({String resource, String filename});
 typedef ComputerSettlement =
     Future<void> Function(String owner, GenerationOutcome outcome);
 
-class CanvasParameterLockException extends FormatException {
-  const CanvasParameterLockException(super.message);
-}
-
 GenerationOutcome localGenerationFallbackOutcome({
   required String? jobId,
   required LocalPhase phase,
@@ -99,11 +91,24 @@ GenerationOutcome localGenerationFallbackOutcome({
 class LocalGenerationController extends ChangeNotifier {
   LocalGenerationController(this._ref);
 
-  static const _selectionKey = 'theworld.canvasSelection';
   final Ref _ref;
+  late final canvas = ComputerCanvas(
+    _ref,
+    models: () => models,
+    choices: () => canvasChoices,
+    connected: () => connected,
+    hasForegroundWork: () => busy || hasJob || restoringConnection,
+    persistSelection: persistCanvasSelection,
+    onChanged: notifyListeners,
+  );
   late final _connection = ComputerConnection(() => _storage);
   late final _job = ComputerJob(_storage);
-  late final _delivery = ComputerDelivery(_ref, _connection);
+  late final _delivery = ComputerDelivery(
+    _connection,
+    (images, {source, batchId}) => _ref
+        .read(imageGenerationNotifierProvider.notifier)
+        .registerBatch(images, source: source, batchId: batchId),
+  );
   LocalImageApi? get _api => _connection.api;
   LocalPhase _phase = LocalPhase.idle;
   bool _uploadingImage = false;
@@ -114,40 +119,8 @@ class LocalGenerationController extends ChangeNotifier {
   Map<String, ComputerProgress> get watching => Map.unmodifiable(_watching);
   bool get trackingAgent => _watching.isNotEmpty;
   Map<String, List<Object>> _results = const {};
-  String? _selection;
   bool _restored = false;
   Future<void>? _restoring;
-  final _drafts = <LocalImageModel, LocalWorkflowDraft>{};
-  final _variantByOperation = <String, String>{};
-  final _pins = <String, Set<String>>{};
-  Set<String> _canvasLocks = const {};
-  Set<String> get canvasLocks => _canvasLocks;
-
-  void toggleModelLock() {
-    final next = {..._canvasLocks};
-    if (!next.add('model')) next.remove('model');
-    _canvasLocks = next;
-    notifyListeners();
-  }
-
-  CreationParameters? canvasParameters(
-    ImageWorkflowState workflow,
-    ImageParams params,
-  ) {
-    final draft = canvasDraft(canvasOperation(workflow, params));
-    if (draft == null || draft.model.canvas == null) return null;
-    return draft.parameters.withLocks(_canvasLocks);
-  }
-
-  void applyParameters(
-    LocalWorkflowDraft draft,
-    CreationParameters parameters,
-  ) {
-    draft.applyParameters(parameters);
-    _canvasLocks = parameters.locks;
-    notifyListeners();
-  }
-
   Map<String, dynamic>? showcase(String id) =>
       _connection.activeCatalog?.showcase[id] ?? _api?.showcase[id];
 
@@ -192,284 +165,16 @@ class LocalGenerationController extends ChangeNotifier {
   String? get creationTask => _job.origin?.project;
   String? get queueTask => _job.owner;
   String get target => _connection.target!;
+  String? get pairingTarget => _connection.target;
   bool get canCancel =>
       _phase == LocalPhase.pending || _phase == LocalPhase.running;
-
-  /// 选择保存在本机。
-  String? get selection => _selection;
-
-  Set<String> get pinnedTerms =>
-      Set.unmodifiable(_pins[selection] ?? const <String>{});
-
-  void toggleTerm(String value) {
-    final terms = _pins.putIfAbsent(selection!, () => <String>{});
-    if (!terms.add(value)) terms.remove(value);
-    notifyListeners();
-  }
 
   Map<String, String> get canvasChoices =>
       _connection.activeCatalog?.choices ?? const {};
 
-  String canvasOperation(ImageWorkflowState workflow, ImageParams params) =>
-      switch (workflow.mode) {
-        ImageWorkflowMode.upscale => 'upscale',
-        ImageWorkflowMode.inpaint => 'inpaint',
-        ImageWorkflowMode.enhance => 'enhance',
-        ImageWorkflowMode.base =>
-          params.sourceImage == null ? 'txt2img' : 'img2img',
-      };
-
-  List<LocalImageModel> canvasWorkflows(String operation) => [
-    for (final model in models)
-      if (operation == 'upscale'
-          ? model.canvas?.operation == 'upscale'
-          : model.canvas == null
-          ? operation == 'txt2img' && selection == '#${model.id}'
-          : model.canvas!.model == selection &&
-                model.canvas!.operation == operation)
-        model,
-  ];
-
-  LocalWorkflowDraft? canvasDraft(String operation) {
-    final workflows = canvasWorkflows(operation);
-    final model =
-        workflows
-            .where((m) => m.id == _variantByOperation[operation])
-            .firstOrNull ??
-        workflows.firstOrNull;
-    return model == null
-        ? null
-        : _drafts.putIfAbsent(model, () => LocalWorkflowDraft(model));
-  }
-
-  void selectWorkflow(String operation, String id) {
-    _variantByOperation[operation] = id;
-    notifyListeners();
-  }
-
-  Future<void> selectCanvas(String selection) async {
-    _selection = selection;
-    notifyListeners();
-    await _storage.write(_selectionKey, selection);
-  }
-
-  bool hasReceiptWorkflow(LocalGenerationReceipt receipt) =>
-      models.any((model) => model.id == receipt.workflow);
-
-  bool acceptsSchemePrompt(String? workflow, {required bool needsNegative}) {
-    final model = workflow == null
-        ? canvasDraft('txt2img')?.model
-        : models.where((model) => model.id == workflow).firstOrNull;
-    final canvas = model?.canvas;
-    return canvas?.operation == 'txt2img' &&
-        canvas!.bindings.containsKey('prompt') &&
-        (!needsNegative || canvas.bindings.containsKey('negative_prompt'));
-  }
-
-  String? _seedField(LocalWorkflowDraft draft, CreationParameters parameters) {
-    final marked = draft.model.inputs
-        .where((field) => field['random_seed'] == true)
-        .firstOrNull;
-    final id = marked == null ? 'seed' : marked['id'] as String;
-    return parameters.fields.containsKey(id) ? id : null;
-  }
-
-  bool applyCanvasSeed(int seed) {
-    if (seed < 0) throw const FormatException('seed');
-    if (_canvasLocks.contains('seed')) {
-      throw const CanvasParameterLockException('seed');
-    }
-    // 未选择电脑模型时，预览对应的是生成页自身的参数。
-    if (selection == null && !connected && models.isEmpty) {
-      final notifier = _ref.read(generationParamsNotifierProvider.notifier);
-      if (notifier.isSeedLocked) {
-        throw const CanvasParameterLockException('seed');
-      }
-      notifier.updateSeed(seed);
-      return true;
-    }
-    final params = _ref.read(generationParamsNotifierProvider);
-    final flow = _ref.read(imageWorkflowControllerProvider);
-    final draft = canvasDraft(canvasOperation(flow, params));
-    if (draft == null) return false;
-    final current = draft.parameters.withLocks(_canvasLocks);
-    final field = _seedField(draft, current);
-    if (field == null) return false;
-    if (_canvasLocks.contains(field)) {
-      throw CanvasParameterLockException(field);
-    }
-    applyParameters(draft, current.change({field: seed}));
-    return true;
-  }
-
-  LocalWorkflowParameters? get canvasTextParameters {
-    final draft = canvasDraft('txt2img');
-    if (draft == null || draft.model.canvas == null) return null;
-    final model = draft.model;
-    final parameters = draft.parameters;
-    final values = parameters.workflowValues;
-    final seed = values[_seedField(draft, parameters)];
-    return (
-      id: model.id,
-      name: model.canvas!.name,
-      values: Map.unmodifiable(values),
-      outputs: [
-        for (final output in model.outputs)
-          if (draft.includesOutput(output['id'] as String))
-            output['id'] as String,
-      ],
-      seed: seed is int && seed >= 0 ? seed : null,
-    );
-  }
-
-  /// 先检查提示词和参数，再将方案一起应用到文生图画布。
-  Future<void> applyPromptScheme({
-    required String positive,
-    required String negative,
-    required LocalWorkflowParameters? snapshot,
-    required int? seed,
-  }) async {
-    if (busy || hasJob) throw const FormatException('电脑任务仍在进行');
-    final resolved = _ref.read(resolvedCanvasPromptProvider.notifier);
-    resolved.checkReplacement(positive: positive, negative: negative);
-    final draft = snapshot == null ? null : _prepareSchemeDraft(snapshot, seed);
-    final destination = draft ?? canvasDraft('txt2img');
-    if (destination != null) _checkRestoredParameters(destination);
-
-    _ref.read(imageWorkflowControllerProvider.notifier).clearSourceImage();
-    resolved.usePrompt(positive: positive, negative: negative, resolved: true);
-    if (draft != null) {
-      final model = draft.model;
-      final canvas = model.canvas!;
-      _drafts[model] = draft;
-      _variantByOperation[canvas.operation] = model.id;
-      await selectCanvas(canvas.model);
-    }
-  }
-
-  LocalWorkflowDraft _prepareSchemeDraft(
-    LocalWorkflowParameters snapshot,
-    int? seed,
-  ) {
-    final model = models.firstWhere((model) => model.id == snapshot.id);
-    final draft = LocalWorkflowDraft(model);
-    final parameters = draft.parameters;
-    final seedField = _seedField(draft, parameters);
-    if (seed != null && (seedField == null || seed < 0)) {
-      throw const FormatException('seed');
-    }
-    final savedSeed = seed ?? _drafts[model]?.parameters.values[seedField];
-    final values = <String, Object>{
-      for (final entry in snapshot.values.entries)
-        if (parameters.fields.containsKey(entry.key) &&
-            entry.key != seedField &&
-            entry.key != 'batch_size' &&
-            entry.value != null)
-          entry.key: entry.value as Object,
-      if (seedField != null && savedSeed != null) seedField: savedSeed,
-    };
-    final tier = snapshot.values['creation_mode'];
-    draft.applyParameters(
-      parameters.change(
-        values,
-        tier: parameters.modes.containsKey(tier) ? tier as String : null,
-      ),
-    );
-    final outputs = snapshot.outputs.toSet();
-    if (outputs.isEmpty ||
-        !outputs.every(
-          (id) => model.outputs.any((output) => output['id'] == id),
-        )) {
-      throw const FormatException('outputs');
-    }
-    for (final output in model.outputs) {
-      final id = output['id'] as String;
-      draft.selectOutput(id, outputs.contains(id));
-    }
-    return draft;
-  }
-
-  Future<void> restoreReceipt(LocalGenerationReceipt receipt) async {
-    if (busy || hasJob || restoringConnection) {
-      throw const FormatException('电脑任务仍在进行');
-    }
-    final model = models.where((m) => m.id == receipt.workflow).firstOrNull;
-    if (model == null) throw FormatException(receipt.workflow);
-    final canvas = model.canvas;
-    final draft = LocalWorkflowDraft(model)..restore(receipt);
-    if (!model.outputs.any(
-      (output) => draft.includesOutput(output['id'] as String),
-    )) {
-      // 目录更新移除了旧输出时，使用该工作流现在声明的默认输出。
-      for (final output in model.outputs) {
-        if (output['default'] == true) {
-          draft.selectOutput(output['id'] as String, true);
-        }
-      }
-    }
-    final parameters = draft.parameters;
-    if (receipt.seed case final seed? when seed >= 0) {
-      if (_seedField(draft, parameters) case final field?) {
-        draft.applyParameters(parameters.change({field: seed}));
-      }
-    }
-    final prompts = ComfyGenerationMetadata.boundPrompts(receipt);
-    final hasPrompts = prompts.positive != null || prompts.negative != null;
-    final resolved = _ref.read(resolvedCanvasPromptProvider.notifier);
-    if (hasPrompts) {
-      resolved.checkReplacement(
-        positive: prompts.positive,
-        negative: prompts.negative,
-      );
-    }
-    _checkRestoredParameters(draft);
-
-    _drafts[model] = draft;
-    if (canvas != null) {
-      _variantByOperation[canvas.operation] = model.id;
-    }
-    if (hasPrompts) {
-      resolved.usePrompt(
-        positive: prompts.positive,
-        negative: prompts.negative,
-        resolved: true,
-      );
-    }
-    if (canvas?.operation == 'upscale') {
-      notifyListeners();
-    } else {
-      await selectCanvas(canvas?.model ?? '#${model.id}');
-    }
-  }
-
-  void _checkRestoredParameters(LocalWorkflowDraft draft) {
-    final model = draft.model;
-    final canvas = model.canvas;
-    final params = _ref.read(generationParamsNotifierProvider);
-    final flow = _ref.read(imageWorkflowControllerProvider);
-    final selectsModel = canvas?.operation != 'upscale';
-    final operation = !selectsModel
-        ? 'upscale'
-        : canvasOperation(flow, params);
-    final currentDraft = canvasDraft(operation);
-    final current = currentDraft?.parameters;
-    final next = draft.parameters;
-    final currentSeed = current == null
-        ? null
-        : current.values[_seedField(currentDraft!, current)];
-    for (final lock in _canvasLocks) {
-      final changed = switch (lock) {
-        'model' =>
-            selectsModel &&
-            selection != (canvas?.model ?? '#${model.id}'),
-        'mode' => current?.mode != next.mode,
-        'ratio' => current?.width != next.width || current?.height != next.height,
-        'seed' => currentSeed != next.values[_seedField(draft, next)],
-        _ => current?.values[lock] != next.values[lock],
-      };
-      if (changed) throw CanvasParameterLockException(lock);
-    }
-  }
+  @protected
+  Future<void> persistCanvasSelection(String selection) =>
+      _storage.write(ComputerCanvas.selectionStorageKey, selection);
 
   bool get busy => switch (_phase) {
     LocalPhase.idle ||
@@ -495,7 +200,7 @@ class LocalGenerationController extends ChangeNotifier {
     if (busy || _api != null) return;
     await _run(LocalPhase.idle, () async {
       if (!_restored) {
-        _selection = await _storage.read(_selectionKey);
+        await canvas.restoreSelection();
         if (!_ref.mounted) return;
         _restored = true;
       }
@@ -521,102 +226,30 @@ class LocalGenerationController extends ChangeNotifier {
 
   void _resetCatalog() {
     _watching.clear();
-    _reconcileDrafts();
+    canvas.reconcileCatalog();
     _results = const {};
-  }
-
-  void _reconcileDrafts() {
-    final current = models.toSet();
-    _drafts.removeWhere((model, _) => !current.contains(model));
-    if (_selection == null || _selection!.isEmpty) {
-      _selection = canvasChoices.keys.firstOrNull;
-    }
   }
 
   Future<void> connect(String address, String code) async {
     if (_restoring case final restoring?) await restoring;
-    if (busy || hasJob) return;
+    if (busy || hasJob || _job.submittingAgent) return;
     await _run(LocalPhase.connecting, () async {
       final changed = await _connection.connect(address, code);
       _resetCatalog();
       if (changed) {
-        _variantByOperation.clear();
-        _canvasLocks = const {};
-        _pins.clear();
+        canvas.resetWorkflowPreferences();
+        await _job.useAgentTarget(target);
       }
       _setPhase(LocalPhase.idle);
     });
   }
 
   Future<void> refresh() async {
-    if (busy || hasJob || !connected) return;
+    if (busy || hasJob || _job.submittingAgent || !connected) return;
     await _run(LocalPhase.connecting, () async {
       await _connection.refresh();
-      _reconcileDrafts();
+      canvas.reconcileCatalog();
       _setPhase(LocalPhase.idle);
-    });
-  }
-
-  ({String positive, String negative}) canvasPrompts(
-    ImageParams params, {
-    LocalImageModel? workflow,
-  }) {
-    final resolved = _ref.read(resolvedCanvasPromptProvider);
-    final keepPositive = resolved.positive == params.prompt;
-    final keepNegative = resolved.negative == params.negativePrompt;
-    if (keepPositive && keepNegative) {
-      return (positive: params.prompt, negative: params.negativePrompt);
-    }
-    final effective = effectivePromptParams(params);
-    final current =
-        workflow ??
-        canvasDraft(
-          canvasOperation(_ref.read(imageWorkflowControllerProvider), params),
-        )?.model;
-    final fixedTags = CanvasPresets(
-      _ref.read(studioShelfProvider),
-      _ref.read(fixedTagsNotifierProvider).entries,
-      studioModel(current?.canvas?.model, workflow: current?.id),
-    );
-    final aliases = _ref.read(aliasResolverServiceProvider.notifier);
-    String expand(List<String> parts, int side) {
-      final text = parts
-          .where((part) => part.trim().isNotEmpty)
-          .map(aliases.resolveAliases)
-          .join(', ');
-      return fixedTags.expand(text, side);
-    }
-
-    final present = effective.prompt.split(',').map((s) => s.trim()).toSet();
-    return (
-      positive: keepPositive
-          ? params.prompt
-          : expand([
-              effective.prompt,
-              ...pinnedTerms.where((term) => !present.contains(term)),
-            ], 0),
-      negative: keepNegative
-          ? params.negativePrompt
-          : expand([effective.negativePrompt], 1),
-    );
-  }
-
-  LocalWorkflowRequest prepareCanvas(
-    ImageWorkflowState workflow,
-    ImageParams params,
-  ) {
-    final operation = canvasOperation(workflow, params);
-    final draft = canvasDraft(operation);
-    if (draft == null) throw FormatException(operation);
-    if (workflow.focusedInpaintEnabled || workflow.isOutpaint) {
-      throw const FormatException('电脑工作流仅支持整张原图与等尺寸蒙版');
-    }
-    final prompts = canvasPrompts(params, workflow: draft.model);
-    return draft.snapshot({
-      'prompt': prompts.positive,
-      'negative_prompt': prompts.negative,
-      'image': params.sourceImage,
-      'mask': params.maskImage,
     });
   }
 
@@ -628,11 +261,16 @@ class LocalGenerationController extends ChangeNotifier {
     bool agent = false,
   }) => _submit(
     () async {
-      final draft = canvasDraft(canvasOperation(workflow, params))!;
+      final operation = canvas.canvasOperation(workflow, params);
+      final draft = canvas.canvasDraft(operation);
+      if (draft == null) throw FormatException(operation);
       if (!agent &&
           draft.model.canvas?.bindings.containsKey('prompt') == true &&
           _ref.read(randomPromptModeProvider)) {
         final initialWorkflow = _ref.read(imageWorkflowControllerProvider);
+        final initialParams = _ref.read(generationParamsNotifierProvider);
+        final initialSelection = canvas.selection;
+        final initialValues = draft.parameters.encode();
         final String prompt;
         try {
           prompt = await _ref
@@ -643,8 +281,16 @@ class LocalGenerationController extends ChangeNotifier {
                     task?.cancellationRequested != true &&
                     _ref.read(imageWorkflowControllerProvider) ==
                         initialWorkflow &&
-                    canvasDraft(canvasOperation(workflow, params))?.model.id ==
-                        draft.model.id &&
+                    identical(
+                      _ref.read(generationParamsNotifierProvider),
+                      initialParams,
+                    ) &&
+                    canvas.selection == initialSelection &&
+                    identical(canvas.canvasDraft(operation), draft) &&
+                    const DeepCollectionEquality().equals(
+                      draft.parameters.encode(),
+                      initialValues,
+                    ) &&
                     _ref.read(randomPromptModeProvider),
               );
         } on LibraryUnavailable {
@@ -655,14 +301,9 @@ class LocalGenerationController extends ChangeNotifier {
         if (prompt.isEmpty) {
           throw const FormatException('抽词没有应用新的提示词');
         }
-        params = params.copyWith(
-          prompt: prompt,
-          negativePrompt: _ref
-              .read(generationParamsNotifierProvider)
-              .negativePrompt,
-        );
+        params = _ref.read(generationParamsNotifierProvider);
       }
-      return prepareCanvas(workflow, params);
+      return canvas.prepareCanvas(workflow, params);
     },
     task: task,
     agent: agent,
@@ -679,43 +320,46 @@ class LocalGenerationController extends ChangeNotifier {
     LocalWorkflowRequest request, {
     required String owner,
     required ComputerSettlement settle,
+    required ({int count, double interval}) statusRetry,
     GenerationTask? task,
   }) => _submit(
     () => request,
     association: (id: owner, settle: settle),
+    statusRetry: statusRetry,
     task: task,
   );
 
   Future<GenerationOutcome> _submit(
     FutureOr<LocalWorkflowRequest> Function() prepare, {
     ({String id, ComputerSettlement settle})? association,
+    ({int count, double interval})? statusRetry,
     LocalImageOrigin? origin,
     GenerationTask? task,
     bool agent = false,
   }) async {
     final run = task ?? GenerationTask();
-    if (busy || hasJob) return run.finish(const GenerationBusy());
+    if (busy || hasJob || _job.submittingAgent) {
+      return run.finish(const GenerationBusy());
+    }
     if (!connected) return run.finish(const GenerationRejected('电脑未连接'));
     return _execute(run, association, () async {
       if (run.cancellationRequested) return false;
       _results = const {};
       final request = await prepare();
       if (run.cancellationRequested) return false;
-      final model = models
-          .where((m) => m.id == request.workflow)
-          .firstOrNull;
+      final model = models.where((m) => m.id == request.workflow).firstOrNull;
       if (model == null) throw FormatException(request.workflow);
       final canvas = model.canvas;
       final source = canvas?.operation == 'upscale'
           ? request.inputs[canvas!.bindings['image']] as Uint8List?
           : null;
-      final resource = source == null ? null : _connection.resources[source];
+      final resource = source == null ? null : _connection.resourceFor(source);
       final uploadsImage = _hasInlineImageUpload(request, canvas, resource);
       if (_uploadingImage != uploadsImage) {
         _uploadingImage = uploadsImage;
         if (_ref.mounted) notifyListeners();
       }
-      await _job.submit(
+      return _job.submit(
         _api!,
         agent ? request.forAgent(model) : request,
         canvas,
@@ -723,24 +367,32 @@ class LocalGenerationController extends ChangeNotifier {
         origin,
         source == null ? null : _sourceInfo(source),
         resource,
+        target: target,
         agent: agent,
+        task: run,
       );
-      return true;
-    });
+    }, statusRetry: statusRetry);
   }
 
   Future<GenerationOutcome> resume({
     required ComputerSettlement settle,
+    ({int count, double interval})? statusRetry,
     GenerationTask? task,
   }) async {
     final run = task ?? GenerationTask();
     if (busy) return run.finish(const GenerationBusy());
-    return _execute(run, _association(settle), () async {
-      if (!connected && _job.id != null) {
-        await _connectSaved((await _connection.saved())!);
-      }
-      return true;
-    }, resuming: true);
+    return _execute(
+      run,
+      _association(settle),
+      () async {
+        if (!connected && _job.id != null) {
+          await _connectSaved((await _connection.saved())!);
+        }
+        return true;
+      },
+      resuming: true,
+      statusRetry: statusRetry,
+    );
   }
 
   ({String id, ComputerSettlement settle})? _association(
@@ -755,84 +407,81 @@ class LocalGenerationController extends ChangeNotifier {
     ({String id, ComputerSettlement settle})? association,
     Future<bool> Function() begin, {
     bool resuming = false,
+    ({int count, double interval})? statusRetry,
   }) async {
     GenerationOutcome? terminal;
-    await _run(resuming ? LocalPhase.connecting : LocalPhase.submitting, () async {
-      final submitted = await begin();
-      if (!_ref.mounted) return;
-      if (!submitted) {
-        terminal = const GenerationCancelledBeforeStart();
-        return;
-      }
-      final id = _job.id;
-      if (id == null) {
-        terminal = const GenerationRejected('未收到电脑任务编号，请先查看电脑队列');
-        return;
-      }
-      progress = ComputerProgress();
-      _setPhase(LocalPhase.pending);
-      final cancellation = run.bindCancel(() async {
-        if (_job.id == id && canCancel) await cancel();
-      });
-      try {
-        if (!resuming) await _job.persistAccepted();
-      } finally {
-        await cancellation;
-      }
-      run.start(id: id);
-      final updates = _job.track(
-        _api!,
-        retry: association == null
-            ? null
-            : _ref.read(queueStatusRetrySettingsProvider),
-        canRetry: () => _ref.mounted && !run.cancellationRequested,
-      );
-      await for (final result in updates) {
+    await _run(
+      resuming ? LocalPhase.connecting : LocalPhase.submitting,
+      () async {
+        final submitted = await begin();
         if (!_ref.mounted) return;
-        final status = result['status'] as String;
-        progress!.update(result);
-        switch (status) {
-          case 'pending':
-          case 'in_progress':
-            run.stage = status == 'pending'
-                ? GenerationStage.queued
-                : GenerationStage.running;
-            _setPhase(
-              status == 'pending' ? LocalPhase.pending : LocalPhase.running,
-            );
-          case 'completed':
-            run.stage = GenerationStage.collecting;
-            _setPhase(LocalPhase.downloading);
-            final delivered = await _delivery.collect(
-              result['outputs'] as Map<String, dynamic>,
-              result['output_names'] as Map<String, dynamic>,
-              result.containsKey('workflow')
-                  ? LocalGenerationReceipt.fromJson({
-                      ...result,
-                      if (_job.sourceInfo != null)
-                        'upscaleSource': _job.sourceInfo,
-                      if (_job.origin case final origin?)
-                        'studioOrigin': origin.toJson(),
-                    })
-                  : null,
-              _job.comparison,
-              '$target/job/$id',
-              onSaving: () => _setPhase(LocalPhase.saving),
-            );
-            _results = delivered.outputs;
-            terminal = delivered;
-            return;
-          case 'cancelled':
-            terminal = const GenerationRunCancelled();
-            return;
-          case 'failed':
-            terminal = GenerationRunFailed(result['error'] as String);
-            return;
-          default:
-            throw FormatException(status);
+        if (!submitted) {
+          terminal = const GenerationCancelledBeforeStart();
+          return;
         }
-      }
-    });
+        final id = _job.id;
+        if (id == null) {
+          terminal = const GenerationRejected('未收到电脑任务编号，请先查看电脑队列');
+          return;
+        }
+        final api = _api!;
+        final jobTarget = target;
+        progress = ComputerProgress();
+        _setPhase(LocalPhase.pending);
+        await run.bindCancel(() async {
+          if (_job.id == id && canCancel) await cancel();
+        });
+        final updates = _job.track(
+          api,
+          target: jobTarget,
+          retry: association == null ? null : statusRetry,
+          canRetry: () => _ref.mounted && !run.cancellationRequested,
+          task: run,
+        );
+        await for (final result in updates) {
+          if (!_ref.mounted) return;
+          _connection.checkCurrent(api);
+          final status = result['status'] as String;
+          progress!.update(result);
+          switch (status) {
+            case 'pending':
+            case 'in_progress':
+              run.stage = status == 'pending'
+                  ? GenerationStage.queued
+                  : GenerationStage.running;
+              _setPhase(
+                status == 'pending' ? LocalPhase.pending : LocalPhase.running,
+              );
+            case 'completed':
+              run.stage = GenerationStage.collecting;
+              _setPhase(LocalPhase.downloading);
+              final delivered = await _delivery.collect(
+                api,
+                result['outputs'] as Map<String, dynamic>,
+                result['output_names'] as Map<String, dynamic>,
+                _job.receiptFor(result),
+                _job.comparison,
+                _job.batchId(jobTarget),
+                onSaving: () {
+                  run.stage = GenerationStage.saving;
+                  _setPhase(LocalPhase.saving);
+                },
+              );
+              _results = delivered.outputs;
+              terminal = delivered;
+              return;
+            case 'cancelled':
+              terminal = const GenerationRunCancelled();
+              return;
+            case 'failed':
+              terminal = GenerationRunFailed(result['error'] as String);
+              return;
+            default:
+              throw FormatException(status);
+          }
+        }
+      },
+    );
     if (!_ref.mounted) return run.finish(const GenerationDisposed());
     final outcome =
         terminal ??
@@ -852,7 +501,7 @@ class LocalGenerationController extends ChangeNotifier {
     final id = _job.id;
     if (id == null || !canCancel) return;
     try {
-      await _api!.cancel(id);
+      await _job.cancel(_api!, expectedId: id);
     } on DioException catch (e) {
       if (_job.id == id && canCancel) _setPhase(_phase, e.message);
     }
@@ -946,11 +595,11 @@ class LocalGenerationController extends ChangeNotifier {
       final image = data[key];
       if (image is Uint8List) {
         source = _sourceInfo(image);
-        if (_connection.resources[image] case final resource?) {
+        if (_connection.resourceFor(image) case final resource?) {
           data[key] = {'resource': resource};
         }
       } else if (image case {'resource': final String id}) {
-        final receipt = _connection.receipts[id];
+        final receipt = _connection.receiptFor(id);
         if (receipt != null) {
           final meta = ComfyGenerationMetadata.fromReceipt(receipt);
           source =
@@ -969,49 +618,27 @@ class LocalGenerationController extends ChangeNotifier {
         }
       }
     }
-    final String id;
-    try {
-      id = await api.submit(
-        requestId: LocalImageApi.newRequestId(),
-        model: model.id,
-        mode: 'agent',
-        inputs: data,
-        outputs: outputs,
-      );
-    } on UnconfirmedImageSubmission catch (pending) {
-      if (api == _api) _connection.agentJobs[pending.requestId] = source;
-      rethrow;
-    }
-    if (api != _api) throw const FormatException('已更换电脑连接');
-    _connection.agentJobs[id] = source;
+    final id = await _job.submitAgent(
+      api,
+      target: target,
+      model: model.id,
+      inputs: data,
+      outputs: outputs,
+      source: source,
+    );
+    _connection.checkCurrent(api);
     return id;
   }
 
   Future<Map<String, dynamic>> agentStatus(String id) async {
     final api = await _agentConnection();
-    if (!_connection.agentJobs.containsKey(id)) {
-      throw const FormatException('未知助手任务');
-    }
-    final result = await api.status(id);
-    if (api != _api) throw const FormatException('已更换电脑连接');
-    // Agent 可以从多个任务中挑选结果，资源 ID 只在当前连接内有效。
-    if (result['status'] == 'completed' && result.containsKey('workflow')) {
-      final receipt = LocalGenerationReceipt.fromJson({
-        ...result,
-        if (_connection.agentJobs[id] != null)
-          'upscaleSource': _connection.agentJobs[id],
-      });
-      for (final group in (result['outputs'] as Map).values) {
-        for (final item in group as List) {
-          if (item case {
-            'resource': final String key,
-            'type': 'image' || 'mask',
-          }) {
-            _connection.receipts[key] = receipt;
-          }
-        }
-      }
-    }
+    final jobTarget = target;
+    final (:result, :source) = await _job.agentStatus(
+      api,
+      target: jobTarget,
+      id: id,
+    );
+    _connection.rememberAgentOutputs(api, result, source: source);
     return result;
   }
 
@@ -1048,10 +675,7 @@ class LocalGenerationController extends ChangeNotifier {
 
   Future<void> agentCancel(String id) async {
     final api = await _agentConnection();
-    if (!_connection.agentJobs.containsKey(id)) {
-      throw const FormatException('未知助手任务');
-    }
-    await api.cancel(id);
+    await _job.cancelAgent(api, target: target, id: id);
   }
 
   Future<Uint8List> agentResource(String resource) async =>
@@ -1059,10 +683,20 @@ class LocalGenerationController extends ChangeNotifier {
 
   Future<List<GeneratedImage>> deliverAgentImages(
     List<String> resources, {
+    required String deliveryId,
+    required String expectedTarget,
     Uint8List? source,
   }) async {
     final api = await _agentConnection();
-    return _delivery.deliverAgent(api, resources, source: source);
+    if (pairingTarget != expectedTarget) {
+      throw const FormatException('已更换电脑连接');
+    }
+    return _delivery.deliverAgent(
+      api,
+      resources,
+      deliveryId: deliveryId,
+      source: source,
+    );
   }
 
   Future<void> saveVideo(LocalVideoOutput video, String dialogTitle) =>

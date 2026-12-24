@@ -3,12 +3,12 @@ import 'dart:io';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/cache/local_gallery_thumbnail_provider.dart';
+import 'package:nai_launcher/features/library/cache/local_gallery_thumbnail_provider.dart';
 import 'package:nai_launcher/core/utils/byte_format.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/nai_image_metadata.dart';
 import 'package:nai_launcher/shared/widgets/common/image_hover_preview.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/local_image_hover_preview.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/local_image_hover_preview.dart';
 
 void main() {
   testWidgets(

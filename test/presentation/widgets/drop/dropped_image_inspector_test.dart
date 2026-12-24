@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/shared/utils/dropped_file_reader.dart';
-import 'package:nai_launcher/shared/widgets/drop/dropped_image_inspector.dart';
+import 'package:nai_launcher/features/library/services/dropped_image_inspector.dart';
 
 import '../../../helpers/unreachable_loopback.dart';
 

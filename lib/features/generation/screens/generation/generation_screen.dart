@@ -4,16 +4,15 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/platform/platform_capabilities.dart';
-import '../../../../shared/adaptive/adaptive_layout.dart';
+import '../../../../infrastructure/platform/platform_capabilities.dart';
+import '../../../../design_system/layouts/adaptive_layout.dart';
 import '../../providers/generation_layout_mode_provider.dart';
 import '../../providers/generation/local_generation_controller.dart';
 import '../../providers/image_generation_provider.dart';
 import '../../../../shared/providers/layout_state_provider.dart';
-import '../../../../shared/themes/creation_theme.dart';
 import '../../../../shared/widgets/common/owned_scroll_controller.dart';
-import '../../../../shared/widgets/drop/global_drop_handler.dart';
-import '../../../gallery/widgets/raster_cache/raster_cache_boundary.dart';
+import '../../../../app/composition/drop/global_drop_handler.dart';
+import '../../../library/widgets/raster_cache/raster_cache_boundary.dart';
 import 'desktop_layout.dart';
 import 'mobile_layout.dart';
 import 'web_style_layout.dart';
@@ -159,11 +158,8 @@ class _GenerationScreenState extends ConsumerState<GenerationScreen> {
       },
     );
 
-    return Theme(
-      data: CreationTheme.of(context),
-      child: PlatformCapabilities.current.supportsExternalFileDrop
-          ? GlobalDropHandler(child: content)
-          : content,
-    );
+    return PlatformCapabilities.current.supportsExternalFileDrop
+        ? GlobalDropHandler(child: content)
+        : content;
   }
 }

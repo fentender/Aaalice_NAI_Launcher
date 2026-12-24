@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
 import 'package:nai_launcher/features/settings/providers/font_provider.dart';
 
 void main() {

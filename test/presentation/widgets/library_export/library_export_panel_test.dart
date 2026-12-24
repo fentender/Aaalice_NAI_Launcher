@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/shared/widgets/library_export/library_export_panel.dart';
 import 'package:nai_launcher/shared/widgets/library_export/library_selection_controller.dart';
 

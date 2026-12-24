@@ -2,11 +2,11 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_dashboard_snapshot.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_parameter.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_statistics.dart';
-import 'package:nai_launcher/features/gallery/data/services/statistics_service.dart';
-import 'package:nai_launcher/features/gallery/screens/statistics/utils/statistics_formatter.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/gallery_dashboard_snapshot.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/gallery_parameter.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/gallery_statistics.dart';
+import 'package:nai_launcher/features/library/data/services/statistics_service.dart';
+import 'package:nai_launcher/features/library/screens/statistics/utils/statistics_formatter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'statistics_dashboard_harness.dart';

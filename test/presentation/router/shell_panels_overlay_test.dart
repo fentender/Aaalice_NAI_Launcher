@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/queue/storage/queue_state_storage.dart';
 import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store_provider.dart';
 import 'package:nai_launcher/features/queue/storage/replication_queue_storage.dart';
@@ -17,7 +17,7 @@ import 'package:nai_launcher/features/prompt/prompt_assistant/providers/web_acce
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
-import 'package:nai_launcher/app/router/shell_panels_overlay.dart';
+import 'package:nai_launcher/app/shell/shell_panels_overlay.dart';
 import 'package:nai_launcher/features/queue/widgets/queue/queue_management_page.dart';
 
 import '../../helpers/memory_queue_blob_store.dart';
@@ -50,7 +50,7 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(ShellPanelsOverlay)),
     );
-    final pending = ReplicationTask.create(prompt: 'new pending task');
+    final pending = computerQueueTask(prompt: 'new pending task');
     final result = await container
         .read(replicationQueueNotifierProvider.notifier)
         .add(pending);

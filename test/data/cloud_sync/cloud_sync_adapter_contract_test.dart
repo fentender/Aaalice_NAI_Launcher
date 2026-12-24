@@ -6,11 +6,11 @@ import 'package:nai_launcher/desktop/data/services/dlss/dlss_presets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/settings/data/cloud_sync/cloud_sync.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_blacklist.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gallery_blacklist.dart';
 import 'package:nai_launcher/features/settings/data/models/watermark/watermark_settings.dart';
-import 'package:nai_launcher/features/gallery/data/repositories/online_gallery_blacklist_repository.dart';
+import 'package:nai_launcher/features/library/data/repositories/online_gallery_blacklist_repository.dart';
 
 class _TrackingAdapter extends ValidatingCloudSyncDataAdapter {
   _TrackingAdapter(this.id, {this.reject = false});

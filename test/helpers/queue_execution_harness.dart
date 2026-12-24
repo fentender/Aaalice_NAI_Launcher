@@ -14,10 +14,7 @@ ProviderContainer buildControlledQueueContainer(
   List<Override> extraOverrides = const [],
 }) => ProviderContainer(
   overrides: [
-    replicationQueueStorageProvider.overrideWithValue(
-      MemoryReplicationQueueStorage(),
-    ),
-    queueStateStorageProvider.overrideWithValue(MemoryQueueStateStorage()),
+    ...memoryQueueStorageOverrides(),
     notificationSettingsNotifierProvider.overrideWith(
       DisabledNotificationSettingsNotifier.new,
     ),
@@ -31,6 +28,13 @@ ProviderContainer buildControlledQueueContainer(
     ...extraOverrides,
   ],
 );
+
+List<Override> memoryQueueStorageOverrides() => [
+  replicationQueueStorageProvider.overrideWithValue(
+    MemoryReplicationQueueStorage(),
+  ),
+  queueStateStorageProvider.overrideWithValue(MemoryQueueStateStorage()),
+];
 
 class DisabledNotificationSettingsNotifier
     extends NotificationSettingsNotifier {

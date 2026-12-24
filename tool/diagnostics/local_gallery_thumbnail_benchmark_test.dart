@@ -6,7 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/features/gallery/cache/local_gallery_thumbnail_provider.dart';
+import 'package:nai_launcher/features/library/cache/local_gallery_thumbnail_provider.dart';
 import 'package:path/path.dart' as p;
 
 /// Controlled cold-cache benchmark for the retired fixed-JPEG pipeline and

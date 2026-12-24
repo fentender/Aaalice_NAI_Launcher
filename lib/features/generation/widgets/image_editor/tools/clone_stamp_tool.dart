@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/widgets/common/compact_icon_button.dart';
+import '../../../../../design_system/components/compact_icon_button.dart';
 import '../core/editor_state.dart';
 import '../core/history_manager.dart';
 import '../layers/layer_patch_baker.dart';

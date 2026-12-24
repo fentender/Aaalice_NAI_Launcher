@@ -7,7 +7,7 @@ import 'package:nai_launcher/features/prompt/data/models/prompt/random_category.
 import 'package:nai_launcher/features/prompt/data/models/prompt/random_preset.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt/random_tag_group.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt/tag_library.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/prompt/providers/random_preset_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/tag_library_provider.dart';
 

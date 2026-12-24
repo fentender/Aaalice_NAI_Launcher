@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../shared/adaptive/interaction_policy.dart';
-import '../../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../../design_system/layouts/interaction_policy.dart';
+import '../../../../../design_system/theme/core/layered_surface_style.dart';
 
 /// 互斥选项的紧凑胶囊分段，尺寸与配色和 [GenerationToggleButton] 一致。
 class GenerationSegmentedToggle<T> extends StatelessWidget {

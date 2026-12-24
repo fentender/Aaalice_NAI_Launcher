@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../themes/prompt_control_colors.dart';
-import '../../../../shared/themes/theme_extension.dart';
+import '../../../../design_system/theme/theme_extension.dart';
 
 /// Common interaction and tonal states for prompt tabs and source selectors.
 /// The caller owns the action and content; keyboard, focus and touch feedback

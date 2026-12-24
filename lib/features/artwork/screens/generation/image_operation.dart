@@ -1,20 +1,19 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../shared/themes/creation_theme.dart';
-import '../../../../shared/themes/core/input_surface_style.dart';
-import '../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../design_system/theme/core/input_surface_style.dart';
+import '../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
 import '../../../agent/agent/agent_types.dart';
 import '../../../agent/agent_chat/providers/agent_chat_notifier.dart';
-import '../../../agent/agent_chat/services/creation_command.dart';
+import '../../../creation/agent_chat/services/creation_command.dart';
 import '../../../agent/agent_chat/widgets/creation_status.dart';
 import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
 import '../../../generation/screens/generation/widgets/computer_progress.dart';
-import '../../../generation/screens/generation/services/generation_save_service.dart';
-import '../../../generation/data/datasources/remote/local_image_api.dart';
-import '../../../generation/providers/generation/creation_parameters.dart';
+import '../../../library/presentation/generation_save_service.dart';
+import '../../../../infrastructure/gateway/local_image_api.dart';
+import '../../../creation/domain/creation_parameters.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
 import '../../../generation/providers/generation/local_workflow_draft.dart';
 import '../../../generation/providers/image_generation_provider.dart';
@@ -35,10 +34,7 @@ Future<void> openImageOperation(
   if (!ref.context.mounted) return;
   await navigator.push<void>(
     MaterialPageRoute(
-      builder: (context) => Theme(
-        data: CreationTheme.of(context),
-        child: _ImageOperation(work: work, enhance: enhance),
-      ),
+      builder: (_) => _ImageOperation(work: work, enhance: enhance),
     ),
   );
 }
@@ -57,7 +53,7 @@ class _ImageOperationState extends ConsumerState<_ImageOperation> {
   late final prompts = TextEditingController(
     text: widget.work.draft.effectiveFields.first,
   );
-  late LocalImageModel? model = pc.canvasDraft(operation)?.model;
+  late LocalImageModel? model = pc.canvas.canvasDraft(operation)?.model;
   late CreationParameters? parameters = model == null
       ? null
       : LocalWorkflowDraft(model!).parameters;
@@ -71,7 +67,7 @@ class _ImageOperationState extends ConsumerState<_ImageOperation> {
 
   GeneratedImage get source => widget.work.image;
   String get operation => enhance ? 'enhance' : 'upscale';
-  List<LocalImageModel> get models => pc.canvasWorkflows(operation);
+  List<LocalImageModel> get models => pc.canvas.canvasWorkflows(operation);
 
   @override
   void dispose() {
@@ -231,14 +227,14 @@ class _ImageOperationState extends ConsumerState<_ImageOperation> {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          if (pc.canvasWorkflows('enhance').isNotEmpty &&
-              pc.canvasWorkflows('upscale').isNotEmpty)
+          if (pc.canvas.canvasWorkflows('enhance').isNotEmpty &&
+              pc.canvas.canvasWorkflows('upscale').isNotEmpty)
             ParameterChoice<bool>(
               value: enhance,
               options: {false: l.workspace_upscale, true: l.workspace_enhance},
               changed: (value) => setState(() {
                 enhance = value;
-                select(pc.canvasDraft(operation)?.model);
+                select(pc.canvas.canvasDraft(operation)?.model);
               }),
             ),
           if (model != null && models.contains(model))

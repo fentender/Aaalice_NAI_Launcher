@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../../core/utils/keyboard_modifier_utils.dart';
 import '../widgets/common/image_hover_preview_controller.dart';
-import '../../features/settings/widgets/shortcuts/editable_text_focus.dart';
-import '../../features/settings/widgets/shortcuts/fallback_focus_home.dart';
+import '../keyboard/editable_text_focus.dart';
+import '../keyboard/fallback_focus_home.dart';
 import 'card_selection.dart';
 
 /// Each page supplies its own state owner and currently presented ordering.

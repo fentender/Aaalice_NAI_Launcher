@@ -499,14 +499,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get showroom_manageDisplay => '管理展图';
 
   @override
-  String get showroom_mainImage => '主图';
-
-  @override
-  String showroom_sideImage(Object number) {
-    return '副图 $number';
-  }
-
-  @override
   String get showroom_pickPosition => '点击选择要替换的位置';
 
   @override
@@ -568,9 +560,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get showroom_defaultBadge => '默认';
-
-  @override
-  String get showroom_customQueue => '自由展图';
 
   @override
   String get showroom_fixedScenesHint => '前 3 位固定场景，未设置时自动用默认样片';
@@ -642,9 +631,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get showroom_empty => '没有符合条件的模型';
 
   @override
-  String get showroom_cloudInfo => '选择用于当前画布或创作版本的 NovelAI 型号。';
-
-  @override
   String get showroom_lora => 'LoRA 适配';
 
   @override
@@ -693,10 +679,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get studio_originalSize => '电脑重绘需保持原尺寸。改图层、裁剪或压缩请用专业编辑。';
-
-  @override
-  String get studio_cloudText =>
-      '向 NovelAI 发送下列提示词和参数，生成一张新图，可能消耗 Anlas。不会发送原图或参考图。';
 
   @override
   String get studio_update => '更新作品草稿';
@@ -759,9 +741,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get creation_failed => '保存失败，请重试';
 
   @override
-  String get creation_imageCost => '将向 NovelAI 发送所选图片及提示词，可能消耗 Anlas。';
-
-  @override
   String get creation_clearMask => '移除蒙版';
 
   @override
@@ -784,12 +763,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get creation_ai => 'AI 助手';
-
-  @override
-  String get workspace_generated => '生成图';
-
-  @override
-  String get workspace_ordinary => '普通图片';
 
   @override
   String get workspace_brushWidth => '粗细';
@@ -999,12 +972,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get studio_restricted => '敏感 · 默认隐藏';
-
-  @override
-  String get studio_pcScope => '本次会话 · 仅当前电脑模型';
-
-  @override
-  String get studio_includeCharacters => '带入已启用角色的正负词';
 
   @override
   String get studio_pin => '固定到本模型';
@@ -1250,9 +1217,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get app_title => 'TheWorld';
 
   @override
-  String get app_subtitle => '本地生图客户端';
-
-  @override
   String get desktopWindow_minimize => '最小化';
 
   @override
@@ -1392,9 +1356,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get common_apply => '应用';
 
   @override
-  String get common_move => '移动';
-
-  @override
   String get common_favorite => '收藏';
 
   @override
@@ -1470,9 +1431,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get networkError_authFailed => '认证失败，请重新登录。';
 
   @override
-  String get networkError_insufficientAnlas => 'Anlas 不足';
-
-  @override
   String get networkError_forbidden => '无权限访问该资源';
 
   @override
@@ -1518,15 +1476,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get auth_login => '登录';
-
-  @override
-  String get auth_logout => '退出登录';
-
-  @override
-  String get auth_addAccount => '添加账号';
-
-  @override
-  String get auth_manageAccounts => '管理账号';
 
   @override
   String get common_paste => '粘贴';
@@ -1963,63 +1912,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_pathSavedRestartRequired => '路径已更新，重启后生效';
 
   @override
-  String get settings_thirdPartyApiAccount => '第三方站点 API';
-
-  @override
-  String get settings_apiSite => 'API 站点';
-
-  @override
   String get settings_notLoggedIn => '登录后可设置头像和昵称';
-
-  @override
-  String get settings_tapToChangeAvatar => '点击更换头像';
-
-  @override
-  String get settings_changeAvatar => '更换头像';
-
-  @override
-  String get settings_removeAvatar => '移除头像';
-
-  @override
-  String get settings_emailAccount => '邮箱登录';
-
-  @override
-  String get settings_tokenAccount => 'Token 账号';
-
-  @override
-  String get settings_setAsDefault => '设为默认';
-
-  @override
-  String get settings_defaultAccount => '默认';
-
-  @override
-  String get settings_editNickname => '编辑昵称';
-
-  @override
-  String get settings_nickname => '昵称';
-
-  @override
-  String get settings_nicknameHint => '输入2-32个字符';
-
-  @override
-  String get settings_nicknameEmpty => '请输入昵称';
-
-  @override
-  String settings_nicknameTooLong(int maxLength) {
-    return '昵称不能超过$maxLength个字符';
-  }
-
-  @override
-  String get settings_nicknameUpdated => '昵称已更新';
-
-  @override
-  String get settings_avatarUpdated => '头像已更新';
-
-  @override
-  String get settings_avatarRemoved => '头像已移除';
-
-  @override
-  String get settings_setAsDefaultSuccess => '已设为默认账号';
 
   @override
   String get generation_gestureEditPrompt => '下滑编辑提示词';
@@ -2031,18 +1924,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get generation_generate => '生成';
 
   @override
-  String generation_cooldownRemaining(Object seconds) {
-    return '等待 $seconds 秒';
-  }
-
-  @override
   String get generation_generating => '生成中...';
 
   @override
   String get generation_cancelGeneration => '取消生成';
-
-  @override
-  String get generation_skipCurrentBatch => '跳过当前批次';
 
   @override
   String get generation_pleaseInputPrompt => '请输入提示词';
@@ -2062,11 +1947,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get generation_streamingUnsupportedHint =>
       '请前往「设置 > 生成 > 图像输出」，关闭「流式预览」后重试。';
-
-  @override
-  String generation_progress(Object progress) {
-    return '生成中... $progress%';
-  }
 
   @override
   String get generation_params => '参数';
@@ -2136,12 +2016,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get agentChat_tagLibrary => '标签词库';
-
-  @override
-  String get agentChat_vibeLibrary => 'Vibe 库';
-
-  @override
-  String get agentChat_preciseRefLibrary => '精准参考库';
 
   @override
   String get agentChat_generatedImage => '生成图片';
@@ -2449,12 +2323,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get agentChat_toolLoadInpaintPanel => '装载重绘草稿到面板';
 
   @override
-  String get agentChat_manualInpaintTitle => '手动局部重绘';
-
-  @override
-  String get agentChat_manualInpaintComplete => '完成并返回智能体';
-
-  @override
   String get agentChat_resourceUnavailable => '资源不可用';
 
   @override
@@ -2716,55 +2584,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String generation_opusUsageRemaining(Object percent) {
-    return 'Opus 免费生成剩余 $percent%';
-  }
-
-  @override
-  String generation_opusUsageEstimate(Object count) {
-    return '约可再生成 $count 张';
-  }
-
-  @override
-  String generation_opusUsageRefillRate(Object percent, Object count) {
-    return '当前每天恢复 $percent%（约 $count 张）';
-  }
-
-  @override
-  String get generation_opusUsageRefillPaused => '超过 100% 时暂停恢复';
-
-  @override
-  String get generation_opusUsageExhausted =>
-      'Opus 免费额度已用完，V5 生成将消耗 Anlas，额度会随时间自动恢复';
-
-  @override
-  String get generation_opusUsagePoolsTitle => 'Opus 免费生成剩余额度';
-
-  @override
-  String generation_opusUsageRegularPool(Object percent) {
-    return '常规额度 $percent%';
-  }
-
-  @override
-  String generation_opusUsageExtraPool(Object percent) {
-    return '额外用量 +$percent%（不会自动恢复）';
-  }
-
-  @override
-  String generation_opusUsageCombinedEstimate(Object count) {
-    return '两项合计约可再生成 $count 张';
-  }
-
-  @override
   String get generation_imageSize => '图像尺寸';
 
   @override
   String get generation_transparentBackground => '透明背景';
-
-  @override
-  String generation_e2eUpscaleHint(Object size) {
-    return '服务端输出 $size';
-  }
 
   @override
   String get generation_sampler => '采样器';
@@ -2843,12 +2666,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get generation_seedRandom => '随机';
 
   @override
-  String get generation_seedLock => '固定种子';
-
-  @override
-  String get generation_seedUnlock => '解锁种子';
-
-  @override
   String get generation_advancedOptions => '高级选项';
 
   @override
@@ -2909,24 +2726,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get prompt_collapseFull => '收起全文';
-
-  @override
-  String prompt_importedCharacters(int count) {
-    return '已导入 $count 个角色';
-  }
-
-  @override
-  String get prompt_characterPromptReplaced => '已替换角色提示词';
-
-  @override
-  String prompt_characterPromptAppended(Object count) {
-    return '已追加角色提示词 ($count 个角色)';
-  }
-
-  @override
-  String prompt_smartDecomposedWithCharacters(Object count) {
-    return '已分解：主提示词 + $count 个角色';
-  }
 
   @override
   String get prompt_appliedToMainPrompt => '已应用到主提示词';
@@ -2990,9 +2789,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get promptAssistant_desktopOverlay => '桌面右下角浮层';
-
-  @override
-  String get kritaBridge_busyGenerating => 'Krita Bridge 正在生成，请等待当前任务结束';
 
   @override
   String get prompt_negativeFixedTagPrefix => '负向固定词前缀';
@@ -3216,9 +3012,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get img2img_noiseHint => '添加额外噪声以增加变化';
 
   @override
-  String get img2img_clearSettings => '清除图生图设置';
-
-  @override
   String get img2img_changeImage => '更换图片';
 
   @override
@@ -3270,9 +3063,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get img2img_directorResult => '处理结果';
 
   @override
-  String get img2img_variationsStarted => '正在生成变体...';
-
-  @override
   String get img2img_enhance => '增强';
 
   @override
@@ -3303,9 +3093,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get img2img_disabled => '未启用';
-
-  @override
-  String get img2img_startUpscale => '开始超分';
 
   @override
   String get img2img_upscalePanelOpened => '已打开图生图超分面板';
@@ -4104,15 +3891,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vibe_remove => '移除';
-
-  @override
-  String get reference_enabled => '启用';
-
-  @override
-  String get reference_enable => '启用参考';
-
-  @override
-  String get reference_disable => '禁用参考';
 
   @override
   String get vibe_strength => '强度';
@@ -5507,69 +5285,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drop_processing => '正在解析图片...';
 
   @override
-  String get characterEditor_close => '关闭';
-
-  @override
-  String get characterEditor_clearAll => '清空所有';
-
-  @override
-  String get characterEditor_clearAllTitle => '清空所有角色';
-
-  @override
-  String get characterEditor_clearAllConfirm => '确定要删除所有角色吗？此操作无法撤销。';
-
-  @override
-  String get characterEditor_editing => '正在编辑';
-
-  @override
-  String get characterEditor_nameHint => '输入角色名称';
-
-  @override
-  String get characterEditor_enabled => '启用';
-
-  @override
-  String get characterEditor_promptHint => '输入角色的正向提示词...';
-
-  @override
-  String get characterEditor_negativePromptHint => '输入角色的负面提示词...';
-
-  @override
-  String get characterCanvas_title => '角色位置';
-
-  @override
-  String get characterCanvas_aiChoice => 'AI 选择';
-
-  @override
-  String get characterCanvas_custom => '自定义';
-
-  @override
-  String get characterCanvas_aiHint => 'AI 将自动安排角色位置';
-
-  @override
-  String get characterCanvas_dragHint => '拖动锚点设置角色位置，松开即生效';
-
-  @override
-  String get characterCanvas_guide => '构图参考线';
-
-  @override
-  String get characterCanvas_guideNone => '无';
-
-  @override
-  String get characterCanvas_guideThirds => '三分法';
-
-  @override
-  String get characterCanvas_guidePhi => '黄金比';
-
-  @override
-  String get characterCanvas_guideGrid => '网格';
-
-  @override
-  String get characterCanvas_guideColumns => '列';
-
-  @override
-  String get characterCanvas_guideRows => '行';
-
-  @override
   String get characterEditor_genderFemale => '女性';
 
   @override
@@ -5577,24 +5292,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get characterEditor_genderOther => '其他';
-
-  @override
-  String get characterEditor_addFemale => '女';
-
-  @override
-  String get characterEditor_addMale => '男';
-
-  @override
-  String get characterEditor_addOther => '其他';
-
-  @override
-  String get characterEditor_addFromLibrary => '词库';
-
-  @override
-  String get characterEditor_moveUp => '上移';
-
-  @override
-  String get characterEditor_moveDown => '下移';
 
   @override
   String get toolbar_randomPrompt => '随机提示词';
@@ -5613,25 +5310,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get toolbar_settings => '设置';
-
-  @override
-  String get characterTooltip_disabledLabel => '已禁用';
-
-  @override
-  String get characterTooltip_notSet => '未设置';
-
-  @override
-  String get characterTooltip_previewTitle => '角色预览';
-
-  @override
-  String characterTooltip_enabledSummary(int enabled, int total) {
-    return '$enabled / $total 启用';
-  }
-
-  @override
-  String tagLibrary_generatedCharacters(Object count) {
-    return '已生成 $count 个角色';
-  }
 
   @override
   String tagLibrary_generateFailed(Object error) {
@@ -6258,9 +5936,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scope_all => '通用';
 
   @override
-  String get vibeParseFailed => '无法解析 Vibe 文件';
-
-  @override
   String get localGallery_progressiveLoadError => '图片加载失败';
 
   @override
@@ -6302,9 +5977,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get localGallery_allImages => '全部图片';
-
-  @override
-  String get localGallery_categoryPanelTitle => '分类';
 
   @override
   String get localGallery_searchFilenamePromptPlaceholder => '搜索图片、标签、模型';
@@ -6567,12 +6239,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get localGallery_sendToReversePrompt => '发送到反推';
 
   @override
-  String get localGallery_sendToStyleTransfer => '发送到风格迁移';
-
-  @override
-  String get localGallery_sendToPreciseReference => '发送到精准参考';
-
-  @override
   String get localGallery_sendToKrita => '发送到 Krita';
 
   @override
@@ -6718,71 +6384,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String statistics_daysAgo(Object count) {
     return '$count 天前';
   }
-
-  @override
-  String get statistics_anlasCost => '点数消耗';
-
-  @override
-  String get statistics_totalAnlasCost => '总消耗';
-
-  @override
-  String get statistics_avgDailyCost => '日均消耗';
-
-  @override
-  String get statistics_noAnlasData => '暂无点数消耗数据';
-
-  @override
-  String get statistics_noAnlasInPeriod => '该周期暂无点数消耗';
-
-  @override
-  String get statistics_periodSelectorTooltip => '选择统计周期';
-
-  @override
-  String get statistics_periodWeek => '近一周';
-
-  @override
-  String get statistics_periodMonth => '近一个月';
-
-  @override
-  String get statistics_periodThreeMonths => '近三个月';
-
-  @override
-  String get statistics_periodYear => '近一年';
-
-  @override
-  String get statistics_periodAll => '全部';
-
-  @override
-  String get statistics_periodCustom => '自定义天数';
-
-  @override
-  String statistics_periodDays(int count) {
-    return '最近 $count 天';
-  }
-
-  @override
-  String statistics_periodSummary(String start, String end, int count) {
-    return '$start 至 $end · $count 天';
-  }
-
-  @override
-  String statistics_partialCoverage(String date, int count) {
-    return '现有记录始于 $date，日均按现有 $count 天计算';
-  }
-
-  @override
-  String get statistics_customPeriodTitle => '自定义统计周期';
-
-  @override
-  String get statistics_customDaysHint => '统计天数';
-
-  @override
-  String statistics_customDaysError(int max) {
-    return '请输入 1 至 $max 之间的整数';
-  }
-
-  @override
-  String get statistics_daysUnit => '天';
 
   @override
   String get statistics_peakActivity => '活跃高峰';
@@ -8669,6 +8270,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get queue_empty => '队列为空';
 
   @override
+  String get queue_storageReadFailed => '无法读取已保存的队列数据';
+
+  @override
+  String get queue_recoveryPending => '正在等待恢复先前的队列会话。继续前请检查本地存储和原任务状态。';
+
+  @override
   String get queue_emptyHint => '没有待执行的任务';
 
   @override
@@ -9191,34 +8798,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get metadataImport_referenceSection => '参考图';
-
-  @override
-  String metadataImport_countUnit(int count) {
-    return '$count个';
-  }
-
-  @override
-  String metadataImport_preciseReferenceCount(int count) {
-    return '精准参考 ($count个)';
-  }
-
-  @override
-  String metadataImport_vibeDetail(Object name, Object strength, Object info) {
-    return '$name (强度 $strength%, 信息提取 $info%)';
-  }
-
-  @override
-  String metadataImport_preciseReferenceDetail(
-    int index,
-    Object type,
-    Object strength,
-    Object fidelity,
-  ) {
-    return '参考$index: $type (强度 $strength%, 保真 $fidelity%)';
-  }
-
-  @override
   String get metadataImport_noData => '（无数据）';
 
   @override
@@ -9573,24 +9152,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drop_characterReference => '精准参考';
 
   @override
-  String get drop_unsupportedFormat => '不支持的文件格式';
-
-  @override
   String get drop_addedToImg2Img => '已添加到图生图';
 
   @override
   String get drop_addedToReversePrompt => '已添加到反推';
-
-  @override
-  String get drop_addedToVibe => '已添加到风格迁移';
-
-  @override
-  String drop_addedMultipleToVibe(int count) {
-    return '已添加 $count 个风格参考';
-  }
-
-  @override
-  String get drop_addedToCharacterRef => '已添加到精准参考';
 
   @override
   String get drop_extractMetadata => '发送到文生图';
@@ -9603,31 +9168,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get drop_addToQueueSubtitle => '提取正面提示词并加入生成队列';
-
-  @override
-  String get drop_vibeDetected => '检测到预编码 Vibe（可节省 2 Anlas）';
-
-  @override
-  String drop_vibeStrength(Object value) {
-    return '强度: $value%';
-  }
-
-  @override
-  String drop_vibeInfoExtracted(Object value) {
-    return '信息提取: $value%';
-  }
-
-  @override
-  String get drop_reuseVibe => '复用 Vibe';
-
-  @override
-  String get drop_reuseVibeSubtitle => '直接使用预编码数据（免费）';
-
-  @override
-  String get drop_useAsRawImage => '作为原始图片';
-
-  @override
-  String get drop_useAsRawImageSubtitle => '重新编码（消耗 2 Anlas）';
 
   @override
   String get drop_dragToImg2ImgOrOther => '拖拽到图生图或其他区域';
@@ -9756,20 +9296,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drop_promptLibraryNegativeName => '负向提示词摘取';
 
   @override
-  String get preciseRef_outfitUnsupported => '当前模型不支持服装参考，生成时将跳过。';
-
-  @override
-  String get preciseRef_inpaintUnsupported => '当前模型局部重绘时不会发送精准参考。';
-
-  @override
-  String preciseRef_limitExceeded(int max) {
-    return '精准参考最多 $max 个，请移除或禁用多余的参考。';
-  }
-
-  @override
-  String get preciseRef_costHint => '使用精准参考会消耗额外点数';
-
-  @override
   String categoryError_loadFailed(String error) {
     return '加载分类失败：$error';
   }
@@ -9830,38 +9356,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get vibeBulkTag_actionPreview => '操作预览';
-
-  @override
-  String get vibeDetail_strengthDescription => '控制 Vibe 对生成结果的影响强度';
-
-  @override
-  String get vibeDetail_infoExtractedDescription => '控制从原图提取的信息量（消耗 2 Anlas）';
-
-  @override
-  String get vibeDetail_statistics => '统计信息';
-
-  @override
-  String get vibeDetail_usageCount => '使用次数';
-
-  @override
-  String vibeDetail_timesUsed(int count) {
-    return '$count 次';
-  }
-
-  @override
-  String get vibeDetail_lastUsed => '最后使用';
-
-  @override
-  String get vibeDetail_neverUsed => '从未使用';
-
-  @override
-  String get vibeDetail_createdAt => '创建时间';
-
-  @override
-  String get vibeDetail_saveParameters => '保存参数';
-
-  @override
   String get shortcuts_customize => '自定义快捷键';
 
   @override
@@ -9877,54 +9371,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get selection_cut_to_layer => '剪切到新图层';
 
   @override
-  String get search_results => '搜索结果';
-
-  @override
-  String get search_noResults => '未找到匹配结果';
-
-  @override
-  String get addToCurrent => '添加到当前';
-
-  @override
-  String get replaceExisting => '替换现有';
-
-  @override
-  String get confirmSelection => '确认选择';
-
-  @override
   String get selectAll => '全选';
 
   @override
   String get clearSelection => '清空';
 
   @override
-  String get clearFilters => '清除筛选';
-
-  @override
   String get shortcut_context_vibe_detail => 'Vibe 详情';
-
-  @override
-  String get vibeSelectorFilterFavorites => '收藏';
-
-  @override
-  String get vibeSelectorFilterSourceAll => '全部类型';
-
-  @override
-  String get vibeSelectorSortCreated => '创建时间';
-
-  @override
-  String get vibeSelectorSortLastUsed => '最近使用';
-
-  @override
-  String get vibeSelectorSortUsedCount => '使用次数';
-
-  @override
-  String get vibeSelectorSortName => '名称';
-
-  @override
-  String vibeSelectorItemsCount(int count) {
-    return '$count 项';
-  }
 
   @override
   String get tray_show => '显示窗口';
@@ -9940,9 +9393,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settings_openFolderFailed => '打开文件夹失败';
-
-  @override
-  String get settings_pleaseLoginFirst => '请先登录';
 
   @override
   String get settings_goToLoginPage => '请前往登录页面';
@@ -10281,9 +9731,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_preventOverwriteSubtitle => '导出/打包路径重名时自动编号，避免误覆盖原有资产。';
 
   @override
-  String get settings_threshold => '阈值';
-
-  @override
   String get settings_limitGenerationIntervalTitle => '限制生图频率';
 
   @override
@@ -10326,9 +9773,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settings_confirmExternalSend => '确认发送';
-
-  @override
-  String get settings_continueGeneration => '继续生成';
 
   @override
   String get settings_comfyUiServerUrl => '服务器地址';
@@ -10519,11 +9963,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get toast_previewUpdated => '预览图已更新';
 
   @override
-  String toast_styleReferenceLimit(Object max) {
-    return '风格参考已达上限 ($max 张)';
-  }
-
-  @override
   String get toast_noValidPromptFound => '未找到有效的提示词';
 
   @override
@@ -10535,9 +9974,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get toast_noValidMaskIgnored => '没有检测到有效蒙版，保存结果已忽略。';
 
   @override
-  String get toast_kritaBusy => 'Krita Bridge 正在生成，请等待当前任务结束';
-
-  @override
   String get toast_kritaNotConnected => 'Krita 未连接，请先在设置中启用桥接并连接插件';
 
   @override
@@ -10547,38 +9983,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get toast_kritaUnsupportedImageFormat => '图片格式无法发送到 Krita，请换用常见图片格式';
 
   @override
-  String toast_deletedNamed(Object name) {
-    return '已删除: $name';
-  }
-
-  @override
-  String get toast_vibeParamSaveReencodeFailed => '保存参数失败，Vibe 重新编码失败';
-
-  @override
-  String get toast_exportSuccess => '导出成功';
-
-  @override
   String toast_exportFailed(Object error) {
     return '导出失败: $error';
   }
-
-  @override
-  String get toast_selectVibeToExport => '请先选择要导出的 Vibe';
-
-  @override
-  String get toast_embedPngSingleVibeOnly => '嵌入 PNG 仅支持单个 Vibe 导出';
-
-  @override
-  String get toast_selectPngCarrier => '请选择一个 PNG 载体图用于导出';
-
-  @override
-  String get toast_renameSuccess => '重命名成功';
-
-  @override
-  String get toast_paramsSaved => '参数已保存';
-
-  @override
-  String get toast_paramsSaveFailed => '保存参数失败';
 
   @override
   String get toast_contentCannotBeEmpty => '内容不能为空';
@@ -10633,21 +10040,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get toast_tagAlreadyExists => '标签已存在';
-
-  @override
-  String get toast_nameRequired => '请输入名称';
-
-  @override
-  String get toast_savedToVibeLibrary => '已保存到 Vibe 库';
-
-  @override
-  String get toast_saveBundleFailed => '保存组合失败';
-
-  @override
-  String get toast_saveEntryFailed => '保存条目失败';
-
-  @override
   String get toast_presetNameRequired => '请输入预设名称';
 
   @override
@@ -10669,9 +10061,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get toast_imageDataUnavailable => '图像数据不可用，无法复制';
 
   @override
-  String get toast_vibeDataCopied => 'Vibe 数据已复制';
-
-  @override
   String get toast_tagCopied => '标签已复制';
 
   @override
@@ -10683,48 +10072,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String toast_replacedVibesCount(Object count, Object name) {
-    return '已替换为 $count 个 Vibe: $name';
-  }
-
-  @override
-  String toast_sentVibesCount(Object count, Object name) {
-    return '已发送 $count 个 Vibe 到生成页面: $name';
-  }
-
-  @override
-  String toast_replacedVibe(Object name) {
-    return '已替换为: $name';
-  }
-
-  @override
-  String toast_sentVibeToGeneration(Object name) {
-    return '已发送到生成页面: $name';
-  }
-
-  @override
   String get toast_unreadableDroppedImageSource => '拖入源未提供可读取的图片文件或图片链接';
-
-  @override
-  String toast_appendedStyleReferences(Object count) {
-    return '已追加 $count 个风格参考';
-  }
-
-  @override
-  String get toast_appendedPreencodedVibe => '已追加 1 个风格参考（复用预编码 Vibe）';
-
-  @override
-  String get toast_addedPreencodedVibe => '已添加风格参考（复用预编码 Vibe，节省 2 Anlas）';
-
-  @override
-  String toast_vibesMissingEncoding(Object count) {
-    return '$count 个 Vibe 缺少编码数据，无法保存';
-  }
-
-  @override
-  String toast_savedBundle(Object count) {
-    return '已保存 Bundle ($count 个 Vibe)';
-  }
 
   @override
   String toast_extractMetadataFailed(Object error) {
@@ -10741,24 +10089,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get toast_addedToFixedTags => '已添加到固定词';
-
-  @override
-  String get toast_renameNameRequired => '名称不能为空';
-
-  @override
-  String get toast_renameNameConflict => '名称已存在，请使用其他名称';
-
-  @override
-  String get toast_renameEntryNotFound => '条目不存在，可能已被删除';
-
-  @override
-  String get toast_renameFilePathMissing => '该条目缺少文件路径，无法重命名';
-
-  @override
-  String get toast_renameFileFailed => '重命名文件失败，请稍后重试';
-
-  @override
-  String get toast_renameFailed => '重命名失败，请稍后重试';
 
   @override
   String toast_processImageFailed(Object error) {
@@ -10783,12 +10113,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get common_saving => '保存中...';
-
-  @override
-  String get common_pleaseWait => '请稍候';
-
-  @override
-  String get common_change => '更换';
 
   @override
   String get common_expand => '展开';
@@ -10888,12 +10212,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get detail_copyCharacterPrompt => '复制角色提示词';
-
-  @override
-  String get detail_copyAllVibeData => '复制全部 Vibe 数据';
-
-  @override
-  String get detail_saveToVibeLibrary => '保存到 Vibe 库';
 
   @override
   String get detail_collapseThumbnails => '收起缩略图';
@@ -11273,9 +10591,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get img2img_fromPreciseRefLibrary => '从精准参考库导入';
-
-  @override
-  String get localGallery_saveToPreciseRefLibrary => '保存到精准参考库';
 
   @override
   String get drop_saveToPreciseRefLibrary => '存入精准参考库';
@@ -11834,16 +11149,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get diy_activeBadge => '生效中';
 
   @override
-  String get common_optional => '可选';
-
-  @override
   String get common_emptyValue => '（空）';
 
   @override
   String get common_previewLoadFailed => '无法加载预览';
-
-  @override
-  String get common_clickToRetry => '点击重试';
 
   @override
   String get common_opening => '正在打开...';
@@ -11882,17 +11191,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get newPresetDialog_creationMode => '创建方式';
 
   @override
-  String get drop_saveVibeBundle => '保存 Vibe Bundle';
-
-  @override
-  String drop_saveVibeBundleSubtitle(String name) {
-    return '将 $name 等 Vibe 保存到库中';
-  }
-
-  @override
-  String get drop_saveEncodedVibeSubtitle => '将预编码 Vibe 数据保存到库中';
-
-  @override
   String get history_dragFilePreparationFailed => '拖拽文件准备失败，请稍后重试';
 
   @override
@@ -11921,21 +11219,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get galleryScan_pending => '待处理';
-
-  @override
-  String get vibeDetail_useAll => '使用全部';
-
-  @override
-  String get vibeDetail_longPressSetCover => '长按设为封面';
-
-  @override
-  String get vibeDetail_noPreviewImage => '无预览图像';
-
-  @override
-  String get vibeDetail_dropPreviewImage => '拖拽图片到此处设置预览图';
-
-  @override
-  String get vibeDetail_releasePreviewImage => '释放以设置预览图';
 
   @override
   String imagePicker_dropReadFailed(String error) {
@@ -12225,11 +11508,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get savePreset_metadataDescription => '从图片元数据保存';
-
-  @override
-  String savePreset_vibeData(int count) {
-    return 'Vibe 数据（$count）';
-  }
 
   @override
   String get onlineGallery_videoLoadFailed => '视频加载失败';
@@ -12785,20 +12063,6 @@ class AppLocalizationsZh extends AppLocalizations {
       '将打开 Android 系统安装界面。确认安装后，系统会替换应用且不会清除本地数据；进行中的生成和下载任务可能停止，请先保存必要内容。';
 
   @override
-  String get vibeDetail_setAsCover => '将所选图片设为封面';
-
-  @override
-  String vibeDetail_bundleChildParameters(int index) {
-    return '正在显示第 $index 个子 Vibe 的导入参数。';
-  }
-
-  @override
-  String get vibeDetail_bundleDefaultParameters => '正在显示合集默认参数。选择下方子项可查看其参数。';
-
-  @override
-  String get vibeDetail_choosePreviewImage => '点击图片按钮选择预览图';
-
-  @override
   String get cloudSync_title => '备份与恢复';
 
   @override
@@ -12965,12 +12229,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cloudSync_fixedTagUsageDescription => '只保存每张图用了哪些固定词的轻量记录，不上传图片';
-
-  @override
-  String get cloudSync_optionalResources => '可选资源（默认关闭）';
-
-  @override
-  String get cloudSync_largeResourceDescription => '包含恢复所需资源，可能显著增加体积';
 
   @override
   String get cloudSync_neverBackedUp => '云端凭据、缓存、日志、浏览历史和远程图库原图始终不会备份。';
@@ -13496,6 +12754,70 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get agentSettings_toolPermission => '工具权限';
+
+  @override
+  String get agentSettings_domainPermissions => '分域权限';
+
+  @override
+  String get agentSettings_domainPermissionsDescription =>
+      '在总体权限模式的范围内限制各领域。设置从助手的下一次请求起生效。';
+
+  @override
+  String get agentSettings_domainInherit => '使用总体模式';
+
+  @override
+  String get agentSettings_domainBlocked => '禁止';
+
+  @override
+  String get agentSettings_domainReadOnly => '仅查看';
+
+  @override
+  String get agentSettings_domainAskBeforeWrite => '更改前询问';
+
+  @override
+  String get agentSettings_domainAllowWrite => '允许更改';
+
+  @override
+  String get agentSettings_domainNavigation => '页面导航';
+
+  @override
+  String get agentSettings_domainTags => '标签与固定词';
+
+  @override
+  String get agentSettings_domainOnlineGallery => '在线图库';
+
+  @override
+  String get agentSettings_domainLocalGallery => '本地素材';
+
+  @override
+  String get agentSettings_domainInpaint => '局部重绘';
+
+  @override
+  String get agentSettings_domainQueue => '生成队列';
+
+  @override
+  String get agentSettings_domainPrompt => '提示词与画布编辑';
+
+  @override
+  String get agentSettings_domainGeneration => '图片生成';
+
+  @override
+  String get agentSettings_domainStatus => '应用状态';
+
+  @override
+  String get agentSettings_domainSkills => '技能';
+
+  @override
+  String get agentSettings_domainWeb => '网页访问';
+
+  @override
+  String get agentSettings_domainFiles => '文件';
+
+  @override
+  String get agentSettings_domainExternal => '外部应用';
+
+  @override
+  String get agentSettings_domainHighImpact => '高影响操作';
 
   @override
   String get agentSettings_permissionSafe => '安全';
@@ -14797,14 +14119,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dlss_activation => '启用与自动处理';
 
   @override
-  String settings_subscriptionExpiresOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
-    final String dateString = dateDateFormat.format(date);
-
-    return '会员到期日期：$dateString';
-  }
-
-  @override
   String get nav_switchToLightMode => '切换浅色模式';
 
   @override
@@ -15330,14 +14644,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get showroom_manageDisplay => '管理展圖';
 
   @override
-  String get showroom_mainImage => '主圖';
-
-  @override
-  String showroom_sideImage(Object number) {
-    return '副圖 $number';
-  }
-
-  @override
   String get showroom_pickPosition => '點選要替換的位置';
 
   @override
@@ -15399,9 +14705,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get showroom_defaultBadge => '預設';
-
-  @override
-  String get showroom_customQueue => '自由展圖';
 
   @override
   String get showroom_fixedScenesHint => '前 3 位固定場景，未設定時自動用預設樣片';
@@ -15473,9 +14776,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get showroom_empty => '沒有符合條件的模型';
 
   @override
-  String get showroom_cloudInfo => '選擇用於目前畫布或創作版本的 NovelAI 型號。';
-
-  @override
   String get showroom_lora => 'LoRA 適配';
 
   @override
@@ -15524,10 +14824,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get studio_originalSize => '電腦重繪需保持原尺寸。改圖層、裁剪或壓縮請用專業編輯。';
-
-  @override
-  String get studio_cloudText =>
-      '向 NovelAI 傳送以下提示詞和參數，生成一張新圖，可能消耗 Anlas。不會傳送原圖或參考圖。';
 
   @override
   String get studio_update => '更新作品草稿';
@@ -15590,9 +14886,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get creation_failed => '儲存失敗，請重試';
 
   @override
-  String get creation_imageCost => '將向 NovelAI 傳送所選圖片及提示詞，可能消耗 Anlas。';
-
-  @override
   String get creation_clearMask => '移除遮罩';
 
   @override
@@ -15615,12 +14908,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get creation_ai => 'AI 助手';
-
-  @override
-  String get workspace_generated => '生成圖';
-
-  @override
-  String get workspace_ordinary => '一般圖片';
 
   @override
   String get workspace_brushWidth => '粗細';
@@ -15830,12 +15117,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get studio_restricted => '敏感 · 預設隱藏';
-
-  @override
-  String get studio_pcScope => '本次會話 · 僅目前電腦模型';
-
-  @override
-  String get studio_includeCharacters => '帶入已啟用角色的正負詞';
 
   @override
   String get studio_pin => '固定至此模型';
@@ -16080,9 +15361,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get app_title => 'TheWorld';
 
   @override
-  String get app_subtitle => '本地生圖客戶端';
-
-  @override
   String get desktopWindow_minimize => '最小化';
 
   @override
@@ -16222,9 +15500,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get common_apply => '應用';
 
   @override
-  String get common_move => '移動';
-
-  @override
   String get common_favorite => '收藏';
 
   @override
@@ -16300,9 +15575,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get networkError_authFailed => '認證失敗，請重新登入。';
 
   @override
-  String get networkError_insufficientAnlas => 'Anlas 不足';
-
-  @override
   String get networkError_forbidden => '無許可權訪問該資源';
 
   @override
@@ -16348,15 +15620,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get auth_login => '登入';
-
-  @override
-  String get auth_logout => '退出登入';
-
-  @override
-  String get auth_addAccount => '新增賬號';
-
-  @override
-  String get auth_manageAccounts => '管理賬號';
 
   @override
   String get common_paste => '貼上';
@@ -16794,63 +16057,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settings_pathSavedRestartRequired => '路徑已更新，重啟後生效';
 
   @override
-  String get settings_thirdPartyApiAccount => '第三方站點 API';
-
-  @override
-  String get settings_apiSite => 'API 站點';
-
-  @override
   String get settings_notLoggedIn => '登入後可設定頭像和暱稱';
-
-  @override
-  String get settings_tapToChangeAvatar => '點選更換頭像';
-
-  @override
-  String get settings_changeAvatar => '更換頭像';
-
-  @override
-  String get settings_removeAvatar => '移除頭像';
-
-  @override
-  String get settings_emailAccount => '郵箱登入';
-
-  @override
-  String get settings_tokenAccount => 'Token 帳號';
-
-  @override
-  String get settings_setAsDefault => '設為預設';
-
-  @override
-  String get settings_defaultAccount => '預設';
-
-  @override
-  String get settings_editNickname => '編輯暱稱';
-
-  @override
-  String get settings_nickname => '暱稱';
-
-  @override
-  String get settings_nicknameHint => '輸入2-32個字元';
-
-  @override
-  String get settings_nicknameEmpty => '請輸入暱稱';
-
-  @override
-  String settings_nicknameTooLong(int maxLength) {
-    return '暱稱不能超過$maxLength個字元';
-  }
-
-  @override
-  String get settings_nicknameUpdated => '暱稱已更新';
-
-  @override
-  String get settings_avatarUpdated => '頭像已更新';
-
-  @override
-  String get settings_avatarRemoved => '頭像已移除';
-
-  @override
-  String get settings_setAsDefaultSuccess => '已設為預設賬號';
 
   @override
   String get generation_gestureEditPrompt => '下滑編輯提示詞';
@@ -16862,18 +16069,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get generation_generate => '生成';
 
   @override
-  String generation_cooldownRemaining(Object seconds) {
-    return '等待 $seconds 秒';
-  }
-
-  @override
   String get generation_generating => '生成中...';
 
   @override
   String get generation_cancelGeneration => '取消生成';
-
-  @override
-  String get generation_skipCurrentBatch => '跳過當前批次';
 
   @override
   String get generation_pleaseInputPrompt => '請輸入提示詞';
@@ -16893,11 +16092,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get generation_streamingUnsupportedHint =>
       '請前往「設定 > 生成 > 影象輸出」，關閉「串流預覽」後重試。';
-
-  @override
-  String generation_progress(Object progress) {
-    return '生成中... $progress%';
-  }
 
   @override
   String get generation_params => '引數';
@@ -16967,12 +16161,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get agentChat_tagLibrary => '標籤詞庫';
-
-  @override
-  String get agentChat_vibeLibrary => 'Vibe 庫';
-
-  @override
-  String get agentChat_preciseRefLibrary => '精準參考庫';
 
   @override
   String get agentChat_generatedImage => '生成圖片';
@@ -17280,12 +16468,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get agentChat_toolLoadInpaintPanel => '載入重繪草稿到面板';
 
   @override
-  String get agentChat_manualInpaintTitle => '手動局部重繪';
-
-  @override
-  String get agentChat_manualInpaintComplete => '完成並返回智慧體';
-
-  @override
   String get agentChat_resourceUnavailable => '資源不可用';
 
   @override
@@ -17547,55 +16729,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String generation_opusUsageRemaining(Object percent) {
-    return 'Opus 免費生成剩餘 $percent%';
-  }
-
-  @override
-  String generation_opusUsageEstimate(Object count) {
-    return '約可再生成 $count 張';
-  }
-
-  @override
-  String generation_opusUsageRefillRate(Object percent, Object count) {
-    return '目前每天恢復 $percent%（約 $count 張）';
-  }
-
-  @override
-  String get generation_opusUsageRefillPaused => '超過 100% 時暫停恢復';
-
-  @override
-  String get generation_opusUsageExhausted =>
-      'Opus 免費額度已用完，V5 生成將消耗 Anlas，額度會隨時間自動恢復';
-
-  @override
-  String get generation_opusUsagePoolsTitle => 'Opus 免費生成剩餘額度';
-
-  @override
-  String generation_opusUsageRegularPool(Object percent) {
-    return '一般額度 $percent%';
-  }
-
-  @override
-  String generation_opusUsageExtraPool(Object percent) {
-    return '額外用量 +$percent%（不會自動恢復）';
-  }
-
-  @override
-  String generation_opusUsageCombinedEstimate(Object count) {
-    return '兩項合計約可再生成 $count 張';
-  }
-
-  @override
   String get generation_imageSize => '影象尺寸';
 
   @override
   String get generation_transparentBackground => '透明背景';
-
-  @override
-  String generation_e2eUpscaleHint(Object size) {
-    return '服務端輸出 $size';
-  }
 
   @override
   String get generation_sampler => '取樣器';
@@ -17674,12 +16811,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get generation_seedRandom => '隨機';
 
   @override
-  String get generation_seedLock => '固定種子';
-
-  @override
-  String get generation_seedUnlock => '解鎖種子';
-
-  @override
   String get generation_advancedOptions => '高階選項';
 
   @override
@@ -17740,24 +16871,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get prompt_collapseFull => '收起全文';
-
-  @override
-  String prompt_importedCharacters(int count) {
-    return '已匯入 $count 個角色';
-  }
-
-  @override
-  String get prompt_characterPromptReplaced => '已替換角色提示詞';
-
-  @override
-  String prompt_characterPromptAppended(Object count) {
-    return '已追加角色提示詞 ($count 個角色)';
-  }
-
-  @override
-  String prompt_smartDecomposedWithCharacters(Object count) {
-    return '已分解：主提示詞 + $count 個角色';
-  }
 
   @override
   String get prompt_appliedToMainPrompt => '已應用到主提示詞';
@@ -17821,9 +16934,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get promptAssistant_desktopOverlay => '桌面右下角浮層';
-
-  @override
-  String get kritaBridge_busyGenerating => 'Krita Bridge 正在生成，請等待當前任務結束';
 
   @override
   String get prompt_negativeFixedTagPrefix => '負向固定詞字首';
@@ -18047,9 +17157,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get img2img_noiseHint => '新增額外噪聲以增加變化';
 
   @override
-  String get img2img_clearSettings => '清除圖生圖設定';
-
-  @override
   String get img2img_changeImage => '更換圖片';
 
   @override
@@ -18101,9 +17208,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get img2img_directorResult => '處理結果';
 
   @override
-  String get img2img_variationsStarted => '正在生成變體...';
-
-  @override
   String get img2img_enhance => '增強';
 
   @override
@@ -18134,9 +17238,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get img2img_disabled => '未啟用';
-
-  @override
-  String get img2img_startUpscale => '開始超分';
 
   @override
   String get img2img_upscalePanelOpened => '已開啟圖生圖超分面板';
@@ -18935,15 +18036,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get vibe_remove => '移除';
-
-  @override
-  String get reference_enabled => '啟用';
-
-  @override
-  String get reference_enable => '啟用參考';
-
-  @override
-  String get reference_disable => '禁用參考';
 
   @override
   String get vibe_strength => '強度';
@@ -20338,69 +19430,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get drop_processing => '正在解析圖片...';
 
   @override
-  String get characterEditor_close => '關閉';
-
-  @override
-  String get characterEditor_clearAll => '清空所有';
-
-  @override
-  String get characterEditor_clearAllTitle => '清空所有角色';
-
-  @override
-  String get characterEditor_clearAllConfirm => '確定要刪除所有角色嗎？此操作無法撤銷。';
-
-  @override
-  String get characterEditor_editing => '正在編輯';
-
-  @override
-  String get characterEditor_nameHint => '輸入角色名稱';
-
-  @override
-  String get characterEditor_enabled => '啟用';
-
-  @override
-  String get characterEditor_promptHint => '輸入角色的正向提示詞...';
-
-  @override
-  String get characterEditor_negativePromptHint => '輸入角色的負面提示詞...';
-
-  @override
-  String get characterCanvas_title => '角色位置';
-
-  @override
-  String get characterCanvas_aiChoice => 'AI 選擇';
-
-  @override
-  String get characterCanvas_custom => '自定義';
-
-  @override
-  String get characterCanvas_aiHint => 'AI 將自動安排角色位置';
-
-  @override
-  String get characterCanvas_dragHint => '拖動錨點設定角色位置，鬆開即生效';
-
-  @override
-  String get characterCanvas_guide => '構圖參考線';
-
-  @override
-  String get characterCanvas_guideNone => '無';
-
-  @override
-  String get characterCanvas_guideThirds => '三分法';
-
-  @override
-  String get characterCanvas_guidePhi => '黃金比';
-
-  @override
-  String get characterCanvas_guideGrid => '格線';
-
-  @override
-  String get characterCanvas_guideColumns => '欄';
-
-  @override
-  String get characterCanvas_guideRows => '列';
-
-  @override
   String get characterEditor_genderFemale => '女性';
 
   @override
@@ -20408,24 +19437,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get characterEditor_genderOther => '其他';
-
-  @override
-  String get characterEditor_addFemale => '女';
-
-  @override
-  String get characterEditor_addMale => '男';
-
-  @override
-  String get characterEditor_addOther => '其他';
-
-  @override
-  String get characterEditor_addFromLibrary => '詞庫';
-
-  @override
-  String get characterEditor_moveUp => '上移';
-
-  @override
-  String get characterEditor_moveDown => '下移';
 
   @override
   String get toolbar_randomPrompt => '隨機提示詞';
@@ -20444,25 +19455,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get toolbar_settings => '設定';
-
-  @override
-  String get characterTooltip_disabledLabel => '已禁用';
-
-  @override
-  String get characterTooltip_notSet => '未設定';
-
-  @override
-  String get characterTooltip_previewTitle => '角色預覽';
-
-  @override
-  String characterTooltip_enabledSummary(int enabled, int total) {
-    return '$enabled / $total 啟用';
-  }
-
-  @override
-  String tagLibrary_generatedCharacters(Object count) {
-    return '已生成 $count 個角色';
-  }
 
   @override
   String tagLibrary_generateFailed(Object error) {
@@ -21089,9 +20081,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get scope_all => '通用';
 
   @override
-  String get vibeParseFailed => '無法解析 Vibe 檔案';
-
-  @override
   String get localGallery_progressiveLoadError => '圖片載入失敗';
 
   @override
@@ -21133,9 +20122,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get localGallery_allImages => '全部圖片';
-
-  @override
-  String get localGallery_categoryPanelTitle => '分類';
 
   @override
   String get localGallery_searchFilenamePromptPlaceholder => '搜尋圖片、標籤、模型';
@@ -21398,12 +20384,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get localGallery_sendToReversePrompt => '傳送到反推';
 
   @override
-  String get localGallery_sendToStyleTransfer => '傳送到風格遷移';
-
-  @override
-  String get localGallery_sendToPreciseReference => '傳送到精準參考';
-
-  @override
   String get localGallery_sendToKrita => '傳送到 Krita';
 
   @override
@@ -21549,71 +20529,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String statistics_daysAgo(Object count) {
     return '$count 天前';
   }
-
-  @override
-  String get statistics_anlasCost => '點數消耗';
-
-  @override
-  String get statistics_totalAnlasCost => '總消耗';
-
-  @override
-  String get statistics_avgDailyCost => '日均消耗';
-
-  @override
-  String get statistics_noAnlasData => '暫無點數消耗資料';
-
-  @override
-  String get statistics_noAnlasInPeriod => '該週期暫無點數消耗';
-
-  @override
-  String get statistics_periodSelectorTooltip => '選擇統計週期';
-
-  @override
-  String get statistics_periodWeek => '近一週';
-
-  @override
-  String get statistics_periodMonth => '近一個月';
-
-  @override
-  String get statistics_periodThreeMonths => '近三個月';
-
-  @override
-  String get statistics_periodYear => '近一年';
-
-  @override
-  String get statistics_periodAll => '全部';
-
-  @override
-  String get statistics_periodCustom => '自訂天數';
-
-  @override
-  String statistics_periodDays(int count) {
-    return '最近 $count 天';
-  }
-
-  @override
-  String statistics_periodSummary(String start, String end, int count) {
-    return '$start 至 $end · $count 天';
-  }
-
-  @override
-  String statistics_partialCoverage(String date, int count) {
-    return '現有記錄始於 $date，日均按現有 $count 天計算';
-  }
-
-  @override
-  String get statistics_customPeriodTitle => '自訂統計週期';
-
-  @override
-  String get statistics_customDaysHint => '統計天數';
-
-  @override
-  String statistics_customDaysError(int max) {
-    return '請輸入 1 至 $max 之間的整數';
-  }
-
-  @override
-  String get statistics_daysUnit => '天';
 
   @override
   String get statistics_peakActivity => '活躍高峰';
@@ -23500,6 +22415,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get queue_empty => '佇列為空';
 
   @override
+  String get queue_storageReadFailed => '無法讀取已儲存的佇列資料';
+
+  @override
+  String get queue_recoveryPending => '正在等待恢復先前的佇列工作階段。繼續前請檢查本機儲存空間和原始任務狀態。';
+
+  @override
   String get queue_emptyHint => '沒有待執行的任務';
 
   @override
@@ -24022,34 +22943,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get metadataImport_referenceSection => '參考圖';
-
-  @override
-  String metadataImport_countUnit(int count) {
-    return '$count個';
-  }
-
-  @override
-  String metadataImport_preciseReferenceCount(int count) {
-    return '精準參考 ($count個)';
-  }
-
-  @override
-  String metadataImport_vibeDetail(Object name, Object strength, Object info) {
-    return '$name (強度 $strength%, 資訊提取 $info%)';
-  }
-
-  @override
-  String metadataImport_preciseReferenceDetail(
-    int index,
-    Object type,
-    Object strength,
-    Object fidelity,
-  ) {
-    return '參考$index: $type (強度 $strength%, 保真 $fidelity%)';
-  }
-
-  @override
   String get metadataImport_noData => '（無資料）';
 
   @override
@@ -24404,24 +23297,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get drop_characterReference => '精準參考';
 
   @override
-  String get drop_unsupportedFormat => '不支援的檔案格式';
-
-  @override
   String get drop_addedToImg2Img => '已新增到圖生圖';
 
   @override
   String get drop_addedToReversePrompt => '已新增到反推';
-
-  @override
-  String get drop_addedToVibe => '已新增到風格遷移';
-
-  @override
-  String drop_addedMultipleToVibe(int count) {
-    return '已新增 $count 個風格參考';
-  }
-
-  @override
-  String get drop_addedToCharacterRef => '已新增到精準參考';
 
   @override
   String get drop_extractMetadata => '傳送到文生圖';
@@ -24434,31 +23313,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get drop_addToQueueSubtitle => '提取正面提示詞並加入生成佇列';
-
-  @override
-  String get drop_vibeDetected => '檢測到預編碼 Vibe（可節省 2 Anlas）';
-
-  @override
-  String drop_vibeStrength(Object value) {
-    return '強度: $value%';
-  }
-
-  @override
-  String drop_vibeInfoExtracted(Object value) {
-    return '資訊提取: $value%';
-  }
-
-  @override
-  String get drop_reuseVibe => '複用 Vibe';
-
-  @override
-  String get drop_reuseVibeSubtitle => '直接使用預編碼資料（免費）';
-
-  @override
-  String get drop_useAsRawImage => '作為原始圖片';
-
-  @override
-  String get drop_useAsRawImageSubtitle => '重新編碼（消耗 2 Anlas）';
 
   @override
   String get drop_dragToImg2ImgOrOther => '拖拽到圖生圖或其他區域';
@@ -24587,20 +23441,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get drop_promptLibraryNegativeName => '負向提示詞摘取';
 
   @override
-  String get preciseRef_outfitUnsupported => '目前的模型不支援服裝參考，生成時會略過。';
-
-  @override
-  String get preciseRef_inpaintUnsupported => '目前的模型在局部重繪時不會傳送精準參考。';
-
-  @override
-  String preciseRef_limitExceeded(int max) {
-    return '精準參考最多 $max 個，請移除或停用多餘的參考。';
-  }
-
-  @override
-  String get preciseRef_costHint => '使用精準參考會消耗額外點數';
-
-  @override
   String categoryError_loadFailed(String error) {
     return '載入分類失敗：$error';
   }
@@ -24661,38 +23501,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get vibeBulkTag_actionPreview => '操作預覽';
-
-  @override
-  String get vibeDetail_strengthDescription => '控制 Vibe 對生成結果的影響強度';
-
-  @override
-  String get vibeDetail_infoExtractedDescription => '控制從原圖提取的資訊量（消耗 2 Anlas）';
-
-  @override
-  String get vibeDetail_statistics => '統計資訊';
-
-  @override
-  String get vibeDetail_usageCount => '使用次數';
-
-  @override
-  String vibeDetail_timesUsed(int count) {
-    return '$count 次';
-  }
-
-  @override
-  String get vibeDetail_lastUsed => '最後使用';
-
-  @override
-  String get vibeDetail_neverUsed => '從未使用';
-
-  @override
-  String get vibeDetail_createdAt => '建立時間';
-
-  @override
-  String get vibeDetail_saveParameters => '儲存引數';
-
-  @override
   String get shortcuts_customize => '自定義快捷鍵';
 
   @override
@@ -24708,54 +23516,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get selection_cut_to_layer => '剪下到新圖層';
 
   @override
-  String get search_results => '搜尋結果';
-
-  @override
-  String get search_noResults => '未找到匹配結果';
-
-  @override
-  String get addToCurrent => '新增到當前';
-
-  @override
-  String get replaceExisting => '替換現有';
-
-  @override
-  String get confirmSelection => '確認選擇';
-
-  @override
   String get selectAll => '全選';
 
   @override
   String get clearSelection => '清空';
 
   @override
-  String get clearFilters => '清除篩選';
-
-  @override
   String get shortcut_context_vibe_detail => 'Vibe 詳情';
-
-  @override
-  String get vibeSelectorFilterFavorites => '收藏';
-
-  @override
-  String get vibeSelectorFilterSourceAll => '全部型別';
-
-  @override
-  String get vibeSelectorSortCreated => '建立時間';
-
-  @override
-  String get vibeSelectorSortLastUsed => '最近使用';
-
-  @override
-  String get vibeSelectorSortUsedCount => '使用次數';
-
-  @override
-  String get vibeSelectorSortName => '名稱';
-
-  @override
-  String vibeSelectorItemsCount(int count) {
-    return '$count 項';
-  }
 
   @override
   String get tray_show => '顯示視窗';
@@ -24771,9 +23538,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settings_openFolderFailed => '開啟資料夾失敗';
-
-  @override
-  String get settings_pleaseLoginFirst => '請先登入';
 
   @override
   String get settings_goToLoginPage => '請前往登入頁面';
@@ -25112,9 +23876,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settings_preventOverwriteSubtitle => '匯出/打包路徑重名時自動編號，避免誤覆蓋原有資產。';
 
   @override
-  String get settings_threshold => '閾值';
-
-  @override
   String get settings_limitGenerationIntervalTitle => '限制生圖頻率';
 
   @override
@@ -25157,9 +23918,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settings_confirmExternalSend => '確認傳送';
-
-  @override
-  String get settings_continueGeneration => '繼續生成';
 
   @override
   String get settings_comfyUiServerUrl => '伺服器地址';
@@ -25350,11 +24108,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get toast_previewUpdated => '預覽圖已更新';
 
   @override
-  String toast_styleReferenceLimit(Object max) {
-    return '風格參考已達上限 ($max 張)';
-  }
-
-  @override
   String get toast_noValidPromptFound => '未找到有效的提示詞';
 
   @override
@@ -25366,9 +24119,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get toast_noValidMaskIgnored => '沒有檢測到有效蒙版，儲存結果已忽略。';
 
   @override
-  String get toast_kritaBusy => 'Krita Bridge 正在生成，請等待當前任務結束';
-
-  @override
   String get toast_kritaNotConnected => 'Krita 未連線，請先在設定中啟用橋接並連線外掛';
 
   @override
@@ -25378,38 +24128,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get toast_kritaUnsupportedImageFormat => '圖片格式無法傳送到 Krita，請換用常見圖片格式';
 
   @override
-  String toast_deletedNamed(Object name) {
-    return '已刪除: $name';
-  }
-
-  @override
-  String get toast_vibeParamSaveReencodeFailed => '儲存引數失敗，Vibe 重新編碼失敗';
-
-  @override
-  String get toast_exportSuccess => '匯出成功';
-
-  @override
   String toast_exportFailed(Object error) {
     return '匯出失敗: $error';
   }
-
-  @override
-  String get toast_selectVibeToExport => '請先選擇要匯出的 Vibe';
-
-  @override
-  String get toast_embedPngSingleVibeOnly => '嵌入 PNG 僅支援單個 Vibe 匯出';
-
-  @override
-  String get toast_selectPngCarrier => '請選擇一個 PNG 載體圖用於匯出';
-
-  @override
-  String get toast_renameSuccess => '重新命名成功';
-
-  @override
-  String get toast_paramsSaved => '引數已儲存';
-
-  @override
-  String get toast_paramsSaveFailed => '儲存引數失敗';
 
   @override
   String get toast_contentCannotBeEmpty => '內容不能為空';
@@ -25464,21 +24185,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get toast_tagAlreadyExists => '標籤已存在';
-
-  @override
-  String get toast_nameRequired => '請輸入名稱';
-
-  @override
-  String get toast_savedToVibeLibrary => '已儲存到 Vibe 庫';
-
-  @override
-  String get toast_saveBundleFailed => '儲存組合失敗';
-
-  @override
-  String get toast_saveEntryFailed => '儲存條目失敗';
-
-  @override
   String get toast_presetNameRequired => '請輸入預設名稱';
 
   @override
@@ -25500,9 +24206,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get toast_imageDataUnavailable => '影象資料不可用，無法複製';
 
   @override
-  String get toast_vibeDataCopied => 'Vibe 資料已複製';
-
-  @override
   String get toast_tagCopied => '標籤已複製';
 
   @override
@@ -25514,48 +24217,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String toast_replacedVibesCount(Object count, Object name) {
-    return '已替換為 $count 個 Vibe: $name';
-  }
-
-  @override
-  String toast_sentVibesCount(Object count, Object name) {
-    return '已傳送 $count 個 Vibe 到生成頁面: $name';
-  }
-
-  @override
-  String toast_replacedVibe(Object name) {
-    return '已替換為: $name';
-  }
-
-  @override
-  String toast_sentVibeToGeneration(Object name) {
-    return '已傳送到生成頁面: $name';
-  }
-
-  @override
   String get toast_unreadableDroppedImageSource => '拖入源未提供可讀取的圖片檔案或圖片連結';
-
-  @override
-  String toast_appendedStyleReferences(Object count) {
-    return '已追加 $count 個風格參考';
-  }
-
-  @override
-  String get toast_appendedPreencodedVibe => '已追加 1 個風格參考（複用預編碼 Vibe）';
-
-  @override
-  String get toast_addedPreencodedVibe => '已新增風格參考（複用預編碼 Vibe，節省 2 Anlas）';
-
-  @override
-  String toast_vibesMissingEncoding(Object count) {
-    return '$count 個 Vibe 缺少編碼資料，無法儲存';
-  }
-
-  @override
-  String toast_savedBundle(Object count) {
-    return '已儲存 Bundle ($count 個 Vibe)';
-  }
 
   @override
   String toast_extractMetadataFailed(Object error) {
@@ -25572,24 +24234,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get toast_addedToFixedTags => '已新增到固定詞';
-
-  @override
-  String get toast_renameNameRequired => '名稱不能為空';
-
-  @override
-  String get toast_renameNameConflict => '名稱已存在，請使用其他名稱';
-
-  @override
-  String get toast_renameEntryNotFound => '條目不存在，可能已被刪除';
-
-  @override
-  String get toast_renameFilePathMissing => '該條目缺少檔案路徑，無法重新命名';
-
-  @override
-  String get toast_renameFileFailed => '重新命名檔案失敗，請稍後重試';
-
-  @override
-  String get toast_renameFailed => '重新命名失敗，請稍後重試';
 
   @override
   String toast_processImageFailed(Object error) {
@@ -25614,12 +24258,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get common_saving => '儲存中...';
-
-  @override
-  String get common_pleaseWait => '請稍候';
-
-  @override
-  String get common_change => '更換';
 
   @override
   String get common_expand => '展開';
@@ -25719,12 +24357,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get detail_copyCharacterPrompt => '複製角色提示詞';
-
-  @override
-  String get detail_copyAllVibeData => '複製全部 Vibe 資料';
-
-  @override
-  String get detail_saveToVibeLibrary => '儲存到 Vibe 庫';
 
   @override
   String get detail_collapseThumbnails => '收起縮圖';
@@ -26104,9 +24736,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get img2img_fromPreciseRefLibrary => '從精準參考庫匯入';
-
-  @override
-  String get localGallery_saveToPreciseRefLibrary => '儲存到精準參考庫';
 
   @override
   String get drop_saveToPreciseRefLibrary => '存入精準參考庫';
@@ -26665,16 +25294,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get diy_activeBadge => '生效中';
 
   @override
-  String get common_optional => '可選';
-
-  @override
   String get common_emptyValue => '（空）';
 
   @override
   String get common_previewLoadFailed => '無法載入預覽';
-
-  @override
-  String get common_clickToRetry => '點選重試';
 
   @override
   String get common_opening => '正在開啟...';
@@ -26713,17 +25336,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get newPresetDialog_creationMode => '建立方式';
 
   @override
-  String get drop_saveVibeBundle => '儲存 Vibe Bundle';
-
-  @override
-  String drop_saveVibeBundleSubtitle(String name) {
-    return '將 $name 等 Vibe 儲存到庫中';
-  }
-
-  @override
-  String get drop_saveEncodedVibeSubtitle => '將預編碼 Vibe 資料儲存到庫中';
-
-  @override
   String get history_dragFilePreparationFailed => '拖拽檔案準備失敗，請稍後重試';
 
   @override
@@ -26752,21 +25364,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get galleryScan_pending => '待處理';
-
-  @override
-  String get vibeDetail_useAll => '使用全部';
-
-  @override
-  String get vibeDetail_longPressSetCover => '長按設為封面';
-
-  @override
-  String get vibeDetail_noPreviewImage => '無預覽影象';
-
-  @override
-  String get vibeDetail_dropPreviewImage => '拖拽圖片到此處設定預覽圖';
-
-  @override
-  String get vibeDetail_releasePreviewImage => '釋放以設定預覽圖';
 
   @override
   String imagePicker_dropReadFailed(String error) {
@@ -27056,11 +25653,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get savePreset_metadataDescription => '從圖片後設資料儲存';
-
-  @override
-  String savePreset_vibeData(int count) {
-    return 'Vibe 資料（$count）';
-  }
 
   @override
   String get onlineGallery_videoLoadFailed => '影片載入失敗';
@@ -27617,20 +26209,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '將開啟 Android 系統安裝介面。確認安裝後，系統會替換應用且不會清除本機資料；進行中的生成和下載任務可能停止，請先儲存必要內容。';
 
   @override
-  String get vibeDetail_setAsCover => '將所選圖片設為封面';
-
-  @override
-  String vibeDetail_bundleChildParameters(int index) {
-    return '正在顯示第 $index 個子 Vibe 的匯入參數。';
-  }
-
-  @override
-  String get vibeDetail_bundleDefaultParameters => '正在顯示合集預設參數。選擇下方子項可查看其參數。';
-
-  @override
-  String get vibeDetail_choosePreviewImage => '點選圖片按鈕選擇預覽圖';
-
-  @override
   String get cloudSync_title => '備份與還原';
 
   @override
@@ -27797,12 +26375,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get cloudSync_fixedTagUsageDescription => '只儲存每張圖用了哪些固定詞的輕量記錄，不上傳圖片';
-
-  @override
-  String get cloudSync_optionalResources => '可選資源（預設關閉）';
-
-  @override
-  String get cloudSync_largeResourceDescription => '包含恢復所需資源，可能顯著增加體積';
 
   @override
   String get cloudSync_neverBackedUp => '雲端憑據、快取、日誌、瀏覽歷史和遠端圖庫原圖始終不會備份。';
@@ -28328,6 +26900,70 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get agentSettings_toolPermission => '工具權限';
+
+  @override
+  String get agentSettings_domainPermissions => '分域權限';
+
+  @override
+  String get agentSettings_domainPermissionsDescription =>
+      '在整體權限模式的範圍內限制各領域。設定從助理的下一次請求起生效。';
+
+  @override
+  String get agentSettings_domainInherit => '使用整體模式';
+
+  @override
+  String get agentSettings_domainBlocked => '禁止';
+
+  @override
+  String get agentSettings_domainReadOnly => '僅檢視';
+
+  @override
+  String get agentSettings_domainAskBeforeWrite => '變更前詢問';
+
+  @override
+  String get agentSettings_domainAllowWrite => '允許變更';
+
+  @override
+  String get agentSettings_domainNavigation => '頁面導覽';
+
+  @override
+  String get agentSettings_domainTags => '標籤與固定詞';
+
+  @override
+  String get agentSettings_domainOnlineGallery => '線上圖庫';
+
+  @override
+  String get agentSettings_domainLocalGallery => '本機素材';
+
+  @override
+  String get agentSettings_domainInpaint => '局部重繪';
+
+  @override
+  String get agentSettings_domainQueue => '生成佇列';
+
+  @override
+  String get agentSettings_domainPrompt => '提示詞與畫布編輯';
+
+  @override
+  String get agentSettings_domainGeneration => '圖片生成';
+
+  @override
+  String get agentSettings_domainStatus => '應用程式狀態';
+
+  @override
+  String get agentSettings_domainSkills => '技能';
+
+  @override
+  String get agentSettings_domainWeb => '網頁存取';
+
+  @override
+  String get agentSettings_domainFiles => '檔案';
+
+  @override
+  String get agentSettings_domainExternal => '外部應用程式';
+
+  @override
+  String get agentSettings_domainHighImpact => '高影響操作';
 
   @override
   String get agentSettings_permissionSafe => '安全';
@@ -29628,14 +28264,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get dlss_activation => '啟用與自動處理';
-
-  @override
-  String settings_subscriptionExpiresOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
-    final String dateString = dateDateFormat.format(date);
-
-    return '會員到期日期：$dateString';
-  }
 
   @override
   String get nav_switchToLightMode => '切換淺色模式';

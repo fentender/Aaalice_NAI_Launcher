@@ -1,4 +1,4 @@
-import '../../../../core/storage/secure_storage_service.dart';
+import '../../../../infrastructure/storage/secure_storage_service.dart';
 import 'cloud_drive_oauth_models.dart';
 import 'cloud_drive_oauth_token_provider.dart';
 

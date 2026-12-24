@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
-import 'package:nai_launcher/shared/widgets/common/weight_adjust_toolbar.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/weight_adjust_toolbar.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/unified/unified_prompt_config.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/unified/unified_prompt_input.dart';
 
@@ -143,10 +143,10 @@ void main() {
     expect(platformDefaultAllowed, isFalse);
   });
 
-  testWidgets('wheel weighting never wraps negative block boundaries', (
+  testWidgets('wheel weighting updates an existing numeric weight in place', (
     tester,
   ) async {
-    const text = 'girl, negative(red hair, glasses)';
+    const text = 'girl, 1.2::red hair::, glasses';
     final prompt = TextEditingController(text: text);
     final focus = FocusNode();
     final page = ScrollController(initialScrollOffset: 100);
@@ -161,20 +161,20 @@ void main() {
     );
     focus.requestFocus();
     prompt.selection = TextSelection(
-      baseOffset: text.indexOf('negative'),
-      extentOffset: text.length,
+      baseOffset: text.indexOf('red'),
+      extentOffset: text.indexOf('::,'),
     );
     await tester.pump();
 
     await _sendWheel(tester);
 
-    expect(prompt.text, 'girl, negative(0.95::red hair, glasses::)');
+    expect(prompt.text, 'girl, 1.15::red hair::, glasses');
   });
 
-  testWidgets('wheel weighting rejects a selection crossing block boundaries', (
+  testWidgets('wheel weighting keeps existing numeric boundaries intact', (
     tester,
   ) async {
-    const text = 'girl, negative(red hair, glasses)';
+    const text = 'girl, 1.2::red hair::, glasses';
     final prompt = TextEditingController(text: text);
     final focus = FocusNode();
     final page = ScrollController(initialScrollOffset: 100);
@@ -197,8 +197,8 @@ void main() {
 
     await _sendWheel(tester);
 
-    expect(prompt.text, text);
-    expect(page.offset, greaterThan(pageOffsetBefore));
+    expect(prompt.text, '[$text]');
+    expect(page.offset, pageOffsetBefore);
   });
 
   testWidgets('disabled wheel adjustment leaves page scrolling available', (

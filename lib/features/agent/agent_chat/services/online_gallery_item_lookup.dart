@@ -1,10 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../gallery/data/datasources/remote/online_gallery/gallery_source_adapter.dart';
-import '../../../gallery/data/models/online_gallery/gallery_item.dart';
-import '../../../gallery/data/models/online_gallery/gallery_source.dart';
-import '../../../gallery/providers/online_gallery_provider.dart';
+import '../../../library/data/datasources/remote/online_gallery/gallery_source_adapter.dart';
+import '../../../library/data/models/online_gallery/gallery_item.dart';
+import '../../../library/data/models/online_gallery/gallery_source.dart';
+import '../../../library/providers/online_gallery_provider.dart';
 import 'online_gallery_resource_identity.dart';
 
 GalleryItem? visibleOnlineGalleryItem(

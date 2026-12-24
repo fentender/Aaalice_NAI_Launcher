@@ -4,7 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/data/models/cache/data_source_cache_meta.dart';
 import '../database/datasources/danbooru_tag_data_source.dart';
 import '../database/services/service_providers.dart';
-import '../../../core/network/network_failure_diagnostics.dart';
+import '../../../infrastructure/network/network_failure_diagnostics.dart';
 import '../../../core/utils/app_logger.dart';
 import 'danbooru_tags_meta_repository.dart';
 import 'danbooru_tags_protocol.dart';

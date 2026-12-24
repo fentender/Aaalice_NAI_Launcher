@@ -10,7 +10,7 @@ import '../../models/prompt/pool_post.dart';
 import '../../models/prompt/pool_sync_config.dart';
 import '../../models/prompt/tag_category.dart';
 import '../../models/prompt/weighted_tag.dart';
-import '../../../../gallery/data/datasources/remote/danbooru_api_service.dart';
+import '../../../../library/data/datasources/remote/danbooru_api_service.dart';
 
 part 'danbooru_pool_service.g.dart';
 

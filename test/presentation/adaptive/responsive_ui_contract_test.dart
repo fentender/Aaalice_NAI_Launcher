@@ -36,7 +36,7 @@ void main() {
 
   test('platform capabilities do not expose OS-derived input getters', () {
     final source = File(
-      'lib/core/platform/platform_capabilities.dart',
+      'lib/infrastructure/platform/platform_capabilities.dart',
     ).readAsStringSync();
 
     expect(_declaresOsInputGetter(source), isFalse);

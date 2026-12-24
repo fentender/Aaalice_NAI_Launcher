@@ -6,16 +6,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/platform/platform_capabilities.dart';
+import '../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../core/utils/decoded_image_size.dart';
-import '../../../../shared/adaptive/adaptive_layout.dart';
-import '../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../shared/router/app_routes.dart';
-import '../../../../shared/themes/core/layered_surface_style.dart';
-import '../../../../shared/themes/creation_theme.dart';
+import '../../../../design_system/layouts/adaptive_layout.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../app/routing/app_routes.dart';
+import '../../../../design_system/theme/core/layered_surface_style.dart';
+import '../../../../design_system/page_top_bar.dart';
+import '../../../../design_system/feedback/app_state_view.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
-import '../../../../shared/widgets/common/image_picker_card/_internal/picker_handler.dart';
+import '../../../library/widgets/image_picker_card/_internal/picker_handler.dart';
 import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
 import '../../../generation/providers/generation/preview_selection_provider.dart';
@@ -23,7 +24,7 @@ import '../../../generation/providers/image_generation_provider.dart';
 import '../../artwork_repository.dart';
 import '../../creation_material.dart';
 import '../../creation_store.dart';
-import 'creation_actions.dart';
+import '../../../../app/composition/creation_feedback.dart';
 import 'creation_card.dart';
 import 'material_picker.dart';
 import 'studio_editor.dart';
@@ -140,19 +141,10 @@ class CreationHome extends StatelessWidget {
   const CreationHome({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final theme = CreationTheme.of(context);
-    return Theme(
-      data: theme,
-      child: ColoredBox(
-        color: theme.scaffoldBackgroundColor,
-        child: const AdaptiveContentBounds(
-          maxWidth: 1040,
-          child: _CreationPage(),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ColoredBox(
+    color: Theme.of(context).scaffoldBackgroundColor,
+    child: const AdaptiveContentBounds(maxWidth: 1040, child: _CreationPage()),
+  );
 }
 
 class _CreationPage extends ConsumerStatefulWidget {
@@ -391,9 +383,10 @@ class _CreationHomeState extends ConsumerState<_CreationPage> {
         },
     };
     return Scaffold(
-      appBar: AppBar(
+      appBar: PageTopBar.workspace(
+        context: context,
         centerTitle: false,
-        title: Text(l.creation_home),
+        title: PageTitle(l.creation_home),
         actions: const [GeneralAssistant()],
       ),
       body: SafeArea(
@@ -402,15 +395,14 @@ class _CreationHomeState extends ConsumerState<_CreationPage> {
           future: ready,
           builder: (ctx, snapshot) {
             if (snapshot.hasError) {
-              return Center(
-                child: TextButton(
-                  onPressed: () => setState(() => ready = store.initialize()),
-                  child: Text('${snapshot.error} · ${l.common_retry}'),
-                ),
+              return AppStateView.error(
+                title: l.settings_loadFailed('${snapshot.error}'),
+                actionLabel: l.common_retry,
+                onAction: () => setState(() => ready = store.initialize()),
               );
             }
             if (snapshot.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
+              return AppStateView.loading(title: l.common_loading);
             }
             return ListenableBuilder(
               listenable: store,

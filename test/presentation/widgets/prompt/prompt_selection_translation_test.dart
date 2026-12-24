@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/prompt/autocomplete/tag_translation_lookup.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/widgets/common/weight_adjust_toolbar.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/weight_adjust_toolbar.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/prompt_translation_caption.dart';
 
 void main() {

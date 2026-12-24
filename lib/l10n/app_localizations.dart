@@ -1061,18 +1061,6 @@ abstract class AppLocalizations {
   /// **'Manage showcase images'**
   String get showroom_manageDisplay;
 
-  /// No description provided for @showroom_mainImage.
-  ///
-  /// In en, this message translates to:
-  /// **'Main image'**
-  String get showroom_mainImage;
-
-  /// No description provided for @showroom_sideImage.
-  ///
-  /// In en, this message translates to:
-  /// **'Side image {number}'**
-  String showroom_sideImage(Object number);
-
   /// No description provided for @showroom_pickPosition.
   ///
   /// In en, this message translates to:
@@ -1199,12 +1187,6 @@ abstract class AppLocalizations {
   /// **'Default'**
   String get showroom_defaultBadge;
 
-  /// No description provided for @showroom_customQueue.
-  ///
-  /// In en, this message translates to:
-  /// **'Extra displays'**
-  String get showroom_customQueue;
-
   /// No description provided for @showroom_fixedScenesHint.
   ///
   /// In en, this message translates to:
@@ -1319,12 +1301,6 @@ abstract class AppLocalizations {
   /// **'No matching models'**
   String get showroom_empty;
 
-  /// No description provided for @showroom_cloudInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a NovelAI model for the current canvas or artwork version.'**
-  String get showroom_cloudInfo;
-
   /// No description provided for @showroom_lora.
   ///
   /// In en, this message translates to:
@@ -1420,12 +1396,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep original dimensions for PC inpainting. Use the advanced editor for cropping, resizing or layer edits.'**
   String get studio_originalSize;
-
-  /// No description provided for @studio_cloudText.
-  ///
-  /// In en, this message translates to:
-  /// **'Send the prompts and settings below to NovelAI for one new image. May cost Anlas. No images are sent.'**
-  String get studio_cloudText;
 
   /// No description provided for @studio_update.
   ///
@@ -1547,12 +1517,6 @@ abstract class AppLocalizations {
   /// **'Save failed. Retry'**
   String get creation_failed;
 
-  /// No description provided for @creation_imageCost.
-  ///
-  /// In en, this message translates to:
-  /// **'Sends the selected image and prompt to NovelAI. May cost Anlas.'**
-  String get creation_imageCost;
-
   /// No description provided for @creation_clearMask.
   ///
   /// In en, this message translates to:
@@ -1600,18 +1564,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AI assistant'**
   String get creation_ai;
-
-  /// No description provided for @workspace_generated.
-  ///
-  /// In en, this message translates to:
-  /// **'AI images'**
-  String get workspace_generated;
-
-  /// No description provided for @workspace_ordinary.
-  ///
-  /// In en, this message translates to:
-  /// **'Other images'**
-  String get workspace_ordinary;
 
   /// No description provided for @workspace_brushWidth.
   ///
@@ -2026,18 +1978,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sensitive · hidden by default'**
   String get studio_restricted;
-
-  /// No description provided for @studio_pcScope.
-  ///
-  /// In en, this message translates to:
-  /// **'This session · current PC model only'**
-  String get studio_pcScope;
-
-  /// No description provided for @studio_includeCharacters.
-  ///
-  /// In en, this message translates to:
-  /// **'Include enabled character prompts and negatives'**
-  String get studio_includeCharacters;
 
   /// No description provided for @studio_pin.
   ///
@@ -2507,12 +2447,6 @@ abstract class AppLocalizations {
   /// **'TheWorld'**
   String get app_title;
 
-  /// No description provided for @app_subtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Local Image Generation Client'**
-  String get app_subtitle;
-
   /// No description provided for @desktopWindow_minimize.
   ///
   /// In en, this message translates to:
@@ -2777,12 +2711,6 @@ abstract class AppLocalizations {
   /// **'Apply'**
   String get common_apply;
 
-  /// No description provided for @common_move.
-  ///
-  /// In en, this message translates to:
-  /// **'Move'**
-  String get common_move;
-
   /// No description provided for @common_favorite.
   ///
   /// In en, this message translates to:
@@ -2933,12 +2861,6 @@ abstract class AppLocalizations {
   /// **'Authentication failed. Sign in again.'**
   String get networkError_authFailed;
 
-  /// No description provided for @networkError_insufficientAnlas.
-  ///
-  /// In en, this message translates to:
-  /// **'Insufficient Anlas'**
-  String get networkError_insufficientAnlas;
-
   /// No description provided for @networkError_forbidden.
   ///
   /// In en, this message translates to:
@@ -3028,24 +2950,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Login'**
   String get auth_login;
-
-  /// No description provided for @auth_logout.
-  ///
-  /// In en, this message translates to:
-  /// **'Logout'**
-  String get auth_logout;
-
-  /// No description provided for @auth_addAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Add Account'**
-  String get auth_addAccount;
-
-  /// No description provided for @auth_manageAccounts.
-  ///
-  /// In en, this message translates to:
-  /// **'Manage Accounts'**
-  String get auth_manageAccounts;
 
   /// No description provided for @common_paste.
   ///
@@ -3845,119 +3749,11 @@ abstract class AppLocalizations {
   /// **'Path updated, restart to apply changes'**
   String get settings_pathSavedRestartRequired;
 
-  /// No description provided for @settings_thirdPartyApiAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Third-party Site API'**
-  String get settings_thirdPartyApiAccount;
-
-  /// No description provided for @settings_apiSite.
-  ///
-  /// In en, this message translates to:
-  /// **'API Site'**
-  String get settings_apiSite;
-
   /// No description provided for @settings_notLoggedIn.
   ///
   /// In en, this message translates to:
   /// **'Log in to set avatar and nickname'**
   String get settings_notLoggedIn;
-
-  /// No description provided for @settings_tapToChangeAvatar.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to change avatar'**
-  String get settings_tapToChangeAvatar;
-
-  /// No description provided for @settings_changeAvatar.
-  ///
-  /// In en, this message translates to:
-  /// **'Change Avatar'**
-  String get settings_changeAvatar;
-
-  /// No description provided for @settings_removeAvatar.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove Avatar'**
-  String get settings_removeAvatar;
-
-  /// No description provided for @settings_emailAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Email Account'**
-  String get settings_emailAccount;
-
-  /// No description provided for @settings_tokenAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Token Account'**
-  String get settings_tokenAccount;
-
-  /// No description provided for @settings_setAsDefault.
-  ///
-  /// In en, this message translates to:
-  /// **'Set as Default'**
-  String get settings_setAsDefault;
-
-  /// No description provided for @settings_defaultAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Default'**
-  String get settings_defaultAccount;
-
-  /// No description provided for @settings_editNickname.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit Nickname'**
-  String get settings_editNickname;
-
-  /// No description provided for @settings_nickname.
-  ///
-  /// In en, this message translates to:
-  /// **'Nickname'**
-  String get settings_nickname;
-
-  /// No description provided for @settings_nicknameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter 2-32 characters'**
-  String get settings_nicknameHint;
-
-  /// No description provided for @settings_nicknameEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Please enter a nickname'**
-  String get settings_nicknameEmpty;
-
-  /// No description provided for @settings_nicknameTooLong.
-  ///
-  /// In en, this message translates to:
-  /// **'Nickname cannot exceed {maxLength} characters'**
-  String settings_nicknameTooLong(int maxLength);
-
-  /// No description provided for @settings_nicknameUpdated.
-  ///
-  /// In en, this message translates to:
-  /// **'Nickname updated'**
-  String get settings_nicknameUpdated;
-
-  /// No description provided for @settings_avatarUpdated.
-  ///
-  /// In en, this message translates to:
-  /// **'Avatar updated'**
-  String get settings_avatarUpdated;
-
-  /// No description provided for @settings_avatarRemoved.
-  ///
-  /// In en, this message translates to:
-  /// **'Avatar removed'**
-  String get settings_avatarRemoved;
-
-  /// No description provided for @settings_setAsDefaultSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Set as default account'**
-  String get settings_setAsDefaultSuccess;
 
   /// No description provided for @generation_gestureEditPrompt.
   ///
@@ -3977,12 +3773,6 @@ abstract class AppLocalizations {
   /// **'Generate'**
   String get generation_generate;
 
-  /// No description provided for @generation_cooldownRemaining.
-  ///
-  /// In en, this message translates to:
-  /// **'Wait {seconds}s'**
-  String generation_cooldownRemaining(Object seconds);
-
   /// No description provided for @generation_generating.
   ///
   /// In en, this message translates to:
@@ -3994,12 +3784,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel Generation'**
   String get generation_cancelGeneration;
-
-  /// No description provided for @generation_skipCurrentBatch.
-  ///
-  /// In en, this message translates to:
-  /// **'Skip Current Batch'**
-  String get generation_skipCurrentBatch;
 
   /// No description provided for @generation_pleaseInputPrompt.
   ///
@@ -4036,12 +3820,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Go to Settings > Generation > Image Output, turn off Streaming preview, and try again.'**
   String get generation_streamingUnsupportedHint;
-
-  /// No description provided for @generation_progress.
-  ///
-  /// In en, this message translates to:
-  /// **'Generating... {progress}%'**
-  String generation_progress(Object progress);
 
   /// No description provided for @generation_params.
   ///
@@ -4180,18 +3958,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tag library'**
   String get agentChat_tagLibrary;
-
-  /// No description provided for @agentChat_vibeLibrary.
-  ///
-  /// In en, this message translates to:
-  /// **'Vibe library'**
-  String get agentChat_vibeLibrary;
-
-  /// No description provided for @agentChat_preciseRefLibrary.
-  ///
-  /// In en, this message translates to:
-  /// **'Precise reference library'**
-  String get agentChat_preciseRefLibrary;
 
   /// No description provided for @agentChat_generatedImage.
   ///
@@ -4763,18 +4529,6 @@ abstract class AppLocalizations {
   /// **'Load inpaint draft into panel'**
   String get agentChat_toolLoadInpaintPanel;
 
-  /// No description provided for @agentChat_manualInpaintTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Manual inpaint'**
-  String get agentChat_manualInpaintTitle;
-
-  /// No description provided for @agentChat_manualInpaintComplete.
-  ///
-  /// In en, this message translates to:
-  /// **'Complete and return to Agent'**
-  String get agentChat_manualInpaintComplete;
-
   /// No description provided for @agentChat_resourceUnavailable.
   ///
   /// In en, this message translates to:
@@ -5220,60 +4974,6 @@ abstract class AppLocalizations {
   /// **'Medium effort does not send Undesired Content and only uses the \"{ucPreset}\" Undesired Content Preset. Your text is kept and applies again on High effort'**
   String generation_effortNegativeLockedHint(Object ucPreset);
 
-  /// No description provided for @generation_opusUsageRemaining.
-  ///
-  /// In en, this message translates to:
-  /// **'{percent}% of Opus Generations remaining'**
-  String generation_opusUsageRemaining(Object percent);
-
-  /// No description provided for @generation_opusUsageEstimate.
-  ///
-  /// In en, this message translates to:
-  /// **'About {count} images left'**
-  String generation_opusUsageEstimate(Object count);
-
-  /// No description provided for @generation_opusUsageRefillRate.
-  ///
-  /// In en, this message translates to:
-  /// **'Currently refills at {percent}% per day (~{count} images)'**
-  String generation_opusUsageRefillRate(Object percent, Object count);
-
-  /// No description provided for @generation_opusUsageRefillPaused.
-  ///
-  /// In en, this message translates to:
-  /// **'Recovery is paused above 100%'**
-  String get generation_opusUsageRefillPaused;
-
-  /// No description provided for @generation_opusUsageExhausted.
-  ///
-  /// In en, this message translates to:
-  /// **'Your Opus allowance is used up. V5 generations will cost Anlas until it refills.'**
-  String get generation_opusUsageExhausted;
-
-  /// No description provided for @generation_opusUsagePoolsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Opus Generations remaining'**
-  String get generation_opusUsagePoolsTitle;
-
-  /// No description provided for @generation_opusUsageRegularPool.
-  ///
-  /// In en, this message translates to:
-  /// **'Regular: {percent}%'**
-  String generation_opusUsageRegularPool(Object percent);
-
-  /// No description provided for @generation_opusUsageExtraPool.
-  ///
-  /// In en, this message translates to:
-  /// **'Extra Usage: +{percent}% (does not refill)'**
-  String generation_opusUsageExtraPool(Object percent);
-
-  /// No description provided for @generation_opusUsageCombinedEstimate.
-  ///
-  /// In en, this message translates to:
-  /// **'About {count} images left across both'**
-  String generation_opusUsageCombinedEstimate(Object count);
-
   /// No description provided for @generation_imageSize.
   ///
   /// In en, this message translates to:
@@ -5285,12 +4985,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Transparent BG'**
   String get generation_transparentBackground;
-
-  /// No description provided for @generation_e2eUpscaleHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Server outputs {size}'**
-  String generation_e2eUpscaleHint(Object size);
 
   /// No description provided for @generation_sampler.
   ///
@@ -5436,18 +5130,6 @@ abstract class AppLocalizations {
   /// **'Random'**
   String get generation_seedRandom;
 
-  /// No description provided for @generation_seedLock.
-  ///
-  /// In en, this message translates to:
-  /// **'Lock Seed'**
-  String get generation_seedLock;
-
-  /// No description provided for @generation_seedUnlock.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock Seed'**
-  String get generation_seedUnlock;
-
   /// No description provided for @generation_advancedOptions.
   ///
   /// In en, this message translates to:
@@ -5568,30 +5250,6 @@ abstract class AppLocalizations {
   /// **'Collapse full text'**
   String get prompt_collapseFull;
 
-  /// No description provided for @prompt_importedCharacters.
-  ///
-  /// In en, this message translates to:
-  /// **'Imported {count} character(s)'**
-  String prompt_importedCharacters(int count);
-
-  /// No description provided for @prompt_characterPromptReplaced.
-  ///
-  /// In en, this message translates to:
-  /// **'Replaced character prompts'**
-  String get prompt_characterPromptReplaced;
-
-  /// No description provided for @prompt_characterPromptAppended.
-  ///
-  /// In en, this message translates to:
-  /// **'Appended character prompts ({count} character(s))'**
-  String prompt_characterPromptAppended(Object count);
-
-  /// No description provided for @prompt_smartDecomposedWithCharacters.
-  ///
-  /// In en, this message translates to:
-  /// **'Decomposed into main prompt + {count} character(s)'**
-  String prompt_smartDecomposedWithCharacters(Object count);
-
   /// No description provided for @prompt_appliedToMainPrompt.
   ///
   /// In en, this message translates to:
@@ -5705,12 +5363,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Desktop bottom-right overlay'**
   String get promptAssistant_desktopOverlay;
-
-  /// No description provided for @kritaBridge_busyGenerating.
-  ///
-  /// In en, this message translates to:
-  /// **'Krita Bridge is generating. Wait for the current task to finish.'**
-  String get kritaBridge_busyGenerating;
 
   /// No description provided for @prompt_negativeFixedTagPrefix.
   ///
@@ -6114,12 +5766,6 @@ abstract class AppLocalizations {
   /// **'Add extra noise for more variation'**
   String get img2img_noiseHint;
 
-  /// No description provided for @img2img_clearSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear Image2Image Settings'**
-  String get img2img_clearSettings;
-
   /// No description provided for @img2img_changeImage.
   ///
   /// In en, this message translates to:
@@ -6216,12 +5862,6 @@ abstract class AppLocalizations {
   /// **'Result'**
   String get img2img_directorResult;
 
-  /// No description provided for @img2img_variationsStarted.
-  ///
-  /// In en, this message translates to:
-  /// **'Generating variations...'**
-  String get img2img_variationsStarted;
-
   /// No description provided for @img2img_enhance.
   ///
   /// In en, this message translates to:
@@ -6281,12 +5921,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Disabled'**
   String get img2img_disabled;
-
-  /// No description provided for @img2img_startUpscale.
-  ///
-  /// In en, this message translates to:
-  /// **'Start Upscale'**
-  String get img2img_startUpscale;
 
   /// No description provided for @img2img_upscalePanelOpened.
   ///
@@ -7724,24 +7358,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove'**
   String get vibe_remove;
-
-  /// No description provided for @reference_enabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Enabled'**
-  String get reference_enabled;
-
-  /// No description provided for @reference_enable.
-  ///
-  /// In en, this message translates to:
-  /// **'Enable reference'**
-  String get reference_enable;
-
-  /// No description provided for @reference_disable.
-  ///
-  /// In en, this message translates to:
-  /// **'Disable reference'**
-  String get reference_disable;
 
   /// No description provided for @vibe_strength.
   ///
@@ -10285,132 +9901,6 @@ abstract class AppLocalizations {
   /// **'Processing image...'**
   String get drop_processing;
 
-  /// No description provided for @characterEditor_close.
-  ///
-  /// In en, this message translates to:
-  /// **'Close'**
-  String get characterEditor_close;
-
-  /// No description provided for @characterEditor_clearAll.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear All'**
-  String get characterEditor_clearAll;
-
-  /// No description provided for @characterEditor_clearAllTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear All Characters'**
-  String get characterEditor_clearAllTitle;
-
-  /// No description provided for @characterEditor_clearAllConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Are you sure you want to delete all characters? This action cannot be undone.'**
-  String get characterEditor_clearAllConfirm;
-
-  /// No description provided for @characterEditor_editing.
-  ///
-  /// In en, this message translates to:
-  /// **'Editing'**
-  String get characterEditor_editing;
-
-  /// No description provided for @characterEditor_nameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter character name'**
-  String get characterEditor_nameHint;
-
-  /// No description provided for @characterEditor_enabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Enabled'**
-  String get characterEditor_enabled;
-
-  /// No description provided for @characterEditor_promptHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter prompt for this character...'**
-  String get characterEditor_promptHint;
-
-  /// No description provided for @characterEditor_negativePromptHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter Undesired Content for this character...'**
-  String get characterEditor_negativePromptHint;
-
-  /// No description provided for @characterCanvas_title.
-  ///
-  /// In en, this message translates to:
-  /// **'Character Positions'**
-  String get characterCanvas_title;
-
-  /// No description provided for @characterCanvas_aiChoice.
-  ///
-  /// In en, this message translates to:
-  /// **'AI\'s Choice'**
-  String get characterCanvas_aiChoice;
-
-  /// No description provided for @characterCanvas_custom.
-  ///
-  /// In en, this message translates to:
-  /// **'Custom'**
-  String get characterCanvas_custom;
-
-  /// No description provided for @characterCanvas_aiHint.
-  ///
-  /// In en, this message translates to:
-  /// **'AI will place all characters automatically'**
-  String get characterCanvas_aiHint;
-
-  /// No description provided for @characterCanvas_dragHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Drag anchors to position characters; release to apply'**
-  String get characterCanvas_dragHint;
-
-  /// No description provided for @characterCanvas_guide.
-  ///
-  /// In en, this message translates to:
-  /// **'Composition Guide'**
-  String get characterCanvas_guide;
-
-  /// No description provided for @characterCanvas_guideNone.
-  ///
-  /// In en, this message translates to:
-  /// **'None'**
-  String get characterCanvas_guideNone;
-
-  /// No description provided for @characterCanvas_guideThirds.
-  ///
-  /// In en, this message translates to:
-  /// **'Thirds'**
-  String get characterCanvas_guideThirds;
-
-  /// No description provided for @characterCanvas_guidePhi.
-  ///
-  /// In en, this message translates to:
-  /// **'Phi'**
-  String get characterCanvas_guidePhi;
-
-  /// No description provided for @characterCanvas_guideGrid.
-  ///
-  /// In en, this message translates to:
-  /// **'Grid'**
-  String get characterCanvas_guideGrid;
-
-  /// No description provided for @characterCanvas_guideColumns.
-  ///
-  /// In en, this message translates to:
-  /// **'Columns'**
-  String get characterCanvas_guideColumns;
-
-  /// No description provided for @characterCanvas_guideRows.
-  ///
-  /// In en, this message translates to:
-  /// **'Rows'**
-  String get characterCanvas_guideRows;
-
   /// No description provided for @characterEditor_genderFemale.
   ///
   /// In en, this message translates to:
@@ -10428,42 +9918,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Other'**
   String get characterEditor_genderOther;
-
-  /// No description provided for @characterEditor_addFemale.
-  ///
-  /// In en, this message translates to:
-  /// **'F'**
-  String get characterEditor_addFemale;
-
-  /// No description provided for @characterEditor_addMale.
-  ///
-  /// In en, this message translates to:
-  /// **'M'**
-  String get characterEditor_addMale;
-
-  /// No description provided for @characterEditor_addOther.
-  ///
-  /// In en, this message translates to:
-  /// **'Other'**
-  String get characterEditor_addOther;
-
-  /// No description provided for @characterEditor_addFromLibrary.
-  ///
-  /// In en, this message translates to:
-  /// **'Library'**
-  String get characterEditor_addFromLibrary;
-
-  /// No description provided for @characterEditor_moveUp.
-  ///
-  /// In en, this message translates to:
-  /// **'Move Up'**
-  String get characterEditor_moveUp;
-
-  /// No description provided for @characterEditor_moveDown.
-  ///
-  /// In en, this message translates to:
-  /// **'Move Down'**
-  String get characterEditor_moveDown;
 
   /// No description provided for @toolbar_randomPrompt.
   ///
@@ -10500,36 +9954,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings'**
   String get toolbar_settings;
-
-  /// No description provided for @characterTooltip_disabledLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Disabled'**
-  String get characterTooltip_disabledLabel;
-
-  /// No description provided for @characterTooltip_notSet.
-  ///
-  /// In en, this message translates to:
-  /// **'Not set'**
-  String get characterTooltip_notSet;
-
-  /// No description provided for @characterTooltip_previewTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Character preview'**
-  String get characterTooltip_previewTitle;
-
-  /// No description provided for @characterTooltip_enabledSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'{enabled} / {total} enabled'**
-  String characterTooltip_enabledSummary(int enabled, int total);
-
-  /// No description provided for @tagLibrary_generatedCharacters.
-  ///
-  /// In en, this message translates to:
-  /// **'Generated {count} characters'**
-  String tagLibrary_generatedCharacters(Object count);
 
   /// No description provided for @tagLibrary_generateFailed.
   ///
@@ -11671,12 +11095,6 @@ abstract class AppLocalizations {
   /// **'Both'**
   String get scope_all;
 
-  /// No description provided for @vibeParseFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to parse Vibe file'**
-  String get vibeParseFailed;
-
   /// No description provided for @localGallery_progressiveLoadError.
   ///
   /// In en, this message translates to:
@@ -11754,12 +11172,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All Images'**
   String get localGallery_allImages;
-
-  /// No description provided for @localGallery_categoryPanelTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Categories'**
-  String get localGallery_categoryPanelTitle;
 
   /// No description provided for @localGallery_searchFilenamePromptPlaceholder.
   ///
@@ -12211,18 +11623,6 @@ abstract class AppLocalizations {
   /// **'Send to Reverse Prompt'**
   String get localGallery_sendToReversePrompt;
 
-  /// No description provided for @localGallery_sendToStyleTransfer.
-  ///
-  /// In en, this message translates to:
-  /// **'Send to Vibe Transfer'**
-  String get localGallery_sendToStyleTransfer;
-
-  /// No description provided for @localGallery_sendToPreciseReference.
-  ///
-  /// In en, this message translates to:
-  /// **'Send to Precise Reference'**
-  String get localGallery_sendToPreciseReference;
-
   /// No description provided for @localGallery_sendToKrita.
   ///
   /// In en, this message translates to:
@@ -12504,120 +11904,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} days ago'**
   String statistics_daysAgo(Object count);
-
-  /// No description provided for @statistics_anlasCost.
-  ///
-  /// In en, this message translates to:
-  /// **'Anlas Cost'**
-  String get statistics_anlasCost;
-
-  /// No description provided for @statistics_totalAnlasCost.
-  ///
-  /// In en, this message translates to:
-  /// **'Total Cost'**
-  String get statistics_totalAnlasCost;
-
-  /// No description provided for @statistics_avgDailyCost.
-  ///
-  /// In en, this message translates to:
-  /// **'Daily Average'**
-  String get statistics_avgDailyCost;
-
-  /// No description provided for @statistics_noAnlasData.
-  ///
-  /// In en, this message translates to:
-  /// **'No Anlas consumption data'**
-  String get statistics_noAnlasData;
-
-  /// No description provided for @statistics_noAnlasInPeriod.
-  ///
-  /// In en, this message translates to:
-  /// **'No Anlas consumption in this period'**
-  String get statistics_noAnlasInPeriod;
-
-  /// No description provided for @statistics_periodSelectorTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Select statistics period'**
-  String get statistics_periodSelectorTooltip;
-
-  /// No description provided for @statistics_periodWeek.
-  ///
-  /// In en, this message translates to:
-  /// **'Last week'**
-  String get statistics_periodWeek;
-
-  /// No description provided for @statistics_periodMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'Last month'**
-  String get statistics_periodMonth;
-
-  /// No description provided for @statistics_periodThreeMonths.
-  ///
-  /// In en, this message translates to:
-  /// **'Last 3 months'**
-  String get statistics_periodThreeMonths;
-
-  /// No description provided for @statistics_periodYear.
-  ///
-  /// In en, this message translates to:
-  /// **'Last year'**
-  String get statistics_periodYear;
-
-  /// No description provided for @statistics_periodAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All time'**
-  String get statistics_periodAll;
-
-  /// No description provided for @statistics_periodCustom.
-  ///
-  /// In en, this message translates to:
-  /// **'Custom days'**
-  String get statistics_periodCustom;
-
-  /// No description provided for @statistics_periodDays.
-  ///
-  /// In en, this message translates to:
-  /// **'Last {count} days'**
-  String statistics_periodDays(int count);
-
-  /// No description provided for @statistics_periodSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'{start} to {end} · {count} days'**
-  String statistics_periodSummary(String start, String end, int count);
-
-  /// No description provided for @statistics_partialCoverage.
-  ///
-  /// In en, this message translates to:
-  /// **'Available records begin on {date}. The daily average uses the available {count} days.'**
-  String statistics_partialCoverage(String date, int count);
-
-  /// No description provided for @statistics_customPeriodTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Custom statistics period'**
-  String get statistics_customPeriodTitle;
-
-  /// No description provided for @statistics_customDaysHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Number of days'**
-  String get statistics_customDaysHint;
-
-  /// No description provided for @statistics_customDaysError.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter an integer from 1 to {max}'**
-  String statistics_customDaysError(int max);
-
-  /// No description provided for @statistics_daysUnit.
-  ///
-  /// In en, this message translates to:
-  /// **'days'**
-  String get statistics_daysUnit;
 
   /// No description provided for @statistics_peakActivity.
   ///
@@ -16025,6 +15311,18 @@ abstract class AppLocalizations {
   /// **'Queue is empty'**
   String get queue_empty;
 
+  /// No description provided for @queue_storageReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read the saved queue data'**
+  String get queue_storageReadFailed;
+
+  /// No description provided for @queue_recoveryPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to recover the previous queue session. Check local storage and the original task before resuming.'**
+  String get queue_recoveryPending;
+
   /// No description provided for @queue_emptyHint.
   ///
   /// In en, this message translates to:
@@ -16923,41 +16221,6 @@ abstract class AppLocalizations {
   /// **'Character {index}: {text}'**
   String metadataImport_characterIndex(int index, Object text);
 
-  /// No description provided for @metadataImport_referenceSection.
-  ///
-  /// In en, this message translates to:
-  /// **'References'**
-  String get metadataImport_referenceSection;
-
-  /// No description provided for @metadataImport_countUnit.
-  ///
-  /// In en, this message translates to:
-  /// **'{count}'**
-  String metadataImport_countUnit(int count);
-
-  /// No description provided for @metadataImport_preciseReferenceCount.
-  ///
-  /// In en, this message translates to:
-  /// **'Precise Reference ({count})'**
-  String metadataImport_preciseReferenceCount(int count);
-
-  /// No description provided for @metadataImport_vibeDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} (Reference Strength {strength}%, Information Extracted {info}%)'**
-  String metadataImport_vibeDetail(Object name, Object strength, Object info);
-
-  /// No description provided for @metadataImport_preciseReferenceDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'Reference {index}: {type} (strength {strength}%, fidelity {fidelity}%)'**
-  String metadataImport_preciseReferenceDetail(
-    int index,
-    Object type,
-    Object strength,
-    Object fidelity,
-  );
-
   /// No description provided for @metadataImport_noData.
   ///
   /// In en, this message translates to:
@@ -17654,12 +16917,6 @@ abstract class AppLocalizations {
   /// **'Precise Reference'**
   String get drop_characterReference;
 
-  /// No description provided for @drop_unsupportedFormat.
-  ///
-  /// In en, this message translates to:
-  /// **'Unsupported file format'**
-  String get drop_unsupportedFormat;
-
   /// No description provided for @drop_addedToImg2Img.
   ///
   /// In en, this message translates to:
@@ -17671,24 +16928,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Added to Reverse Prompt'**
   String get drop_addedToReversePrompt;
-
-  /// No description provided for @drop_addedToVibe.
-  ///
-  /// In en, this message translates to:
-  /// **'Added to Vibe Transfer'**
-  String get drop_addedToVibe;
-
-  /// No description provided for @drop_addedMultipleToVibe.
-  ///
-  /// In en, this message translates to:
-  /// **'Added {count} vibe references'**
-  String drop_addedMultipleToVibe(int count);
-
-  /// No description provided for @drop_addedToCharacterRef.
-  ///
-  /// In en, this message translates to:
-  /// **'Added to Precise Reference'**
-  String get drop_addedToCharacterRef;
 
   /// No description provided for @drop_extractMetadata.
   ///
@@ -17713,48 +16952,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Extract prompt and add to generation queue'**
   String get drop_addToQueueSubtitle;
-
-  /// No description provided for @drop_vibeDetected.
-  ///
-  /// In en, this message translates to:
-  /// **'Pre-encoded Vibe detected (saves 2 Anlas)'**
-  String get drop_vibeDetected;
-
-  /// No description provided for @drop_vibeStrength.
-  ///
-  /// In en, this message translates to:
-  /// **'Strength: {value}%'**
-  String drop_vibeStrength(Object value);
-
-  /// No description provided for @drop_vibeInfoExtracted.
-  ///
-  /// In en, this message translates to:
-  /// **'Information Extracted: {value}%'**
-  String drop_vibeInfoExtracted(Object value);
-
-  /// No description provided for @drop_reuseVibe.
-  ///
-  /// In en, this message translates to:
-  /// **'Reuse Vibe'**
-  String get drop_reuseVibe;
-
-  /// No description provided for @drop_reuseVibeSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Use pre-encoded data directly (free)'**
-  String get drop_reuseVibeSubtitle;
-
-  /// No description provided for @drop_useAsRawImage.
-  ///
-  /// In en, this message translates to:
-  /// **'Use as Raw Image'**
-  String get drop_useAsRawImage;
-
-  /// No description provided for @drop_useAsRawImageSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Re-encode (costs 2 Anlas)'**
-  String get drop_useAsRawImageSubtitle;
 
   /// No description provided for @drop_dragToImg2ImgOrOther.
   ///
@@ -17984,30 +17181,6 @@ abstract class AppLocalizations {
   /// **'Undesired content snippet'**
   String get drop_promptLibraryNegativeName;
 
-  /// No description provided for @preciseRef_outfitUnsupported.
-  ///
-  /// In en, this message translates to:
-  /// **'This model skips outfit references during generation.'**
-  String get preciseRef_outfitUnsupported;
-
-  /// No description provided for @preciseRef_inpaintUnsupported.
-  ///
-  /// In en, this message translates to:
-  /// **'This model skips Precise Reference during inpainting.'**
-  String get preciseRef_inpaintUnsupported;
-
-  /// No description provided for @preciseRef_limitExceeded.
-  ///
-  /// In en, this message translates to:
-  /// **'Use at most {max} precise references. Remove or disable the extras.'**
-  String preciseRef_limitExceeded(int max);
-
-  /// No description provided for @preciseRef_costHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Using Precise Reference consumes extra Anlas'**
-  String get preciseRef_costHint;
-
   /// No description provided for @categoryError_loadFailed.
   ///
   /// In en, this message translates to:
@@ -18092,66 +17265,6 @@ abstract class AppLocalizations {
   /// **'Failed to reorder categories: {error}'**
   String categoryError_reorderFailed(String error);
 
-  /// No description provided for @vibeBulkTag_actionPreview.
-  ///
-  /// In en, this message translates to:
-  /// **'Change preview'**
-  String get vibeBulkTag_actionPreview;
-
-  /// No description provided for @vibeDetail_strengthDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Controls how strongly this Vibe influences generated results'**
-  String get vibeDetail_strengthDescription;
-
-  /// No description provided for @vibeDetail_infoExtractedDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Controls how much information is extracted from the source image (costs 2 Anlas)'**
-  String get vibeDetail_infoExtractedDescription;
-
-  /// No description provided for @vibeDetail_statistics.
-  ///
-  /// In en, this message translates to:
-  /// **'Statistics'**
-  String get vibeDetail_statistics;
-
-  /// No description provided for @vibeDetail_usageCount.
-  ///
-  /// In en, this message translates to:
-  /// **'Times used'**
-  String get vibeDetail_usageCount;
-
-  /// No description provided for @vibeDetail_timesUsed.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} times'**
-  String vibeDetail_timesUsed(int count);
-
-  /// No description provided for @vibeDetail_lastUsed.
-  ///
-  /// In en, this message translates to:
-  /// **'Last used'**
-  String get vibeDetail_lastUsed;
-
-  /// No description provided for @vibeDetail_neverUsed.
-  ///
-  /// In en, this message translates to:
-  /// **'Never used'**
-  String get vibeDetail_neverUsed;
-
-  /// No description provided for @vibeDetail_createdAt.
-  ///
-  /// In en, this message translates to:
-  /// **'Created'**
-  String get vibeDetail_createdAt;
-
-  /// No description provided for @vibeDetail_saveParameters.
-  ///
-  /// In en, this message translates to:
-  /// **'Save Parameters'**
-  String get vibeDetail_saveParameters;
-
   /// No description provided for @shortcuts_customize.
   ///
   /// In en, this message translates to:
@@ -18182,36 +17295,6 @@ abstract class AppLocalizations {
   /// **'Cut to Layer'**
   String get selection_cut_to_layer;
 
-  /// No description provided for @search_results.
-  ///
-  /// In en, this message translates to:
-  /// **'Search Results'**
-  String get search_results;
-
-  /// No description provided for @search_noResults.
-  ///
-  /// In en, this message translates to:
-  /// **'No matching results'**
-  String get search_noResults;
-
-  /// No description provided for @addToCurrent.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to Current'**
-  String get addToCurrent;
-
-  /// No description provided for @replaceExisting.
-  ///
-  /// In en, this message translates to:
-  /// **'Replace Existing'**
-  String get replaceExisting;
-
-  /// No description provided for @confirmSelection.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm Selection'**
-  String get confirmSelection;
-
   /// No description provided for @selectAll.
   ///
   /// In en, this message translates to:
@@ -18224,59 +17307,11 @@ abstract class AppLocalizations {
   /// **'Clear'**
   String get clearSelection;
 
-  /// No description provided for @clearFilters.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear Filters'**
-  String get clearFilters;
-
   /// No description provided for @shortcut_context_vibe_detail.
   ///
   /// In en, this message translates to:
   /// **'Vibe Detail'**
   String get shortcut_context_vibe_detail;
-
-  /// No description provided for @vibeSelectorFilterFavorites.
-  ///
-  /// In en, this message translates to:
-  /// **'Favorites'**
-  String get vibeSelectorFilterFavorites;
-
-  /// No description provided for @vibeSelectorFilterSourceAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All Types'**
-  String get vibeSelectorFilterSourceAll;
-
-  /// No description provided for @vibeSelectorSortCreated.
-  ///
-  /// In en, this message translates to:
-  /// **'Created'**
-  String get vibeSelectorSortCreated;
-
-  /// No description provided for @vibeSelectorSortLastUsed.
-  ///
-  /// In en, this message translates to:
-  /// **'Last Used'**
-  String get vibeSelectorSortLastUsed;
-
-  /// No description provided for @vibeSelectorSortUsedCount.
-  ///
-  /// In en, this message translates to:
-  /// **'Usage Count'**
-  String get vibeSelectorSortUsedCount;
-
-  /// No description provided for @vibeSelectorSortName.
-  ///
-  /// In en, this message translates to:
-  /// **'Name'**
-  String get vibeSelectorSortName;
-
-  /// No description provided for @vibeSelectorItemsCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} items'**
-  String vibeSelectorItemsCount(int count);
 
   /// No description provided for @tray_show.
   ///
@@ -18307,12 +17342,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to open folder'**
   String get settings_openFolderFailed;
-
-  /// No description provided for @settings_pleaseLoginFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'Please login first'**
-  String get settings_pleaseLoginFirst;
 
   /// No description provided for @settings_goToLoginPage.
   ///
@@ -18926,12 +17955,6 @@ abstract class AppLocalizations {
   /// **'Automatically number duplicate export or package paths to avoid replacing existing assets by mistake.'**
   String get settings_preventOverwriteSubtitle;
 
-  /// No description provided for @settings_threshold.
-  ///
-  /// In en, this message translates to:
-  /// **'Threshold'**
-  String get settings_threshold;
-
   /// No description provided for @settings_limitGenerationIntervalTitle.
   ///
   /// In en, this message translates to:
@@ -19009,12 +18032,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send'**
   String get settings_confirmExternalSend;
-
-  /// No description provided for @settings_continueGeneration.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue Generation'**
-  String get settings_continueGeneration;
 
   /// No description provided for @settings_comfyUiServerUrl.
   ///
@@ -19346,12 +18363,6 @@ abstract class AppLocalizations {
   /// **'Preview image updated'**
   String get toast_previewUpdated;
 
-  /// No description provided for @toast_styleReferenceLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'Style References reached the limit ({max} images)'**
-  String toast_styleReferenceLimit(Object max);
-
   /// No description provided for @toast_noValidPromptFound.
   ///
   /// In en, this message translates to:
@@ -19369,12 +18380,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No valid mask detected; save result was ignored.'**
   String get toast_noValidMaskIgnored;
-
-  /// No description provided for @toast_kritaBusy.
-  ///
-  /// In en, this message translates to:
-  /// **'Krita Bridge is generating. Wait for the current task to finish.'**
-  String get toast_kritaBusy;
 
   /// No description provided for @toast_kritaNotConnected.
   ///
@@ -19394,65 +18399,11 @@ abstract class AppLocalizations {
   /// **'This image format cannot be sent to Krita. Use a common image format.'**
   String get toast_kritaUnsupportedImageFormat;
 
-  /// No description provided for @toast_deletedNamed.
-  ///
-  /// In en, this message translates to:
-  /// **'Deleted: {name}'**
-  String toast_deletedNamed(Object name);
-
-  /// No description provided for @toast_vibeParamSaveReencodeFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to save parameters because Vibe re-encoding failed'**
-  String get toast_vibeParamSaveReencodeFailed;
-
-  /// No description provided for @toast_exportSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Export successful'**
-  String get toast_exportSuccess;
-
   /// No description provided for @toast_exportFailed.
   ///
   /// In en, this message translates to:
   /// **'Export failed: {error}'**
   String toast_exportFailed(Object error);
-
-  /// No description provided for @toast_selectVibeToExport.
-  ///
-  /// In en, this message translates to:
-  /// **'Select a Vibe to export first'**
-  String get toast_selectVibeToExport;
-
-  /// No description provided for @toast_embedPngSingleVibeOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'Embedding into PNG only supports exporting one Vibe'**
-  String get toast_embedPngSingleVibeOnly;
-
-  /// No description provided for @toast_selectPngCarrier.
-  ///
-  /// In en, this message translates to:
-  /// **'Select a PNG carrier image for export'**
-  String get toast_selectPngCarrier;
-
-  /// No description provided for @toast_renameSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Renamed successfully'**
-  String get toast_renameSuccess;
-
-  /// No description provided for @toast_paramsSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Parameters saved'**
-  String get toast_paramsSaved;
-
-  /// No description provided for @toast_paramsSaveFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to save parameters'**
-  String get toast_paramsSaveFailed;
 
   /// No description provided for @toast_contentCannotBeEmpty.
   ///
@@ -19538,36 +18489,6 @@ abstract class AppLocalizations {
   /// **'Saved to {path}'**
   String toast_savedTo(Object path);
 
-  /// No description provided for @toast_tagAlreadyExists.
-  ///
-  /// In en, this message translates to:
-  /// **'Tag already exists'**
-  String get toast_tagAlreadyExists;
-
-  /// No description provided for @toast_nameRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a name'**
-  String get toast_nameRequired;
-
-  /// No description provided for @toast_savedToVibeLibrary.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved to Vibe Library'**
-  String get toast_savedToVibeLibrary;
-
-  /// No description provided for @toast_saveBundleFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to save bundle'**
-  String get toast_saveBundleFailed;
-
-  /// No description provided for @toast_saveEntryFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to save entry'**
-  String get toast_saveEntryFailed;
-
   /// No description provided for @toast_presetNameRequired.
   ///
   /// In en, this message translates to:
@@ -19610,12 +18531,6 @@ abstract class AppLocalizations {
   /// **'Image data is unavailable and cannot be copied'**
   String get toast_imageDataUnavailable;
 
-  /// No description provided for @toast_vibeDataCopied.
-  ///
-  /// In en, this message translates to:
-  /// **'Vibe data copied'**
-  String get toast_vibeDataCopied;
-
   /// No description provided for @toast_tagCopied.
   ///
   /// In en, this message translates to:
@@ -19634,65 +18549,11 @@ abstract class AppLocalizations {
   /// **'{title} copied'**
   String toast_copiedTitle(Object title);
 
-  /// No description provided for @toast_replacedVibesCount.
-  ///
-  /// In en, this message translates to:
-  /// **'Replaced with {count} Vibes: {name}'**
-  String toast_replacedVibesCount(Object count, Object name);
-
-  /// No description provided for @toast_sentVibesCount.
-  ///
-  /// In en, this message translates to:
-  /// **'Sent {count} Vibes to generation: {name}'**
-  String toast_sentVibesCount(Object count, Object name);
-
-  /// No description provided for @toast_replacedVibe.
-  ///
-  /// In en, this message translates to:
-  /// **'Replaced with: {name}'**
-  String toast_replacedVibe(Object name);
-
-  /// No description provided for @toast_sentVibeToGeneration.
-  ///
-  /// In en, this message translates to:
-  /// **'Sent to generation: {name}'**
-  String toast_sentVibeToGeneration(Object name);
-
   /// No description provided for @toast_unreadableDroppedImageSource.
   ///
   /// In en, this message translates to:
   /// **'The drop source did not provide a readable image file or image URL'**
   String get toast_unreadableDroppedImageSource;
-
-  /// No description provided for @toast_appendedStyleReferences.
-  ///
-  /// In en, this message translates to:
-  /// **'Appended {count} Style References'**
-  String toast_appendedStyleReferences(Object count);
-
-  /// No description provided for @toast_appendedPreencodedVibe.
-  ///
-  /// In en, this message translates to:
-  /// **'Appended 1 Style Reference (reused pre-encoded Vibe)'**
-  String get toast_appendedPreencodedVibe;
-
-  /// No description provided for @toast_addedPreencodedVibe.
-  ///
-  /// In en, this message translates to:
-  /// **'Added Style Reference (reused pre-encoded Vibe, saved 2 Anlas)'**
-  String get toast_addedPreencodedVibe;
-
-  /// No description provided for @toast_vibesMissingEncoding.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} Vibes are missing encoded data and cannot be saved'**
-  String toast_vibesMissingEncoding(Object count);
-
-  /// No description provided for @toast_savedBundle.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved Bundle ({count} Vibes)'**
-  String toast_savedBundle(Object count);
 
   /// No description provided for @toast_extractMetadataFailed.
   ///
@@ -19717,42 +18578,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Added to fixed tags'**
   String get toast_addedToFixedTags;
-
-  /// No description provided for @toast_renameNameRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Name is required'**
-  String get toast_renameNameRequired;
-
-  /// No description provided for @toast_renameNameConflict.
-  ///
-  /// In en, this message translates to:
-  /// **'Name already exists. Use another name.'**
-  String get toast_renameNameConflict;
-
-  /// No description provided for @toast_renameEntryNotFound.
-  ///
-  /// In en, this message translates to:
-  /// **'The entry no longer exists and may have been deleted'**
-  String get toast_renameEntryNotFound;
-
-  /// No description provided for @toast_renameFilePathMissing.
-  ///
-  /// In en, this message translates to:
-  /// **'This entry has no file path and cannot be renamed'**
-  String get toast_renameFilePathMissing;
-
-  /// No description provided for @toast_renameFileFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to rename file. Try again later.'**
-  String get toast_renameFileFailed;
-
-  /// No description provided for @toast_renameFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Rename failed. Try again later.'**
-  String get toast_renameFailed;
 
   /// No description provided for @toast_processImageFailed.
   ///
@@ -19789,18 +18614,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saving...'**
   String get common_saving;
-
-  /// No description provided for @common_pleaseWait.
-  ///
-  /// In en, this message translates to:
-  /// **'Please wait'**
-  String get common_pleaseWait;
-
-  /// No description provided for @common_change.
-  ///
-  /// In en, this message translates to:
-  /// **'Change'**
-  String get common_change;
 
   /// No description provided for @common_expand.
   ///
@@ -19993,18 +18806,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copy Character Prompt'**
   String get detail_copyCharacterPrompt;
-
-  /// No description provided for @detail_copyAllVibeData.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy all Vibe data'**
-  String get detail_copyAllVibeData;
-
-  /// No description provided for @detail_saveToVibeLibrary.
-  ///
-  /// In en, this message translates to:
-  /// **'Save to Vibe Library'**
-  String get detail_saveToVibeLibrary;
 
   /// No description provided for @detail_collapseThumbnails.
   ///
@@ -20701,12 +19502,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From Precise Ref Library'**
   String get img2img_fromPreciseRefLibrary;
-
-  /// No description provided for @localGallery_saveToPreciseRefLibrary.
-  ///
-  /// In en, this message translates to:
-  /// **'Save to Precise Ref Library'**
-  String get localGallery_saveToPreciseRefLibrary;
 
   /// No description provided for @drop_saveToPreciseRefLibrary.
   ///
@@ -21698,12 +20493,6 @@ abstract class AppLocalizations {
   /// **'ACTIVE'**
   String get diy_activeBadge;
 
-  /// No description provided for @common_optional.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional'**
-  String get common_optional;
-
   /// No description provided for @common_emptyValue.
   ///
   /// In en, this message translates to:
@@ -21715,12 +20504,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to load preview'**
   String get common_previewLoadFailed;
-
-  /// No description provided for @common_clickToRetry.
-  ///
-  /// In en, this message translates to:
-  /// **'Click to retry'**
-  String get common_clickToRetry;
 
   /// No description provided for @common_opening.
   ///
@@ -21794,24 +20577,6 @@ abstract class AppLocalizations {
   /// **'Creation Method'**
   String get newPresetDialog_creationMode;
 
-  /// No description provided for @drop_saveVibeBundle.
-  ///
-  /// In en, this message translates to:
-  /// **'Save Vibe Bundle'**
-  String get drop_saveVibeBundle;
-
-  /// No description provided for @drop_saveVibeBundleSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Save {name} and the other Vibes to the library'**
-  String drop_saveVibeBundleSubtitle(String name);
-
-  /// No description provided for @drop_saveEncodedVibeSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Save the pre-encoded Vibe data to the library'**
-  String get drop_saveEncodedVibeSubtitle;
-
   /// No description provided for @history_dragFilePreparationFailed.
   ///
   /// In en, this message translates to:
@@ -21859,36 +20624,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pending'**
   String get galleryScan_pending;
-
-  /// No description provided for @vibeDetail_useAll.
-  ///
-  /// In en, this message translates to:
-  /// **'Use All'**
-  String get vibeDetail_useAll;
-
-  /// No description provided for @vibeDetail_longPressSetCover.
-  ///
-  /// In en, this message translates to:
-  /// **'Long-press to set as cover'**
-  String get vibeDetail_longPressSetCover;
-
-  /// No description provided for @vibeDetail_noPreviewImage.
-  ///
-  /// In en, this message translates to:
-  /// **'No preview image'**
-  String get vibeDetail_noPreviewImage;
-
-  /// No description provided for @vibeDetail_dropPreviewImage.
-  ///
-  /// In en, this message translates to:
-  /// **'Drop an image here to set the preview'**
-  String get vibeDetail_dropPreviewImage;
-
-  /// No description provided for @vibeDetail_releasePreviewImage.
-  ///
-  /// In en, this message translates to:
-  /// **'Release to set the preview image'**
-  String get vibeDetail_releasePreviewImage;
 
   /// No description provided for @imagePicker_dropReadFailed.
   ///
@@ -22387,12 +21122,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved from image metadata'**
   String get savePreset_metadataDescription;
-
-  /// No description provided for @savePreset_vibeData.
-  ///
-  /// In en, this message translates to:
-  /// **'Vibe Data ({count})'**
-  String savePreset_vibeData(int count);
 
   /// No description provided for @onlineGallery_videoLoadFailed.
   ///
@@ -23358,30 +22087,6 @@ abstract class AppLocalizations {
   /// **'Android\'s system installer will open. After you confirm, Android will replace the app without clearing local data. Active generation and download tasks may stop, so save anything important first.'**
   String get updateAndroidInstallConfirmationBody;
 
-  /// No description provided for @vibeDetail_setAsCover.
-  ///
-  /// In en, this message translates to:
-  /// **'Set selected image as cover'**
-  String get vibeDetail_setAsCover;
-
-  /// No description provided for @vibeDetail_bundleChildParameters.
-  ///
-  /// In en, this message translates to:
-  /// **'Showing import parameters for child Vibe {index}.'**
-  String vibeDetail_bundleChildParameters(int index);
-
-  /// No description provided for @vibeDetail_bundleDefaultParameters.
-  ///
-  /// In en, this message translates to:
-  /// **'Showing Bundle default parameters. Select a child below to view its parameters.'**
-  String get vibeDetail_bundleDefaultParameters;
-
-  /// No description provided for @vibeDetail_choosePreviewImage.
-  ///
-  /// In en, this message translates to:
-  /// **'Use the image button to choose a preview'**
-  String get vibeDetail_choosePreviewImage;
-
   /// No description provided for @cloudSync_title.
   ///
   /// In en, this message translates to:
@@ -23687,18 +22392,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stores a lightweight record of which fixed tags each image used, never the images'**
   String get cloudSync_fixedTagUsageDescription;
-
-  /// No description provided for @cloudSync_optionalResources.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional resources (off by default)'**
-  String get cloudSync_optionalResources;
-
-  /// No description provided for @cloudSync_largeResourceDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Includes resources required for recovery and may significantly increase size'**
-  String get cloudSync_largeResourceDescription;
 
   /// No description provided for @cloudSync_neverBackedUp.
   ///
@@ -24671,6 +23364,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tool permissions'**
   String get agentSettings_toolPermission;
+
+  /// No description provided for @agentSettings_domainPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions by area'**
+  String get agentSettings_domainPermissions;
+
+  /// No description provided for @agentSettings_domainPermissionsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit individual areas within the overall permission mode. Settings here apply to new assistant requests.'**
+  String get agentSettings_domainPermissionsDescription;
+
+  /// No description provided for @agentSettings_domainInherit.
+  ///
+  /// In en, this message translates to:
+  /// **'Use overall mode'**
+  String get agentSettings_domainInherit;
+
+  /// No description provided for @agentSettings_domainBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get agentSettings_domainBlocked;
+
+  /// No description provided for @agentSettings_domainReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read only'**
+  String get agentSettings_domainReadOnly;
+
+  /// No description provided for @agentSettings_domainAskBeforeWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask before changes'**
+  String get agentSettings_domainAskBeforeWrite;
+
+  /// No description provided for @agentSettings_domainAllowWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow changes'**
+  String get agentSettings_domainAllowWrite;
+
+  /// No description provided for @agentSettings_domainNavigation.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation'**
+  String get agentSettings_domainNavigation;
+
+  /// No description provided for @agentSettings_domainTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags and fixed tags'**
+  String get agentSettings_domainTags;
+
+  /// No description provided for @agentSettings_domainOnlineGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Online gallery'**
+  String get agentSettings_domainOnlineGallery;
+
+  /// No description provided for @agentSettings_domainLocalGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Local library'**
+  String get agentSettings_domainLocalGallery;
+
+  /// No description provided for @agentSettings_domainInpaint.
+  ///
+  /// In en, this message translates to:
+  /// **'Inpainting'**
+  String get agentSettings_domainInpaint;
+
+  /// No description provided for @agentSettings_domainQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Generation queue'**
+  String get agentSettings_domainQueue;
+
+  /// No description provided for @agentSettings_domainPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompts and canvas edits'**
+  String get agentSettings_domainPrompt;
+
+  /// No description provided for @agentSettings_domainGeneration.
+  ///
+  /// In en, this message translates to:
+  /// **'Image generation'**
+  String get agentSettings_domainGeneration;
+
+  /// No description provided for @agentSettings_domainStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Application status'**
+  String get agentSettings_domainStatus;
+
+  /// No description provided for @agentSettings_domainSkills.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills'**
+  String get agentSettings_domainSkills;
+
+  /// No description provided for @agentSettings_domainWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Web access'**
+  String get agentSettings_domainWeb;
+
+  /// No description provided for @agentSettings_domainFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get agentSettings_domainFiles;
+
+  /// No description provided for @agentSettings_domainExternal.
+  ///
+  /// In en, this message translates to:
+  /// **'External applications'**
+  String get agentSettings_domainExternal;
+
+  /// No description provided for @agentSettings_domainHighImpact.
+  ///
+  /// In en, this message translates to:
+  /// **'High-impact actions'**
+  String get agentSettings_domainHighImpact;
 
   /// No description provided for @agentSettings_permissionSafe.
   ///
@@ -27101,12 +25920,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Activation and automation'**
   String get dlss_activation;
-
-  /// Subscription expiry date in the device local time zone.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscription expiry: {date}'**
-  String settings_subscriptionExpiresOn(DateTime date);
 
   /// No description provided for @nav_switchToLightMode.
   ///

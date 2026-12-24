@@ -11,10 +11,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/gallery/services/generation_history_storage_service.dart';
-import 'package:nai_launcher/features/gallery/storage/generation_history_box_storage.dart';
-import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/library/services/generation_history_storage_service.dart';
+import 'package:nai_launcher/features/library/storage/generation_history_box_storage.dart';
+import 'package:nai_launcher/infrastructure/gateway/local_image_api.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/model_catalog/model_catalog.dart';

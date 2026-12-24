@@ -1,4 +1,4 @@
-import '../../../core/windowing/workspace_side_panel_contract.dart';
+import '../../../infrastructure/platform/windowing/workspace_side_panel_contract.dart';
 
 /// Size policy for the generation right panel when chat and history share it.
 abstract final class AgentChatDockContract {

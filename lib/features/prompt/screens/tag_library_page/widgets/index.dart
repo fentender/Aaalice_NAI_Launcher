@@ -1,5 +1,5 @@
 // 词库页面组件导出
-export '../../../../gallery/screens/tag_library_page/widgets/bulk_move_category_dialog.dart';
+export '../../../../library/screens/tag_library_page/widgets/bulk_move_category_dialog.dart';
 export 'category_tree_view.dart';
 export 'entry_add_dialog.dart';
 export 'entry_card.dart';

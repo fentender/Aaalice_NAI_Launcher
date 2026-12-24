@@ -106,6 +106,14 @@ String _buildRuntimeContext({
         'Report scalar results directly.',
     '- upscale_image runs one published upscale workflow and delivers its '
         'single image. Use the computer workflow ID and its writable fields.',
+    '- When either delivery tool returns retry_delivery_id, call the same tool '
+        'with that ID to retry delivery of the original result. Do not generate '
+        'or upscale again. For an upscale export, report save_error clearly and '
+        'use save_path only when the user requests another destination.',
+    '- enqueue_current_canvas adds one queue task when it is available. '
+        'Use the canvas batch_size for multiple images in one task. '
+        'Use separate enqueue calls only for explicitly requested separate '
+        'queue tasks. Report the returned task ID or the actual enqueue error.',
     '- Use prepare_generation_queue_execution before starting or resuming '
         'the queue. After the user confirms this queue, call the matching '
         'control tool with its queue_preparation_id and confirmed: true. '

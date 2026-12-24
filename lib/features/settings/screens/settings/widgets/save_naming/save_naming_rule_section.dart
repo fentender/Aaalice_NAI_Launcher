@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../../core/save_naming/save_name_template.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
-import '../../../../../../shared/themes/design_tokens.dart';
+import '../../../../../../design_system/theme/design_tokens.dart';
 import '../../../../../../shared/widgets/common/horizontal_action_strip.dart';
 import '../settings_card.dart';
 import 'save_naming_messages.dart';

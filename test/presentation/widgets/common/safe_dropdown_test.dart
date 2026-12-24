@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/themes/core/input_surface_style.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
+import 'package:nai_launcher/design_system/theme/core/input_surface_style.dart';
 import 'package:nai_launcher/shared/widgets/common/input_surface_container.dart';
 import 'package:nai_launcher/shared/widgets/common/safe_dropdown.dart';
 

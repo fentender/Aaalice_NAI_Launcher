@@ -4,8 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive_ce.dart' show HiveError;
 import 'package:uuid/uuid.dart';
 
-import '../gallery/services/generation_history_storage_service.dart';
-import '../gallery/storage/generation_history_box_storage.dart';
+import '../library/services/generation_history_storage_service.dart';
+import '../library/storage/generation_history_box_storage.dart';
 import '../generation/providers/generation/generation_models.dart';
 import 'creation_material.dart';
 
@@ -327,7 +327,24 @@ class CreationStore extends ChangeNotifier {
     GeneratedImage image,
     CreationProgress progress,
     CreationEdit edit,
-  ) => _run(() async {
+  ) => _run(() => _save(image, progress, edit));
+
+  Future<bool> saveIfCurrent(
+    GeneratedImage image,
+    CreationProgress progress,
+    CreationEdit edit, {
+    required bool Function() current,
+  }) => _run(() async {
+    if (!current()) return false;
+    await _save(image, progress, edit);
+    return true;
+  });
+
+  Future<void> _save(
+    GeneratedImage image,
+    CreationProgress progress,
+    CreationEdit edit,
+  ) async {
     final previous = find(image.id);
     final entry = previous == null
         ? Creation(image.id)
@@ -345,7 +362,7 @@ class CreationStore extends ChangeNotifier {
         ),
       '$_progress${image.id}': progress.encode(),
     });
-  });
+  }
 
   /// 恢复编辑面板属于已有草稿的进度，浏览不改变首页排序或版本选择。
   Future<void> rememberPosition(String id, CreationProgress progress) =>
@@ -370,6 +387,30 @@ class CreationStore extends ChangeNotifier {
       ..modified = DateTime.now();
     await _commit(entry);
   });
+
+  /// 删除作品中的派生版本，子版本继承它的父图，图库文件保留原有归属。
+  Future<Creation?> removeVersion(String version, String token) =>
+      _run(() async {
+        final previous = find(version);
+        if (previous == null ||
+            previous.token != token ||
+            previous.id == version) {
+          return null;
+        }
+        final entry = Creation.read(previous.encode());
+        final parent = entry.parents.remove(version)!;
+        entry.parents.updateAll((_, value) => value == version ? parent : value);
+        if (entry.current == version) entry.current = parent;
+        entry
+          ..revision = previous.revision + 1
+          ..modified = DateTime.now()
+          ..edit = CreationEdit.restored;
+        await _commit(entry, {
+          '$_image$version': null,
+          '$_progress$version': null,
+        });
+        return entry;
+      });
 
   Future<void> remove(String id) => _run(() async {
     final entry = _projects[id]!;

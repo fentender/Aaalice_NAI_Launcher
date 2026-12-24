@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import '../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../design_system/theme/core/layered_surface_style.dart';
 
 /// A thin boundary keeps the floating editor identifiable over similar neutral
 /// surfaces without adding outlines to its individual controls.

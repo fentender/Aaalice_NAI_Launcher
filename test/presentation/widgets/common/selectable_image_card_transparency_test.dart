@@ -9,9 +9,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/features/generation/data/models/image/image_stream_chunk.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/shared/widgets/common/decoded_memory_image.dart';
-import 'package:nai_launcher/shared/widgets/common/selectable_image_card.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/selectable_image_card.dart';
 
 void main() {
   final transparentResults = <String, Uint8List>{

@@ -10,7 +10,7 @@ import 'package:image/image.dart' as img;
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/core/utils/image_share_sanitizer.dart';
 import 'package:nai_launcher/features/generation/providers/copy_drag_watermark_provider.dart';
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_stream_chunk.dart';
 import 'package:nai_launcher/features/settings/data/models/watermark/watermark_settings.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
@@ -18,13 +18,13 @@ import 'package:nai_launcher/features/generation/providers/image_generation_prov
 import 'package:nai_launcher/features/settings/providers/watermark_settings_provider.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/history_panel.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/image_preview.dart';
-import 'package:nai_launcher/shared/widgets/common/draggable_memory_image.dart';
-import 'package:nai_launcher/shared/widgets/common/image_card_actions.dart';
-import 'package:nai_launcher/shared/widgets/common/image_card_generating.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/draggable_memory_image.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/image_card_actions.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/image_card_generating.dart';
 import 'package:nai_launcher/shared/widgets/common/image_card_hover_motion.dart';
-import 'package:nai_launcher/shared/widgets/common/image_card_stream_preview.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/image_card_stream_preview.dart';
 import 'package:nai_launcher/shared/widgets/common/pro_context_menu.dart';
-import 'package:nai_launcher/shared/widgets/common/selectable_image_card.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/selectable_image_card.dart';
 import 'package:nai_launcher/shared/widgets/common/transparency_background.dart';
 
 void main() {
@@ -516,8 +516,8 @@ void main() {
 
       expect(find.byTooltip('反推'), findsOneWidget);
       expect(find.byTooltip('图生图'), findsOneWidget);
-      expect(find.byTooltip('风格迁移'), findsOneWidget);
-      expect(find.byTooltip('精准参考'), findsOneWidget);
+      expect(find.byTooltip('风格迁移'), findsNothing);
+      expect(find.byTooltip('精准参考'), findsNothing);
     },
   );
 
@@ -545,8 +545,8 @@ void main() {
 
       expect(find.text('反推'), findsOneWidget);
       expect(find.text('图生图'), findsOneWidget);
-      expect(find.text('风格迁移'), findsOneWidget);
-      expect(find.text('精准参考'), findsOneWidget);
+      expect(find.text('风格迁移'), findsNothing);
+      expect(find.text('精准参考'), findsNothing);
       expect(find.text('创建水印副本…'), findsOneWidget);
       expect(find.text('发送到智能体'), findsOneWidget);
       expect(find.byType(ProContextMenu), findsOneWidget);

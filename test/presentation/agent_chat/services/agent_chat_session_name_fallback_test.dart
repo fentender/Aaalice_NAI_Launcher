@@ -6,7 +6,7 @@ import 'package:nai_launcher/features/agent/agent/harness/harness_messages.dart'
 import 'package:nai_launcher/features/agent/agent/harness/session/session.dart';
 import 'package:nai_launcher/features/agent/agent/harness/session/session_jsonl.dart';
 import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_draft_store.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/agent/agent_chat/models/agent_chat_prompt_envelope.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_state.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_chat_draft_controller.dart';

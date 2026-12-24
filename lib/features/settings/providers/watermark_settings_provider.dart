@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/storage_keys.dart';
-import '../../../core/storage/local_storage_service.dart';
+import '../../../infrastructure/storage/local_storage_service.dart';
 import '../watermark/watermark_logo_service.dart';
 import '../data/models/watermark/watermark_settings.dart';
 

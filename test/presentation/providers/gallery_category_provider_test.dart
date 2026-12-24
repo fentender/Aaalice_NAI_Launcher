@@ -8,14 +8,14 @@ import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:path/path.dart' as p;
 
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_category.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_tree_drop_slot.dart';
-import 'package:nai_launcher/features/gallery/data/repositories/gallery_category_repository.dart';
-import 'package:nai_launcher/features/gallery/data/services/gallery/gallery_folder_counts.dart';
-import 'package:nai_launcher/features/gallery/data/services/gallery/gallery_image_files.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/gallery_category.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/gallery_tree_drop_slot.dart';
+import 'package:nai_launcher/features/library/data/repositories/gallery_category_repository.dart';
+import 'package:nai_launcher/features/library/data/services/gallery/gallery_folder_counts.dart';
+import 'package:nai_launcher/features/library/data/services/gallery/gallery_image_files.dart';
 import 'package:nai_launcher/features/prompt/providers/category_operation_error.dart';
-import 'package:nai_launcher/features/gallery/providers/gallery_category_provider.dart';
-import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/features/library/providers/gallery_category_provider.dart';
+import 'package:nai_launcher/features/library/providers/local_gallery_provider.dart';
 
 class _GalleryScope extends LocalGalleryNotifier {
   @override

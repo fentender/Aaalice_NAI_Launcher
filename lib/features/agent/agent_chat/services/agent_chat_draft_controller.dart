@@ -8,7 +8,7 @@ import '../../agent/private_data_guard.dart';
 import '../../agent/resources/agent_chat_resource_draft_store.dart';
 import '../../agent/resources/agent_chat_resource_reference.dart';
 import '../../agent/resources/agent_chat_resource_reference_codec.dart';
-import '../../../../core/storage/local_storage_service.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../models/agent_chat_prompt_envelope.dart';
 import '../providers/agent_chat_state.dart';

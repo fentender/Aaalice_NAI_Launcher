@@ -11,11 +11,11 @@ typedef CanvasPrompts = ({
 });
 
 class _CanvasPromptState {
+  StudioDraft? rendered;
   List<String>? published;
   String? model;
   bool visible = false;
   bool shuffling = false;
-  bool syncScheduled = false;
 }
 
 extension _CanvasEditing on _StudioEditorState {
@@ -24,18 +24,12 @@ extension _CanvasEditing on _StudioEditorState {
       .fixedTermsFor(index, modelKey: modelKey);
 
   // 画布草稿与锁状态由 canvasPromptProvider 长期持有；此处仅同步本地视图状态。
-  void readCanvas({bool mutate = false}) {
+  void readCanvas() {
     final notifier = ref.read(canvasPromptProvider.notifier);
     final previous = canvasState.published;
     final previousModel = canvasState.model;
-    final snapshot = mutate ? notifier.sync() : notifier.currentSnapshot();
-    if (!mutate && ref.read(canvasPromptProvider) == null && !canvasState.syncScheduled) {
-      canvasState.syncScheduled = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        canvasState.syncScheduled = false;
-        if (mounted) ref.read(canvasPromptProvider.notifier).sync();
-      });
-    }
+    final snapshot = notifier.currentSnapshot();
+    canvasState.rendered = snapshot.draft;
     if (previous == null) {
       releaseEditor();
       resetPanel();
@@ -68,14 +62,18 @@ extension _CanvasEditing on _StudioEditorState {
 
   void Function() get changedListener => changed;
 
-  void writeCanvas() {
+  bool writeCanvas() {
     final notifier = ref.read(canvasPromptProvider.notifier);
-    notifier.commit(doc);
-    final snapshot = ref.read(canvasPromptProvider);
-    if (snapshot != null) {
-      canvasState.published = snapshot.published;
-      canvasState.model = snapshot.model;
+    if (!notifier.commitEditorEdit(canvasState.rendered!, doc)) {
+      readCanvas();
+      AppToast.warning(context, context.l10n.studio_protected);
+      return false;
     }
+    final snapshot = notifier.currentSnapshot();
+    canvasState.rendered = snapshot.draft;
+    canvasState.published = snapshot.published;
+    canvasState.model = snapshot.model;
+    return true;
   }
 
   Future<void> shuffleCanvas() async {
@@ -86,7 +84,7 @@ extension _CanvasEditing on _StudioEditorState {
     }
     canvasState.shuffling = true;
     try {
-      readCanvas(mutate: true);
+      readCanvas();
       final prompt = await ref
           .read(imageGenerationNotifierProvider.notifier)
           .generateAndApplyRandomPrompt(current: () => mounted);
@@ -112,7 +110,9 @@ extension _CanvasEditing on _StudioEditorState {
     final current = ref.read(generationParamsNotifierProvider);
     final computer = ref.read(localGenerationProvider);
     final fields = doc.effectiveFields;
-    final localText = isCanvas ? computer.canvasPrompts(current) : null;
+    final localText = isCanvas
+        ? ref.read(canvasPromptProvider.notifier).expandedForGeneration(current)
+        : null;
     final characters = <CharacterPromptInfo>[];
     if (!isCanvas) {
       final positions =
@@ -165,12 +165,12 @@ extension _CanvasEditing on _StudioEditorState {
             : null,
         workflow:
             isCanvas &&
-                computer.canvasOperation(
+                computer.canvas.canvasOperation(
                       ref.read(imageWorkflowControllerProvider),
                       current,
                     ) ==
                     'txt2img'
-            ? computer.canvasTextParameters
+            ? computer.canvas.canvasTextParameters
             : null,
         characters: characters,
         useCoords: false,
@@ -205,17 +205,16 @@ extension _CanvasEditing on _StudioEditorState {
         }
       });
     }
-    final theme = CreationTheme.of(context);
-    final panel = Theme(
+    final colors = Theme.of(context).colorScheme;
+    final panel = KeyedSubtree(
       key: const ValueKey('generation-studio-panel'),
-      data: theme,
       child: StudioTranslations(
         key: _panelKey,
         labels: tab == 2 ? const [] : doc.words.map((w) => w.label),
         editorLanguage: true,
         offerDictionary: tab != 2,
         child: promptWithWordEditor(
-          overview(canvas.keyboardVisible, theme.colorScheme),
+          overview(canvas.keyboardVisible, colors),
         ),
       ),
     );

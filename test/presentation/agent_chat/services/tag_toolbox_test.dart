@@ -7,7 +7,7 @@ import 'package:nai_launcher/features/prompt/autocomplete/fast_tag_service_provi
 import 'package:nai_launcher/features/prompt/autocomplete/tag_catalog_repository.dart';
 import 'package:nai_launcher/features/prompt/database/services/service_providers.dart';
 import 'package:nai_launcher/features/prompt/services/smart_tag_recommendation_service.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/tag_toolbox.dart';
+import 'package:nai_launcher/features/prompt/agent_chat/services/tag_toolbox.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../../helpers/database_error_probe.dart';

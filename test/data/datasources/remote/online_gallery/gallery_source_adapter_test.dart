@@ -4,15 +4,15 @@ import 'dart:math';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/cache/online_gallery_image_cache_manager.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/danbooru_api_service.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/gelbooru_api_service.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/online_gallery/ai_tag_gallery_source_adapter.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/online_gallery/donmai_gallery_source_adapter.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/online_gallery/gallery_source_adapter.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/online_gallery/gelbooru_gallery_source_adapter.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_item.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/features/library/cache/online_gallery_image_cache_manager.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/danbooru_api_service.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/gelbooru_api_service.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/online_gallery/ai_tag_gallery_source_adapter.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/online_gallery/donmai_gallery_source_adapter.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/online_gallery/gallery_source_adapter.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/online_gallery/gelbooru_gallery_source_adapter.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gallery_item.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gallery_source.dart';
 
 void main() {
   group('DonmaiGallerySourceAdapter', () {

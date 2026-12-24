@@ -5,8 +5,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference.dart';
 import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference_codec.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_workflow_service.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_workflow_toolbox.dart';
+import 'package:nai_launcher/features/creation/agent_chat/services/generation_image_workflow_service.dart';
+import 'package:nai_launcher/features/creation/agent_chat/services/generation_image_workflow_toolbox.dart';
 
 void main() {
   test(

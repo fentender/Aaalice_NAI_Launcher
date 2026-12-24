@@ -2,16 +2,15 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/platform/platform_capabilities.dart';
-import '../../../../shared/themes/creation_theme.dart';
+import '../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/widgets/common/image_detail/image_detail_viewer.dart';
+import '../../../library/widgets/image_detail/image_detail_viewer.dart';
 import '../../../../shared/widgets/common/image_viewport_surface.dart';
-import '../../../gallery/data/services/image_metadata_service.dart';
+import '../../../library/data/services/image_metadata_service.dart';
 import '../../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../generation/providers/image_generation_provider.dart';
-import '../../../generation/screens/generation/services/generation_detail_data.dart';
-import '../../../generation/screens/generation/services/generation_save_service.dart';
+import '../../../../app/composition/workflows/generation_detail_data.dart';
+import '../../../library/presentation/generation_save_service.dart';
 import 'artwork_viewport.dart';
 import 'creation_home.dart';
 
@@ -21,10 +20,7 @@ Future<void> compareResult(
   GeneratedImage result,
 ) => Navigator.of(context).push<void>(
   MaterialPageRoute(
-    builder: (routeContext) => Theme(
-      data: CreationTheme.of(routeContext),
-      child: _Comparison(source: source, result: result),
-    ),
+    builder: (_) => _Comparison(source: source, result: result),
   ),
 );
 

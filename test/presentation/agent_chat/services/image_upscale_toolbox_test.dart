@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/secure_storage_service.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'dart:io';
 import 'dart:typed_data';
@@ -11,10 +11,11 @@ import 'package:nai_launcher/features/agent/agent/agent_types.dart';
 import 'package:nai_launcher/features/agent/agent/permissions/permissions.dart';
 import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference.dart';
 import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference_codec.dart';
-import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/infrastructure/gateway/local_image_api.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/unified_metadata_parser.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_image_source_loader.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_prepared_file_targets.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/generated_image_export_writer.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_read_contract.dart';
@@ -22,7 +23,8 @@ import 'package:nai_launcher/features/agent/agent_chat/services/generation_image
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_save_path_exporter.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_save_path_validator.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_workspace_path_resolver.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/image_upscale_toolbox.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/image_resource_action_service.dart';
+import 'package:nai_launcher/features/generation/agent_chat/services/image_upscale_toolbox.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 
 final _refProvider = Provider<Ref>((ref) => ref);
@@ -75,9 +77,16 @@ void main() {
   });
 
   test(
-    'published computer upscale uses agent permissions and delivers one saved result',
+    'published computer upscale retries delivery and export without another request',
     () => HttpOverrides.runWithHttpOverrides(() async {
-      final h = await _Harness.create(source: _png(32, 32));
+      var exports = 0;
+      final h = await _Harness.create(
+        source: _png(32, 32),
+        prepareExport: (source) async {
+          if (exports++ == 0) throw StateError('Simulated export failure');
+          return source;
+        },
+      );
       addTearDown(h.dispose);
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(() => server.close(force: true));
@@ -174,14 +183,46 @@ void main() {
       });
       expect(_json(denied)['code'], 'invalid_workflow_request');
       expect(submitted, isEmpty);
-      final result = await h.upscale(args);
+      h.registrar.failNextRegistration = true;
+      final failed = _json(await h.upscale(args));
+      expect(failed['code'], 'image_save_failed');
+      expect(failed['resources'], ['r1']);
+      final retry = {'retry_delivery_id': failed['retry_delivery_id']};
+      expect(retry['retry_delivery_id'], isA<String>());
+      h.reconfigure();
+      h.setSessionId('other-session');
+      expect(
+        _json(await h.upscale(retry))['code'],
+        'delivery_retry_unavailable',
+      );
+      h.setSessionId('upscale-test');
+      final prepared = h.toolbox.tools().single.prepareArguments(retry);
+      expect(preparedFileTargets('upscale_image', prepared), [
+        '${h.workspace.absolute.path.replaceAll(r'\', '/')}/out/pc.png',
+      ]);
+      expect(
+        _json(await h.upscale({...retry, 'resource_ref': _sourceRef}))['code'],
+        'invalid_delivery_retry',
+      );
+      final exportFailed = _json(await h.upscale(retry));
+      expect(exportFailed['ok'], isFalse);
+      expect(exportFailed['retry_delivery_id'], retry['retry_delivery_id']);
+      expect((exportFailed['images'] as List).single, contains('save_error'));
+      final result = await h.upscale(retry);
       final payload = _json(result);
+      expect(payload['ok'], isTrue);
       expect(payload['task_id'], 'job', reason: payload.toString());
       expect(submitted.single['mode'], 'agent');
       expect(submitted.single['inputs']['original'], contains('base64'));
       expect(h.registrar.receipts.single?.inputs['scale'], 2);
       expect(h.registrar.receipts.single?.source?['prompt'], '1girl, smile');
       expect(h.registrar.receipts.single?.source?['seed'], 42);
+      expect(h.registrar.attemptedBatches, hasLength(3));
+      expect(h.registrar.attemptedBatches.toSet(), hasLength(1));
+      expect(
+        _json(await h.upscale(retry))['code'],
+        'delivery_retry_unavailable',
+      );
       final published = (await pc.agentModels()).single;
       expect(published.toJson()['canvas']['operation'], 'upscale');
       expect(
@@ -197,6 +238,26 @@ void main() {
         isTrue,
       );
       expect(pc.watching, isEmpty);
+      h.registrar.failNextRegistration = true;
+      final second = _json(await h.upscale({
+        ...args,
+        'save_path': 'out/second-pc.png',
+      }));
+      expect(second['code'], 'image_save_failed');
+      expect(second['retry_delivery_id'], isNot(retry['retry_delivery_id']));
+      expect(
+        h.registrar.attemptedBatches.last,
+        isNot(h.registrar.attemptedBatches.first),
+      );
+      final originalTarget = pc.pairingTarget;
+      await pc.connect('http://127.0.0.1:${server.port}', 'different-pairing');
+      expect(pc.pairingTarget, isNot(originalTarget));
+      expect(
+        _json(
+          await h.upscale({'retry_delivery_id': second['retry_delivery_id']}),
+        )['code'],
+        'delivery_retry_unavailable',
+      );
     }, _Loopback()),
   );
 }
@@ -208,9 +269,13 @@ final class _Harness {
     required this.registrar,
     required this.workspace,
     required this.reconfigure,
+    required this.setSessionId,
   });
 
-  static Future<_Harness> create({required Uint8List source}) async {
+  static Future<_Harness> create({
+    required Uint8List source,
+    ImageResourceExportPreparer? prepareExport,
+  }) async {
     final workspace = await Directory.systemTemp.createTemp('agent-upscale-');
     final registrar = _Registrar(workspace);
     final container = ProviderContainer(
@@ -224,7 +289,8 @@ final class _Harness {
       workspaceDir: workspace.path,
     );
     final writer = GeneratedImageExportWriter(env: pathResolver.env);
-    final toolbox = ImageUpscaleToolbox(ref);
+    var sessionId = 'upscale-test';
+    final toolbox = ImageUpscaleToolbox(ref, activeSessionId: () => sessionId);
     void configure() => toolbox.configure(
       sourceLoader: AgentImageSourceLoader(
         resolver: _BytesResolver(ref, _withComment(source)),
@@ -234,8 +300,12 @@ final class _Harness {
         pathResolver: pathResolver,
         exportWriter: writer,
       ),
-      exporter: GenerationSavePathExporter(writer: writer),
+      exporter: GenerationSavePathExporter(
+        writer: writer,
+        prepareExport: prepareExport,
+      ),
       readContract: GenerationImageReadContract(pathResolver),
+      onPairingRejected: toolbox.forgetDeliveryTarget,
     );
     configure();
     return _Harness._(
@@ -244,6 +314,7 @@ final class _Harness {
       registrar: registrar,
       workspace: workspace,
       reconfigure: configure,
+      setSessionId: (id) => sessionId = id,
     );
   }
 
@@ -251,6 +322,8 @@ final class _Harness {
   final ImageUpscaleToolbox toolbox;
   final _Registrar registrar;
   final Directory workspace;
+  final void Function(String) setSessionId;
+  int _nextCall = 0;
 
   /// 权限档切换重建注册表时会重新配置同一个工具箱。
   final void Function() reconfigure;
@@ -258,7 +331,14 @@ final class _Harness {
   Future<AgentToolResult> upscale(
     Map<String, dynamic> args, {
     AbortSignal? signal,
-  }) => toolbox.tools().single.execute('upscale', args, signal);
+  }) {
+    final tool = toolbox.tools().single;
+    return tool.execute(
+      'upscale-${_nextCall++}',
+      tool.prepareArguments(args),
+      signal,
+    );
+  }
 
   Future<void> dispose() async {
     container.dispose();
@@ -286,8 +366,20 @@ final class _Registration {
 final class _Loopback extends HttpOverrides {}
 
 final class _Storage extends SecureStorageService {
+  final _values = <String, String>{};
+
   @override
-  Future<void> write(String key, String value) async {}
+  Future<String?> read(String key) async => _values[key];
+
+  @override
+  Future<void> write(String key, String value) async {
+    _values[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    _values.remove(key);
+  }
 }
 
 final class _Registrar extends ImageGenerationNotifier {
@@ -297,6 +389,9 @@ final class _Registrar extends ImageGenerationNotifier {
   final registrations = <_Registration>[];
   int restoreCalls = 0;
   final receipts = <LocalGenerationReceipt?>[];
+  final attemptedBatches = <String?>[];
+  bool failNextRegistration = false;
+  String? _registeredBatch;
   GeneratedImage? output;
   @override
   Future<List<GeneratedImage>> registerBatch(
@@ -304,6 +399,13 @@ final class _Registrar extends ImageGenerationNotifier {
     String? batchId,
     Uint8List? source,
   }) async {
+    attemptedBatches.add(batchId);
+    if (failNextRegistration) {
+      failNextRegistration = false;
+      throw const FileSystemException('Simulated registration failure');
+    }
+    if (batchId == _registeredBatch && output != null) return [output!];
+    _registeredBatch = batchId;
     receipts.add(entries.single.$2);
     output = GeneratedImage(
       id: 'output',

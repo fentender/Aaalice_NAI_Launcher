@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_approval.dart';
-import 'package:nai_launcher/shared/themes/core/layered_surface_style.dart';
-import 'package:nai_launcher/shared/themes/modules/color/palettes/grunge_palette.dart';
+import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
+import 'package:nai_launcher/design_system/theme/modules/color/palettes/grunge_palette.dart';
 
 void main() {
   Widget app({

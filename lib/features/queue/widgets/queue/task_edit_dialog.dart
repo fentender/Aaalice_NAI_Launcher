@@ -7,8 +7,8 @@ import '../../../prompt/autocomplete/autocomplete_settings.dart'
     show replaceUnderscoresPreferenceProvider;
 import '../../../../core/utils/app_logger.dart';
 import '../../data/models/queue/replication_task.dart';
-import '../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../shared/adaptive/window_size_class.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../design_system/layouts/window_size_class.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../providers/replication_queue_provider.dart';
 import '../../../prompt/widgets/autocomplete/autocomplete_config.dart';

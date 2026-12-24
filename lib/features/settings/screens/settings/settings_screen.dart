@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/platform/platform_capabilities.dart';
+import '../../../../infrastructure/platform/platform_capabilities.dart';
+import '../../../../design_system/page_top_bar.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/adaptive/window_size_class.dart';
-import '../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../design_system/layouts/window_size_class.dart';
+import '../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../shared/widgets/common/owned_scroll_controller.dart';
 import '../../../../shared/widgets/common/themed_confirm_dialog.dart';
 import '../cloud_sync/cloud_sync_screen.dart';
@@ -287,7 +288,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             if (mounted) Navigator.of(this.context).maybePop();
           },
           child: Scaffold(
-            appBar: _buildAppBar(context, theme),
+            appBar: _buildAppBar(context),
             body: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -331,7 +332,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       child: Scaffold(
         appBar: _buildAppBar(
           context,
-          theme,
           leading: showDetail
               ? BackButton(onPressed: _returnToCompactSettingsList)
               : null,
@@ -387,31 +387,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  AppBar _buildAppBar(
-    BuildContext context,
-    ThemeData theme, {
-    Widget? leading,
-  }) {
-    return AppBar(
+  PageTopBar _buildAppBar(BuildContext context, {Widget? leading}) {
+    return PageTopBar(
       key: const ValueKey('settings-tonal-app-bar'),
+      context: context,
       leading: leading,
-      title: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.settings_outlined,
-            size: 22,
-            color: theme.colorScheme.primary,
-          ),
-          const SizedBox(width: 10),
-          Flexible(child: Text(context.l10n.settings_title)),
-        ],
-      ),
-      backgroundColor: _isContentScrolled
-          ? controlSurfaceColor(theme.colorScheme)
-          : sectionSurfaceColor(theme.colorScheme),
-      surfaceTintColor: Colors.transparent,
-      scrolledUnderElevation: 0,
+      title: context.l10n.settings_title,
+      icon: Icons.settings_outlined,
+      scrolled: _isContentScrolled,
     );
   }
 

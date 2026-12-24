@@ -3,15 +3,15 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../core/utils/locale_provider.dart';
-import '../../../core/network/proxy_settings_provider.dart';
+import '../../../infrastructure/network/proxy_settings_provider.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/log_url_redaction.dart';
-import '../../../core/network/browser_identity/accept_language.dart';
-import '../../../core/network/browser_identity/browser_headers_interceptor.dart';
-import '../../../core/network/browser_identity/chrome_identity.dart';
-import '../../../core/network/dio_error_response_parser.dart';
-import '../../../core/network/js_compatible_json.dart';
+import '../../../infrastructure/network/browser_identity/accept_language.dart';
+import '../../../infrastructure/network/browser_identity/browser_headers_interceptor.dart';
+import '../../../infrastructure/network/browser_identity/chrome_identity.dart';
+import '../../../infrastructure/network/dio_error_response_parser.dart';
+import '../../../infrastructure/network/js_compatible_json.dart';
 
 part 'dio_client.g.dart';
 

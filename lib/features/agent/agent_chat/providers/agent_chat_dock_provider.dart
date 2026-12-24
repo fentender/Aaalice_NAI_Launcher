@@ -2,9 +2,9 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/storage_keys.dart';
-import '../../../../core/storage/local_storage_service.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
 import '../../windowing/agent_chat_dock_contract.dart';
-import '../../../../core/windowing/floating_panel_geometry.dart';
+import '../../../../infrastructure/platform/windowing/floating_panel_geometry.dart';
 import '../../../../shared/providers/layout_state_provider.dart';
 import 'agent_chat_dock_state.dart';
 import 'agent_chat_surface_registry.dart';

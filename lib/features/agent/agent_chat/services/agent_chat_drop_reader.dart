@@ -3,7 +3,7 @@ import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 import '../../agent/resources/agent_chat_resource_drag_format.dart';
 import '../../agent/resources/agent_chat_resource_reference.dart';
 import '../../../../shared/utils/dropped_file_reader.dart';
-import '../../../gallery/utils/gallery_drop_reader.dart';
+import '../../../library/utils/gallery_drop_reader.dart';
 
 typedef AgentChatExternalImageReader =
     Future<DroppedFileData?> Function(DropItem item);

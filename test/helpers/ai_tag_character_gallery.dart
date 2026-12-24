@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:dio/dio.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/online_gallery/ai_tag_gallery_source_adapter.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/online_gallery/ai_tag_gallery_source_adapter.dart';
 
 AiTagGallerySourceAdapter aiTagCharacterGallery() => AiTagGallerySourceAdapter(
   dio: Dio()..httpClientAdapter = _AiTagHttp(),

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/agent_chat_notifier.dart';
 import '../models/agent_user_question_request.dart';
-import '../../../../shared/widgets/common/user_question_flow.dart';
+import 'user_question_flow.dart';
 
 class AgentChatQuestionCard extends ConsumerWidget {
   const AgentChatQuestionCard({super.key, required this.request});

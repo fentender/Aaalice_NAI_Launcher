@@ -5,10 +5,10 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/krita/krita_bridge_server.dart';
-import '../../../../core/storage/local_storage_service.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../features/prompt/providers/fixed_tags_provider.dart';
-import '../../../../features/generation/providers/generation/image_workflow_controller.dart';
+import '../../../../features/creation/application/image_workflow_controller.dart';
 import '../../../../features/generation/providers/image_generation_provider.dart';
 import '../../../../features/settings/providers/image_save_settings_provider.dart';
 import 'krita_bridge_service.dart';

@@ -1,4 +1,4 @@
-import '../../abort_signal.dart';
+import '../../../../../shared/concurrency/abort_signal.dart';
 import '../harness_types.dart';
 
 /// 与 harness/tools/tool-context.ts。

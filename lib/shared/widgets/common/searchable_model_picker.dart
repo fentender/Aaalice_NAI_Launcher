@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../adaptive/adaptive_presenter.dart';
-import '../../adaptive/interaction_policy.dart';
-import '../../themes/theme_extension.dart';
+import '../../../design_system/collection_controls.dart';
+
+import '../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../design_system/layouts/interaction_policy.dart';
+import '../../../design_system/theme/theme_extension.dart';
 import 'adaptive_title_bar.dart';
 import 'heading_semantics.dart';
 import 'model_family_icon.dart';
@@ -410,13 +412,19 @@ class _SearchableModelPickerBodyState<T>
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                      child: TextField(
+                      child: CollectionSearchField(
                         key: ValueKey('${widget.keyPrefix}-search'),
                         controller: _searchController,
                         focusNode: _searchFocusNode,
                         autofocus:
                             context.interactionPolicy.precisePointerAvailable,
-                        textInputAction: TextInputAction.search,
+                        labelText: widget.searchLabel,
+                        hintText: widget.searchHint,
+                        clearTooltip: widget.clearSearchTooltip,
+                        clearButtonKey: ValueKey(
+                          '${widget.keyPrefix}-search-clear',
+                        ),
+                        onClear: _clearSearch,
                         onChanged: (value) {
                           setState(() {
                             _query = value;
@@ -424,36 +432,6 @@ class _SearchableModelPickerBodyState<T>
                           });
                           _scrollToHighlight();
                         },
-                        decoration: InputDecoration(
-                          filled: true,
-                          fillColor: theme.colorScheme.surfaceContainerHighest
-                              .withValues(alpha: 0.52),
-                          labelText: widget.searchLabel,
-                          hintText: widget.searchHint,
-                          prefixIcon: const Icon(
-                            Icons.search_rounded,
-                            size: 20,
-                          ),
-                          border: const OutlineInputBorder(
-                            borderSide: BorderSide.none,
-                          ),
-                          enabledBorder: const OutlineInputBorder(
-                            borderSide: BorderSide.none,
-                          ),
-                          suffixIcon: _query.isEmpty
-                              ? null
-                              : IconButton(
-                                  key: ValueKey(
-                                    '${widget.keyPrefix}-search-clear',
-                                  ),
-                                  tooltip: widget.clearSearchTooltip,
-                                  onPressed: _clearSearch,
-                                  icon: const Icon(
-                                    Icons.close_rounded,
-                                    size: 18,
-                                  ),
-                                ),
-                        ),
                       ),
                     ),
                   ],

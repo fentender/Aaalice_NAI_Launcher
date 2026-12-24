@@ -1,6 +1,6 @@
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import '../../../core/database/asset_database_manager.dart';
+import '../../../infrastructure/database/asset_database_manager.dart';
 import 'completion_models.dart';
 
 enum BundledTranslationMode {

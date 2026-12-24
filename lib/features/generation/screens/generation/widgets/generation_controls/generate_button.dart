@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_button.dart';
+import 'package:nai_launcher/design_system/components/themed_button.dart';
 
 /// 生成与取消共用的画布主按钮
 class GenerateButtonWithCost extends ConsumerWidget {

@@ -9,7 +9,7 @@ import 'package:nai_launcher/features/agent/agent/harness/session/session_jsonl.
 import 'package:nai_launcher/features/agent/agent/harness/session/session_memory.dart';
 import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_draft_store.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_state.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_chat_auto_retry.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_chat_draft_controller.dart';

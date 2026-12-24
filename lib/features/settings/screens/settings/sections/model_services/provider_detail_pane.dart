@@ -5,7 +5,7 @@ import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../../../prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
 import '../../../../../../shared/widgets/common/heading_semantics.dart';
-import '../../../../../../shared/widgets/common/provider_icon.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/provider_icon.dart';
 import 'provider_connection_card.dart';
 import 'provider_editing.dart';
 import 'provider_models_card.dart';

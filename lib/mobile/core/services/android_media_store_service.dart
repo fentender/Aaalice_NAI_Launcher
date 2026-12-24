@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../core/platform/platform_capabilities.dart';
+import '../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../core/utils/media_mime_type.dart';
 import '../../../core/utils/permission_utils.dart';
 import '../../../core/services/file_export_service.dart';

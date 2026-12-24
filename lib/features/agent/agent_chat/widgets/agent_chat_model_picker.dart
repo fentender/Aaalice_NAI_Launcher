@@ -9,9 +9,9 @@ import '../../../../shared/utils/localization_extension.dart';
 import '../../data/models/agent/agent_settings.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../agent_settings/providers/agent_settings_provider.dart';
-import '../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../shared/adaptive/adaptive_pinned_header_sliver.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../design_system/layouts/adaptive_pinned_header_sliver.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../prompt/prompt_assistant/models/assistant_model_capability.dart';
 import '../../../prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
@@ -19,7 +19,7 @@ import '../../../settings/screens/settings/sections/model_services/provider_mode
 import '../../../../shared/widgets/common/menu_action_label.dart';
 import '../../../../shared/widgets/common/searchable_model_picker.dart';
 import '../../../../shared/widgets/common/model_family_icon.dart';
-import '../../../../shared/widgets/common/provider_icon.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/provider_icon.dart';
 import '../providers/agent_chat_notifier.dart';
 
 double _agentChatControlExtent(BuildContext context) => math.max(

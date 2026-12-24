@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/widgets/online_gallery/online_gallery_card_status_overlays.dart';
+import 'package:nai_launcher/features/library/widgets/online_gallery/online_gallery_card_status_overlays.dart';
 
 void main() {
   testWidgets('model and media count use separate badges', (tester) async {

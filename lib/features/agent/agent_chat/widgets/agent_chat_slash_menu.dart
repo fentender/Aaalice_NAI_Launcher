@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../models/agent_chat_slash_command.dart';
 import 'agent_chat_panel_view_data.dart';

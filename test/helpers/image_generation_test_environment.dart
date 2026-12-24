@@ -1,10 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/infrastructure/gateway/local_image_api.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 
@@ -46,7 +47,9 @@ Future<void> pollUntil(bool Function() condition, {String? reason}) async {
 }
 
 class ReferenceWorkflowComputer extends LocalGenerationController {
-  ReferenceWorkflowComputer(super.ref, {this.generating = false});
+  ReferenceWorkflowComputer(super.ref, {this.generating = false}) {
+    unawaited(canvas.selectCanvas('dasiwa-moss-twilightkiss'));
+  }
 
   final bool generating;
 
@@ -57,8 +60,6 @@ class ReferenceWorkflowComputer extends LocalGenerationController {
   @override
   LocalPhase get phase => generating ? LocalPhase.running : LocalPhase.idle;
 
-  @override
-  String selection = 'dasiwa-moss-twilightkiss';
   @override
   bool get connected => true;
 
@@ -99,14 +100,5 @@ class ReferenceWorkflowComputer extends LocalGenerationController {
   ];
 
   @override
-  Future<void> selectCanvas(String value) async {
-    selection = value;
-    notifyListeners();
-  }
-
-  @override
-  List<LocalImageModel> canvasWorkflows(String operation) => [
-    for (final m in models)
-      if (m.canvas!.model == selection && m.canvas!.operation == operation) m,
-  ];
+  Future<void> persistCanvasSelection(String value) async {}
 }

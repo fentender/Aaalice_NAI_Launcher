@@ -1,4 +1,4 @@
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -9,7 +9,7 @@ import 'package:nai_launcher/features/prompt/autocomplete/tag_translation_lookup
 import 'package:nai_launcher/features/prompt/autocomplete/zh_dictionary_service.dart';
 import 'package:nai_launcher/features/prompt/database/datasources/translation_data_source.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
 import 'package:nai_launcher/shared/widgets/common/input_surface_container.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/tag_editor_capsule.dart';

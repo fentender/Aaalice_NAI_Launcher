@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../data/datasources/remote/image_peer.dart';
-import '../../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../../shared/adaptive/content_sized_adaptive_form.dart';
+import '../../../../../infrastructure/gateway/image_peer.dart';
+import '../../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../../design_system/layouts/content_sized_adaptive_form.dart';
 import '../../../providers/generation/local_generation_controller.dart';
 import '../../../../queue/providers/queue_execution_provider.dart';
 import '../../../providers/image_generation_provider.dart';

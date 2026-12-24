@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../providers/generation/image_card_selection_provider.dart';
+import '../../../presentation/providers/image_card_selection_provider.dart';
 
 /// 系统返回先退出预览与历史共用的多选，再交还给路由。
 class GenerationSelectionBackScope extends ConsumerWidget {

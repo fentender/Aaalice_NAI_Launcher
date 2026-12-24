@@ -55,6 +55,9 @@ final class GenerationImageReadContract {
   }) async {
     final report = <Map<String, dynamic>>[];
     final savedFiles = <String>[];
+    final exportFailed = exports.values.any(
+      (export) => export.errorCode != null,
+    );
     for (final image in images) {
       final descriptor = await describe(image, export: exports[image.id]);
       if (descriptor.saved) {
@@ -64,7 +67,7 @@ final class GenerationImageReadContract {
     }
     final content = <ToolResultContent>[
       ToolResultTextContent(
-        jsonEncode({'ok': true, ...extra, 'images': report}),
+        jsonEncode({'ok': !exportFailed, ...extra, 'images': report}),
       ),
     ];
     for (final image in images) {

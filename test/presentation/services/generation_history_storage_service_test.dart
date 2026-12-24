@@ -5,15 +5,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/features/gallery/storage/generation_history_box_storage.dart';
+import 'package:nai_launcher/features/library/storage/generation_history_box_storage.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_models.dart';
-import 'package:nai_launcher/features/gallery/services/generation_history_storage_service.dart';
+import 'package:nai_launcher/features/library/services/generation_history_storage_service.dart';
 import 'package:nai_launcher/features/artwork/creation_store.dart';
 import 'package:nai_launcher/features/artwork/creation_material.dart';
-import 'package:nai_launcher/features/artwork/studio_draft.dart';
+import 'package:nai_launcher/features/prompt/domain/studio_draft.dart';
 
 import '../../helpers/log_capture.dart';
 

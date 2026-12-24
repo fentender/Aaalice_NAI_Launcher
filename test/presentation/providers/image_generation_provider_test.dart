@@ -9,17 +9,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:image/image.dart' as img;
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/features/gallery/utils/image_save_utils.dart';
+import 'package:nai_launcher/infrastructure/gateway/local_image_api.dart';
+import 'package:nai_launcher/features/library/utils/image_save_utils.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_index_admission.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/gallery_index_admission.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/unified_metadata_parser.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/generation/providers/generation/stream_preview_decode.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/settings/providers/image_save_settings_provider.dart';
-import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
-import 'package:nai_launcher/features/gallery/services/generation_history_storage_service.dart';
+import 'package:nai_launcher/features/library/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/features/library/services/generation_history_storage_service.dart';
+import 'package:nai_launcher/features/library/storage/generation_history_box_storage.dart';
+import 'package:nai_launcher/features/generation/providers/generation/preview_selection_provider.dart';
 import 'package:path/path.dart' as p;
 
 import '../../helpers/controlled_preview_images.dart';
@@ -261,6 +264,58 @@ void main() {
       }
       await check;
       expect(scoped.read(imageGenerationNotifierProvider).history, isEmpty);
+    });
+
+    test('电脑作品交付只追加作品版本，画布交付替换旧预览', () async {
+      final storage = GenerationHistoryStorageService(
+        boxStorage: _MemoryGenerationHistoryBox(),
+      );
+      final scoped = _createAuthenticatedContainer(
+        overrides: [
+          generationHistoryStorageServiceProvider.overrideWithValue(storage),
+        ],
+      );
+      addTearDown(scoped.dispose);
+      await scoped
+          .read(imageSaveSettingsNotifierProvider.notifier)
+          .setAutoSave(false);
+      final notifier = scoped.read(imageGenerationNotifierProvider.notifier);
+      final bytes = _validImageBytes(width: 16, height: 16);
+      final history = (await notifier.registerBatch([(bytes, null)])).single;
+      final oldBatch = (await notifier.registerBatch([(bytes, null)])).single;
+      final selection = scoped.read(
+        generationPreviewSelectionProvider.notifier,
+      );
+      selection.select(history.id);
+
+      await storage.creations.enqueue([history]);
+      final artwork = storage.creations.find(history.id)!;
+      final receipt = LocalGenerationReceipt.fromJson({
+        'workflow': 'artwork',
+        'inputs': <String, dynamic>{},
+        'output_names': {'image': 'result.png'},
+        'studioOrigin': LocalImageOrigin(
+          history.id,
+          '',
+          '',
+          false,
+          project: artwork.token,
+          revision: artwork.revision,
+        ).toJson(),
+      });
+      final version = (await notifier.registerBatch([(bytes, receipt)])).single;
+
+      ImageGenerationState state() =>
+          scoped.read(imageGenerationNotifierProvider);
+      expect(storage.creations.find(version.id)?.id, artwork.id);
+      expect(state().displayImages.single.id, oldBatch.id);
+      expect(state().history.map((image) => image.id), contains(version.id));
+      expect(scoped.read(generationPreviewSelectionProvider), history.id);
+
+      final canvas = (await notifier.registerBatch([(bytes, null)])).single;
+      expect(state().displayImages.single.id, canvas.id);
+      expect(state().history.map((image) => image.id), contains(version.id));
+      expect(scoped.read(generationPreviewSelectionProvider), isNull);
     });
 
     test('同一批恢复复用记录，删除后旧批不能复活，新交付独立登记', () async {
@@ -875,6 +930,34 @@ Future<Uint8List> _buildImageWithEmbeddedMetadata({
     params: params,
     actualSeed: seed,
   );
+}
+
+final class _MemoryGenerationHistoryBox extends GenerationHistoryBoxStorage {
+  final _values = <String, Object?>{};
+
+  @override
+  bool get isOpen => true;
+
+  @override
+  Future<Object?> read(String key) async => _values[key];
+
+  @override
+  List<String> keysWithPrefix(String prefix) =>
+      _values.keys.where((key) => key.startsWith(prefix)).toList();
+
+  @override
+  Future<void> put(String key, Object? value) async => _values[key] = value;
+
+  @override
+  Future<void> putAll(Map<String, Object?> entries) async =>
+      _values.addAll(entries);
+
+  @override
+  Future<void> deleteAll(Iterable<String> keys) async {
+    for (final key in keys) {
+      _values.remove(key);
+    }
+  }
 }
 
 final class _PausedHistory extends GenerationHistoryStorageService {

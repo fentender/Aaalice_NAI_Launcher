@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../../../core/storage/secure_storage_service.dart';
+import '../../../../../../infrastructure/storage/secure_storage_service.dart';
 import '../../../../data/models/prompt_assistant/xai_auth_mode.dart';
 import 'xai_oauth_client.dart';
 import 'xai_oauth_session.dart';

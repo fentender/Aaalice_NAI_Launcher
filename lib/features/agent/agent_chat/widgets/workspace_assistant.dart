@@ -6,7 +6,7 @@ import '../providers/agent_chat_notifier.dart';
 import 'agent_chat_entry_button.dart';
 import 'agent_chat_panel.dart';
 
-export '../services/creation_command.dart' show artworkTarget;
+export '../../../creation/agent_chat/services/creation_command.dart' show artworkTarget;
 
 const newImageTarget = 'generation';
 

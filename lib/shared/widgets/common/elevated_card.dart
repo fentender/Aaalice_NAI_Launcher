@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:nai_launcher/shared/themes/theme_extension.dart';
+import 'package:nai_launcher/design_system/theme/theme_extension.dart';
 
-import '../../adaptive/interaction_policy.dart';
+import '../../../design_system/layouts/interaction_policy.dart';
 
 /// 卡片语义层级。
 enum CardElevation { level1, level2, level3, level4 }

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../../shared/widgets/common/editable_double_field.dart';
 import '../../../../../shared/widgets/common/themed_divider.dart';
 import '../core/editor_state.dart';

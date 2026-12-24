@@ -6,8 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/storage_keys.dart';
-import '../../../../core/storage/local_storage_service.dart';
-import '../../providers/generation/image_card_selection_provider.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
+import '../../presentation/providers/image_card_selection_provider.dart';
 import '../../providers/image_generation_provider.dart';
 import '../../../../shared/providers/layout_state_provider.dart';
 import '../../../../shared/providers/mobile_shell_overlay_provider.dart';
@@ -17,7 +17,7 @@ import 'handlers/generation_action_handlers.dart';
 import '../../providers/generation/local_generation_controller.dart';
 import 'mobile_generation_view_data.dart';
 import '../../../artwork/screens/generation/studio_editor.dart';
-import '../../../artwork/studio_draft.dart';
+import '../../../prompt/domain/studio_draft.dart';
 import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
 
 class MobileGenerationController extends ChangeNotifier

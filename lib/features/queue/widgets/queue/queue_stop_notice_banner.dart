@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../providers/queue_execution_provider.dart';
 
 /// 队列执行区内说明队列为何被停下的一行错误提示。

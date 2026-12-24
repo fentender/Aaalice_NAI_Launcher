@@ -2,7 +2,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/agent/agent/agent_types.dart';
 import 'package:nai_launcher/features/agent/agent/permissions/permissions.dart';
-import 'package:nai_launcher/features/generation/data/models/interaction/user_question.dart';
+import 'package:nai_launcher/features/agent/data/models/user_question.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_user_question_controller.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/user_question_toolbox.dart';
 import 'package:nai_launcher/features/agent/agent_chat/models/agent_user_question_request.dart';

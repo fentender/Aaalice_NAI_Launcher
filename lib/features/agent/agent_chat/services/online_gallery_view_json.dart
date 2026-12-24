@@ -1,7 +1,7 @@
-import '../../../gallery/data/datasources/remote/online_gallery/gallery_source_adapter.dart';
-import '../../../gallery/data/datasources/remote/online_gallery/quick_tag_cloud_gallery_query.dart';
-import '../../../gallery/data/models/online_gallery/gallery_source.dart';
-import '../../../gallery/providers/online_gallery_state.dart';
+import '../../../library/data/datasources/remote/online_gallery/gallery_source_adapter.dart';
+import '../../../library/data/datasources/remote/online_gallery/quick_tag_cloud_gallery_query.dart';
+import '../../../library/data/models/online_gallery/gallery_source.dart';
+import '../../../library/providers/online_gallery_state.dart';
 
 /// What the gallery shows, keyed like browse_online_gallery parameters.
 Map<String, dynamic> onlineGalleryViewJson(OnlineGalleryState state) {

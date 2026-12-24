@@ -6,14 +6,14 @@ import 'package:flutter/services.dart';
 
 import '../../agent/resources/agent_chat_resource_reference_codec.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../core/utils/token_count_format.dart';
 import '../../windowing/agent_chat_layout_contract.dart';
 import 'agent_chat_composer_image_input.dart';
 import 'agent_chat_shared_widgets.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
-import '../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../shared/widgets/common/ink_host.dart';
 import '../models/agent_chat_slash_command.dart';
 import '../providers/agent_chat_state.dart';

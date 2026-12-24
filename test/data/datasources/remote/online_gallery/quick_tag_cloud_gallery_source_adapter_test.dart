@@ -1,12 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_source.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/online_gallery/gallery_source_adapter.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/online_gallery/quick_tag_cloud_gallery_source_adapter.dart';
-import 'package:nai_launcher/features/gallery/data/services/online_gallery/quick_tag_cloud_parser.dart';
-import 'package:nai_launcher/features/gallery/data/services/online_gallery/quick_tag_cloud_remote_catalog_service.dart';
-import 'package:nai_launcher/features/gallery/data/services/online_gallery/quick_tag_cloud_user_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/online_gallery/gallery_source_adapter.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/online_gallery/quick_tag_cloud_gallery_source_adapter.dart';
+import 'package:nai_launcher/features/library/data/services/online_gallery/quick_tag_cloud_parser.dart';
+import 'package:nai_launcher/features/library/data/services/online_gallery/quick_tag_cloud_remote_catalog_service.dart';
+import 'package:nai_launcher/features/library/data/services/online_gallery/quick_tag_cloud_user_service.dart';
 
 void main() {
   late _MemoryStorage storage;

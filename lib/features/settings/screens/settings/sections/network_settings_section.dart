@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../../core/network/proxy_service.dart';
-import '../../../../../core/platform/platform_capabilities.dart';
+import '../../../../../infrastructure/network/proxy_service.dart';
+import '../../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../../core/data/models/settings/proxy_settings.dart';
-import '../../../../../core/network/proxy_settings_provider.dart';
+import '../../../../../infrastructure/network/proxy_settings_provider.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
 import '../../../../../shared/widgets/common/themed_input.dart';
 import '../widgets/settings_card.dart';

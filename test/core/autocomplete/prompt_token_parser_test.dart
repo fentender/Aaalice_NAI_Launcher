@@ -271,8 +271,8 @@ void main() {
       },
     );
 
-    test('queries and replaces tags inside a character negative block', () {
-      const text = 'girl, negative(red ha, glasses)';
+    test('completes an emphasized tag without replacing surrounding tags', () {
+      const text = 'girl, {red ha}, glasses';
       final query = PromptTokenParser.parse(
         text: text,
         cursorPosition: text.indexOf('red ha') + 'red ha'.length,
@@ -282,7 +282,10 @@ void main() {
 
       expect(query.token, 'red_ha');
       expect(query.existingTags, containsAll(['girl', 'glasses']));
-      expect(query.existingTags, isNot(contains('negative(red_ha')));
+      expect(
+        text.substring(query.replacementRange.start, query.replacementRange.end),
+        'red ha',
+      );
 
       final result = PromptTokenParser.apply(
         text: text,
@@ -291,7 +294,7 @@ void main() {
         autoInsertComma: true,
         replaceUnderscores: false,
       );
-      expect(result.text, 'girl, negative(red_hair, glasses)');
+      expect(result.text, 'girl, {red_hair}, glasses');
     });
 
     test('gallery related completion reuses the existing fullwidth comma', () {
@@ -318,8 +321,8 @@ void main() {
       }
     });
 
-    test('inserts related tags before the negative block closing boundary', () {
-      const text = 'girl, negative(red hair)';
+    test('inserts a related tag outside the preceding emphasis', () {
+      const text = 'girl, {red hair}';
       final query = PromptTokenParser.parseRelated(
         text: text,
         cursorPosition: text.indexOf('red hair') + 3,
@@ -334,20 +337,27 @@ void main() {
         autoInsertComma: false,
         replaceUnderscores: true,
       );
-      expect(result.text, 'girl, negative(red hair, glasses)');
+      expect(query.relatedTag, 'red_hair');
+      expect(query.replacementRange.start, text.length);
+      expect(result.text, 'girl, {red hair}, glasses');
     });
 
-    test('does not query the reserved keyword or its boundaries', () {
-      const text = 'girl, negative(red hair)';
+    test('keeps a blank tag slot separate from the neighboring tags', () {
+      const text = 'girl, , red hair';
+      const cursor = 'girl, '.length;
       final query = PromptTokenParser.parse(
         text: text,
-        cursorPosition: text.indexOf('negative') + 3,
+        cursorPosition: cursor,
         limit: 20,
         locale: 'en',
       );
 
       expect(query.token, isEmpty);
-      expect(query.replacementRange.start, text.indexOf('negative') + 3);
+      expect(query.replacementRange.end, cursor);
+      expect(
+        text.substring(query.replacementRange.start, cursor).trim(),
+        isEmpty,
+      );
       expect(query.existingTags, containsAll(['girl', 'red_hair']));
     });
   });

@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/danbooru_api_service.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/online_gallery/quick_tag_cloud_gallery_query.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_source.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/online_gallery_toolbox.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/danbooru_api_service.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/online_gallery/quick_tag_cloud_gallery_query.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/features/library/agent_chat/services/online_gallery_toolbox.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/online_gallery_view_json.dart';
-import 'package:nai_launcher/features/gallery/providers/online_gallery_state.dart';
+import 'package:nai_launcher/features/library/providers/online_gallery_state.dart';
 
 final _refProvider = Provider<Ref>((ref) => ref);
 

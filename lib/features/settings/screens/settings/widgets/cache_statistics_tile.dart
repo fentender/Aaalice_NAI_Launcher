@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../gallery/cache/gallery_cache_manager.dart';
+import '../../../../library/cache/gallery_cache_manager.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
 

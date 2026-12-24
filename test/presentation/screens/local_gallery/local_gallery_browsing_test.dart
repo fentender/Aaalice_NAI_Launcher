@@ -5,27 +5,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nai_launcher/design_system/collection_controls.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_settings.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_album.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_category.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_index_admission.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/features/gallery/data/services/gallery/gallery_filter_service.dart';
-import 'package:nai_launcher/features/gallery/data/services/gallery/unified_gallery_service.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/gallery_album.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/gallery_category.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/gallery_index_admission.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/library/data/services/gallery/gallery_filter_service.dart';
+import 'package:nai_launcher/features/library/data/services/gallery/unified_gallery_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/gallery/providers/gallery_album_provider.dart';
-import 'package:nai_launcher/features/gallery/providers/gallery_category_provider.dart';
-import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
-import 'package:nai_launcher/features/gallery/providers/gallery_scan_progress_provider.dart';
+import 'package:nai_launcher/features/library/providers/gallery_album_provider.dart';
+import 'package:nai_launcher/features/library/providers/gallery_category_provider.dart';
+import 'package:nai_launcher/features/library/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/features/library/providers/gallery_scan_progress_provider.dart';
 import '../../../helpers/gallery_folder_notifications.dart';
-import 'package:nai_launcher/features/gallery/screens/local_gallery/local_gallery_screen.dart';
-import 'package:nai_launcher/features/gallery/screens/local_gallery/local_gallery_category_panel.dart';
+import 'package:nai_launcher/features/library/screens/local_gallery/local_gallery_screen.dart';
+import 'package:nai_launcher/features/library/screens/local_gallery/local_gallery_category_panel.dart';
 import 'package:nai_launcher/shared/widgets/common/pagination_bar.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_state_views.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/local_image_card_3d.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/gallery_state_views.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/local_image_card_3d.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
@@ -387,10 +388,10 @@ void main() {
       findsOneWidget,
     );
 
-    FilterChip scopeChip() => tester.widget<FilterChip>(
+    CollectionFilterChip scopeChip() => tester.widget<CollectionFilterChip>(
       find.byKey(const ValueKey('local-gallery-filter-scope')),
     );
-    FilterChip allChip() => tester.widget<FilterChip>(
+    CollectionFilterChip allChip() => tester.widget<CollectionFilterChip>(
       find.byKey(const ValueKey('local-gallery-filter-all')),
     );
 

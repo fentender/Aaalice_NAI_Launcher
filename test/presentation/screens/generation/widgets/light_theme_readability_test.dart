@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/features/creation/application/image_workflow_controller.dart';
 import 'package:nai_launcher/features/prompt/providers/reverse_prompt_provider.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/img2img_panel.dart';
 import 'package:nai_launcher/features/prompt/screens/generation/widgets/reverse_prompt_panel.dart';

@@ -1,13 +1,14 @@
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'dart:typed_data';
-import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/nai_image_metadata.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/artwork/studio_draft.dart';
-import 'package:nai_launcher/features/artwork/studio_library.dart';
+import 'package:nai_launcher/features/prompt/domain/studio_draft.dart';
+import 'package:nai_launcher/features/library/utils/recorded_studio_draft.dart';
+import 'package:nai_launcher/features/prompt/application/studio_library.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt/algorithm_config.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/studio_icons.dart';
 import '../../../helpers/random_preset_generator_fixture.dart';
-import 'package:nai_launcher/features/artwork/studio_presets.dart';
+import 'package:nai_launcher/features/prompt/domain/studio_presets.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
 
@@ -312,7 +313,7 @@ void main() {
       bytes: Uint8List(0),
       metadata: meta,
     );
-    final source = StudioDraft.record(image, meta);
+    final source = recordedStudioDraft(image, meta);
     final result = source.replaceField(2, 'wool coat')!;
     expect(result.fields, [
       'snow, portrait',

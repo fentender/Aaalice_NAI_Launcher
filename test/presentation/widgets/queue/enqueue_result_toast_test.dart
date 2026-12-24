@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/queue/data/services/replication_queue_enqueue_result.dart';
 import 'package:nai_launcher/features/queue/data/services/replication_queue_persistence.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/queue/widgets/queue/enqueue_result_toast.dart';
 
 void main() {

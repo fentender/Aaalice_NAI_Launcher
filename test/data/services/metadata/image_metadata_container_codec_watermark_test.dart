@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/features/gallery/data/services/metadata/image_metadata_container_codec.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/image_metadata_container_codec.dart';
 
 void main() {
   test('copies a valid JPEG EXIF payload into a re-encoded PNG', () {

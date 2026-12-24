@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../services/agent_question_notification_service.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/router/shell_panel.dart';
+import '../../../../app/shell/shell_panel.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
 import '../models/agent_user_question_request.dart';
 import '../providers/agent_chat_notifier.dart';

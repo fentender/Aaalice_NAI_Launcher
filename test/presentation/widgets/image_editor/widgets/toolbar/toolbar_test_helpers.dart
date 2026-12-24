@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show SemanticsData;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/core/editor_state.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/core/layer_role_policy.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/frame/editor_frame_commands.dart';

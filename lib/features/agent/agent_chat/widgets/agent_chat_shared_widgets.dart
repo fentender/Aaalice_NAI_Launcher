@@ -4,9 +4,9 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart' as md;
 
-import '../../../gallery/cache/local_file_image.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
-import '../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../design_system/local_file_image.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
+import '../../../../design_system/theme/core/layered_surface_style.dart';
 import 'agent_chat_code_block.dart';
 
 /// Shared sizing contract for the composer editor in every Agent chat host.

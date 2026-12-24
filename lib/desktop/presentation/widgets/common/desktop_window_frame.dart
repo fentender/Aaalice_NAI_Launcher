@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
 
-import '../../../../core/platform/platform_capabilities.dart';
+import '../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../core/windowing/desktop_window_controller.dart';
 import '../../../../l10n/app_localizations.dart';

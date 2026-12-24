@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../../../shared/providers/layout_state_provider.dart';
 import '../../../../prompt/providers/prompt_maximize_provider.dart';
-import '../../../../gallery/widgets/raster_cache/raster_cache_boundary.dart';
+import '../../../../library/widgets/raster_cache/raster_cache_boundary.dart';
 import 'generation_controls/generation_controls.dart';
 import 'image_preview.dart';
 import '../../../../prompt/screens/generation/widgets/prompt_input.dart';

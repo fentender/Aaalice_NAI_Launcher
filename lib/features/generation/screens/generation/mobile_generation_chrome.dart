@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../shared/themes/creation_theme.dart';
+import '../../../../design_system/page_top_bar.dart';
+import '../../../../design_system/components/local_menu_anchor.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/adaptive/window_size_class.dart';
+import '../../../../shared/widgets/app_branch_visibility.dart';
+import '../../../../design_system/layouts/window_size_class.dart';
 import 'widgets/creation_controls.dart';
 import '../../../settings/providers/image_save_settings_provider.dart';
 import '../../../../shared/widgets/common/owned_scroll_controller.dart';
@@ -15,7 +17,7 @@ import 'mobile_generation_view_data.dart';
 import 'widgets/history_panel.dart';
 import 'widgets/local_generation_panel.dart';
 import '../../providers/generation/local_generation_controller.dart';
-import '../../providers/generation/image_workflow_controller.dart';
+import '../../../creation/application/image_workflow_controller.dart';
 import 'widgets/parameter_panel.dart';
 
 class MobileGenerationChrome extends ConsumerWidget {
@@ -34,7 +36,9 @@ class MobileGenerationChrome extends ConsumerWidget {
 
   PreferredSizeWidget? _buildAppBar(BuildContext context, double width) {
     if (controller.agentOpen || data.isPromptMaximized) return null;
-    return AppBar(
+    return PageTopBar.workspace(
+      context: context,
+      toolbarHeight: AppBarTheme.of(context).toolbarHeight ?? kToolbarHeight,
       titleSpacing: 12,
       automaticallyImplyLeading: false,
       title: ModelSwitcher(
@@ -44,14 +48,14 @@ class MobileGenerationChrome extends ConsumerWidget {
       actions: [
         AgentChatEntryButton(onPressed: controller.openGeneralAssistant),
         Consumer(
-          builder: (context, ref, _) => MenuAnchor(
+          builder: (context, ref, _) => LocalMenuAnchor(
             key: const ValueKey('studio-tools'),
-            crossAxisUnconstrained: false,
+            active: AppBranchVisibility.of(context),
             menuChildren: _settings(context, ref, width),
             builder: (context, menu, _) => IconButton(
               icon: const Icon(Icons.tune_rounded),
               tooltip: context.l10n.creation_generationSettings,
-              onPressed: menu.open,
+              onPressed: () => menu.isOpen ? menu.close() : menu.open(),
             ),
           ),
         ),
@@ -93,20 +97,17 @@ class MobileGenerationChrome extends ConsumerWidget {
     );
   }
 
-  List<Widget> _settings(
-    BuildContext context,
-    WidgetRef ref,
-    double width,
-  ) {
+  List<Widget> _settings(BuildContext context, WidgetRef ref, double width) {
     final l = context.l10n;
     final pc = ref.watch(localGenerationProvider);
     final workflow = ref.watch(imageWorkflowControllerProvider);
     final params = ref.watch(generationParamsNotifierProvider);
-    final operation = pc.canvasOperation(workflow, params);
-    final draft = pc.canvasDraft(operation);
+    final operation = pc.canvas.canvasOperation(workflow, params);
+    final draft = pc.canvas.canvasDraft(operation);
     final showWorkflow =
         draft != null &&
-        (draft.needsWorkflowForm || pc.canvasWorkflows(operation).length > 1);
+        (draft.needsWorkflowForm ||
+            pc.canvas.canvasWorkflows(operation).length > 1);
     return [
       MenuItemButton(
         leadingIcon: const Icon(Icons.computer_rounded),
@@ -167,25 +168,24 @@ class MobileGenerationChrome extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final canTune = CanvasParameters.availableParameters(
-      ref.watch(localGenerationProvider),
-      ref.watch(imageWorkflowControllerProvider),
-      ref.watch(generationParamsNotifierProvider),
-    )?.hasPrecisionFields == true;
-    return Theme(
-      data: CreationTheme.of(context),
-      child: LayoutBuilder(
-        builder: (context, box) => Scaffold(
-          key: controller.scaffoldKey,
-          drawer: _buildParameterDrawer(context),
-          onDrawerChanged: controller.handleDrawerChanged,
-          drawerEnableOpenDragGesture: canTune && !data.keyboardVisible,
-          drawerEdgeDragWidth: precisionDrawerDragWidth(context),
-          endDrawer: _buildHistoryDrawer(context),
-          onEndDrawerChanged: controller.handleDrawerChanged,
-          appBar: _buildAppBar(context, box.maxWidth),
-          body: body,
-        ),
+    final canTune =
+        CanvasParameters.availableParameters(
+          ref.watch(localGenerationProvider),
+          ref.watch(imageWorkflowControllerProvider),
+          ref.watch(generationParamsNotifierProvider),
+        )?.hasPrecisionFields ==
+        true;
+    return LayoutBuilder(
+      builder: (context, box) => Scaffold(
+        key: controller.scaffoldKey,
+        drawer: _buildParameterDrawer(context),
+        onDrawerChanged: controller.handleDrawerChanged,
+        drawerEnableOpenDragGesture: canTune && !data.keyboardVisible,
+        drawerEdgeDragWidth: precisionDrawerDragWidth(context),
+        endDrawer: _buildHistoryDrawer(context),
+        onEndDrawerChanged: controller.handleDrawerChanged,
+        appBar: _buildAppBar(context, box.maxWidth),
+        body: body,
       ),
     );
   }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/frame/frame_tool_panel.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/image_editor_controller.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/image_editor_types.dart';

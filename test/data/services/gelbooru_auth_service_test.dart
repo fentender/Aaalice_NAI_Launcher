@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/storage/secure_storage_service.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/gelbooru_api_service.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gelbooru_credentials.dart';
-import 'package:nai_launcher/features/gallery/data/services/gelbooru_auth_service.dart';
+import 'package:nai_launcher/infrastructure/storage/secure_storage_service.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/gelbooru_api_service.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gelbooru_credentials.dart';
+import 'package:nai_launcher/features/library/data/services/gelbooru_auth_service.dart';
 
 void main() {
   const existingCredentials = GelbooruCredentials(

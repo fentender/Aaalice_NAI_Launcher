@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../gallery/data/services/local_onnx_tagger_labels.dart';
+import '../../../../library/data/services/local_onnx_tagger_labels.dart';
 import '../../../providers/reverse_prompt_provider.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
 

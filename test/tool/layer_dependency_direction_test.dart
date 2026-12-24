@@ -15,16 +15,23 @@ void main() {
         continue;
       }
       final core = path.startsWith('lib/core/');
+      final infrastructure = path.startsWith('lib/infrastructure/');
+      final foundation =
+          core ||
+          infrastructure ||
+          path.startsWith('lib/shared/') ||
+          path.startsWith('lib/design_system/');
       final data =
           path.contains('/data/') ||
           core ||
+          infrastructure ||
           path.startsWith('lib/mobile/core/') ||
           path.startsWith('lib/desktop/core/') ||
           path.contains('/database/');
       final execution = path.startsWith('lib/features/generation/providers/');
       final business =
           path.startsWith('lib/features/') || path.startsWith('lib/desktop/');
-      if (!business && !data && !execution) continue;
+      if (!foundation && !business && !data && !execution) continue;
       final source = file.readAsStringSync();
       for (final directive in _directive.allMatches(source)) {
         final uri = directive.group(1)!;
@@ -32,9 +39,12 @@ void main() {
             ? uri.replaceFirst('package:nai_launcher/', 'lib/')
             : Uri.parse(path).resolve(uri).path;
         if (!target.startsWith('lib/')) continue;
-        if (business && target.startsWith('lib/app/router/') ||
-            core && target.startsWith('lib/features/') ||
-            data && _presentation.hasMatch(target) ||
+        if (business && _isRoutingImplementation(target) ||
+            foundation && target.startsWith('lib/features/') ||
+            data &&
+                (_presentation.hasMatch(target) ||
+                    (business || foundation) &&
+                        target.startsWith('lib/app/composition/')) ||
             execution && _callers.hasMatch(target)) {
           violations.add('$path -> $target');
         }
@@ -43,6 +53,11 @@ void main() {
     expect(violations, isEmpty);
   });
 }
+
+bool _isRoutingImplementation(String path) =>
+    path.startsWith('lib/app/routing/') &&
+    path != 'lib/app/routing/app_routes.dart' &&
+    path != 'lib/app/routing/app_navigation.dart';
 
 final _directive = RegExp(
   r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''',

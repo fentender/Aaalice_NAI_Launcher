@@ -6,12 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../data/services/dlss/dlss_options.dart';
-import '../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../providers/dlss_provider.dart';
 import '../../../../features/generation/providers/generation/derivative_image_adopter.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
-import '../../../../shared/widgets/common/image_comparison_view.dart';
-import '../../../../shared/adaptive/window_size_class.dart';
+import '../../../../features/library/widgets/image_card/image_comparison_view.dart';
+import '../../../../design_system/layouts/window_size_class.dart';
 import 'dlss_error_view.dart';
 import 'dlss_preset_editor.dart';
 import 'dlss_environment_card.dart';

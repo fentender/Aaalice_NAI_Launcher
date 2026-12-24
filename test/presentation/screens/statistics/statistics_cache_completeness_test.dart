@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/daily_trend_statistics.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_statistics.dart';
-import 'package:nai_launcher/features/gallery/screens/statistics/statistics_state.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/daily_trend_statistics.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/gallery_statistics.dart';
+import 'package:nai_launcher/features/library/screens/statistics/statistics_state.dart';
 
 void main() {
   final complete = GalleryStatistics(

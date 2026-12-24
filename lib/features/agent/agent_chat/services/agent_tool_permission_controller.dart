@@ -46,6 +46,10 @@ class AgentToolPermissionController {
     _policy = registry.policy;
   }
 
+  bool advertises(String name) =>
+      _catalog!.descriptorFor(name).access(_policy!).$2 !=
+      AgentPermissionDecision.block;
+
   Future<BeforeToolCallResult?> beforeToolCall(
     BeforeToolCallContext context,
     AbortSignal? signal,
@@ -64,30 +68,43 @@ class AgentToolPermissionController {
       );
     }
     final descriptor = catalog.descriptorFor(context.toolCall.name);
-    final accessMode = permissionPolicy.modeFor(descriptor.domain);
-    if (accessMode == AgentAccessMode.blocked ||
-        (accessMode == AgentAccessMode.readOnly &&
-            descriptor.operation != AgentPermissionOperation.read)) {
-      await writeAudit(
-        id: '${context.toolCall.id}.decision',
-        summary:
-            '${context.toolCall.name} ${descriptor.domain.name}/'
-            '${descriptor.operation.name}',
-        result: AgentPermissionDecision.block,
-      );
-      return const BeforeToolCallResult(
-        block: true,
-        reason: 'This tool is blocked by its permission domain policy.',
-      );
-    }
     final args = context.args is Map<String, dynamic>
         ? Map<String, dynamic>.from(context.args as Map<String, dynamic>)
         : const <String, dynamic>{};
+    final (accessDomain, accessDecision) = descriptor.access(permissionPolicy);
+    if (accessDecision == AgentPermissionDecision.block) {
+      return _denyAccess(context, accessDomain, descriptor.operation);
+    }
+    if (descriptor case AgentToolRegistration(fileReadArgument: final field?)) {
+      if (args[field] is String &&
+          permissionPolicy.decide(
+                AgentPermissionDomain.file,
+                AgentPermissionOperation.read,
+              ) ==
+              AgentPermissionDecision.block) {
+        return _denyAccess(
+          context,
+          AgentPermissionDomain.file,
+          AgentPermissionOperation.read,
+        );
+      }
+    }
+    final fileTargets = _describeFileTargets(context.toolCall.name, args);
+    if (fileTargets.isNotEmpty) {
+      for (final domain in [
+        AgentPermissionDomain.file,
+        AgentPermissionDomain.highImpact,
+      ]) {
+        if (permissionPolicy.decide(domain, AgentPermissionOperation.create) ==
+            AgentPermissionDecision.block) {
+          return _denyAccess(context, domain, AgentPermissionOperation.create);
+        }
+      }
+    }
     int? estimatedAnlas;
     if (descriptor.mayConsumeAnlas) {
       estimatedAnlas = await _estimateAnlas(context.toolCall.name, args);
     }
-    final fileTargets = _describeFileTargets(context.toolCall.name, args);
     final decision = _decideWithFileTargets(
       catalog: catalog,
       policy: permissionPolicy,
@@ -114,7 +131,7 @@ class AgentToolPermissionController {
             ? 'The Anlas cost of this call cannot be calculated, so it was '
                   'not sent; check the tool limits (for example the source '
                   'image size) and adjust the arguments.'
-            : 'This tool is blocked by its permission domain policy.',
+            : _permissionReason(accessDomain, descriptor.operation),
       );
     }
     final previousApproval = _approvalCompleter;
@@ -166,7 +183,29 @@ class AgentToolPermissionController {
           );
   }
 
-  /// 写盘目标来自 preparation，工具自身的 descriptor 覆盖不到它，必须并上 file/create。
+  Future<BeforeToolCallResult> _denyAccess(
+    BeforeToolCallContext context,
+    AgentPermissionDomain domain,
+    AgentPermissionOperation operation,
+  ) async {
+    final reason = _permissionReason(domain, operation);
+    await writeAudit(
+      id: '${context.toolCall.id}.decision',
+      summary: '${context.toolCall.name} ${domain.name}/${operation.name}',
+      result: AgentPermissionDecision.block,
+      error: reason,
+    );
+    return BeforeToolCallResult(block: true, reason: reason);
+  }
+
+  String _permissionReason(
+    AgentPermissionDomain domain,
+    AgentPermissionOperation operation,
+  ) =>
+      'Permission denied: enable ${operation == AgentPermissionOperation.read ? 'read' : 'write'} '
+      'access for ${domain.name} in Agent tool settings.';
+
+  /// 放大工具的显式导出路径还需要文件写入与高影响操作授权。
   AgentPermissionDecision _decideWithFileTargets({
     required AgentToolPermissionCatalog catalog,
     required AgentPermissionPolicy policy,
@@ -180,14 +219,20 @@ class AgentToolPermissionController {
       estimatedAnlas: estimatedAnlas,
       chargeConfirmThreshold: _chargeConfirmThreshold(),
     );
-    if (fileTargets.isEmpty || toolName == 'save_generated_image') {
+    if (fileTargets.isEmpty) {
       return decision;
     }
     return mergeDecisions(
       decision,
-      policy.decide(
-        AgentPermissionDomain.file,
-        AgentPermissionOperation.create,
+      mergeDecisions(
+        policy.decide(
+          AgentPermissionDomain.file,
+          AgentPermissionOperation.create,
+        ),
+        policy.decide(
+          AgentPermissionDomain.highImpact,
+          AgentPermissionOperation.create,
+        ),
       ),
     );
   }

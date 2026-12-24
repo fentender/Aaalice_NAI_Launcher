@@ -1,5 +1,5 @@
 import '../../../../l10n/app_localizations.dart';
-import '../../studio_taxonomy.dart';
+import '../../../prompt/domain/studio_taxonomy.dart';
 
 extension StudioLabels on AppLocalizations {
   String groupName(StudioCategory group) => switch (group) {

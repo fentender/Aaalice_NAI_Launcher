@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../providers/fixed_tags_provider.dart';
 import '../../providers/fixed_tags_viewport_memory_provider.dart';
 import '../../providers/tag_library_page_provider.dart';

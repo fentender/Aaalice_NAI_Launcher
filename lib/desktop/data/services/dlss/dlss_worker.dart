@@ -11,7 +11,7 @@ import '../../../../core/utils/isolate_pool.dart';
 import '../../../../core/utils/portable_logger.dart';
 import 'dlss_options.dart';
 import 'dlss_float_frame.dart';
-import '../../../../features/gallery/data/services/metadata/image_metadata_container_codec.dart';
+import '../../../../features/library/data/services/metadata/image_metadata_container_codec.dart';
 
 class DlssWorker {
   DlssWorker({String? executable}) : _executable = executable;

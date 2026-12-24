@@ -1,10 +1,12 @@
+import 'dart:async';
+
 import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_providers.dart'
     show autocompleteCacheDatabaseProvider;
 import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_cache_database.dart';
 import 'package:nai_launcher/features/prompt/autocomplete/zh_dictionary_service.dart';
 import 'package:nai_launcher/features/prompt/database/datasources/translation_data_source.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/creation_command.dart';
-import 'package:nai_launcher/features/queue/data/computer_queue_snapshot.dart';
+import 'package:nai_launcher/features/creation/agent_chat/services/creation_command.dart';
+import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:nai_launcher/features/artwork/artwork_repository.dart';
 import 'package:nai_launcher/features/artwork/creation_store.dart';
 import 'dart:convert';
@@ -14,7 +16,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/features/generation/providers/generation/preview_selection_provider.dart';
-import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/features/creation/application/image_workflow_controller.dart';
 import 'package:nai_launcher/features/settings/shortcuts/default_shortcuts.dart';
 import 'package:nai_launcher/features/settings/widgets/shortcuts/shortcut_aware_widget.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,40 +24,40 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:nai_launcher/features/prompt/autocomplete/fast_tag_service_provider.dart';
 import 'package:nai_launcher/features/prompt/autocomplete/tag_catalog_repository.dart';
-import 'package:nai_launcher/features/artwork/studio_library.dart';
+import 'package:nai_launcher/features/prompt/application/studio_library.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_settings.dart'
     as autocomplete;
 import 'package:nai_launcher/features/prompt/autocomplete/tag_translation_lookup.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/features/agent/agent/llm_types.dart';
-import 'package:nai_launcher/features/gallery/services/generation_history_storage_service.dart';
-import 'package:nai_launcher/features/gallery/storage/generation_history_box_storage.dart';
+import 'package:nai_launcher/features/library/services/generation_history_storage_service.dart';
+import 'package:nai_launcher/features/library/storage/generation_history_box_storage.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/creation_home.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/features/gallery/providers/generation/generated_image_metadata_provider.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/library/providers/generation/generated_image_metadata_provider.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/studio_button.dart';
-import 'package:nai_launcher/features/generation/providers/generation/image_card_selection_provider.dart';
+import 'package:nai_launcher/features/generation/presentation/providers/image_card_selection_provider.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/history_panel.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/creation_action_row.dart';
-import 'package:nai_launcher/features/artwork/studio_draft.dart';
+import 'package:nai_launcher/features/prompt/domain/studio_draft.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/studio_editor.dart';
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/gateway/local_image_api.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart'
     show ImageParams;
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/generation/providers/generation_layout_mode_provider.dart';
 import 'package:nai_launcher/shared/providers/layout_state_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/prompt_maximize_provider.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
 import 'package:nai_launcher/features/generation/providers/generation/workflow_panel_reveal_provider.dart';
-import 'package:nai_launcher/features/generation/services/image_workflow_launcher.dart';
-import 'package:nai_launcher/shared/widgets/common/selectable_image_card.dart';
+import 'package:nai_launcher/app/composition/workflows/image_workflow_launcher.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/selectable_image_card.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_workflow_draft.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
@@ -168,7 +170,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    LocalWorkflowRequest queued() => pc.prepareCanvas(
+    LocalWorkflowRequest queued() => pc.canvas.prepareCanvas(
       container.read(imageWorkflowControllerProvider),
       container.read(generationParamsNotifierProvider),
     );
@@ -298,7 +300,7 @@ void main() {
     expect(queued().inputs, queuedBefore.inputs);
     await tester.longPress(count);
     await tester.pumpAndSettle();
-    expect(pc.canvasLocks, contains('batch_size'));
+    expect(pc.canvas.canvasLocks, contains('batch_size'));
     final launcher = find.byKey(const ValueKey('canvas-instruction'));
     await tap(launcher);
     final prompt = find.byKey(const ValueKey('agent-chat-input'));
@@ -342,7 +344,7 @@ void main() {
       isFalse,
     );
     await tester.pumpAndSettle();
-    expect(pc.canvasLocks, contains('batch_size'));
+    expect(pc.canvas.canvasLocks, contains('batch_size'));
     expect(queued().inputs['batch_size'], 3);
     await tester.longPress(count);
     await tester.pumpAndSettle();
@@ -2164,9 +2166,6 @@ class _ModeComputer extends _CanvasComputer {
   @override
   List<LocalImageModel> get models => [model];
   @override
-  List<LocalImageModel> canvasWorkflows(String operation) =>
-      operation == 'txt2img' ? [model] : [];
-  @override
   Map<String, String> get canvasChoices => {'illustrious': 'Illustrious'};
   int versions = 0;
   LocalImageOrigin? origin;
@@ -2274,10 +2273,12 @@ LocalImageModel _workflowModel() {
 }
 
 class _CanvasComputer extends LocalGenerationController {
-  _CanvasComputer(super.ref);
+  _CanvasComputer(super.ref) {
+    unawaited(canvas.selectCanvas('illustrious'));
+  }
 
   @override
-  String get selection => 'illustrious';
+  Future<void> persistCanvasSelection(String selection) async {}
 
   final _model = LocalImageModel.fromJson({
     'id': 'illustration',
@@ -2343,12 +2344,7 @@ class _CanvasComputer extends LocalGenerationController {
   Future<void> restore() async {}
 
   @override
-  List<LocalImageModel> canvasWorkflows(String operation) =>
-      switch (operation) {
-        'txt2img' => [_model],
-        'upscale' => [_upscale],
-        _ => [],
-      };
+  List<LocalImageModel> get models => [_model, _upscale];
 
   @override
   String get target => 'fixture';
@@ -2372,7 +2368,7 @@ class _CanvasComputer extends LocalGenerationController {
     GenerationTask? task,
     bool agent = false,
   }) async {
-    request = prepareCanvas(workflow, params);
+    request = canvas.prepareCanvas(workflow, params);
     return const GenerationRunCompleted();
   }
 }

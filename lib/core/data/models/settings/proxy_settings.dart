@@ -1,4 +1,4 @@
-import '../../../network/proxy_service.dart';
+import '../../../../infrastructure/network/proxy_service.dart';
 
 /// 代理模式
 enum ProxyMode {

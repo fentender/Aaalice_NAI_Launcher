@@ -2,7 +2,7 @@ import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../data/models/prompt/tag_favorite.dart';
 import '../../../core/constants/storage_keys.dart';
-import '../../../core/storage/base_hive_storage.dart';
+import '../../../infrastructure/storage/base_hive_storage.dart';
 
 part 'tag_favorite_storage.g.dart';
 

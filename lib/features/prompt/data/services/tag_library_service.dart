@@ -14,7 +14,7 @@ import '../models/prompt/tag_group.dart';
 import '../models/prompt/tag_group_sync_config.dart';
 import '../models/prompt/tag_library.dart';
 import '../models/prompt/weighted_tag.dart';
-import '../../../gallery/data/services/metadata/metadata_error_summary.dart';
+import '../../../library/data/services/metadata/metadata_error_summary.dart';
 
 part 'tag_library_service.g.dart';
 

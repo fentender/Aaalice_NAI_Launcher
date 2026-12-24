@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../utils/localization_extension.dart';
-import '../../adaptive/interaction_policy.dart';
-import '../../themes/core/layered_surface_style.dart';
+import '../../../design_system/layouts/interaction_policy.dart';
+import '../../../design_system/theme/core/layered_surface_style.dart';
 import 'themed_switch.dart';
 
 /// Fixed comparison controls, kept outside the transformed image subtree.

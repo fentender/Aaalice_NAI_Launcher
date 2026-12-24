@@ -8,17 +8,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/secure_storage_service.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/danbooru_api_service.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/gelbooru_api_service.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/online_gallery/gallery_source_adapter.dart';
+import 'package:nai_launcher/infrastructure/storage/secure_storage_service.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/danbooru_api_service.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/gelbooru_api_service.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/online_gallery/gallery_source_adapter.dart';
 import 'package:nai_launcher/features/prompt/data/models/danbooru/danbooru_user.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/danbooru_post.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gelbooru_credentials.dart';
-import 'package:nai_launcher/features/gallery/data/services/danbooru_auth_service.dart';
-import 'package:nai_launcher/features/gallery/data/services/gelbooru_auth_service.dart';
-import 'package:nai_launcher/features/gallery/providers/online_gallery_local_favorites_provider.dart';
-import 'package:nai_launcher/features/gallery/providers/online_gallery_provider.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/danbooru_post.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gelbooru_credentials.dart';
+import 'package:nai_launcher/features/library/data/services/danbooru_auth_service.dart';
+import 'package:nai_launcher/features/library/data/services/gelbooru_auth_service.dart';
+import 'package:nai_launcher/features/library/providers/online_gallery_local_favorites_provider.dart';
+import 'package:nai_launcher/features/library/providers/online_gallery_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

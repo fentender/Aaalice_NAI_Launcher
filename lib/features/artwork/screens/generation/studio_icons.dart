@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
-import '../../studio_presets.dart';
-import 'creation_actions.dart';
+import '../../../prompt/domain/studio_presets.dart';
+import '../../../../app/composition/creation_feedback.dart';
 import 'studio_button.dart';
 
 typedef DrawIcon = Future<String?> Function(String description, String? last);

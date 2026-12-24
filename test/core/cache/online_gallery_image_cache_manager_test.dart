@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/cache/online_gallery_image_cache_manager.dart';
+import 'package:nai_launcher/features/library/cache/online_gallery_image_cache_manager.dart';
 
 void main() {
   group('onlineGalleryImageHeadersForUrl', () {

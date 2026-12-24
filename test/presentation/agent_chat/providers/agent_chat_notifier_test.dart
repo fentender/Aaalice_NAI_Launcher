@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/features/agent/agent_chat/services/creation_command.dart';
+import 'package:nai_launcher/features/creation/agent_chat/services/creation_command.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/creation_images.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_chat_inline_image_policy.dart';
 
@@ -18,12 +18,12 @@ import 'package:nai_launcher/features/agent/agent/harness/harness_types.dart';
 import 'package:nai_launcher/features/agent/agent/harness/llm_helpers.dart';
 import 'package:nai_launcher/features/agent/agent/harness/session/session_types.dart';
 import 'package:nai_launcher/features/agent/agent/llm_types.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/mobile/core/services/android_foreground_task_service.dart';
-import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/secure_storage_service.dart';
 import 'package:nai_launcher/features/agent/data/models/agent/agent_settings.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/assistant_execution_settings.dart';
-import 'package:nai_launcher/features/generation/data/models/interaction/user_question.dart';
+import 'package:nai_launcher/features/agent/data/models/user_question.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import '../../../fixtures/user_questions.dart';

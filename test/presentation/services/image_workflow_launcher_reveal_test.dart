@@ -3,9 +3,9 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/generation/providers/generation/workflow_panel_reveal_provider.dart';
-import 'package:nai_launcher/features/generation/services/image_workflow_launcher.dart';
+import 'package:nai_launcher/app/composition/workflows/image_workflow_launcher.dart';
 
 import '../../helpers/memory_local_storage.dart';
 

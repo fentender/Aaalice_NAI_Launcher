@@ -2,13 +2,13 @@ import 'package:crypto/crypto.dart' as crypto;
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:nai_launcher/features/gallery/database/datasources/gallery_data_source.dart';
+import 'package:nai_launcher/features/library/database/datasources/gallery_data_source.dart';
 import 'package:nai_launcher/core/utils/app_logger.dart';
 import 'package:nai_launcher/features/settings/data/cloud_sync/app_cloud_sync_adapters.dart';
 import 'package:nai_launcher/features/settings/data/cloud_sync/cloud_sync_data_adapter.dart';
 import 'package:nai_launcher/features/settings/data/cloud_sync/gallery_album_cloud_sync_adapter.dart';
 import 'package:nai_launcher/features/settings/data/cloud_sync/portable_sync_record.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_album.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/gallery_album.dart';
 
 GalleryAlbum _album({
   String id = 'a1',

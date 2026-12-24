@@ -6,7 +6,7 @@ import 'package:nai_launcher/core/constants/api_constants.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/core/enums/generation_effort.dart';
 import 'package:nai_launcher/core/enums/image_model_mode.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

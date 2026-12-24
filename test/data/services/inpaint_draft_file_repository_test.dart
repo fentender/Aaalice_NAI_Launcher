@@ -10,7 +10,7 @@ import 'package:nai_launcher/features/generation/data/models/inpaint/inpaint_dra
 import 'package:nai_launcher/features/generation/data/services/inpaint_draft_file_repository.dart';
 import 'package:nai_launcher/features/generation/data/services/inpaint_draft_file_store.dart';
 import 'package:nai_launcher/features/generation/data/services/inpaint_draft_repository.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata/hash_calculator.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/hash_calculator.dart';
 import 'package:path/path.dart' as p;
 
 void main() {

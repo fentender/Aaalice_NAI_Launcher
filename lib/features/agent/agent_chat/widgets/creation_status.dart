@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
-import '../services/canvas_command.dart';
+import '../../../creation/agent_chat/services/canvas_command.dart';
 import 'workspace_assistant.dart';
-import '../services/creation_command.dart';
+import '../../../creation/agent_chat/services/creation_command.dart';
 import '../services/creation_images.dart';
 import '../services/agent_chat_inline_image_policy.dart';
-import '../../../generation/providers/generation/image_workflow_controller.dart';
+import '../../../creation/application/image_workflow_controller.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../../model_catalog/screens/model_candidates.dart';
@@ -61,7 +61,7 @@ Future<void> sendCanvasInstruction(
         candidates: ModelCandidates(
           key: ObjectKey(items),
           items: items,
-          selected: ref.read(localGenerationProvider).selection ?? '',
+          selected: ref.read(localGenerationProvider).canvas.selection ?? '',
           current: current,
           apply: (page, id, {recipe}) => selectCanvasModel(
             ref,

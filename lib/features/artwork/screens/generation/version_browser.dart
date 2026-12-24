@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
+import '../../../../design_system/page_top_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/widgets/common/image_viewport_surface.dart';
 import '../../../generation/providers/image_generation_provider.dart';
-import '../../../generation/screens/generation/services/generation_save_service.dart';
+import '../../../library/presentation/generation_save_service.dart';
 import '../../../prompt/schemes/prompt_scheme_sheet.dart';
-import '../../../../core/platform/platform_capabilities.dart';
+import '../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../artwork_repository.dart';
 import '../../creation_store.dart';
 import 'artwork_viewport.dart';
+import '../../../../app/composition/creation_feedback.dart';
 import 'result_comparison.dart';
 
 class VersionBrowser extends ConsumerStatefulWidget {
@@ -21,10 +23,11 @@ class VersionBrowser extends ConsumerStatefulWidget {
 }
 
 class _VersionBrowserState extends ConsumerState<VersionBrowser> {
-  late final parents = widget.project?.parents ?? {widget.work.image.id: null};
-  late final ids = parents.keys.toList();
+  late var parents = widget.project?.parents ?? {widget.work.image.id: null};
+  List<String> get ids => parents.keys.toList();
   late String selected = widget.work.image.id;
   bool branch = false;
+  bool deleting = false;
   final cache = <String, Future<GeneratedImage?>>{};
 
   Future<GeneratedImage?> load(String id) => cache.putIfAbsent(id, () async {
@@ -46,6 +49,38 @@ class _VersionBrowserState extends ConsumerState<VersionBrowser> {
     while (id != null && visited.add(id)) {
       yield id;
       id = parents[id];
+    }
+  }
+
+  Future<void> removeVersion(GeneratedImage image) async {
+    final project = widget.project!;
+    final id = image.id;
+    setState(() => deleting = true);
+    try {
+      if (!await confirmCreationAction(
+        context,
+        '${context.l10n.common_confirmDelete} · ${title(image)}',
+      ) || !mounted) {
+        return;
+      }
+      final store = ref.read(artworkRepositoryProvider).store;
+      Creation? updated;
+      final saved = await saveCreation(context, () async {
+        updated = await store.removeVersion(id, project.token);
+      });
+      if (!mounted || !saved || updated == null) return;
+      final remaining = updated!;
+      if (id == widget.work.image.id) {
+        Navigator.pop(context, remaining.current);
+        return;
+      }
+      setState(() {
+        parents = remaining.parents;
+        if (selected == id) selected = widget.work.image.id;
+        cache.remove(id);
+      });
+    } finally {
+      if (mounted) setState(() => deleting = false);
     }
   }
 
@@ -144,13 +179,10 @@ class _VersionBrowserState extends ConsumerState<VersionBrowser> {
         parent ??
         (selected == widget.work.image.id ? null : widget.work.image.id);
     return Scaffold(
-      appBar: AppBar(
+      appBar: PageTopBar.workspace(
+        context: context,
         centerTitle: true,
-        title: Text(
-          name.isEmpty ? l.creation_versions : name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        title: PageTitle(name.isEmpty ? l.creation_versions : name),
         actions: [
           PopupMenuButton<void>(
             icon: const Icon(Icons.more_horiz),
@@ -214,6 +246,13 @@ class _VersionBrowserState extends ConsumerState<VersionBrowser> {
                 Wrap(
                   alignment: WrapAlignment.spaceEvenly,
                   children: [
+                    if (image != null &&
+                        widget.project != null &&
+                        image.id != widget.project!.id)
+                      TextButton(
+                        onPressed: deleting ? null : () => removeVersion(image),
+                        child: Text(l.common_delete),
+                      ),
                     if (PlatformCapabilities.current.isMobile &&
                         image != null &&
                         (image.metadata?.hasData == true ||

@@ -6,7 +6,7 @@ void main() {
   test('desktop startup leaves semantics activation to the platform', () {
     final source =
         File('lib/main.dart').readAsStringSync() +
-        File('lib/app/bootstrap.dart').readAsStringSync();
+        File('lib/app/bootstrap/bootstrap.dart').readAsStringSync();
 
     expect(
       source,

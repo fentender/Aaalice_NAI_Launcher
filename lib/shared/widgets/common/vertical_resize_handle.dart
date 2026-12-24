@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 
-import '../../adaptive/interaction_policy.dart';
+import '../../../design_system/layouts/interaction_policy.dart';
 
 /// Reusable handle for resizing vertically stacked editor or panel regions.
 class VerticalResizeHandle extends StatefulWidget {

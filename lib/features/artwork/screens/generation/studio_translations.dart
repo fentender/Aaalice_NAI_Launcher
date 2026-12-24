@@ -5,16 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/storage_keys.dart';
-import '../../../../core/storage/local_storage_service.dart';
-import '../../../../shared/router/app_routes.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
+import '../../../../app/routing/app_routes.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../prompt/autocomplete/autocomplete_settings.dart';
 import '../../../prompt/autocomplete/fast_tag_service_provider.dart';
 import '../../../prompt/autocomplete/tag_translation_lookup.dart';
 import '../../../prompt/widgets/prompt/prompt_translation_caption.dart';
 import '../../../prompt/widgets/prompt/prompt_translation_controller.dart';
-import '../../studio_catalog.dart';
-import '../../studio_draft.dart';
+import '../../../prompt/application/studio_catalog.dart';
+import '../../../prompt/domain/studio_draft.dart';
 
 /// 生成与作品提示词共用本机显示偏好，不改变自动补全或其他编辑器的设置。
 final studioChineseProvider = NotifierProvider<StudioChinese, bool>(

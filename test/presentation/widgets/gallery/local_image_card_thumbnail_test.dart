@@ -8,19 +8,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/features/gallery/cache/local_gallery_thumbnail_provider.dart';
+import 'package:nai_launcher/features/library/cache/local_gallery_thumbnail_provider.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/nai_image_metadata.dart';
 import 'package:nai_launcher/features/settings/data/models/watermark/watermark_settings.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/widgets/common/card_action_buttons.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/card_action_buttons.dart';
 import 'package:nai_launcher/shared/widgets/common/image_card_hover_motion.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/local_image_card_3d.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/local_image_context_menu.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/local_image_card_3d.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/local_image_context_menu.dart';
 
 import '../../../helpers/real_async_pump.dart';
 

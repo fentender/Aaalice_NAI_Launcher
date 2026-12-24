@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import '../platform/platform_capabilities.dart';
+import '../../infrastructure/platform/platform_capabilities.dart';
 import '../utils/app_logger.dart';
 import '../../mobile/core/services/android_media_store_service.dart';
 

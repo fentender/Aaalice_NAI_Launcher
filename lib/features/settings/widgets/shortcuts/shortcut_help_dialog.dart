@@ -6,9 +6,9 @@ import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import '../../shortcuts/default_shortcuts.dart';
 import '../../shortcuts/shortcut_config.dart';
 import '../../shortcuts/shortcut_manager.dart';
-import '../../../../shared/router/app_routes.dart';
+import '../../../../app/routing/app_routes.dart';
 import '../../screens/settings/widgets/shortcut_settings_panel.dart';
-import '../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../providers/shortcuts_provider.dart';
 import 'shortcut_display_names.dart';
 

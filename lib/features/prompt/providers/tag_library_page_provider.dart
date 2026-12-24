@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:synchronized/synchronized.dart';
 
-import '../../../core/storage/local_storage_service.dart';
+import '../../../infrastructure/storage/local_storage_service.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/last_result_memo.dart';
 import '../data/models/tag_library/import_plan.dart';
@@ -11,10 +11,10 @@ import '../data/models/tag_library/tag_library_category.dart';
 import '../data/models/tag_library/tag_library_entry.dart';
 import '../data/models/tag_library/tag_library_entry_group.dart';
 import '../data/models/tag_library/tag_library_entry_order.dart';
-import '../../gallery/data/services/metadata/metadata_error_summary.dart';
+import '../../library/data/services/metadata/metadata_error_summary.dart';
 import 'fixed_tags_provider.dart';
-import '../../gallery/data/models/gallery/gallery_tree_drop_slot.dart';
-import '../../gallery/data/models/gallery/library_tree_order.dart';
+import '../../library/data/models/gallery/gallery_tree_drop_slot.dart';
+import '../../library/data/models/gallery/library_tree_order.dart';
 import '../../../shared/utils/library_category_counts.dart';
 
 part 'tag_library_page_provider.g.dart';

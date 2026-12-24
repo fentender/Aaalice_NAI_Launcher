@@ -6,14 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
 import '../../../../core/constants/storage_keys.dart';
-import '../../../../core/storage/local_storage_service.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
 import '../../data/models/tag_library/tag_library_category.dart';
 import '../../data/models/tag_library/tag_library_entry.dart';
-import '../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../providers/tag_library_page_provider.dart';
-import '../../../../shared/widgets/common/thumbnail_display.dart';
-import '../../../../shared/widgets/common/translated_tag_text.dart';
+import '../../../../design_system/thumbnail_display.dart';
+import '../prompt/translated_tag_text.dart';
 import 'tag_library_entry_hover_preview.dart';
 
 /// 词库条目选择对话框

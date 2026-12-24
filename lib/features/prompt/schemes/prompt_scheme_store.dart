@@ -9,10 +9,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:synchronized/synchronized.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../core/storage/local_storage_service.dart';
+import '../../../infrastructure/storage/local_storage_service.dart';
 import '../../../core/utils/app_logger.dart';
-import '../../artwork/studio_draft.dart';
-import '../../gallery/data/models/gallery/nai_image_metadata.dart';
+import '../domain/studio_draft.dart';
+import '../../library/data/models/gallery/nai_image_metadata.dart';
 import '../../generation/providers/generation/generation_models.dart';
 import '../../generation/providers/generation/local_workflow_draft.dart';
 

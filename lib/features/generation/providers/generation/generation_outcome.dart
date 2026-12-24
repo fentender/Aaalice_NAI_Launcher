@@ -4,7 +4,17 @@ import 'dart:typed_data';
 import 'generation_models.dart';
 
 /// 工作流可以报告阶段和采样进度。
-enum GenerationStage { preparing, queued, running, collecting, ended }
+enum GenerationStage {
+  preparing,
+  submitting,
+  queued,
+  running,
+  collecting,
+  saving,
+  ended,
+}
+
+enum GenerationSubmission { notSent, sent, unconfirmed, accepted }
 
 typedef GenerationProgress = ({
   int currentImage,
@@ -19,7 +29,13 @@ final class GenerationTask {
 
   final void Function()? onStarted;
   final void Function(GenerationOutcome)? onEnded;
-  String? remoteId;
+  String? _remoteId;
+  String? get remoteId => _remoteId;
+  String? _requestId;
+  String? get requestId => _requestId;
+  String? get lookupId => _remoteId ?? _requestId;
+  GenerationSubmission _submission = GenerationSubmission.notSent;
+  GenerationSubmission get submission => _submission;
   GenerationProgress? progress;
   GenerationStage stage = GenerationStage.preparing;
   bool _started = false;
@@ -29,11 +45,12 @@ final class GenerationTask {
   bool _cancellationRequested = false;
   bool get cancellationRequested => _cancellationRequested;
   FutureOr<void> Function()? _cancel;
+  Future<void>? _cancelling;
 
   Future<void> bindCancel(FutureOr<void> Function() action) async {
     if (_outcome != null) return;
     _cancel = action;
-    if (_cancellationRequested) await action();
+    if (_cancellationRequested) await _requestCancellation(action);
   }
 
   bool get canCancel => _cancel != null && _outcome == null;
@@ -41,14 +58,43 @@ final class GenerationTask {
   Future<void> cancel() async {
     if (_outcome != null) return;
     _cancellationRequested = true;
-    await _cancel?.call();
+    if (_cancel case final action?) await _requestCancellation(action);
+  }
+
+  Future<void> _requestCancellation(FutureOr<void> Function() action) =>
+      _cancelling ??= Future<void>.microtask(action).whenComplete(() {
+        _cancelling = null;
+      });
+
+  /// 电脑会按客户端请求编号记住首次提交，包括回执丢失的情况。
+  void submitToComputer(String id) {
+    _requestId = id;
+    _submission = GenerationSubmission.sent;
+    stage = GenerationStage.submitting;
+  }
+
+  void markUnconfirmed() {
+    _submission = GenerationSubmission.unconfirmed;
+  }
+
+  void confirmComputer({String? id}) {
+    _submission = GenerationSubmission.accepted;
+    _remoteId = id;
+    _start(GenerationStage.queued);
   }
 
   void start({String? id}) {
+    if (id != null) {
+      confirmComputer(id: id);
+      return;
+    }
+    _start(GenerationStage.running);
+  }
+
+  void _start(GenerationStage stage) {
     if (_started || _outcome != null) return;
     _started = true;
-    remoteId = id;
-    stage = id == null ? GenerationStage.running : GenerationStage.queued;
+    this.stage = stage;
     onStarted?.call();
   }
 

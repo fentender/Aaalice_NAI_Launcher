@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../gallery/data/models/mosaic/mosaic_settings.dart';
+import '../../../../library/data/models/mosaic/mosaic_settings.dart';
 import '../../../data/models/watermark/watermark_settings.dart';
-import '../../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../../shared/adaptive/adaptive_form_footer.dart';
-import '../../../../../shared/adaptive/content_sized_adaptive_form.dart';
+import '../../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../../design_system/layouts/adaptive_form_footer.dart';
+import '../../../../../design_system/layouts/content_sized_adaptive_form.dart';
 import '../../../providers/mosaic_settings_provider.dart';
 import '../../../providers/share_image_settings_provider.dart';
 import '../../../providers/watermark_settings_provider.dart';
-import '../../../../gallery/screens/mosaic/mosaic_editor_launcher.dart';
+import '../../../../library/screens/mosaic/mosaic_editor_launcher.dart';
 import '../../watermark/watermark_editor_launcher.dart';
-import '../../../../gallery/widgets/online_gallery/blacklist_settings_panel.dart';
+import '../../../../library/widgets/online_gallery/blacklist_settings_panel.dart';
 import '../widgets/settings_card.dart';
 import '../widgets/settings_page_layout.dart';
 

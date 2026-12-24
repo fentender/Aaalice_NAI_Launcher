@@ -13,14 +13,14 @@ import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_providers
 import 'package:nai_launcher/features/prompt/autocomplete/cooccurrence_data_pack_provider.dart';
 import 'package:nai_launcher/features/prompt/autocomplete/cooccurrence_data_pack_service.dart';
 import 'package:nai_launcher/features/prompt/autocomplete/danbooru_completion_source.dart';
-import 'package:nai_launcher/features/gallery/cache/gallery_cache_manager.dart';
+import 'package:nai_launcher/features/library/cache/gallery_cache_manager.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/gallery/data/services/local_onnx_model_service.dart';
+import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/library/data/services/local_onnx_model_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/gallery/providers/local_tagger_models_provider.dart';
-import 'package:nai_launcher/shared/database/providers/data_source_cache_provider.dart';
+import 'package:nai_launcher/features/library/providers/local_tagger_models_provider.dart';
+import 'package:nai_launcher/features/prompt/application/data_source_cache_provider.dart';
 import 'package:nai_launcher/features/settings/screens/settings/sections/storage_settings_section.dart';
 import 'package:nai_launcher/features/settings/screens/settings/widgets/cache_statistics_tile.dart';
 import 'package:nai_launcher/features/settings/screens/settings/widgets/data_source_cache_settings.dart';
@@ -675,14 +675,11 @@ void main() {
 
       await tester.tap(find.text('本地 ONNX tagger 模型'));
       await tester.pump();
-      await tester.tap(find.text('Vibe库路径'));
-      await tester.pump();
       await tester.tap(find.text('数据存储路径'));
       await tester.pump();
 
       expect(filePicker.directoryCalls, [
         (dialogTitle: '选择 ONNX tagger 模型文件夹', lockParentWindow: true),
-        (dialogTitle: '选择Vibe库文件夹', lockParentWindow: true),
         (dialogTitle: '选择数据存储文件夹', lockParentWindow: true),
       ]);
     });

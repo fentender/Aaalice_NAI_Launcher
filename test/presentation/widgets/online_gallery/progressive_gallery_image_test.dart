@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/cache/gallery_image_request.dart';
-import 'package:nai_launcher/features/gallery/cache/online_gallery_prefetch_coordinator.dart';
-import 'package:nai_launcher/shared/themes/theme_extension.dart';
-import 'package:nai_launcher/features/gallery/widgets/online_gallery/coordinated_gallery_image.dart';
-import 'package:nai_launcher/features/gallery/widgets/online_gallery/progressive_gallery_image.dart';
+import 'package:nai_launcher/features/library/cache/gallery_image_request.dart';
+import 'package:nai_launcher/features/library/cache/online_gallery_prefetch_coordinator.dart';
+import 'package:nai_launcher/design_system/theme/theme_extension.dart';
+import 'package:nai_launcher/features/library/widgets/online_gallery/coordinated_gallery_image.dart';
+import 'package:nai_launcher/features/library/widgets/online_gallery/progressive_gallery_image.dart';
 
 const _thumbnail = GalleryImageRequest(
   sourceId: 'danbooru',

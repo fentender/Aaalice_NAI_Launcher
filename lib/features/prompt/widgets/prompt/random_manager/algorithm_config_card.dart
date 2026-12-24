@@ -6,7 +6,7 @@ import '../../../data/models/prompt/algorithm_config.dart';
 import '../../../data/models/prompt/character_count_config.dart';
 import '../../../data/models/prompt/random_preset.dart';
 import '../../../providers/random_preset_provider.dart';
-import '../../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../../shared/widgets/common/ink_host.dart';
 import '../../../../../shared/widgets/common/labeled_slider_rows.dart';
 import 'probability_text.dart';

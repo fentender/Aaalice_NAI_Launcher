@@ -145,21 +145,21 @@ void main() {
       expect(container.read(generationPreviewSelectionProvider), isNull);
     });
 
-    test('generation start clears the selection', () {
-      final notifier = container.read(
-        generationPreviewSelectionProvider.notifier,
-      )..select('a');
+    test(
+      'a history-only artwork delivery leaves the selected preview intact',
+      () {
+        container.read(generationPreviewSelectionProvider.notifier).select('c');
+        final previous = container.read(imageGenerationNotifierProvider);
 
-      generationNotifier.replace(
-        ImageGenerationState(
-          status: GenerationStatus.generating,
-          currentImages: [_image('a')],
-        ),
-      );
+        generationNotifier.replace(
+          previous.copyWith(
+            history: [_image('artwork-version'), ...previous.history],
+          ),
+        );
 
-      expect(container.read(generationPreviewSelectionProvider), isNull);
-      expect(notifier, isNotNull);
-    });
+        expect(container.read(generationPreviewSelectionProvider), 'c');
+      },
+    );
 
     test('new display result clears a stale history selection', () {
       final notifier = container.read(

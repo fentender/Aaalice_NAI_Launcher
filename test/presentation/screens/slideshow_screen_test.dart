@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/cache/local_file_image.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/design_system/local_file_image.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/local_image_record.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/gallery/screens/slideshow_screen.dart';
+import 'package:nai_launcher/features/library/screens/slideshow_screen.dart';
 
 void main() {
   test('slideshow image provider caps decode size', () {

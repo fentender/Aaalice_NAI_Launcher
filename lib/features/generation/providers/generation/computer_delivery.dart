@@ -1,48 +1,57 @@
 import 'dart:convert';
-import 'package:uuid/uuid.dart';
 import 'dart:typed_data';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../data/datasources/remote/local_image_api.dart';
-import '../image_generation_provider.dart';
+
+import 'package:uuid/uuid.dart';
+
+import '../../../../infrastructure/gateway/local_image_api.dart';
 import 'computer_connection.dart';
+import 'generation_models.dart';
+import 'generation_outcome.dart';
+
+typedef RegisterComputerBatch =
+    Future<List<GeneratedImage>> Function(
+      List<(Uint8List, LocalGenerationReceipt?)> images, {
+      String? batchId,
+      Uint8List? source,
+    });
 
 final class ComputerDelivery {
-  ComputerDelivery(this._ref, this.connection);
-  final Ref _ref;
-  final ComputerConnection connection;
+  ComputerDelivery(this._connection, this._register);
 
-  // 同一连接内失败的下载和保存可继续。一次显式交付完成后再次选择属于新操作。
-  final _pending = <String, String>{};
+  final ComputerConnection _connection;
+  final RegisterComputerBatch _register;
+
   final _running = <String, Future<List<GeneratedImage>>>{};
 
   Future<List<GeneratedImage>> deliverAgent(
     LocalImageApi api,
     List<String> resources, {
+    required String deliveryId,
     Uint8List? source,
   }) {
-    final key = jsonEncode([connection.target, ...resources]);
-    return _running.putIfAbsent(key, () async {
-      final batch = _pending.putIfAbsent(key, () => const Uuid().v4());
+    // 显式交付只能使用通过本机助手任务查收的候选；下载重试仍使用本次选择。
+    final selected = List<String>.unmodifiable(resources);
+    _connection.checkCandidates(api, selected);
+    final selection = jsonEncode([_connection.target, deliveryId, ...selected]);
+    // 同一交付重试使用原批次，新调用可再次选择相同候选。
+    final batch = const Uuid().v5(Namespace.url.value, 'agent/$selection');
+    return _running.putIfAbsent(batch, () async {
       try {
-        final images = await registerImages(
+        return await _downloadAndRegister(
           api,
-          resources,
+          selected,
           source: source,
           batchId: batch,
         );
-        _pending.remove(key);
-        return images;
-      } on FormatException {
-        _pending.remove(key);
-        rethrow;
       } finally {
-        _running.remove(key);
+        _running.remove(batch);
       }
     });
   }
 
   // 收取具名输出。纯图片单组交给画布，其余结果在面板内按输出 ID 分组。
   Future<GenerationRunCompleted> collect(
+    LocalImageApi api,
     Map<String, dynamic> outputs,
     Map<String, dynamic> names,
     LocalGenerationReceipt? receipt,
@@ -63,8 +72,8 @@ final class ComputerDelivery {
         resources.add(id);
       }
     }
-    final images = await registerImages(
-      connection.api!,
+    final images = await _downloadAndRegister(
+      api,
       batchId: batchId,
       resources,
       receipt: receipt,
@@ -98,34 +107,30 @@ final class ComputerDelivery {
     return GenerationRunCompleted(images: images, outputs: grouped);
   }
 
-  Future<List<GeneratedImage>> registerImages(
+  Future<List<GeneratedImage>> _downloadAndRegister(
     LocalImageApi api,
     List<String> resources, {
     LocalGenerationReceipt? receipt,
     Uint8List? source,
-    String? batchId,
+    required String batchId,
     void Function()? onSaving,
   }) async {
     if (resources.isEmpty) return const [];
     // 全部下载成功后再登记，避免网络中断后恢复任务时重复写入前几张。
     final downloads = <(Uint8List, LocalGenerationReceipt?)>[];
     for (final id in resources) {
+      _connection.checkCurrent(api);
       final bytes = await api.resource(id);
-      if (api != connection.api) throw const FormatException('已更换电脑连接');
-      downloads.add((bytes, receipt ?? connection.receipts[id]));
+      _connection.checkCurrent(api);
+      downloads.add((bytes, receipt ?? _connection.receiptFor(id)));
     }
     onSaving?.call();
-    final generation = _ref.read(imageGenerationNotifierProvider.notifier);
-    final images = await generation.registerBatch(
-      downloads,
-      source: source,
-      batchId: batchId,
+    _connection.checkCurrent(api);
+    final images = await _register(downloads, source: source, batchId: batchId);
+    _connection.rememberResources(
+      api,
+      images.indexed.map((pair) => (pair.$2.bytes, resources[pair.$1])),
     );
-    if (api == connection.api) {
-      for (final (index, image) in images.indexed) {
-        connection.resources[image.bytes] = resources[index];
-      }
-    }
     return images;
   }
 }

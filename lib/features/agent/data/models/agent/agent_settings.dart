@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
+import '../../../agent/permissions/agent_permission.dart';
 
 const String legacyDefaultAgentChatPrompt =
     'You are a helpful assistant embedded in a NovelAI image-generation client. '
@@ -124,6 +125,7 @@ class AgentChatConfig {
   const AgentChatConfig({
     this.modelReference = const AgentModelReference(),
     this.permissionMode = AgentPermissionMode.askBeforeSensitiveActions,
+    this.permissionDomainOverrides = const {},
     this.webAccessEnabled = false,
     this.systemPromptMode = AgentSystemPromptMode.append,
     this.customSystemPrompt = '',
@@ -137,6 +139,9 @@ class AgentChatConfig {
 
   final AgentModelReference modelReference;
   final AgentPermissionMode permissionMode;
+
+  /// 每个领域的授权上限。未设置的领域沿用全局模式。
+  final Map<AgentPermissionDomain, AgentAccessMode> permissionDomainOverrides;
   final bool webAccessEnabled;
   final AgentSystemPromptMode systemPromptMode;
   final String customSystemPrompt;
@@ -178,6 +183,7 @@ class AgentChatConfig {
   AgentChatConfig copyWith({
     AgentModelReference? modelReference,
     AgentPermissionMode? permissionMode,
+    Map<AgentPermissionDomain, AgentAccessMode>? permissionDomainOverrides,
     bool? webAccessEnabled,
     AgentSystemPromptMode? systemPromptMode,
     String? customSystemPrompt,
@@ -189,6 +195,9 @@ class AgentChatConfig {
     return AgentChatConfig(
       modelReference: modelReference ?? this.modelReference,
       permissionMode: permissionMode ?? this.permissionMode,
+      permissionDomainOverrides: permissionDomainOverrides == null
+          ? this.permissionDomainOverrides
+          : Map.unmodifiable(permissionDomainOverrides),
       webAccessEnabled: webAccessEnabled ?? this.webAccessEnabled,
       systemPromptMode: systemPromptMode ?? this.systemPromptMode,
       customSystemPrompt: customSystemPrompt ?? this.customSystemPrompt,
@@ -203,6 +212,12 @@ class AgentChatConfig {
   Map<String, dynamic> toJson() => {
     'modelReference': modelReference.toJson(),
     'permissionMode': permissionMode.name,
+    if (permissionDomainOverrides.isNotEmpty)
+      'permissionDomainOverrides': {
+        for (final domain in AgentPermissionDomain.values)
+          if (permissionDomainOverrides[domain] case final mode?)
+            domain.name: mode.name,
+      },
     'webAccessEnabled': webAccessEnabled,
     'systemPromptMode': systemPromptMode.name,
     'customSystemPrompt': customSystemPrompt,
@@ -233,32 +248,18 @@ class AgentChatConfig {
         customPrompt is! String) {
       throw const FormatException('chat contains invalid field types.');
     }
-    _rejectUnknownFields(
-      value,
-      schemaVersion >= 6
-          ? const {
-              'modelReference',
-              'permissionMode',
-              'webAccessEnabled',
-              'systemPromptMode',
-              'customSystemPrompt',
-              'migratedChatRules',
-              'readingTextScale',
-              'density',
-              'contextWindowOverrides',
-            }
-          : const {
-              'modelReference',
-              'permissionMode',
-              'webAccessEnabled',
-              'systemPromptMode',
-              'customSystemPrompt',
-              'migratedChatRules',
-              'readingTextScale',
-              'density',
-            },
-      'chat',
-    );
+    _rejectUnknownFields(value, {
+      'modelReference',
+      'permissionMode',
+      'webAccessEnabled',
+      'systemPromptMode',
+      'customSystemPrompt',
+      'migratedChatRules',
+      'readingTextScale',
+      'density',
+      if (schemaVersion >= 6) 'contextWindowOverrides',
+      if (schemaVersion >= 7) 'permissionDomainOverrides',
+    }, 'chat');
     final permissionMode = AgentPermissionMode.values
         .cast<AgentPermissionMode?>()
         .firstWhere((mode) => mode?.name == permission, orElse: () => null);
@@ -323,6 +324,9 @@ class AgentChatConfig {
     return AgentChatConfig(
       modelReference: AgentModelReference.fromJson(value['modelReference']),
       permissionMode: permissionMode,
+      permissionDomainOverrides: value.containsKey('permissionDomainOverrides')
+          ? _decodePermissionDomainOverrides(value['permissionDomainOverrides'])
+          : const {},
       webAccessEnabled: webAccess,
       systemPromptMode: systemPromptMode,
       customSystemPrompt: customPrompt,
@@ -335,6 +339,29 @@ class AgentChatConfig {
             : _decodeContextWindowOverrides(value['contextWindowOverrides']),
       ),
     );
+  }
+
+  static Map<AgentPermissionDomain, AgentAccessMode>
+  _decodePermissionDomainOverrides(Object? value) {
+    if (value is! Map || value.length > AgentPermissionDomain.values.length) {
+      throw const FormatException(
+        'permissionDomainOverrides must be a bounded object.',
+      );
+    }
+    final overrides = <AgentPermissionDomain, AgentAccessMode>{};
+    for (final entry in value.entries) {
+      final domain = AgentPermissionDomain.values
+          .where((domain) => domain.name == entry.key)
+          .firstOrNull;
+      final mode = AgentAccessMode.values
+          .where((mode) => mode.name == entry.value)
+          .firstOrNull;
+      if (domain == null || mode == null) {
+        throw FormatException('Invalid permission override for ${entry.key}.');
+      }
+      overrides[domain] = mode;
+    }
+    return Map.unmodifiable(overrides);
   }
 
   static Map<String, int> _decodeContextWindowOverrides(Object? value) {
@@ -371,7 +398,7 @@ class AgentSettings {
     this.skillEnabledOverrides = const {},
   });
 
-  static const int currentSchemaVersion = 6;
+  static const int currentSchemaVersion = 7;
   static const int maxCustomPromptLength = 50000;
   static const int maxSkillPreferences = 5000;
   static const int maxMigratedChatRules = 100;

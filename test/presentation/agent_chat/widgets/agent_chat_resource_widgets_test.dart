@@ -7,14 +7,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/local_image_record.dart';
 import 'package:nai_launcher/features/prompt/data/models/tag_library/tag_library_entry.dart';
-import 'package:nai_launcher/features/gallery/data/services/gallery/gallery_filter_service.dart';
-import 'package:nai_launcher/features/gallery/data/services/gallery/local_gallery_service.dart';
+import 'package:nai_launcher/features/library/data/services/gallery/gallery_filter_service.dart';
+import 'package:nai_launcher/features/library/data/services/gallery/local_gallery_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_resource_widgets.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/features/library/providers/local_gallery_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/tag_library_page_provider.dart';
 
 void main() {

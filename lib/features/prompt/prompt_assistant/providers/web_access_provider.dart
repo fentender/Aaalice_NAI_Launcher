@@ -4,15 +4,15 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/storage_keys.dart';
-import '../../../../core/network/web_access/exa_search_client.dart';
-import '../../../../core/network/web_access/safe_web_reader.dart';
-import '../../../../core/network/web_access/searxng_search_client.dart';
-import '../../../../core/network/web_access/web_access_models.dart';
-import '../../../../core/network/web_access/web_access_http_transport.dart';
-import '../../../../core/network/web_access/web_access_service.dart';
-import '../../../../core/storage/local_storage_service.dart';
-import '../../../../core/storage/secure_storage_service.dart';
-import '../../../../core/network/proxy_settings_provider.dart';
+import '../../../../infrastructure/network/web_access/exa_search_client.dart';
+import '../../../../infrastructure/network/web_access/safe_web_reader.dart';
+import '../../../../infrastructure/network/web_access/searxng_search_client.dart';
+import '../../../../infrastructure/network/web_access/web_access_models.dart';
+import '../../../../infrastructure/network/web_access/web_access_http_transport.dart';
+import '../../../../infrastructure/network/web_access/web_access_service.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
+import '../../../../infrastructure/storage/secure_storage_service.dart';
+import '../../../../infrastructure/network/proxy_settings_provider.dart';
 
 class WebAccessConfigState {
   const WebAccessConfigState({

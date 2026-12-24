@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 
 import '../../../../../shared/widgets/common/image_viewport_surface.dart';
-import '../../../../gallery/cache/local_file_image.dart';
+import '../../../../../design_system/local_file_image.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../../l10n/app_localizations.dart';
-import '../../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../../design_system/layouts/adaptive_presenter.dart';
 import 'thumbnail_selection_preview.dart';
 
 /// 缩略图裁剪调整结果

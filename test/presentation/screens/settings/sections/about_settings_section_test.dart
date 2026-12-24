@@ -7,7 +7,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:nai_launcher/core/constants/app_version.dart';
 import 'package:nai_launcher/features/settings/services/diagnostic_log_export_service.dart';
 import 'package:nai_launcher/features/settings/services/update_check_service.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/settings/providers/update_provider.dart';
 import 'package:nai_launcher/features/settings/screens/settings/sections/about_settings_section.dart';

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 
 class AgentChatReasoningTile extends StatefulWidget {
   const AgentChatReasoningTile({

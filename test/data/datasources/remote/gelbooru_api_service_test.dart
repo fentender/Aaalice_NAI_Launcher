@@ -4,8 +4,8 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/gelbooru_api_service.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gelbooru_credentials.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/gelbooru_api_service.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gelbooru_credentials.dart';
 
 void main() {
   const credentials = GelbooruCredentials(

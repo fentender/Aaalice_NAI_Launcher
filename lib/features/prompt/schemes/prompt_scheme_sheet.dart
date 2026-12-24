@@ -4,10 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../shared/themes/creation_theme.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../../../shared/widgets/common/app_toast.dart';
-import '../../artwork/screens/generation/creation_actions.dart';
+import '../../../app/composition/creation_feedback.dart';
 import '../../generation/providers/generation/generation_models.dart';
 import 'prompt_scheme_source.dart';
 import 'prompt_scheme_store.dart';
@@ -16,22 +15,19 @@ Future<T?> showSchemeSheet<T>(
   BuildContext context,
   WidgetBuilder builder, {
   bool enableDrag = true,
+  bool useRootNavigator = true,
 }) {
-  final theme = CreationTheme.of(context);
   return showModalBottomSheet<T>(
     context: context,
-    useRootNavigator: true,
+    useRootNavigator: useRootNavigator,
     isScrollControlled: true,
     useSafeArea: true,
     enableDrag: enableDrag,
-    backgroundColor: schemePanelColor(theme.colorScheme),
+    backgroundColor: schemePanelColor(Theme.of(context).colorScheme),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
     ),
-    builder: (context) => Theme(
-      data: theme,
-      child: Builder(builder: builder),
-    ),
+    builder: builder,
   );
 }
 

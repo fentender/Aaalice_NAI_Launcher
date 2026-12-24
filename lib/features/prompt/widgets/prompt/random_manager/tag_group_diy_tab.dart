@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 
 import '../../../data/models/prompt/random_tag_group.dart';
-import '../../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../../shared/widgets/common/labeled_slider_rows.dart';
 import 'probability_text.dart';
 import 'tag_group_diy_section.dart';

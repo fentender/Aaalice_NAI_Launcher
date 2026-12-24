@@ -4,11 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_item.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_source.dart';
-import 'package:nai_launcher/features/gallery/data/repositories/online_gallery_local_favorites_repository.dart';
-import 'package:nai_launcher/features/gallery/providers/online_gallery_local_favorites_provider.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gallery_item.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/features/library/data/repositories/online_gallery_local_favorites_repository.dart';
+import 'package:nai_launcher/features/library/providers/online_gallery_local_favorites_provider.dart';
 
 void main() {
   late Directory hiveDirectory;

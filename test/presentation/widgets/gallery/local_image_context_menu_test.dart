@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/shared/widgets/common/image_card_action.dart';
-import 'package:nai_launcher/shared/widgets/common/image_card_context_menu.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/image_card_action.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/image_card_context_menu.dart';
 import 'package:nai_launcher/shared/widgets/common/pro_context_menu.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/local_image_context_menu.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/local_image_context_menu.dart';
 
 List<ProMenuItem> menuItems(WidgetTester tester) => tester
     .widget<ProContextMenu>(find.byType(ProContextMenu))

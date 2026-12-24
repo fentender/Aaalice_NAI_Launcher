@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../shared/themes/core/layered_surface_style.dart';
-import '../../../shared/themes/core/legible_color.dart';
+import '../../../design_system/theme/core/layered_surface_style.dart';
+import '../../../design_system/theme/core/legible_color.dart';
 
 /// Inactive controls remain transparent; only an active function introduces
 /// a restrained tint so the toolbar does not become a row of colored blocks.

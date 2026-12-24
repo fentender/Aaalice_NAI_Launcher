@@ -471,37 +471,11 @@ class TagEditorSession extends ChangeNotifier {
   }
 
   List<PromptTextPatch> _deletions(Set<int> ids) {
-    bool included(PromptEditorTag tag) => tag.children.isEmpty
-        ? ids.contains(tag.id)
-        : tag.leaves.every((leaf) => ids.contains(leaf.id));
-    final patches = <PromptTextPatch>[];
-    void visit(List<PromptEditorTag> siblings) {
-      var i = 0;
-      while (i < siblings.length) {
-        if (!included(siblings[i])) {
-          visit(siblings[i].children);
-          i++;
-          continue;
-        }
-        final first = i;
-        while (i + 1 < siblings.length && included(siblings[i + 1])) {
-          i++;
-        }
-        final last = i;
-        var start = siblings[first].span.start;
-        var end = siblings[last].span.end;
-        if (last + 1 < siblings.length) {
-          end = siblings[last + 1].span.start;
-        } else if (first > 0) {
-          start = siblings[first - 1].span.end;
-        }
-        patches.add(PromptTextPatch(start, end, ''));
-        i++;
-      }
-    }
-
-    visit(tags);
-    return patches;
+    final ranges = PromptEditDocument.deletionRanges(
+      tags.map((tag) => tag.span).toList(),
+      {for (final id in ids) if (_leafIndex[id] case final tag?) tag.span},
+    );
+    return [for (final (start, end) in ranges) PromptTextPatch(start, end, '')];
   }
 
   void deleteSelected() {

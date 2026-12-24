@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-import '../../adaptive/interaction_policy.dart';
-import '../../adaptive/window_size_class.dart';
+import '../../../design_system/layouts/interaction_policy.dart';
+import '../../../design_system/layouts/window_size_class.dart';
 
 /// Toast 类型
 enum ToastType { success, error, warning, info, progress }

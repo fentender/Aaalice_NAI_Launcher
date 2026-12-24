@@ -7,9 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/features/agent/agent/skill_catalog.dart';
 import 'package:nai_launcher/features/agent/agent/harness/harness_types.dart';
-import 'package:nai_launcher/core/network/web_access/web_access_models.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/infrastructure/network/web_access/web_access_models.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/secure_storage_service.dart';
 import 'package:nai_launcher/features/agent/data/models/agent/agent_settings.dart';
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
@@ -291,7 +291,12 @@ void main() {
 
       final notifier = container.read(agentSettingsProvider.notifier);
       final builtIn = notifier.buildDefaultSystemPrompt();
-      expect(builtIn, startsWith('You are the AI agent inside TheWorld'));
+      expect(
+        builtIn,
+        startsWith(
+          'You are the assistant inside TheWorld, a local image-generation client.',
+        ),
+      );
       expect(builtIn, isNot(contains(temp.path)));
       expect(builtIn, isNot(contains('<name>test-skill</name>')));
 

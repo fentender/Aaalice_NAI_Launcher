@@ -372,8 +372,8 @@ extension _StudioDetail on _StudioEditorState {
         index.isEven &&
             pc != null &&
             (isCanvas ||
-                pc.selection == work.image.computerReceipt?.canvas?.model)
-        ? pc.pinnedTerms.map(PromptAudit.normalize).toSet()
+                pc.canvas.selection == work.image.computerReceipt?.canvas?.model)
+        ? pc.canvas.pinnedTerms.map(PromptAudit.normalize).toSet()
         : const <String>{};
     final selection = StudioSelection(
       doc,

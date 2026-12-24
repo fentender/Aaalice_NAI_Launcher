@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../../../../core/storage/local_storage_service.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
 import '../../../prompt/data/services/tag_library_io_service.dart';
 import '../../../prompt/data/services/tag_library_portable_thumbnail_store.dart';
 import 'cloud_sync_data_adapter.dart';

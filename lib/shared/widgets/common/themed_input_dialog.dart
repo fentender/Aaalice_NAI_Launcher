@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
 
-import '../../adaptive/adaptive_presenter.dart';
-import '../../adaptive/adaptive_form_footer.dart';
-import '../../adaptive/content_sized_adaptive_form.dart';
+import '../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../design_system/layouts/adaptive_form_footer.dart';
+import '../../../design_system/layouts/content_sized_adaptive_form.dart';
 
 /// 通用输入对话框，用于重命名、输入名称等需要用户输入一段文本的场景
 class ThemedInputDialog extends StatefulWidget {

@@ -6,7 +6,7 @@ import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import '../../../../data/models/prompt/dependency_config.dart';
 import '../../../../data/models/prompt/diy_category_references.dart';
 import '../../../../data/models/prompt/random_tag_group.dart';
-import '../../../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../../../shared/utils/single_line_text_width.dart';
 import '../../../../../../shared/widgets/common/horizontal_segmented_control.dart';
 import '../../../../../../shared/widgets/common/surface_ink_well.dart';

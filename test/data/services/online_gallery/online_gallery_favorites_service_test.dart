@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/chunked_gallery_items.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_item.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_source.dart';
-import 'package:nai_launcher/features/gallery/data/services/online_gallery/online_gallery_favorites_service.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/chunked_gallery_items.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gallery_item.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/features/library/data/services/online_gallery/online_gallery_favorites_service.dart';
 
 void main() {
   const service = OnlineGalleryFavoritesService();

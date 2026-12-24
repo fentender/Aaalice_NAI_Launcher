@@ -9,10 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_chat_drop_reader.dart';
-import 'package:nai_launcher/features/gallery/providers/online_gallery_provider.dart';
+import 'package:nai_launcher/features/library/providers/online_gallery_provider.dart';
 import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_resource_drop_region.dart';
 import 'package:nai_launcher/shared/utils/dropped_file_reader.dart';
-import 'package:nai_launcher/shared/widgets/common/image_card_actions.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/image_card_actions.dart';
 import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 
 import '../../../helpers/card_drop_test_utils.dart';

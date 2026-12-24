@@ -7,7 +7,6 @@ import '../autocomplete/autocomplete_providers.dart';
 import '../autocomplete/tag_catalog_repository.dart';
 import '../autocomplete/zh_dictionary_service.dart';
 import '../../../core/constants/storage_keys.dart';
-import '../../../shared/database/database.dart' hide Recommendation;
 import '../database/services/services.dart';
 import '../../../core/utils/app_logger.dart';
 

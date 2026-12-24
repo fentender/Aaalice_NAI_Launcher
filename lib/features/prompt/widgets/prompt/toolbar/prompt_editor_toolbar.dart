@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 
-import '../../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../../shared/widgets/common/menu_action_label.dart';
 import 'prompt_editor_toolbar_config.dart';
 

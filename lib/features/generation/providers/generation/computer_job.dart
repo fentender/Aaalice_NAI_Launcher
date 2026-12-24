@@ -2,49 +2,40 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart' show PlatformException;
 
-import '../../../../core/storage/secure_storage_service.dart';
-import '../../data/datasources/remote/local_image_api.dart';
+import '../../../../infrastructure/storage/secure_storage_service.dart';
+import '../../../../infrastructure/storage/secure_storage_unavailable_exception.dart';
+import '../../../../infrastructure/gateway/local_image_api.dart';
+import 'computer_agent_jobs.dart';
+import 'generation_outcome.dart';
 import 'local_workflow_draft.dart';
 
-/// 提交前持久化请求别名，收到回执后换成网关编号。两者均可用于收取和取消。
+/// 持有当前自动交付任务和显式交付的助手任务。提交后只能通过已登记的身份查收或取消。
 final class ComputerJob {
-  ComputerJob(this.storage);
-  final SecureStorageService storage;
+  ComputerJob(this.storage) : _agentJobs = ComputerAgentJobs(storage);
+
   static const _key = 'theworld.pendingJob';
-  String? id;
-  String? owner;
-  Uint8List? comparison;
-  LocalImageOrigin? origin;
-  Map<String, dynamic>? sourceInfo;
-  bool get pending => id != null || owner != null;
+  final SecureStorageService storage;
+  final ComputerAgentJobs _agentJobs;
+  _JobRecord? _foreground;
+  Uint8List? _comparison;
+  int _agentSubmitting = 0;
+
+  String? get id => _foreground?.lookupId;
+  String? get owner => _foreground?.owner;
+  LocalImageOrigin? get origin => _foreground?.origin;
+  Uint8List? get comparison => _comparison;
+  bool get pending => _foreground != null;
+  bool get submittingAgent => _agentSubmitting != 0;
 
   Future<void> restore() async {
     final saved = await storage.read(_key);
-    if (saved != null && saved.startsWith('{')) {
-      final record = jsonDecode(saved) as Map<String, dynamic>;
-      sourceInfo = record['upscaleSource'] as Map<String, dynamic>?;
-      id = record['job'] as String?;
-      owner = record['queue'] as String?;
-      if (record['origin'] case final Map data) {
-        origin = LocalImageOrigin.fromJson(data);
-      }
-    } else {
-      id = saved;
-    }
+    if (saved == null || saved.isEmpty) return;
+    _foreground = _JobRecord.restore(saved);
   }
 
-  Future<void> _save(String lookupId) => storage.write(
-    _key,
-    jsonEncode({
-      'job': lookupId,
-      if (sourceInfo != null) 'upscaleSource': sourceInfo,
-      'queue': owner,
-      if (origin != null) 'origin': origin!.toJson(),
-    }),
-  );
-
-  Future<void> submit(
+  Future<bool> submit(
     LocalImageApi api,
     LocalWorkflowRequest request,
     LocalCanvasOperation? canvas,
@@ -52,54 +43,270 @@ final class ComputerJob {
     LocalImageOrigin? parent,
     Map<String, dynamic>? source,
     String? resource, {
+    required String target,
     bool agent = false,
+    GenerationTask? task,
   }) async {
-    owner = association;
-    origin = parent;
-    sourceInfo = source;
-    comparison = null;
-    if (canvas?.operation == 'inpaint' ||
-        canvas?.operation == 'img2img' ||
-        canvas?.operation == 'upscale') {
-      comparison = request.inputs[canvas!.bindings['image']] as Uint8List?;
+    if (_foreground != null || submittingAgent) {
+      throw const FormatException('电脑任务仍在提交或等待完成');
     }
-    final requestId = LocalImageApi.newRequestId();
-    await _save(requestId);
+    final record = _JobRecord(
+      requestId: LocalImageApi.newRequestId(),
+      target: target,
+      owner: association,
+      origin: parent,
+      source: source,
+    );
+    final imageField = canvas?.bindings['image'];
+    if (imageField != null &&
+        const {'inpaint', 'img2img', 'upscale'}.contains(canvas!.operation)) {
+      _comparison = request.inputs[imageField] as Uint8List?;
+    }
+    _foreground = record;
+    final id = await _submit(
+      api,
+      record,
+      model: request.workflow,
+      mode: agent ? 'agent' : 'manual',
+      strictMask: request.strictMask,
+      inputs: resource == null
+          ? request.inputs
+          : {
+              ...request.inputs,
+              imageField!: {'resource': resource},
+            },
+      outputs: request.outputs,
+      save: () => storage.write(_key, jsonEncode(record.toJson())),
+      task: task,
+    );
+    if (id != null) return true;
+    await clear();
+    return false;
+  }
+
+  Future<void> useAgentTarget(String target) => _agentJobs.useTarget(target);
+
+  Future<String> submitAgent(
+    LocalImageApi api, {
+    required String target,
+    required String model,
+    required Map<String, dynamic> inputs,
+    List<String>? outputs,
+    Map<String, dynamic>? source,
+  }) async {
+    if (pending) {
+      throw const FormatException('Finish the pending local generation first.');
+    }
+    _agentSubmitting++;
+    final record = _JobRecord(requestId: LocalImageApi.newRequestId());
+    final requestId = record.requestId!;
+    try {
+      return (await _submit(
+        api,
+        record,
+        model: model,
+        mode: 'agent',
+        inputs: inputs,
+        outputs: outputs,
+        save: () {
+          final accepted = record.acceptedId;
+          return accepted == null
+              ? _agentJobs.reserve(target, requestId, source)
+              : _agentJobs.accept(target, requestId, accepted);
+        },
+        discard: () => _agentJobs.forget(target, requestId),
+      ))!;
+    } on Exception catch (error, stackTrace) {
+      if (record.acceptedId != null &&
+          (error is PlatformException ||
+              error is SecureStorageUnavailableException)) {
+        // 网关已受理但本机未能保留回执，仍可按预写的别名查询。
+        Error.throwWithStackTrace(
+          UnconfirmedImageSubmission(requestId),
+          stackTrace,
+        );
+      }
+      rethrow;
+    } finally {
+      _agentSubmitting--;
+    }
+  }
+
+  Future<String?> _submit(
+    LocalImageApi api,
+    _JobRecord record, {
+    required String model,
+    required String mode,
+    required Map<String, dynamic> inputs,
+    required List<String>? outputs,
+    required Future<void> Function() save,
+    Future<void> Function()? discard,
+    bool strictMask = false,
+    GenerationTask? task,
+  }) async {
+    // 先落盘请求别名；传输中断只继续查询这个别名。
+    await save();
+    if (task?.cancellationRequested == true) return null;
+    final String id;
+    record.mayExist = true;
+    task?.submitToComputer(record.requestId!);
     try {
       id = await api.submit(
-        requestId: requestId,
-        model: request.workflow,
-        strictMask: request.strictMask,
-        mode: agent ? 'agent' : 'manual',
-        inputs: resource == null
-            ? request.inputs
-            : {
-                ...request.inputs,
-                canvas!.bindings['image']!: {'resource': resource},
-              },
-        outputs: request.outputs,
+        requestId: record.requestId!,
+        model: model,
+        strictMask: strictMask,
+        mode: mode,
+        inputs: inputs,
+        outputs: outputs,
       );
-    } on UnconfirmedImageSubmission catch (pending) {
-      id = pending.requestId;
+    } on UnconfirmedImageSubmission {
+      task?.markUnconfirmed();
+      rethrow;
+    } on DioException {
+      record.mayExist = false;
+      await discard?.call();
+      rethrow;
+    } on FormatException {
+      record.mayExist = false;
+      await discard?.call();
+      rethrow;
+    }
+    record.acceptedId = id;
+    task?.confirmComputer(id: id);
+    await save();
+    return id;
+  }
+
+  Future<ComputerAgentJob> _requireAgent(String target, String id) async {
+    final record = await _agentJobs.find(target, id);
+    if (record == null) {
+      throw const FormatException('未知助手任务');
+    }
+    return record;
+  }
+
+  Future<({Map<String, dynamic> result, Map<String, dynamic>? source})>
+  agentStatus(
+    LocalImageApi api, {
+    required String target,
+    required String id,
+  }) async {
+    final job = await _requireAgent(target, id);
+    final Map<String, dynamic> result;
+    try {
+      result = await _fetchStatus(api, job.lookupId);
+    } on DioException catch (error) {
+      await _forgetMissingAgentJob(target, job, error);
+      rethrow;
+    }
+    final keepSource = switch (result['status']) {
+      'completed' => (result['outputs'] as Map).values.any(
+        (group) => (group as List).any(
+          (item) =>
+              item is Map && const {'image', 'mask'}.contains(item['type']),
+        ),
+      ),
+      'failed' || 'cancelled' => false,
+      _ => true,
+    };
+    if (!job.confirmed || (!keepSource && job.source != null)) {
+      await _agentJobs.observe(target, job.requestId, keepSource: keepSource);
+    }
+    return (result: result, source: keepSource ? job.source : null);
+  }
+
+  Future<void> cancelAgent(
+    LocalImageApi api, {
+    required String target,
+    required String id,
+  }) async {
+    final job = await _requireAgent(target, id);
+    try {
+      await api.cancel(job.lookupId);
+    } on DioException catch (error) {
+      await _forgetMissingAgentJob(target, job, error);
       rethrow;
     }
   }
 
-  Future<void> persistAccepted() => _save(id!);
+  Future<void> _forgetMissingAgentJob(
+    String target,
+    ComputerAgentJob job,
+    DioException error,
+  ) async {
+    final response = error.response;
+    final missingAcceptedJob =
+        job.confirmed &&
+        response?.statusCode == 404 &&
+        response?.data == '任务不存在或服务已重启';
+    // 提交中的别名也返回 409；只有明确无任务的回执才可丢弃。
+    final rejectedAlias =
+        response?.statusCode == 409 && response?.data == '没有可恢复的电脑任务编号，请检查电脑队列';
+    if (missingAcceptedJob || rejectedAlias) {
+      await _agentJobs.forget(target, job.requestId);
+    }
+  }
+
+  Future<void> cancel(LocalImageApi api, {required String expectedId}) async {
+    if (id != expectedId) return;
+    await api.cancel(expectedId);
+  }
+
+  static Future<Map<String, dynamic>> _fetchStatus(
+    LocalImageApi api,
+    String id,
+  ) async {
+    final status = await api.status(id);
+    switch (status['status']) {
+      case 'pending' || 'in_progress' || 'completed' || 'cancelled' || 'failed':
+        return status;
+      default:
+        throw FormatException('未知电脑任务状态 ${status['status']}');
+    }
+  }
+
+  String batchId(String target) {
+    final record = _foreground!;
+    record.checkTarget(target);
+    // 已有任务的批次身份须与历史一致，重试继续覆盖同一组记录。
+    return '$target/job/${record.requestId ?? record.acceptedId}';
+  }
+
+  LocalGenerationReceipt? receiptFor(Map<String, dynamic> result) {
+    if (!result.containsKey('workflow')) return null;
+    final record = _foreground!;
+    return LocalGenerationReceipt.fromJson({
+      ...result,
+      if (record.source != null) 'upscaleSource': record.source,
+      if (record.origin case final origin?) 'studioOrigin': origin.toJson(),
+    });
+  }
 
   Stream<Map<String, dynamic>> track(
     LocalImageApi api, {
+    required String target,
     required ({int count, double interval})? retry,
     required bool Function() canRetry,
+    GenerationTask? task,
   }) async* {
-    final remote = id!;
+    final record = _foreground!;
+    record.checkTarget(target);
+    final remote = record.lookupId!;
+    if (task != null && !task.started) {
+      if (record.requestId case final request?) task.submitToComputer(request);
+      if (record.acceptedId case final id?) {
+        task.confirmComputer(id: id);
+      } else {
+        task.markUnconfirmed();
+      }
+    }
     var retries = 0;
-    while (id == remote) {
+    while (identical(_foreground, record)) {
       final Map<String, dynamic> result;
       try {
-        result = await api.status(remote);
+        result = await _fetchStatus(api, remote);
       } on DioException catch (error) {
-        // 只重复查询原编号。权限拒绝、任务已丢失等需要用户处理。
+        // 重试只查询已登记的编号。权限拒绝、任务丢失交给用户处理。
         final transient = switch (error.type) {
           DioExceptionType.connectionTimeout ||
           DioExceptionType.receiveTimeout ||
@@ -127,6 +334,8 @@ final class ComputerJob {
         if (!canRetry()) rethrow;
         continue;
       }
+      if (!identical(_foreground, record)) return;
+      if (task != null && !task.started) task.confirmComputer();
       retries = 0;
       yield result;
       if (result['status'] != 'pending' && result['status'] != 'in_progress') {
@@ -137,11 +346,65 @@ final class ComputerJob {
   }
 
   Future<void> clear() async {
+    if (_foreground == null) return;
     await storage.delete(_key);
-    id = null;
-    owner = null;
-    origin = null;
-    sourceInfo = null;
-    comparison = null;
+    _foreground = null;
+    _comparison = null;
+  }
+}
+
+final class _JobRecord {
+  _JobRecord({
+    this.requestId,
+    this.acceptedId,
+    this.target,
+    this.owner,
+    this.origin,
+    this.source,
+  });
+
+  final String? requestId;
+  String? acceptedId;
+  final String? target;
+  final String? owner;
+  final LocalImageOrigin? origin;
+  final Map<String, dynamic>? source;
+  bool mayExist = false;
+
+  String? get lookupId => mayExist ? acceptedId ?? requestId : null;
+
+  factory _JobRecord.restore(String saved) => saved.startsWith('{')
+      ? _JobRecord.fromJson(jsonDecode(saved) as Map<String, dynamic>)
+      : _JobRecord.fromJson({'job': saved});
+
+  factory _JobRecord.fromJson(Map<String, dynamic> saved) {
+    final id = saved['job'] as String?;
+    final alias = id?.startsWith('req-') == true;
+    return _JobRecord(
+      requestId: saved['request'] as String? ?? (alias ? id : null),
+      acceptedId: alias ? null : id,
+      target: saved['target'] as String?,
+      owner: saved['queue'] as String?,
+      origin: switch (saved['origin']) {
+        final Map data => LocalImageOrigin.fromJson(data),
+        _ => null,
+      },
+      source: saved['upscaleSource'] as Map<String, dynamic>?,
+    )..mayExist = true;
+  }
+
+  Map<String, dynamic> toJson() => {
+    'job': acceptedId ?? requestId,
+    if (requestId != null) 'request': requestId,
+    if (target != null) 'target': target,
+    if (owner != null) 'queue': owner,
+    if (origin != null) 'origin': origin!.toJson(),
+    if (source != null) 'upscaleSource': source,
+  };
+
+  void checkTarget(String current) {
+    if (target != null && target != current) {
+      throw const FormatException('已更换电脑连接');
+    }
   }
 }

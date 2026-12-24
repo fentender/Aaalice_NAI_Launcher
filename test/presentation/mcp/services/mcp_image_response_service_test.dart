@@ -11,7 +11,7 @@ import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_
 import 'package:nai_launcher/desktop/core/mcp/mcp_tool_adapter.dart';
 import 'package:nai_launcher/desktop/core/mcp/mcp_image_http_endpoint.dart';
 import 'package:nai_launcher/core/utils/image_share_sanitizer.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/unified_metadata_parser.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/defined_agent_tool.dart';
 import 'package:nai_launcher/desktop/presentation/mcp/services/mcp_image_response_service.dart';

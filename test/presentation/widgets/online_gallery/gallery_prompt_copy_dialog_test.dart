@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_prompt_projection.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gallery_prompt_projection.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/gallery/widgets/online_gallery/gallery_prompt_copy_dialog.dart';
+import 'package:nai_launcher/features/library/widgets/online_gallery/gallery_prompt_copy_dialog.dart';
 
 import '../../../helpers/adaptive_panel_expectations.dart';
 

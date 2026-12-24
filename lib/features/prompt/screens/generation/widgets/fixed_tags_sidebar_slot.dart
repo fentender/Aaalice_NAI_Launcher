@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../shared/providers/layout_state_provider.dart';
-import '../../../../gallery/widgets/raster_cache/raster_cache_boundary.dart';
+import '../../../../library/widgets/raster_cache/raster_cache_boundary.dart';
 import 'fixed_tags_sidebar.dart';
 import '../../../../generation/screens/generation/widgets/resize_handle.dart';
 

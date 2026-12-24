@@ -6,7 +6,7 @@ import '../../generation/providers/generation/generation_settings_notifiers.dart
     show
         autoFormatPromptSettingsProvider,
         separateNumericWeightClosingSettingsProvider;
-import '../widgets/prompt/prompt_blur_formatting.dart';
+import '../domain/prompt_blur_formatting.dart';
 
 final promptFormattingPolicyProvider = Provider<PromptFormattingPolicy>(
   (ref) => PromptFormattingPolicy(

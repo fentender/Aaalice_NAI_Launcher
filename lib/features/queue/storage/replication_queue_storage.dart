@@ -7,7 +7,7 @@ import '../../../core/constants/storage_keys.dart';
 import '../../../core/utils/app_logger.dart';
 import '../data/models/queue/replication_task.dart';
 
-import '../../../core/storage/base_hive_storage.dart';
+import '../../../infrastructure/storage/base_hive_storage.dart';
 import 'replication_queue_startup_gate.dart';
 
 part 'replication_queue_storage.g.dart';
@@ -30,6 +30,7 @@ class ReplicationQueueStorage extends BaseHiveStorage<void> {
 
   /// 保存队列到本地存储
   Future<void> save(List<ReplicationTask> tasks) async {
+    _requireReadableIndex();
     final taskList = ReplicationTaskList(tasks: tasks);
     final jsonString = jsonEncode(taskList.toJson());
     await _queueBox.put(StorageKeys.replicationQueueData, jsonString);
@@ -39,14 +40,11 @@ class ReplicationQueueStorage extends BaseHiveStorage<void> {
   List<ReplicationTask> load() {
     ReplicationQueueStartupGate.checkReadable('ReplicationQueueStorage.load');
     _lastLoadUnreadable = false;
+    final jsonString = _queueBox.get(StorageKeys.replicationQueueData);
+    if (jsonString == null) return [];
     try {
-      final jsonString = _queueBox.get(StorageKeys.replicationQueueData);
-
-      if (jsonString == null || jsonString.isEmpty) {
-        return [];
-      }
-
       final json = jsonDecode(jsonString) as Map<String, dynamic>;
+      if (json['tasks'] is! List) throw const FormatException('Missing tasks');
       final taskList = ReplicationTaskList.fromJson(json);
       return taskList.tasks;
     } catch (error, stackTrace) {
@@ -63,7 +61,14 @@ class ReplicationQueueStorage extends BaseHiveStorage<void> {
   /// 清空存储
   @override
   Future<void> clear() async {
+    _requireReadableIndex();
     await _queueBox.delete(StorageKeys.replicationQueueData);
+  }
+
+  void _requireReadableIndex() {
+    if (_lastLoadUnreadable) {
+      throw const FormatException('队列索引不可读');
+    }
   }
 }
 

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../themes/core/layered_surface_style.dart';
+import '../../../design_system/theme/core/layered_surface_style.dart';
 
 /// 生成工作区各主面板共享的紧凑标题栏。
 class WorkspacePanelHeader extends StatelessWidget {

@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as image_lib;
-import 'package:nai_launcher/core/utils/local_file_identity.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/infrastructure/filesystem/local_file_identity.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/local_image_record.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_tool_result_file_image.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/draggable_image_card.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/draggable_image_card.dart';
 
 void main() {
   setUp(agentChatToolResultAspectCache.clear);

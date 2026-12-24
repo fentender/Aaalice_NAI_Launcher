@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
-import '../../../../../../shared/adaptive/adaptive_form_footer.dart';
-import '../../../../../../shared/adaptive/content_sized_adaptive_form.dart';
+import '../../../../../../design_system/layouts/adaptive_form_footer.dart';
+import '../../../../../../design_system/layouts/content_sized_adaptive_form.dart';
 import '../../../../../prompt/prompt_assistant/models/assistant_model_capability.dart';
 
 typedef ProviderModelFormResult = ({

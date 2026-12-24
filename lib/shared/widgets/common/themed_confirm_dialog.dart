@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../utils/localization_extension.dart';
-import '../../adaptive/adaptive_presenter.dart';
+import '../../../design_system/layouts/adaptive_presenter.dart';
 import 'adaptive_dialog_frame.dart';
 
 /// 确认对话框类型

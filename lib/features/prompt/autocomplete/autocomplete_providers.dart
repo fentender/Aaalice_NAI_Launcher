@@ -4,7 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../database/services/service_providers.dart';
-import '../../../core/network/network_failure_diagnostics.dart';
+import '../../../infrastructure/network/network_failure_diagnostics.dart';
 import 'autocomplete_cache_database.dart';
 import 'cooccurrence_completion_source.dart';
 import 'completion_models.dart';

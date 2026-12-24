@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nai_launcher/shared/utils/dropped_file_reader.dart';
-import 'package:nai_launcher/shared/widgets/drop/global_drop_controller.dart';
+import 'package:nai_launcher/app/composition/drop/global_drop_controller.dart';
 import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 
 class _Event extends Mock implements PerformDropEvent {}

@@ -6,20 +6,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/secure_storage_service.dart';
+import 'package:nai_launcher/design_system/collection_controls.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
 import 'package:nai_launcher/features/agent/agent_chat/widgets/workspace_assistant.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/mobile_prompt_dictionary.dart';
-import 'package:nai_launcher/features/artwork/screens/generation/prompt_dictionary_sources.dart';
-import 'package:nai_launcher/features/artwork/studio_draft.dart';
-import 'package:nai_launcher/features/artwork/studio_presets.dart';
+import 'package:nai_launcher/features/prompt/screens/dictionary/prompt_dictionary_sources.dart';
+import 'package:nai_launcher/features/prompt/domain/studio_draft.dart';
+import 'package:nai_launcher/features/prompt/domain/studio_presets.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt/random_preset.dart';
 import 'package:nai_launcher/features/prompt/providers/random_preset_provider.dart';
 import 'package:nai_launcher/features/prompt/schemes/prompt_scheme_list.dart';
 import 'package:nai_launcher/features/prompt/schemes/prompt_scheme_store.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/themes/presets/grunge_collage_theme.dart';
+import 'package:nai_launcher/design_system/theme/presets/grunge_collage_theme.dart';
 
 import '../../../helpers/memory_local_storage.dart';
 
@@ -98,7 +99,9 @@ void main() {
       ProviderScope(
         overrides: [
           localStorageServiceProvider.overrideWithValue(storage),
-          secureStorageServiceProvider.overrideWithValue(_MemorySecureStorage()),
+          secureStorageServiceProvider.overrideWithValue(
+            _MemorySecureStorage(),
+          ),
           randomPresetNotifierProvider.overrideWith(
             () => _StubRandomPresetNotifier(
               populated ? _sampleLibraries() : const [],
@@ -151,7 +154,7 @@ void main() {
       find.descendant(of: appBar, matching: find.byIcon(Icons.add)),
       findsNothing,
     );
-    final schemeSearchRect = tester.getRect(find.byType(DictionarySearch));
+    final schemeSearchRect = tester.getRect(find.byType(CollectionSearchField));
     final schemeNewRect = tester.getRect(
       find.byKey(const ValueKey('scheme-new-button')),
     );
@@ -178,8 +181,16 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byKey(const ValueKey('scheme-manage-categories')), findsOneWidget);
-    expect(tester.getRect(find.byKey(const ValueKey('scheme-manage-categories'))).right, 376.0);
+    expect(
+      find.byKey(const ValueKey('scheme-manage-categories')),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .getRect(find.byKey(const ValueKey('scheme-manage-categories')))
+          .right,
+      376.0,
+    );
 
     // 预设 tab（空态）
     await switchTab(tester, '预设');
@@ -188,7 +199,7 @@ void main() {
       find.descendant(of: appBar, matching: find.byIcon(Icons.add)),
       findsNothing,
     );
-    final presetSearchRect = tester.getRect(find.byType(DictionarySearch));
+    final presetSearchRect = tester.getRect(find.byType(CollectionSearchField));
     final presetToggleRect = tester.getRect(
       find.byKey(const ValueKey('preset-view-toggle')),
     );
@@ -211,7 +222,9 @@ void main() {
       findsOneWidget,
     );
     expect(
-      tester.getRect(find.byKey(const ValueKey('preset-manage-categories'))).right,
+      tester
+          .getRect(find.byKey(const ValueKey('preset-manage-categories')))
+          .right,
       376.0,
     );
 
@@ -219,10 +232,13 @@ void main() {
     await switchTab(tester, '词库');
     expect(tester.getRect(segments).top, initialSegmentsTop);
     expect(
-      find.descendant(of: appBar, matching: find.byKey(const ValueKey('dictionary-add-library'))),
+      find.descendant(
+        of: appBar,
+        matching: find.byKey(const ValueKey('dictionary-add-library')),
+      ),
       findsNothing,
     );
-    final libSearchRect = tester.getRect(find.byType(DictionarySearch));
+    final libSearchRect = tester.getRect(find.byType(CollectionSearchField));
     final libAddRect = tester.getRect(
       find.byKey(const ValueKey('dictionary-add-library')),
     );
@@ -242,11 +258,39 @@ void main() {
     // 收藏 tab（空态）
     await switchTab(tester, '收藏');
     expect(tester.getRect(segments).top, initialSegmentsTop);
-    final favSearchRect = tester.getRect(find.byType(DictionarySearch));
+    final favSearchRect = tester.getRect(find.byType(CollectionSearchField));
     expect(favSearchRect.top, schemeSearchRect.top);
     expect(favSearchRect.left, 14.0);
     expect(favSearchRect.right, 376.0);
     expect(find.byType(DictionaryDivider), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('320 宽三倍字号可滚出完整的默认词库并打开行菜单', (tester) async {
+    await pumpPage(tester, size: const Size(320, 555), textScale: 3);
+    await switchTab(tester, '词库');
+
+    final title = find.text('默认词库');
+    final row = find.ancestor(of: title, matching: find.byType(ListTile));
+    final menu = find.descendant(
+      of: row,
+      matching: find.byWidgetPredicate((widget) => widget is PopupMenuButton),
+    );
+    await tester.drag(
+      find.byKey(const PageStorageKey('dictionary-library-list')),
+      const Offset(0, -120),
+    );
+    await tester.pumpAndSettle();
+
+    expect(title.hitTestable(), findsOneWidget);
+    expect(menu.hitTestable(), findsOneWidget);
+    final scrollViewport = tester.getRect(find.byType(NestedScrollView));
+    final titleRect = tester.getRect(title);
+    expect(titleRect.top, greaterThanOrEqualTo(scrollViewport.top));
+    expect(titleRect.bottom, lessThanOrEqualTo(scrollViewport.bottom));
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    expect(find.text('导出词库'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -261,7 +305,10 @@ void main() {
       ),
       findsNothing,
     );
-    expect(tester.getRect(find.byType(DictionarySearch)).width, greaterThanOrEqualTo(180));
+    expect(
+      tester.getRect(find.byType(CollectionSearchField)).width,
+      greaterThanOrEqualTo(180),
+    );
     expect(tester.takeException(), isNull);
 
     // 预设 tab
@@ -275,7 +322,7 @@ void main() {
     );
     expect(find.byKey(const ValueKey('preset-view-toggle')), findsOneWidget);
     expect(
-      tester.getRect(find.byType(DictionarySearch)).width,
+      tester.getRect(find.byType(CollectionSearchField)).width,
       greaterThanOrEqualTo(180),
     );
     expect(tester.takeException(), isNull);
@@ -307,7 +354,7 @@ void main() {
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     await switchTab(tester, '收藏');
-    expect(tester.getRect(find.byType(DictionarySearch)).right, 306.0);
+    expect(tester.getRect(find.byType(CollectionSearchField)).right, 306.0);
     expect(tester.takeException(), isNull);
   });
 
@@ -389,11 +436,11 @@ void main() {
     expect(find.text('画风 +1'), findsOneWidget);
 
     // 搜索仍可按提示词内容命中
-    await tester.enterText(find.byType(DictionarySearch), 'film grain');
+    await tester.enterText(find.byType(CollectionSearchField), 'film grain');
     await tester.pumpAndSettle();
     expect(find.text('电影感胶片'), findsOneWidget);
     expect(find.text('清透逆光'), findsNothing);
-    await tester.enterText(find.byType(DictionarySearch), '');
+    await tester.enterText(find.byType(CollectionSearchField), '');
     await tester.pumpAndSettle();
 
     // 切换到紧凑列表态：去掉提示词正文，保留分类与缩略图
@@ -463,12 +510,8 @@ Uint8List _onePixelPng() => base64Decode(
 );
 
 List<RandomPreset> _sampleLibraries() => [
-  RandomPreset.create(name: '场景光影词库').copyWith(
-    description: '室内外光线、时段与天气组合',
-  ),
-  RandomPreset.create(name: '服饰材质词库').copyWith(
-    description: '织物纹理、剪裁细节与配饰',
-  ),
+  RandomPreset.create(name: '场景光影词库').copyWith(description: '室内外光线、时段与天气组合'),
+  RandomPreset.create(name: '服饰材质词库').copyWith(description: '织物纹理、剪裁细节与配饰'),
 ];
 
 class _StubRandomPresetNotifier extends RandomPresetNotifier {

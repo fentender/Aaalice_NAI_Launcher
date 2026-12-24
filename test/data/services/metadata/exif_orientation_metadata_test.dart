@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata/exif_orientation_metadata.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/exif_orientation_metadata.dart';
 
 import '../../../helpers/exif_orientation_fixture.dart';
 

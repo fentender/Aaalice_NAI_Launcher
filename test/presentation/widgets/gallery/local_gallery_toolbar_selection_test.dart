@@ -1,4 +1,4 @@
-import 'package:nai_launcher/shared/widgets/common/image_card_action.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/image_card_action.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -7,13 +7,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/local_image_record.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/features/library/providers/local_gallery_provider.dart';
 import 'package:nai_launcher/shared/providers/selection_mode_provider.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_sidebar.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_library_toolbar.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/local_gallery_toolbar.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/gallery_sidebar.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/gallery_library_toolbar.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/local_gallery_toolbar.dart';
 
 void _noop() {}
 

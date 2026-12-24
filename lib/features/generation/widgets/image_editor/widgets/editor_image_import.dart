@@ -5,7 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../../../core/platform/image_file_picker.dart';
+import '../../../../../infrastructure/platform/image_file_picker.dart';
 import '../../../../../core/utils/app_logger.dart';
 import '../../../../../core/utils/image_file_signature.dart';
 import '../../../../../shared/utils/localization_extension.dart';

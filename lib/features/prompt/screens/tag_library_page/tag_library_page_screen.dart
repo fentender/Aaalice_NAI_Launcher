@@ -9,37 +9,36 @@ import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
-import '../../../../core/platform/platform_capabilities.dart';
+import '../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../settings/shortcuts/default_shortcuts.dart';
 import '../../../generation/utils/comfyui_prompt_parser/pipe_parser.dart';
 import '../../../../core/utils/file_explorer_utils.dart';
-import '../../../../shared/themes/creation_theme.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../utils/sd_to_nai_converter.dart';
 import '../../data/models/tag_library/tag_library_entry.dart';
-import '../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../providers/fixed_tags_provider.dart';
 import '../../../generation/providers/generation/generation_settings_notifiers.dart';
 import '../../providers/pending_prompt_provider.dart';
 import '../../providers/tag_library_page_provider.dart';
 import '../../providers/tag_library_selection_provider.dart';
-import '../../../../shared/router/app_routes.dart';
+import '../../../../app/routing/app_routes.dart';
 
 import '../../../../shared/widgets/common/app_toast.dart';
-import '../../../../shared/widgets/common/library_classification_drag.dart';
+import '../../../../app/composition/drag/library_classification_drag.dart';
 import '../../../../shared/widgets/common/context_menu_anchor.dart';
 import '../../../../shared/widgets/common/menu_action_label.dart';
 import '../../../../shared/widgets/common/owned_scroll_controller.dart';
 import '../../../../shared/widgets/common/themed_confirm_dialog.dart';
-import '../../../gallery/widgets/gallery/gallery_album_tree_view.dart';
-import '../../../gallery/widgets/gallery/gallery_sidebar.dart';
-import '../../../gallery/widgets/gallery/gallery_sidebar_sort_control.dart';
+import '../../../library/widgets/gallery/gallery_album_tree_view.dart';
+import '../../../library/widgets/gallery/gallery_sidebar.dart';
+import '../../../library/widgets/gallery/gallery_sidebar_sort_control.dart';
 import '../../../settings/providers/library_sidebar_sort_provider.dart';
 import '../../../../shared/utils/library_sidebar_sort.dart';
-import '../../../../shared/services/library_sidebar_move_service.dart';
-import '../../../gallery/widgets/gallery/library_sidebar_root_drop_target.dart';
+import '../../../../app/composition/library_sidebar_move_service.dart';
+import '../../../library/widgets/gallery/library_sidebar_root_drop_target.dart';
 import '../../data/models/tag_library/tag_library_category.dart';
-import '../../../gallery/data/models/gallery/gallery_tree_drop_slot.dart';
+import '../../../library/data/models/gallery/gallery_tree_drop_slot.dart';
 import '../../../settings/widgets/shortcuts/shortcut_aware_widget.dart';
 import 'widgets/category_tree_view.dart';
 import 'widgets/entry_reorder/entry_reorder_scope.dart';
@@ -48,7 +47,7 @@ import 'widgets/entry_tile.dart';
 import 'widgets/entry_add_dialog.dart';
 import 'widgets/send_to_home_dialog.dart';
 import 'widgets/tag_library_toolbar.dart';
-import '../../../gallery/screens/tag_library_page/widgets/bulk_move_category_dialog.dart';
+import '../../../library/screens/tag_library_page/widgets/bulk_move_category_dialog.dart';
 import 'widgets/export_dialog.dart';
 import 'widgets/import_dialog.dart';
 import 'widgets/grouped_view/grouped_entries_view.dart';
@@ -92,7 +91,7 @@ class _TagLibraryPageScreenState extends ConsumerState<TagLibraryPageScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = CreationTheme.of(context);
+    final theme = Theme.of(context);
     final state = ref.watch(tagLibraryPageNotifierProvider);
     final selectionState = ref.watch(tagLibrarySelectionNotifierProvider);
     final isSelectionMode = selectionState.isActive;
@@ -217,7 +216,7 @@ class _TagLibraryPageScreenState extends ConsumerState<TagLibraryPageScreen> {
         ),
       ),
     );
-    return Theme(data: theme, child: page);
+    return page;
   }
 
   /// 发送选中的标签到首页

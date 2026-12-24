@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:collection/collection.dart';
 
-import '../generation/data/datasources/remote/local_image_api.dart';
+import '../../infrastructure/gateway/local_image_api.dart';
 import 'showroom_cache.dart';
 
 /// 目录只随版本号变化或成功取得的电脑响应替换，未变更时复用全部内存与磁盘缓存。

@@ -181,15 +181,21 @@ void main() {
     expect(plain.isError, isNot(isTrue));
     expect(full.coordinator.current, isNull);
 
-    final pageState = await full.call('w2', 'remove_character');
+    final pageState = await full.call('w2', 'clear_generation_source_image');
     expect(pageState.isError, isNot(isTrue));
     expect(full.coordinator.current, isNull);
-    expect(full.executed, ['set_positive_prompt', 'remove_character']);
+    expect(full.executed, [
+      'set_positive_prompt',
+      'clear_generation_source_image',
+    ]);
 
     final deletion = full.call('w3', 'delete_fixed_tag');
     await pumpEventQueue();
     expect(full.coordinator.current?.toolCallId, 'w3');
-    expect(full.executed, ['set_positive_prompt', 'remove_character']);
+    expect(full.executed, [
+      'set_positive_prompt',
+      'clear_generation_source_image',
+    ]);
     full.coordinator.resolve('w3', true);
     expect((await deletion).isError, isNot(isTrue));
     expect(full.executed.last, 'delete_fixed_tag');
@@ -704,8 +710,8 @@ class _Harness {
             runner: _runner('delete_fixed_tag'),
           ),
           FakeAgentTool(
-            name: 'remove_character',
-            runner: _runner('remove_character'),
+            name: 'clear_generation_source_image',
+            runner: _runner('clear_generation_source_image'),
           ),
           FakeAgentTool(
             name: 'upscale_image',

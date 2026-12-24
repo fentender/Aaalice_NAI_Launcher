@@ -5,7 +5,7 @@ import '../../../shortcuts/default_shortcuts.dart';
 import '../../../shortcuts/shortcut_config.dart';
 import '../../../shortcuts/shortcut_manager.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../providers/shortcuts_provider.dart';
 import '../../../../../shared/widgets/common/themed_confirm_dialog.dart';
 import '../../../widgets/shortcuts/shortcut_binding_editor.dart';

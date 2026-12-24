@@ -7,10 +7,10 @@ import '../../data/models/fixed_tag/fixed_tag_entry.dart';
 import '../../data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import '../../providers/fixed_tags_provider.dart';
 import '../../../../shared/providers/layout_state_provider.dart';
-import '../../themes/prompt_semantic_colors.dart';
+import 'package:nai_launcher/design_system/prompt_semantic_colors.dart';
 import 'prompt_control_button.dart';
 import '../../../../shared/widgets/common/rich_tooltip_surface.dart';
-import '../../../../shared/widgets/common/translated_tag_text.dart';
+import 'translated_tag_text.dart';
 import 'fixed_tags_dialog.dart';
 
 /// 固定词按钮组件

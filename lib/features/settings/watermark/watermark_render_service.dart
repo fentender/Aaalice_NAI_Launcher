@@ -4,9 +4,9 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import '../data/models/watermark/watermark_settings.dart';
-import '../../gallery/derivatives/derivative_metadata_transfer.dart';
-import '../../gallery/derivatives/derivative_registry.dart';
-import '../../gallery/derivatives/derivative_render.dart';
+import '../../library/derivatives/derivative_metadata_transfer.dart';
+import '../../library/derivatives/derivative_registry.dart';
+import '../../library/derivatives/derivative_render.dart';
 import '../../../core/utils/image_share_sanitizer.dart';
 import 'watermark_scene.dart';
 import 'watermark_source_analysis.dart';

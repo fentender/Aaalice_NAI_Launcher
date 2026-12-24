@@ -3,12 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/settings/providers/theme_provider.dart';
-import 'package:nai_launcher/app/router/mobile_more_panel.dart';
+import 'package:nai_launcher/app/shell/mobile_more_panel.dart';
 
 import '../../helpers/memory_local_storage.dart';
+import '../../helpers/queue_execution_harness.dart';
 
 class _MockNavigationShell extends Mock implements StatefulNavigationShell {
   @override
@@ -35,6 +36,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            ...memoryQueueStorageOverrides(),
             localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
           ],
           child: MaterialApp(
@@ -139,6 +141,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            ...memoryQueueStorageOverrides(),
             localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
           ],
           child: MaterialApp(

@@ -10,10 +10,12 @@ import 'package:nai_launcher/features/settings/shortcuts/default_shortcuts.dart'
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/shared/router/app_branch.dart';
-import 'package:nai_launcher/app/router/app_shell.dart';
+import 'package:nai_launcher/app/routing/app_branch.dart';
+import 'package:nai_launcher/app/shell/app_shell.dart';
 import 'package:nai_launcher/features/settings/widgets/shortcuts/shortcut_aware_widget.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+
+import '../../helpers/queue_execution_harness.dart';
 
 class _Harness {
   _Harness(this.tester, this.router, this.container);
@@ -75,6 +77,7 @@ Widget _stubPage(
 Future<_Harness> _pumpShell(WidgetTester tester) async {
   final container = ProviderContainer(
     overrides: [
+      ...memoryQueueStorageOverrides(),
       shortcutConfigNotifierProvider.overrideWith(_DefaultShortcutConfig.new),
     ],
   );

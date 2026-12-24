@@ -37,80 +37,44 @@ extension _StudioParameters on _StudioEditorState {
     DisplayRecipe? recipe,
     BuildContext? page,
   }) async {
-    if (!current() || saving) return false;
+    if (!current() || saving || writing != null) return false;
     final pc = ref.read(localGenerationProvider);
     if (pc.busy || pc.hasJob) return false;
-    final before = work.version(doc, pc);
-    final local = matchWorkflow(
-      pc,
-      id,
-      work.operation,
-      preferred: recipe?.workflow.id ?? before.workflow?.id,
+    final target = work.modelTarget(doc, pc, id, recipe: recipe);
+    if (target == null) return showUnavailableModel(page);
+    final change = target.change;
+    final nextDoc = target.reconcile(
+      doc,
+      allPresets,
+      recipe: recipe,
+      selectedModel: work.selected,
     );
-    if (local == null || doc.fields.length > 2) {
-      return ModelChange.unavailable(page);
+    if (nextDoc == null) {
+      return showUnavailableModel(page, page?.l10n.studio_locked);
     }
-    final next = (model: id, workflow: local.id);
-    final beforeDoc = doc;
-    final after = work.version(beforeDoc, pc, candidate: next);
-    final parameters = after.parameters!;
-    final change = ModelChange.prepare(before.parameters, parameters);
-    var nextDoc = doc;
-    var nextParameters = change.parameters;
-    if (recipe != null) {
-      if (work.selected != id &&
-          before.parameters?.locks.contains('model') == true) {
-        return ModelChange.unavailable(page, page?.l10n.studio_locked);
-      }
-      try {
-        nextParameters = recipe.apply(nextParameters);
-      } on FormatException {
-        return ModelChange.unavailable(page, page?.l10n.studio_locked);
-      }
-      for (final (index, role) in ['prompt', 'negative_prompt'].indexed) {
-        final text = recipe.prompt(role);
-        if (text == null || index >= nextDoc.fields.length) continue;
-        final updated = nextDoc.replaceField(index, text);
-        if (updated == null) {
-          return ModelChange.unavailable(page, page?.l10n.studio_locked);
-        }
-        nextDoc = updated;
-      }
+    final CreationParameters parameters;
+    try {
+      parameters = recipe?.apply(change.parameters) ?? change.parameters;
+    } on FormatException {
+      return showUnavailableModel(page, page?.l10n.studio_locked);
     }
-    if (!await change.confirm(page) ||
-        !current() ||
-        pc.busy ||
-        pc.hasJob ||
-        !pc.models.contains(local)) {
-      return false;
-    }
-    refreshParameters(() {
-      candidates = null;
-      binding = next;
-      doc = nextDoc.reconcile(allPresets, modelKey);
-      if (session != null && session!.controller.text != doc.fields[field]) {
-        session!.controller.text = doc.fields[field];
-      }
-      parameterEdits = {
-        ...parameterEdits,
-        after.parameterKey!: nextParameters.encode(),
-      };
-      edit = CreationEdit.parameters;
-    });
-    return persist();
+    if (!await change.confirm(page) || !current()) return false;
+    return (await saveModelBinding(
+      target,
+      nextDoc,
+      parameters,
+      current: current,
+      autoAdjusted: const [],
+    )).ok;
   }
 
-  /// Agent 专用模型切换。沿用作品当前版本的目标与锁，成功后才提交绑定。
   Future<ModelSwitchOutcome> bindModelForAgent(
     String id, {
     required ModelSwitchRequest request,
     required bool Function() current,
   }) async {
-    if (!current() || saving) {
-      return ModelSwitchOutcome.error(
-        'target_changed',
-        'The artwork target changed before the model switch started.',
-      );
+    if (!current() || saving || writing != null) {
+      return ArtworkEditingDraft.targetChanged();
     }
     final pc = ref.read(localGenerationProvider);
     if (pc.busy || pc.hasJob) {
@@ -119,8 +83,7 @@ extension _StudioParameters on _StudioEditorState {
         'The computer is busy. Finish the current generation first.',
       );
     }
-    final before = work.version(doc, pc);
-    if (before.parameters?.locks.contains('model') == true &&
+    if (work.version(doc, pc).parameters?.locks.contains('model') == true &&
         !request.explicitLocked.contains('model')) {
       return ModelSwitchOutcome.error(
         'model_locked',
@@ -130,112 +93,107 @@ extension _StudioParameters on _StudioEditorState {
         },
       );
     }
-    final local = matchWorkflow(
-      pc,
-      id,
-      work.operation,
-      preferred: before.workflow?.id,
-    );
-    if (local == null || doc.fields.length > 2) {
+    final target = work.modelTarget(doc, pc, id);
+    if (target == null) {
       return ModelSwitchOutcome.error(
         'model_unavailable',
         'The requested model is unavailable for this artwork operation.',
         details: {'model': id, 'operation': work.operation},
       );
     }
-    final next = (model: id, workflow: local.id);
-    final beforeDoc = doc;
-    final beforeBinding = binding;
-    final beforeEdits = parameterEdits;
-    final beforeEdit = edit;
-    final beforeCandidates = candidates;
-    final beforeFailed = failed;
-    final beforeWork = work;
-    final beforeField = field;
-    final beforeSessionText = session?.controller.text;
-    final after = work.version(beforeDoc, pc, candidate: next);
-    final currentParameters = before.parameters;
-    final resolved = ModelChange.resolveForAgent(
-      currentParameters,
-      after.parameters!,
-      locks: currentParameters?.locks ?? const {},
-      request: request,
-    );
+    final resolved = target.resolveAgent(request);
     if (!resolved.ok) return resolved;
-    if (!current() || pc.busy || pc.hasJob || !pc.models.contains(local)) {
-      return ModelSwitchOutcome.error(
-        'target_changed',
-        'The artwork target changed before the model switch was applied.',
-      );
-    }
-    final nextDoc = beforeDoc.reconcile(allPresets, modelKey);
-    final nextEdits = {
-      ...beforeEdits,
-      after.parameterKey!: resolved.parameters!.encode(),
-    };
-    refreshParameters(() {
-      candidates = null;
-      binding = next;
-      doc = nextDoc;
-      if (session != null && session!.controller.text != doc.fields[field]) {
-        session!.controller.text = doc.fields[field];
-      }
-      parameterEdits = nextEdits;
-      edit = CreationEdit.parameters;
-    });
-    if (!await persist()) {
-      if (mounted &&
-          work == beforeWork &&
-          field == beforeField &&
-          work.version(doc, pc).workflow?.id == next.workflow &&
-          doc == nextDoc &&
-          parameterEdits == nextEdits &&
-          binding == next &&
-          edit == CreationEdit.parameters &&
-          candidates == null &&
-          (session == null || session!.controller.text == doc.fields[field])) {
-        refreshParameters(() {
-          candidates = beforeCandidates;
-          binding = beforeBinding;
-          doc = beforeDoc;
-          parameterEdits = beforeEdits;
-          edit = beforeEdit;
-          failed = beforeFailed;
-          if (session != null &&
-              session!.controller.text != doc.fields[field]) {
-            session!.controller.text = beforeSessionText ?? doc.fields[field];
-          }
-        });
-      }
-      return ModelSwitchOutcome.error(
-        'target_changed',
-        'The artwork model switch could not be saved because the target changed.',
-      );
-    }
-    if (!mounted ||
-        work.version(doc, pc).workflow?.id != next.workflow ||
-        doc != nextDoc ||
-        parameterEdits != nextEdits ||
-        binding != next ||
-        edit != CreationEdit.parameters) {
-      return ModelSwitchOutcome.error(
-        'target_changed',
-        'The artwork target changed before the model switch was confirmed.',
-      );
-    }
-    return ModelSwitchOutcome.ok(
-      parameters: work.version(doc, pc).parameters,
+    final nextDoc = target.reconcile(doc, allPresets)!;
+    return saveModelBinding(
+      target,
+      nextDoc,
+      resolved.parameters!,
+      current: current,
       autoAdjusted: resolved.autoAdjusted,
-      modelId: work.version(doc, pc).workflow?.canvas?.model,
-      workflowId: work.version(doc, pc).workflow?.id,
     );
   }
 
-  CreationParameters? canvasParameters(ArtworkVersion version) {
-    final base = version.parameters;
-    final saved = parameterEdits[version.parameterKey];
-    return base == null || saved == null ? base : base.restore(saved);
+  Future<ModelSwitchOutcome> saveModelBinding(
+    ArtworkModelTarget target,
+    StudioDraft nextDoc,
+    CreationParameters parameters, {
+    required bool Function() current,
+    required List<Map<String, Object?>> autoAdjusted,
+  }) async {
+    if (!mounted || saving || writing != null || !current()) {
+      return ArtworkEditingDraft.targetChanged();
+    }
+    final pc = ref.read(localGenerationProvider);
+    final repository = ref.read(artworkRepositoryProvider);
+    final source = work;
+    final savedBefore = source.progress;
+    final beforePosition = (tab, field);
+    final sourceText = session?.controller.text;
+    bool attached() => mounted && work == source;
+    pendingSave?.cancel();
+    ModelSwitchOutcome? outcome;
+    TagEditorSession? editorToSync;
+    TextEditingValue? textBeforePublication;
+    final operation = saveCreation(context, () async {
+      outcome = await artworkDraft.bindModel(
+        repository,
+        source,
+        pc,
+        target,
+        nextDoc,
+        parameters,
+        position: draftPosition,
+        presets: allPresets,
+        autoAdjusted: autoAdjusted,
+        current: () =>
+            attached() &&
+            (tab, field) == beforePosition &&
+            session?.controller.text == sourceText &&
+            current(),
+        attached: attached,
+        hasPendingText: () {
+          final editor = session;
+          if (editor == null) return false;
+          if (editor.controller.text != doc.fields[field]) return true;
+          editorToSync = editor;
+          textBeforePublication = editor.controller.value;
+          return false;
+        },
+      );
+    });
+    refreshParameters(() {
+      modelBindingWrite = operation;
+      writing = operation;
+    });
+    final bool ok;
+    try {
+      ok = await operation;
+    } finally {
+      writing = modelBindingWrite = null;
+    }
+    if (!attached()) return ArtworkEditingDraft.targetChanged();
+    refreshParameters(() {
+      if (source.progress == savedBefore) return;
+      failed = false;
+      candidates = null;
+      if (session case final editor?
+          when editor == editorToSync &&
+              editor.controller.value == textBeforePublication) {
+        final text = doc.fields[field];
+        if (editor.controller.text != text) editor.controller.text = text;
+      }
+    });
+    if (dirty || moved) scheduleSave();
+    return ok
+        ? outcome!
+        : ModelSwitchOutcome.error(
+            'artwork_save_failed',
+            'The artwork model switch could not be saved.',
+          );
   }
+
+  CreationParameters? canvasParameters(ArtworkVersion version) =>
+      artworkDraft.parametersFor(version);
 
   ValueChanged<CreationParameters> editCanvasParameters(
     ArtworkVersion version,
@@ -393,27 +351,39 @@ extension _StudioParameters on _StudioEditorState {
       target.operation,
       localAllowed: doc.fields.length == 2,
     );
-    bool current() {
+    bool sameCommandTarget() =>
+        mounted &&
+        !switching &&
+        commandId == id &&
+        ref.read(agentChatNotifierProvider).activeSessionId == targetSession &&
+        field == targetField &&
+        work == target &&
+        references == images &&
+        mask == originalMask;
+
+    bool current({bool allowBindingWrite = false}) {
       final project = store.find(target.image.id);
-      return mounted &&
-          !switching &&
-          commandId == id &&
-          ref.read(agentChatNotifierProvider).activeSessionId == targetSession &&
-          field == targetField &&
-          work == target &&
-          references == images &&
-          mask == originalMask &&
+      return sameCommandTarget() &&
           doc == expected &&
           edits == parameterEdits &&
           (session == null || session!.controller.text == doc.fields[field]) &&
           !saving &&
           !dirty &&
-          writing == null &&
+          (writing == null ||
+              (allowBindingWrite && identical(writing, modelBindingWrite))) &&
           project?.revision == revision &&
           (project == null || project.current == target.image.id) &&
           version().workflow == workflow;
     }
     final l = context.l10n;
+    void updateCommandTarget() {
+      expected = doc;
+      edits = parameterEdits;
+      workflow = version().workflow;
+      revision = store.find(target.image.id)?.revision;
+      refreshParameters(() => commandStatus = l.creation_updated);
+    }
+
     Future<bool> applied(Future<bool> save) async {
       final intended = doc;
       final parameters = parameterEdits;
@@ -452,61 +422,33 @@ extension _StudioParameters on _StudioEditorState {
           apply: (page, id, {recipe}) => bindModel(
             id,
             recipe: recipe,
-            current: () => page.mounted && current(),
+            current: () => page.mounted && current(allowBindingWrite: true),
             page: page,
           ),
           close: () => refreshParameters(() => candidates = null),
         );
       }),
       selectModel: (model) async {
-        if (!await bindModel(model, current: current) ||
-            !mounted ||
-            commandId != id ||
-            work != target) {
+        if (!await bindModel(
+              model,
+              current: () => current(allowBindingWrite: true),
+            ) ||
+            !sameCommandTarget()) {
           return false;
         }
-        expected = doc;
-        workflow = version().workflow;
-        edits = parameterEdits;
-        revision = store.find(target.image.id)?.revision;
-        if (!current()) return false;
-        refreshParameters(() => commandStatus = l.creation_updated);
+        updateCommandTarget();
         await recordModelUse(model);
-        return current();
+        return sameCommandTarget();
       },
       switchModel: (request) async {
         final outcome = await bindModelForAgent(
           request.modelId,
           request: request,
-          current: current,
+          current: () => current(allowBindingWrite: true),
         );
         if (outcome.ok) {
-          final actualVersion = version();
-          final actualParameters = canvasParameters(actualVersion);
-          if (!mounted ||
-              work != target ||
-              actualVersion.workflow?.canvas?.model != outcome.modelId ||
-              actualVersion.workflow?.id != outcome.workflowId ||
-              actualParameters == null ||
-              outcome.parameters == null ||
-              jsonEncode(actualParameters.encode()) !=
-                  jsonEncode(outcome.parameters!.encode())) {
-            return ModelSwitchOutcome.error(
-              'target_changed',
-              'The artwork target changed before the model switch was confirmed.',
-            );
-          }
-          expected = doc;
-          workflow = actualVersion.workflow;
-          edits = parameterEdits;
-          revision = store.find(target.image.id)?.revision;
-          if (!current()) {
-            return ModelSwitchOutcome.error(
-              'target_changed',
-              'The artwork target changed after switching models.',
-            );
-          }
-          refreshParameters(() => commandStatus = l.creation_updated);
+          if (!sameCommandTarget()) return ArtworkEditingDraft.targetChanged();
+          updateCommandTarget();
           await recordModelUse(outcome.modelId ?? request.modelId);
         }
         return outcome;

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../../shared/utils/localization_extension.dart';
-import '../../../../../../shared/themes/design_tokens.dart';
+import '../../../../../../design_system/theme/design_tokens.dart';
 import '../../../../../../shared/widgets/common/heading_semantics.dart';
 import '../../core/editor_state.dart';
 import '../../core/editor_view_action.dart';

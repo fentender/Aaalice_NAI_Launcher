@@ -5,12 +5,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
-import 'package:nai_launcher/features/gallery/data/datasources/remote/danbooru_api_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/library/data/datasources/remote/danbooru_api_service.dart';
 import 'package:nai_launcher/features/prompt/data/models/danbooru/danbooru_user.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_blacklist.dart';
-import 'package:nai_launcher/features/gallery/data/services/danbooru_auth_service.dart';
-import 'package:nai_launcher/features/gallery/providers/online_gallery_blacklist_provider.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gallery_blacklist.dart';
+import 'package:nai_launcher/features/library/data/services/danbooru_auth_service.dart';
+import 'package:nai_launcher/features/library/providers/online_gallery_blacklist_provider.dart';
 
 void main() {
   ProviderContainer createContainer({

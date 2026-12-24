@@ -5,16 +5,16 @@ import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
 import '../../../data/models/tag_library/tag_library_category.dart';
 import '../../../data/models/tag_library/tag_library_entry.dart';
-import '../../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../../shared/widgets/common/context_menu_anchor.dart';
 import '../../../../../shared/widgets/common/inline_rename_field.dart';
 import '../../../../../shared/widgets/common/menu_action_label.dart';
-import '../../../../../shared/widgets/common/library_classification_drag.dart';
+import '../../../../../app/composition/drag/library_classification_drag.dart';
 import '../../../../../shared/widgets/common/surface_ink_well.dart';
-import '../../../../gallery/widgets/gallery/gallery_album_tree_view.dart';
-import '../../../../gallery/widgets/gallery/gallery_sidebar.dart';
-import '../../../../gallery/widgets/gallery/library_sidebar_drag_item.dart';
-import '../../../../gallery/data/models/gallery/gallery_tree_drop_slot.dart';
+import '../../../../library/widgets/gallery/gallery_album_tree_view.dart';
+import '../../../../library/widgets/gallery/gallery_sidebar.dart';
+import '../../../../library/widgets/gallery/library_sidebar_drag_item.dart';
+import '../../../../library/data/models/gallery/gallery_tree_drop_slot.dart';
 import '../../../../../shared/utils/library_sidebar_sort.dart';
 import '../../../../../shared/utils/library_category_counts.dart';
 

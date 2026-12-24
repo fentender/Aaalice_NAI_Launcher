@@ -16,9 +16,9 @@ void main() {
       AgentPermissionOperation.delete,
     );
     for (final toolName in [
-      'set_character_layout_mode',
-      'reorder_characters',
-      'clear_characters',
+      'get_creation_tags',
+      'edit_creation_tags',
+      'set_creation_prompt',
     ]) {
       expect(
         describeAgentToolPermission(toolName).domain,
@@ -26,7 +26,7 @@ void main() {
       );
     }
     expect(
-      describeAgentToolPermission('clear_characters').operation,
+      describeAgentToolPermission('clear_generation_source_image').operation,
       AgentPermissionOperation.delete,
     );
     expect(
@@ -88,19 +88,11 @@ void main() {
       'delete_fixed_tag',
       'delete_tag_library_entry',
       'delete_tag_library_category',
-      'delete_precise_reference_entry',
-      'delete_vibe_library_entry',
       'delete_generation_queue_task',
       'clear_failed_generation_queue_tasks',
     ];
     const pageStateRemovals = [
-      'remove_character',
-      'clear_characters',
-      'remove_active_vibe',
-      'remove_active_precise_reference',
       'clear_generation_source_image',
-      'cancel_generation_preparation',
-      'cancel_manual_inpaint_draft',
       'clear_completed_generation_queue_tasks',
     ];
 
@@ -124,13 +116,9 @@ void main() {
         );
       }
       expect(
-        describeAgentToolPermission('delete_vibe_library_folder'),
-        isA<AgentToolPermissionDescriptor>().having(
-          (value) => value.deletesStoredData,
-          'deletesStoredData',
-          isTrue,
-        ),
-        reason: 'new delete_ tools must default to confirmation',
+        () => describeAgentToolPermission('delete_vibe_library_folder'),
+        throwsStateError,
+        reason: 'An undeclared tool cannot infer permissions from its name.',
       );
       expect(
         describeAgentToolPermission('update_fixed_tag').deletesStoredData,

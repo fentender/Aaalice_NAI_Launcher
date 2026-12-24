@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
 import '../../providers/queue_execution_provider.dart';
@@ -58,28 +57,13 @@ class _ExecutionStatsPanelState extends ConsumerState<ExecutionStatsPanel>
     super.dispose();
   }
 
-  /// 安全地 watch provider 状态
-  T _watchState<T>(ProviderListenable<T> provider, T defaultValue) {
-    try {
-      return ref.watch(provider);
-    } catch (e) {
-      return defaultValue;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
 
-    final executionState = _watchState(
-      queueExecutionNotifierProvider,
-      const QueueExecutionState(),
-    );
-    final queueState = _watchState(
-      replicationQueueNotifierProvider,
-      const ReplicationQueueState(),
-    );
+    final executionState = ref.watch(queueExecutionNotifierProvider);
+    final queueState = ref.watch(replicationQueueNotifierProvider);
 
     final total = executionState.totalTasksInSession;
     final completed = executionState.completedCount;
@@ -154,9 +138,23 @@ class _ExecutionStatsPanelState extends ConsumerState<ExecutionStatsPanel>
                       ),
                     ],
                   ),
-                  _buildStatusChip(context, l10n, executionState),
+                  if (!queueState.executionUnreadable)
+                    _buildStatusChip(context, l10n, executionState),
                 ],
               ),
+              if (queueState.executionUnreadable)
+                Semantics(
+                  liveRegion: true,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      Icons.error_outline,
+                      color: theme.colorScheme.error,
+                    ),
+                    title: Text(l10n.queue_storageReadFailed),
+                    subtitle: Text(l10n.queue_recoveryPending),
+                  ),
+                ),
               if (executionState.stopNotice case final notice?) ...[
                 const SizedBox(height: 10),
                 QueueStopNoticeBanner(
@@ -504,7 +502,8 @@ void showQueueStartResult(BuildContext context, QueueStartResult result) {
     QueueStartResult.missingWorkflow => l.localImageQueueMissingWorkflow,
     QueueStartResult.offline => l.localImage_offline,
     QueueStartResult.wrongComputer => l.localImageQueueWrongComputer,
-    QueueStartResult.notIdle || QueueStartResult.recoveryPending => l.queue_paused,
+    QueueStartResult.notIdle => l.queue_paused,
+    QueueStartResult.recoveryPending => l.queue_recoveryPending,
     QueueStartResult.notPaused || QueueStartResult.queueChanged => null,
   };
   if (message != null) AppToast.warning(context, message);

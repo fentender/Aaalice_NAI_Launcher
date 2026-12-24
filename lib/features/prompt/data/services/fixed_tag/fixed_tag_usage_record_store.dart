@@ -6,7 +6,7 @@ import 'package:hive_ce/hive_ce.dart';
 import '../../../../../core/constants/storage_keys.dart';
 import '../../../../../core/utils/app_logger.dart';
 import '../../models/fixed_tag/fixed_tag_usage_snapshot.dart';
-import '../../../../gallery/data/services/metadata/hash_calculator.dart';
+import '../../../../library/data/services/metadata/hash_calculator.dart';
 
 /// 图片内容哈希到固定词使用快照的旁路记录库。
 ///

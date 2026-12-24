@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
-import '../../../../shared/adaptive/adaptive_form_footer.dart';
-import '../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../shared/adaptive/content_sized_adaptive_form.dart';
-import '../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../design_system/layouts/adaptive_form_footer.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../design_system/layouts/content_sized_adaptive_form.dart';
+import '../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../shared/widgets/common/themed_input.dart';
 
 enum PresetCreationMode {

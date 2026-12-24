@@ -5,27 +5,27 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_view_state_provider.dart';
-import 'package:nai_launcher/features/generation/providers/generation/image_card_selection_provider.dart';
+import 'package:nai_launcher/features/generation/presentation/providers/image_card_selection_provider.dart';
 import 'package:nai_launcher/features/generation/providers/generation/preview_selection_provider.dart';
 import 'package:nai_launcher/features/settings/providers/history_click_behavior_provider.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/features/gallery/widgets/bulk_action_bar.dart';
-import 'package:nai_launcher/shared/widgets/common/image_card_batch_scope.dart';
+import 'package:nai_launcher/features/library/widgets/bulk_action_bar.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/image_card_batch_scope.dart';
 import 'package:nai_launcher/shared/widgets/common/image_comparison_toolbar.dart';
-import 'package:nai_launcher/shared/widgets/common/image_comparison_view.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/image_comparison_view.dart';
 import 'package:nai_launcher/shared/widgets/common/transparency_background.dart';
 import 'package:nai_launcher/features/settings/providers/preview_transparency_provider.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/image_preview.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/preview_info_bar.dart';
-import 'package:nai_launcher/shared/widgets/common/image_detail/image_detail_viewer.dart';
-import 'package:nai_launcher/shared/widgets/common/selectable_image_card.dart';
+import 'package:nai_launcher/features/library/widgets/image_detail/image_detail_viewer.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/selectable_image_card.dart';
 
 import '../../../../helpers/memory_local_storage.dart';
 
@@ -173,6 +173,64 @@ void main() {
       find.byType(SelectableImageCard),
     );
     expect(card.isGenerating, isTrue);
+  });
+
+  testWidgets('a delivered canvas batch replaces the visible history image', (
+    tester,
+  ) async {
+    final oldBatch = _image('old-batch', 20);
+    final history = _image('selected-history', 40);
+    final artworkVersion = _image('artwork-version', 80);
+    final canvasResult = _image('canvas-result', 120);
+    final initial = ImageGenerationState(
+      currentImages: [oldBatch],
+      displayImages: [oldBatch],
+      history: [oldBatch, history],
+    );
+    final generation = _SelectionImageGenerationNotifier(initial);
+    final container = ProviderContainer(
+      overrides: [
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        imageGenerationNotifierProvider.overrideWith(() => generation),
+        historyClickBehaviorNotifierProvider.overrideWith(
+          _LinkedHistoryBehaviorNotifier.new,
+        ),
+        shortcutConfigNotifierProvider.overrideWith(
+          _DefaultShortcutConfigNotifier.new,
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    container
+        .read(generationPreviewSelectionProvider.notifier)
+        .select(history.id);
+    await tester.pumpWidget(_app(container));
+    await tester.pumpAndSettle();
+
+    Uint8List? visibleImage() => tester
+        .widget<SelectableImageCard>(find.byType(SelectableImageCard))
+        .imageBytes;
+
+    expect(visibleImage(), same(history.bytes));
+
+    // 作品只登记历史。电脑画布直到收到结果才替换展示批次。
+    final withArtwork = initial.copyWith(
+      history: [artworkVersion, ...initial.history],
+    );
+    generation.replace(withArtwork);
+    await tester.pumpAndSettle();
+    expect(visibleImage(), same(history.bytes));
+
+    generation.replace(
+      withArtwork.copyWith(
+        currentImages: [canvasResult],
+        displayImages: [canvasResult],
+        history: [canvasResult, ...withArtwork.history],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(visibleImage(), same(canvasResult.bytes));
+    expect(container.read(generationPreviewSelectionProvider), isNull);
   });
 
   testWidgets(

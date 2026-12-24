@@ -3,14 +3,14 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../../../core/platform/platform_capabilities.dart';
+import '../../../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../data/models/image/image_stream_chunk.dart';
 import '../../../../../settings/providers/history_click_behavior_provider.dart';
 import '../../../../providers/image_generation_provider.dart';
 import '../../../../providers/generation/local_generation_controller.dart';
-import '../../../../../../shared/widgets/common/image_card_action.dart';
-import '../../../../../../shared/widgets/common/selectable_image_card.dart';
+import '../../../../../library/widgets/image_card/image_card_action.dart';
+import '../../../../../library/widgets/image_card/selectable_image_card.dart';
 import 'history_panel_layout.dart';
 import 'history_image_actions.dart';
 
@@ -134,7 +134,7 @@ class HistoryImageCard extends ConsumerWidget {
           ? onGenerateVariations
           : null,
       onEnhance: image.canUseAsGenerationInput &&
-              pc.canvasWorkflows('enhance').isNotEmpty
+              pc.canvas.canvasWorkflows('enhance').isNotEmpty
           ? onEnhance
           : null,
       onUpscale: image.canUseAsGenerationInput ? onUpscale : null,

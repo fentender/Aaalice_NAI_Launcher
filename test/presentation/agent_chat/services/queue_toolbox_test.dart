@@ -11,7 +11,7 @@ import 'package:nai_launcher/features/queue/data/models/queue/replication_task.d
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_status.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_generation_snapshot.dart';
 import 'package:nai_launcher/features/queue/agent_chat/services/queue_toolbox.dart';
-import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/features/creation/application/image_workflow_controller.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
@@ -80,7 +80,11 @@ void main() {
     return (
       container,
       queue,
-      QueueToolbox(container.read(_refProvider), QueueControlRuntime()),
+      QueueToolbox(
+        container.read(_refProvider),
+        QueueControlRuntime(),
+        activeSessionId: () => 'queue-test',
+      ),
     );
   }
 
@@ -167,6 +171,7 @@ void main() {
     final toolbox = QueueToolbox(
       container.read(_refProvider),
       QueueControlRuntime(),
+      activeSessionId: () => 'queue-test',
     );
 
     final inspected = await execute(toolbox, 'inspect_generation_queue_task', {
@@ -223,7 +228,11 @@ void main() {
       addTearDown(container.dispose);
       return (
         queue,
-        QueueToolbox(container.read(_refProvider), QueueControlRuntime()),
+        QueueToolbox(
+          container.read(_refProvider),
+          QueueControlRuntime(),
+          activeSessionId: () => 'queue-test',
+        ),
       );
     }
 

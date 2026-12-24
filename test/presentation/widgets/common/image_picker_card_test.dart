@@ -6,9 +6,9 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
+import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/widgets/common/image_picker_card/image_picker_card.dart';
+import 'package:nai_launcher/features/library/widgets/image_picker_card/image_picker_card.dart';
 import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 
 void main() {

@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/storage_keys.dart';
-import '../../../core/storage/local_storage_service.dart';
-import '../../gallery/data/models/mosaic/mosaic_settings.dart';
+import '../../../infrastructure/storage/local_storage_service.dart';
+import '../../library/data/models/mosaic/mosaic_settings.dart';
 
 class MosaicSettingsState {
   const MosaicSettingsState({required this.configuration, this.loadIssue});

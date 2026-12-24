@@ -5,12 +5,12 @@ import 'package:uuid/uuid.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/utils/byte_content.dart';
 import '../../utils/nai_resolution_adapter.dart';
-import '../../../gallery/data/models/gallery/nai_image_metadata.dart';
+import '../../../library/data/models/gallery/nai_image_metadata.dart';
 import '../../../prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
 import '../../data/models/image/image_stream_chunk.dart';
 import '../../data/models/image/image_postprocess_phase.dart';
-import '../../data/datasources/remote/local_image_api.dart';
-import '../../../gallery/data/services/metadata/comfy_generation_metadata.dart';
+import '../../../../infrastructure/gateway/local_image_api.dart';
+import '../../../library/data/services/metadata/comfy_generation_metadata.dart';
 
 enum GeneratedImageKind { completed, failedStreamSnapshot }
 

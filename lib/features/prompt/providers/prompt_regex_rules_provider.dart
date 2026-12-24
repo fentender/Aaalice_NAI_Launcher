@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../core/storage/local_storage_service.dart';
+import '../../../infrastructure/storage/local_storage_service.dart';
 import '../../../core/utils/app_logger.dart';
 import '../data/models/prompt/prompt_regex_rule.dart';
-import '../../gallery/data/services/metadata/metadata_error_summary.dart';
+import '../../library/data/services/metadata/metadata_error_summary.dart';
 
 part 'prompt_regex_rules_provider.g.dart';
 

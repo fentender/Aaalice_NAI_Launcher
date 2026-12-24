@@ -1,6 +1,6 @@
 import '../../cloud_sync/content_selection.dart';
 import '../../../../core/constants/storage_keys.dart';
-import '../../../../core/storage/local_storage_service.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
 
 class CloudSyncContentSelectionStore {
   const CloudSyncContentSelectionStore(this._storage);

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/database/connection_pool.dart';
+import 'package:nai_launcher/infrastructure/database/connection_pool.dart';
 import 'package:nai_launcher/core/utils/app_logger.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';

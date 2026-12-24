@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/storage_keys.dart';
-import '../../../core/storage/local_storage_service.dart';
+import '../../../infrastructure/storage/local_storage_service.dart';
 
 /// Stable session IDs persist locally; controller identities stay in memory.
 final promptTagModeProvider = NotifierProvider.autoDispose

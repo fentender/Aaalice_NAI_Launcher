@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_library_toolbar.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_sidebar.dart';
+import 'package:nai_launcher/design_system/collection_controls.dart';
+import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/gallery_library_toolbar.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/gallery_sidebar.dart';
 
 void main() {
   tearDown(() => PlatformCapabilities.debugOverride = null);
@@ -113,7 +114,7 @@ Future<void> _pumpToolbar(
                   title: '资料库',
                 ),
                 count: const GalleryLibraryCountBadge(label: '12'),
-                search: GalleryLibrarySearchField(
+                search: CollectionSearchField(
                   controller: controller,
                   hintText: '搜索',
                   onChanged: (_) {},
@@ -124,9 +125,10 @@ Future<void> _pumpToolbar(
                   GalleryLibraryAction(icon: Icons.checklist, label: '多选'),
                   GalleryLibraryAction(icon: Icons.upload, label: '导入'),
                 ],
-                primaryAction: const GalleryLibraryPrimaryAction(
+                primaryAction: const CollectionPrimaryAction(
                   icon: Icons.add,
                   label: '添加',
+                  onPressed: null,
                 ),
               ),
             ),

@@ -8,7 +8,7 @@ import '../../../core/utils/app_logger.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../../../shared/utils/dropped_file_reader.dart';
 import '../../../shared/widgets/common/app_toast.dart';
-import '../../../shared/widgets/drop/global_drop_action_coordinator.dart';
+import '../../../app/composition/drop/global_drop_action_coordinator.dart';
 
 class PickedImageData {
   const PickedImageData({required this.fileName, required this.bytes});

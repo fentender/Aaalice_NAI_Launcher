@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'dart:ui' show Rect;
 import 'package:image/image.dart' as img;
 
-import '../../../gallery/data/services/metadata/image_metadata_container_codec.dart';
+import '../../../library/data/services/metadata/image_metadata_container_codec.dart';
 import '../../../../core/models/image_generation_artifact.dart';
 import '../../../../core/utils/isolate_pool.dart';
 import '../../../../core/utils/pica_lanczos_resizer.dart';

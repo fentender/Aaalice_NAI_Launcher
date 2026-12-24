@@ -6,9 +6,9 @@ import '../../../data/models/prompt/official_wordlist.dart';
 import '../../../data/models/prompt/random_category.dart';
 import '../../../data/models/prompt/random_preset.dart';
 import '../../../data/models/prompt/random_tag_group.dart';
-import '../../../../../shared/adaptive/adaptive_pinned_header_sliver.dart';
+import '../../../../../design_system/layouts/adaptive_pinned_header_sliver.dart';
 import '../../../providers/random_preset_provider.dart';
-import '../../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../../design_system/theme/core/layered_surface_style.dart';
 import 'category_card.dart';
 
 class CategoryCardList extends ConsumerWidget {

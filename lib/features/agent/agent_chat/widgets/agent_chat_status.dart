@@ -5,7 +5,7 @@ import '../../../../shared/widgets/common/model_family_icon.dart';
 
 import '../../agent/agent_types.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 import '../providers/agent_chat_state.dart';
 import '../../../generation/screens/generation/widgets/computer_progress.dart';
 import 'agent_chat_approval.dart';
@@ -53,10 +53,15 @@ class AgentChatStatus extends StatelessWidget {
                   color: theme.colorScheme.primary,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  l10n.agentChat_compacting,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                Expanded(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      l10n.agentChat_compacting,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
                 ),
               ],

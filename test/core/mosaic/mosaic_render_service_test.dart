@@ -6,14 +6,14 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/features/gallery/derivatives/derivative_render.dart';
-import 'package:nai_launcher/features/gallery/mosaic/mosaic_render_service.dart';
+import 'package:nai_launcher/features/library/derivatives/derivative_render.dart';
+import 'package:nai_launcher/features/library/mosaic/mosaic_render_service.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
-import 'package:nai_launcher/features/gallery/data/models/mosaic/mosaic_settings.dart';
+import 'package:nai_launcher/features/library/data/models/mosaic/mosaic_settings.dart';
 import 'package:nai_launcher/features/prompt/data/services/fixed_tag/fixed_tag_usage_record_store.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/unified_metadata_parser.dart';
 
 import '../../helpers/content_hash.dart';
 import '../../helpers/exif_orientation_fixture.dart';

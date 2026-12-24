@@ -2,10 +2,11 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/unified_metadata_parser.dart';
 import 'package:nai_launcher/shared/utils/internal_drag_protocol.dart';
-import 'package:nai_launcher/shared/widgets/drop/global_drop_handler.dart';
-import 'package:nai_launcher/shared/widgets/drop/image_destination_dialog.dart';
+import 'package:nai_launcher/features/library/services/dropped_image_inspector.dart';
+import 'package:nai_launcher/app/composition/drop/global_drop_action_coordinator.dart';
+import 'package:nai_launcher/app/composition/drop/image_destination_dialog.dart';
 
 import '../../../helpers/novelai_exif_fixture.dart';
 import '../../../helpers/novelai_jpeg_layout_fixture.dart';

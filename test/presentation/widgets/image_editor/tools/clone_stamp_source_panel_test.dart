@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/widgets/common/compact_icon_button.dart';
+import 'package:nai_launcher/design_system/components/compact_icon_button.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/canvas/clone_source_marker_painter.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/canvas/editor_canvas.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/core/editor_state.dart';

@@ -5,10 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../artwork/studio_draft.dart';
-import '../../../data/datasources/remote/local_image_api.dart';
-import '../../../../gallery/providers/generation/generated_image_metadata_provider.dart';
+import '../../../../prompt/domain/studio_draft.dart';
+import '../../../../../infrastructure/gateway/local_image_api.dart';
+import '../../../../library/providers/generation/generated_image_metadata_provider.dart';
 import '../../../providers/generation/local_generation_controller.dart';
+import '../../../../creation/application/computer_canvas.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../../settings/providers/preview_transparency_provider.dart';
 import '../../../../../shared/widgets/common/transparency_background.dart';
@@ -269,7 +270,7 @@ class _SeedPill extends ConsumerWidget {
       onTap: () {
         final l10n = context.l10n;
         try {
-          if (!ref.read(localGenerationProvider).applyCanvasSeed(seed)) {
+          if (!ref.read(localGenerationProvider).canvas.applyCanvasSeed(seed)) {
             AppToast.warning(context, l10n.localImageUnsupportedOperation);
           }
         } on CanvasParameterLockException {
@@ -311,7 +312,7 @@ Future<void> _restoreComputerParameters(
   LocalGenerationReceipt receipt,
 ) async {
   try {
-    await ref.read(localGenerationProvider).restoreReceipt(receipt);
+    await ref.read(localGenerationProvider).canvas.restoreReceipt(receipt);
   } on LockedTermsException {
     if (context.mounted) {
       AppToast.warning(context, context.l10n.studio_protected);

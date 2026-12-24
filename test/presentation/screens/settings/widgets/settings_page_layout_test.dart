@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/themes/core/layered_surface_style.dart';
+import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
 import 'package:nai_launcher/features/settings/screens/settings/widgets/settings_card.dart';
 import 'package:nai_launcher/features/settings/screens/settings/widgets/settings_page_layout.dart';
 

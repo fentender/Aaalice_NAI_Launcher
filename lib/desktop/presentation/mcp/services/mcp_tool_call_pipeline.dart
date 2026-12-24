@@ -46,7 +46,7 @@ class LauncherMcpToolExecutor implements McpToolExecutor {
   @override
   Future<CallToolResult> call(McpToolCallRequest request) async {
     final registry = _registry();
-    final tool = registry.tools
+    final tool = registry.dispatchTools
         .where((candidate) => candidate.name == request.toolName)
         .firstOrNull;
     if (tool == null) {

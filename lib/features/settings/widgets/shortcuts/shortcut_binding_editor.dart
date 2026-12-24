@@ -6,7 +6,7 @@ import '../../shortcuts/shortcut_key_mapping.dart';
 import '../../shortcuts/shortcut_manager.dart';
 import '../../shortcuts/shortcut_recording_policy.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../providers/shortcuts_provider.dart';
 
 /// 快捷键绑定编辑器

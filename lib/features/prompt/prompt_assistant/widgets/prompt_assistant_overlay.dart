@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/widgets/common/app_toast.dart';
 import '../../../../shared/widgets/common/context_menu_anchor.dart';
-import '../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../providers/fixed_tags_provider.dart';
 import '../../../settings/providers/prompt_editor_preferences_provider.dart';

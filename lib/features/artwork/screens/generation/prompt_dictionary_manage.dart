@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../design_system/collection_controls.dart';
+import '../../../../design_system/page_top_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
@@ -11,11 +13,11 @@ import '../../../prompt/widgets/prompt/diy/dialogs/preset_import_dialog.dart';
 import '../../../prompt/widgets/prompt/random_manager/category_card.dart';
 import '../../../prompt/widgets/prompt/random_manager/random_config_l10n.dart';
 import '../../../prompt/widgets/prompt/random_manager/tag_group_edit_dialog.dart';
-import '../../studio_draft.dart';
-import '../../studio_library.dart';
-import 'creation_actions.dart';
+import '../../../prompt/domain/studio_draft.dart';
+import '../../../prompt/application/studio_library.dart';
+import '../../../../app/composition/creation_feedback.dart';
 import 'prompt_dictionary_presets.dart';
-import 'prompt_dictionary_sources.dart';
+import '../../../prompt/screens/dictionary/prompt_dictionary_sources.dart';
 import 'prompt_dictionary_terms.dart';
 import 'studio_presets.dart';
 
@@ -68,9 +70,8 @@ class _ManageState extends ConsumerState<PromptDictionaryManage> {
 
   void pick() => Navigator.push(
     context,
-    dictionaryRoute<void>(
-      context,
-      DictionaryTerms(
+    MaterialPageRoute<void>(
+      builder: (_) => DictionaryTerms(
         initialLibrary: widget.library.id,
         actions: (_, terms) => DictionaryPresetActions(terms: terms),
       ),
@@ -92,8 +93,9 @@ class _ManageState extends ConsumerState<PromptDictionaryManage> {
       );
     }
     return Scaffold(
-      appBar: AppBar(
-        title: Text(dictionaryName(context, current)),
+      appBar: PageTopBar(
+        context: context,
+        title: dictionaryName(context, current),
         actions: [
           IconButton(
             key: const ValueKey('dictionary-open-picker'),
@@ -164,8 +166,8 @@ class _ManageState extends ConsumerState<PromptDictionaryManage> {
           children: [
             Padding(
               padding: const EdgeInsets.all(14),
-              child: DictionarySearch(
-                hint: l.dictionary_searchGroups,
+              child: CollectionSearchField(
+                hintText: l.dictionary_searchGroups,
                 onChanged: (value) =>
                     setState(() => query = PromptAudit.normalize(value)),
               ),

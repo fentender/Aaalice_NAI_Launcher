@@ -5,7 +5,7 @@ import '../storage/replication_queue_storage.dart';
 import '../storage/queue_state_storage.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../generation/data/models/image/image_params.dart';
-import '../../generation/providers/generation/image_workflow_controller.dart';
+import '../../creation/application/image_workflow_controller.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';
 import '../../generation/providers/image_generation_provider.dart';
 import '../data/computer_queue_snapshot.dart';
@@ -48,6 +48,9 @@ class ReplicationQueueState {
   final List<ReplicationTask> failedTasks;
   final List<ReplicationTask> completedTasks;
   final bool isLoading;
+  final bool queueUnreadable;
+  final bool failedTasksUnreadable;
+  final bool executionUnreadable;
   final bool isSelectionMode;
   final Set<String> selectedTaskIds;
 
@@ -59,6 +62,9 @@ class ReplicationQueueState {
     this.failedTasks = const [],
     this.completedTasks = const [],
     this.isLoading = false,
+    this.queueUnreadable = false,
+    this.failedTasksUnreadable = false,
+    this.executionUnreadable = false,
     this.isSelectionMode = false,
     this.selectedTaskIds = const {},
     this.executionLockedTaskId,
@@ -75,10 +81,17 @@ class ReplicationQueueState {
     bool clearExecutionLock = false,
   }) {
     return ReplicationQueueState(
-      tasks: tasks ?? this.tasks,
-      failedTasks: failedTasks ?? this.failedTasks,
-      completedTasks: completedTasks ?? this.completedTasks,
+      tasks: tasks == null ? this.tasks : List.unmodifiable(tasks),
+      failedTasks: failedTasks == null
+          ? this.failedTasks
+          : List.unmodifiable(failedTasks),
+      completedTasks: completedTasks == null
+          ? this.completedTasks
+          : List.unmodifiable(completedTasks),
       isLoading: isLoading ?? this.isLoading,
+      queueUnreadable: queueUnreadable,
+      failedTasksUnreadable: failedTasksUnreadable,
+      executionUnreadable: executionUnreadable,
       isSelectionMode: isSelectionMode ?? this.isSelectionMode,
       selectedTaskIds: selectedTaskIds ?? this.selectedTaskIds,
       executionLockedTaskId: clearExecutionLock
@@ -143,6 +156,8 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
   late final ReplicationQueuePersistence _persistence;
   final List<_EnqueueWatch> _enqueueWatches = [];
   int _clearRevision = 0;
+  String? _executionTaskId;
+  final _movingToFailed = <String>{};
 
   @override
   ReplicationQueueState build() {
@@ -153,48 +168,39 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
       liveState: () => (tasks: state.tasks, failedTasks: state.failedTasks),
     );
     ref.onDispose(_persistence.dispose);
-    ref.listen(localGenerationProvider, (_, computer) {
-      final owner = computer.queueTask;
-      if (owner != null && state.tasks.any((task) => task.id == owner)) {
-        setExecutionLock(owner);
-      }
-    });
+    ref.listen(localGenerationProvider, (_, computer) => _syncExecutionLock());
     // 同步加载持久化数据（Hive Box 已在启动 Splash 阶段打开并完成快照迁移）
     return _loadFromStorageSync();
   }
 
   /// 同步加载队列数据
   ReplicationQueueState _loadFromStorageSync() {
-    try {
-      final (:tasks, :failedTasks) = _persistence.load();
-      final savedTaskId = ref
-          .read(queueStateStorageProvider)
-          .loadExecutionState()
-          .currentTaskId;
-      final computerTaskId = ref.read(localGenerationProvider).queueTask;
-      final lockedTaskId = [
-        computerTaskId,
-        savedTaskId,
-        tasks
-            .where((task) => task.status == ReplicationTaskStatus.running)
-            .firstOrNull
-            ?.id,
-      ].whereType<String>().where(
-        (id) => tasks.any((task) => task.id == id),
-      ).firstOrNull;
+    final (:tasks, :failedTasks) = _persistence.load();
+    final executionStorage = ref.read(queueStateStorageProvider);
+    final savedTaskId = executionStorage.loadExecutionState().currentTaskId;
+    final computerTaskId = ref.read(localGenerationProvider).queueTask;
+    _executionTaskId =
+        [
+              computerTaskId,
+              savedTaskId,
+              tasks
+                  .where((task) => task.status == ReplicationTaskStatus.running)
+                  .firstOrNull
+                  ?.id,
+            ]
+            .whereType<String>()
+            .where((id) => tasks.any((task) => task.id == id))
+            .firstOrNull;
 
-      return ReplicationQueueState(
-        tasks: tasks,
-        failedTasks: failedTasks,
-        isLoading: false,
-        // 本地进程退出时电脑可能仍在执行，恢复后继续锁定原快照。
-        executionLockedTaskId: lockedTaskId,
-      );
-    } on AssertionError {
-      rethrow;
-    } catch (e) {
-      return const ReplicationQueueState(isLoading: false);
-    }
+    return ReplicationQueueState(
+      tasks: List.unmodifiable(tasks.map(_freezeTask)),
+      failedTasks: List.unmodifiable(failedTasks.map(_freezeTask)),
+      queueUnreadable: _persistence.queueUnreadable,
+      failedTasksUnreadable: _persistence.failedTasksUnreadable,
+      executionUnreadable: executionStorage.lastExecutionStateLoadUnreadable,
+      // 本地进程退出时电脑可能仍在执行，恢复后继续锁定原快照。
+      executionLockedTaskId: _executionTaskId,
+    );
   }
 
   /// 序列化持久化写入，避免运行状态变化与清空操作并发时旧快照回写。
@@ -204,6 +210,17 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
   Future<void> _saveFailedTasks() => _persistence.saveFailedTasks(
     List<ReplicationTask>.unmodifiable(state.failedTasks),
   );
+
+  static ReplicationTask _freezeTask(ReplicationTask task) {
+    final snapshot = task.generationSnapshot;
+    return snapshot == null
+        ? task
+        : task.copyWith(
+            generationSnapshot: ReplicationTaskGenerationSnapshot.freeze(
+              snapshot,
+            ),
+          );
+  }
 
   Future<EnqueueResult> addCurrentCanvas() async {
     final params = ref.read(generationParamsNotifierProvider);
@@ -226,7 +243,7 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
     if (task.prompt.trim().isEmpty && task.negativePrompt.trim().isEmpty) {
       throw const FormatException('缺少可提交的正向或负向提示词');
     }
-    if (!computer.acceptsSchemePrompt(
+    if (!computer.canvas.acceptsSchemePrompt(
       null,
       needsNegative: task.negativePrompt.trim().isNotEmpty,
     )) {
@@ -257,16 +274,26 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
 
   /// 先落盘快照图片再进入状态；图片落盘失败时状态不变。
   Future<EnqueueResult> _enqueue(List<ReplicationTask> tasks) async {
+    try {
+      _persistence.requireQueueWritable();
+    } on ReplicationQueueWriteException catch (failure) {
+      return EnqueueResult.withdrawn([
+        for (final task in tasks) task.id,
+      ], failure);
+    }
     if (tasks.any(
       (task) => queuedComputerSnapshot(task.generationSnapshot) == null,
     )) {
       throw const FormatException('队列任务缺少电脑工作流快照');
     }
-    if (!ReplicationQueuePersistence.needsIntern(tasks)) return _append(tasks);
+    final frozen = tasks.map(_freezeTask).toList();
+    if (!ReplicationQueuePersistence.needsIntern(frozen)) {
+      return _append(frozen);
+    }
     final clearRevision = _clearRevision;
     final InternedTasks interned;
     try {
-      interned = await _persistence.intern(tasks);
+      interned = await _persistence.intern(frozen);
     } on ReplicationQueueWriteException catch (failure) {
       return EnqueueResult.withdrawn([
         for (final task in tasks) task.id,
@@ -303,7 +330,13 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
     List<ReplicationTask> Function() tasksWithAdded,
   ) async {
     final ids = [for (final task in added) task.id];
-    final watch = _EnqueueWatch(ids.toSet());
+    final taskIds = ids.toSet();
+    if (taskIds.length != ids.length ||
+        state.tasks.any((task) => taskIds.contains(task.id)) ||
+        state.failedTasks.any((task) => taskIds.contains(task.id))) {
+      throw const FormatException('队列任务编号已存在');
+    }
+    final watch = _EnqueueWatch(taskIds);
     _enqueueWatches.add(watch);
     try {
       // 先登记再进状态：状态通知会同步触发监听方，执行引擎可能立刻改动这些任务
@@ -416,11 +449,17 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
 
   /// 执行引擎持有的任务变化时由引擎同步。
   void setExecutionLock(String? taskId) {
+    _executionTaskId = taskId;
+    _syncExecutionLock();
+  }
+
+  void _syncExecutionLock() {
     final computerTaskId = ref.read(localGenerationProvider).queueTask;
-    final lockedTaskId = computerTaskId != null &&
+    final lockedTaskId =
+        computerTaskId != null &&
             state.tasks.any((task) => task.id == computerTaskId)
         ? computerTaskId
-        : taskId;
+        : _executionTaskId;
     if (state.executionLockedTaskId == lockedTaskId) return;
     state = state.copyWith(
       executionLockedTaskId: lockedTaskId,
@@ -497,6 +536,7 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
 
   /// 清空队列
   Future<void> clear() async {
+    _persistence.requireQueueWritable();
     _clearRevision++;
     state = state.copyWith(
       tasks: [],
@@ -538,6 +578,19 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
     );
     await _saveToStorage();
     return true;
+  }
+
+  /// 某次结算已更新内存时，确认相同任务的移除也已写盘。
+  Future<void> confirmSettled(String taskId) async {
+    _persistence.requireQueueWritable();
+    final task = state.tasks.where((task) => task.id == taskId).firstOrNull;
+    if (task?.status == ReplicationTaskStatus.failed ||
+        _persistence.hasStoredTask(taskId)) {
+      if (state.failedTasks.any((failed) => failed.id == taskId)) {
+        await _saveFailedTasks();
+      }
+      await _saveToStorage();
+    }
   }
 
   void removeCompletedTask(String taskId) {
@@ -632,11 +685,13 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
       }
     }
     final tasks = List<ReplicationTask>.from(state.tasks);
-    tasks[taskIndex] = updatedTask.copyWith(
-      generationSnapshot: generationSnapshot,
-      status: ReplicationTaskStatus.pending,
-      startedAt: null,
-      completedAt: null,
+    tasks[taskIndex] = _freezeTask(
+      updatedTask.copyWith(
+        generationSnapshot: generationSnapshot,
+        status: ReplicationTaskStatus.pending,
+        startedAt: null,
+        completedAt: null,
+      ),
     );
 
     state = state.copyWith(tasks: tasks);
@@ -662,29 +717,62 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
   }
 
   /// 移入失败任务池
-  Future<void> moveToFailedPool(String taskId) async {
+  Future<void> moveToFailedPool(String taskId, {String? errorMessage}) async {
+    _persistence.requireQueueWritable();
+    _persistence.requireFailedTasksWritable();
     final task = state.tasks.where((task) => task.id == taskId).firstOrNull;
-    if (task == null) return;
+    if (task == null || !_movingToFailed.add(taskId)) return;
 
     _noteLeftPending(taskId);
     final failedTask = task.copyWith(
       status: ReplicationTaskStatus.failed,
       completedAt: DateTime.now(),
+      errorMessage: errorMessage ?? task.errorMessage,
     );
 
+    state = state.copyWith(failedTasks: [...state.failedTasks, failedTask]);
+    try {
+      // 普通队列写入仍须保留源任务，直到失败池确认收下它。
+      await _saveFailedTasks();
+    } on ReplicationQueueWriteException {
+      state = state.copyWith(
+        failedTasks: state.failedTasks
+            .where((task) => task.id != taskId)
+            .toList(),
+      );
+      rethrow;
+    } finally {
+      _movingToFailed.remove(taskId);
+    }
     state = state.copyWith(
-      tasks: state.tasks.where((t) => t.id != taskId).toList(),
-      failedTasks: [...state.failedTasks, failedTask],
+      tasks: state.tasks.where((task) => task.id != taskId).toList(),
+      selectedTaskIds: state.selectedTaskIds.difference({taskId}),
     );
-
     await _saveToStorage();
-    await _saveFailedTasks();
   }
 
   /// 从失败池重试任务（移到当前运行任务之后）。
-  Future<bool> retryFailedTask(String taskId) async {
+  Future<bool> retryFailedTask(String taskId) =>
+      _retryFailedTask(taskId, atEnd: false);
+
+  /// 从失败池重新入队（移到队尾）。
+  Future<bool> requeueFailedTask(String taskId) =>
+      _retryFailedTask(taskId, atEnd: true);
+
+  Future<bool> _retryFailedTask(String taskId, {required bool atEnd}) async {
+    _persistence.requireQueueWritable();
+    _persistence.requireFailedTasksWritable();
     final taskIndex = state.failedTasks.indexWhere((task) => task.id == taskId);
-    if (taskIndex < 0 || state.isFull) return false;
+    if (taskIndex < 0 || _movingToFailed.contains(taskId)) {
+      return false;
+    }
+    if (state.tasks.any((task) => task.id == taskId)) {
+      // 上一次重试已进入内存，继续写同一编号并清理失败池。
+      await _saveToStorage();
+      await removeFailedTask(taskId);
+      return true;
+    }
+    if (state.isFull) return false;
 
     final retriedTask = state.failedTasks[taskIndex].copyWith(
       status: ReplicationTaskStatus.pending,
@@ -698,55 +786,23 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
     }
 
     final tasks = List<ReplicationTask>.from(state.tasks);
-    tasks.insert(state.lockedPrefixLength, retriedTask);
-    state = state.copyWith(
-      tasks: tasks,
-      failedTasks: state.failedTasks
-          .where((task) => task.id != taskId)
-          .toList(),
-    );
-
+    tasks.insert(atEnd ? tasks.length : state.lockedPrefixLength, retriedTask);
+    state = state.copyWith(tasks: tasks);
     await _saveToStorage();
-    await _saveFailedTasks();
-    return true;
-  }
-
-  /// 从失败池重新入队（移到队尾）。
-  Future<bool> requeueFailedTask(String taskId) async {
-    final taskIndex = state.failedTasks.indexWhere((task) => task.id == taskId);
-    if (taskIndex < 0 || state.isFull) return false;
-
-    final requeuedTask = state.failedTasks[taskIndex].copyWith(
-      status: ReplicationTaskStatus.pending,
-      retryCount: 0,
-      errorMessage: null,
-      startedAt: null,
-      completedAt: null,
-    );
-    if (queuedComputerSnapshot(requeuedTask.generationSnapshot) == null) {
-      return false;
-    }
-
-    state = state.copyWith(
-      tasks: [...state.tasks, requeuedTask],
-      failedTasks: state.failedTasks
-          .where((task) => task.id != taskId)
-          .toList(),
-    );
-
-    await _saveToStorage();
-    await _saveFailedTasks();
+    await removeFailedTask(taskId);
     return true;
   }
 
   /// 清空失败任务池
   Future<void> clearFailedTasks() async {
+    _persistence.requireFailedTasksWritable();
     state = state.copyWith(failedTasks: []);
     await _saveFailedTasks();
   }
 
   /// 删除单个失败任务
   Future<void> removeFailedTask(String taskId) async {
+    _persistence.requireFailedTasksWritable();
     state = state.copyWith(
       failedTasks: state.failedTasks.where((t) => t.id != taskId).toList(),
     );
@@ -902,6 +958,27 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
           DuplicateTaskStatus.startedBeforeSaved,
       },
       enqueue: enqueue,
+    );
+  }
+}
+
+extension ComputerQueueSnapshot on LocalGenerationController {
+  Map<String, dynamic> prepareQueuedCanvas(
+    ImageWorkflowState workflow,
+    ImageParams params,
+  ) {
+    if (!connected) throw const FormatException('电脑未连接');
+    final request = canvas.prepareCanvas(workflow, params);
+    // 使用快照实际选中的工作流，避免再次按当前画布解析选型。
+    final model = models.firstWhere((model) => model.id == request.workflow);
+    return encodeComputerQueueSnapshot(
+      request,
+      target,
+      ImageParams(
+        prompt: params.prompt,
+        negativePrompt: params.negativePrompt,
+      ).toJson(),
+      model.canvas?.bindings,
     );
   }
 }

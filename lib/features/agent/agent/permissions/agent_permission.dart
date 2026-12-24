@@ -16,6 +16,7 @@ enum AgentPermissionDomain {
   web,
   file,
   externalActions,
+  highImpact,
 }
 
 /// Access granted to tools in one [AgentPermissionDomain].
@@ -30,6 +31,33 @@ enum AgentPermissionOperation {
   overwrite,
   move,
   execute,
+}
+
+enum AgentToolEffect {
+  query,
+  editCreation,
+  generationAndQueue,
+  manageResources,
+  highImpact,
+  configureApplication,
+}
+
+/// 工具可访问的对象。绑定创作目标可以是画布、独立作品或专用编辑器。
+enum AgentToolTarget {
+  application,
+  sharedCanvas,
+  boundCreation,
+  computerWorkflow,
+  computerTask,
+  generationQueue,
+  generatedImages,
+  promptLibrary,
+  localLibrary,
+  onlineLibrary,
+  skills,
+  web,
+  files,
+  externalApplication,
 }
 
 /// Action the caller must take before invoking a tool.

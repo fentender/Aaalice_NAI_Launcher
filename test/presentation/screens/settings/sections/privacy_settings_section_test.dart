@@ -12,7 +12,7 @@ import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/settings/providers/share_image_settings_provider.dart';
 import 'package:nai_launcher/features/settings/screens/settings/sections/privacy_settings_section.dart';
 import 'package:nai_launcher/features/settings/screens/settings/widgets/settings_card.dart';
-import 'package:nai_launcher/features/gallery/widgets/online_gallery/blacklist_settings_panel.dart';
+import 'package:nai_launcher/features/library/widgets/online_gallery/blacklist_settings_panel.dart';
 
 import '../../../../helpers/adaptive_panel_expectations.dart';
 
@@ -146,8 +146,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('保护模式'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Anlas 警告阈值'));
-    await tester.tap(find.text('Anlas 警告阈值'));
+    await tester.ensureVisible(find.text('限制生图频率'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('限制生图频率'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('生图间隔'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('生图间隔'));
     await tester.pumpAndSettle();
 
     final panel = find.byWidgetPredicate(
@@ -171,43 +176,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('两个数字编辑器保留校验与保存返回语义', (tester) async {
+  testWidgets('生图间隔编辑器保留校验与保存返回语义', (tester) async {
     await pumpSection(tester);
 
     await tester.ensureVisible(find.text('保护模式'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('保护模式'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Anlas 警告阈值'));
-    await tester.tap(find.text('Anlas 警告阈值'));
-    await tester.pumpAndSettle();
-    var panel = find.byWidgetPredicate(
-      (widget) =>
-          widget.key == const ValueKey('adaptive-centered-form') ||
-          widget.key == const ValueKey('adaptive-bottom-sheet'),
-    );
-    var editor = find.descendant(of: panel, matching: find.byType(TextField));
-    await tester.enterText(editor, '0');
-    await tester.tap(find.text('保存'));
-    await tester.pumpAndSettle();
-    expect(panel, findsOneWidget);
-    await tester.enterText(editor, '75');
-    await tester.tap(find.text('保存'));
-    await tester.pumpAndSettle();
-    expect(find.text('75 Anlas'), findsOneWidget);
-
     await tester.ensureVisible(find.text('限制生图频率'));
     await tester.tap(find.text('限制生图频率'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('生图间隔'));
     await tester.tap(find.text('生图间隔'));
     await tester.pumpAndSettle();
-    panel = find.byWidgetPredicate(
+    final panel = find.byWidgetPredicate(
       (widget) =>
           widget.key == const ValueKey('adaptive-centered-form') ||
           widget.key == const ValueKey('adaptive-bottom-sheet'),
     );
-    editor = find.descendant(of: panel, matching: find.byType(TextField));
+    final editor = find.descendant(of: panel, matching: find.byType(TextField));
+    await tester.enterText(editor, '0');
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+    expect(panel, findsOneWidget);
     await tester.enterText(editor, '3601');
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
@@ -215,6 +206,7 @@ void main() {
     await tester.enterText(editor, '30');
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
+    expect(panel, findsNothing);
     expect(find.text('30 秒'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -318,11 +310,6 @@ class _TestShareImageSettingsNotifier extends ShareImageSettingsNotifier {
   @override
   Future<void> setWatermarkForCopyAndDrag(bool value) async {
     state = state.copyWith(watermarkForCopyAndDrag: value);
-  }
-
-  @override
-  Future<void> setHighAnlasCostThreshold(int value) async {
-    state = state.copyWith(highAnlasCostThreshold: value);
   }
 
   @override

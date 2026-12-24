@@ -8,7 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../../../../core/utils/decoded_image_size.dart';
 import '../models/inpaint/inpaint_draft.dart';
 import 'inpaint_draft_repository.dart';
-import '../../../gallery/data/services/metadata/hash_calculator.dart';
+import '../../../library/data/services/metadata/hash_calculator.dart';
 
 /// Must decode every pixel: inspection relies on it to reject truncated images.
 typedef InpaintDraftImageSizeDecoder =

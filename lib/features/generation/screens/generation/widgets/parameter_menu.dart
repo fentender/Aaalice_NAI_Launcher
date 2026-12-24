@@ -4,10 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../../shared/adaptive/interaction_policy.dart';
-import '../../../../../shared/adaptive/window_size_class.dart';
-import '../../../../../shared/themes/core/layered_surface_style.dart';
-import '../../../../../shared/themes/creation_theme.dart';
+import '../../../../../design_system/layouts/interaction_policy.dart';
+import '../../../../../design_system/layouts/window_size_class.dart';
+import '../../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 
 double parameterExtent(BuildContext context) =>
@@ -129,7 +128,7 @@ class ParameterButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = CreationTheme.of(context).colorScheme;
+    final colors = Theme.of(context).colorScheme;
     final extent = parameterExtent(context);
     final foreground = emphasized ? colors.primary : colors.onSurface;
     final button = TextButton(
@@ -224,7 +223,7 @@ class ParameterChoice<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = CreationTheme.of(context).colorScheme;
+    final colors = Theme.of(context).colorScheme;
     return ParameterMenu(
       width: width * MediaQuery.textScalerOf(context).scale(14) / 14,
       button: (toggle) => ParameterButton(
@@ -351,7 +350,7 @@ class _ParameterMenuState extends State<ParameterMenu> {
   );
 
   Widget _overlay(BuildContext context, OverlayChildLayoutInfo info) {
-    final theme = CreationTheme.of(context);
+    final colors = Theme.of(context).colorScheme;
     final media = MediaQuery.of(context);
     final anchor = MatrixUtils.transformRect(
       info.childPaintTransform,
@@ -396,19 +395,16 @@ class _ParameterMenuState extends State<ParameterMenu> {
             },
             child: Focus(
               focusNode: _menuFocus,
-              child: Theme(
-                data: theme,
-                child: Material(
-                  color: overlaySurfaceColor(theme.colorScheme),
-                  elevation: 3,
-                  borderRadius: BorderRadius.circular(16),
-                  clipBehavior: Clip.antiAlias,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: math.max(0, up ? above : below),
-                    ),
-                    child: SingleChildScrollView(child: widget.content(_close)),
+              child: Material(
+                color: overlaySurfaceColor(colors),
+                elevation: 3,
+                borderRadius: BorderRadius.circular(16),
+                clipBehavior: Clip.antiAlias,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: math.max(0, up ? above : below),
                   ),
+                  child: SingleChildScrollView(child: widget.content(_close)),
                 ),
               ),
             ),

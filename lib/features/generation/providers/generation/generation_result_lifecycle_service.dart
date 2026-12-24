@@ -4,20 +4,23 @@ import 'dart:typed_data';
 import 'package:path/path.dart' as p;
 
 import '../../../../core/save_naming/image_save_naming.dart';
-import '../../../gallery/save_naming/save_name_context.dart';
+import '../../../library/save_naming/save_name_context.dart';
 import '../../../../core/utils/app_logger.dart';
-import '../../../gallery/utils/image_save_utils.dart';
+import '../../../library/utils/image_save_utils.dart';
 import '../../utils/nai_resolution_adapter.dart';
-import '../../../gallery/data/models/gallery/gallery_index_admission.dart';
-import '../../data/datasources/remote/local_image_api.dart';
+import '../../../library/data/models/gallery/gallery_index_admission.dart';
+import '../../../../infrastructure/gateway/local_image_api.dart';
 import '../../data/models/image/image_params.dart';
 import '../../../prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
-import '../../../gallery/data/services/gallery/gallery_image_file_deleter.dart';
-import '../../../gallery/data/services/image_metadata_service.dart';
-import '../../../gallery/data/services/metadata/local_generation_metadata.dart';
-import '../../../gallery/data/services/metadata/unified_metadata_parser.dart';
-import '../../../gallery/services/generation_history_storage_service.dart';
+import '../../../library/data/services/image_metadata_service.dart';
+import '../../../library/data/services/metadata/local_generation_metadata.dart';
+import '../../../library/data/services/metadata/unified_metadata_parser.dart';
+import '../../../library/services/gallery_image_lifecycle.dart';
+import '../../../library/services/generation_history_storage_service.dart';
 import 'generation_models.dart';
+
+export '../../../library/services/gallery_image_lifecycle.dart'
+    show SavedFileDeletionResult;
 
 class GenerationResultLifecycleDependencies {
   const GenerationResultLifecycleDependencies({
@@ -55,20 +58,6 @@ class GenerationSaveResult {
   final List<GeneratedImage> images;
   final List<String> savedPaths;
   final int systemGalleryExportFailureCount;
-}
-
-class SavedFileDeletionResult {
-  const SavedFileDeletionResult({
-    this.deletedPaths = const [],
-    this.failures = const {},
-    this.cleanupFailures = const {},
-    this.indexCleanupFailure,
-  });
-
-  final List<String> deletedPaths;
-  final Map<String, Object> failures;
-  final Map<String, Object> cleanupFailures;
-  final Object? indexCleanupFailure;
 }
 
 class GeneratedImageRemovalResult {
@@ -262,54 +251,14 @@ class GenerationResultLifecycleService {
     );
   }
 
-  /// 单个文件失败不阻断其余文件；只把真正删掉的路径移出图库索引。
-  Future<SavedFileDeletionResult> deleteSavedFiles(
-    Iterable<String> paths,
-  ) async {
-    final deleted = <String>[];
-    final failures = <String, Object>{};
-    final cleanupFailures = <String, Object>{};
-    for (final path in paths.toSet()) {
-      try {
-        if (await dependencies.deleteGalleryFile(path)) deleted.add(path);
-      } on GalleryImageCleanupException catch (error) {
-        deleted.add(path);
-        cleanupFailures[path] = error.cause;
-        AppLogger.w(
-          '删除后清理衍生登记失败: ${error.cause.runtimeType}',
-          'GenerationResultLifecycle',
-        );
-      } on FileSystemException catch (error) {
-        AppLogger.w(
-          '删除生成结果的图库文件失败: ${error.runtimeType}',
-          'GenerationResultLifecycle',
-        );
-        failures[path] = error;
-      }
-    }
-    Object? indexCleanupFailure;
-    if (deleted.isNotEmpty) {
-      try {
-        await dependencies.removeGalleryImages(deleted);
-      } on Exception catch (error) {
-        indexCleanupFailure = error;
-      } on StateError catch (error) {
-        indexCleanupFailure = error;
-      }
-    }
-    if (indexCleanupFailure != null) {
-      AppLogger.w(
-        '删除后更新图库记录失败: ${indexCleanupFailure.runtimeType}',
-        'GenerationResultLifecycle',
+  /// 生成历史不拥有已不存在的路径，只清理本次实际删除的文件索引。
+  Future<SavedFileDeletionResult> deleteSavedFiles(Iterable<String> paths) =>
+      deleteGalleryOriginals(
+        paths,
+        deleteFile: dependencies.deleteGalleryFile,
+        removeFromIndex: dependencies.removeGalleryImages,
+        reconcileMissing: false,
       );
-    }
-    return SavedFileDeletionResult(
-      deletedPaths: List.unmodifiable(deleted),
-      failures: Map.unmodifiable(failures),
-      cleanupFailures: Map.unmodifiable(cleanupFailures),
-      indexCleanupFailure: indexCleanupFailure,
-    );
-  }
 
   (int, int)? _resolveImageSize(Uint8List bytes, {int? width, int? height}) {
     final encoded = NaiResolutionAdapter.readImageSize(bytes);

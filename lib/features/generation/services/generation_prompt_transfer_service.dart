@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/api_constants.dart';
-import '../../gallery/data/models/online_gallery/ai_tag_generation_info.dart';
-import '../providers/generation/resolved_canvas_prompt_provider.dart';
+import '../../library/data/models/online_gallery/ai_tag_generation_info.dart';
+import '../../creation/application/canvas_prompt_state.dart';
 import '../providers/image_generation_provider.dart';
 import '../../prompt/providers/pending_prompt_provider.dart';
 import '../../prompt/services/prompt_formatting_policy.dart';
@@ -194,24 +194,38 @@ class GenerationPromptTransferService {
     required String negative,
     required bool resolved,
   }) {
-    final prompts = _ref.read(resolvedCanvasPromptProvider.notifier);
+    final prompts = _ref.read(canvasPromptProvider.notifier);
     final nextPositive = resolved ? positive : normalize(positive.trim());
     final nextNegative = resolved ? negative : normalize(negative.trim());
-    prompts.checkReplacement(positive: nextPositive, negative: nextNegative);
-    _ref.read(pendingPromptNotifierProvider.notifier).clear();
-    prompts.usePrompt(
+    final next = prompts.requireReplacement(
       positive: nextPositive,
       negative: nextNegative,
-      resolved: resolved,
+    );
+    _ref.read(pendingPromptNotifierProvider.notifier).clear();
+    prompts.commit(
+      next,
+      resolvedPositive: resolved ? nextPositive : null,
+      resolvedNegative: resolved ? nextNegative : null,
+      persist: false,
     );
   }
 
-  void replaceMainPrompt({
+  bool replaceMainPrompt({
     required String prompt,
     String? negativePrompt,
     GenerationTransferConfiguration? configuration,
     Set<GenerationTransferSetting>? configurationSettings,
   }) {
+    final prompts = _ref.read(canvasPromptProvider.notifier);
+    final positive = prompt.trim();
+    final negative = negativePrompt?.trim();
+    final check = prompts.checkPromptsEdit(
+      positive: positive.isEmpty ? null : normalize(positive),
+      negative: negative == null || negative.isEmpty
+          ? null
+          : normalize(negative),
+    );
+    if (check.violation != null) return false;
     _ref.read(pendingPromptNotifierProvider.notifier).clear();
     final notifier = _ref.read(generationParamsNotifierProvider.notifier);
     if (configuration != null) {
@@ -259,15 +273,8 @@ class GenerationPromptTransferService {
       }
     }
 
-    final positive = prompt.trim();
-    if (positive.isNotEmpty) {
-      notifier.updatePrompt(normalize(positive));
-    }
-
-    final negative = negativePrompt?.trim();
-    if (negative != null && negative.isNotEmpty) {
-      notifier.updateNegativePrompt(normalize(negative));
-    }
+    prompts.commit(check.draft!);
+    return true;
   }
 
   /// 外部来源可能是 SD 语法，转换常开；格式化与补空格按用户设置。

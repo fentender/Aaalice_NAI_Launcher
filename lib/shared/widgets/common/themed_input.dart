@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../utils/localization_extension.dart';
-import '../../adaptive/interaction_policy.dart';
+import '../../../design_system/layouts/interaction_policy.dart';
 import 'input_surface_container.dart';
 import 'input_surface_decoration.dart';
 import 'themed_confirm_dialog.dart';

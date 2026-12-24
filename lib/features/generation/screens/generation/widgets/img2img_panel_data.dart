@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import '../../../providers/generation/image_workflow_controller.dart';
+import '../../../../creation/application/image_workflow_controller.dart';
 import '../../../providers/generation/generation_params_selectors.dart';
 
 /// Immutable snapshot consumed by the img2img presentation widgets.

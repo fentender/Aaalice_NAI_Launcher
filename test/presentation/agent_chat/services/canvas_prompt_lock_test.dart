@@ -1,16 +1,17 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/agent/agent/agent_types.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/creation_command.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/prompt_toolbox.dart';
-import 'package:nai_launcher/features/artwork/canvas_prompt_state.dart';
+import 'package:nai_launcher/features/creation/agent_chat/services/creation_command.dart';
+import 'package:nai_launcher/features/prompt/agent_chat/services/prompt_toolbox.dart';
+import 'package:nai_launcher/features/creation/application/canvas_prompt_state.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/studio_editor.dart';
-import 'package:nai_launcher/features/artwork/studio_draft.dart';
-import 'package:nai_launcher/features/artwork/studio_library.dart';
+import 'package:nai_launcher/features/prompt/domain/studio_draft.dart';
+import 'package:nai_launcher/features/prompt/application/studio_library.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
@@ -36,16 +37,6 @@ class _InMemoryGenerationParamsNotifier extends GenerationParamsNotifier {
 
   @override
   ImageParams build() => _initial;
-
-  @override
-  void updatePrompt(String prompt) {
-    state = state.copyWith(prompt: prompt);
-  }
-
-  @override
-  void updateNegativePrompt(String negativePrompt) {
-    state = state.copyWith(negativePrompt: negativePrompt);
-  }
 }
 
 class _FakeLocalGenerationController extends LocalGenerationController {
@@ -53,22 +44,17 @@ class _FakeLocalGenerationController extends LocalGenerationController {
     super.ref, {
     String? selection,
     Set<String> pinned = const {},
-  }) : _currentSelection = selection,
-       _pinned = pinned;
-
-  String? _currentSelection;
-  final Set<String> _pinned;
-
-  @override
-  String? get selection => _currentSelection;
-
-  @override
-  Set<String> get pinnedTerms => _pinned;
-
-  void switchModel(String? next) {
-    _currentSelection = next;
-    notifyListeners();
+  }) {
+    if (selection != null) unawaited(canvas.selectCanvas(selection));
+    for (final term in pinned) {
+      canvas.toggleTerm(term);
+    }
   }
+
+  @override
+  Future<void> persistCanvasSelection(String selection) async {}
+
+  void switchModel(String next) => unawaited(canvas.selectCanvas(next));
 }
 
 class _FixedModelCanvasPromptNotifier extends CanvasPromptNotifier {
@@ -77,30 +63,6 @@ class _FixedModelCanvasPromptNotifier extends CanvasPromptNotifier {
   @override
   String? currentModelKey() => fakeModel;
 
-  @override
-  CanvasPromptSnapshot currentSnapshot() {
-    final base = super.currentSnapshot();
-    return CanvasPromptSnapshot(
-      draft: base.draft,
-      published: base.published,
-      model: fakeModel,
-    );
-  }
-
-  @override
-  CanvasPromptSnapshot sync() {
-    final base = super.sync();
-    if (base.model != fakeModel) {
-      final updated = CanvasPromptSnapshot(
-        draft: base.draft,
-        published: base.published,
-        model: fakeModel,
-      );
-      state = updated;
-      return updated;
-    }
-    return base;
-  }
 }
 
 void main() {
@@ -144,7 +106,7 @@ void main() {
 
       // Lock "red hair" (positive) and "bad hands" (negative)
       final notifier = container.read(canvasPromptProvider.notifier);
-      var draft = notifier.sync().draft;
+      var draft = notifier.currentSnapshot().draft;
       final redHair = draft.words.firstWhere((w) => w.label == 'red hair');
       final badHands = draft.words.firstWhere((w) => w.label == 'bad hands');
       draft = draft.toggle(redHair).toggle(badHands);
@@ -227,7 +189,7 @@ void main() {
       expect(notifier.lockedSummary().positive, ['red hair']);
 
       // Manual unlock allows subsequent removal
-      var unlocked = notifier.sync().draft;
+      var unlocked = notifier.currentSnapshot().draft;
       final lockedWord = unlocked.words.firstWhere(
         (w) => w.label == 'red hair',
       );
@@ -260,7 +222,7 @@ void main() {
         ]),
       ]);
       final notifier = container.read(canvasPromptProvider.notifier);
-      final draft = notifier.sync().draft.useLibrary(library).toggleGroup(0, 0);
+      final draft = notifier.currentSnapshot().draft.useLibrary(library).toggleGroup(0, 0);
       notifier.commit(draft);
 
       // Appending a term classified into the locked outfit group is rejected
@@ -301,7 +263,7 @@ void main() {
       addTearDown(container.dispose);
 
       final notifier = container.read(canvasPromptProvider.notifier);
-      final initial = notifier.sync().draft;
+      final initial = notifier.currentSnapshot().draft;
       final blueEyes = initial.words.firstWhere((w) => w.label == 'blue eyes');
       notifier.commit(initial.toggle(blueEyes));
 
@@ -310,7 +272,7 @@ void main() {
       (container.read(localGenerationProvider)
               as _FakeLocalGenerationController)
           .switchModel('model-b');
-      final afterSwitch = notifier.sync();
+      final afterSwitch = notifier.currentSnapshot();
       expect(afterSwitch.model, 'model-b');
       expect(notifier.lockedSummary().positive, ['blue eyes']);
 
@@ -378,7 +340,7 @@ void main() {
       );
       addTearDown(container.dispose);
       final notifier = container.read(canvasPromptProvider.notifier);
-      var draft = notifier.sync().draft;
+      var draft = notifier.currentSnapshot().draft;
       draft = draft
           .toggle(draft.words.firstWhere((w) => w.label == 'red hair'))
           .toggle(draft.words.firstWhere((w) => w.label == 'bad hands'));
@@ -530,7 +492,7 @@ void main() {
 
       // Lock "red hair" in shared state (same operation as StudioEditor toggle)
       final notifier = container.read(canvasPromptProvider.notifier);
-      final current = notifier.sync().draft;
+      final current = notifier.currentSnapshot().draft;
       final redHair = current.words.firstWhere((w) => w.label == 'red hair');
       notifier.commit(current.toggle(redHair));
       await tester.pump();

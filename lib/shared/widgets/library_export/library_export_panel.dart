@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../adaptive/compact_control_metrics.dart';
-import '../../adaptive/interaction_policy.dart';
+import '../../../design_system/layouts/compact_control_metrics.dart';
+import '../../../design_system/layouts/interaction_policy.dart';
 import 'library_selection_controller.dart';
 
 /// 选择列表的滚动归属。

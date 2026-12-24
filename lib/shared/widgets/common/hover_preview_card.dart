@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../utils/localization_extension.dart';
-import '../../themes/core/layered_surface_style.dart';
+import '../../../design_system/theme/core/layered_surface_style.dart';
 
 /// 悬浮预览卡片组件
 ///

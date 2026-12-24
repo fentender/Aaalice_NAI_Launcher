@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/derivatives/derivative_registry.dart';
-import 'package:nai_launcher/features/gallery/derivatives/derivative_render.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/gallery_index_admission.dart';
+import 'package:nai_launcher/features/library/derivatives/derivative_registry.dart';
+import 'package:nai_launcher/features/library/derivatives/derivative_render.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/gallery_index_admission.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/gallery/screens/derivatives/derivative_copy_saver.dart';
+import 'package:nai_launcher/features/library/screens/derivatives/derivative_copy_saver.dart';
 
 import 'editor_exit.dart';
 import 'pending_derivative_copy_saver.dart';

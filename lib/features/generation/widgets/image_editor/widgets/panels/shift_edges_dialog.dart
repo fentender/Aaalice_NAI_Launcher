@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../utils/inpaint_outpaint_utils.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
-import '../../../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../../../shared/widgets/common/themed_input.dart';
 
 class ShiftEdgesResult {

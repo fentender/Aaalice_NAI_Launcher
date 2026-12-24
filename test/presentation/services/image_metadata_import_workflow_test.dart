@@ -6,21 +6,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/features/gallery/utils/image_save_utils.dart';
+import 'package:nai_launcher/features/library/utils/image_save_utils.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_entry.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/nai_image_metadata.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart'
     show ImageParams;
-import 'package:nai_launcher/features/gallery/data/models/metadata/metadata_import_options.dart';
+import 'package:nai_launcher/features/library/data/models/metadata/metadata_import_options.dart';
 import 'package:nai_launcher/features/prompt/data/services/fixed_tag/fixed_tag_usage_record_store.dart';
-import 'package:nai_launcher/features/gallery/data/services/image_metadata_service.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata_import_selection_store.dart';
+import 'package:nai_launcher/features/library/data/services/image_metadata_service.dart';
+import 'package:nai_launcher/features/library/data/services/metadata_import_selection_store.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/gallery/services/image_metadata_import_workflow.dart';
+import 'package:nai_launcher/features/library/presentation/image_metadata_import_workflow.dart';
 import 'package:nai_launcher/mobile/presentation/services/mobile_image_metadata_importer.dart';
 import 'package:nai_launcher/features/prompt/utils/fixed_tag_import_resolution.dart';
-import 'package:nai_launcher/features/gallery/utils/metadata_import_coordinator.dart';
+import 'package:nai_launcher/features/library/utils/metadata_import_coordinator.dart';
 
 import '../../helpers/content_hash.dart';
 import '../../helpers/image_metadata_service_sandbox.dart';

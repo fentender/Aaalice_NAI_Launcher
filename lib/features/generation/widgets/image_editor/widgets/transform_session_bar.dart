@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../../design_system/theme/core/layered_surface_style.dart';
 import '../core/editor_state.dart';
 
 /// 自由变换进行中时浮在画布底部的取消与应用，不依赖键盘也能结束变换

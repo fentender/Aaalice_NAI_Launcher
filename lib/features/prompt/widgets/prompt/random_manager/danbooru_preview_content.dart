@@ -4,7 +4,7 @@ import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
 import '../../../providers/danbooru_preview_provider.dart';
 import '../../../../../shared/widgets/common/hover_preview_card.dart';
-import '../../../../../shared/widgets/common/translated_tag_text.dart';
+import '../translated_tag_text.dart';
 
 /// Tag Group 预览内容组件
 class TagGroupPreviewContent extends ConsumerWidget {

@@ -8,9 +8,9 @@ import '../../../data/models/tag_library/tag_library_category.dart';
 import '../../../data/models/tag_library/tag_library_entry.dart';
 import '../../../data/services/tag_library_io_service.dart';
 
-import '../../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
-import '../../../../../shared/widgets/common/translated_tag_text.dart';
+import '../../../widgets/prompt/translated_tag_text.dart';
 import '../../../../../shared/widgets/library_export/library_export_controls.dart';
 import '../../../../../shared/widgets/library_export/library_export_panel.dart';
 import '../../../../../shared/widgets/library_export/library_selection_controller.dart';

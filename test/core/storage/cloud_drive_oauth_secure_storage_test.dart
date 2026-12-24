@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nai_launcher/features/settings/cloud_sync/oauth/cloud_drive_oauth_models.dart';
 import 'package:nai_launcher/features/settings/cloud_sync/oauth/cloud_drive_oauth_secure_store.dart';
-import 'package:nai_launcher/core/storage/secure_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/secure_storage_service.dart';
 
 void main() {
   test(

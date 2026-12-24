@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../core/storage/local_storage_service.dart';
-import '../../../shared/themes/app_theme.dart';
+import '../../../infrastructure/storage/local_storage_service.dart';
+import '../../../design_system/theme/app_theme.dart';
 
 part 'theme_provider.g.dart';
 

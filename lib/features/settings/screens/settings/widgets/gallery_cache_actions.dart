@@ -3,12 +3,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../gallery/database/datasources/gallery_data_source.dart';
+import '../../../../library/database/datasources/gallery_data_source.dart';
 import '../../../../../core/utils/app_logger.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../gallery/data/repositories/gallery_folder_repository.dart';
-import '../../../../gallery/data/services/gallery/index.dart';
-import '../../../../gallery/providers/local_gallery_provider.dart';
+import '../../../../library/data/repositories/gallery_folder_repository.dart';
+import '../../../../library/data/services/gallery/index.dart';
+import '../../../../library/providers/local_gallery_provider.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
 import '../../../../../shared/widgets/common/themed_confirm_dialog.dart';
 import 'cache_statistics_tile.dart';

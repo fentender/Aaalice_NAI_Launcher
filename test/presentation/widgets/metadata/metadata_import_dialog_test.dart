@@ -6,12 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/prompt/autocomplete/tag_translation_lookup.dart';
 import 'package:nai_launcher/core/constants/api_constants.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/features/gallery/data/models/metadata/metadata_import_options.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/library/data/models/metadata/metadata_import_options.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/prompt/utils/fixed_tag_import_resolution.dart';
-import 'package:nai_launcher/shared/widgets/common/translated_tag_text.dart';
-import 'package:nai_launcher/features/gallery/widgets/metadata/metadata_import_dialog.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/translated_tag_text.dart';
+import 'package:nai_launcher/features/library/widgets/metadata/metadata_import_dialog.dart';
 
 void main() {
   Future<void> pumpAndOpenDialog(

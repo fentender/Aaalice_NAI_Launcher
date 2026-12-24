@@ -2,7 +2,7 @@ import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 import 'package:flutter/material.dart';
 
 import '../../utils/localization_extension.dart';
-import '../../adaptive/adaptive_presenter.dart';
+import '../../../design_system/layouts/adaptive_presenter.dart';
 import 'adaptive_dialog_frame.dart';
 
 /// Emoji 选择器对话框

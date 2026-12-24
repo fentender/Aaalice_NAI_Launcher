@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:nai_launcher/shared/router/app_routes.dart';
+import 'package:nai_launcher/app/routing/app_routes.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import 'agent_chat_session_picker.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../settings/screens/settings/settings_screen.dart';
 import '../../../../shared/widgets/common/workspace_panel_header.dart';
@@ -272,7 +272,7 @@ class AgentChatHeader extends StatelessWidget {
       children: [
         Icon(icon, size: 20, color: color),
         const SizedBox(width: 12),
-        Expanded(child: Text(label, maxLines: 1)),
+        Expanded(child: Text(label)),
       ],
     ),
   );

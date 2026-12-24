@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../autocomplete/tag_translation_lookup.dart';
-import '../../../../core/database/database_error_summary.dart';
+import '../../../../infrastructure/database/database_error_summary.dart';
 import '../../../../core/utils/app_logger.dart';
 
 enum PromptTranslationStatus { pending, translated, missing, failed }

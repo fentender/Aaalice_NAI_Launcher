@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
 import 'package:nai_launcher/features/agent/agent_chat/widgets/workspace_assistant.dart';
-import 'package:nai_launcher/features/generation/data/datasources/remote/local_image_api.dart';
+import 'package:nai_launcher/infrastructure/gateway/local_image_api.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_snapshot_blobs.dart';
@@ -452,7 +452,9 @@ class _MemoryLocalStorageService extends LocalStorageService {
 }
 
 class _QueueTestComputer extends LocalGenerationController {
-  _QueueTestComputer(super.ref);
+  _QueueTestComputer(super.ref) {
+    unawaited(canvas.selectCanvas('test-model'));
+  }
 
   @override
   bool get connected => true;
@@ -461,7 +463,7 @@ class _QueueTestComputer extends LocalGenerationController {
   String get target => 'pc';
 
   @override
-  String? get selection => 'test-model';
+  Future<void> persistCanvasSelection(String selection) async {}
 
   @override
   final models = [
@@ -516,9 +518,4 @@ class _QueueTestComputer extends LocalGenerationController {
       }),
   ];
 
-  @override
-  List<LocalImageModel> canvasWorkflows(String operation) => [
-    for (final model in models)
-      if (model.canvas?.operation == operation) model,
-  ];
 }

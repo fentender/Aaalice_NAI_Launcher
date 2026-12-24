@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../themes/theme_extension.dart';
+import '../../../design_system/theme/theme_extension.dart';
 
 /// 低对比结构分隔线。
 ///

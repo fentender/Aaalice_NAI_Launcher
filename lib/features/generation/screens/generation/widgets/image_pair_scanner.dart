@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
-import '../../../../../core/platform/image_file_picker.dart';
+import '../../../../../infrastructure/platform/image_file_picker.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../data/datasources/remote/image_peer.dart';
+import '../../../../../infrastructure/gateway/image_peer.dart';
 
 class ImagePairScanner extends StatefulWidget {
   const ImagePairScanner({super.key});

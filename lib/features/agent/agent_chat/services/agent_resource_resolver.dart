@@ -6,14 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../agent/resources/agent_chat_resource_reference.dart';
 import '../../agent/resources/agent_chat_resource_reference_codec.dart';
-import '../../../gallery/cache/online_gallery_image_cache_manager.dart';
-import '../../../../shared/database/database_providers.dart';
-import '../../../gallery/data/models/online_gallery/gallery_item.dart';
+import '../../../library/cache/online_gallery_image_cache_manager.dart';
+import '../../../../app/composition/database/database_providers.dart';
+import '../../../library/data/models/online_gallery/gallery_item.dart';
 import '../../../prompt/providers/fixed_tags_provider.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../../generation/data/services/inpaint_draft_file_repository.dart';
 import '../../../generation/data/services/inpaint_draft_repository.dart';
-import '../../../gallery/providers/online_gallery_provider.dart';
+import '../../../library/providers/online_gallery_provider.dart';
 import '../../../prompt/providers/tag_library_page_provider.dart';
 import 'generation_image_resource.dart';
 import 'online_gallery_item_lookup.dart';

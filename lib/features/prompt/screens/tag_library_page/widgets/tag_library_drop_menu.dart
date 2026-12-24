@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
-import '../../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../../shared/adaptive/content_sized_adaptive_form.dart';
+import '../../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../../design_system/layouts/content_sized_adaptive_form.dart';
 
 /// 词库拖拽操作类型
 enum TagLibraryDropAction {

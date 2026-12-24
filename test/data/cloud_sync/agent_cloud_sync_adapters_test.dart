@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/agent/agent/harness/harness_types.dart';
 import 'package:nai_launcher/features/agent/agent/skill_catalog.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/agent/data/cloud_sync/agent_cloud_sync_adapters.dart';
 import 'package:nai_launcher/features/settings/data/cloud_sync/cloud_sync_data_adapter.dart';
 import 'package:nai_launcher/features/agent/data/models/agent/agent_settings.dart';

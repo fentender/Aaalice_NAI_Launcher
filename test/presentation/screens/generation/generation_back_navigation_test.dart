@@ -7,11 +7,11 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/core/platform/platform_capabilities.dart';
-import 'package:nai_launcher/features/artwork/studio_library.dart';
+import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
+import 'package:nai_launcher/features/prompt/application/studio_library.dart';
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/generation/providers/generation/image_card_selection_provider.dart';
+import 'package:nai_launcher/features/generation/presentation/providers/image_card_selection_provider.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/shared/providers/layout_state_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/prompt_maximize_provider.dart';
@@ -67,6 +67,61 @@ void main() {
     );
 
     expect(await _systemBack(tester), isFalse);
+    await _disposeGeneration(tester);
+  });
+
+  testWidgets('手机系统返回先关闭生成设置菜单，再交还路由', (tester) async {
+    await _pumpGeneration(tester, const Size(360, 760));
+    final settings = find.byTooltip('Generation settings');
+    final autoSave = find.text('Auto-save to library');
+
+    await tester.tap(settings);
+    await tester.pumpAndSettle();
+    expect(autoSave, findsOneWidget);
+
+    expect(await _systemBack(tester), isTrue);
+    expect(autoSave, findsNothing);
+    expect(settings, findsOneWidget);
+    expect(await _systemBack(tester), isFalse);
+    await _disposeGeneration(tester);
+  });
+
+  testWidgets('手机空画布只显示一次离线原因并可打开完整详情', (tester) async {
+    await _pumpGeneration(tester, const Size(360, 760));
+    const reason = 'PC offline. Start TheWorld on your PC and try again.';
+    expect(find.text(reason), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('canvas-offline-details')));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text(reason),
+      ),
+      findsOneWidget,
+    );
+    expect(await _systemBack(tester), isTrue);
+    expect(find.byType(AlertDialog), findsNothing);
+    await _disposeGeneration(tester);
+  });
+
+  testWidgets('320 宽三倍字号空态完整显示，并保留提示词与离线详情入口', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pumpGeneration(tester, const Size(320, 625));
+    final placeholder = find.text('No image');
+    final launcher = find.byKey(
+      const ValueKey('generation-collapsed-prompt-launcher'),
+    );
+    expect(placeholder.hitTestable(), findsOneWidget);
+    expect(
+      tester.getBottomLeft(placeholder).dy,
+      lessThan(tester.getTopLeft(launcher).dy),
+    );
+    expect(launcher.hitTestable(), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('canvas-offline-details')).hitTestable(),
+      findsOneWidget,
+    );
     await _disposeGeneration(tester);
   });
 

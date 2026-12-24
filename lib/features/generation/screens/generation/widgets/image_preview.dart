@@ -1,14 +1,14 @@
-import '../../../providers/generation/image_card_selection_provider.dart';
+import '../../../presentation/providers/image_card_selection_provider.dart';
 import '../../../../../shared/selection/card_selection_scope.dart';
-import '../../../../../shared/widgets/common/image_card_batch_scope.dart';
-import '../../../../../shared/widgets/common/image_card_context_menu.dart';
+import '../../../../library/widgets/image_card/image_card_batch_scope.dart';
+import '../../../../library/widgets/image_card/image_card_context_menu.dart';
 import '../../../../artwork/screens/generation/studio_dock.dart';
-import '../../../../gallery/widgets/bulk_action_bar.dart';
-import '../services/generated_image_file_link.dart';
-import '../services/generation_image_batch_actions.dart';
-import '../services/generation_image_deletion.dart';
-import '../services/generation_detail_data.dart';
-import '../services/generation_save_service.dart';
+import '../../../../library/widgets/bulk_action_bar.dart';
+import '../../../../library/services/generated_image_file_link.dart';
+import '../../../../../app/composition/workflows/generation_image_batch_actions.dart';
+import '../../../../library/presentation/generation_image_deletion.dart';
+import '../../../../../app/composition/workflows/generation_detail_data.dart';
+import '../../../../library/presentation/generation_save_service.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_postprocess_phase.dart';
 import 'dart:async';
 import 'dart:io';
@@ -19,17 +19,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../../../core/platform/platform_capabilities.dart';
+import '../../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../settings/shortcuts/default_shortcuts.dart';
 import '../../../../settings/shortcuts/shortcut_manager.dart';
 import '../../../../../core/utils/app_logger.dart';
 import '../../../../../core/utils/file_explorer_utils.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../gallery/data/models/gallery/nai_image_metadata.dart';
+import '../../../../library/data/models/gallery/nai_image_metadata.dart';
 import '../../../data/models/image/image_stream_chunk.dart';
 import '../../../../prompt/providers/alias_resolver_service.dart';
-import '../../../../gallery/data/services/image_metadata_service.dart';
-import '../../../../../shared/adaptive/window_size_class.dart';
+import '../../../../library/data/services/image_metadata_service.dart';
+import '../../../../../design_system/layouts/window_size_class.dart';
 import '../../../providers/generation/generation_params_selectors.dart';
 import '../../../providers/generation/image_generation_selectors.dart';
 import '../../../providers/generation/generation_view_state_provider.dart';
@@ -38,29 +38,30 @@ import '../../../../settings/providers/history_click_behavior_provider.dart';
 import '../../../../prompt/providers/fixed_tags_provider.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../providers/generation/local_generation_controller.dart';
+import '../../../../creation/application/image_workflow_controller.dart';
 import '../../../../settings/providers/preview_transparency_provider.dart';
 import '../../../../prompt/providers/reverse_prompt_provider.dart';
 import '../../../../prompt/providers/tag_library_page_provider.dart';
 import '../../../../settings/providers/shortcuts_provider.dart';
-import '../../../services/image_workflow_launcher.dart';
+import '../../../../../app/composition/workflows/image_workflow_launcher.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/image_operation.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
-import '../../../../../shared/widgets/common/draggable_memory_image.dart';
-import '../../../../../shared/widgets/common/image_detail/image_detail_viewer.dart';
-import '../../../../../shared/widgets/common/image_detail/components/detail_image_page.dart';
-import '../../../../../shared/widgets/common/selectable_image_card.dart';
+import '../../../../library/widgets/image_card/draggable_memory_image.dart';
+import '../../../../library/widgets/image_detail/image_detail_viewer.dart';
+import '../../../../library/widgets/image_detail/components/detail_image_page.dart';
+import '../../../../library/widgets/image_card/selectable_image_card.dart';
 import '../../../../../shared/widgets/common/image_viewport_surface.dart';
 import '../../../../../shared/widgets/common/transparency_background.dart';
 import '../../../widgets/image_editor/image_editor_screen.dart';
 import '../../../../prompt/utils/fixed_tag_metadata_matcher.dart';
 import '../../../utils/generation_error_l10n.dart';
-import '../../../../gallery/utils/image_detail_opener.dart';
+import '../../../../library/utils/image_detail_opener.dart';
 import '../../../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../../../desktop/presentation/utils/krita_send_helper.dart';
 import '../../../../prompt/screens/tag_library_page/widgets/entry_add_dialog.dart';
 import '../../../../../shared/widgets/common/image_card_size.dart';
 import '../../../../../shared/widgets/common/image_comparison_toolbar.dart';
-import '../../../../../shared/widgets/common/image_comparison_view.dart';
+import '../../../../library/widgets/image_card/image_comparison_view.dart';
 import 'preview_info_bar.dart';
 
 class PreviewNavShortcuts extends ConsumerWidget {
@@ -121,11 +122,13 @@ class ImagePreviewWidget extends ConsumerStatefulWidget {
     this.immersive = false,
     this.previewOnly = false,
     this.canvas = false,
+    this.showOfflineReason = true,
     this.openChat,
   });
   final bool immersive;
   final bool previewOnly;
   final bool canvas;
+  final bool showOfflineReason;
   final VoidCallback? openChat;
 
   static EdgeInsets _paddingFor(double width) => EdgeInsets.fromLTRB(
@@ -673,15 +676,16 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
 
   Widget _buildEmptyState(ThemeData theme, BuildContext context) {
     final offline =
+        widget.showOfflineReason &&
         canvas &&
         ref.watch(
           localGenerationProvider.select(
-            (pc) =>
-                (!pc.connected || pc.phase == LocalPhase.offline),
+            (pc) => (!pc.connected || pc.phase == LocalPhase.offline),
           ),
         );
     // 短横屏或预览区高度紧张（如大字号+离线提示）时采用紧凑态，避免空态滚动吞掉上滑手势。
-    final screenCompact = widget.immersive && MediaQuery.sizeOf(context).height < 420;
+    final screenCompact =
+        widget.immersive && MediaQuery.sizeOf(context).height < 420;
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact =
@@ -689,6 +693,34 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
             (widget.immersive &&
                 constraints.hasBoundedHeight &&
                 constraints.maxHeight < 220);
+        if (widget.immersive &&
+            canvas &&
+            !widget.showOfflineReason &&
+            (constraints.maxHeight < 120 ||
+                constraints.maxWidth < 400 &&
+                    MediaQuery.textScalerOf(context).scale(16) >= 32)) {
+          return Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                Icon(
+                  Icons.image_outlined,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                Flexible(
+                  child: Text(
+                    context.l10n.detail_noImage,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
         final content = SingleChildScrollView(
           padding: EdgeInsets.symmetric(
             horizontal: 16,
@@ -701,7 +733,9 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
               Icon(
                 Icons.image_outlined,
                 size: compact ? 36 : 80,
-                color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
+                color: theme.colorScheme.onSurfaceVariant.withValues(
+                  alpha: 0.65,
+                ),
               ),
               SizedBox(height: compact ? 4 : 16),
               Text(
@@ -1075,7 +1109,6 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
       );
     }
     if (!context.mounted) return;
-    
   }
 
   Future<void> _sendPreviewImageToReversePrompt(
@@ -1102,7 +1135,9 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
     BuildContext context,
     GeneratedImage image,
   ) {
-    ImageWorkflowLauncher.openImageToImage(ref, image.bytes);
+    ref
+        .read(imageWorkflowControllerProvider.notifier)
+        .useForImageToImage(image.bytes);
     AppToast.success(context, context.l10n.drop_addedToImg2Img);
   }
 

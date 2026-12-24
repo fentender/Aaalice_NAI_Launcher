@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import '../../../../../shared/widgets/common/provider_icon.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/provider_icon.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/extensions/list_sort_extensions.dart';
-import '../../../../../core/platform/platform_capabilities.dart';
+import '../../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../../prompt/data/models/prompt_assistant/assistant_execution_settings.dart';
 import '../../../../prompt/prompt_assistant/models/assistant_model_capability.dart';

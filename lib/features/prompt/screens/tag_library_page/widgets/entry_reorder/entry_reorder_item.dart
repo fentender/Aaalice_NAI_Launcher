@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../../data/models/tag_library/tag_library_entry.dart';
 import '../../../../data/models/tag_library/tag_library_entry_order.dart';
-import '../../../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../../../shared/selection/card_selection.dart';
 import '../../../../../../shared/selection/card_selection_scope.dart';
-import '../../../../../gallery/widgets/gallery/library_drag_feedback.dart';
+import '../../../../../library/widgets/gallery/library_drag_feedback.dart';
 import 'entry_reorder_scope.dart';
 
 /// 让条目成为拖拽重排的落点；触屏上自定义排序时长按即可拖动

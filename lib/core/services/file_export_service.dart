@@ -6,8 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-import '../platform/directory_picker.dart';
-import '../platform/platform_capabilities.dart';
+import '../../infrastructure/platform/directory_picker.dart';
+import '../../infrastructure/platform/platform_capabilities.dart';
 import '../utils/file_name_sanitizer.dart';
 
 /// Writes generated files through the native document UI on Android.

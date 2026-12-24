@@ -3,7 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/save_naming/image_save_naming.dart';
 import '../../../core/services/system_gallery_publisher.dart';
-import '../../../core/storage/local_storage_service.dart';
+import '../../../infrastructure/storage/local_storage_service.dart';
 
 part 'image_save_settings_provider.g.dart';
 

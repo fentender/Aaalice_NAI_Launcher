@@ -2,7 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/constants/storage_keys.dart';
 import '../../../core/services/notification_service.dart';
-import '../../../core/storage/local_storage_service.dart';
+import '../../../infrastructure/storage/local_storage_service.dart';
 import '../../../core/utils/app_logger.dart';
 
 part 'notification_settings_provider.g.dart';

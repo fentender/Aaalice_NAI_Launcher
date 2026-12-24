@@ -3,11 +3,11 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/themes/theme_extension.dart';
-import '../../../gallery/utils/image_detail_opener.dart';
+import '../../../../design_system/theme/theme_extension.dart';
+import '../../../library/utils/image_detail_opener.dart';
 import '../../../../shared/widgets/common/decoded_memory_image.dart';
 import '../../../../shared/widgets/common/image_card_hover_motion.dart';
-import '../../../../shared/widgets/common/image_detail/image_detail_data.dart';
+import '../../../library/widgets/image_detail/image_detail_data.dart';
 import '../../../../shared/widgets/common/image_viewport_surface.dart';
 
 class ToolResultInlineImage extends StatelessWidget {

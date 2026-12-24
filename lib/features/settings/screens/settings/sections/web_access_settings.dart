@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../../core/network/web_access/web_access_models.dart';
+import '../../../../../infrastructure/network/web_access/web_access_models.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../../shared/adaptive/adaptive_form_footer.dart';
-import '../../../../../shared/adaptive/content_sized_adaptive_form.dart';
+import '../../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../../design_system/layouts/adaptive_form_footer.dart';
+import '../../../../../design_system/layouts/content_sized_adaptive_form.dart';
 import '../../../../prompt/prompt_assistant/providers/web_access_provider.dart';
 
 class WebAccessSettings extends ConsumerStatefulWidget {

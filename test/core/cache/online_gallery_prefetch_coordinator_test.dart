@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/cache/gallery_image_request.dart';
-import 'package:nai_launcher/features/gallery/cache/online_gallery_prefetch_coordinator.dart';
+import 'package:nai_launcher/features/library/cache/gallery_image_request.dart';
+import 'package:nai_launcher/features/library/cache/online_gallery_prefetch_coordinator.dart';
 
 GalleryImageRequest _request(
   int id, {

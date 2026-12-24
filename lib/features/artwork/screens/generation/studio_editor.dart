@@ -1,29 +1,30 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/foundation.dart' show listEquals;
-import '../../../generation/providers/generation/image_workflow_controller.dart';
-import '../../../agent/agent_chat/services/canvas_command.dart';
+import '../../../creation/application/image_workflow_controller.dart';
+import '../../../creation/agent_chat/services/canvas_command.dart';
 import 'dart:math' show max;
 import 'package:flutter/services.dart';
 import '../../creation_store.dart';
-import '../../../../shared/adaptive/adaptive_layout.dart';
-import 'creation_actions.dart';
+import '../../../../design_system/layouts/adaptive_layout.dart';
+import '../../../../app/composition/creation_feedback.dart';
 import 'reference_images.dart';
-import '../../../../core/platform/platform_capabilities.dart';
+import '../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../core/utils/decoded_image_size.dart';
 import '../../../../core/utils/app_logger.dart';
 import 'studio_inpaint.dart';
 import 'image_operation.dart';
 import 'version_browser.dart';
 import 'package:flutter/material.dart';
+import '../../../../design_system/page_top_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../library/presentation/generation_save_service.dart';
 import '../../../prompt/autocomplete/fast_tag_service_provider.dart';
 import '../../../prompt/autocomplete/completion_models.dart';
 import '../../../prompt/autocomplete/tag_translation_lookup.dart';
 import '../../../prompt/prompt_assistant/services/prompt_assistant_service.dart';
 import '../../../prompt/widgets/prompt/prompt_translation_caption.dart';
 import '../../../prompt/widgets/prompt/prompt_translation_controller.dart';
-import '../../studio_library.dart';
+import '../../../prompt/application/studio_library.dart';
 import '../../../prompt/data/models/prompt/random_category.dart';
 import '../../../prompt/data/models/prompt/random_tag_group.dart';
 import '../../../prompt/data/models/prompt/weighted_tag.dart';
@@ -31,23 +32,22 @@ import '../../../prompt/data/models/prompt/random_preset.dart';
 import '../../../prompt/utils/prompt_edit_document.dart';
 import '../../../prompt/providers/random_preset_provider.dart';
 import '../../../prompt/screens/generation/widgets/prompt_input_controller.dart';
-import 'prompt_dictionary_sources.dart';
+import '../../../prompt/screens/dictionary/prompt_dictionary_sources.dart';
 import '../../../prompt/widgets/prompt/random_manager/random_config_l10n.dart';
 import '../../../prompt/widgets/autocomplete/autocomplete_wrapper.dart';
 import '../../../prompt/widgets/autocomplete/autocomplete_overlay_handle.dart';
 import '../../../prompt/widgets/prompt/nai_syntax_controller.dart';
-import '../../studio_taxonomy.dart';
+import '../../../prompt/domain/studio_taxonomy.dart';
 import 'studio_labels.dart';
-import '../../studio_catalog.dart';
-import '../../studio_selection.dart';
+import '../../../prompt/application/studio_catalog.dart';
+import '../../../prompt/domain/studio_selection.dart';
 import '../../../prompt/providers/tag_library_page_provider.dart';
 import '../../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../prompt/schemes/prompt_scheme_source.dart';
-import '../../../gallery/data/models/gallery/nai_image_metadata.dart';
-import '../../../../core/storage/secure_storage_service.dart';
-import '../../../../shared/themes/creation_theme.dart';
-import '../../../../shared/themes/core/input_surface_style.dart';
-import '../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../library/data/models/gallery/nai_image_metadata.dart';
+import '../../../../infrastructure/storage/secure_storage_service.dart';
+import '../../../../design_system/theme/core/input_surface_style.dart';
+import '../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/utils/single_line_text_width.dart';
 import '../../../generation/data/models/image/image_params.dart';
@@ -56,8 +56,9 @@ import '../../../prompt/providers/alias_resolver_service.dart';
 import '../../../prompt/providers/fixed_tags_provider.dart';
 import '../../../prompt/providers/prompt_token_counter_provider.dart';
 import '../../../prompt/widgets/prompt/prompt_token_count_bar.dart';
-import '../../canvas_prompt_state.dart';
-import '../../studio_draft.dart';
+import '../../../creation/application/canvas_prompt_state.dart';
+import '../../../prompt/domain/studio_draft.dart';
+import '../../../library/utils/recorded_studio_draft.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import 'studio_button.dart';
 import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
@@ -69,15 +70,15 @@ import '../../../model_catalog/screens/model_candidates.dart';
 import '../../../model_catalog/screens/model_showroom.dart';
 import '../../../agent/agent_chat/providers/agent_chat_notifier.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
-import '../../../generation/providers/generation/creation_parameters.dart';
+import '../../../creation/domain/creation_parameters.dart';
 import '../../../generation/screens/generation/widgets/creation_controls.dart';
 import '../../../generation/screens/generation/widgets/creation_action_row.dart';
 import '../../../generation/screens/generation/widgets/local_generation_panel.dart';
 import '../../../generation/screens/generation/widgets/parameter_menu.dart';
-import '../../../agent/agent_chat/services/creation_command.dart';
+import '../../../creation/agent_chat/services/creation_command.dart';
 import '../../../agent/agent_chat/widgets/creation_status.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
-import '../../../../shared/widgets/common/add_to_library_dialog.dart';
+import '../../../prompt/widgets/prompt/add_to_library_dialog.dart';
 import 'studio_canvas_task_status.dart';
 import 'studio_canvas_layout.dart';
 import '../../../../shared/widgets/common/themed_slider.dart';
@@ -85,7 +86,7 @@ import 'artwork_viewport.dart';
 import '../../../prompt/widgets/prompt/prompt_weight_editing.dart';
 import '../../../prompt/widgets/prompt/tag_editor_commands.dart';
 import '../../../prompt/widgets/prompt/tag_editor_session.dart';
-import '../../studio_presets.dart';
+import '../../../prompt/domain/studio_presets.dart';
 import 'studio_presets.dart';
 import 'studio_icons.dart';
 import '../../../agent/agent/agent_types.dart';
@@ -103,8 +104,9 @@ part 'studio_parameters.dart';
 
 class _PromptPreview {
   _PromptPreview(WidgetRef ref, ImageParams params) {
-    final pc = ref.read(localGenerationProvider);
-    final expanded = pc.canvasPrompts(params);
+    final expanded = ref
+        .read(canvasPromptProvider.notifier)
+        .expandedForGeneration(params);
     positive = expanded.positive;
     negative = expanded.negative;
   }
@@ -138,7 +140,7 @@ Future<bool> confirmStudioPrompt(
       for (final item
           in (negative ? fixed.negativeEnabledEntries : fixed.enabledEntries))
         if (has(item.content)) '${l.promptToken_fixedTags} · ${item.name}',
-      if (!negative && pc.pinnedTerms.any(has)) l.studio_pin,
+      if (!negative && pc.canvas.pinnedTerms.any(has)) l.studio_pin,
     ];
     final indices = [
       for (final e in expanded.asMap().entries)
@@ -312,14 +314,24 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   String get reviewTarget => _work?.image.id ?? newImageTarget;
   String get reviewModel => modelKey ?? _work?.model ?? '';
   final canvasState = _CanvasPromptState();
-  late StudioDraft original = widget.initial ?? work.draft;
-  late StudioDraft doc = original;
-  late List<Uint8List> references = _work?.progress?.references ?? const [];
-  late Uint8List? mask = _work?.progress?.mask;
-  late bool strictMask = _work?.progress?.strict ?? true;
-  late Map<String, Map> parameterEdits =
-      _work?.progress?.parameters ?? const {};
-  late ModelBinding? binding = _work?.progress?.binding;
+  late final artworkDraft = ArtworkEditingDraft(
+    widget.initial ?? _work?.draft,
+    _work?.progress,
+  );
+  StudioDraft get original => artworkDraft.original;
+  set original(StudioDraft value) => artworkDraft.original = value;
+  StudioDraft get doc => artworkDraft.doc;
+  set doc(StudioDraft value) => artworkDraft.doc = value;
+  List<Uint8List> get references => artworkDraft.references;
+  set references(List<Uint8List> value) => artworkDraft.references = value;
+  Uint8List? get mask => artworkDraft.mask;
+  set mask(Uint8List? value) => artworkDraft.mask = value;
+  bool get strictMask => artworkDraft.strictMask;
+  set strictMask(bool value) => artworkDraft.strictMask = value;
+  Map<String, Map> get parameterEdits => artworkDraft.parameterEdits;
+  set parameterEdits(Map<String, Map> value) => artworkDraft.parameterEdits = value;
+  ModelBinding? get binding => artworkDraft.binding;
+  set binding(ModelBinding? value) => artworkDraft.binding = value;
   int commandId = 0;
   VoidCallback? _releaseArtworkChat;
   int libraryRequest = 0;
@@ -344,11 +356,11 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     if (isCanvas) {
       final pc = ref.read(localGenerationProvider);
       final params = ref.read(generationParamsNotifierProvider);
-      final operation = pc.canvasOperation(
+      final operation = pc.canvas.canvasOperation(
         ref.read(imageWorkflowControllerProvider),
         params,
       );
-      final model = pc.canvasDraft(operation)?.model;
+      final model = pc.canvas.canvasDraft(operation)?.model;
       return studioModel(model?.canvas?.model, workflow: model?.id);
     }
     final v = work.version(
@@ -371,8 +383,10 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   void refreshParameters(void Function() change) => setState(change);
   Timer? pendingSave;
   Future<bool>? writing;
+  Future<bool>? modelBindingWrite;
   bool failed = false;
-  CreationEdit edit = CreationEdit.prompt;
+  CreationEdit get edit => artworkDraft.edit;
+  set edit(CreationEdit value) => artworkDraft.edit = value;
   bool get mainEditor => !isPreset && !checking && !detail;
   AppLifecycleListener? lifecycle;
   bool get moved {
@@ -549,6 +563,11 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     });
   }
 
+  ({int tab, int field}) get draftPosition => (
+    tab: mainEditor ? tab : work.progress?.tab ?? 0,
+    field: mainEditor ? field : work.progress?.field ?? 0,
+  );
+
   Future<bool> persist({bool confirm = false}) async {
     if (widget.promptOnly || isCanvas) return true;
     pendingSave?.cancel();
@@ -559,25 +578,16 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     final positionOnly = !dirty && !confirm && !failed;
     if (positionOnly && !moved) return true;
     final snapshot = doc;
-    final progress = CreationProgress(
-      snapshot.encoded,
-      tab: mainEditor ? tab : work.progress?.tab ?? 0,
-      field: mainEditor ? field : work.progress?.field ?? 0,
-      references: references,
-      mask: mask,
-      strict: strictMask,
-      parameters: parameterEdits,
-      binding: binding,
-    );
+    final target = work;
+    final progress = artworkDraft.progress(draftPosition);
     final repository = ref.read(artworkRepositoryProvider);
-    final operation = saveCreation(context, () async {
-      if (positionOnly) {
-        await repository.store.rememberPosition(work.image.id, progress);
-        work.progress = progress;
-      } else {
-        await repository.save(work, progress, edit);
-      }
-    }, inline: mainEditor);
+    final operation = saveCreation(
+      context,
+      () => positionOnly
+          ? repository.rememberPosition(target, progress)
+          : repository.save(target, progress, edit),
+      inline: mainEditor,
+    );
     writing = operation;
     final ok = await operation;
     writing = null;
@@ -623,7 +633,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         selectedWords.clear();
         edit = CreationEdit.prompt;
       });
-      if (widget.canvas != null) writeCanvas();
+      if (widget.canvas != null && !writeCanvas()) return false;
       scheduleSave();
     }
     return true;
@@ -690,10 +700,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     final project = store.find(work.image.id);
     final id = await Navigator.of(context).push<String>(
       MaterialPageRoute(
-        builder: (context) => Theme(
-          data: CreationTheme.of(context),
-          child: VersionBrowser(work: work, project: project),
-        ),
+        builder: (context) => VersionBrowser(work: work, project: project),
       ),
     );
     if (id != null && mounted) await switchVersion(id);
@@ -814,7 +821,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
           );
           final limit = capacity();
           if (limit == 0 || references.length > limit || mask != null) {
-            await ModelChange.unavailable(context);
+            await showUnavailableModel(context);
             return;
           }
           final result = await pickReferences(
@@ -918,7 +925,14 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
           ],
         ),
       );
-      if (!mounted || proceed != true) return;
+      if (!mounted ||
+          proceed != true ||
+          work != version.work ||
+          doc != version.changes ||
+          (mainEditor && dirty) ||
+          writing != null) {
+        return;
+      }
     }
     setState(() {
       saving = true;
@@ -937,7 +951,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         return;
       }
       if (generate) {
-        final sourceId = work.image.id;
+        final sourceId = version.work.image.id;
         final outcome = await version.submit(
           ProviderScope.containerOf(context, listen: false),
           onSubmitted: () {
@@ -1046,7 +1060,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
             doc,
             goal,
             group: widget.group,
-            partial: StudioDraft.partial(work.image),
+            partial: isPartialInpaint(work.image),
             recorded: work.record.words.map((w) => w.key).toSet(),
             fixed: doc.words.where(work.fixed).map((w) => w.key).toSet(),
           ),
@@ -1187,7 +1201,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
               for (final entry in receipt.inputs.entries)
                 if (receipt.canvas?.bindings.values.contains(entry.key) != true)
                   SelectableText('${entry.key} · ${entry.value}'),
-            if (StudioDraft.partial(selected.image)) Text(l.studio_partial),
+            if (isPartialInpaint(selected.image)) Text(l.studio_partial),
             if (selected.parent case final parent?) ...[
               const SizedBox(height: 16),
               Text(
@@ -1339,7 +1353,10 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
                       final image = work.image;
                       setState(() => favoriting = true);
                       try {
-                        final value = await toggleCreationFavorite(ref, image);
+                        final value = await GenerationSaveService.toggleFavorite(
+                          ref,
+                          image,
+                        );
                         if (mounted && work.image == image) favorite = value;
                       } finally {
                         if (mounted) setState(() => favoriting = false);
@@ -1564,39 +1581,37 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     final l = context.l10n;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     if (widget.promptOnly || (isCanvas && detail)) {
-      final theme = CreationTheme.of(context);
+      final theme = Theme.of(context);
       final applySize = singleLineTextSize(
         context,
         l.common_apply,
         theme.textTheme.labelLarge,
       );
-      return Theme(
-        data: theme,
-        child: Scaffold(
-          appBar: AppBar(
-            toolbarHeight: max(kToolbarHeight, applySize.height + 16),
-            title: Text(
-              isPreset && detail ? groupName(widget.group!) : l.promptToken_prompt,
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  if (flush()) Navigator.pop(context, doc);
-                },
-                child: Text(isPreset ? l.editor_done : l.common_apply),
-              ),
-            ],
+      return Scaffold(
+        appBar: PageTopBar.workspace(
+          context: context,
+          toolbarHeight: max(kToolbarHeight, applySize.height + 16),
+          title: PageTitle(
+            isPreset && detail ? groupName(widget.group!) : l.promptToken_prompt,
           ),
-          body: SafeArea(
-            child: StudioTranslations(
-              key: _panelKey,
-              labels: doc.words.map((w) => w.label).toList(),
-              editorLanguage: !detail,
-              offerDictionary: !detail && tab != 2,
-              child: detail
-                  ? detailPanel()
-                  : promptWithWordEditor(overview(keyboard, theme.colorScheme)),
+          actions: [
+            TextButton(
+              onPressed: () {
+                if (flush()) Navigator.pop(context, doc);
+              },
+              child: Text(isPreset ? l.editor_done : l.common_apply),
             ),
+          ],
+        ),
+        body: SafeArea(
+          child: StudioTranslations(
+            key: _panelKey,
+            labels: doc.words.map((w) => w.label).toList(),
+            editorLanguage: !detail,
+            offerDictionary: !detail && tab != 2,
+            child: detail
+                ? detailPanel()
+                : promptWithWordEditor(overview(keyboard, theme.colorScheme)),
           ),
         ),
       );
@@ -1611,7 +1626,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         child: checkPanel(),
       );
     }
-    final studio = CreationTheme.of(context);
+    final studio = Theme.of(context);
     final colors = studio.colorScheme;
     final showPrecisionDrawer = mainEditor && !expanded;
     final precise = showPrecisionDrawer &&
@@ -1624,214 +1639,213 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
           (!mainEditor ||
               (!expanded && !dirty && !moved && !failed && writing == null)),
       onPopInvokedWithResult: back,
-      child: Theme(
-        data: studio,
-        child: ColoredBox(
-          color: colors.surface,
-          child: AdaptiveContentBounds(
-            key: _panelKey,
-            child: ScaffoldMessenger(
-              child: Scaffold(
-                key: _studioScaffoldKey,
-                drawer: showPrecisionDrawer ? canvasPrecisionDrawer() : null,
-                drawerEnableOpenDragGesture: precise && !keyboard,
-                drawerEdgeDragWidth: precisionDrawerDragWidth(context),
-                bottomNavigationBar: keyboard || mainEditor
-                    ? null
-                    : SafeArea(
-                        top: false,
-                        child: SingleChildScrollView(child: actions(colors)),
-                      ),
-                appBar: AppBar(
-                  bottom: mainEditor && !expanded && !keyboard
-                      ? PreferredSize(
-                          preferredSize: const Size.fromHeight(44),
-                          child: canvasModel(),
-                        )
-                      : null,
-                  centerTitle: true,
-                  leading: BackButton(
-                    onPressed: () => Navigator.maybePop(context),
-                  ),
-                  title: mainEditor
-                      ? TextButton(
-                          onPressed: versions,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  project?.name.isNotEmpty == true
-                                      ? project!.name
-                                      : l.studio_work,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: colors.onSurface,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+      child: ColoredBox(
+        color: colors.surface,
+        child: AdaptiveContentBounds(
+          key: _panelKey,
+          child: ScaffoldMessenger(
+            child: Scaffold(
+              key: _studioScaffoldKey,
+              drawer: showPrecisionDrawer ? canvasPrecisionDrawer() : null,
+              drawerEnableOpenDragGesture: precise && !keyboard,
+              drawerEdgeDragWidth: precisionDrawerDragWidth(context),
+              bottomNavigationBar: keyboard || mainEditor
+                  ? null
+                  : SafeArea(
+                      top: false,
+                      child: SingleChildScrollView(child: actions(colors)),
+                    ),
+              appBar: PageTopBar.workspace(
+                context: context,
+                toolbarHeight: AppBarTheme.of(context).toolbarHeight ?? kToolbarHeight,
+                bottom: mainEditor && !expanded && !keyboard
+                    ? PreferredSize(
+                        preferredSize: const Size.fromHeight(44),
+                        child: canvasModel(),
+                      )
+                    : null,
+                centerTitle: true,
+                leading: BackButton(
+                  onPressed: () => Navigator.maybePop(context),
+                ),
+                title: mainEditor
+                    ? TextButton(
+                        onPressed: versions,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                project?.name.isNotEmpty == true
+                                    ? project!.name
+                                    : l.studio_work,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: colors.onSurface,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
-                              Icon(
-                                Icons.keyboard_arrow_down,
-                                color: colors.onSurfaceVariant,
-                                size: 18,
-                              ),
-                            ],
-                          ),
-                        )
-                      : Text(
-                          checking ? l.studio_check : groupName(widget.group!),
-                        ),
-                  actions: [
-                    if (mainEditor && isCanvas)
-                      GeneralAssistant(open: widget.openChat),
-                    if (mainEditor && !isCanvas)
-                      AgentChatEntryButton(
-                        target: artworkTarget(work.image.id),
-                        onPressed: openArtworkAssistant,
-                      ),
-                    if (!mainEditor)
-                      IconButton(
-                        tooltip: l.studio_record,
-                        onPressed: record,
-                        icon: Icon(
-                          Icons.info_outline,
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    if (mainEditor)
-                      PopupMenuButton<_EditAction>(
-                        key: ValueKey(work.image.id),
-                        tooltip: l.common_moreActions,
-                        enabled: !saving,
-                        onSelected: action,
-                        itemBuilder: (_) => [
-                          PopupMenuItem(
-                            value: _EditAction.record,
-                            child: Text(l.studio_record),
-                          ),
-                          PopupMenuItem(
-                            value: _EditAction.versions,
-                            child: Text(l.creation_versions),
-                          ),
-                          if (references.isEmpty)
-                            PopupMenuItem(
-                              value: _EditAction.mask,
-                              child: Text(l.studio_local),
                             ),
-                          if (mask != null)
-                            PopupMenuItem(
-                              value: _EditAction.removeMask,
-                              child: Text(l.creation_clearMask),
-                            ),
-                          if (work.progress != null || dirty)
-                            PopupMenuItem(
-                              value: _EditAction.discard,
-                              child: Text(l.creation_discard),
-                            ),
-                          if (displayTarget(
-                                ref.read(localGenerationProvider),
-                                work.image,
-                              ) !=
-                              null) ...[
-                            const PopupMenuDivider(),
-                            PopupMenuItem(
-                              value: _EditAction.display,
-                              child: Text(l.showroom_setDisplay),
+                            Icon(
+                              Icons.keyboard_arrow_down,
+                              color: colors.onSurfaceVariant,
+                              size: 18,
                             ),
                           ],
-                        ],
+                        ),
+                      )
+                    : PageTitle(
+                        checking ? l.studio_check : groupName(widget.group!),
                       ),
-                  ],
-                ),
-                body: SafeArea(
-                  top: false,
-                  child: mainEditor && !expanded
-                      ? artworkCanvas(colors, keyboard)
-                      : LayoutBuilder(
-                          builder: (context, box) {
-                            final largeText =
-                                MediaQuery.textScalerOf(context).scale(1) >= 2;
-                            const composerFraction = .36;
-                            final groupColor = controlSurfaceColor(colors);
-                            return Column(
-                              children: [
-                                if (mainEditor && failed) saveRetry(),
-                                if (!keyboard &&
-                                    box.maxHeight > 360 &&
-                                    !largeText) ...[
-                                  hero(
-                                    box.maxHeight * (checking ? .18 : .24),
-                                    colors,
-                                  ),
-                                  if (work.localEdit ||
-                                      (work.progress == null &&
-                                          work.record.fields.every(
-                                            (s) => s.trim().isEmpty,
-                                          )))
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 5),
-                                      child: Text(
-                                        StudioDraft.partial(work.image)
-                                            ? l.studio_partial
-                                            : work.localEdit
-                                            ? l.studio_inherited
-                                            : l.creation_originalMissing,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: colors.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                                if (detail && tab == 0) assistant(),
-                                Expanded(
-                                  key: const ValueKey('studio-work-body'),
-                                  child: StudioTranslations(
-                                    labels: checking || tab != 2
-                                        ? [
-                                            ...doc.words.map((w) => w.label),
-                                            ...advice.edits.values,
-                                          ]
-                                        : const [],
-                                    editorLanguage: mainEditor,
-                                    offerDictionary:
-                                        mainEditor && expanded && tab != 2,
-                                    child: checking
-                                        ? checkPanel()
-                                        : detail
-                                        ? detailPanel()
-                                        : overview(keyboard, colors),
-                                  ),
+                actions: [
+                  if (mainEditor && isCanvas)
+                    GeneralAssistant(open: widget.openChat),
+                  if (mainEditor && !isCanvas)
+                    AgentChatEntryButton(
+                      target: artworkTarget(work.image.id),
+                      onPressed: openArtworkAssistant,
+                    ),
+                  if (!mainEditor)
+                    IconButton(
+                      tooltip: l.studio_record,
+                      onPressed: record,
+                      icon: Icon(
+                        Icons.info_outline,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  if (mainEditor)
+                    PopupMenuButton<_EditAction>(
+                      key: ValueKey(work.image.id),
+                      tooltip: l.common_moreActions,
+                      enabled: !saving,
+                      onSelected: action,
+                      itemBuilder: (_) => [
+                        PopupMenuItem(
+                          value: _EditAction.record,
+                          child: Text(l.studio_record),
+                        ),
+                        PopupMenuItem(
+                          value: _EditAction.versions,
+                          child: Text(l.creation_versions),
+                        ),
+                        if (references.isEmpty)
+                          PopupMenuItem(
+                            value: _EditAction.mask,
+                            child: Text(l.studio_local),
+                          ),
+                        if (mask != null)
+                          PopupMenuItem(
+                            value: _EditAction.removeMask,
+                            child: Text(l.creation_clearMask),
+                          ),
+                        if (work.progress != null || dirty)
+                          PopupMenuItem(
+                            value: _EditAction.discard,
+                            child: Text(l.creation_discard),
+                          ),
+                        if (displayTarget(
+                              ref.read(localGenerationProvider),
+                              work.image,
+                            ) !=
+                            null) ...[
+                          const PopupMenuDivider(),
+                          PopupMenuItem(
+                            value: _EditAction.display,
+                            child: Text(l.showroom_setDisplay),
+                          ),
+                        ],
+                      ],
+                    ),
+                ],
+              ),
+              body: SafeArea(
+                top: false,
+                child: mainEditor && !expanded
+                    ? artworkCanvas(colors, keyboard)
+                    : LayoutBuilder(
+                        builder: (context, box) {
+                          final largeText =
+                              MediaQuery.textScalerOf(context).scale(1) >= 2;
+                          const composerFraction = .36;
+                          final groupColor = controlSurfaceColor(colors);
+                          return Column(
+                            children: [
+                              if (mainEditor && failed) saveRetry(),
+                              if (!keyboard &&
+                                  box.maxHeight > 360 &&
+                                  !largeText) ...[
+                                hero(
+                                  box.maxHeight * (checking ? .18 : .24),
+                                  colors,
                                 ),
-                                if (mainEditor && editingWord != null)
-                                  wordEditDock(box.maxHeight)
-                                else if (mainEditor &&
-                                    (!keyboard || !focus.hasFocus))
-                                  ConstrainedBox(
-                                    key: const ValueKey('studio-composer'),
-                                    constraints: BoxConstraints(
-                                      maxHeight:
-                                          box.maxHeight *
-                                          (keyboard ? .55 : composerFraction),
-                                    ),
-                                    child: Material(
-                                      color: groupColor,
-                                      borderRadius: const BorderRadius.vertical(
-                                        top: Radius.circular(18),
-                                      ),
-                                      child: SingleChildScrollView(
-                                        child: actions(colors),
+                                if (work.localEdit ||
+                                    (work.progress == null &&
+                                        work.record.fields.every(
+                                          (s) => s.trim().isEmpty,
+                                        )))
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 5),
+                                    child: Text(
+                                      isPartialInpaint(work.image)
+                                          ? l.studio_partial
+                                          : work.localEdit
+                                          ? l.studio_inherited
+                                          : l.creation_originalMissing,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: colors.onSurfaceVariant,
                                       ),
                                     ),
                                   ),
                               ],
-                            );
-                          },
-                        ),
-                ),
+                              if (detail && tab == 0) assistant(),
+                              Expanded(
+                                key: const ValueKey('studio-work-body'),
+                                child: StudioTranslations(
+                                  labels: checking || tab != 2
+                                      ? [
+                                          ...doc.words.map((w) => w.label),
+                                          ...advice.edits.values,
+                                        ]
+                                      : const [],
+                                  editorLanguage: mainEditor,
+                                  offerDictionary:
+                                      mainEditor && expanded && tab != 2,
+                                  child: checking
+                                      ? checkPanel()
+                                      : detail
+                                      ? detailPanel()
+                                      : overview(keyboard, colors),
+                                ),
+                              ),
+                              if (mainEditor && editingWord != null)
+                                wordEditDock(box.maxHeight)
+                              else if (mainEditor &&
+                                  (!keyboard || !focus.hasFocus))
+                                ConstrainedBox(
+                                  key: const ValueKey('studio-composer'),
+                                  constraints: BoxConstraints(
+                                    maxHeight:
+                                        box.maxHeight *
+                                        (keyboard ? .55 : composerFraction),
+                                  ),
+                                  child: Material(
+                                    color: groupColor,
+                                    borderRadius: const BorderRadius.vertical(
+                                      top: Radius.circular(18),
+                                    ),
+                                    child: SingleChildScrollView(
+                                      child: actions(colors),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
               ),
             ),
           ),

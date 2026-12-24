@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../core/database/database_error_summary.dart';
-import '../../../core/database/utils/lru_cache.dart';
+import '../../../infrastructure/database/database_error_summary.dart';
+import '../../../infrastructure/database/utils/lru_cache.dart';
 import '../../../core/utils/app_logger.dart';
 import 'autocomplete_cache_database.dart';
 import 'completion_models.dart';

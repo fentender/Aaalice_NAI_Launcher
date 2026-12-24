@@ -1,4 +1,4 @@
-import '../../../generation/data/models/interaction/user_question.dart';
+import '../../data/models/user_question.dart';
 
 class AgentUserQuestionRequest {
   const AgentUserQuestionRequest({

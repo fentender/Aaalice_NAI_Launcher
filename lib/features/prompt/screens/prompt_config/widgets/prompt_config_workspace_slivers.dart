@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../shared/adaptive/adaptive_pinned_header_sliver.dart';
+import '../../../../../design_system/layouts/adaptive_pinned_header_sliver.dart';
 
 /// 页面顶部区域：高度允许时固定在滚动视图顶端，否则随内容一起滚动
 class PromptConfigChromeSliver extends StatelessWidget {

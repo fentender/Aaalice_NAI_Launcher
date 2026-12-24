@@ -7,7 +7,7 @@ import 'package:nai_launcher/features/generation/data/models/image/image_params.
 import 'package:nai_launcher/features/prompt/data/models/prompt/random_prompt_result.dart';
 import 'package:nai_launcher/features/prompt/data/services/random_prompt_generator.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
 import 'package:nai_launcher/features/prompt/providers/prompt_config_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/random_preset_provider.dart';

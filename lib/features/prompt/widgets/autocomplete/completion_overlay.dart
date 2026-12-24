@@ -5,7 +5,7 @@ import '../../autocomplete/autocomplete_settings.dart';
 import '../../autocomplete/cooccurrence_data_pack_service.dart';
 import '../../autocomplete/completion_models.dart';
 import '../../autocomplete/zh_dictionary_service.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 import 'completion_candidate_tile.dart';
 import 'completion_empty_body.dart';
 import 'completion_overlay_footer.dart';

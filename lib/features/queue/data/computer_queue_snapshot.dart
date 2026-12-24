@@ -1,9 +1,6 @@
 import 'dart:typed_data';
 import 'models/queue/replication_task_snapshot_blobs.dart';
 import '../storage/replication_queue_blob_store.dart';
-import '../../generation/data/models/image/image_params.dart';
-import '../../generation/providers/generation/local_generation_controller.dart';
-import '../../generation/providers/generation/image_workflow_models.dart';
 import '../../generation/providers/generation/local_workflow_draft.dart';
 
 Map? queuedComputerSnapshot(Map<String, dynamic>? snapshot) {
@@ -20,26 +17,6 @@ Map? queuedComputerSnapshot(Map<String, dynamic>? snapshot) {
   return computer;
 }
 
-extension ComputerQueueSnapshot on LocalGenerationController {
-  Map<String, dynamic> prepareQueuedCanvas(
-    ImageWorkflowState workflow,
-    ImageParams params,
-  ) {
-    if (!connected) throw const FormatException('电脑未连接');
-    final request = prepareCanvas(workflow, params);
-    final draft = canvasDraft(canvasOperation(workflow, params))!;
-    return encodeComputerQueueSnapshot(
-      request,
-      target,
-      ImageParams(
-        prompt: params.prompt,
-        negativePrompt: params.negativePrompt,
-      ).toJson(),
-      draft.model.canvas?.bindings,
-    );
-  }
-}
-
 Map<String, dynamic> encodeComputerQueueSnapshot(
   LocalWorkflowRequest request,
   String target,
@@ -47,13 +24,26 @@ Map<String, dynamic> encodeComputerQueueSnapshot(
   Map<String, String>? canvasBindings,
 ) {
   final media = <Map<String, Object?>>[];
+  final mediaIndices = Map<Uint8List, int>.identity();
   Object? encode(Object? value) {
     if (value is Uint8List) {
-      final index = media.length;
-      media.add({SnapshotBlobSlots.computerBytes: PendingSnapshotBlob(value)});
+      final index = mediaIndices.putIfAbsent(value, () {
+        media.add({
+          SnapshotBlobSlots.computerBytes: PendingSnapshotBlob(
+            Uint8List.fromList(value).asUnmodifiableView(),
+          ),
+        });
+        return media.length - 1;
+      });
       return {'media': index};
     }
-    return value is List ? value.map(encode).toList() : value;
+    return switch (value) {
+      final List values => List<Object?>.unmodifiable(values.map(encode)),
+      final Map<String, dynamic> object => Map<String, Object?>.unmodifiable(
+        object.map((key, child) => MapEntry(key, encode(child))),
+      ),
+      _ => value,
+    };
   }
 
   return {
@@ -64,7 +54,7 @@ Map<String, dynamic> encodeComputerQueueSnapshot(
       'workflow': request.workflow,
       if (request.strictMask) 'strictMask': true,
       'inputs': request.inputs.map((id, value) => MapEntry(id, encode(value))),
-      'outputs': request.outputs,
+      'outputs': List<String>.unmodifiable(request.outputs),
       'promptField': canvasBindings?['prompt'],
       'negativeField': canvasBindings?['negative_prompt'],
     },
@@ -82,20 +72,31 @@ Future<LocalWorkflowRequest> decodeComputerQueueSnapshot(
   }
   final refs = [
     for (final item in snapshot[SnapshotBlobSlots.computerMedia] as List)
-      QueueBlobRef.parse((item as Map)[SnapshotBlobSlots.computerBytes]),
+      if (item case {SnapshotBlobSlots.computerBytes: final Object ref})
+        QueueBlobRef.parse(ref)
+      else
+        throw const FormatException('无效的队列图片引用'),
   ];
   final media = await store.read(refs);
   Object? decode(Object? value) => switch (value) {
     final List values => values.map(decode).toList(),
-    {'media': final int index} => media[index],
+    {'media': final int index} when index >= 0 && index < media.length =>
+      media[index],
+    {'media': _} => throw const FormatException('无效的队列图片编号'),
     _ => value,
   };
+  final inputs = computer['inputs'] as Map;
+  final outputs = computer['outputs'] as List;
+  if (inputs.keys.any((key) => key is! String) ||
+      outputs.any((output) => output is! String)) {
+    throw const FormatException('无效的队列工作流字段');
+  }
   return (
     workflow: computer['workflow'] as String,
     strictMask: computer['strictMask'] == true,
     inputs: Map<String, dynamic>.from(
-      computer['inputs'] as Map,
+      inputs,
     ).map((key, value) => MapEntry(key, decode(value))),
-    outputs: List<String>.from(computer['outputs'] as List),
+    outputs: List<String>.from(outputs),
   );
 }

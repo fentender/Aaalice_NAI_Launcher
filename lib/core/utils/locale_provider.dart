@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../storage/local_storage_service.dart';
+import '../../infrastructure/storage/local_storage_service.dart';
 import 'app_locale.dart';
 
 part 'locale_provider.g.dart';

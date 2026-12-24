@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../widgets/prompt/random_manager/preset_selector_bar.dart';
 
 /// 工作区标题栏：宽屏时标题与预设选择并排，紧凑时由预设选择栏承载标题

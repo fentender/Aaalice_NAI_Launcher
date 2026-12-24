@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import '../../../../gallery/data/models/metadata/metadata_import_options.dart';
+import '../../../../library/data/models/metadata/metadata_import_options.dart';
 import '../../autocomplete/autocomplete_config.dart';
 
 /// 统一提示词输入配置

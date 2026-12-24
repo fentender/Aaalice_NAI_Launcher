@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:nai_launcher/features/settings/screens/settings/widgets/settings_card.dart';
-import 'package:nai_launcher/shared/themes/app_theme.dart';
-import 'package:nai_launcher/shared/themes/design_tokens.dart';
-import 'package:nai_launcher/shared/themes/theme_extension.dart';
+import 'package:nai_launcher/design_system/theme/app_theme.dart';
+import 'package:nai_launcher/design_system/theme/design_tokens.dart';
+import 'package:nai_launcher/design_system/theme/theme_extension.dart';
 
 /// 卡片圆角的内容安全守卫。
 ///

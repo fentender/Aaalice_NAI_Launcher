@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
-import '../../../gallery/data/models/online_gallery/online_gallery_favorite_record.dart';
-import '../../../gallery/data/repositories/online_gallery_local_favorites_repository.dart';
+import '../../../library/data/models/online_gallery/online_gallery_favorite_record.dart';
+import '../../../library/data/repositories/online_gallery_local_favorites_repository.dart';
 import 'cloud_sync_data_adapter.dart';
 import 'portable_sync_record.dart';
 

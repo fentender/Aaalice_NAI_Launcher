@@ -5,9 +5,9 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
-import 'package:nai_launcher/features/gallery/derivatives/derivative_registry.dart';
-import 'package:nai_launcher/features/gallery/mosaic/mosaic_derivative_registry.dart';
-import 'package:nai_launcher/core/storage/local_storage_service.dart';
+import 'package:nai_launcher/features/library/derivatives/derivative_registry.dart';
+import 'package:nai_launcher/features/library/mosaic/mosaic_derivative_registry.dart';
+import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/settings/watermark/watermark_derivative_registry.dart';
 import 'package:path/path.dart' as p;
 

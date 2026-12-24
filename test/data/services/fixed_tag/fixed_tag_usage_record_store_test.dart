@@ -7,7 +7,7 @@ import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_ent
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
 import 'package:nai_launcher/features/prompt/data/services/fixed_tag/fixed_tag_usage_record_store.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata/hash_calculator.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/hash_calculator.dart';
 
 import '../../../helpers/content_hash.dart';
 import '../../../helpers/shared_compute_gate.dart';

@@ -9,8 +9,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../core/utils/app_logger.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../gallery/data/services/image_metadata_service.dart';
-import '../../../gallery/data/models/gallery/nai_image_metadata.dart';
+import '../../../library/data/services/image_metadata_service.dart';
+import '../../../library/data/models/gallery/nai_image_metadata.dart';
 import '../../providers/tag_library_page_provider.dart';
 import '../../screens/tag_library_page/widgets/entry_add_dialog.dart';
 import '../../screens/tag_library_page/widgets/entry_selector_dialog.dart';

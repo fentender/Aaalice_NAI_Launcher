@@ -5,13 +5,16 @@ import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 
-import '../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
-import '../../../../shared/adaptive/window_size_class.dart';
+import '../../../../design_system/page_top_bar.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
+import '../../../../design_system/layouts/window_size_class.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../providers/queue_execution_provider.dart';
 import '../../providers/replication_queue_provider.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_state_view.dart';
+import '../../../../shared/utils/single_line_text_width.dart';
 import '../../../../shared/widgets/common/themed_confirm_dialog.dart';
 import 'enqueue_result_toast.dart';
 import 'execution_stats_panel.dart';
@@ -55,13 +58,15 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
     final currentPrompt = ref.watch(
       generationParamsNotifierProvider.select((params) => params.prompt),
     );
+    final tabHeight = (MediaQuery.textScalerOf(context).scale(14) * 1.5 + 16)
+        .clamp(48.0, double.infinity)
+        .toDouble();
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.queue_management),
+      appBar: PageTopBar.workspace(
+        context: context,
+        title: PageTitle(l10n.queue_management),
         centerTitle: false,
-        elevation: 0,
-        scrolledUnderElevation: 1,
         actions: [
           // 暂停/继续按钮
           if (executionState.isRunning ||
@@ -99,8 +104,8 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
           const SizedBox(width: 4),
         ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(48),
-          child: _buildTabBar(theme, l10n, queueState),
+          preferredSize: Size.fromHeight(tabHeight),
+          child: _buildTabBar(theme, l10n, queueState, tabHeight),
         ),
       ),
       body: LayoutBuilder(
@@ -121,7 +126,9 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
                   child: ExecutionStatsPanel(
                     onQueueStarted: widget.onQueueStarted,
                     onAddCurrentTask:
-                        currentPrompt.trim().isEmpty || queueState.isFull
+                        currentPrompt.trim().isEmpty ||
+                            queueState.isFull ||
+                            queueState.queueUnreadable
                         ? null
                         : _addCurrentTask,
                   ),
@@ -188,39 +195,77 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
     ThemeData theme,
     AppLocalizations l10n,
     ReplicationQueueState queueState,
+    double tabHeight,
   ) {
-    final largeText = MediaQuery.textScalerOf(context).scale(14) > 18.2;
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12),
-      child: TabBar(
-        controller: _tabController,
-        isScrollable: largeText,
-        tabAlignment: largeText ? TabAlignment.start : null,
-        labelPadding: const EdgeInsets.symmetric(horizontal: 8),
-        indicatorSize: TabBarIndicatorSize.tab,
-        dividerColor: Colors.transparent,
-        tabs: [
-          _buildTab(
-            icon: Icons.queue_rounded,
-            label: l10n.queue_pending,
-            count: queueState.count,
-            theme: theme,
-          ),
-          _buildTab(
-            icon: Icons.check_circle_outline_rounded,
-            label: l10n.queue_completed,
-            count: queueState.completedCount,
-            theme: theme,
-            color: Colors.green,
-          ),
-          _buildTab(
-            icon: Icons.error_outline_rounded,
-            label: l10n.queue_failed,
-            count: queueState.failedCount,
-            theme: theme,
-            color: Colors.red,
-          ),
-        ],
+    final tabs = [
+      (
+        icon: Icons.queue_rounded,
+        label: l10n.queue_pending,
+        count: queueState.count,
+        unreadable: queueState.queueUnreadable,
+      ),
+      (
+        icon: Icons.check_circle_outline_rounded,
+        label: l10n.queue_completed,
+        count: queueState.completedCount,
+        unreadable: false,
+      ),
+      (
+        icon: Icons.error_outline_rounded,
+        label: l10n.queue_failed,
+        count: queueState.failedCount,
+        unreadable: queueState.failedTasksUnreadable,
+      ),
+    ];
+    final labelStyle =
+        TabBarTheme.of(context).labelStyle ?? theme.textTheme.titleSmall;
+    final widest = tabs
+        .map((tab) {
+          final labelWidth = singleLineTextWidth(
+            context,
+            tab.label,
+            labelStyle,
+          );
+          final countWidth = tab.count == 0
+              ? 0.0
+              : 18 +
+                    singleLineTextWidth(
+                      context,
+                      tab.count > 99 ? '99+' : tab.count.toString(),
+                      const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    );
+          return labelWidth + countWidth + 40;
+        })
+        .reduce((left, right) => left > right ? left : right);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final scrollable = constraints.maxWidth < widest * tabs.length;
+          return TabBar(
+            controller: _tabController,
+            isScrollable: scrollable,
+            tabAlignment: scrollable ? TabAlignment.start : null,
+            labelPadding: const EdgeInsets.symmetric(horizontal: 8),
+            indicatorSize: TabBarIndicatorSize.tab,
+            dividerColor: Colors.transparent,
+            tabs: [
+              for (final tab in tabs)
+                _buildTab(
+                  icon: tab.icon,
+                  label: tab.label,
+                  count: tab.count,
+                  theme: theme,
+                  height: tabHeight,
+                  unreadable: tab.unreadable,
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -231,14 +276,20 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
     required String label,
     required int count,
     required ThemeData theme,
-    Color? color,
+    required double height,
+    bool unreadable = false,
   }) {
     return Tab(
+      height: height,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 18),
+          Icon(
+            unreadable ? Icons.warning_amber_rounded : icon,
+            size: 18,
+            color: unreadable ? theme.colorScheme.error : null,
+          ),
           const SizedBox(width: 6),
           Text(label),
           if (count > 0) ...[
@@ -246,9 +297,7 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
               decoration: BoxDecoration(
-                color: (color ?? theme.colorScheme.primary).withValues(
-                  alpha: 0.15,
-                ),
+                color: theme.colorScheme.primary.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -256,7 +305,7 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: color ?? theme.colorScheme.primary,
+                  color: theme.colorScheme.primary,
                 ),
               ),
             ),
@@ -390,11 +439,14 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
     AppLocalizations l10n,
     ReplicationQueueState queueState,
   ) {
+    if (queueState.queueUnreadable) {
+      return AppStateView.error(title: l10n.queue_storageReadFailed);
+    }
     if (queueState.isEmpty) {
-      return _buildEmptyState(
+      return AppStateView.empty(
         icon: Icons.inbox_rounded,
-        message: l10n.queue_empty,
-        hint: l10n.queue_emptyHint,
+        title: l10n.queue_empty,
+        message: l10n.queue_emptyHint,
       );
     }
 
@@ -448,10 +500,9 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
     ReplicationQueueState queueState,
   ) {
     if (queueState.completedTasks.isEmpty) {
-      return _buildEmptyState(
+      return AppStateView.empty(
         icon: Icons.check_circle_outline_rounded,
-        message: l10n.queue_noCompletedTasks,
-        color: Colors.green,
+        title: l10n.queue_noCompletedTasks,
       );
     }
 
@@ -500,12 +551,13 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
     AppLocalizations l10n,
     ReplicationQueueState queueState,
   ) {
+    if (queueState.failedTasksUnreadable) {
+      return AppStateView.error(title: l10n.queue_storageReadFailed);
+    }
     if (queueState.failedTasks.isEmpty) {
-      return _buildEmptyState(
+      return AppStateView.empty(
         icon: Icons.sentiment_satisfied_rounded,
-        message: l10n.queue_noFailedTasks,
-        hint: null,
-        color: Colors.green,
+        title: l10n.queue_noFailedTasks,
       );
     }
 
@@ -539,76 +591,6 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
           ),
         ),
       ],
-    );
-  }
-
-  /// 构建空状态
-  Widget _buildEmptyState({
-    required IconData icon,
-    required String message,
-    String? hint,
-    Color? color,
-  }) {
-    final theme = Theme.of(context);
-    final displayColor = color ?? theme.disabledColor;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact =
-            constraints.hasBoundedHeight && constraints.maxHeight < 180;
-        final verticalPadding = compact ? 4.0 : 12.0;
-        final minimumContentHeight = constraints.hasBoundedHeight
-            ? (constraints.maxHeight - verticalPadding * 2)
-                  .clamp(0.0, double.infinity)
-                  .toDouble()
-            : 0.0;
-
-        return SingleChildScrollView(
-          padding: EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: verticalPadding,
-          ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: minimumContentHeight),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  padding: EdgeInsets.all(compact ? 12 : 20),
-                  decoration: BoxDecoration(
-                    color: displayColor.withValues(alpha: 0.08),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    icon,
-                    size: compact ? 32 : 48,
-                    color: displayColor.withValues(alpha: 0.6),
-                  ),
-                ),
-                SizedBox(height: compact ? 8 : 16),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
-                ),
-                if (hint != null) ...[
-                  SizedBox(height: compact ? 4 : 6),
-                  Text(
-                    hint,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 

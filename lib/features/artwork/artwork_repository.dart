@@ -1,15 +1,21 @@
-import 'package:uuid/uuid.dart';
-import 'creation_store.dart';
+import 'dart:typed_data';
+
+import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../generation/data/datasources/remote/local_image_api.dart';
-import '../gallery/data/models/gallery/nai_image_metadata.dart';
-import '../gallery/services/generation_history_storage_service.dart';
+import 'package:uuid/uuid.dart';
+
+import 'creation_store.dart';
+import '../../infrastructure/gateway/local_image_api.dart';
+import '../library/data/models/gallery/nai_image_metadata.dart';
+import '../library/services/generation_history_storage_service.dart';
 import '../generation/providers/image_generation_provider.dart';
-import '../gallery/providers/generation/generated_image_metadata_provider.dart';
+import '../library/providers/generation/generated_image_metadata_provider.dart';
 import '../generation/providers/generation/local_generation_controller.dart';
 import '../generation/providers/generation/local_workflow_draft.dart';
-import '../generation/providers/generation/creation_parameters.dart';
-import 'studio_draft.dart';
+import '../creation/domain/creation_parameters.dart';
+import '../prompt/domain/studio_draft.dart';
+import '../library/utils/recorded_studio_draft.dart';
+import '../prompt/domain/studio_presets.dart';
 import '../model_catalog/model_selection.dart';
 
 final artworkRepositoryProvider = Provider(ArtworkRepository.new);
@@ -24,7 +30,7 @@ final class ArtworkRepository {
 
   Future<StudioWork> load(GeneratedImage image) async {
     final data = await ref.read(generatedImageMetadataProvider(image).future);
-    final record = StudioDraft.record(image, data);
+    final record = recordedStudioDraft(image, data);
     final saved = await store.progress(image.id);
     return StudioWork(
       image,
@@ -43,6 +49,171 @@ final class ArtworkRepository {
     await store.save(work.image, progress, edit);
     work.progress = progress;
   }
+
+  Future<void> rememberPosition(
+    StudioWork work,
+    CreationProgress progress,
+  ) async {
+    await store.rememberPosition(work.image.id, progress);
+    work.progress = progress;
+  }
+
+  Future<bool> _saveBinding(
+    StudioWork work,
+    CreationProgress progress, {
+    required bool Function() current,
+  }) async {
+    final saved = await store.saveIfCurrent(
+      work.image,
+      progress,
+      CreationEdit.parameters,
+      current: current,
+    );
+    if (saved) work.progress = progress;
+    return saved;
+  }
+}
+
+/// 编辑会话的草稿与最近一次已保存的基线。
+final class ArtworkEditingDraft {
+  ArtworkEditingDraft(this._initial, CreationProgress? saved)
+    : references = saved?.references ?? const [],
+      mask = saved?.mask,
+      strictMask = saved?.strict ?? true,
+      parameterEdits = saved?.parameters ?? const {},
+      binding = saved?.binding;
+
+  final StudioDraft? _initial;
+  late StudioDraft original = _initial!;
+  late StudioDraft doc = original;
+  List<Uint8List> references;
+  Uint8List? mask;
+  bool strictMask;
+  Map<String, Map> parameterEdits;
+  ModelBinding? binding;
+  CreationEdit edit = CreationEdit.prompt;
+
+  CreationProgress progress(({int tab, int field}) position) => CreationProgress(
+    doc.encoded,
+    tab: position.tab,
+    field: position.field,
+    references: references,
+    mask: mask,
+    strict: strictMask,
+    parameters: parameterEdits,
+    binding: binding,
+  );
+
+  CreationParameters? parametersFor(ArtworkVersion version) {
+    final base = version.parameters;
+    final saved = parameterEdits[version.parameterKey];
+    return base == null || saved == null ? base : base.restore(saved);
+  }
+
+  Future<ModelSwitchOutcome> bindModel(
+    ArtworkRepository repository,
+    StudioWork work,
+    LocalGenerationController computer,
+    ArtworkModelTarget target,
+    StudioDraft nextDoc,
+    CreationParameters nextParameters, {
+    required ({int tab, int field}) position,
+    required List<StudioPreset> presets,
+    required List<Map<String, Object?>> autoAdjusted,
+    required bool Function() current,
+    required bool Function() attached,
+    required bool Function() hasPendingText,
+  }) async {
+    final previous = _snapshot;
+    final sourceProject = repository.store.find(work.image.id);
+    final nextEdits = target.applyParameters(parameterEdits, nextParameters);
+    final saved = CreationProgress(
+      nextDoc.encoded,
+      tab: position.tab,
+      field: position.field,
+      references: references,
+      mask: mask,
+      strict: strictMask,
+      parameters: nextEdits,
+      binding: target.binding,
+    );
+    final committed = await repository._saveBinding(
+      work,
+      saved,
+      current: () =>
+          current() &&
+          _snapshot == previous &&
+          repository.store.find(work.image.id) == sourceProject &&
+          !computer.busy &&
+          !computer.hasJob &&
+          computer.models.contains(target.workflow),
+    );
+    if (!committed || !attached()) return targetChanged();
+
+    final pendingText = hasPendingText();
+    final newerBinding = binding != previous.binding;
+    final newerPrompt = doc != previous.doc;
+    final newerParameters = parameterEdits != previous.parameterEdits;
+    original = nextDoc;
+    if (!newerBinding) {
+      binding = target.binding;
+      doc = newerPrompt ? target.reconcile(doc, presets)! : nextDoc;
+      parameterEdits = newerParameters
+          ? {
+              for (final entry in nextEdits.entries)
+                if (!previous.parameterEdits.containsKey(entry.key) ||
+                    parameterEdits.containsKey(entry.key))
+                  entry.key: entry.value,
+              for (final entry in parameterEdits.entries)
+                if (previous.parameterEdits[entry.key] != entry.value)
+                  entry.key: entry.value,
+            }
+          : nextEdits;
+    }
+    if (!newerBinding && !newerPrompt && !newerParameters && !pendingText) {
+      edit = CreationEdit.parameters;
+    }
+
+    final actual = work.version(doc, computer, candidate: binding);
+    final parameters = parametersFor(actual);
+    if (binding != target.binding ||
+        actual.workflow?.id != target.workflow.id ||
+        parameters == null ||
+        !const DeepCollectionEquality().equals(
+          parameters.encode(),
+          nextParameters.encode(),
+        )) {
+      return targetChanged();
+    }
+    return ModelSwitchOutcome.ok(
+      parameters: parameters,
+      autoAdjusted: autoAdjusted,
+      modelId: actual.workflow?.canvas?.model,
+      workflowId: actual.workflow?.id,
+    );
+  }
+
+  ({
+    StudioDraft doc,
+    Map<String, Map> parameterEdits,
+    ModelBinding? binding,
+    List<Uint8List> references,
+    Uint8List? mask,
+    bool strictMask,
+  })
+  get _snapshot => (
+    doc: doc,
+    parameterEdits: parameterEdits,
+    binding: binding,
+    references: references,
+    mask: mask,
+    strictMask: strictMask,
+  );
+
+  static ModelSwitchOutcome targetChanged() => ModelSwitchOutcome.error(
+    'target_changed',
+    'The artwork target changed before the model switch was confirmed.',
+  );
 }
 
 class StudioWork {
@@ -93,7 +264,7 @@ class StudioWork {
     image.id,
     source.fields[0],
     source.fields[1],
-    StudioDraft.partial(image),
+    isPartialInpaint(image),
     project: project,
     revision: revision,
   );
@@ -125,7 +296,7 @@ class StudioWork {
     if (binding != null) {
       if (binding.workflow == null) return null;
       return matchWorkflow(
-        computer,
+        computer.models,
         binding.model,
         operation,
         preferred: binding.workflow,
@@ -133,7 +304,7 @@ class StudioWork {
     }
     if (canvas == null) return null;
     final model = matchWorkflow(
-      computer,
+      computer.models,
       canvas.model,
       operation,
       preferred: receipt!.workflow,
@@ -154,6 +325,85 @@ class StudioWork {
     versionWorkflow(computer, candidate: candidate),
     candidate: candidate,
   );
+
+  ArtworkModelTarget? modelTarget(
+    StudioDraft changes,
+    LocalGenerationController computer,
+    String id, {
+    DisplayRecipe? recipe,
+  }) {
+    if (changes.fields.length > 2) return null;
+    final previous = version(changes, computer);
+    final workflow = matchWorkflow(
+      computer.models,
+      id,
+      operation,
+      preferred: recipe?.workflow.id ?? previous.workflow?.id,
+    );
+    if (workflow == null) return null;
+    final binding = (model: id, workflow: workflow.id);
+    return ArtworkModelTarget(
+      workflow,
+      binding,
+      previous.parameters,
+      version(changes, computer, candidate: binding).parameters!,
+    );
+  }
+}
+
+/// 候选工作流、参数迁移和提示词规则都以作品版本为作用域。
+final class ArtworkModelTarget {
+  const ArtworkModelTarget(
+    this.workflow,
+    this.binding,
+    this.previousParameters,
+    this.parameters,
+  );
+
+  final LocalImageModel workflow;
+  final ModelBinding binding;
+  final CreationParameters? previousParameters;
+  final CreationParameters parameters;
+
+  ModelChange get change => ModelChange.prepare(previousParameters, parameters);
+
+  ModelSwitchOutcome resolveAgent(ModelSwitchRequest request) =>
+      ModelChange.resolveForAgent(
+        previousParameters,
+        parameters,
+        locks: previousParameters?.locks ?? const {},
+        request: request,
+      );
+
+  StudioDraft? reconcile(
+    StudioDraft changes,
+    List<StudioPreset> presets, {
+    DisplayRecipe? recipe,
+    String? selectedModel,
+  }) {
+    if (recipe != null) {
+      if (selectedModel != binding.model &&
+          previousParameters?.locks.contains('model') == true) {
+        return null;
+      }
+      for (final (index, role) in ['prompt', 'negative_prompt'].indexed) {
+        final text = recipe.prompt(role);
+        if (text == null || index >= changes.fields.length) continue;
+        final updated = changes.replaceField(index, text);
+        if (updated == null) return null;
+        changes = updated;
+      }
+    }
+    return changes.reconcile(
+      presets,
+      studioModel(binding.model, workflow: binding.workflow),
+    );
+  }
+
+  Map<String, Map> applyParameters(
+    Map<String, Map> edits,
+    CreationParameters next,
+  ) => {...edits, 'computer:${workflow.id}': next.encode()};
 }
 
 final class ArtworkVersion {
@@ -213,32 +463,15 @@ final class ArtworkVersion {
         !available(computer)) {
       return const GenerationBusy();
     }
-    final image = work.image;
-    final store = container.read(artworkRepositoryProvider).store;
-    final entry = store.find(image.id);
-    final project = entry?.token ?? const Uuid().v4();
-    final revision = entry?.revision ?? 0;
-    Future<void>? accepted;
-    void started() {
-      if (store.enabled && (entry == null || entry.pending)) {
-        accepted = store.accept(image, project);
-      }
-      onSubmitted();
-    }
-
-    final task = GenerationTask(
-      onStarted: started,
-      creation: project,
-    );
-    onTask?.call(task);
-    final outcome = await computer.generateFromArtwork(
+    return _submitArtwork(
+      container,
+      work,
+      effective,
       _request,
-      origin: work.origin(effective, project: project, revision: revision),
-      task: task,
       agent: agent,
+      onTask: onTask,
+      onSubmitted: onSubmitted,
     );
-    await accepted;
-    return outcome;
   }
 
   LocalWorkflowRequest _request() {
@@ -259,6 +492,23 @@ Future<GenerationOutcome> submitArtworkOperation(
   LocalWorkflowRequest request, {
   required void Function(GenerationTask) onTask,
   bool agent = false,
+}) => _submitArtwork(
+  container,
+  work,
+  work.record,
+  () => request,
+  agent: agent,
+  onTask: onTask,
+);
+
+Future<GenerationOutcome> _submitArtwork(
+  ProviderContainer container,
+  StudioWork work,
+  StudioDraft source,
+  LocalWorkflowRequest Function() request, {
+  required bool agent,
+  void Function(GenerationTask)? onTask,
+  void Function()? onSubmitted,
 }) async {
   final store = container.read(artworkRepositoryProvider).store;
   final entry = store.find(work.image.id);
@@ -270,15 +520,16 @@ Future<GenerationOutcome> submitArtworkOperation(
       if (store.enabled && (entry == null || entry.pending)) {
         accepted = store.accept(work.image, project);
       }
+      onSubmitted?.call();
     },
   );
-  onTask(task);
+  onTask?.call(task);
   final outcome = await container
       .read(localGenerationProvider)
       .generateFromArtwork(
-        () => request,
+        request,
         origin: work.origin(
-          work.record,
+          source,
           project: project,
           revision: entry?.revision ?? 0,
         ),

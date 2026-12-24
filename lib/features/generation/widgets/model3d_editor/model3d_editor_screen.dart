@@ -9,8 +9,8 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../shared/widgets/common/themed_slider.dart';
 import '../image_editor/layers/model3d_layer_data.dart';
 import 'local_asset_server.dart';

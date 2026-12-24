@@ -18,11 +18,11 @@ import 'package:nai_launcher/features/prompt/autocomplete/zh_dictionary_service.
 import 'package:nai_launcher/features/prompt/database/datasources/translation_data_source.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
-import 'package:nai_launcher/features/gallery/providers/local_gallery_provider.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
+import 'package:nai_launcher/features/library/providers/local_gallery_provider.dart';
 import 'package:nai_launcher/features/prompt/widgets/autocomplete/autocomplete_config.dart';
 import 'package:nai_launcher/features/prompt/widgets/autocomplete/autocomplete_wrapper.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/local_gallery_toolbar.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/local_gallery_toolbar.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_settings_notifiers.dart'
     as generation_settings;
 import 'package:nai_launcher/features/prompt/widgets/prompt/nai_syntax_controller.dart';

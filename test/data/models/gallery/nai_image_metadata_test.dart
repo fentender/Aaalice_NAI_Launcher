@@ -1,16 +1,18 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:nai_launcher/core/constants/api_constants.dart';
 import 'package:nai_launcher/core/enums/image_model_mode.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/features/gallery/data/models/metadata/metadata_import_options.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/danbooru_post.dart';
-import 'package:nai_launcher/features/gallery/data/services/metadata/unified_metadata_parser.dart';
-import 'package:nai_launcher/features/gallery/utils/metadata_import_applier.dart';
-import 'package:nai_launcher/shared/widgets/common/image_detail/image_detail_data.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/library/data/models/metadata/metadata_import_options.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/danbooru_post.dart';
+import 'package:nai_launcher/features/library/data/services/metadata/unified_metadata_parser.dart';
+import 'package:nai_launcher/features/library/utils/metadata_import_applier.dart';
+import 'package:nai_launcher/features/library/widgets/image_detail/image_detail_data.dart';
+
+import '../../../helpers/novelai_exif_fixture.dart' show novelAiV45FullSource;
 
 void main() {
   group('NaiImageMetadata', () {
@@ -695,19 +697,33 @@ void main() {
     });
 
     test(
-      'real official PNG metadata should apply readable generation params',
-      () async {
-        final file = File(
-          r'C:\Users\10562\Pictures\78286cee-26bf-43c0-8c0a-5970d7aeb1ab.png',
-        );
-        if (!file.existsSync()) {
-          markTestSkipped('local official NovelAI PNG sample is not present');
-          return;
-        }
-
-        final result = UnifiedMetadataParser.parseFromPng(
-          await file.readAsBytes(),
-        );
+      'portable PNG in official metadata format applies readable params',
+      () {
+        const prompt = 'landscape, {pine trees}';
+        const negative = '[blurry], lowres';
+        // 使用合成像素和脱敏提示词覆盖官网格式，无需本机的原始图片。
+        final image = img.Image(width: 512, height: 1920)
+          ..textData = {
+            'Software': 'NovelAI',
+            'Source': novelAiV45FullSource,
+            'Description': prompt,
+            'Comment': jsonEncode({
+              'prompt': prompt,
+              'uc': negative,
+              'seed': 3451713783,
+              'steps': 28,
+              'width': 512,
+              'height': 1920,
+              'scale': 5.0,
+              'sampler': 'k_dpmpp_2m',
+              'sm': false,
+              'sm_dyn': false,
+              'skip_cfg_above_sigma': null,
+              'noise_schedule': 'karras',
+              'cfg_rescale': 0.0,
+            }),
+          };
+        final result = UnifiedMetadataParser.parseFromPng(img.encodePng(image));
         expect(result.success, isTrue);
         final metadata = result.metadata!;
 
@@ -741,10 +757,17 @@ void main() {
 
         expect(metadata.source, equals('NovelAI Diffusion V4.5 4BDE2A90'));
         expect(metadata.model, equals(ImageModels.animeDiffusionV45Full));
-        expect(metadata.prompt, isNotEmpty);
-        expect(metadata.negativePrompt, isNotEmpty);
+        expect(metadata.prompt, prompt);
+        expect(metadata.negativePrompt, negative);
+        expect(
+          metadata.copyWith(negativePrompt: '').upgradeFromRawJsonIfNeeded()
+              .negativePrompt,
+          negative,
+        );
         expect(count, equals(13));
         expect(applied['model'], equals(ImageModels.animeDiffusionV45Full));
+        expect(applied['prompt'], prompt);
+        expect(applied['negativePrompt'], negative);
         expect(applied['seed'], equals(3451713783));
         expect(applied['steps'], equals(28));
         expect(applied['width'], equals(512));

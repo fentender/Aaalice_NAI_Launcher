@@ -1,5 +1,5 @@
 import '../../agent/agent_types.dart';
-import '../../../generation/data/models/interaction/user_question.dart';
+import '../../data/models/user_question.dart';
 import 'agent_user_question_controller.dart';
 import '../models/agent_user_question_request.dart';
 import 'defined_agent_tool.dart';

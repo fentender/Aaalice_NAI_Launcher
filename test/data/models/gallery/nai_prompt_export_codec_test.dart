@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/constants/api_constants.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/nai_prompt_export_codec.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/nai_image_metadata.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/nai_prompt_export_codec.dart';
 
 void main() {
   group('NaiPromptExportCodec', () {
@@ -73,6 +73,7 @@ void main() {
         expect(decoded.characterInfos[0].centerX, 0.2);
         expect(decoded.characterInfos[1].centerY, 0.3);
         expect(decoded.characterUseCoords, isTrue);
+        expect(NaiPromptExportCodec.encode(decoded), encoded);
       },
     );
 
@@ -118,8 +119,14 @@ void main() {
           prompt: 'main positive',
           negativePrompt: 'main negative',
           fixedNegativePrefixTags: ['fixed negative'],
-          characterPrompts: ['alice', 'bob'],
-          characterNegativePrompts: ['not alice', 'not bob'],
+          characterPrompts: ['alice', 'bob', 'unselected'],
+          characterNegativePrompts: ['not alice', 'not bob', 'unselected bad'],
+          characterInfos: [
+            CharacterPromptInfo(prompt: 'alice', centerX: 0.1, centerY: 0.2),
+            CharacterPromptInfo(prompt: 'bob', centerX: 0.7, centerY: 0.8),
+            CharacterPromptInfo(prompt: 'unselected', centerX: 0.4, centerY: 0.5),
+          ],
+          characterUseCoords: true,
         );
         const selection = NaiPromptCopySelection(
           characterPositiveIndices: {1},
@@ -143,6 +150,10 @@ void main() {
         expect(decoded.characterNegativePrompts, ['not alice', '']);
         expect(decoded.negativePrompt, 'fixed negative');
         expect(decoded.fixedNegativePrefixTags, ['fixed negative']);
+        expect(decoded.characterInfos.map((info) => info.centerX), [0.1, 0.7]);
+        expect(decoded.characterUseCoords, isTrue);
+        expect(encoded, isNot(contains('unselected')));
+        expect(NaiPromptExportCodec.encode(decoded), encoded);
       },
     );
 

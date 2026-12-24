@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../../shared/themes/core/layered_surface_style.dart';
+import '../../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../providers/generation/creation_parameters.dart';
+import '../../../../creation/domain/creation_parameters.dart';
 
 class CreationActionRow extends StatefulWidget {
   const CreationActionRow({

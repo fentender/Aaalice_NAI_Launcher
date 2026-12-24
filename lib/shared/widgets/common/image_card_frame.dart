@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../adaptive/interaction_policy.dart';
-import '../../themes/theme_extension.dart';
+import '../../../design_system/layouts/interaction_policy.dart';
+import '../../../design_system/theme/theme_extension.dart';
 import 'image_card_hover_motion.dart';
 import 'image_viewport_surface.dart';
 

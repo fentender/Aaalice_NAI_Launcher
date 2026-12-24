@@ -100,6 +100,41 @@ class PromptEditDocument {
   static List<PromptEditSpan> parse(String source) =>
       _parse(source, 0, source.length);
 
+  /// 删除选中词及对应分隔符，完整选中的权重组作为一段删除。
+  static List<(int, int)> deletionRanges(
+    List<PromptEditSpan> spans,
+    Set<PromptEditSpan> selected,
+  ) {
+    final ranges = <(int, int)>[];
+    bool included(PromptEditSpan span) => span.leaves.every(selected.contains);
+    void visit(List<PromptEditSpan> siblings) {
+      var index = 0;
+      while (index < siblings.length) {
+        if (!included(siblings[index])) {
+          visit(siblings[index].children);
+          index++;
+          continue;
+        }
+        final first = index;
+        while (index + 1 < siblings.length && included(siblings[index + 1])) {
+          index++;
+        }
+        var start = siblings[first].start;
+        var end = siblings[index].end;
+        if (index + 1 < siblings.length) {
+          end = siblings[index + 1].start;
+        } else if (first > 0) {
+          start = siblings[first - 1].end;
+        }
+        ranges.add((start, end));
+        index++;
+      }
+    }
+
+    visit(spans);
+    return ranges;
+  }
+
   static List<PromptEditSpan> _parse(String source, int lower, int upper) {
     final spans = <PromptEditSpan>[];
     var start = lower;

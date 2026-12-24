@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../extensions/list_sort_extensions.dart';
-import '../platform/platform_capabilities.dart';
+import '../../infrastructure/platform/platform_capabilities.dart';
 
 part 'system_font_service.g.dart';
 

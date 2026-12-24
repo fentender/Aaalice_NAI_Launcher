@@ -7,7 +7,7 @@ import 'package:path/path.dart' as p;
 import '../../agent/skill_archive_service.dart';
 import '../../agent/skill_catalog.dart';
 import '../../../../core/constants/storage_keys.dart';
-import '../../../../core/storage/local_storage_service.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
 import '../../../../core/utils/byte_content.dart';
 import '../models/agent/agent_settings.dart';
 import '../../../settings/data/cloud_sync/cloud_sync_data_adapter.dart';

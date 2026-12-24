@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../themes/theme_extension.dart';
+import '../../../design_system/theme/theme_extension.dart';
 
 /// Shared hover motion for interactive image cards.
 ///

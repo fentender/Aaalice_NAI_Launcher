@@ -7,6 +7,7 @@ class AgentToolPermissionDescriptor {
     required this.operation,
     this.mayConsumeAnlas = false,
     this.deletesStoredData = false,
+    this.alwaysConfirm = false,
   });
 
   final String toolName;
@@ -16,6 +17,49 @@ class AgentToolPermissionDescriptor {
 
   /// Permanently removes persisted user data, as opposed to page state.
   final bool deletesStoredData;
+  final bool alwaysConfirm;
+  AgentPermissionDomain? get _additionalDomain => null;
+
+  (AgentPermissionDomain, AgentPermissionDecision) access(
+    AgentPermissionPolicy policy,
+  ) {
+    final primary = policy.decide(domain, operation);
+    final additional = _additionalDomain;
+    if (primary == AgentPermissionDecision.block || additional == null) {
+      return (domain, primary);
+    }
+    final secondary = policy.decide(additional, operation);
+    return switch (secondary) {
+      AgentPermissionDecision.block ||
+      AgentPermissionDecision.ask => (additional, secondary),
+      _ => (domain, primary),
+    };
+  }
+}
+
+class AgentToolRegistration extends AgentToolPermissionDescriptor {
+  const AgentToolRegistration({
+    required super.toolName,
+    required super.domain,
+    required super.operation,
+    required this.effect,
+    required this.target,
+    super.deletesStoredData,
+    super.alwaysConfirm,
+    this.fileReadArgument,
+    this.additionalWriteDomain,
+  });
+
+  final AgentToolEffect effect;
+  final AgentToolTarget target;
+  final String? fileReadArgument;
+  final AgentPermissionDomain? additionalWriteDomain;
+
+  @override
+  AgentPermissionDomain? get _additionalDomain =>
+      effect == AgentToolEffect.highImpact
+      ? AgentPermissionDomain.highImpact
+      : additionalWriteDomain;
 }
 
 /// Complete, immutable permission metadata for a known set of tools.
@@ -44,13 +88,10 @@ class AgentToolPermissionCatalog {
     int? chargeConfirmThreshold,
   }) {
     final descriptor = descriptorFor(toolName);
-    final policyDecision = policy.decide(
-      descriptor.domain,
-      descriptor.operation,
-    );
-    // Full access skips ordinary write approval, never unrecoverable deletes.
+    final (_, policyDecision) = descriptor.access(policy);
+    // 持久数据删除及要求逐次确认的工具，在全权模式下仍需批准。
     final ordinaryDecision =
-        descriptor.deletesStoredData &&
+        (descriptor.deletesStoredData || descriptor.alwaysConfirm) &&
             policyDecision == AgentPermissionDecision.allow
         ? AgentPermissionDecision.ask
         : policyDecision;
@@ -137,158 +178,385 @@ class AgentToolPermissionCatalog {
   }
 }
 
-AgentToolPermissionDescriptor describeAgentToolPermission(String toolName) {
-  const reads = {
-    'ask_user_question',
-    'get_application_context',
-    'list_fixed_tags',
-    'list_tag_library_entries',
-    'get_local_gallery_detail',
-    'get_online_gallery_detail',
-    'search_local_gallery',
-    'search_online_gallery',
-    'get_generation_settings',
-    'get_generation_status',
-    'get_recent_images',
-    'inspect_images',
-    'display_images',
-    'get_prompt_state',
-    'get_skill_diagnostics',
-    'read_skill',
-    'read_skill_resource',
-    'get_fixed_tag',
-    'list_fixed_tag_categories',
-    'get_tag_library_entry',
-    'inspect_generation_queue',
-    'inspect_generation_queue_task',
-    'search_tags',
-    'web_read',
-    'web_search',
-    'read',
-    'interrogate_image',
-    'suggest_local_prompts',
-  };
-  const destructive = {
-    'delete_fixed_tag',
-    'delete_tag_library_entry',
-    'delete_precise_reference_entry',
-    'delete_vibe_library_entry',
-    'remove_character',
-    'remove_active_precise_reference',
-    'remove_active_vibe',
-    'delete_generation_queue_task',
-    'clear_failed_generation_queue_tasks',
-    'clear_completed_generation_queue_tasks',
-  };
-  // Completed queue records live only in memory, so clearing them stays direct.
-  const storedDataDeletions = {
-    'delete_fixed_tag',
-    'delete_tag_library_entry',
-    'delete_tag_library_category',
-    'delete_precise_reference_entry',
-    'delete_vibe_library_entry',
-    'delete_generation_queue_task',
-    'clear_failed_generation_queue_tasks',
-  };
+typedef _Domain = AgentPermissionDomain;
+typedef _Operation = AgentPermissionOperation;
+typedef _Effect = AgentToolEffect;
+typedef _Target = AgentToolTarget;
 
-  final domain = switch (toolName) {
-    'ask_user_question' => AgentPermissionDomain.status,
-    'get_application_context' ||
-    'navigate_application' ||
-    'select_generated_image' => AgentPermissionDomain.appNavigation,
-    'set_generated_image_favorite' => AgentPermissionDomain.localGallery,
-    'save_generated_image' => AgentPermissionDomain.file,
-    'copy_generated_image_to_clipboard' ||
-    'send_generated_image_to_krita' => AgentPermissionDomain.externalActions,
-    String()
-        when toolName.contains('fixed_tag') ||
-            toolName.contains('tag_library') =>
-      AgentPermissionDomain.tagAndFixedTags,
-    String() when toolName.contains('online_gallery') =>
-      AgentPermissionDomain.onlineGallery,
-    String() when toolName.contains('local_gallery') =>
-      AgentPermissionDomain.localGallery,
-    String() when toolName.contains('vibe') =>
-      AgentPermissionDomain.vibeLibrary,
-    String() when toolName.contains('precise_ref') =>
-      AgentPermissionDomain.preciseRefLibrary,
-    'suggest_local_prompts' => AgentPermissionDomain.inpaint,
-    String() when toolName.contains('inpaint') => AgentPermissionDomain.inpaint,
-    'upscale_image' => AgentPermissionDomain.generation,
-    'get_generation_status' => AgentPermissionDomain.generationQueue,
-    String() when toolName.contains('generation_queue') =>
-      AgentPermissionDomain.generationQueue,
-    String()
-        when toolName.contains('generation') ||
-            toolName == 'get_recent_images' ||
-            toolName == 'inspect_images' ||
-            toolName == 'display_images' ||
-            toolName == 'interrogate_image' =>
-      AgentPermissionDomain.generation,
-    'get_prompt_state' ||
-    'set_creation_prompt' ||
-    'get_creation_tags' ||
-    'edit_creation_tags' ||
-    'create_creation_library' ||
-    'save_creation_preset' ||
-    'save_creation_category' ||
-    'draw_category_icon' ||
-    'set_positive_prompt' ||
-    'set_negative_prompt' ||
-    'add_character' ||
-    'update_character' ||
-    'remove_character' ||
-    'set_character_layout_mode' ||
-    'reorder_characters' ||
-    'clear_characters' => AgentPermissionDomain.prompt,
+class _ToolDeclaration {
+  const _ToolDeclaration(
+    this.domain,
+    this.operation,
+    this.effect,
+    this.target, {
+    this.deletes = false,
+    this.confirms = false,
+    this.fileReadArgument,
+    this.editsSharedPrompts = false,
+  });
+
+  final _Domain domain;
+  final _Operation operation;
+  final _Effect effect;
+  final _Target target;
+  final bool deletes;
+  final bool confirms;
+  final String? fileReadArgument;
+  final bool editsSharedPrompts;
+}
+
+/// 工具注册使用精确协议名。新工具需要声明目标、影响和授权条件。
+AgentToolRegistration describeAgentToolPermission(
+  String toolName, {
+  bool usesSharedCanvas = true,
+}) {
+  final declaration = switch (toolName) {
+    'ask_user_question' => const _ToolDeclaration(
+      _Domain.status,
+      _Operation.read,
+      _Effect.query,
+      _Target.application,
+    ),
+    'get_application_context' => const _ToolDeclaration(
+      _Domain.appNavigation,
+      _Operation.read,
+      _Effect.query,
+      _Target.application,
+    ),
+    'navigate_application' => const _ToolDeclaration(
+      _Domain.appNavigation,
+      _Operation.execute,
+      _Effect.editCreation,
+      _Target.application,
+    ),
+    'select_generated_image' => const _ToolDeclaration(
+      _Domain.appNavigation,
+      _Operation.execute,
+      _Effect.editCreation,
+      _Target.sharedCanvas,
+    ),
     'read_skill' ||
     'read_skill_resource' ||
-    'reload_skills' ||
-    'get_skill_diagnostics' => AgentPermissionDomain.skills,
-    'web_read' || 'web_search' => AgentPermissionDomain.web,
-    'read' || 'interrogate_image' => AgentPermissionDomain.file,
-    'search_tags' => AgentPermissionDomain.tagAndFixedTags,
-    _ => throw StateError('Tool "$toolName" has no permission domain.'),
-  };
-  final isRead =
-      reads.contains(toolName) ||
-      toolName.startsWith('get_') ||
-      toolName.startsWith('list_') ||
-      toolName.startsWith('search_') ||
-      toolName.startsWith('inspect_') ||
-      toolName.startsWith('preview_') ||
-      toolName.startsWith('browse_') ||
-      toolName.startsWith('read_');
-  final isDelete =
-      destructive.contains(toolName) ||
-      toolName.startsWith('delete_') ||
-      toolName.startsWith('remove_') ||
-      toolName.startsWith('clear_') ||
-      toolName.startsWith('cancel_');
-  final operation = switch (toolName) {
-    'save_generated_image' => AgentPermissionOperation.create,
-    'navigate_application' ||
-    'select_generated_image' ||
-    'open_generation_image_workflow' ||
-    'run_local_generation_workflow' ||
-    'submit_generation_target' ||
-    'cancel_local_generation_task' ||
-    'deliver_local_generation_images' ||
+    'get_skill_diagnostics' => const _ToolDeclaration(
+      _Domain.skills,
+      _Operation.read,
+      _Effect.query,
+      _Target.skills,
+    ),
+    'reload_skills' => const _ToolDeclaration(
+      _Domain.skills,
+      _Operation.update,
+      _Effect.configureApplication,
+      _Target.skills,
+    ),
+    'read' => const _ToolDeclaration(
+      _Domain.file,
+      _Operation.read,
+      _Effect.query,
+      _Target.files,
+    ),
+    'save_generated_image' => const _ToolDeclaration(
+      _Domain.file,
+      _Operation.create,
+      _Effect.highImpact,
+      _Target.files,
+    ),
     'copy_generated_image_to_clipboard' ||
-    'send_generated_image_to_krita' => AgentPermissionOperation.execute,
-    _ when isDelete => AgentPermissionOperation.delete,
-    _ when isRead => AgentPermissionOperation.read,
-    _ when toolName.startsWith('create_') || toolName.startsWith('prepare_') =>
-      AgentPermissionOperation.create,
-    _ => AgentPermissionOperation.update,
+    'send_generated_image_to_krita' => const _ToolDeclaration(
+      _Domain.externalActions,
+      _Operation.execute,
+      _Effect.highImpact,
+      _Target.externalApplication,
+    ),
+    'web_read' || 'web_search' => const _ToolDeclaration(
+      _Domain.web,
+      _Operation.read,
+      _Effect.query,
+      _Target.web,
+    ),
+    'get_prompt_state' => const _ToolDeclaration(
+      _Domain.prompt,
+      _Operation.read,
+      _Effect.query,
+      _Target.sharedCanvas,
+    ),
+    'set_positive_prompt' || 'set_negative_prompt' => const _ToolDeclaration(
+      _Domain.prompt,
+      _Operation.update,
+      _Effect.editCreation,
+      _Target.sharedCanvas,
+    ),
+    'get_creation_tags' => const _ToolDeclaration(
+      _Domain.prompt,
+      _Operation.read,
+      _Effect.query,
+      _Target.boundCreation,
+    ),
+    'set_creation_prompt' || 'edit_creation_tags' => const _ToolDeclaration(
+      _Domain.prompt,
+      _Operation.update,
+      _Effect.editCreation,
+      _Target.boundCreation,
+    ),
+    'save_creation_preset' ||
+    'save_creation_category' ||
+    'draw_category_icon' => const _ToolDeclaration(
+      _Domain.prompt,
+      _Operation.update,
+      _Effect.manageResources,
+      _Target.boundCreation,
+    ),
+    'create_creation_library' => const _ToolDeclaration(
+      _Domain.prompt,
+      _Operation.create,
+      _Effect.manageResources,
+      _Target.boundCreation,
+    ),
+    'suggest_local_prompts' => const _ToolDeclaration(
+      _Domain.inpaint,
+      _Operation.read,
+      _Effect.query,
+      _Target.boundCreation,
+    ),
+    'preview_generation_models' => const _ToolDeclaration(
+      _Domain.generation,
+      _Operation.read,
+      _Effect.query,
+      _Target.boundCreation,
+    ),
+    'update_generation_target' => const _ToolDeclaration(
+      _Domain.generation,
+      _Operation.update,
+      _Effect.editCreation,
+      _Target.boundCreation,
+    ),
+    'submit_generation_target' => const _ToolDeclaration(
+      _Domain.generation,
+      _Operation.execute,
+      _Effect.generationAndQueue,
+      _Target.boundCreation,
+    ),
+    'get_generation_settings' ||
+    'get_generation_source_image' => const _ToolDeclaration(
+      _Domain.generation,
+      _Operation.read,
+      _Effect.query,
+      _Target.sharedCanvas,
+    ),
+    'set_generation_source_image' => const _ToolDeclaration(
+      _Domain.generation,
+      _Operation.update,
+      _Effect.editCreation,
+      _Target.sharedCanvas,
+      fileReadArgument: 'image_path',
+    ),
+    'switch_generation_model' => const _ToolDeclaration(
+      _Domain.generation,
+      _Operation.update,
+      _Effect.editCreation,
+      _Target.sharedCanvas,
+    ),
+    'open_generation_image_workflow' => const _ToolDeclaration(
+      _Domain.generation,
+      _Operation.execute,
+      _Effect.editCreation,
+      _Target.sharedCanvas,
+    ),
+    'clear_generation_source_image' => const _ToolDeclaration(
+      _Domain.generation,
+      _Operation.delete,
+      _Effect.editCreation,
+      _Target.sharedCanvas,
+    ),
+    'list_generation_models' => const _ToolDeclaration(
+      _Domain.generation,
+      _Operation.read,
+      _Effect.query,
+      _Target.sharedCanvas,
+    ),
+    'list_local_generation_workflows' => const _ToolDeclaration(
+      _Domain.generation,
+      _Operation.read,
+      _Effect.query,
+      _Target.computerWorkflow,
+    ),
+    'run_local_generation_workflow' => const _ToolDeclaration(
+      _Domain.generation,
+      _Operation.execute,
+      _Effect.generationAndQueue,
+      _Target.computerWorkflow,
+      editsSharedPrompts: true,
+    ),
+    'get_local_generation_task' => const _ToolDeclaration(
+      _Domain.generation,
+      _Operation.read,
+      _Effect.query,
+      _Target.computerTask,
+    ),
+    'cancel_local_generation_task' => const _ToolDeclaration(
+      _Domain.generation,
+      _Operation.execute,
+      _Effect.generationAndQueue,
+      _Target.computerTask,
+    ),
+    'get_recent_images' ||
+    'inspect_images' ||
+    'display_images' ||
+    'inspect_local_generation_images' => const _ToolDeclaration(
+      _Domain.generation,
+      _Operation.read,
+      _Effect.query,
+      _Target.generatedImages,
+    ),
+    'interrogate_image' => const _ToolDeclaration(
+      _Domain.generation,
+      _Operation.read,
+      _Effect.query,
+      _Target.generatedImages,
+      fileReadArgument: 'path',
+    ),
+    'deliver_local_generation_images' => const _ToolDeclaration(
+      _Domain.generation,
+      _Operation.execute,
+      _Effect.manageResources,
+      _Target.sharedCanvas,
+    ),
+    'upscale_image' => const _ToolDeclaration(
+      _Domain.generation,
+      _Operation.update,
+      _Effect.generationAndQueue,
+      _Target.generatedImages,
+      fileReadArgument: 'image_path',
+    ),
+    'get_generation_status' ||
+    'inspect_generation_queue' ||
+    'inspect_generation_queue_task' => const _ToolDeclaration(
+      _Domain.generationQueue,
+      _Operation.read,
+      _Effect.query,
+      _Target.generationQueue,
+    ),
+    'enqueue_current_canvas' => const _ToolDeclaration(
+      _Domain.generationQueue,
+      _Operation.create,
+      _Effect.generationAndQueue,
+      _Target.sharedCanvas,
+      confirms: true,
+    ),
+    'prepare_generation_queue_execution' => const _ToolDeclaration(
+      _Domain.generationQueue,
+      _Operation.create,
+      _Effect.generationAndQueue,
+      _Target.generationQueue,
+    ),
+    'reorder_generation_queue_task' ||
+    'start_generation_queue' ||
+    'pause_generation_queue' ||
+    'resume_generation_queue' ||
+    'stop_generation_queue' ||
+    'retry_failed_generation_queue_task' ||
+    'retry_all_failed_generation_queue_tasks' => const _ToolDeclaration(
+      _Domain.generationQueue,
+      _Operation.update,
+      _Effect.generationAndQueue,
+      _Target.generationQueue,
+    ),
+    'delete_generation_queue_task' ||
+    'clear_failed_generation_queue_tasks' => const _ToolDeclaration(
+      _Domain.generationQueue,
+      _Operation.delete,
+      _Effect.highImpact,
+      _Target.generationQueue,
+      deletes: true,
+    ),
+    'clear_completed_generation_queue_tasks' => const _ToolDeclaration(
+      _Domain.generationQueue,
+      _Operation.delete,
+      _Effect.highImpact,
+      _Target.generationQueue,
+    ),
+    'search_tags' ||
+    'list_fixed_tags' ||
+    'list_tag_library_entries' ||
+    'get_tag_library_entry' ||
+    'list_tag_library_categories' => const _ToolDeclaration(
+      _Domain.tagAndFixedTags,
+      _Operation.read,
+      _Effect.query,
+      _Target.promptLibrary,
+    ),
+    'create_fixed_tag' ||
+    'create_tag_library_entry' ||
+    'create_tag_library_category' => const _ToolDeclaration(
+      _Domain.tagAndFixedTags,
+      _Operation.create,
+      _Effect.manageResources,
+      _Target.promptLibrary,
+    ),
+    'add_fixed_tag_from_library' ||
+    'update_fixed_tag' ||
+    'toggle_fixed_tag_enabled' ||
+    'reorder_fixed_tag' ||
+    'update_tag_library_entry' ||
+    'toggle_tag_library_favorite' ||
+    'update_tag_library_category' => const _ToolDeclaration(
+      _Domain.tagAndFixedTags,
+      _Operation.update,
+      _Effect.manageResources,
+      _Target.promptLibrary,
+    ),
+    'delete_fixed_tag' ||
+    'delete_tag_library_entry' ||
+    'delete_tag_library_category' => const _ToolDeclaration(
+      _Domain.tagAndFixedTags,
+      _Operation.delete,
+      _Effect.highImpact,
+      _Target.promptLibrary,
+      deletes: true,
+    ),
+    'search_local_gallery' ||
+    'get_local_gallery_detail' => const _ToolDeclaration(
+      _Domain.localGallery,
+      _Operation.read,
+      _Effect.query,
+      _Target.localLibrary,
+    ),
+    'toggle_local_gallery_favorite' ||
+    'set_generated_image_favorite' => const _ToolDeclaration(
+      _Domain.localGallery,
+      _Operation.update,
+      _Effect.manageResources,
+      _Target.localLibrary,
+    ),
+    'list_online_gallery_sources' ||
+    'browse_online_gallery' ||
+    'search_online_gallery' ||
+    'get_online_gallery_detail' => const _ToolDeclaration(
+      _Domain.onlineGallery,
+      _Operation.read,
+      _Effect.query,
+      _Target.onlineLibrary,
+    ),
+    'toggle_online_gallery_favorite' => const _ToolDeclaration(
+      _Domain.onlineGallery,
+      _Operation.update,
+      _Effect.manageResources,
+      _Target.onlineLibrary,
+    ),
+    _ => throw StateError('Tool "$toolName" has no permission descriptor.'),
   };
-  return AgentToolPermissionDescriptor(
+  return AgentToolRegistration(
     toolName: toolName,
-    domain: domain,
-    operation: operation,
-    deletesStoredData:
-        storedDataDeletions.contains(toolName) ||
-        toolName.startsWith('delete_'),
+    domain: declaration.domain,
+    operation: declaration.operation,
+    effect: declaration.effect,
+    target: declaration.target,
+    deletesStoredData: declaration.deletes,
+    alwaysConfirm: declaration.confirms,
+    fileReadArgument: declaration.fileReadArgument,
+    additionalWriteDomain: declaration.editsSharedPrompts && usesSharedCanvas
+        ? AgentPermissionDomain.prompt
+        : null,
   );
 }
 
@@ -296,6 +564,7 @@ AgentPermissionPolicy agentPermissionPolicy({
   required bool safeMode,
   required bool fullAccess,
   AgentChargeApproval chargeApproval = AgentChargeApproval.confirmEach,
+  Map<AgentPermissionDomain, AgentAccessMode> domainOverrides = const {},
 }) {
   assert(
     fullAccess || chargeApproval == AgentChargeApproval.confirmEach,
@@ -307,6 +576,10 @@ AgentPermissionPolicy agentPermissionPolicy({
       ? AgentAccessMode.readOnly
       : AgentAccessMode.askBeforeWrite;
   return AgentPermissionPolicy({
-    for (final domain in AgentPermissionDomain.values) domain: mode,
+    for (final domain in AgentPermissionDomain.values)
+      domain: switch (domainOverrides[domain]) {
+        final override? when override.index < mode.index => override,
+        _ => mode,
+      },
   }, chargeApproval: chargeApproval);
 }

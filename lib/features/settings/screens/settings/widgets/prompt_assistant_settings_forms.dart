@@ -4,14 +4,14 @@ import 'package:flutter/services.dart';
 import '../../../../prompt/data/models/prompt_assistant/assistant_execution_settings.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/adaptive/adaptive_form_footer.dart';
-import '../../../../../shared/adaptive/content_sized_adaptive_form.dart';
+import '../../../../../design_system/layouts/adaptive_form_footer.dart';
+import '../../../../../design_system/layouts/content_sized_adaptive_form.dart';
 import '../../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../../prompt/data/models/prompt_assistant/vertex_target.dart';
 import '../../../../prompt/prompt_assistant/services/provider_adapters/vertex/vertex_credential.dart';
 import '../../../../prompt/prompt_assistant/services/provider_adapters/vertex/vertex_credential_check.dart';
 import '../../../../../shared/widgets/common/themed_confirm_dialog.dart';
-import '../../../../../shared/widgets/common/provider_icon.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/provider_icon.dart';
 import 'assistant_task_labels.dart';
 
 class PromptAssistantProviderFormResult {

@@ -3,10 +3,10 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 
-import '../../../../../core/platform/platform_capabilities.dart';
+import '../../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../../core/utils/app_logger.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/utils/card_drop_reader.dart';
+import '../../../../../app/composition/drag/card_drop_reader.dart';
 import '../../../../../shared/utils/native_drop_callback.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
 import '../core/editor_state.dart';

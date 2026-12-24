@@ -26,7 +26,7 @@ class AgentProfileService {
     final payload = <String, Object?>{
       'format': 'aaalice-agent-profile',
       'schemaVersion': schemaVersion,
-      'settings': _withoutAutopilot(settings).toJson(),
+      'settings': _portableSettings(settings).toJson(),
     };
     _assertPortable(payload);
     return const JsonEncoder.withIndent('  ').convert(payload);
@@ -60,8 +60,13 @@ class AgentProfileService {
     if (settingsValue is! Map) {
       throw const FormatException('Agent profile settings must be an object.');
     }
-    final imported = _withoutAutopilot(
+    final portable = _portableSettings(
       AgentSettings.decode(jsonEncode(settingsValue)),
+    );
+    final imported = portable.copyWith(
+      chat: portable.chat.copyWith(
+        permissionDomainOverrides: current.chat.permissionDomainOverrides,
+      ),
     );
     final changes = <String>[];
     final warnings = <String>[];
@@ -108,15 +113,16 @@ class AgentProfileService {
     );
   }
 
-  // 全自动免确认扣点，只能在本机手动开启，不随配置文件流转。
-  static AgentSettings _withoutAutopilot(AgentSettings settings) =>
-      settings.chat.permissionMode.autoApprovesCharges
-      ? settings.copyWith(
-          chat: settings.chat.copyWith(
-            permissionMode: AgentPermissionMode.fullAccess,
-          ),
-        )
-      : settings;
+  // 分域上限与免确认扣点由本机用户管理。
+  static AgentSettings _portableSettings(AgentSettings settings) =>
+      settings.copyWith(
+        chat: settings.chat.copyWith(
+          permissionMode: settings.chat.permissionMode.autoApprovesCharges
+              ? AgentPermissionMode.fullAccess
+              : settings.chat.permissionMode,
+          permissionDomainOverrides: const {},
+        ),
+      );
 
   bool _sameMap(Map<String, bool> a, Map<String, bool> b) =>
       a.length == b.length &&

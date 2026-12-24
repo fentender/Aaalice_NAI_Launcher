@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../core/mcp/mcp_session_registry.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../mcp/providers/mcp_server_notifier.dart';
-import '../../../../../../shared/themes/core/layered_surface_style.dart';
-import '../../../../../../shared/themes/design_tokens.dart';
+import '../../../../../../design_system/theme/core/layered_surface_style.dart';
+import '../../../../../../design_system/theme/design_tokens.dart';
 import '../../../../../../features/settings/screens/settings/widgets/settings_card.dart';
 import 'mcp_client_config_snippets.dart';
 

@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../../core/constants/api_constants.dart';
-import '../../../../../gallery/save_naming/save_name_context.dart';
+import '../../../../../library/save_naming/save_name_context.dart';
 import '../../../../../../core/utils/app_logger.dart';
-import '../../../../../gallery/data/models/gallery/nai_image_metadata.dart';
-import '../../../../../gallery/data/services/image_metadata_service.dart';
+import '../../../../../library/data/models/gallery/nai_image_metadata.dart';
+import '../../../../../library/data/services/image_metadata_service.dart';
 import '../../../../../generation/providers/image_generation_provider.dart';
 
 /// 命名规则预览所用的图片字段。

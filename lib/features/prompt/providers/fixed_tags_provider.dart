@@ -2,14 +2,14 @@ import 'dart:convert';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../core/storage/local_storage_service.dart';
+import '../../../infrastructure/storage/local_storage_service.dart';
 import '../../../core/utils/app_logger.dart';
 import '../data/models/fixed_tag/fixed_tag_entry.dart';
 import '../data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
 import '../data/models/fixed_tag/fixed_tag_link.dart';
 import '../data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import '../data/models/tag_library/tag_library_entry.dart';
-import '../../gallery/data/services/metadata/metadata_error_summary.dart';
+import '../../library/data/services/metadata/metadata_error_summary.dart';
 import 'tag_library_page_provider.dart';
 
 part 'fixed_tags_provider.g.dart';

@@ -5,12 +5,11 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../../core/constants/storage_keys.dart';
-import '../../../../../core/storage/local_storage_service.dart';
 import '../../../../../core/utils/app_logger.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../generation/providers/generation/generation_params_notifier.dart';
 import '../../../../generation/providers/generation/generation_settings_notifiers.dart';
+import '../../../../queue/providers/queue_retry_settings_provider.dart';
 import '../../../providers/notification_settings_provider.dart';
 import '../../../../../shared/utils/single_line_text_width.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
@@ -72,18 +71,18 @@ class _GenerationSettingsSectionState
     super.dispose();
   }
 
-  void _updateRetryCount(int value) async {
-    final storage = ref.read(localStorageServiceProvider);
-    final clampedValue = value.clamp(1, 30);
-    await storage.setSetting(StorageKeys.queueRetryCount, clampedValue);
-    if (mounted) ref.invalidate(queueStatusRetrySettingsProvider);
-  }
-
-  void _updateRetryInterval(double value) async {
-    final storage = ref.read(localStorageServiceProvider);
-    final clampedValue = value.clamp(0.5, 10.0);
-    await storage.setSetting(StorageKeys.queueRetryInterval, clampedValue);
-    if (mounted) ref.invalidate(queueStatusRetrySettingsProvider);
+  Future<void> _saveQueueSetting(Future<void> write) async {
+    try {
+      await write;
+    } catch (error, stackTrace) {
+      AppLogger.e('Queue retry setting save failed', error, stackTrace);
+      if (mounted) {
+        AppToast.error(
+          context,
+          context.l10n.globalSettings_saveFailed('$error'),
+        );
+      }
+    }
   }
 
   Future<void> _selectCustomSound(NotificationSettingsNotifier notifier) async {
@@ -127,6 +126,7 @@ class _GenerationSettingsSectionState
       generationStreamPreviewSettingsProvider,
     );
     final retry = ref.watch(queueStatusRetrySettingsProvider);
+    final retrySettings = ref.read(queueStatusRetrySettingsProvider.notifier);
     final notificationSettings = ref.watch(
       notificationSettingsNotifierProvider,
     );
@@ -136,6 +136,15 @@ class _GenerationSettingsSectionState
 
     final retryCount = retry.count;
     final retryInterval = retry.interval;
+    const minCount = QueueStatusRetrySettingsNotifier.minCount;
+    const maxCount = QueueStatusRetrySettingsNotifier.maxCount;
+    const minInterval = QueueStatusRetrySettingsNotifier.minInterval;
+    const maxInterval = QueueStatusRetrySettingsNotifier.maxInterval;
+    const intervalStep = QueueStatusRetrySettingsNotifier.intervalStep;
+    void saveCount(int value) =>
+        _saveQueueSetting(retrySettings.setCount(value));
+    void saveInterval(double value) =>
+        _saveQueueSetting(retrySettings.setInterval(value));
 
     if (_retryCountController.text != '$retryCount') {
       _retryCountController.text = '$retryCount';
@@ -276,23 +285,23 @@ class _GenerationSettingsSectionState
               valueText: (value) =>
                   l10n.settings_queueRetryCountMax('${value.round()}'),
               value: retryCount.toDouble(),
-              min: 1,
-              max: 30,
-              divisions: 29,
+              min: minCount.toDouble(),
+              max: maxCount.toDouble(),
+              divisions: maxCount - minCount,
               unit: l10n.unit_times,
               inputText: (value) => '${value.round()}',
               controller: _retryCountController,
-              onDecrease: retryCount > 1
-                  ? () => _updateRetryCount(retryCount - 1)
+              onDecrease: retryCount > minCount
+                  ? () => saveCount(retryCount - 1)
                   : null,
-              onIncrease: retryCount < 30
-                  ? () => _updateRetryCount(retryCount + 1)
+              onIncrease: retryCount < maxCount
+                  ? () => saveCount(retryCount + 1)
                   : null,
-              onSliderChanged: (value) => _updateRetryCount(value.round()),
+              onSliderChanged: (value) => saveCount(value.round()),
               onSubmitted: (value) {
                 final parsed = int.tryParse(value);
                 if (parsed != null) {
-                  _updateRetryCount(parsed);
+                  saveCount(parsed);
                 } else {
                   _retryCountController.text = '$retryCount';
                 }
@@ -304,27 +313,27 @@ class _GenerationSettingsSectionState
                 value.toStringAsFixed(1),
               ),
               value: retryInterval,
-              min: 0.5,
-              max: 10.0,
-              divisions: 19,
+              min: minInterval,
+              max: maxInterval,
+              divisions: ((maxInterval - minInterval) / intervalStep).round(),
               unit: l10n.unit_seconds,
               inputText: (value) => value.toStringAsFixed(1),
               controller: _retryIntervalController,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              onDecrease: retryInterval > 0.5
-                  ? () => _updateRetryInterval(retryInterval - 0.5)
+              onDecrease: retryInterval > minInterval
+                  ? () => saveInterval(retryInterval - intervalStep)
                   : null,
-              onIncrease: retryInterval < 10.0
-                  ? () => _updateRetryInterval(retryInterval + 0.5)
+              onIncrease: retryInterval < maxInterval
+                  ? () => saveInterval(retryInterval + intervalStep)
                   : null,
               onSliderChanged: (value) =>
-                  _updateRetryInterval((value * 2).round() / 2),
+                  saveInterval((value / intervalStep).round() * intervalStep),
               onSubmitted: (value) {
                 final parsed = double.tryParse(value);
                 if (parsed != null) {
-                  _updateRetryInterval(parsed);
+                  saveInterval(parsed);
                 } else {
                   _retryIntervalController.text = retryInterval.toStringAsFixed(
                     1,

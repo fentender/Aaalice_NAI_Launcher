@@ -3,15 +3,16 @@ import '../../../../agent/agent_chat/widgets/workspace_assistant.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../design_system/collection_controls.dart';
+import '../../../../../design_system/page_top_bar.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../providers/tag_library_page_provider.dart';
 import '../../../providers/tag_library_selection_provider.dart';
 import '../../../widgets/autocomplete/autocomplete_config.dart';
 import '../../../widgets/autocomplete/autocomplete_wrapper.dart';
-import '../../../../gallery/widgets/bulk_action_bar.dart';
+import '../../../../library/widgets/bulk_action_bar.dart';
 import '../../../../../shared/widgets/common/icon_dropdown_selector.dart';
-import '../../../../gallery/widgets/gallery/gallery_library_toolbar.dart';
-import '../../../../../core/platform/platform_capabilities.dart';
+import '../../../../library/widgets/gallery/gallery_library_toolbar.dart';
 
 /// 词库工具栏（搜索、视图切换、批量操作）
 class TagLibraryToolbar extends ConsumerStatefulWidget {
@@ -140,11 +141,7 @@ class _TagLibraryToolbarState extends ConsumerState<TagLibraryToolbar> {
     return GalleryLibraryToolbar(
       key: const Key('tag-library-toolbar'),
       title: widget.showPageTitle
-          ? FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerStart,
-              child: GalleryLibraryTitle(context.l10n.studioPicker_mine),
-            )
+          ? PageTitle(context.l10n.studioPicker_mine)
           : const SizedBox.shrink(),
       count: GalleryLibraryCountBadge(
         label: filtered
@@ -248,23 +245,17 @@ class _TagLibraryToolbarState extends ConsumerState<TagLibraryToolbar> {
       ],
       titleActions: Row(
         mainAxisSize: MainAxisSize.min,
+        spacing: 6,
         children: [
           const GeneralAssistant(),
-          if (PlatformCapabilities.current.isMobile ||
-              MediaQuery.textScalerOf(context).scale(14) > 21)
-            IconButton(
-              key: const Key('tag-library-add-entry-button'),
-              tooltip: context.l10n.tagLibrary_addEntry,
-              icon: const Icon(Icons.add),
-              onPressed: widget.onAddEntry,
-            )
-          else
-            GalleryLibraryPrimaryAction(
-              key: const Key('tag-library-add-entry-button'),
-              icon: Icons.add,
-              label: context.l10n.tagLibrary_addEntry,
-              onPressed: widget.onAddEntry,
-            ),
+          CollectionPrimaryAction(
+            key: const Key('tag-library-add-entry-button'),
+            label: context.l10n.tagLibrary_addEntry,
+            iconOnly:
+                MediaQuery.sizeOf(context).width < 600 ||
+                MediaQuery.textScalerOf(context).scale(14) > 21,
+            onPressed: widget.onAddEntry,
+          ),
         ],
       ),
     );
@@ -294,7 +285,7 @@ class _TagLibraryToolbarState extends ConsumerState<TagLibraryToolbar> {
         canRequestFocus: false,
         skipTraversal: true,
         onKeyEvent: _handleSearchKeyEvent,
-        child: GalleryLibrarySearchField(
+        child: CollectionSearchField(
           controller: _searchController,
           focusNode: _searchFocusNode,
           hintText: context.l10n.tagLibrary_searchHint,

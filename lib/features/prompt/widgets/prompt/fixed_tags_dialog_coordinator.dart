@@ -8,7 +8,7 @@ import '../../data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import '../../data/models/tag_library/tag_library_entry.dart';
 import '../../providers/fixed_tags_provider.dart';
 import '../../providers/tag_library_page_provider.dart';
-import '../../../../shared/router/app_routes.dart';
+import '../../../../app/routing/app_routes.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
 import '../../../../shared/widgets/common/themed_confirm_dialog.dart';
 import 'fixed_tag_edit_dialog.dart';

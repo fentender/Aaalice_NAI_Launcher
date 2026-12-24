@@ -1,18 +1,19 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../../../design_system/page_top_bar.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../core/platform/image_file_picker.dart';
+import '../../../infrastructure/platform/image_file_picker.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../../../shared/widgets/common/app_toast.dart';
 import '../../../shared/widgets/common/themed_confirm_dialog.dart';
-import '../../artwork/screens/generation/creation_actions.dart';
+import '../../../app/composition/creation_feedback.dart';
 import '../../artwork/screens/generation/studio_translations.dart';
-import '../../artwork/studio_catalog.dart';
-import '../../artwork/studio_draft.dart';
+import '../application/studio_catalog.dart';
+import '../domain/studio_draft.dart';
 import 'prompt_scheme_canvas.dart';
 import 'prompt_scheme_editor.dart';
 import 'prompt_scheme_sheet.dart';
@@ -400,15 +401,11 @@ class _PromptSchemeDetailState extends ConsumerState<PromptSchemeDetail> {
     final compact = viewport.width <= 350;
     final inset = compact ? 12.0 : 16.0;
     return Scaffold(
-      appBar: AppBar(
+      appBar: PageTopBar.workspace(
+        context: context,
         centerTitle: false,
         titleSpacing: 0,
-        title: Text(
-          scheme.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
-        ),
+        title: PageTitle(scheme.name),
         actions: [
           SchemeFavorite(
             scheme,

@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import '../../../core/database/database_error_summary.dart';
+import '../../../infrastructure/database/database_error_summary.dart';
 import '../../../core/services/verified_resumable_downloader.dart';
 import '../../../core/utils/app_logger.dart';
 import 'cooccurrence_manifest_codec.dart';

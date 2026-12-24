@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../core/mcp/mcp_server_constants.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../mcp/providers/mcp_server_notifier.dart';
-import '../../../../../../shared/themes/design_tokens.dart';
+import '../../../../../../design_system/theme/design_tokens.dart';
 import '../../../../../../shared/widgets/common/app_toast.dart';
 import '../../../../../../shared/widgets/common/themed_confirm_dialog.dart';
 import '../../../../../../shared/widgets/common/themed_input.dart';

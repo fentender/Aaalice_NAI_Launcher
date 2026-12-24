@@ -4,12 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/widgets/common/app_toast.dart';
-import '../../../../shared/widgets/common/image_card_action.dart';
-import '../../../gallery/data/models/gallery/local_image_record.dart';
+import '../../../library/widgets/image_card/image_card_action.dart';
+import '../../../library/data/models/gallery/local_image_record.dart';
 import '../../../generation/providers/generation/generation_models.dart';
 import '../../artwork_repository.dart';
 import '../../creation_material.dart';
-import 'creation_actions.dart';
+import '../../../../app/composition/creation_feedback.dart';
 import 'creation_home.dart';
 
 List<ImageCardAction> creationMaterialActions(

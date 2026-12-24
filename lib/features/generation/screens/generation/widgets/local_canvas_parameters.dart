@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../providers/generation/image_workflow_controller.dart';
+import '../../../../creation/application/image_workflow_controller.dart';
 import '../../../providers/generation/local_generation_controller.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../../../shared/widgets/common/themed_dropdown.dart';
@@ -13,7 +13,7 @@ import '../../../../agent/agent_chat/widgets/creation_status.dart';
 import 'creation_controls.dart';
 import '../../../../agent/agent_chat/widgets/workspace_assistant.dart';
 import '../../../../artwork/screens/generation/studio_dock.dart';
-import '../../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../../design_system/layouts/adaptive_presenter.dart';
 import 'generation_param_sections.dart';
 import 'img2img_panel.dart';
 import 'local_generation_panel.dart';
@@ -58,7 +58,7 @@ class _DesktopCanvasParametersState
         !workflow.isEnhance &&
         !workflow.isUpscale &&
         pc
-                    .canvasDraft(pc.canvasOperation(workflow, params))
+                    .canvas.canvasDraft(pc.canvas.canvasOperation(workflow, params))
                     ?.model
                     .canvas !=
                 null;
@@ -118,9 +118,9 @@ class LocalCanvasParameters extends ConsumerWidget {
     final computer = ref.watch(localGenerationProvider);
     final params = ref.watch(generationParamsNotifierProvider);
     final workflow = ref.watch(imageWorkflowControllerProvider);
-    final operation = computer.canvasOperation(workflow, params);
-    final draft = computer.canvasDraft(operation);
-    final alternatives = computer.canvasWorkflows(operation);
+    final operation = computer.canvas.canvasOperation(workflow, params);
+    final draft = computer.canvas.canvasDraft(operation);
+    final alternatives = computer.canvas.canvasWorkflows(operation);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
@@ -145,7 +145,7 @@ class LocalCanvasParameters extends ConsumerWidget {
               ],
               onChanged: computer.busy || computer.hasJob
                   ? null
-                  : (id) => computer.selectWorkflow(operation, id!),
+                  : (id) => computer.canvas.selectWorkflow(operation, id!),
             )
           else
             Text(draft.model.name),

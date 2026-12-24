@@ -3,9 +3,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-import '../../../gallery/derivatives/derivative_registry.dart';
+import '../../../library/derivatives/derivative_registry.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../gallery/screens/derivatives/derivative_editor_launcher.dart';
+import '../../../library/screens/derivatives/derivative_editor_launcher.dart';
 import 'watermark_editor_screen.dart';
 
 class WatermarkEditorLauncher {

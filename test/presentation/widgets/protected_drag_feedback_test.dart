@@ -8,17 +8,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/features/gallery/utils/drag_drop_utils.dart';
+import 'package:nai_launcher/features/library/utils/drag_drop_utils.dart';
 import 'package:nai_launcher/core/utils/image_share_sanitizer.dart';
-import 'package:nai_launcher/shared/database/database_providers.dart';
+import 'package:nai_launcher/app/composition/database/database_providers.dart';
 import 'package:nai_launcher/features/generation/providers/copy_drag_watermark_provider.dart';
-import 'package:nai_launcher/features/gallery/data/models/gallery/local_image_record.dart';
+import 'package:nai_launcher/features/library/data/models/gallery/local_image_record.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/settings/providers/share_image_settings_provider.dart';
-import 'package:nai_launcher/shared/widgets/common/draggable_memory_image.dart';
-import 'package:nai_launcher/shared/widgets/common/card_drag_source.dart';
-import 'package:nai_launcher/shared/utils/card_image_drag_factory.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/draggable_image_card.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/draggable_memory_image.dart';
+import 'package:nai_launcher/features/library/widgets/image_card/card_drag_source.dart';
+import 'package:nai_launcher/app/composition/drag/card_image_drag_factory.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/draggable_image_card.dart';
 import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 
 class _TestShareImageSettingsNotifier extends ShareImageSettingsNotifier {

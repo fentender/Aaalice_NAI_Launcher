@@ -5,7 +5,7 @@ import '../../autocomplete/cooccurrence_data_pack_service.dart';
 import '../../autocomplete/completion_models.dart';
 import '../../autocomplete/zh_dictionary_service.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 import 'completion_non_focusable_icon_button.dart';
 
 class CompletionOverlayFooter extends StatelessWidget {

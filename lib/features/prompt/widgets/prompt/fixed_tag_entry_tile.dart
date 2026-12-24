@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/adaptive/interaction_policy.dart';
+import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../data/models/fixed_tag/fixed_tag_entry.dart';
 import '../../data/models/fixed_tag/fixed_tag_prompt_type.dart';
-import '../../../../shared/themes/core/layered_surface_style.dart';
-import '../../themes/prompt_semantic_colors.dart';
+import '../../../../design_system/theme/core/layered_surface_style.dart';
+import 'package:nai_launcher/design_system/prompt_semantic_colors.dart';
 import '../../../../shared/widgets/common/tile_action_button.dart';
-import '../../../../shared/widgets/common/translated_tag_text.dart';
+import 'translated_tag_text.dart';
 import '../../../../shared/widgets/common/themed_switch.dart';
 
 enum FixedTagEntryAction { edit, delete }

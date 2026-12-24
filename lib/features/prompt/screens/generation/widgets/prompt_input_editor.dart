@@ -5,10 +5,10 @@ import '../../../autocomplete/autocomplete_settings.dart'
     show replaceUnderscoresPreferenceProvider;
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../../core/constants/storage_keys.dart';
-import '../../../../../core/storage/local_storage_service.dart';
+import '../../../../../infrastructure/storage/local_storage_service.dart';
 import '../../../prompt_assistant/providers/prompt_assistant_history_provider.dart';
 import '../../../../generation/providers/image_generation_provider.dart';
-import '../../../../../shared/themes/core/input_surface_style.dart';
+import '../../../../../design_system/theme/core/input_surface_style.dart';
 import '../../../widgets/autocomplete/autocomplete.dart';
 import '../../../widgets/prompt/unified/unified_prompt_config.dart';
 import '../../../widgets/prompt/unified/unified_prompt_input.dart';

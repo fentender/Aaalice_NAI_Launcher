@@ -4,7 +4,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-import '../platform/platform_capabilities.dart';
+import '../../infrastructure/platform/platform_capabilities.dart';
 import '../utils/app_logger.dart';
 
 /// 音效播放服务

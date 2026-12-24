@@ -9,8 +9,8 @@ import '../../../../prompt/autocomplete/completion_models.dart';
 import '../../../../prompt/autocomplete/zh_dictionary_models.dart';
 import '../../../../../core/utils/byte_format.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../../shared/adaptive/content_sized_adaptive_form.dart';
+import '../../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../../design_system/layouts/content_sized_adaptive_form.dart';
 import '../../../../prompt/prompt_assistant/services/prompt_assistant_service.dart';
 import '../../../../generation/providers/generation/generation_settings_notifiers.dart'
     as generation_settings;

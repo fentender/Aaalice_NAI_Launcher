@@ -7,7 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-import '../generation/data/datasources/remote/local_image_api.dart';
+import '../../infrastructure/gateway/local_image_api.dart';
 
 class CachedCatalogSnapshot {
   const CachedCatalogSnapshot({

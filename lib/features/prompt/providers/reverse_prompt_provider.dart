@@ -4,10 +4,10 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/storage_keys.dart';
-import '../../../core/storage/local_storage_service.dart';
-import '../../gallery/data/services/local_onnx_model_service.dart';
-import '../../gallery/data/services/local_onnx_tagger_labels.dart';
-import '../../gallery/data/services/local_onnx_tagger_service.dart';
+import '../../../infrastructure/storage/local_storage_service.dart';
+import '../../library/data/services/local_onnx_model_service.dart';
+import '../../library/data/services/local_onnx_tagger_labels.dart';
+import '../../library/data/services/local_onnx_tagger_service.dart';
 import '../data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../prompt_assistant/services/prompt_assistant_service.dart';
 import '../utils/reverse_prompt_image_normalizer.dart';

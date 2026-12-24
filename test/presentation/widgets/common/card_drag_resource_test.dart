@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/utils/isolate_pool.dart';
-import 'package:nai_launcher/shared/widgets/common/card_drag_resource.dart';
+import 'package:nai_launcher/app/composition/drag/card_drag_resource.dart';
 
 void main() {
   test(

@@ -13,7 +13,7 @@ import 'package:path_provider/path_provider.dart'
 
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/isolate_pool.dart';
-import '../../../core/storage/storage_file_system.dart';
+import '../../../infrastructure/storage/storage_file_system.dart';
 
 typedef QueueBlobWorker =
     Future<T> Function<T>(FutureOr<T> Function() task, {String? debugName});

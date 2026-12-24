@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import '../../abort_signal.dart';
+import '../../../../../shared/concurrency/abort_signal.dart';
 import '../harness_types.dart';
 import 'truncate.dart';
 

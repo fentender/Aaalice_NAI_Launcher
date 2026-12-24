@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../utils/editor_compression_utils.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
-import '../../../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../../../shared/widgets/common/themed_slider.dart';
 import '../../controllers/editor_compression_controller.dart';
 

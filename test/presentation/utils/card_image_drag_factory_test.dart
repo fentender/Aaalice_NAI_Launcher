@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/utils/image_share_sanitizer.dart';
-import 'package:nai_launcher/shared/utils/card_image_drag_factory.dart';
-import 'package:nai_launcher/shared/widgets/common/card_drag_resource.dart';
+import 'package:nai_launcher/app/composition/drag/card_image_drag_factory.dart';
+import 'package:nai_launcher/app/composition/drag/card_drag_resource.dart';
 import 'package:path/path.dart' as p;
 
 void main() {

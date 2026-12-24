@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import '../../../../core/utils/app_logger.dart';
-import '../../../gallery/data/repositories/gallery_folder_repository.dart';
+import '../../../library/data/repositories/gallery_folder_repository.dart';
 
 const String _logTag = 'AgentChat';
 

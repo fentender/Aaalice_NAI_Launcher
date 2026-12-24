@@ -7,8 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:synchronized/synchronized.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../core/platform/platform_capabilities.dart';
-import '../../../core/storage/local_storage_service.dart';
+import '../../../infrastructure/platform/platform_capabilities.dart';
+import '../../../infrastructure/storage/local_storage_service.dart';
 import '../../data/services/dlss/dlss_options.dart';
 import '../../../features/generation/data/models/image/image_postprocess_phase.dart';
 import '../../data/services/dlss/dlss_presets.dart';

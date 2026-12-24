@@ -6,15 +6,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../agent/harness/harness_types.dart';
+import '../../agent/permissions/agent_permission.dart';
 import '../../agent/skill_archive_service.dart';
 import '../../agent/skill_catalog.dart';
 import '../../../../core/constants/storage_keys.dart';
-import '../../../../core/network/web_access/web_access_models.dart';
-import '../../../../core/storage/local_storage_service.dart';
+import '../../../../infrastructure/network/web_access/web_access_models.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../data/models/agent/agent_settings.dart';
-import '../../../gallery/data/repositories/gallery_folder_repository.dart';
-import '../../../gallery/data/services/metadata/metadata_error_summary.dart';
+import '../../../library/data/repositories/gallery_folder_repository.dart';
+import '../../../library/data/services/metadata/metadata_error_summary.dart';
 import '../../agent_chat/services/agent_system_prompt.dart';
 import '../../../settings/providers/image_save_settings_provider.dart';
 import '../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
@@ -248,6 +249,21 @@ class AgentSettingsNotifier extends Notifier<AgentSettingsState> {
     (current) =>
         current.copyWith(chat: current.chat.copyWith(permissionMode: mode)),
   );
+
+  Future<void> setPermissionDomainOverride(
+    AgentPermissionDomain domain,
+    AgentAccessMode? mode,
+  ) => _update((current) {
+    final overrides = {...current.chat.permissionDomainOverrides};
+    if (mode == null) {
+      overrides.remove(domain);
+    } else {
+      overrides[domain] = mode;
+    }
+    return current.copyWith(
+      chat: current.chat.copyWith(permissionDomainOverrides: overrides),
+    );
+  });
 
   Future<void> setWebAccessEnabled(bool enabled) => _update(
     (current) => current.copyWith(

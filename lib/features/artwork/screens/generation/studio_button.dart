@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../../shared/themes/theme_extension.dart';
+import '../../../../design_system/theme/theme_extension.dart';
 import '../../../../shared/utils/single_line_text_width.dart';
 
 enum StudioFinish { gold, orbit, soft }

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import '../../../providers/image_generation_provider.dart';
-import '../../../providers/generation/image_workflow_controller.dart';
+import '../../../../creation/application/image_workflow_controller.dart';
 import '../../../providers/generation/local_generation_controller.dart';
 import '../../../../queue/providers/replication_queue_provider.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
@@ -36,13 +36,16 @@ Future<void> submitComputerGeneration(
   }
   final workflow = ref.read(imageWorkflowControllerProvider);
   final params = ref.read(generationParamsNotifierProvider);
-  if (computer.canvasDraft(computer.canvasOperation(workflow, params)) ==
+  if (computer.canvas.canvasDraft(computer.canvas.canvasOperation(workflow, params)) ==
       null) {
     AppToast.warning(context, context.l10n.localImageUnsupportedOperation);
     return;
   }
   closePromptEditor?.call();
-  await computer.generateCanvas(workflow, params);
+  await computer.generateCanvas(
+    ref.read(imageWorkflowControllerProvider),
+    ref.read(generationParamsNotifierProvider),
+  );
 }
 
 Future<void> enqueueComputerGeneration(

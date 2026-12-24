@@ -9,7 +9,8 @@ import '../../../../core/constants/api_constants.dart';
 import '../../../../core/constants/model_capabilities.dart';
 import '../../../../core/enums/generation_effort.dart';
 import '../../../../core/enums/image_model_mode.dart';
-import '../../../../core/storage/local_storage_service.dart';
+import '../../../../infrastructure/storage/local_storage_service.dart';
+import '../../../creation/application/canvas_prompt_state.dart';
 import '../../data/models/image/image_params.dart';
 import '../../../prompt/providers/uc_preset_provider.dart';
 import 'generation_params_persistence_service.dart';
@@ -25,7 +26,6 @@ class GenerationParamsNotifier extends _$GenerationParamsNotifier {
   late final GenerationParamsPersistenceService _persistence;
   bool _isDisposed = false;
 
-
   @override
   ImageParams build() {
     _persistence = GenerationParamsPersistenceService(
@@ -39,7 +39,6 @@ class GenerationParamsNotifier extends _$GenerationParamsNotifier {
     final initialState = _persistence.buildDefaults();
     return initialState;
   }
-
 
   // ==================== 种子锁定 ====================
 
@@ -81,24 +80,39 @@ class GenerationParamsNotifier extends _$GenerationParamsNotifier {
   /// 永不排空，应用整体卡死。只在构建/布局阶段延后到帧尾，以免在构建期间
   /// 修改 provider。
   void updatePrompt(String prompt) {
-    final storage = _storage;
-    _applyPromptUpdate(() {
-      if (_isDisposed) return;
-      state = state.copyWith(prompt: prompt);
-      storage.setLastPrompt(prompt);
-    });
+    _applyPromptUpdate(() => _editCanvasPrompts(positive: prompt));
   }
 
   /// 更新负向提示词
   ///
   /// 写入时机同 [updatePrompt]。
   void updateNegativePrompt(String negativePrompt) {
-    final storage = _storage;
-    _applyPromptUpdate(() {
-      if (_isDisposed) return;
-      state = state.copyWith(negativePrompt: negativePrompt);
-      storage.setLastNegativePrompt(negativePrompt);
-    });
+    _applyPromptUpdate(() => _editCanvasPrompts(negative: negativePrompt));
+  }
+
+  void _editCanvasPrompts({String? positive, String? negative}) {
+    if (_isDisposed) return;
+    ref
+        .read(canvasPromptProvider.notifier)
+        .editText(positive: positive, negative: negative);
+  }
+
+  /// 结构化文档提交后更新用于生成参数读取的文本投影。
+  void publishCanvasPrompts({ImageParams? parameters, bool persist = true}) {
+    final document = ref.read(canvasPromptProvider.notifier).document;
+    final texts = document.presetFields;
+    final previous = state;
+    final next = (parameters ?? previous).copyWith(
+      prompt: texts[0],
+      negativePrompt: texts[1],
+    );
+    if (previous != next) state = next;
+    if (persist && previous.prompt != next.prompt) {
+      _storage.setLastPrompt(next.prompt);
+    }
+    if (persist && previous.negativePrompt != next.negativePrompt) {
+      _storage.setLastNegativePrompt(next.negativePrompt);
+    }
   }
 
   void _applyPromptUpdate(void Function() apply) {
@@ -212,11 +226,6 @@ class GenerationParamsNotifier extends _$GenerationParamsNotifier {
     }
   }
 
-  /// 画布精调仅提交当前配置，不修改其他作品或模型出厂值。
-  void applyCreationParameters(ImageParams params) {
-    state = params;
-  }
-
   /// 更新步数
   void updateSteps(int steps) {
     state = state.copyWith(steps: steps);
@@ -278,7 +287,7 @@ class GenerationParamsNotifier extends _$GenerationParamsNotifier {
   void reset() {
     final storage = ref.read(localStorageServiceProvider);
 
-    state = ImageParams(
+    final defaults = ImageParams(
       // 测试期持久化的 custom 键迁移到正式 ID。
       model: ImageModels.migrateLegacyModel(storage.getDefaultModel()),
       sampler: storage.getDefaultSampler(),
@@ -288,6 +297,14 @@ class GenerationParamsNotifier extends _$GenerationParamsNotifier {
       height: storage.getDefaultHeight(),
       modelMode: storage.getImageModelMode(),
     );
+    ref
+        .read(canvasPromptProvider.notifier)
+        .editText(
+          positive: '',
+          negative: '',
+          parameters: defaults,
+          persist: false,
+        );
   }
 
   // ==================== 生成动作 ====================
@@ -356,7 +373,6 @@ class GenerationParamsNotifier extends _$GenerationParamsNotifier {
       isOutpaint: false,
     );
   }
-
 
   Future<void> restoreGenerationState() async {}
   Future<void> saveGenerationState() async {}

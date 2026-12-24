@@ -13,10 +13,10 @@ import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/generation_source_image_toolbox.dart';
+import 'package:nai_launcher/features/creation/agent_chat/services/generation_source_image_toolbox.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_workspace_path_resolver.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
-import 'package:nai_launcher/features/generation/providers/generation/image_workflow_controller.dart';
+import 'package:nai_launcher/features/creation/application/image_workflow_controller.dart';
 
 final _refProvider = Provider<Ref>((ref) => ref);
 

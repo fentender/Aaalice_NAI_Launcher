@@ -1,7 +1,7 @@
 import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../../core/platform/platform_capabilities.dart';
+import '../../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../../desktop/presentation/screens/dlss/dlss_settings_section.dart';
 import '../../../../../desktop/presentation/screens/settings/sections/krita_bridge_settings_section.dart';

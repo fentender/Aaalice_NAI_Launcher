@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/adaptive/compact_control_metrics.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/compact_control_metrics.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 
 void main() {
   test('触屏入口保留 48 命中区与标准密度', () {

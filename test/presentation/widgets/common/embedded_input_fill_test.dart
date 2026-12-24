@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/adaptive/interaction_policy.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/shared/widgets/common/draggable_number_input.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_library_toolbar.dart';
+import 'package:nai_launcher/design_system/collection_controls.dart';
 
 void main() {
   testWidgets(
@@ -14,7 +14,7 @@ void main() {
       String? query;
       await tester.pumpWidget(
         _host(
-          GalleryLibrarySearchField(
+          CollectionSearchField(
             controller: controller,
             hintText: 'Search',
             onChanged: (value) => query = value,

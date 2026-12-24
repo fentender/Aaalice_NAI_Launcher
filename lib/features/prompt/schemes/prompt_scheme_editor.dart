@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
+import '../../../design_system/page_top_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../core/storage/secure_storage_service.dart';
+import '../../../infrastructure/storage/secure_storage_service.dart';
 import '../../../shared/utils/localization_extension.dart';
-import '../../artwork/screens/generation/creation_actions.dart';
+import '../../../app/composition/creation_feedback.dart';
 import '../../artwork/screens/generation/prompt_dictionary_presets.dart';
 import '../../artwork/screens/generation/studio_editor.dart';
-import '../../artwork/studio_draft.dart';
-import '../../artwork/studio_selection.dart';
+import '../domain/studio_draft.dart';
+import '../domain/studio_selection.dart';
 import 'prompt_scheme_source.dart';
 import 'prompt_scheme_store.dart';
 import 'prompt_scheme_sheet.dart';
@@ -96,15 +97,22 @@ class _PromptSchemeEditorState extends ConsumerState<PromptSchemeEditor> {
     return PopScope(
       canPop: !saving,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(original == null ? l.scheme_new : l.common_edit),
+        appBar: PageTopBar(
+          context: context,
+          title: original == null ? l.scheme_new : l.common_edit,
           actions: [
-            TextButton(
-              onPressed:
-                  saving || name.text.trim().isEmpty || !hasSchemePrompt(draft)
-                  ? null
-                  : submit,
-              child: Text(l.common_save),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: FilledButton(
+                onPressed:
+                    saving || name.text.trim().isEmpty || !hasSchemePrompt(draft)
+                    ? null
+                    : submit,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                ),
+                child: Text(saving ? l.common_saving : l.common_save),
+              ),
             ),
           ],
         ),

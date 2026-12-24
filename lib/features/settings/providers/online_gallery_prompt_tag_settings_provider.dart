@@ -2,9 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/storage_keys.dart';
 import '../../prompt/utils/prompt_tag_utils.dart';
-import '../../../core/storage/local_storage_service.dart';
-import '../../gallery/data/models/online_gallery/gallery_item.dart';
-import '../../gallery/providers/online_gallery_output_filter_provider.dart';
+import '../../../infrastructure/storage/local_storage_service.dart';
+import '../../library/data/models/online_gallery/gallery_item.dart';
+import '../../library/providers/online_gallery_output_filter_provider.dart';
 
 enum OnlineGalleryPromptTagCategory {
   general,

@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../../../core/utils/app_logger.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
-import '../../../../../../shared/adaptive/adaptive_presenter.dart';
-import '../../../../../../shared/adaptive/adaptive_form_footer.dart';
-import '../../../../../../shared/adaptive/content_sized_adaptive_form.dart';
+import '../../../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../../../design_system/layouts/adaptive_form_footer.dart';
+import '../../../../../../design_system/layouts/content_sized_adaptive_form.dart';
 import '../../../../../../shared/widgets/common/themed_input.dart';
 import '../../core/editor_state.dart';
 

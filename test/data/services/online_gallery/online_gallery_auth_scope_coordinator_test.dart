@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/data/models/online_gallery/gallery_source.dart';
-import 'package:nai_launcher/features/gallery/data/services/danbooru_auth_service.dart';
-import 'package:nai_launcher/features/gallery/data/services/gelbooru_auth_service.dart';
-import 'package:nai_launcher/features/gallery/data/services/online_gallery/online_gallery_auth_scope_coordinator.dart';
+import 'package:nai_launcher/features/library/data/models/online_gallery/gallery_source.dart';
+import 'package:nai_launcher/features/library/data/services/danbooru_auth_service.dart';
+import 'package:nai_launcher/features/library/data/services/gelbooru_auth_service.dart';
+import 'package:nai_launcher/features/library/data/services/online_gallery/online_gallery_auth_scope_coordinator.dart';
 
 void main() {
   const coordinator = OnlineGalleryAuthScopeCoordinator();

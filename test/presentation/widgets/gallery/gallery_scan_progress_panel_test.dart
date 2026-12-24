@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/features/gallery/widgets/gallery/gallery_scan_progress_panel.dart';
+import 'package:nai_launcher/features/library/widgets/gallery/gallery_scan_progress_panel.dart';
 
 void main() {
   group('gallery progress segment layout', () {

@@ -32,7 +32,7 @@ class ModelOptions {
   }) {
     if (localAllowed && pc.connected) {
       for (final entry in pc.canvasChoices.entries) {
-        final workflow = matchWorkflow(pc, entry.key, operation);
+        final workflow = matchWorkflow(pc.models, entry.key, operation);
         if (workflow == null || !workflow.agentRunnable) {
           continue;
         }
