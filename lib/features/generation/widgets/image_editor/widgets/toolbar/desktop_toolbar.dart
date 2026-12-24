@@ -6,7 +6,7 @@ import '../../core/editor_state.dart';
 import '../../core/editor_tool_groups.dart';
 import '../../core/editor_view_action.dart';
 import '../../tools/tool_base.dart';
-import '../../../../../../shared/widgets/common/themed_divider.dart';
+import '../../../../../../design_system/components/themed_divider.dart';
 import 'editor_tool_group_section.dart';
 import 'editor_toolbar_flyout.dart';
 import 'editor_toolbar_tools.dart';

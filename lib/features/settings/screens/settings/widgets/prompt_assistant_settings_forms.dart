@@ -10,7 +10,7 @@ import '../../../../prompt/data/models/prompt_assistant/prompt_assistant_models.
 import '../../../../prompt/data/models/prompt_assistant/vertex_target.dart';
 import '../../../../prompt/prompt_assistant/services/provider_adapters/vertex/vertex_credential.dart';
 import '../../../../prompt/prompt_assistant/services/provider_adapters/vertex/vertex_credential_check.dart';
-import '../../../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../../../design_system/components/themed_confirm_dialog.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/provider_icon.dart';
 import 'assistant_task_labels.dart';
 

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../../../design_system/collection_controls.dart';
 
 import '../../../agent/agent/skill_catalog.dart';
 import '../../cloud_sync/content_selection.dart';
@@ -91,25 +92,11 @@ class _CloudSyncSkillSelectionBodyState
                 ),
                 if (missingIds.isNotEmpty) _missingSkills(context, missingIds),
                 const SizedBox(height: 8),
-                TextField(
+                CollectionSearchField(
                   key: const ValueKey('cloud-sync-skill-search'),
                   controller: _search,
-                  decoration: InputDecoration(
-                    hintText: context.l10n.cloudSync_searchSkills,
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _search.text.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: MaterialLocalizations.of(
-                              context,
-                            ).deleteButtonTooltip,
-                            onPressed: () {
-                              _search.clear();
-                              setState(() {});
-                            },
-                            icon: const Icon(Icons.close),
-                          ),
-                  ),
+                  hintText: context.l10n.cloudSync_searchSkills,
+                  clearTooltip: context.l10n.common_clear,
                   onChanged: (_) => setState(() {}),
                 ),
               ],

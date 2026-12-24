@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../design_system/local_file_image.dart';
-import '../../../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../../../infrastructure/filesystem/local_file_image.dart';
+import '../../../../../design_system/components/image_viewport_surface.dart';
 
 const double tagLibraryCardAspectRatio = 2.5;
 

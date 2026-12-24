@@ -8,7 +8,7 @@ import 'package:nai_launcher/features/prompt/data/models/prompt/random_tag_group
 import 'package:nai_launcher/features/prompt/data/models/prompt/time_condition.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt/visibility_rule.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/widgets/common/surface_ink_well.dart';
+import 'package:nai_launcher/design_system/components/surface_ink_well.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/random_manager/tag_group_card.dart';
 
 import '../../../../helpers/adaptive_panel_expectations.dart';

@@ -4,7 +4,7 @@ import '../../shortcuts/default_shortcuts.dart';
 import '../../shortcuts/shortcut_config.dart';
 import '../../shortcuts/shortcut_manager.dart';
 import '../../providers/shortcuts_provider.dart';
-import '../../../../shared/selection/card_selection_scope.dart';
+import '../../../../design_system/components/card_selection_scope.dart';
 import '../../../../shared/keyboard/editable_text_focus.dart';
 import '../../../../shared/keyboard/fallback_focus_home.dart';
 

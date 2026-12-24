@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/app_localizations.dart';
+import '../layouts/interaction_policy.dart';
 import '../shortcut_hint.dart';
+import '../theme/design_tokens.dart';
+import '../theme/semantic_theme.dart';
 
-enum ThemedButtonStyle { filled, outlined, text }
+enum ThemedButtonStyle { filled, outlined, text, destructive }
 
 /// 项目统一按钮入口。
 ///
@@ -16,6 +20,7 @@ class ThemedButton extends StatelessWidget {
     required this.label,
     this.icon,
     this.style = ThemedButtonStyle.filled,
+    this.compact = false,
     this.isLoading = false,
     this.tooltip,
     this.shortcutId,
@@ -25,6 +30,9 @@ class ThemedButton extends StatelessWidget {
   final Widget? icon;
   final Widget label;
   final ThemedButtonStyle style;
+
+  /// 工具栏与页脚使用紧凑内边距，最小命中区由当前输入策略决定。
+  final bool compact;
   final bool isLoading;
   final String? tooltip;
   final String? shortcutId;
@@ -38,30 +46,64 @@ class ThemedButton extends StatelessWidget {
             HapticFeedback.lightImpact();
             onPressed!();
           };
-    final foreground = style == ThemedButtonStyle.filled
-        ? theme.colorScheme.onPrimary
-        : theme.colorScheme.primary;
     final content = _ThemedButtonContent(
       isLoading: isLoading,
-      loadingColor: foreground,
+      loadingColor: theme.colorScheme.onSurfaceVariant,
       icon: icon,
       label: label,
     );
 
-    final button = switch (style) {
+    final compactStyle = compact
+        ? ButtonStyle(
+            minimumSize: WidgetStatePropertyAll(
+              Size(0, context.interactionPolicy.minimumControlExtent),
+            ),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.standard,
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(
+                horizontal: DesignTokens.spacingSm,
+                vertical: DesignTokens.spacingXs,
+              ),
+            ),
+          )
+        : null;
+    final error = theme.semantic.state(AppStateRole.error);
+    Widget button = switch (style) {
       ThemedButtonStyle.filled => FilledButton(
         onPressed: effectiveOnPressed,
+        style: compactStyle,
         child: content,
       ),
       ThemedButtonStyle.outlined => OutlinedButton(
         onPressed: effectiveOnPressed,
+        style: compactStyle,
         child: content,
       ),
       ThemedButtonStyle.text => TextButton(
         onPressed: effectiveOnPressed,
+        style: compactStyle,
+        child: content,
+      ),
+      ThemedButtonStyle.destructive => FilledButton(
+        onPressed: effectiveOnPressed,
+        style: FilledButton.styleFrom(
+          foregroundColor: error.foreground,
+          backgroundColor: error.background,
+        ).merge(compactStyle),
         child: content,
       ),
     };
+
+    if (isLoading) {
+      button = MergeSemantics(
+        child: Semantics(
+          liveRegion: true,
+          value: AppLocalizations.of(context)?.common_loading,
+          child: button,
+        ),
+      );
+    }
 
     if (shortcutId case final id?) {
       return ShortcutHintScope.wrap(
@@ -100,9 +142,14 @@ class _ThemedButtonContent extends StatelessWidget {
             ? RepaintBoundary(
                 child: SizedBox.square(
                   dimension: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: loadingColor,
+                  child: ExcludeSemantics(
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      value: MediaQuery.disableAnimationsOf(context)
+                          ? 0.75
+                          : null,
+                      color: loadingColor,
+                    ),
                   ),
                 ),
               )
@@ -118,7 +165,10 @@ class _ThemedButtonContent extends StatelessWidget {
               : MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (hasLeading) ...[leading!, const SizedBox(width: 8)],
+            if (hasLeading) ...[
+              leading!,
+              const SizedBox(width: DesignTokens.spacingXs),
+            ],
             if (constraints.hasBoundedWidth)
               Flexible(child: labelWidget)
             else

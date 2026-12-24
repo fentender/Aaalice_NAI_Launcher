@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_form_input.dart';
+import 'package:nai_launcher/design_system/components/themed_form_input.dart';
 
 import '../../../../data/models/prompt/diy_category_references.dart';
 import '../../../../data/models/prompt/post_process_rule.dart';
 import '../../../../../../design_system/theme/core/layered_surface_style.dart';
-import '../../../../../../shared/widgets/common/surface_ink_well.dart';
+import '../../../../../../design_system/components/surface_ink_well.dart';
 import '../diy_badges.dart';
 import '../diy_category_field.dart';
 import '../diy_editor_card.dart';

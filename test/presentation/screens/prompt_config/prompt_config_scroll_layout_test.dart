@@ -379,12 +379,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(first, findsNothing);
 
-    final clear = find.ancestor(
-      of: find.descendant(
-        of: _key('random-manager-overview-card'),
-        matching: find.byIcon(Icons.close),
-      ),
-      matching: find.byType(IconButton),
+    final clear = find.descendant(
+      of: _key('random-manager-overview-card'),
+      matching: find.byTooltip(_l10n(tester).common_clear),
     );
     expectReachable(tester, clear, reason: '清空按钮', minExtent: 44);
     await tester.tap(clear);

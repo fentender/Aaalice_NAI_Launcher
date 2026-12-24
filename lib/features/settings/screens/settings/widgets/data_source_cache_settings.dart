@@ -14,8 +14,8 @@ import '../../../../../design_system/layouts/content_sized_adaptive_form.dart';
 import '../../../../prompt/prompt_assistant/services/prompt_assistant_service.dart';
 import '../../../../generation/providers/generation/generation_settings_notifiers.dart'
     as generation_settings;
-import '../../../../../shared/widgets/common/app_toast.dart';
-import '../../../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
+import '../../../../../design_system/components/themed_confirm_dialog.dart';
 import 'autocomplete_cache_card.dart';
 import 'settings_card.dart';
 import 'settings_data_status_tile.dart';

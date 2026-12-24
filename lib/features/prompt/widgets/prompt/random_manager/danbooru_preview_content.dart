@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
 import '../../../providers/danbooru_preview_provider.dart';
-import '../../../../../shared/widgets/common/hover_preview_card.dart';
+import '../../../../../design_system/components/hover_preview_card.dart';
 import '../translated_tag_text.dart';
 
 /// Tag Group 预览内容组件

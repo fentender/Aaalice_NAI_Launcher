@@ -9,7 +9,7 @@ import '../../cache/online_gallery_prefetch_coordinator.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../data/models/online_gallery/danbooru_post.dart';
 import '../../providers/online_gallery_provider.dart';
-import '../../../../shared/widgets/common/image_hover_preview_controller.dart';
+import '../../../../design_system/components/image_hover_preview_controller.dart';
 import '../../../../shared/widgets/common/owned_scroll_controller.dart';
 import 'online_gallery_masonry_layout.dart';
 import 'online_gallery_pagination_demand.dart';

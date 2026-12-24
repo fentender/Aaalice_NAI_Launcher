@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../design_system/components/compact_icon_button.dart';
+import '../../../../../design_system/components/local_menu_anchor.dart';
+import '../../../../../design_system/components/themed_confirm_dialog.dart';
+import '../../../../../shared/widgets/app_branch_visibility.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../providers/random_preset_provider.dart';
 import '../../../providers/tag_library_provider.dart';
@@ -176,41 +180,28 @@ class _TagGroupCardState extends ConsumerState<TagGroupCard> {
   Widget _buildMenu(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
-    return PopupMenuButton<_TagGroupAction>(
-      tooltip: l10n.randomManager_moreActions,
-      onSelected: (action) {
-        switch (action) {
-          case _TagGroupAction.edit:
-            _showEditDialog(context);
-          case _TagGroupAction.delete:
-            _deleteGroup(context);
-        }
-      },
-      itemBuilder: (context) => [
-        PopupMenuItem(
-          value: _TagGroupAction.edit,
-          child: ListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.tune_rounded),
-            title: Text(l10n.common_edit),
-          ),
+    return LocalMenuAnchor.snapshot(
+      active: AppBranchVisibility.of(context),
+      menuChildren: [
+        MenuItemButton(
+          onPressed: () => _showEditDialog(context),
+          leadingIcon: const Icon(Icons.tune_rounded),
+          child: Text(l10n.common_edit),
         ),
         if (!widget.isPresetDefault)
-          PopupMenuItem(
-            value: _TagGroupAction.delete,
-            child: ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.delete_outline_rounded, color: colors.error),
-              title: Text(
-                l10n.common_delete,
-                style: TextStyle(color: colors.error),
-              ),
-            ),
+          MenuItemButton(
+            onPressed: () => _deleteGroup(context),
+            style: MenuItemButton.styleFrom(foregroundColor: colors.error),
+            leadingIcon: const Icon(Icons.delete_outline_rounded),
+            child: Text(l10n.common_delete),
           ),
       ],
-      icon: const Icon(Icons.more_horiz_rounded, size: 19),
+      builder: (_, controller, _) => CompactIconButton(
+        tooltip: l10n.randomManager_moreActions,
+        icon: Icons.more_horiz_rounded,
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
+      ),
     );
   }
 
@@ -247,61 +238,31 @@ class _TagGroupCardState extends ConsumerState<TagGroupCard> {
   }
 
   Future<void> _deleteGroup(BuildContext context) async {
-    // 删除后引用它的分支保留这一项并显示为已失效，这里先告知
+    final l = context.l10n;
+    final group = widget.tagGroup;
+    final categoryKey = widget.categoryKey;
+    final presetId = widget.presetId;
+    // 删除后引用它的分支保留这一项并显示为已失效，这里先告知。
     final branchOwners = {
       for (final reference
-          in _category?.branchReferences()[widget.tagGroup.id] ??
-              const <BranchReference>[])
-        context.l10n.randomTagGroupName(reference.owner),
+          in _category?.branchReferences()[group.id] ?? const <BranchReference>[])
+        l.randomTagGroupName(reference.owner),
     };
-    final confirmed = await showDialog<bool>(
+    final name = l.randomTagGroupName(group);
+    final confirmed = await ThemedConfirmDialog.showDelete(
       context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text(context.l10n.randomManager_deleteTagGroupTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.l10n.randomManager_deleteTagGroupConfirm(
-                context.l10n.randomTagGroupName(widget.tagGroup),
-              ),
-            ),
-            if (branchOwners.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(
-                context.l10n.randomManager_deleteBranchTargetWarning(
-                  branchOwners.join(', '),
-                ),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.l10n.common_cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-            child: Text(context.l10n.common_delete),
-          ),
-        ],
-      ),
+      itemName: name,
+      title: l.randomManager_deleteTagGroupTitle,
+      content: [
+        l.randomManager_deleteTagGroupConfirm(name),
+        if (branchOwners.isNotEmpty)
+          l.randomManager_deleteBranchTargetWarning(branchOwners.join(', ')),
+      ].join('\n\n'),
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     await ref
         .read(randomPresetNotifierProvider.notifier)
-        .removeGroupFromCategory(
-          widget.categoryKey,
-          widget.tagGroup.id,
-          presetId: widget.presetId,
-        );
+        .removeGroupFromCategory(categoryKey, group.id, presetId: presetId);
   }
 
   RandomCategory? get _category => ref
@@ -343,5 +304,3 @@ class _TagGroupCardState extends ConsumerState<TagGroupCard> {
     );
   }
 }
-
-enum _TagGroupAction { edit, delete }

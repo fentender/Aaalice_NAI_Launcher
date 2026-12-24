@@ -14,7 +14,7 @@ import '../../../../providers/online_gallery_output_filter_provider.dart';
 import '../../../../../settings/providers/online_gallery_prompt_tag_settings_provider.dart';
 import '../../../../providers/online_gallery_provider.dart';
 import '../../../../providers/quick_tag_cloud_gallery_provider.dart';
-import '../../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../../design_system/feedback/app_toast.dart';
 import '../../../../widgets/online_gallery/blacklist_settings_panel.dart';
 import '../../../../widgets/online_gallery/output_filter_settings_panel.dart';
 import '../../../../widgets/online_gallery/quick_tag_cloud_toolbar.dart';

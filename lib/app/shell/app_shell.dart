@@ -23,7 +23,7 @@ import '../../features/settings/widgets/shortcuts/shortcut_aware_widget.dart';
 import '../../features/settings/widgets/shortcuts/shortcut_help_dialog.dart';
 import '../../mobile/presentation/router/android_root_back_guard.dart';
 import '../routing/app_branch.dart';
-import '../../shared/widgets/common/app_toast.dart';
+import '../../design_system/feedback/app_toast.dart';
 import 'desktop_shell.dart';
 import 'mobile_shell.dart';
 import 'shell_panels_overlay.dart';
@@ -163,20 +163,26 @@ class _MainShellState extends ConsumerState<MainShell> {
   void didUpdateWidget(MainShell oldWidget) {
     super.didUpdateWidget(oldWidget);
     final currentIndex = widget.navigationShell.currentIndex;
-    if (_previousIndex != currentIndex) {
+    final previousIndex = _previousIndex;
+    if (previousIndex != currentIndex) {
       _visitedBranchIndices.add(currentIndex);
       _beginNavigationTrace(currentIndex);
-    }
-
-    if (_previousIndex == AppBranch.generation.index &&
-        currentIndex != AppBranch.generation.index) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted ||
-            widget.navigationShell.currentIndex == AppBranch.generation.index) {
-          return;
-        }
-        ref.read(promptMaximizeNotifierProvider.notifier).setMaximized(false);
-      });
+      if (previousIndex != null) {
+        final previousBranch =
+            oldWidget.navigationShell.route.branches[previousIndex];
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted ||
+              widget.navigationShell.currentIndex == previousIndex) {
+            return;
+          }
+          dismissBranchPopupRoutes(previousBranch.navigatorKey.currentState);
+          if (previousIndex == AppBranch.generation.index) {
+            ref
+                .read(promptMaximizeNotifierProvider.notifier)
+                .setMaximized(false);
+          }
+        });
+      }
     }
     _previousIndex = currentIndex;
     _trackLibrary(currentIndex);
@@ -336,12 +342,10 @@ class _MainShellState extends ConsumerState<MainShell> {
     return AgentQuestionNotifications(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final mediaQuery = MediaQuery.of(context);
-          final safeUsableWidth =
-              (constraints.maxWidth - mediaQuery.padding.horizontal)
-                  .clamp(0.0, double.infinity)
-                  .toDouble();
-          final sizeClass = WindowSizeClass.fromWidth(safeUsableWidth);
+          final window = AdaptiveWindowMetrics.of(
+            context,
+            paneSize: constraints.biggest,
+          );
           final branchCanHandlePop = _branchCanHandlePop[currentIndex] ?? false;
           final branchHasNestedRoute =
               _branchHasNestedRoute[currentIndex] ?? false;
@@ -350,12 +354,12 @@ class _MainShellState extends ConsumerState<MainShell> {
                 PlatformCapabilities.current.isAndroid &&
                 !shellPanelOpen &&
                 !branchCanHandlePop &&
-                mediaQuery.viewInsets.bottom == 0 &&
+                window.viewInsets.bottom == 0 &&
                 ModalRoute.isCurrentOf(context) != false,
             resetKey: currentIndex,
             onExitHint: () =>
                 AppToast.info(context, context.l10n.router_backAgainToExit),
-            child: sizeClass.isExpandedOrWider
+            child: window.isExpandedOrWider
                 ? DesktopShell(
                     library: _library,
                     navigationShell: widget.navigationShell,

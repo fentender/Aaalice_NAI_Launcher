@@ -90,7 +90,7 @@ bool _readsPlatformIdentity(String source) =>
 bool _mayReadPlatformIdentity(String path) {
   final normalized = path.replaceAll('\\', '/');
   return normalized.endsWith(
-        'shared/widgets/common/themed_text_selection_toolbar.dart',
+        'design_system/components/themed_text_selection_toolbar.dart',
       ) ||
       normalized.endsWith(
         'features/agent/agent_chat/services/application_context_toolbox.dart',

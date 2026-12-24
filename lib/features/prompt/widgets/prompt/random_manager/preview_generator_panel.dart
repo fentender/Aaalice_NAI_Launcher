@@ -9,7 +9,7 @@ import '../../../../generation/providers/generation/generation_params_notifier.d
 import '../../../providers/prompt_config_provider.dart';
 import '../../../providers/random_preset_provider.dart';
 import '../../../../../design_system/theme/core/layered_surface_style.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import '../translated_tag_text.dart';
 
 class PreviewGeneratorController {

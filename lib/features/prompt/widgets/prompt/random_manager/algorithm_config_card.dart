@@ -7,8 +7,8 @@ import '../../../data/models/prompt/character_count_config.dart';
 import '../../../data/models/prompt/random_preset.dart';
 import '../../../providers/random_preset_provider.dart';
 import '../../../../../design_system/theme/core/layered_surface_style.dart';
-import '../../../../../shared/widgets/common/ink_host.dart';
-import '../../../../../shared/widgets/common/labeled_slider_rows.dart';
+import '../../../../../design_system/components/ink_host.dart';
+import '../../../../../design_system/components/labeled_slider_rows.dart';
 import 'probability_text.dart';
 import 'random_config_l10n.dart';
 

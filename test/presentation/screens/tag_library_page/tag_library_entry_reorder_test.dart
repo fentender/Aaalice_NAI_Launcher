@@ -15,7 +15,7 @@ import 'package:nai_launcher/features/prompt/providers/tag_library_page_provider
 import 'package:nai_launcher/features/prompt/providers/tag_library_selection_provider.dart';
 import 'package:nai_launcher/features/prompt/screens/tag_library_page/tag_library_page_screen.dart';
 import 'package:nai_launcher/features/prompt/screens/tag_library_page/widgets/entry_reorder/entry_reorder_scope.dart';
-import 'package:nai_launcher/shared/selection/card_selection_scope.dart';
+import 'package:nai_launcher/design_system/components/card_selection_scope.dart';
 
 import '../../../helpers/light_theme_contrast.dart';
 

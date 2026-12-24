@@ -9,7 +9,7 @@ import '../../../../../infrastructure/platform/image_file_picker.dart';
 import '../../../../../core/utils/app_logger.dart';
 import '../../../../../core/utils/image_file_signature.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import '../core/editor_image_decoder.dart';
 import '../core/editor_state.dart';
 import '../tools/move_tool.dart';

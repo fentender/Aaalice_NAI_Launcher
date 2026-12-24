@@ -5,8 +5,8 @@ import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../creation/application/image_workflow_controller.dart';
 import '../../../providers/generation/local_generation_controller.dart';
 import '../../../providers/image_generation_provider.dart';
-import '../../../../../shared/widgets/common/themed_dropdown.dart';
-import '../../../../../shared/widgets/common/elevated_card.dart';
+import '../../../../../design_system/components/themed_dropdown.dart';
+import '../../../../../design_system/components/elevated_card.dart';
 import '../../../../model_catalog/screens/model_showroom.dart';
 
 import '../../../../agent/agent_chat/widgets/creation_status.dart';
@@ -14,6 +14,8 @@ import 'creation_controls.dart';
 import '../../../../agent/agent_chat/widgets/workspace_assistant.dart';
 import '../../../../artwork/screens/generation/studio_dock.dart';
 import '../../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../../infrastructure/gateway/local_composition.dart';
+import '../../../../creation/presentation/generation_summary.dart';
 import 'generation_param_sections.dart';
 import 'img2img_panel.dart';
 import 'local_generation_panel.dart';
@@ -57,20 +59,22 @@ class _DesktopCanvasParametersState
     final available =
         !workflow.isEnhance &&
         !workflow.isUpscale &&
-        pc
-                    .canvas.canvasDraft(pc.canvas.canvasOperation(workflow, params))
-                    ?.model
-                    .canvas !=
-                null;
+        pc.canvas
+                .canvasDraft(pc.canvas.canvasOperation(workflow, params))
+                ?.model
+                .canvas !=
+            null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
             Expanded(
-              child: ModelSwitcher(openChat: () async {
-                if (await activateChat(ref, null) && context.mounted) chat();
-              }),
+              child: ModelSwitcher(
+                openChat: () async {
+                  if (await activateChat(ref, null) && context.mounted) chat();
+                },
+              ),
             ),
             const GeneralAssistant(),
           ],
@@ -99,10 +103,7 @@ class _DesktopCanvasParametersState
           ),
           Align(
             alignment: Alignment.centerLeft,
-            child: CanvasAssistant(
-              target: newImageTarget,
-              open: chat,
-            ),
+            child: CanvasAssistant(target: newImageTarget, open: chat),
           ),
         ],
       ],
@@ -152,7 +153,18 @@ class LocalCanvasParameters extends ConsumerWidget {
                 : context.l10n.localImage_offline,
           )
         else ...[
-          if (!chooseVersion) Text(draft.model.name),
+          GenerationSummary.fromWorkflow(
+            workflow: draft.model,
+            parameters: draft.parameters.withLocks(computer.canvas.canvasLocks),
+            conditions: operation == 'upscale'
+                ? const LocalConditions()
+                : computer.canvas.conditions,
+            catalog: computer.models,
+            operation: operation,
+            strictMask: draft.strictMask,
+            showWorkflowName: !chooseVersion,
+            showParameters: !draft.needsWorkflowForm,
+          ),
           if (draft.needsWorkflowForm)
             ElevatedCard(
               padding: const EdgeInsets.all(12),

@@ -5013,6 +5013,18 @@ abstract class AppLocalizations {
   /// **'This tool may read local data, change application state, or incur a charge.'**
   String get agentChat_approvalDescription;
 
+  /// No description provided for @agentChat_approvalLockedChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes to locked fields apply once. The fields stay locked.'**
+  String get agentChat_approvalLockedChanges;
+
+  /// No description provided for @agentChat_approvalKeepSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to text-to-image and retain the source image on the canvas for later use.'**
+  String get agentChat_approvalKeepSource;
+
   /// No description provided for @agentChat_approvalAllow.
   ///
   /// In en, this message translates to:

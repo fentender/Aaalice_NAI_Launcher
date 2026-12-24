@@ -1130,6 +1130,8 @@
     }
   },
   "agentChat_approvalDescription": "This tool may read local data, change application state, or incur a charge.",
+  "agentChat_approvalLockedChanges": "Changes to locked fields apply once. The fields stay locked.",
+  "agentChat_approvalKeepSource": "Switch to text-to-image and retain the source image on the canvas for later use.",
   "agentChat_approvalAllow": "Allow once",
   "agentChat_approvalDeny": "Deny",
   "mcpApproval_title": "External agent {client} is requesting approval",

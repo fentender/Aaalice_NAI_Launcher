@@ -1,8 +1,9 @@
-import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
+import 'package:nai_launcher/design_system/components/horizontal_action_strip.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../../../../../design_system/collection_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:nai_launcher/features/agent/agent/skill_archive_service.dart';
@@ -11,7 +12,7 @@ import 'package:nai_launcher/core/services/file_export_service.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import 'package:nai_launcher/design_system/layouts/adaptive_presenter.dart';
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
-import 'package:nai_launcher/shared/widgets/common/app_toast.dart';
+import 'package:nai_launcher/design_system/feedback/app_toast.dart';
 import '../../../../../settings/screens/settings/widgets/settings_card.dart';
 
 enum _SkillFilter { all, enabled, disabled, diagnostics }
@@ -95,13 +96,11 @@ class _SkillManagementPanelState extends ConsumerState<SkillManagementPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
+          CollectionSearchField(
             controller: _searchController,
             onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: context.l10n.agentSettings_searchSkills,
-            ),
+            hintText: context.l10n.agentSettings_searchSkills,
+            clearTooltip: context.l10n.common_clear,
           ),
           const SizedBox(height: 10),
           Text(

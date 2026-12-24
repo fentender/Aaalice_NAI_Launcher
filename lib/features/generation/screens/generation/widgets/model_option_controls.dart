@@ -7,7 +7,7 @@ import '../../../../../core/enums/image_model_mode.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../data/models/image/image_params.dart';
 import '../../../providers/image_generation_provider.dart';
-import '../../../../../shared/widgets/common/horizontal_segmented_control.dart';
+import '../../../../../design_system/components/horizontal_segmented_control.dart';
 import 'generation_segmented_toggle.dart';
 
 /// 模型标题行右侧的模式与档位切换，按当前模型能力显示。

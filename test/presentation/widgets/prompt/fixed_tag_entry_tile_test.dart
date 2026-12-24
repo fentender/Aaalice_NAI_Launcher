@@ -6,7 +6,7 @@ import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_pro
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
-import 'package:nai_launcher/design_system/prompt_semantic_colors.dart';
+import 'package:nai_launcher/design_system/theme/prompt_semantic_colors.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/fixed_tag_entry_tile.dart';
 
 void main() {

@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/prompt/data/models/tag_library/tag_library_entry.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/prompt/providers/tag_library_page_provider.dart';
-import 'package:nai_launcher/shared/widgets/common/adaptive_dialog_frame.dart';
+import 'package:nai_launcher/design_system/layouts/adaptive_dialog_frame.dart';
 import 'package:nai_launcher/features/prompt/widgets/drop/prompt_library_entry_dialog.dart';
 
 void main() {

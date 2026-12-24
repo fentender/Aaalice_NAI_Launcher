@@ -8,7 +8,7 @@ import 'package:nai_launcher/features/settings/shortcuts/default_shortcuts.dart'
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
 import 'package:nai_launcher/shared/selection/card_selection.dart';
-import 'package:nai_launcher/shared/selection/card_selection_scope.dart';
+import 'package:nai_launcher/design_system/components/card_selection_scope.dart';
 import 'package:nai_launcher/features/library/screens/local_gallery/local_gallery_shortcuts.dart';
 
 class _ReadyShortcutConfigNotifier extends ShortcutConfigNotifier {

@@ -20,7 +20,7 @@ import 'package:nai_launcher/features/generation/screens/generation/widgets/hist
 import 'package:nai_launcher/features/generation/screens/generation/widgets/history_panel/history_panel_empty_state.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/history_panel/history_panel_header.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/history_panel/history_panel_list.dart';
-import 'package:nai_launcher/shared/selection/card_selection_scope.dart';
+import 'package:nai_launcher/design_system/components/card_selection_scope.dart';
 import 'package:nai_launcher/features/library/widgets/image_card/image_card_batch_scope.dart';
 import 'package:nai_launcher/features/library/widgets/image_card/selectable_image_card.dart';
 

@@ -1129,6 +1129,8 @@
     }
   },
   "agentChat_approvalDescription": "このツールはローカルデータの読み取り、アプリ状態の変更、または料金の発生を伴う可能性があります。",
+  "agentChat_approvalLockedChanges": "今回だけロック中の項目を変更します。変更後もロックは維持されます。",
+  "agentChat_approvalKeepSource": "テキストからの画像生成に切り替えます。元画像はキャンバスに残り、後から再利用できます。",
   "agentChat_approvalAllow": "今回のみ許可",
   "agentChat_approvalDeny": "拒否",
   "mcpApproval_title": "外部エージェント {client} が承認を求めています",

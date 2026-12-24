@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../../../../core/utils/app_logger.dart';
 import '../../../utils/inpaint_outpaint_utils.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import '../core/editor_state.dart';
 import '../frame/editor_frame_controller.dart';
 import '../frame/frame_geometry.dart';

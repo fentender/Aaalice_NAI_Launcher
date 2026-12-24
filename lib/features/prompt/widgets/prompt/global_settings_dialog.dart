@@ -3,7 +3,7 @@ import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../../shared/widgets/common/themed_checkbox.dart';
+import '../../../../design_system/components/themed_checkbox.dart';
 import '../../../../design_system/layouts/adaptive_form_footer.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../design_system/layouts/window_size_class.dart';
@@ -11,10 +11,10 @@ import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import '../../data/models/prompt/algorithm_config.dart';
 import '../../data/models/prompt/character_count_config.dart';
 import '../../providers/random_preset_provider.dart';
-import '../../../../shared/widgets/common/themed_divider.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_form_input.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
+import '../../../../design_system/components/themed_divider.dart';
+import '../../../../design_system/feedback/app_toast.dart';
+import 'package:nai_launcher/design_system/components/themed_form_input.dart';
+import 'package:nai_launcher/design_system/components/themed_input.dart';
 
 /// 人数类别配置对话框
 ///

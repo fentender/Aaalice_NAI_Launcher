@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../../design_system/collection_controls.dart';
+import '../../../../../../design_system/components/local_menu_anchor.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../../../design_system/theme/core/layered_surface_style.dart';
+import '../../../../../../shared/widgets/app_branch_visibility.dart';
 import 'fixed_tags_sidebar_models.dart';
 
 class FixedTagsSidebarTopCard extends StatelessWidget {
@@ -10,7 +13,6 @@ class FixedTagsSidebarTopCard extends StatelessWidget {
     super.key,
     required this.headerActionsKey,
     required this.searchController,
-    required this.searchQuery,
     required this.enabledCount,
     required this.totalCount,
     required this.isListMode,
@@ -23,7 +25,6 @@ class FixedTagsSidebarTopCard extends StatelessWidget {
 
   final GlobalKey headerActionsKey;
   final TextEditingController searchController;
-  final String searchQuery;
   final int enabledCount;
   final int totalCount;
   final bool isListMode;
@@ -143,30 +144,34 @@ class FixedTagsSidebarTopCard extends StatelessWidget {
         ),
         onPressed: onToggleViewMode,
       ),
-      PopupMenuButton<FixedTagAddAction>(
-        tooltip: context.l10n.fixedTags_add,
-        style: style,
-        icon: const Icon(Icons.add_rounded, size: 20),
-        onSelected: onAddAction,
-        itemBuilder: (context) => [
-          PopupMenuItem(
-            value: FixedTagAddAction.positive,
+      LocalMenuAnchor(
+        active: AppBranchVisibility.of(context),
+        menuChildren: [
+          MenuItemButton(
+            onPressed: () => onAddAction(FixedTagAddAction.positive),
             child: Text(context.l10n.fixedTags_addPositive),
           ),
-          PopupMenuItem(
-            value: FixedTagAddAction.negative,
+          MenuItemButton(
+            onPressed: () => onAddAction(FixedTagAddAction.negative),
             child: Text(context.l10n.fixedTags_addNegative),
           ),
-          const PopupMenuDivider(),
-          PopupMenuItem(
-            value: FixedTagAddAction.libraryPositive,
+          const Divider(),
+          MenuItemButton(
+            onPressed: () => onAddAction(FixedTagAddAction.libraryPositive),
             child: Text(context.l10n.fixedTags_addPositiveFromLibrary),
           ),
-          PopupMenuItem(
-            value: FixedTagAddAction.libraryNegative,
+          MenuItemButton(
+            onPressed: () => onAddAction(FixedTagAddAction.libraryNegative),
             child: Text(context.l10n.fixedTags_addNegativeFromLibrary),
           ),
         ],
+        builder: (_, controller, _) => IconButton(
+          tooltip: context.l10n.fixedTags_add,
+          style: style,
+          icon: const Icon(Icons.add_rounded, size: 20),
+          onPressed: () =>
+              controller.isOpen ? controller.close() : controller.open(),
+        ),
       ),
       IconButton(
         key: const ValueKey('fixed-tags-collapse-sidebar'),
@@ -181,25 +186,11 @@ class FixedTagsSidebarTopCard extends StatelessWidget {
   Widget _buildSearchBar(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-      child: TextField(
+      child: CollectionSearchField(
         controller: searchController,
-        textAlignVertical: TextAlignVertical.center,
-        decoration: InputDecoration(
-          hintText: context.l10n.fixedTags_searchNameOrContent,
-          prefixIcon: const Icon(Icons.search_rounded, size: 18),
-          suffixIcon: searchQuery.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: context.l10n.fixedTags_clearSearch,
-                  icon: const Icon(Icons.close_rounded, size: 16),
-                  onPressed: onClearSearch,
-                ),
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 10,
-          ),
-        ),
+        hintText: context.l10n.fixedTags_searchNameOrContent,
+        clearTooltip: context.l10n.fixedTags_clearSearch,
+        onClear: onClearSearch,
         onChanged: (value) => onSearchChanged(value.trim()),
       ),
     );

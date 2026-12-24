@@ -1,16 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../../../../design_system/components/compact_icon_button.dart';
+import '../../../../../design_system/components/local_menu_anchor.dart';
+import '../../../../../shared/widgets/app_branch_visibility.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
 import '../../../data/models/tag_library/tag_library_category.dart';
 import '../../../data/models/tag_library/tag_library_entry.dart';
 import '../../../../../design_system/layouts/interaction_policy.dart';
-import '../../../../../shared/widgets/common/context_menu_anchor.dart';
-import '../../../../../shared/widgets/common/inline_rename_field.dart';
-import '../../../../../shared/widgets/common/menu_action_label.dart';
+import '../../../../../design_system/components/context_menu_anchor.dart';
+import '../../../../../design_system/components/inline_rename_field.dart';
+import '../../../../../design_system/components/menu_action_label.dart';
 import '../../../../../app/composition/drag/library_classification_drag.dart';
-import '../../../../../shared/widgets/common/surface_ink_well.dart';
+import '../../../../../design_system/components/surface_ink_well.dart';
 import '../../../../library/widgets/gallery/gallery_album_tree_view.dart';
 import '../../../../library/widgets/gallery/gallery_sidebar.dart';
 import '../../../../library/widgets/gallery/library_sidebar_drag_item.dart';
@@ -347,7 +350,6 @@ class _CategoryItem extends StatefulWidget {
 class _CategoryItemState extends State<_CategoryItem> {
   bool _isHovering = false;
   bool _isEditing = false;
-  bool _isActionMenuOpen = false;
 
   void _submitRename(String name) {
     widget.onRename?.call(name);
@@ -362,12 +364,8 @@ class _CategoryItemState extends State<_CategoryItem> {
     // Deep imported hierarchies must retain room for the label and action menu
     // instead of pushing the row beyond a compact bottom sheet.
     final indent = (12.0 + widget.depth * 16.0).clamp(12.0, 44.0).toDouble();
-    // 菜单打开后指针被遮罩挡在行外，必须保住按钮挂载，否则选中值随按钮一起消失。
     final showActions =
-        widget.onRename != null &&
-        (!context.interactionPolicy.precisePointerAvailable ||
-            _isHovering ||
-            _isActionMenuOpen);
+        !context.interactionPolicy.precisePointerAvailable || _isHovering;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovering = true),
@@ -393,7 +391,7 @@ class _CategoryItemState extends State<_CategoryItem> {
               child: Padding(
                 padding: EdgeInsetsDirectional.only(
                   start: indent,
-                  end: showActions ? 0 : 8,
+                  end: widget.onRename != null && showActions ? 0 : 8,
                 ),
                 child: Row(
                   children: [
@@ -471,22 +469,31 @@ class _CategoryItemState extends State<_CategoryItem> {
                             : theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    if (showActions)
-                      PopupMenuButton<_CategoryAction>(
-                        key: const ValueKey('category-item-actions-menu'),
-                        tooltip: MaterialLocalizations.of(
-                          context,
-                        ).moreButtonTooltip,
-                        onOpened: () =>
-                            setState(() => _isActionMenuOpen = true),
-                        onCanceled: () =>
-                            setState(() => _isActionMenuOpen = false),
-                        onSelected: (action) {
-                          setState(() => _isActionMenuOpen = false);
-                          _handleAction(action);
+                    if (widget.onRename != null)
+                      LocalMenuAnchor.snapshot(
+                        active: AppBranchVisibility.of(context),
+                        menuChildren: [
+                          for (final (action, label) in _actionLabels(context))
+                            MenuItemButton(
+                              onPressed: () => _handleAction(action),
+                              child: label,
+                            ),
+                        ],
+                        builder: (context, controller, _) {
+                          // 鼠标移入菜单时仍保留当前行的锚点。
+                          if (!showActions && !controller.isOpen) {
+                            return const SizedBox.shrink();
+                          }
+                          return CompactIconButton(
+                            key: const ValueKey('category-item-actions-menu'),
+                            tooltip: MaterialLocalizations.of(context)
+                                .moreButtonTooltip,
+                            icon: Icons.more_vert,
+                            onPressed: () => controller.isOpen
+                                ? controller.close()
+                                : controller.open(),
+                          );
                         },
-                        itemBuilder: _buildActionItems,
-                        icon: const Icon(Icons.more_vert, size: 20),
                       ),
                   ],
                 ),
@@ -502,49 +509,52 @@ class _CategoryItemState extends State<_CategoryItem> {
     final action = await showMenu<_CategoryAction>(
       context: context,
       position: contextMenuAnchorAt(context, position),
-      items: _buildActionItems(context),
+      items: [
+        for (final (action, label) in _actionLabels(context))
+          PopupMenuItem(value: action, child: label),
+      ],
     );
     if (mounted && action != null) _handleAction(action);
   }
 
-  List<PopupMenuEntry<_CategoryAction>> _buildActionItems(
+  List<(_CategoryAction, MenuActionLabel)> _actionLabels(
     BuildContext context,
   ) {
     return [
-      PopupMenuItem(
-        value: _CategoryAction.rename,
-        child: MenuActionLabel(
+      (
+        _CategoryAction.rename,
+        MenuActionLabel(
           leading: const Icon(Icons.edit),
           label: context.l10n.common_rename,
         ),
       ),
       if (widget.onAddEntry != null)
-        PopupMenuItem(
-          value: _CategoryAction.addEntry,
-          child: MenuActionLabel(
+        (
+          _CategoryAction.addEntry,
+          MenuActionLabel(
             leading: const Icon(Icons.add_box_outlined),
             label: context.l10n.tagLibrary_addEntry,
           ),
         ),
       if (widget.onAddSubCategory != null)
-        PopupMenuItem(
-          value: _CategoryAction.addSubCategory,
-          child: MenuActionLabel(
+        (
+          _CategoryAction.addSubCategory,
+          MenuActionLabel(
             leading: const Icon(Icons.create_new_folder),
             label: context.l10n.tagLibrary_addSubCategory,
           ),
         ),
       if (widget.onMoveToRoot != null)
-        PopupMenuItem(
-          value: _CategoryAction.moveToRoot,
-          child: MenuActionLabel(
+        (
+          _CategoryAction.moveToRoot,
+          MenuActionLabel(
             leading: const Icon(Icons.drive_file_move_outline),
             label: context.l10n.tagLibrary_moveToRoot,
           ),
         ),
-      PopupMenuItem(
-        value: _CategoryAction.delete,
-        child: MenuActionLabel(
+      (
+        _CategoryAction.delete,
+        MenuActionLabel(
           leading: const Icon(Icons.delete),
           label: context.l10n.common_delete,
           destructive: true,

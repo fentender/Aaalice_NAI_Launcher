@@ -7,7 +7,7 @@ import '../../providers/online_gallery_output_filter_provider.dart';
 import '../../../settings/providers/online_gallery_prompt_tag_settings_provider.dart';
 import '../../providers/online_gallery_provider.dart';
 import '../../../../shared/providers/selection_mode_provider.dart';
-import '../../../../shared/selection/card_selection_scope.dart';
+import '../../../../design_system/components/card_selection_scope.dart';
 import '../../services/gallery_prompt_projection_service.dart';
 import '../../../settings/widgets/shortcuts/shortcut_aware_widget.dart';
 

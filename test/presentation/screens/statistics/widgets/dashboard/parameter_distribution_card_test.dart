@@ -8,7 +8,7 @@ import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/library/screens/statistics/widgets/cards/chart_card.dart';
 import 'package:nai_launcher/features/library/screens/statistics/widgets/charts/parameter_distribution_bar.dart';
 import 'package:nai_launcher/features/library/screens/statistics/widgets/dashboard/parameter_distribution_card.dart';
-import 'package:nai_launcher/shared/widgets/common/horizontal_segmented_control.dart';
+import 'package:nai_launcher/design_system/components/horizontal_segmented_control.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../statistics_dashboard_harness.dart';

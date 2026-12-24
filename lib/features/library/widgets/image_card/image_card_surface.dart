@@ -1,19 +1,19 @@
-import '../../../../shared/widgets/common/image_card_frame.dart';
+import '../../../../design_system/components/image_card_frame.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../../design_system/components/image_viewport_surface.dart';
 import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../design_system/theme/theme_extension.dart';
 import 'animated_favorite_button.dart';
 import 'card_action_buttons.dart';
-import '../../../../shared/widgets/common/decoded_memory_image.dart';
+import '../../../../shared/image/decoded_memory_image.dart';
 import 'image_card_actions.dart';
 import 'image_card_action_dispatch.dart';
 import 'image_card_controller.dart';
-import '../../../../shared/widgets/common/image_card_effects.dart';
+import '../../../../design_system/components/image_card_effects.dart';
 import 'image_card_models.dart';
 import 'image_card_stream_preview.dart';
 

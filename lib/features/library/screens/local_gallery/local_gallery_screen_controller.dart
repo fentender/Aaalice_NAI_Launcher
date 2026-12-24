@@ -27,10 +27,10 @@ import '../../../../shared/providers/selection_mode_provider.dart';
 import '../../../../app/composition/library_sidebar_move_service.dart';
 import '../../../generation/utils/asset_protection_guard.dart';
 import '../../utils/image_date_grouping.dart' show ImageDateGroup;
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../widgets/image_card/image_card_action.dart';
-import '../../../../shared/widgets/common/themed_confirm_dialog.dart';
-import '../../../../shared/widgets/common/themed_input_dialog.dart';
+import '../../../../design_system/components/themed_confirm_dialog.dart';
+import '../../../../design_system/components/themed_input_dialog.dart';
 import '../../widgets/gallery_filter_panel.dart';
 import '../../widgets/gallery/grouped_grid_view.dart'
     show GroupedGridViewState;

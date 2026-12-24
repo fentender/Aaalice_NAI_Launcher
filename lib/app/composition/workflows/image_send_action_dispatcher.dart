@@ -14,7 +14,7 @@ import '../../../features/library/screens/mosaic/mosaic_editor_launcher.dart';
 import '../../../desktop/presentation/screens/dlss/dlss_enhancement_panel.dart';
 import '../../../features/settings/screens/watermark/watermark_editor_launcher.dart';
 import '../../../desktop/presentation/utils/krita_send_helper.dart';
-import '../../../shared/widgets/common/app_toast.dart';
+import '../../../design_system/feedback/app_toast.dart';
 import '../../../features/prompt/domain/studio_draft.dart';
 import '../../../features/library/data/models/gallery/nai_image_metadata.dart';
 import '../../../features/library/data/services/image_metadata_service.dart';

@@ -4,7 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/design_system/box_fit_resize_image.dart';
+import 'package:nai_launcher/shared/image/box_fit_resize_image.dart';
 import 'package:nai_launcher/features/library/data/models/gallery/nai_image_metadata.dart';
 import 'package:nai_launcher/features/prompt/data/models/tag_library/tag_library_entry.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';

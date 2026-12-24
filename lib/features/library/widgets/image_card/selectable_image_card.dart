@@ -14,7 +14,7 @@ import 'image_card_models.dart';
 import 'image_card_surface.dart';
 import 'image_card_action_region.dart';
 import 'image_card_batch_scope.dart';
-import '../../../../shared/selection/card_selection_scope.dart';
+import '../../../../design_system/components/card_selection_scope.dart';
 
 export 'image_card_actions.dart'
     show ImageClipboardWriter, imageClipboardWriterProvider;

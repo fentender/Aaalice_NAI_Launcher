@@ -10,8 +10,8 @@ import '../../../../../shared/utils/localization_extension.dart';
 import '../../../providers/generation/local_workflow_draft.dart';
 import '../../../utils/nai_resolution_adapter.dart';
 import '../../../providers/image_generation_provider.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
-import '../../../../../shared/widgets/common/themed_dropdown.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
+import '../../../../../design_system/components/themed_dropdown.dart';
 import 'generation_param_sections.dart';
 
 /// 在画布参数面板中编辑工作流未绑定到画布的字段。

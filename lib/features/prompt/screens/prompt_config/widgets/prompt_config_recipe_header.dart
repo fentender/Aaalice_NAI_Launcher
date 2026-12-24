@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../design_system/collection_controls.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/widgets/common/themed_input.dart';
 
 /// 配方列表顶部：标题说明与类别搜索框
 class PromptConfigRecipeHeader extends StatelessWidget {
@@ -82,16 +82,12 @@ class _LibrarySearchField extends StatelessWidget {
     final searchLabel = showShortcutHint
         ? context.l10n.randomManager_searchCategories
         : context.l10n.randomManager_searchCategoriesCompact;
-    return ThemedInput(
+    return CollectionSearchField(
       controller: controller,
       focusNode: focusNode,
       onChanged: onChanged,
       hintText: searchLabel,
-      semanticLabel: searchLabel,
-      decoration: const InputDecoration(
-        prefixIcon: Icon(Icons.search_rounded, size: 20),
-      ),
-      showClearButton: true,
+      clearTooltip: context.l10n.common_clear,
     );
   }
 }

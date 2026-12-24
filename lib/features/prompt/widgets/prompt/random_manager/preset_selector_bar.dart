@@ -2,13 +2,17 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../design_system/components/compact_icon_button.dart';
+import '../../../../../design_system/components/local_menu_anchor.dart';
+import '../../../../../design_system/components/themed_confirm_dialog.dart';
+import '../../../../../shared/widgets/app_branch_visibility.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../data/models/prompt/random_preset.dart';
 import '../../../providers/random_preset_provider.dart';
 import '../../../providers/tag_group_sync_provider.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
-import '../../../../../shared/widgets/common/safe_dropdown.dart';
-import '../../../../../shared/widgets/common/themed_input_dialog.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
+import '../../../../../design_system/components/safe_dropdown.dart';
+import '../../../../../design_system/components/themed_input_dialog.dart';
 import '../new_preset_dialog.dart';
 import 'random_config_l10n.dart';
 
@@ -148,85 +152,66 @@ class PresetSelectorBar extends ConsumerWidget {
     TagGroupSyncState syncState, {
     required bool includeSync,
   }) {
-    return PopupMenuButton<_PresetAction>(
+    final l = context.l10n;
+    void run(_PresetAction action) =>
+        _handleAction(context, ref, action, selected);
+    return LocalMenuAnchor.snapshot(
       key: const ValueKey('random-manager-more-actions'),
-      tooltip: context.l10n.randomManager_moreActions,
-      onSelected: (action) => _handleAction(context, ref, action, selected),
-      itemBuilder: (context) => [
-        PopupMenuItem(
-          value: _PresetAction.importExport,
-          child: ListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.swap_vert_rounded),
-            title: Text(context.l10n.randomManager_importExport),
-          ),
+      active: AppBranchVisibility.of(context),
+      menuChildren: [
+        MenuItemButton(
+          onPressed: () => run(_PresetAction.importExport),
+          leadingIcon: const Icon(Icons.swap_vert_rounded),
+          child: Text(l.randomManager_importExport),
         ),
-        PopupMenuItem(
-          value: _PresetAction.create,
-          child: ListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.add_rounded),
-            title: Text(context.l10n.config_newPreset),
-          ),
+        MenuItemButton(
+          onPressed: () => run(_PresetAction.create),
+          leadingIcon: const Icon(Icons.add_rounded),
+          child: Text(l.config_newPreset),
         ),
         if (includeSync)
-          PopupMenuItem(
-            value: _PresetAction.sync,
-            enabled:
-                selected != null && !selected.isDefault && !syncState.isSyncing,
-            child: ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: syncState.isSyncing
-                  ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.sync_rounded),
-              title: Text(context.l10n.randomManager_syncDanbooruTags),
-            ),
+          MenuItemButton(
+            onPressed:
+                selected != null && !selected.isDefault && !syncState.isSyncing
+                ? () => run(_PresetAction.sync)
+                : null,
+            leadingIcon: syncState.isSyncing
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.sync_rounded),
+            child: Text(l.randomManager_syncDanbooruTags),
           ),
         if (selected != null && !selected.isDefault) ...[
-          const PopupMenuDivider(),
-          PopupMenuItem(
-            value: _PresetAction.rename,
-            child: ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.edit_outlined),
-              title: Text(context.l10n.common_rename),
-            ),
+          const Divider(),
+          MenuItemButton(
+            onPressed: () => run(_PresetAction.rename),
+            leadingIcon: const Icon(Icons.edit_outlined),
+            child: Text(l.common_rename),
           ),
           if (selected.isBasedOnDefault)
-            PopupMenuItem(
-              value: _PresetAction.reset,
-              child: ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.restart_alt_rounded),
-                title: Text(context.l10n.randomManager_resetDefaultConfirm),
-              ),
+            MenuItemButton(
+              onPressed: () => run(_PresetAction.reset),
+              leadingIcon: const Icon(Icons.restart_alt_rounded),
+              child: Text(l.randomManager_resetDefaultConfirm),
             ),
-          PopupMenuItem(
-            value: _PresetAction.delete,
-            child: ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                Icons.delete_outline_rounded,
-                color: Theme.of(context).colorScheme.error,
-              ),
-              title: Text(
-                context.l10n.common_delete,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
+          MenuItemButton(
+            onPressed: () => run(_PresetAction.delete),
+            style: MenuItemButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
             ),
+            leadingIcon: const Icon(Icons.delete_outline_rounded),
+            child: Text(l.common_delete),
           ),
         ],
       ],
-      icon: const Icon(Icons.more_horiz_rounded),
+      builder: (_, controller, _) => CompactIconButton(
+        tooltip: l.randomManager_moreActions,
+        icon: Icons.more_horiz_rounded,
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
+      ),
     );
   }
 
@@ -316,34 +301,17 @@ class PresetSelectorBar extends ConsumerWidget {
     WidgetRef ref,
     RandomPreset preset,
   ) async {
-    final confirmed = await showDialog<bool>(
+    final l = context.l10n;
+    final confirmed = await ThemedConfirmDialog.showDelete(
       context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text(context.l10n.config_deletePreset),
-        content: Text(
-          context.l10n.randomManager_deletePresetConfirm(preset.name),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.l10n.common_cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-            child: Text(context.l10n.common_delete),
-          ),
-        ],
-      ),
+      itemName: preset.name,
+      title: l.config_deletePreset,
+      content: l.randomManager_deletePresetConfirm(preset.name),
     );
-    if (confirmed == true) {
-      await ref
-          .read(randomPresetNotifierProvider.notifier)
-          .deletePreset(preset.id);
-    }
+    if (!confirmed || !context.mounted) return;
+    await ref
+        .read(randomPresetNotifierProvider.notifier)
+        .deletePreset(preset.id);
   }
 
   Future<void> _resetToDefault(
@@ -351,25 +319,14 @@ class PresetSelectorBar extends ConsumerWidget {
     WidgetRef ref,
     RandomPreset preset,
   ) async {
-    final confirmed = await showDialog<bool>(
+    final l = context.l10n;
+    final confirmed = await ThemedConfirmDialog.show(
       context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text(context.l10n.randomManager_resetDefaultTitle),
-        content: Text(context.l10n.randomManager_resetDefaultContent),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.l10n.common_cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(context.l10n.randomManager_resetDefaultConfirm),
-          ),
-        ],
-      ),
+      title: l.randomManager_resetDefaultTitle,
+      content: l.randomManager_resetDefaultContent,
+      confirmText: l.randomManager_resetDefaultConfirm,
     );
-    if (confirmed != true) return;
+    if (!confirmed || !context.mounted) return;
     await ref
         .read(randomPresetNotifierProvider.notifier)
         .resetToDefault(preset.id);

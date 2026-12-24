@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/generation/utils/inpaint_outpaint_utils.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/widgets/common/input_surface_container.dart';
+import 'package:nai_launcher/design_system/components/input_surface_container.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/widgets/panels/shift_edges_dialog.dart';
 
 import '../../../../../helpers/text_layout_expectations.dart';

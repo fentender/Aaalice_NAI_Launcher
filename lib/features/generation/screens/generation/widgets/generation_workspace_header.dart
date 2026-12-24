@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/widgets/common/workspace_panel_header.dart';
+import '../../../../../design_system/components/workspace_panel_header.dart';
 import '../../../../artwork/screens/generation/creation_home.dart';
 import 'local_generation_panel.dart';
 

@@ -24,7 +24,7 @@ AgentToolPlan canvasAgentToolPlan(
   bool targetCurrent() => current() && edit.baseline.current;
   final locked = Set<String>.unmodifiable(edit.lockedChanges.keys);
   final version = edit.model.operationVersion;
-  final composition = edit.composition;
+  final composition = edit.approvalComposition;
   return AgentToolPlan(
     current: targetCurrent,
     requiresApproval: locked.isNotEmpty || edit.switchesToTextOnly,
@@ -33,16 +33,12 @@ AgentToolPlan canvasAgentToolPlan(
       'computer': edit.baseline.pairingTarget,
       'model': edit.modelId,
       'workflow': edit.model.id,
+      'definition_revision': edit.definitionRevision,
+      'inputs': edit.approvalInputs,
+      if (edit.approvalOutputs case final outputs?) 'outputs': outputs,
       if (version != null) 'operation_revision': version.revision,
       if (composition != null && !composition.isEmpty)
-        'conditions': {
-          ...composition.toJson(),
-          if (composition.references.isNotEmpty)
-            'references': [
-              for (final reference in composition.references)
-                reference.toJson()..remove('image'),
-            ],
-        },
+        'conditions': composition.toJson(),
       if (locked.isNotEmpty) 'locked_changes': edit.lockedChanges,
       if (edit.switchesToTextOnly)
         'operation': 'switch_to_text_generation_and_keep_source_image',

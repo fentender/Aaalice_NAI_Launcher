@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../design_system/layouts/interaction_policy.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import 'agent_chat_shared_widgets.dart';
 
 class AgentToolTaskHeader extends StatelessWidget {

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../design_system/components/compact_icon_button.dart';
-import '../../../../shared/widgets/common/horizontal_action_strip.dart';
+import '../../../../design_system/components/horizontal_action_strip.dart';
+import '../../../../design_system/components/local_menu_anchor.dart';
+import '../../../../shared/widgets/app_branch_visibility.dart';
 import 'gallery_sidebar.dart';
 
 /// Shared responsive toolbar for collection-style library pages.
@@ -224,7 +226,8 @@ class GalleryLibrarySortMenu<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MenuAnchor(
+    return LocalMenuAnchor(
+      active: AppBranchVisibility.of(context),
       menuChildren: [
         for (final option in options)
           MenuItemButton(

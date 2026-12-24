@@ -3,14 +3,12 @@ import '../../../../design_system/theme/core/input_surface_style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../../core/utils/decoded_image_size.dart';
 import '../../../library/widgets/image_card/card_action_buttons.dart';
 import '../../../generation/providers/generation/generation_view_state_provider.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
-import '../../../generation/providers/generation/lora_suggestions.dart';
 import '../../../generation/screens/generation/widgets/creation_controls.dart';
-import '../../../generation/screens/generation/widgets/creation_action_row.dart';
 import '../../../generation/screens/generation/widgets/computer_progress.dart';
 import '../../../generation/screens/generation/widgets/local_generation_panel.dart';
 import '../../../library/widgets/image_card/image_card_action.dart';
@@ -22,6 +20,7 @@ import '../../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../model_catalog/screens/model_showroom.dart';
 import '../../../creation/application/canvas_prompt_state.dart';
 import '../../../creation/application/canvas_model_operations.dart';
+import '../../../creation/presentation/generation_action_button.dart';
 import 'reference_images.dart';
 import '../../../creation/application/image_workflow_controller.dart';
 import 'condition_editor.dart';
@@ -178,7 +177,6 @@ class _CanvasSubmit extends ConsumerWidget {
     }
     final workflow = ref.watch(imageWorkflowControllerProvider);
     final params = ref.watch(generationParamsNotifierProvider);
-    final l = context.l10n;
     final canCancel = pc.canCancel;
     final active = data.isExecuting(pc);
     final hasWorkflow =
@@ -187,17 +185,12 @@ class _CanvasSubmit extends ConsumerWidget {
             null;
     final canGenerate =
         !active && !pc.hasJob && !pc.restoringConnection && hasWorkflow;
-    return CreationSubmitButton(
+    return GenerationActionButton(
       key: const ValueKey('studio-generate'),
-      onPressed: canCancel
-          ? pc.cancel
-          : canGenerate
-          ? () => controller.generate(context)
-          : null,
-      icon: canCancel ? Icons.stop_circle_outlined : Icons.auto_awesome,
-      label: canCancel ? l.common_cancel : l.generation_generate,
+      onGenerate: canGenerate ? () => controller.generate(context) : null,
+      onCancel: canCancel ? pc.cancel : null,
       busy: active || pc.restoringConnection,
-      reserveAccessory: false,
+      compact: true,
     );
   }
 }
@@ -468,42 +461,35 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
     final draft = baseline.original;
     final model = draft?.model;
     final current = pc.canvas.conditions;
-    final suggestions = LoraSuggestions(
-      pc.registry,
-      draft?.parameters.withLocks(pc.canvas.canvasLocks),
-    );
-    final value = await editConditions(
+    final changes = await prepareConditionEdits(
       context,
       model,
       pc.models,
       current,
-      suggestions: suggestions,
+      resources: pc.registry,
+      parameters: draft?.parameters.withLocks(pc.canvas.canvasLocks),
     );
     if (!mounted ||
-        value == null ||
+        changes == null ||
         pc.busy ||
         pc.hasJob ||
         !baseline.current) {
       return;
     }
-    if (suggestions.hasTriggers) {
-      final editor = ref.read(canvasPromptProvider.notifier);
-      final text = editor.currentSnapshot().draft.fields.first;
-      final next = editor
-          .checkPromptsEdit(
-            positive: suggestions.withTriggers(text, value.loras),
-          )
-          .draft;
+    final editor = ref.read(canvasPromptProvider.notifier);
+    final text = editor.currentSnapshot().draft.fields.first;
+    if (changes.positiveWithTriggers(text) case final positive?) {
+      final next = editor.checkPromptsEdit(positive: positive).draft;
       if (next == null) {
         AppToast.warning(context, context.l10n.studio_protected);
         return;
       }
       editor.commit(next);
     }
-    if (suggestions.appliedParameters case final parameters?) {
+    if (changes.parameters case final parameters?) {
       pc.canvas.applyParameters(draft!, parameters);
     }
-    pc.canvas.editConditions(value);
+    pc.canvas.editConditions(changes.conditions);
   }
 
   @override
@@ -548,11 +534,7 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
           ),
         ),
         if (showConditions)
-          TextButton.icon(
-            onPressed: editing ? _conditions : null,
-            icon: const Icon(Icons.tune),
-            label: Text(l.composition_title),
-          ),
+          GenerationConditionsButton(onPressed: editing ? _conditions : null),
         if (video)
           TextButton.icon(
             onPressed: editing

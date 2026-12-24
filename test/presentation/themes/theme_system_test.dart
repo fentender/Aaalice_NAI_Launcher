@@ -4,8 +4,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:nai_launcher/design_system/theme/app_theme.dart';
 import 'package:nai_launcher/design_system/theme/core/input_surface_style.dart';
 import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
+import 'package:nai_launcher/design_system/theme/semantic_theme.dart';
 import 'package:nai_launcher/features/prompt/themes/prompt_control_colors.dart';
-import 'package:nai_launcher/design_system/prompt_semantic_colors.dart';
+import 'package:nai_launcher/design_system/theme/prompt_semantic_colors.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -31,6 +32,28 @@ void main() {
           expect(theme.primaryTextTheme.bodyMedium?.color, scheme.onPrimary);
           final input = inputSurfaceFillColor(scheme);
           expect(theme.inputDecorationTheme.fillColor, input);
+          final ui = theme.semantic;
+          expect(ui.surface(AppSurfaceRole.page), theme.colorScheme.surface);
+          expect(ui.surface(AppSurfaceRole.panel), sectionSurfaceColor(scheme));
+          expect(ui.surface(AppSurfaceRole.card), theme.cardTheme.color);
+          expect(ui.surface(AppSurfaceRole.input), input);
+          expect(
+            ui.surface(AppSurfaceRole.overlay),
+            overlaySurfaceColor(scheme),
+          );
+          for (final state in AppStateRole.values) {
+            final pair = ui.state(state);
+            if (state == AppStateRole.disabled) {
+              expect(pair.foreground.a, closeTo(0.38, 0.001));
+              expect(pair.background.a, closeTo(0.12, 0.001));
+            } else {
+              expect(
+                _contrast(pair.foreground, pair.background),
+                greaterThanOrEqualTo(4.5),
+                reason: state.name,
+              );
+            }
+          }
           for (final prominent in [false, true]) {
             final fill = inputSurfaceFillColor(scheme, prominent: prominent);
             expect(
@@ -98,6 +121,9 @@ void main() {
             final other = theme.copyWith(platform: platform);
             expect(inputSurfaceFillColor(other.colorScheme), input);
             expect(other.promptSemanticColors, same(semantic));
+            for (final role in AppSurfaceRole.values) {
+              expect(other.semantic.surface(role), ui.surface(role));
+            }
           }
         },
       );

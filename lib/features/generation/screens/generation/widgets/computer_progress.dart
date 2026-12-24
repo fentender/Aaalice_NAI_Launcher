@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import '../../../providers/generation/local_generation_controller.dart';
 
 class AgentComputerProgress extends ConsumerWidget {

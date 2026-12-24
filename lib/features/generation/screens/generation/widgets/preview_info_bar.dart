@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
+import 'package:nai_launcher/design_system/components/horizontal_action_strip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,8 +12,8 @@ import '../../../providers/generation/local_generation_controller.dart';
 import '../../../../creation/application/computer_canvas.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../../settings/providers/preview_transparency_provider.dart';
-import '../../../../../shared/widgets/common/transparency_background.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/components/transparency_background.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import '../../../widgets/image_editor/widgets/color_picker.dart';
 
 /// 预览图下方的信息条（对齐官网结果区底部的 display/save 工具条）

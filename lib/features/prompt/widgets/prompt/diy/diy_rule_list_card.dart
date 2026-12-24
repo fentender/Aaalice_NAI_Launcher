@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../shared/widgets/common/elevated_card.dart';
+import '../../../../../design_system/components/elevated_card.dart';
 import 'diy_badges.dart';
 
 /// [DiyRuleListCard] 中的一行

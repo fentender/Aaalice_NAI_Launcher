@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../core/utils/app_logger.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import '../core/editor_state.dart';
 import 'editor_frame_commands.dart';
 

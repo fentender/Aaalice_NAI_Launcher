@@ -2,14 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../../../design_system/collection_controls.dart';
 import '../../../../online_gallery/gallery_tag_query.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../data/models/online_gallery/danbooru_post.dart';
 import '../../../../providers/online_gallery_provider.dart';
 import '../../../../../prompt/widgets/autocomplete/autocomplete_config.dart';
 import '../../../../../prompt/widgets/autocomplete/autocomplete_wrapper.dart';
-import '../../../../../../shared/widgets/common/app_toast.dart';
-import '../../../../../../shared/widgets/common/input_surface_container.dart';
+import '../../../../../../design_system/feedback/app_toast.dart';
+import '../../../../../../design_system/components/input_surface_container.dart';
 import '../../online_gallery_screen_controller.dart';
 import 'online_gallery_toolbar.dart';
 import 'online_gallery_toolbar_bindings.dart';
@@ -238,7 +239,6 @@ class OnlineGalleryToolbarSearch {
     bool treatSpacesAsSeparators = false,
     bool showTagCount = false,
   }) {
-    final fieldHeight = gallerySearchFieldHeightFor(context);
     return AutocompleteWrapper(
       controller: controller,
       focusNode: focusNode,
@@ -247,128 +247,38 @@ class OnlineGalleryToolbarSearch {
         treatSpacesAsSeparators: treatSpacesAsSeparators,
       ),
       onSuggestionSelected: (_) => onSubmitted(),
-      child: _searchSurface(
-        height: fieldHeight,
-        child: ValueListenableBuilder<TextEditingValue>(
-          valueListenable: controller,
-          builder: (context, value, _) => TextField(
-            controller: controller,
-            focusNode: focusNode,
-            style: theme.textTheme.bodyMedium,
-            textAlignVertical: TextAlignVertical.center,
-            decoration: InputDecoration(
-              hintText: hintText,
-              hintStyle: TextStyle(
-                color: theme.colorScheme.onSurfaceVariant.withValues(
-                  alpha: 0.5,
-                ),
-                fontSize: 13,
-              ),
-              prefixIcon: Icon(icon, size: 18),
-              prefixIconConstraints: joined
-                  ? const BoxConstraints(minWidth: 30)
-                  : null,
-              suffixIconConstraints: joined
-                  ? const BoxConstraints(minWidth: 36)
-                  : null,
-              suffixIcon: showTagCount
-                  ? _buildTagCountSuffix(
-                      theme,
-                      controller,
-                      showClear: !joined || focusNode.hasFocus,
-                      onClear: () {
-                        controller.clear();
-                        focusNode.requestFocus();
-                      },
-                    )
-                  : value.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: context.l10n.common_clear,
-                      icon: Icon(
-                        Icons.close,
-                        size: 16,
-                        color: theme.colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.65,
-                        ),
-                      ),
-                      onPressed: () {
-                        controller.clear();
-                        focusNode.requestFocus();
-                      },
-                    ),
-              filled: false,
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              disabledBorder: InputBorder.none,
-              errorBorder: InputBorder.none,
-              focusedErrorBorder: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(vertical: 8),
-              isDense: true,
-            ),
-            onSubmitted: (_) => onSubmitted(),
-          ),
-        ),
+      child: _buildSearchInput(
+        theme,
+        controller: controller,
+        focusNode: focusNode,
+        hintText: hintText,
+        icon: icon,
+        showTagCount: showTagCount,
+        onSubmitted: (_) => onSubmitted(),
+        onClear: () {
+          controller.clear();
+          focusNode.requestFocus();
+        },
       ),
     );
   }
 
-  Widget _buildCodexSearchField(ThemeData theme) {
-    final fieldHeight = gallerySearchFieldHeightFor(context);
-    return _searchSurface(
-      height: fieldHeight,
-      constraints: const BoxConstraints(maxWidth: 520),
-      child: ValueListenableBuilder<TextEditingValue>(
-        valueListenable: _controller.searchController,
-        builder: (context, value, _) => TextField(
-          controller: _controller.searchController,
-          focusNode: _controller.searchFocusNode,
-          style: theme.textTheme.bodyMedium,
-          textAlignVertical: TextAlignVertical.center,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            hintText: context.l10n.onlineGallery_codexSearchHint,
-            filled: false,
-            hintStyle: TextStyle(
-              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
-              fontSize: 13,
-            ),
-            prefixIcon: Icon(
-              Icons.search,
-              size: 18,
-              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-            ),
-            prefixIconConstraints: joined
-                ? const BoxConstraints(minWidth: 30)
-                : null,
-            suffixIconConstraints: joined
-                ? const BoxConstraints(minWidth: 36)
-                : null,
-            suffixIcon: _buildTagCountSuffix(
-              theme,
-              _controller.searchController,
-              showClear: !joined || _controller.searchFocusNode.hasFocus,
-              onClear: () {
-                _controller.searchController.clear();
-                _galleryNotifier.search('');
-              },
-            ),
-            border: InputBorder.none,
-            enabledBorder: InputBorder.none,
-            focusedBorder: InputBorder.none,
-            disabledBorder: InputBorder.none,
-            errorBorder: InputBorder.none,
-            focusedErrorBorder: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(vertical: 8),
-            isDense: true,
-          ),
-          onSubmitted: (value) =>
-              _submitTagSearch(value, onValid: _galleryNotifier.search),
-        ),
-      ),
-    );
-  }
+  Widget _buildCodexSearchField(ThemeData theme) => _buildSearchInput(
+    theme,
+    controller: _controller.searchController,
+    focusNode: _controller.searchFocusNode,
+    hintText: context.l10n.onlineGallery_codexSearchHint,
+    icon: Icons.search,
+    showTagCount: true,
+    constraints: const BoxConstraints(maxWidth: 520),
+    textInputAction: TextInputAction.search,
+    onSubmitted: (value) =>
+        _submitTagSearch(value, onValid: _galleryNotifier.search),
+    onClear: () {
+      _controller.searchController.clear();
+      _galleryNotifier.search('');
+    },
+  );
 
   bool _validateTagQuery(String value) {
     if (GalleryTagQueryParser.parse(value).isValid) return true;
@@ -383,52 +293,60 @@ class OnlineGalleryToolbarSearch {
     if (_validateTagQuery(value)) onValid(value);
   }
 
-  Widget _buildTagCountSuffix(
-    ThemeData theme,
-    TextEditingController controller, {
-    required VoidCallback onClear,
-    required bool showClear,
-  }) {
-    final count = GalleryTagQueryParser.parse(controller.text).ordinaryTagCount;
+  Widget _buildTagCount(ThemeData theme, String query) {
+    final count = GalleryTagQueryParser.parse(query).ordinaryTagCount;
     final exceeded = count > maxGallerySearchTags;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          '$count/$maxGallerySearchTags',
-          key: const ValueKey('online-gallery-tag-count'),
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: exceeded
-                ? theme.colorScheme.error
-                : theme.colorScheme.onSurfaceVariant,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-        if (controller.text.isNotEmpty && showClear)
-          IconButton(
-            tooltip: context.l10n.common_clear,
-            icon: Icon(
-              Icons.close,
-              size: 16,
-              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-            ),
-            onPressed: onClear,
-          ),
-      ],
+    return Text(
+      '$count/$maxGallerySearchTags',
+      key: const ValueKey('online-gallery-tag-count'),
+      style: theme.textTheme.labelSmall?.copyWith(
+        color: exceeded
+            ? theme.colorScheme.error
+            : theme.colorScheme.onSurfaceVariant,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
     );
   }
 
-  Widget _searchSurface({
-    required double height,
-    required Widget child,
+  Widget _buildSearchInput(
+    ThemeData theme, {
+    required TextEditingController controller,
+    required FocusNode focusNode,
+    required String hintText,
+    required IconData icon,
+    required bool showTagCount,
+    required ValueChanged<String> onSubmitted,
+    required VoidCallback onClear,
     BoxConstraints? constraints,
+    BoxConstraints? trailingConstraints,
+    TextInputAction textInputAction = TextInputAction.done,
   }) {
-    if (joined) return child;
+    final clearVisible = !joined || !showTagCount || focusNode.hasFocus;
+    final field = CollectionSearchField(
+      embedded: true,
+      controller: controller,
+      focusNode: focusNode,
+      hintText: hintText,
+      leadingIcon: icon,
+      leadingConstraints: joined ? const BoxConstraints(minWidth: 30) : null,
+      trailingConstraints: joined
+          ? const BoxConstraints(minWidth: 36)
+          : trailingConstraints,
+      trailingBuilder: showTagCount
+          ? (_, value) => _buildTagCount(theme, value.text)
+          : null,
+      textInputAction: textInputAction,
+      clearTooltip: clearVisible ? context.l10n.common_clear : null,
+      onClear: onClear,
+      onSubmitted: onSubmitted,
+    );
+    if (joined) return field;
+    final height = gallerySearchFieldHeightFor(context);
     return InputSurfaceContainer(
       height: height,
       constraints: constraints,
       borderRadius: height / 2,
-      child: child,
+      child: field,
     );
   }
 
@@ -438,7 +356,6 @@ class OnlineGalleryToolbarSearch {
     required FocusNode focusNode,
     required ValueChanged<String> onSubmitted,
   }) {
-    final fieldHeight = gallerySearchFieldHeightFor(context);
     return AutocompleteWrapper(
       controller: controller,
       focusNode: focusNode,
@@ -451,58 +368,20 @@ class OnlineGalleryToolbarSearch {
         _controller.searchDebounceTimer?.cancel();
         _submitTagSearch(value, onValid: onSubmitted);
       },
-      child: _searchSurface(
-        height: fieldHeight,
+      child: _buildSearchInput(
+        theme,
+        controller: controller,
+        focusNode: focusNode,
+        hintText: context.l10n.onlineGallery_searchTags,
+        icon: Icons.search,
+        showTagCount: true,
         constraints: const BoxConstraints(maxWidth: 400),
-        child: ValueListenableBuilder<TextEditingValue>(
-          valueListenable: controller,
-          builder: (context, _, __) => TextField(
-            controller: controller,
-            focusNode: focusNode,
-            style: theme.textTheme.bodyMedium,
-            textAlignVertical: TextAlignVertical.center,
-            decoration: InputDecoration(
-              hintText: context.l10n.onlineGallery_searchTags,
-              filled: false,
-              hintStyle: TextStyle(
-                color: theme.colorScheme.onSurfaceVariant.withValues(
-                  alpha: 0.5,
-                ),
-                fontSize: 13,
-              ),
-              prefixIcon: Icon(
-                Icons.search,
-                size: 18,
-                color: theme.colorScheme.onSurfaceVariant.withValues(
-                  alpha: 0.6,
-                ),
-              ),
-              suffixIcon: _buildTagCountSuffix(
-                theme,
-                controller,
-                showClear: !joined || focusNode.hasFocus,
-                onClear: () {
-                  controller.clear();
-                  onSubmitted('');
-                },
-              ),
-              prefixIconConstraints: joined
-                  ? const BoxConstraints(minWidth: 30)
-                  : null,
-              suffixIconConstraints: BoxConstraints(minWidth: joined ? 36 : 64),
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              disabledBorder: InputBorder.none,
-              errorBorder: InputBorder.none,
-              focusedErrorBorder: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(vertical: 8),
-              isDense: true,
-            ),
-            onSubmitted: (value) =>
-                _submitTagSearch(value, onValid: onSubmitted),
-          ),
-        ),
+        trailingConstraints: const BoxConstraints(minWidth: 64),
+        onSubmitted: (value) => _submitTagSearch(value, onValid: onSubmitted),
+        onClear: () {
+          controller.clear();
+          onSubmitted('');
+        },
       ),
     );
   }

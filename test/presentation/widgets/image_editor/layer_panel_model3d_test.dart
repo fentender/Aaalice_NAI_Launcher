@@ -9,7 +9,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart'
         PlatformInAppWebViewWidgetCreationParams;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
+import 'package:nai_launcher/design_system/components/themed_input.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/core/editor_state.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/layers/model3d_layer_data.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/widgets/panels/layer_panel.dart';

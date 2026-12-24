@@ -37,7 +37,7 @@ void main() {
       child: const AlbumSelectDialog(),
     );
 
-    expect(find.byIcon(Icons.search), findsOneWidget);
+    expect(find.byType(TextField).hitTestable(), findsOneWidget);
     expect(find.text('New Album').hitTestable(), findsOneWidget);
     expect(find.text('Cancel').hitTestable(), findsOneWidget);
     await _scrollAlbumBody(tester);
@@ -58,7 +58,7 @@ void main() {
       child: const AlbumSelectDialog(),
     );
 
-    expect(find.byIcon(Icons.search), findsOneWidget);
+    expect(find.byType(TextField).hitTestable(), findsOneWidget);
     expect(find.text('New Album').hitTestable(), findsOneWidget);
     expect(find.text('Cancel').hitTestable(), findsOneWidget);
     await _scrollAlbumBody(tester);
@@ -81,7 +81,7 @@ void main() {
       child: const AlbumSelectDialog(),
     );
 
-    expect(find.byIcon(Icons.search).hitTestable(), findsOneWidget);
+    expect(find.byType(TextField).hitTestable(), findsOneWidget);
     expect(find.text('Portraits').hitTestable(), findsOneWidget);
     expect(find.text('New Album').hitTestable(), findsOneWidget);
     expect(find.text('Cancel').hitTestable(), findsOneWidget);

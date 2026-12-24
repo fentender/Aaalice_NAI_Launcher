@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'inpaint_action_panel.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/widgets/common/themed_divider.dart';
+import '../../../../../design_system/components/themed_divider.dart';
 import '../controllers/editor_compression_controller.dart';
 import '../core/editor_state.dart';
 import '../frame/editor_frame_controller.dart';

@@ -3,6 +3,7 @@ import '../../agent/context_usage.dart';
 import '../../agent/harness/harness_types.dart';
 import '../../agent/harness/harness_messages.dart';
 import '../../agent/harness/session/session_types.dart' as session_types;
+import '../../agent/permissions/permissions.dart';
 import '../../agent/resources/agent_chat_resource_reference.dart';
 import '../models/agent_chat_turn_timeline.dart';
 import 'agent_chat_session_view.dart';
@@ -330,6 +331,8 @@ class AgentToolApprovalRequest {
     this.turnId,
     this.itemId,
     this.approvalId,
+    this.permission,
+    this.hasPreparedArguments = false,
   });
 
   final String toolCallId;
@@ -340,6 +343,8 @@ class AgentToolApprovalRequest {
   final String? turnId;
   final String? itemId;
   final String? approvalId;
+  final AgentToolPermissionDescriptor? permission;
+  final bool hasPreparedArguments;
 
   String get responseId => approvalId ?? toolCallId;
 
@@ -353,5 +358,7 @@ class AgentToolApprovalRequest {
         turnId: turnId ?? this.turnId,
         itemId: itemId ?? this.itemId,
         approvalId: approvalId,
+        permission: permission,
+        hasPreparedArguments: hasPreparedArguments,
       );
 }

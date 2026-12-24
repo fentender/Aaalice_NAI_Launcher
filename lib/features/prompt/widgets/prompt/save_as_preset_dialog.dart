@@ -16,7 +16,7 @@ import '../../providers/random_preset_provider.dart'
     show randomPresetNotifierProvider;
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../design_system/layouts/content_sized_adaptive_form.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 
 /// 保存为预设对话框
 ///

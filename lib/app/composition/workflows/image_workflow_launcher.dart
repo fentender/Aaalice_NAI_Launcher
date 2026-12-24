@@ -22,7 +22,7 @@ import '../../../features/generation/providers/image_generation_provider.dart';
 import '../../../features/prompt/providers/quality_preset_provider.dart';
 import '../../../features/library/utils/metadata_import_applier.dart';
 import '../../../features/prompt/utils/prompt_preset_import_utils.dart';
-import '../../../shared/widgets/common/app_toast.dart';
+import '../../../design_system/feedback/app_toast.dart';
 import '../../../features/generation/widgets/image_editor/image_editor_screen.dart';
 
 typedef _ImageWorkflowRead = T Function<T>(ProviderListenable<T> provider);

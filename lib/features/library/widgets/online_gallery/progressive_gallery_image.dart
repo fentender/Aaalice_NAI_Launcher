@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../../design_system/components/image_viewport_surface.dart';
 import '../../cache/gallery_image_request.dart';
 import '../../cache/online_gallery_prefetch_coordinator.dart';
 import '../../../../design_system/theme/theme_extension.dart';

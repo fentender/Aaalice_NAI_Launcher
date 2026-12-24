@@ -340,15 +340,7 @@ class _PrecisionState extends State<_Precision> {
                           : l.settings_saveNamingRestoreDefaults,
                       icon: const Icon(Icons.restore, size: 18),
                     ),
-                  IconButton(
-                    tooltip: locked ? l.creation_unlock : l.studio_locked,
-                    onPressed: toggle,
-                    icon: Icon(
-                      locked ? Icons.lock : Icons.lock_open,
-                      size: 17,
-                      color: locked ? colors.primary : colors.onSurfaceVariant,
-                    ),
-                  ),
+                  _lockButton(locked, toggle),
                 ],
               ),
             ),
@@ -607,17 +599,17 @@ class _PrecisionState extends State<_Precision> {
         if (!random && !reuse) field('seed'),
       ],
       onLongPress: toggle,
-      trailing: IconButton(
-        onPressed: toggle,
-        tooltip: locked ? l.creation_unlock : l.studio_locked,
-        icon: Icon(
-          locked ? Icons.lock : Icons.lock_open,
-          size: 17,
-          color: locked ? colors.primary : colors.onSurfaceVariant,
-        ),
-      ),
+      trailing: _lockButton(locked, toggle),
     );
   }
+
+  Widget _lockButton(bool locked, VoidCallback toggle) => CompactIconButton(
+    icon: locked ? Icons.lock : Icons.lock_open,
+    tooltip: locked ? context.l10n.creation_unlock : context.l10n.studio_locked,
+    onPressed: toggle,
+    isActive: locked,
+    toggleable: true,
+  );
 
   Widget group(
     String name,
@@ -712,13 +704,9 @@ class _PrecisionState extends State<_Precision> {
           ],
           footer: AdaptiveFormFooter(
             onCancel: widget.onCancel,
-            primary: FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: colors.primary,
-                foregroundColor: colors.onPrimary,
-              ),
+            primary: ThemedButton(
               onPressed: invalid ? null : confirm,
-              child: Text(l.common_confirm),
+              label: Text(l.common_confirm),
             ),
           ),
         ),

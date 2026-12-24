@@ -1,4 +1,4 @@
-import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
+import 'package:nai_launcher/design_system/components/horizontal_action_strip.dart';
 import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
@@ -12,10 +12,10 @@ import '../../../../generation/providers/generation/generation_settings_notifier
 import '../../../../queue/providers/queue_retry_settings_provider.dart';
 import '../../../providers/notification_settings_provider.dart';
 import '../../../../../shared/utils/single_line_text_width.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
-import '../../../../../shared/widgets/common/labeled_control_rows.dart';
-import '../../../../../shared/widgets/common/themed_input.dart';
-import '../../../../../shared/widgets/common/themed_slider.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
+import '../../../../../design_system/components/labeled_control_rows.dart';
+import '../../../../../design_system/components/themed_input.dart';
+import '../../../../../design_system/components/themed_slider.dart';
 import '../widgets/settings_card.dart';
 import '../widgets/settings_page_layout.dart';
 

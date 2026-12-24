@@ -7,7 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../design_system/local_file_image.dart';
+import '../../../../infrastructure/filesystem/local_file_image.dart';
 import '../../../../infrastructure/database/utils/lru_cache.dart';
 import '../../../../infrastructure/filesystem/local_file_identity.dart';
 import '../../../generation/utils/nai_resolution_adapter.dart';
@@ -19,7 +19,7 @@ import '../../../settings/providers/watermark_settings_provider.dart';
 import '../../../../app/composition/workflows/image_send_action_dispatcher.dart';
 import '../../../library/utils/image_detail_opener.dart';
 import '../../../library/widgets/image_card/image_card_context_menu.dart';
-import '../../../../shared/widgets/common/image_card_hover_motion.dart';
+import '../../../../design_system/components/image_card_hover_motion.dart';
 import '../../../library/widgets/image_detail/file_image_detail_data.dart';
 import '../../../library/widgets/gallery/draggable_image_card.dart';
 import '../../../library/widgets/gallery/local_image_context_menu.dart';

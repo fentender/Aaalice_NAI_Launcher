@@ -485,8 +485,6 @@ class _ShowroomWorkspacePage extends ConsumerStatefulWidget {
       _ShowroomWorkspacePageState();
 }
 
-enum _WorkspaceWorkAction { album, cover, scene0, scene1, scene2, delete }
-
 class _ShowroomWorkspacePageState
     extends ConsumerState<_ShowroomWorkspacePage> {
   late ShowroomModel _model = widget.model;
@@ -943,24 +941,23 @@ class _ShowroomWorkspacePageState
                       ? null
                       : () => _moveCustom(idx, 1),
                 ),
-                PopupMenuButton<int>(
-                  tooltip: l.showroom_moveToScene,
-                  color: schemePanelColor(colors),
-                  onSelected: (scene) => _moveToScene(idx, scene),
-                  itemBuilder: (_) => [
+                LocalMenuAnchor(
+                  menuChildren: [
                     for (var s = 0; s < 3; s++)
-                      PopupMenuItem(
-                        value: s,
+                      MenuItemButton(
+                        onPressed: _syncing ? null : () => _moveToScene(idx, s),
                         child: Text(_positionName(l, s)),
                       ),
                   ],
-                  child: AbsorbPointer(
-                    child: _actionChip(
-                      colors: colors,
-                      icon: Icons.swap_horiz_rounded,
-                      label: l.showroom_moveToScene,
-                      onTap: _syncing ? null : () {},
-                    ),
+                  builder: (_, controller, _) => _actionChip(
+                    colors: colors,
+                    icon: Icons.swap_horiz_rounded,
+                    label: l.showroom_moveToScene,
+                    onTap: _syncing
+                        ? null
+                        : () => controller.isOpen
+                              ? controller.close()
+                              : controller.open(),
                   ),
                 ),
                 _actionChip(
@@ -1178,41 +1175,45 @@ class _ShowroomWorkspacePageState
         PositionedDirectional(
           top: 6,
           end: 6,
-          child: PopupMenuButton<_WorkspaceWorkAction>(
-            tooltip: l.common_moreActions,
-            padding: EdgeInsets.zero,
-            color: schemePanelColor(colors),
-            surfaceTintColor: Colors.transparent,
-            position: PopupMenuPosition.under,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            onSelected: (action) async {
-              switch (action) {
-                case _WorkspaceWorkAction.album:
-                  await widget.onAddToAlbum?.call(context, image, path);
-                case _WorkspaceWorkAction.cover:
-                  await widget.onSetPersonalCover?.call(
-                    isPersonalCover ? null : path ?? image?.id,
-                  );
-                  if (mounted) setState(() {});
-                case _WorkspaceWorkAction.scene0:
-                case _WorkspaceWorkAction.scene1:
-                case _WorkspaceWorkAction.scene2:
-                  final loaded = await load();
-                  if (loaded == null || !mounted || !context.mounted) return;
-                  if (!ShowroomDisplayMaterial.accepts(_model, loaded)) {
-                    AppToast.warning(context, l.localImageUnsupportedOperation);
-                    return;
-                  }
-                  final slot = switch (action) {
-                    _WorkspaceWorkAction.scene0 => 0,
-                    _WorkspaceWorkAction.scene1 => 1,
-                    _ => 2,
-                  };
-                  _placeWork(loaded, workKey, targetSlot: slot);
-                case _WorkspaceWorkAction.delete:
-                  await widget.onDeleteWork?.call(
+          child: LocalMenuAnchor.snapshot(
+            key: ValueKey(workKey),
+            menuChildren: [
+              if (widget.onAddToAlbum case final addToAlbum?)
+                MenuItemButton(
+                  onPressed: () => addToAlbum(context, image, path),
+                  child: Text(l.localGallery_addToAlbum),
+                ),
+              if (widget.onSetPersonalCover case final setCover?)
+                MenuItemButton(
+                  onPressed: () async {
+                    await setCover(isPersonalCover ? null : path ?? image?.id);
+                    if (mounted) setState(() {});
+                  },
+                  child: Text(
+                    isPersonalCover ? l.showroom_restore : l.showroom_cover,
+                  ),
+                ),
+              if (editable)
+                for (var slot = 0; slot < 3; slot++)
+                  MenuItemButton(
+                    onPressed: () async {
+                      final loaded = await load();
+                      if (loaded == null || !mounted || !context.mounted) return;
+                      if (!ShowroomDisplayMaterial.accepts(_model, loaded)) {
+                        AppToast.warning(
+                          context,
+                          l.localImageUnsupportedOperation,
+                        );
+                        return;
+                      }
+                      _placeWork(loaded, workKey, targetSlot: slot);
+                    },
+                    child: Text(_positionName(l, slot)),
+                  ),
+              if (widget.onDeleteWork case final deleteWork?)
+                MenuItemButton(
+                  style: MenuItemButton.styleFrom(foregroundColor: colors.error),
+                  onPressed: () => deleteWork(
                     context,
                     image: image,
                     entry: entry,
@@ -1231,60 +1232,20 @@ class _ShowroomWorkspacePageState
                         if (removedQueue >= 0) _removeSlot(removedQueue);
                       });
                     },
-                  );
-              }
-            },
-            itemBuilder: (_) => [
-              if (widget.onAddToAlbum != null)
-                PopupMenuItem(
-                  value: _WorkspaceWorkAction.album,
-                  child: Text(l.localGallery_addToAlbum),
-                ),
-              if (widget.onSetPersonalCover != null)
-                PopupMenuItem(
-                  value: _WorkspaceWorkAction.cover,
-                  child: Text(
-                    isPersonalCover ? l.showroom_restore : l.showroom_cover,
                   ),
+                  child: Text(l.common_delete),
                 ),
-              if (editable) ...[
-                const PopupMenuDivider(),
-                PopupMenuItem(
-                  value: _WorkspaceWorkAction.scene0,
-                  child: Text(_positionName(l, 0)),
-                ),
-                PopupMenuItem(
-                  value: _WorkspaceWorkAction.scene1,
-                  child: Text(_positionName(l, 1)),
-                ),
-                PopupMenuItem(
-                  value: _WorkspaceWorkAction.scene2,
-                  child: Text(_positionName(l, 2)),
-                ),
-              ],
-              if (widget.onDeleteWork != null) ...[
-                const PopupMenuDivider(),
-                PopupMenuItem(
-                  value: _WorkspaceWorkAction.delete,
-                  child: Text(
-                    l.common_delete,
-                    style: TextStyle(color: colors.error),
-                  ),
-                ),
-              ],
             ],
-            child: Container(
-              width: 30,
-              height: 30,
-              decoration: const BoxDecoration(
-                color: Colors.black54,
-                shape: BoxShape.circle,
+            builder: (_, controller, _) => IconButton.filled(
+              tooltip: l.common_moreActions,
+              iconSize: 18,
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.black54,
+                foregroundColor: ImageViewportSurface.foreground,
               ),
-              child: const Icon(
-                Icons.more_vert_rounded,
-                size: 18,
-                color: ImageViewportSurface.foreground,
-              ),
+              onPressed: () =>
+                  controller.isOpen ? controller.close() : controller.open(),
+              icon: const Icon(Icons.more_vert_rounded),
             ),
           ),
         ),
@@ -1365,7 +1326,7 @@ class _ShowroomWorkspacePageState
         }
       },
       child: Scaffold(
-        appBar: PageTopBar.workspace(
+        appBar: PageTopBar.withTitle(
           context: context,
           titleSpacing: 0,
           title: PageTitle(l.showroom_displayAndWorks),

@@ -18,12 +18,14 @@ import 'package:nai_launcher/features/generation/providers/generation/generation
 import 'package:nai_launcher/features/prompt/providers/prompt_token_counter_provider.dart';
 import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_input.dart';
 import 'package:nai_launcher/design_system/theme/core/input_surface_style.dart';
-import 'package:nai_launcher/shared/widgets/common/input_surface_container.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
+import 'package:nai_launcher/design_system/components/input_surface_container.dart';
+import 'package:nai_launcher/design_system/components/themed_input.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/weight_adjust_toolbar.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/fixed_tags_button.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/quality_tags_selector.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/uc_preset_selector.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/toolbar/prompt_editor_toolbar.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/toolbar/prompt_editor_toolbar_config.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/unified/unified_prompt_config.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/unified/unified_prompt_input.dart';
 
@@ -1186,6 +1188,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('编辑器返回只关闭清空确认，确认后才清空', (tester) async {
+    var clears = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: Scaffold(
+          body: PromptEditorToolbar(
+            config: PromptEditorToolbarConfig.compactMode,
+            onClearPressed: () => clears++,
+          ),
+        ),
+      ),
+    );
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    final trigger = find.byTooltip(l10n.toolbar_clear);
+    final confirmation = find.text(l10n.toolbar_confirmClear);
+
+    await tester.tap(trigger);
+    await tester.pumpAndSettle();
+    expect(confirmation, findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(confirmation, findsNothing);
+    expect(trigger, findsOneWidget);
+    expect(clears, 0);
+
+    await tester.tap(trigger);
+    await tester.pumpAndSettle();
+    await tester.tap(confirmation);
+    await tester.pumpAndSettle();
+    expect(clears, 1);
+  });
+
   testWidgets('Ctrl+F 搜索选中命中且编辑提示词不重置光标', (tester) async {
     const prompt = 'alpha, beta, Alpha';
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
@@ -1290,6 +1327,21 @@ void main() {
         const TextSelection.collapsed(offset: editedPrompt.length),
       );
       expect(find.text('1 / 2'), findsOneWidget);
+      final l10n = AppLocalizations.of(tester.element(searchField))!;
+      await tester.tap(
+        find.descendant(
+          of: searchField,
+          matching: find.byTooltip(l10n.common_clear),
+        ),
+      );
+      await tester.pump();
+      final searchEditable = tester.widget<EditableText>(
+        find.descendant(of: searchField, matching: find.byType(EditableText)),
+      );
+      expect(searchEditable.controller.text, isEmpty);
+      expect(searchEditable.focusNode.hasFocus, isTrue);
+      expect(find.text('0 / 0'), findsOneWidget);
+      expect(promptController.text, editedPrompt);
       await tester.pump(const Duration(milliseconds: 250));
     } finally {
       debugDefaultTargetPlatformOverride = null;

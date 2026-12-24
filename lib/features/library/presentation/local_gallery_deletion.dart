@@ -8,7 +8,7 @@ import '../../../infrastructure/storage/local_storage_service.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../data/services/gallery/gallery_image_file_deleter.dart';
 import '../providers/local_gallery_provider.dart';
-import '../../../shared/widgets/common/app_toast.dart';
+import '../../../design_system/feedback/app_toast.dart';
 import '../services/gallery_image_lifecycle.dart';
 
 enum GalleryImageDeleteResult {

@@ -5,10 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../infrastructure/storage/secure_storage_service.dart';
 import '../../../../design_system/collection_controls.dart';
+import '../../../../design_system/components/compact_icon_button.dart';
+import '../../../../design_system/components/image_card_frame.dart';
 import '../../../../design_system/components/local_menu_anchor.dart';
+import '../../../../design_system/feedback/app_state_view.dart';
 import '../../../../design_system/page_top_bar.dart';
 import '../../../../design_system/theme/core/layered_surface_style.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/widgets/app_branch_visibility.dart';
 import '../../../../shared/utils/single_line_text_width.dart';
@@ -40,10 +43,6 @@ class MobilePromptDictionary extends ConsumerStatefulWidget {
   @override
   ConsumerState<MobilePromptDictionary> createState() => _DictionaryState();
 }
-
-enum _LibraryMenu { open, rules, export, tags }
-
-enum _PresetMenu { edit, duplicate, delete }
 
 class _DictionaryState extends ConsumerState<MobilePromptDictionary> {
   final search = [for (var i = 0; i < 3; i++) TextEditingController()];
@@ -345,9 +344,11 @@ class _DictionaryState extends ConsumerState<MobilePromptDictionary> {
   Widget _libraries(RandomPresetState state) {
     final l = context.l10n;
     if (state.isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return AppStateView.loading(title: l.common_loading);
     }
-    if (state.error case final error?) return Center(child: Text(error));
+    if (state.error case final error?) {
+      return AppStateView.error(title: l.studioPicker_failed, message: error);
+    }
     final model = ref.watch(dictionaryModelProvider);
     final all = dictionaryLibraries(state)
         .where(
@@ -409,46 +410,40 @@ class _DictionaryState extends ConsumerState<MobilePromptDictionary> {
           ? null
           : Text(summary, maxLines: 1, overflow: TextOverflow.ellipsis),
       onTap: locked ? null : () => openLibrary(item),
-      trailing: PopupMenuButton<_LibraryMenu>(
-        icon: const Icon(Icons.more_horiz),
-        tooltip: l.common_moreActions,
-        onSelected: (action) {
-          switch (action) {
-            case _LibraryMenu.open:
-              openLibrary(item);
-            case _LibraryMenu.rules:
-              openDictionaryRules(ref, item);
-            case _LibraryMenu.export:
-              PresetImportDialog.showExport(context, item, asLibrary: true);
-            case _LibraryMenu.tags:
-              Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const TagLibraryPageScreen(),
-                ),
-              );
-          }
-        },
-        itemBuilder: (_) => [
+      trailing: LocalMenuAnchor(
+        active: AppBranchVisibility.of(context),
+        menuChildren: [
           if (!locked)
-            PopupMenuItem(
-              value: _LibraryMenu.open,
+            MenuItemButton(
+              onPressed: () => openLibrary(item),
               child: Text(l.studio_pickFromLibrary),
             ),
           if (!locked)
-            PopupMenuItem(
-              value: _LibraryMenu.rules,
+            MenuItemButton(
+              onPressed: () => openDictionaryRules(ref, item),
               child: Text(l.dictionary_rules),
             ),
-          PopupMenuItem(
-            value: _LibraryMenu.export,
+          MenuItemButton(
+            onPressed: () =>
+                PresetImportDialog.showExport(context, item, asLibrary: true),
             child: Text(l.dictionary_exportLibrary),
           ),
           if (template)
-            PopupMenuItem(
-              value: _LibraryMenu.tags,
+            MenuItemButton(
+              onPressed: () => Navigator.of(context, rootNavigator: true).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const TagLibraryPageScreen(),
+                ),
+              ),
               child: Text(l.studioPicker_mine),
             ),
         ],
+        builder: (_, controller, _) => CompactIconButton(
+          tooltip: l.common_moreActions,
+          icon: Icons.more_horiz,
+          onPressed: () =>
+              controller.isOpen ? controller.close() : controller.open(),
+        ),
       ),
     );
   }
@@ -789,8 +784,8 @@ class _DictionaryState extends ConsumerState<MobilePromptDictionary> {
                 ),
               ),
             ),
-            _presetFavoriteButton(p, inCard: true),
-            _presetMoreMenu(p, inCard: true),
+            _presetFavoriteButton(p),
+            _presetMoreMenu(p),
           ],
         ),
       ],
@@ -805,11 +800,8 @@ class _DictionaryState extends ConsumerState<MobilePromptDictionary> {
     final colors = Theme.of(context).colorScheme;
     final cover = p.cover;
     final hasCover = cover != null && cover.isNotEmpty;
-    final radius = BorderRadius.circular(
-      compact ? dictionaryCompactCoverRadius : dictionaryCardRadius,
-    );
-    return ClipRRect(
-      borderRadius: radius,
+    return ImageCardFrame(
+      radius: compact ? dictionaryCompactCoverRadius : dictionaryCardRadius,
       child: DecoratedBox(
         decoration: BoxDecoration(color: colors.surfaceContainerHigh),
         child: hasCover
@@ -968,27 +960,13 @@ class _DictionaryState extends ConsumerState<MobilePromptDictionary> {
     );
   }
 
-  Widget _presetFavoriteButton(StudioPreset p, {bool inCard = false}) {
+  Widget _presetFavoriteButton(StudioPreset p) {
     final l = context.l10n;
-    final compactWidth =
-        MediaQuery.sizeOf(context).width <= dictionaryCompactBreakpoint;
-    final width = compactWidth ? 34.0 : 36.0;
-    return IconButton(
+    return CompactIconButton(
       tooltip: p.favorite ? l.common_unfavorite : l.common_favorite,
-      iconSize: inCard ? (compactWidth ? 18 : 20) : null,
-      style: inCard
-          ? IconButton.styleFrom(
-              fixedSize: Size(width, 40),
-              minimumSize: Size(width, 40),
-              padding: EdgeInsets.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              visualDensity: VisualDensity.standard,
-            )
-          : null,
-      icon: Icon(
-        p.favorite ? Icons.favorite : Icons.favorite_border,
-        color: p.favorite ? Theme.of(context).colorScheme.primary : null,
-      ),
+      icon: p.favorite ? Icons.favorite : Icons.favorite_border,
+      isActive: p.favorite,
+      toggleable: true,
       onPressed: () => saveCreation(
         context,
         () => ref
@@ -998,49 +976,36 @@ class _DictionaryState extends ConsumerState<MobilePromptDictionary> {
     );
   }
 
-  Widget _presetMoreMenu(StudioPreset p, {bool inCard = false}) {
+  Widget _presetMoreMenu(StudioPreset p) {
     final l = context.l10n;
-    final compactWidth =
-        MediaQuery.sizeOf(context).width <= dictionaryCompactBreakpoint;
-    final width = compactWidth ? 34.0 : 36.0;
-    return PopupMenuButton<_PresetMenu>(
-      icon: const Icon(Icons.more_horiz),
-      iconSize: inCard ? (compactWidth ? 18 : 20) : null,
-      padding: inCard ? EdgeInsets.zero : const EdgeInsets.all(8.0),
-      style: inCard
-          ? IconButton.styleFrom(
-              fixedSize: Size(width, 40),
-              minimumSize: Size(width, 40),
-              padding: EdgeInsets.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              visualDensity: VisualDensity.standard,
-            )
-          : null,
-      tooltip: l.common_moreActions,
-      onSelected: (action) {
-        switch (action) {
-          case _PresetMenu.edit:
-            editDictionaryPreset(ref, preset: p);
-          case _PresetMenu.duplicate:
-            editDictionaryPreset(
-              ref,
-              preset: StudioPreset.create(
-                p.name,
-                p.fields,
-              ).copy(cover: p.cover, categories: p.categories),
-            );
-          case _PresetMenu.delete:
-            dictionaryPresetContext(ref).delete(ref, p);
-        }
-      },
-      itemBuilder: (_) => [
-        PopupMenuItem(value: _PresetMenu.edit, child: Text(l.common_edit)),
-        PopupMenuItem(
-          value: _PresetMenu.duplicate,
+    return LocalMenuAnchor(
+      active: AppBranchVisibility.of(context),
+      menuChildren: [
+        MenuItemButton(
+          onPressed: () => editDictionaryPreset(ref, preset: p),
+          child: Text(l.common_edit),
+        ),
+        MenuItemButton(
+          onPressed: () => editDictionaryPreset(
+            ref,
+            preset: StudioPreset.create(
+              p.name,
+              p.fields,
+            ).copy(cover: p.cover, categories: p.categories),
+          ),
           child: Text(l.studio_saveAs),
         ),
-        PopupMenuItem(value: _PresetMenu.delete, child: Text(l.common_delete)),
+        MenuItemButton(
+          onPressed: () => dictionaryPresetContext(ref).delete(ref, p),
+          child: Text(l.common_delete),
+        ),
       ],
+      builder: (_, controller, _) => CompactIconButton(
+        tooltip: l.common_moreActions,
+        icon: Icons.more_horiz,
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
+      ),
     );
   }
 

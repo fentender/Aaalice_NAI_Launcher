@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
 
+import '../../../../design_system/collection_controls.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../shared/utils/localization_extension.dart';
@@ -180,9 +181,17 @@ class _Library extends ConsumerStatefulWidget {
 enum _Action { edit, duplicate, favorite, delete }
 
 class _LibraryState extends ConsumerState<_Library> {
+  final _search = TextEditingController();
   String query = '';
   int tab = 0;
   final filter = <String>{};
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   Future<void> menu(_Action action, StudioPreset p) async {
     final store = ref.read(studioShelfProvider.notifier);
     switch (action) {
@@ -264,13 +273,12 @@ class _LibraryState extends ConsumerState<_Library> {
                   ),
                 ),
               ),
-              TextField(
+              CollectionSearchField(
+                controller: _search,
+                hintText: l.studio_findPreset,
+                clearTooltip: l.common_clear,
                 onChanged: (s) =>
                     setState(() => query = PromptAudit.normalize(s)),
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
-                  hintText: l.studio_findPreset,
-                ),
               ),
               Row(
                 children: [
@@ -753,7 +761,15 @@ class _Choose extends StatefulWidget {
 class _ChooseState extends State<_Choose> {
   final selected = <String>{};
   late int side = widget.side ?? 0;
+  final _search = TextEditingController();
   String query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -781,11 +797,10 @@ class _ChooseState extends State<_Choose> {
             controller: widget.scroll,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             children: [
-              TextField(
-                decoration: InputDecoration(
-                  hintText: l.studioPicker_hint,
-                  prefixIcon: const Icon(Icons.search),
-                ),
+              CollectionSearchField(
+                controller: _search,
+                hintText: l.studioPicker_hint,
+                clearTooltip: l.common_clear,
                 onChanged: (s) =>
                     setState(() => query = PromptAudit.normalize(s)),
               ),

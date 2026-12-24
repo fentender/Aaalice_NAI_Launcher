@@ -8,8 +8,8 @@ import '../core/mask_paint_style.dart';
 import 'color_picker_tool.dart';
 import 'tool_base.dart';
 import 'tool_setting_rows.dart';
-import '../../../../../shared/widgets/common/horizontal_action_strip.dart';
-import '../../../../../shared/widgets/common/themed_divider.dart';
+import '../../../../../design_system/components/horizontal_action_strip.dart';
+import '../../../../../design_system/components/themed_divider.dart';
 
 typedef BrushStrokeStyle = ({
   double size,

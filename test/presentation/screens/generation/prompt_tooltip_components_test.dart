@@ -7,8 +7,8 @@ import 'package:nai_launcher/features/prompt/providers/alias_resolver_service.da
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_input_tooltips.dart';
 import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_tooltip_components.dart';
-import 'package:nai_launcher/design_system/prompt_semantic_colors.dart';
-import 'package:nai_launcher/shared/widgets/common/rich_tooltip_surface.dart';
+import 'package:nai_launcher/design_system/theme/prompt_semantic_colors.dart';
+import 'package:nai_launcher/design_system/components/rich_tooltip_surface.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/translated_tag_text.dart';
 
 import '../../../helpers/ink_expectations.dart';

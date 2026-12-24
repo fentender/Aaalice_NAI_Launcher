@@ -8,7 +8,7 @@ import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/prompt/providers/tag_library_page_provider.dart';
 import 'package:nai_launcher/features/prompt/screens/tag_library_page/widgets/tag_library_toolbar.dart';
-import 'package:nai_launcher/shared/widgets/common/icon_dropdown_selector.dart';
+import 'package:nai_launcher/design_system/components/icon_dropdown_selector.dart';
 import 'package:nai_launcher/features/library/widgets/gallery/gallery_library_toolbar.dart';
 
 class _FakeTagLibraryPageNotifier extends TagLibraryPageNotifier {

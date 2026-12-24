@@ -1,6 +1,6 @@
 import '../../widgets/image_card/image_card_action.dart';
 import '../../widgets/image_card/image_card_batch_scope.dart';
-import '../../../../shared/selection/card_selection_scope.dart';
+import '../../../../design_system/components/card_selection_scope.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -19,8 +19,8 @@ import '../../providers/gallery_category_provider.dart';
 import '../../providers/local_gallery_provider.dart';
 import '../../../../shared/providers/selection_mode_provider.dart';
 import '../../../../shared/widgets/app_branch_visibility.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
-import '../../../../shared/widgets/common/pagination_bar.dart';
+import '../../../../design_system/feedback/app_toast.dart';
+import '../../../../design_system/components/pagination_bar.dart';
 import '../../widgets/gallery/gallery_content_view.dart';
 import '../../widgets/gallery/gallery_sidebar.dart';
 import '../../widgets/gallery/gallery_state_views.dart';

@@ -16,9 +16,9 @@ import '../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dar
 import '../../../prompt/prompt_assistant/models/assistant_model_capability.dart';
 import '../../../prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
 import '../../../settings/screens/settings/sections/model_services/provider_model_actions.dart';
-import '../../../../shared/widgets/common/menu_action_label.dart';
-import '../../../../shared/widgets/common/searchable_model_picker.dart';
-import '../../../../shared/widgets/common/model_family_icon.dart';
+import '../../../../design_system/components/menu_action_label.dart';
+import '../../../model_catalog/widgets/searchable_model_picker.dart';
+import '../../../model_catalog/widgets/model_family_icon.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/provider_icon.dart';
 import '../providers/agent_chat_notifier.dart';
 

@@ -7,9 +7,9 @@ import '../../../../shared/utils/localization_extension.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import 'image_card_action.dart';
 import 'image_card_action_dispatch.dart';
-import '../../../../shared/widgets/common/image_hover_preview_controller.dart';
-import '../../../../shared/widgets/common/pro_context_menu.dart';
-import '../../../../shared/widgets/common/context_menu_anchor.dart';
+import '../../../../design_system/components/image_hover_preview_controller.dart';
+import '../../../../design_system/components/pro_context_menu.dart';
+import '../../../../design_system/components/context_menu_anchor.dart';
 
 class ImageCardContextMenu {
   const ImageCardContextMenu._();

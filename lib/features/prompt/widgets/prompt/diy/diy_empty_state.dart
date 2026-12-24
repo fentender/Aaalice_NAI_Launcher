@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../shared/widgets/common/elevated_card.dart';
+import '../../../../../design_system/components/elevated_card.dart';
 
 /// 规则或分支列表为空时的占位卡片
 class DiyEmptyState extends StatelessWidget {

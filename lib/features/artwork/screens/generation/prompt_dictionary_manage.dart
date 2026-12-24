@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import '../../../../design_system/collection_controls.dart';
+import '../../../../design_system/components/compact_icon_button.dart';
+import '../../../../design_system/components/local_menu_anchor.dart';
+import '../../../../design_system/feedback/app_state_view.dart';
 import '../../../../design_system/page_top_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/widgets/common/themed_input_dialog.dart';
+import '../../../../design_system/components/themed_input_dialog.dart';
 import '../../../prompt/data/models/prompt/random_category.dart';
 import '../../../prompt/data/models/prompt/random_preset.dart';
 import '../../../prompt/data/models/prompt/random_tag_group.dart';
@@ -97,66 +100,75 @@ class _ManageState extends ConsumerState<PromptDictionaryManage> {
         context: context,
         title: dictionaryName(context, current),
         actions: [
-          IconButton(
+          CompactIconButton(
             key: const ValueKey('dictionary-open-picker'),
             tooltip: l.studio_pickFromLibrary,
             onPressed: pick,
-            icon: const Icon(Icons.add),
+            icon: Icons.add,
           ),
-          PopupMenuButton<int>(
-            onSelected: (action) async {
-              if (action == 0) {
-                await PresetImportDialog.showExport(
+          LocalMenuAnchor(
+            menuChildren: [
+              if (writable)
+                MenuItemButton(
+                  onPressed: () async {
+                    final value = await _name(l.common_rename, current.name);
+                    if (mounted && value != null) {
+                      await change((p) => p.copyWith(name: value));
+                    }
+                  },
+                  child: Text(l.common_rename),
+                ),
+              MenuItemButton(
+                onPressed: () => PresetImportDialog.showExport(
                   context,
                   current,
                   asLibrary: true,
-                );
-              }
-              if (action == 1) {
-                final value = await _name(l.common_rename, current.name);
-                if (mounted && value != null) {
-                  await change((p) => p.copyWith(name: value));
-                }
-              }
-              if (action == 2) {
-                final value = await _name(l.common_copy, current.name);
-                if (!context.mounted || value == null) return;
-                final copy = RandomPreset.copyFrom(current, name: value)
-                    .copyWith(
-                      isBasedOnDefault:
-                          current.isDefault || current.isBasedOnDefault,
-                    );
-                await saveCreation(
-                  context,
-                  () => ref
-                      .read(randomPresetNotifierProvider.notifier)
-                      .saveFromArtwork(copy),
-                );
-              }
-              if (action == 3 &&
-                  context.mounted &&
-                  await confirmCreationAction(
+                ),
+                child: Text(l.dictionary_exportLibrary),
+              ),
+              MenuItemButton(
+                onPressed: () async {
+                  final value = await _name(l.common_copy, current.name);
+                  if (!context.mounted || value == null) return;
+                  final copy = RandomPreset.copyFrom(current, name: value)
+                      .copyWith(
+                        isBasedOnDefault:
+                            current.isDefault || current.isBasedOnDefault,
+                      );
+                  await saveCreation(
                     context,
-                    l.randomManager_deletePresetConfirm(current.name),
-                  ) &&
-                  context.mounted) {
-                final deleted = await saveCreation(
-                  context,
-                  () => ref
-                      .read(randomPresetNotifierProvider.notifier)
-                      .deletePreset(current.id),
-                );
-                if (deleted && context.mounted) Navigator.pop(context);
-              }
-            },
-            itemBuilder: (_) => [
+                    () => ref
+                        .read(randomPresetNotifierProvider.notifier)
+                        .saveFromArtwork(copy),
+                  );
+                },
+                child: Text(l.common_copy),
+              ),
               if (writable)
-                PopupMenuItem(value: 1, child: Text(l.common_rename)),
-              PopupMenuItem(value: 0, child: Text(l.dictionary_exportLibrary)),
-              PopupMenuItem(value: 2, child: Text(l.common_copy)),
-              if (writable)
-                PopupMenuItem(value: 3, child: Text(l.common_delete)),
+                MenuItemButton(
+                  onPressed: () async {
+                    final confirmed = await confirmCreationAction(
+                      context,
+                      l.randomManager_deletePresetConfirm(current.name),
+                    );
+                    if (!confirmed || !context.mounted) return;
+                    final deleted = await saveCreation(
+                      context,
+                      () => ref
+                          .read(randomPresetNotifierProvider.notifier)
+                          .deletePreset(current.id),
+                    );
+                    if (deleted && context.mounted) Navigator.pop(context);
+                  },
+                  child: Text(l.common_delete),
+                ),
             ],
+            builder: (_, controller, _) => CompactIconButton(
+              tooltip: l.common_moreActions,
+              icon: Icons.more_vert,
+              onPressed: () =>
+                  controller.isOpen ? controller.close() : controller.open(),
+            ),
           ),
         ],
       ),
@@ -205,8 +217,9 @@ class _ManageState extends ConsumerState<PromptDictionaryManage> {
                       ),
                   ],
                 ),
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (_, _) => Center(child: Text(l.studioPicker_failed)),
+                loading: () => AppStateView.loading(title: l.common_loading),
+                error: (_, _) =>
+                    AppStateView.error(title: l.studioPicker_failed),
               ),
             ),
             Padding(
@@ -344,21 +357,35 @@ class _ManageState extends ConsumerState<PromptDictionaryManage> {
     bool delete = true,
   }) {
     final l = context.l10n;
-    return PopupMenuButton<_Arrange>(
-      onSelected: action,
-      itemBuilder: (_) => [
+    return LocalMenuAnchor(
+      menuChildren: [
         if (rename)
-          PopupMenuItem(value: _Arrange.rename, child: Text(l.common_rename)),
+          MenuItemButton(
+            onPressed: () => action(_Arrange.rename),
+            child: Text(l.common_rename),
+          ),
         if (index > 0)
-          PopupMenuItem(
-            value: _Arrange.previous,
+          MenuItemButton(
+            onPressed: () => action(_Arrange.previous),
             child: Text(l.tagMode_movePrevious),
           ),
         if (index + 1 < count)
-          PopupMenuItem(value: _Arrange.next, child: Text(l.tagMode_moveNext)),
+          MenuItemButton(
+            onPressed: () => action(_Arrange.next),
+            child: Text(l.tagMode_moveNext),
+          ),
         if (delete)
-          PopupMenuItem(value: _Arrange.delete, child: Text(l.common_delete)),
+          MenuItemButton(
+            onPressed: () => action(_Arrange.delete),
+            child: Text(l.common_delete),
+          ),
       ],
+      builder: (_, controller, _) => CompactIconButton(
+        tooltip: l.common_moreActions,
+        icon: Icons.more_vert,
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
+      ),
     );
   }
 

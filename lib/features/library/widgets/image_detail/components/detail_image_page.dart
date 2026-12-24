@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../image_card/image_card_action.dart';
 import '../../image_card/image_card_context_menu.dart';
-import '../../../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../../../design_system/components/image_viewport_surface.dart';
 import '../image_detail_data.dart';
 
 /// 单张图像页面组件

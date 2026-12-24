@@ -25,8 +25,8 @@ import 'package:nai_launcher/features/prompt/prompt_assistant/providers/web_acce
 import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
 import 'package:nai_launcher/design_system/theme/modules/color/palettes/grunge_palette.dart';
 import 'package:nai_launcher/shared/utils/dropped_file_reader.dart';
-import 'package:nai_launcher/shared/widgets/common/model_family_icon.dart';
-import 'package:nai_launcher/shared/widgets/common/ai_brand_icon.dart';
+import 'package:nai_launcher/features/model_catalog/widgets/model_family_icon.dart';
+import 'package:nai_launcher/design_system/components/ai_brand_icon.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

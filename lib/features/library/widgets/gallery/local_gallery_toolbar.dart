@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import '../../../../design_system/collection_controls.dart';
+import '../../../../design_system/components/local_menu_anchor.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -12,6 +13,7 @@ import '../../../settings/shortcuts/default_shortcuts.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../providers/local_gallery_provider.dart';
 import '../../../../shared/providers/selection_mode_provider.dart';
+import '../../../../shared/widgets/app_branch_visibility.dart';
 import '../bulk_action_bar.dart';
 import '../../../prompt/widgets/prompt/translated_tag_text.dart';
 import '../gallery_filter_panel.dart';
@@ -20,7 +22,7 @@ import 'gallery_sidebar.dart';
 import 'asset_library_header.dart';
 import 'gallery_library_toolbar.dart';
 
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../prompt/widgets/autocomplete/autocomplete_config.dart';
 import '../../../prompt/widgets/autocomplete/autocomplete_wrapper.dart';
 
@@ -351,7 +353,8 @@ class _LocalGalleryToolbarState extends ConsumerState<LocalGalleryToolbar> {
           AssetLibraryHeader(
             online: false,
             count: count,
-            more: MenuAnchor(
+            more: LocalMenuAnchor(
+              active: AppBranchVisibility.of(context),
               consumeOutsideTap: true,
               builder: (context, controller, child) => IconButton(
                 icon: const Icon(Icons.more_horiz),

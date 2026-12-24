@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../../design_system/components/image_viewport_surface.dart';
 import '../../../../shared/utils/localization_extension.dart';
 
 /// Stable, low-contrast surface used while gallery media is unavailable.

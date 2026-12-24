@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../font_config.dart';
+import 'font_config.dart';
 
 // Import all 16 theme presets
 import 'presets/bold_retro_theme.dart';

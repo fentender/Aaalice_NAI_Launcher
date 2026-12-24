@@ -9,8 +9,8 @@ import '../../../data/models/image/image_params.dart';
 import '../../../providers/generation/generation_params_notifier.dart';
 import '../../../providers/generation/generation_request_resolution.dart';
 import '../../../../creation/application/image_workflow_controller.dart';
-import '../../../../../shared/widgets/common/ink_host.dart';
-import '../../../../../shared/widgets/common/themed_slider.dart';
+import '../../../../../design_system/components/ink_host.dart';
+import '../../../../../design_system/components/themed_slider.dart';
 import 'img2img_panel_data.dart';
 
 class Img2ImgAdjustmentSection extends ConsumerWidget {

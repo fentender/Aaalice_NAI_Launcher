@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/widgets/common/checkerboard_pattern.dart';
+import 'package:nai_launcher/design_system/components/checkerboard_pattern.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/canvas/layer_painter.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/core/editor_state.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/core/history_manager.dart';

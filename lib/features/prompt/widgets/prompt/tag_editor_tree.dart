@@ -10,7 +10,7 @@ import 'tag_editor_weight_style.dart';
 import 'nai_syntax_controller.dart';
 import 'tag_drag_preview.dart';
 import '../autocomplete/autocomplete_overlay_handle.dart';
-import '../../../../shared/widgets/common/ink_host.dart';
+import '../../../../design_system/components/ink_host.dart';
 
 /// Presents the source hierarchy; all mutations remain session transactions.
 class TagEditorTree extends StatefulWidget {

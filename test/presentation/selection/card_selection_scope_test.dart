@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/shared/selection/card_selection.dart';
-import 'package:nai_launcher/shared/selection/card_selection_scope.dart';
+import 'package:nai_launcher/design_system/components/card_selection_scope.dart';
 
 class _Selection extends ChangeNotifier with CardSelectionCommands {
   SelectionModeState _state = const SelectionModeState();

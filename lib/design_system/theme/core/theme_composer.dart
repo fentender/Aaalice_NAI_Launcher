@@ -6,7 +6,7 @@ import 'package:nai_launcher/design_system/theme/core/input_surface_style.dart';
 import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
 import 'package:nai_launcher/design_system/theme/core/theme_modules.dart';
 import 'package:nai_launcher/design_system/theme/theme_extension.dart';
-import 'package:nai_launcher/design_system/prompt_semantic_colors.dart';
+import 'package:nai_launcher/design_system/theme/prompt_semantic_colors.dart';
 
 /// Composes the effective theme modules into a complete [ThemeData].
 class ThemeComposer {

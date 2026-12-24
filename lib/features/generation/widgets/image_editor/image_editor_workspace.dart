@@ -8,7 +8,7 @@ import '../../utils/inpaint_outpaint_utils.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../data/services/efficient_vit_sam_service.dart';
 import '../../../../design_system/layouts/adaptive_layout.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import 'controllers/editor_canvas_resize_controller.dart';
 import 'controllers/editor_compression_controller.dart';
 import 'controllers/editor_exit_coordinator.dart';

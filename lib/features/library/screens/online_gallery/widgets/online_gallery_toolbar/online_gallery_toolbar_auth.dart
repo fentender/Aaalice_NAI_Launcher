@@ -8,7 +8,7 @@ import '../../../../data/models/online_gallery/danbooru_post.dart';
 import '../../../../data/services/danbooru_auth_service.dart';
 import '../../../../data/services/gelbooru_auth_service.dart';
 import '../../../../../../design_system/layouts/interaction_policy.dart';
-import '../../../../../../shared/widgets/common/menu_action_label.dart';
+import '../../../../../../design_system/components/menu_action_label.dart';
 import '../../../../providers/online_gallery_provider.dart';
 import 'online_gallery_auth_dialogs.dart';
 import 'online_gallery_toolbar.dart';

@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../app/routing/app_routes.dart';
 import '../../../shared/utils/localization_extension.dart';
-import '../../../shared/widgets/common/app_toast.dart';
+import '../../../design_system/feedback/app_toast.dart';
 import '../../../app/composition/creation_feedback.dart';
 import '../domain/studio_draft.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';

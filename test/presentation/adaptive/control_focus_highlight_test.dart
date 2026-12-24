@@ -4,9 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/design_system/components/compact_icon_button.dart';
-import 'package:nai_launcher/shared/widgets/common/safe_dropdown.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_dropdown.dart';
-import 'package:nai_launcher/shared/widgets/common/input_surface_container.dart';
+import 'package:nai_launcher/design_system/components/safe_dropdown.dart';
+import 'package:nai_launcher/design_system/components/themed_dropdown.dart';
+import 'package:nai_launcher/design_system/components/input_surface_container.dart';
 
 void main() {
   for (final kind in ['plain', 'safe', 'themed']) {

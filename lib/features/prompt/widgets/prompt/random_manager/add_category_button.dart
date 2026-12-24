@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 
 import '../../../providers/random_preset_provider.dart';
-import '../../../../../shared/widgets/common/themed_input_dialog.dart';
+import '../../../../../design_system/components/themed_input_dialog.dart';
 
 /// 添加类别按钮
 class AddCategoryButton extends ConsumerStatefulWidget {

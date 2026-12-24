@@ -52,7 +52,7 @@ void main() {
 
       await tester.tap(find.text('Open album'));
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.search).hitTestable(), findsOneWidget);
+      expect(find.byType(TextField).hitTestable(), findsOneWidget);
       await _scrollToEnd(tester, find.byKey(const Key('album-select-scroll')));
       await tester.tap(find.text('Album 29'));
       await tester.pumpAndSettle();

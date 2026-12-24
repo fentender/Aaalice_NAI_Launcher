@@ -3,11 +3,11 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
-import '../../../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../../../design_system/components/image_viewport_surface.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../../design_system/layouts/adaptive_presenter.dart';
-import '../../../../../shared/widgets/common/adaptive_dialog_frame.dart';
-import '../../../../../shared/widgets/common/themed_slider.dart';
+import '../../../../../design_system/layouts/adaptive_dialog_frame.dart';
+import '../../../../../design_system/components/themed_slider.dart';
 import '../image_editor_processing_service.dart';
 import 'editor_effects.dart';
 import 'image_editor_effects_controller.dart';

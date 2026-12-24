@@ -1,4 +1,4 @@
-import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
+import 'package:nai_launcher/design_system/components/horizontal_action_strip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';

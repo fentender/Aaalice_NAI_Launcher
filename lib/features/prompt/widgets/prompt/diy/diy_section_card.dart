@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../shared/widgets/common/elevated_card.dart';
+import '../../../../../design_system/components/elevated_card.dart';
 import 'diy_panel_header.dart';
 
 /// DIY 面板中的分组卡片：分组标题与所属内容在同一色面内

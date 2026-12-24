@@ -1,6 +1,6 @@
-import '../../../../../../shared/widgets/common/input_surface_container.dart';
+import '../../../../../../design_system/components/input_surface_container.dart';
 import '../../../../widgets/image_card/image_card_batch_scope.dart';
-import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
+import 'package:nai_launcher/design_system/components/horizontal_action_strip.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';

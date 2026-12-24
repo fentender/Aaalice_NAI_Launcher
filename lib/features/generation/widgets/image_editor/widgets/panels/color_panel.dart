@@ -5,7 +5,7 @@ import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../../../design_system/layouts/adaptive_form_footer.dart';
 import '../../../../../../design_system/layouts/content_sized_adaptive_form.dart';
-import '../../../../../../shared/widgets/common/themed_input.dart';
+import '../../../../../../design_system/components/themed_input.dart';
 import '../../core/editor_state.dart';
 
 /// 颜色面板

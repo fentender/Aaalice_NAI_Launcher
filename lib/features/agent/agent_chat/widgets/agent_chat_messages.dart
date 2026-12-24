@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
-import '../../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../../design_system/components/image_viewport_surface.dart';
 import '../../agent/agent_types.dart';
 import '../../agent/resources/agent_chat_resource_reference.dart';
 import '../../agent/resources/agent_chat_resource_reference_codec.dart';

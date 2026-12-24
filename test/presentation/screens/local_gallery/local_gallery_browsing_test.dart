@@ -24,7 +24,7 @@ import 'package:nai_launcher/features/library/providers/gallery_scan_progress_pr
 import '../../../helpers/gallery_folder_notifications.dart';
 import 'package:nai_launcher/features/library/screens/local_gallery/local_gallery_screen.dart';
 import 'package:nai_launcher/features/library/screens/local_gallery/local_gallery_category_panel.dart';
-import 'package:nai_launcher/shared/widgets/common/pagination_bar.dart';
+import 'package:nai_launcher/design_system/components/pagination_bar.dart';
 import 'package:nai_launcher/features/library/widgets/gallery/gallery_state_views.dart';
 import 'package:nai_launcher/features/library/widgets/gallery/local_image_card_3d.dart';
 import 'package:shared_preferences/shared_preferences.dart';

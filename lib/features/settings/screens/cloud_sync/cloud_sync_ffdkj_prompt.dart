@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../design_system/components/themed_button.dart';
+import '../../../../design_system/components/themed_confirm_dialog.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../providers/cloud_sync/cloud_sync_ui_provider.dart';
 import 'cloud_sync_widgets.dart';
@@ -17,40 +19,31 @@ class CloudSyncFfdkjPrompt extends ConsumerWidget {
       spacing: 8,
       runSpacing: 8,
       children: [
-        TextButton(
+        ThemedButton(
+          style: ThemedButtonStyle.text,
           onPressed: () => ref
               .read(cloudSyncUiPortProvider)
               .respondToFfdkjInstallIntent(install: false),
-          child: Text(context.l10n.cloudSync_clearInstallIntent),
+          label: Text(context.l10n.cloudSync_clearInstallIntent),
         ),
-        FilledButton.tonal(
+        ThemedButton(
+          style: ThemedButtonStyle.outlined,
           onPressed: () => _confirmInstall(context, ref),
-          child: Text(context.l10n.autocomplete_install),
+          label: Text(context.l10n.autocomplete_install),
         ),
       ],
     ),
   );
 
   Future<void> _confirmInstall(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await ThemedConfirmDialog.show(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        scrollable: true,
-        title: Text(context.l10n.autocomplete_zhDictionary),
-        content: Text(context.l10n.cloudSync_ffdkjInstallWarning),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(context.l10n.cloudSync_cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(context.l10n.autocomplete_install),
-          ),
-        ],
-      ),
+      title: context.l10n.autocomplete_zhDictionary,
+      content: context.l10n.cloudSync_ffdkjInstallWarning,
+      cancelText: context.l10n.cloudSync_cancel,
+      confirmText: context.l10n.autocomplete_install,
     );
-    if (confirmed != true) return;
+    if (!confirmed || !context.mounted) return;
     try {
       await ref
           .read(cloudSyncUiPortProvider)

@@ -1,4 +1,4 @@
-import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
+import 'package:nai_launcher/design_system/components/horizontal_action_strip.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../data/models/online_gallery/danbooru_post.dart';
 import '../../../../../../design_system/layouts/interaction_policy.dart';
-import '../../../../../../shared/widgets/common/menu_action_label.dart';
+import '../../../../../../design_system/components/menu_action_label.dart';
 import '../../../../providers/online_gallery_state.dart';
 
 /// Structural toolbar widget. The four slots intentionally mirror the fixed

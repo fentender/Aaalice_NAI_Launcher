@@ -2,7 +2,7 @@ import 'dart:ui' show PathMetric;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
+import 'package:nai_launcher/design_system/components/themed_input.dart';
 
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../../../design_system/layouts/adaptive_form_footer.dart';

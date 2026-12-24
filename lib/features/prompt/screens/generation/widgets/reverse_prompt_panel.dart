@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import '../../../../../shared/widgets/common/ink_host.dart';
-import '../../../../../shared/widgets/common/model_family_icon.dart';
+import '../../../../../design_system/components/ink_host.dart';
+import '../../../../model_catalog/widgets/model_family_icon.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 
@@ -21,12 +21,12 @@ import '../../../../../app/composition/drag/card_drop_reader.dart';
 import '../../../../../shared/utils/native_drop_callback.dart';
 import '../../../../library/widgets/image_card/image_card_action.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import '../../../widgets/prompt/translated_tag_text.dart';
-import '../../../../../shared/widgets/common/collapsible_image_panel.dart';
-import '../../../../../shared/widgets/common/decoded_memory_image.dart';
-import '../../../../../shared/widgets/common/themed_divider.dart';
-import '../../../../../shared/widgets/common/labeled_slider_rows.dart';
+import '../../../../../design_system/components/collapsible_image_panel.dart';
+import '../../../../../shared/image/decoded_memory_image.dart';
+import '../../../../../design_system/components/themed_divider.dart';
+import '../../../../../design_system/components/labeled_slider_rows.dart';
 import '../../../widgets/tag_library/tag_library_picker_dialog.dart';
 import 'reverse_prompt_tagger_category_chips.dart';
 

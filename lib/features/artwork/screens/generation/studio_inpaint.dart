@@ -10,7 +10,7 @@ import '../../../generation/providers/generation/local_generation_controller.dar
 import '../../../generation/providers/generation/local_workflow_draft.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../../../app/composition/workflows/image_workflow_launcher.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../generation/widgets/image_editor/image_editor_screen.dart';
 import '../../../generation/widgets/image_editor/workspace/inpaint_action_panel.dart';
 import '../../../generation/screens/generation/widgets/computer_progress.dart';

@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:nai_launcher/app/routing/app_routes.dart';
+import '../../../../design_system/components/compact_icon_button.dart';
+import '../../../../design_system/components/local_menu_anchor.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import 'agent_chat_session_picker.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../settings/screens/settings/settings_screen.dart';
-import '../../../../shared/widgets/common/workspace_panel_header.dart';
+import '../../../../design_system/components/workspace_panel_header.dart';
 import 'agent_chat_panel_view_data.dart';
 
 class AgentChatHeader extends StatelessWidget {
@@ -178,104 +180,64 @@ class AgentChatHeader extends StatelessWidget {
       (session) => session.id == viewData.state.activeSessionId,
     );
     final colors = Theme.of(context).colorScheme;
-    final interaction = context.interactionPolicy;
-    final controlExtent = context.interactionPolicy.minimumControlExtent;
-    return PopupMenuButton<String>(
-      key: ValueKey(
-        viewData.fullScreen
-            ? 'agent-chat-mobile-more'
-            : viewData.compactWidth
-            ? 'agent-chat-compact-more'
-            : 'agent-chat-desktop-more',
-      ),
-      tooltip: l10n.agentChat_moreActions,
-      useRootNavigator: true,
-      constraints: const BoxConstraints(minWidth: 220),
-      padding: EdgeInsets.zero,
-      icon: const Icon(Icons.more_vert_rounded, size: 22),
-      style: ButtonStyle(
-        minimumSize: WidgetStatePropertyAll(Size.square(controlExtent)),
-        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    return LocalMenuAnchor(
+      useRootOverlay: true,
+      style: const MenuStyle(minimumSize: WidgetStatePropertyAll(Size(220, 0))),
+      builder: (_, menu, _) => CompactIconButton(
+        key: ValueKey(
+          viewData.fullScreen
+              ? 'agent-chat-mobile-more'
+              : viewData.compactWidth
+              ? 'agent-chat-compact-more'
+              : 'agent-chat-desktop-more',
         ),
-        backgroundColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.pressed)) {
-            return colors.surfaceContainerHighest;
-          }
-          if (states.contains(WidgetState.hovered) ||
-              interaction.isFocusVisible(states)) {
-            return colors.surfaceContainerHigh;
-          }
-          return Colors.transparent;
-        }),
-        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        icon: Icons.more_vert_rounded,
+        tooltip: l10n.agentChat_moreActions,
+        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
       ),
-      onSelected: (value) async {
-        switch (value) {
-          case 'history':
-            await _sessionSelector(context).showHistory(context);
-            return;
-          case 'rename':
-            await commands.moreAction(AgentChatMoreAction.rename);
-            return;
-          case 'compact':
-            await commands.moreAction(AgentChatMoreAction.compact);
-            return;
-          case 'delete':
-            await commands.moreAction(AgentChatMoreAction.delete);
-            return;
-          case 'settings':
-            if (context.mounted) _openAgentSettings(context);
-            return;
-          case _WindowAction.menuValue:
-            overflowWindowAction?.onPressed();
-            return;
-        }
-      },
-      itemBuilder: (_) => [
+      menuChildren: [
         if (historyInMenu && viewData.sessionActionsEnabled)
-          _menuItem('history', Icons.history, l10n.workspace_history),
-        if (hasActiveSession && viewData.sessionActionsEnabled) ...[
-          _menuItem('rename', Icons.edit_outlined, l10n.common_rename),
-          _menuItem('compact', Icons.compress_rounded, l10n.agentChat_compact),
-          _menuItem(
-            'delete',
-            Icons.delete_outline_rounded,
-            l10n.common_delete,
-            color: Theme.of(context).colorScheme.error,
+          MenuItemButton(
+            onPressed: () => _sessionSelector(context).showHistory(context),
+            leadingIcon: const Icon(Icons.history),
+            child: Text(l10n.workspace_history),
           ),
-          const PopupMenuDivider(),
+        if (hasActiveSession && viewData.sessionActionsEnabled) ...[
+          MenuItemButton(
+            onPressed: () => commands.moreAction(AgentChatMoreAction.rename),
+            leadingIcon: const Icon(Icons.edit_outlined),
+            child: Text(l10n.common_rename),
+          ),
+          MenuItemButton(
+            onPressed: () => commands.moreAction(AgentChatMoreAction.compact),
+            leadingIcon: const Icon(Icons.compress_rounded),
+            child: Text(l10n.agentChat_compact),
+          ),
+          MenuItemButton(
+            onPressed: () => commands.moreAction(AgentChatMoreAction.delete),
+            leadingIcon: Icon(
+              Icons.delete_outline_rounded,
+              color: colors.error,
+            ),
+            child: Text(l10n.common_delete),
+          ),
+          const Divider(),
         ],
         if (overflowWindowAction != null)
-          _menuItem(
-            _WindowAction.menuValue,
-            overflowWindowAction.icon,
-            overflowWindowAction.label,
+          MenuItemButton(
             key: ValueKey('agent-chat-menu-${overflowWindowAction.id}'),
+            onPressed: overflowWindowAction.onPressed,
+            leadingIcon: Icon(overflowWindowAction.icon),
+            child: Text(overflowWindowAction.label),
           ),
-        _menuItem('settings', Icons.settings_outlined, l10n.settings_agent),
+        MenuItemButton(
+          onPressed: () => _openAgentSettings(context),
+          leadingIcon: const Icon(Icons.settings_outlined),
+          child: Text(l10n.settings_agent),
+        ),
       ],
     );
   }
-
-  PopupMenuItem<String> _menuItem(
-    String value,
-    IconData icon,
-    String label, {
-    Color? color,
-    Key? key,
-  }) => PopupMenuItem(
-    key: key,
-    value: value,
-    child: Row(
-      children: [
-        Icon(icon, size: 20, color: color),
-        const SizedBox(width: 12),
-        Expanded(child: Text(label)),
-      ],
-    ),
-  );
 
   void _openAgentSettings(BuildContext context) =>
       openAgentChatSettings(context, viewData);
@@ -312,8 +274,6 @@ class _WindowAction {
     required this.label,
     required this.onPressed,
   });
-
-  static const menuValue = 'window-placement';
 
   final String id;
   final IconData icon;

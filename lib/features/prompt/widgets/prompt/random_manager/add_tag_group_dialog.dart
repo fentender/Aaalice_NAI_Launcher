@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
 
+import '../../../../../design_system/collection_controls.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../../design_system/layouts/adaptive_form_footer.dart';
 import '../../../../../design_system/layouts/adaptive_presenter.dart';
@@ -12,12 +13,12 @@ import '../../../providers/random_preset_provider.dart';
 import '../../../data/models/prompt/random_category.dart';
 import '../../../data/models/prompt/random_tag_group.dart';
 import '../../../data/models/prompt/weighted_tag.dart';
-import '../../../../../shared/widgets/common/emoji_picker_dialog.dart';
-import '../../../../../shared/widgets/common/hover_preview_card.dart';
-import '../../../../../shared/widgets/common/surface_ink_well.dart';
+import '../../../../../design_system/components/emoji_picker_dialog.dart';
+import '../../../../../design_system/components/hover_preview_card.dart';
+import '../../../../../design_system/components/surface_ink_well.dart';
 import '../../../../../shared/widgets/common/tab_swipe_detector.dart';
-import '../../../../../shared/widgets/common/themed_form_input.dart';
-import '../../../../../shared/widgets/common/themed_input.dart';
+import '../../../../../design_system/components/themed_form_input.dart';
+import '../../../../../design_system/components/themed_input.dart';
 import 'danbooru_preview_content.dart';
 import 'random_config_l10n.dart';
 
@@ -323,15 +324,12 @@ class _AddTagGroupDialogState extends ConsumerState<AddTagGroupDialog>
   Widget _buildSearchBar(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: ThemedInput(
+      child: CollectionSearchField(
         controller: _searchController,
         hintText: _sourceTabIndex == 1
             ? context.l10n.randomManager_searchTagGroup
             : context.l10n.randomManager_searchPool,
-        decoration: const InputDecoration(
-          prefixIcon: Icon(Icons.search, size: 20),
-        ),
-        showClearButton: true,
+        clearTooltip: context.l10n.common_clear,
         onChanged: (value) => setState(() => _searchQuery = value),
       ),
     );

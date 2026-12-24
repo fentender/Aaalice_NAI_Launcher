@@ -6,9 +6,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../data/services/gelbooru_auth_service.dart';
 import '../providers/online_gallery_provider.dart';
-import '../../../shared/widgets/common/adaptive_dialog_frame.dart';
-import '../../../shared/widgets/common/app_toast.dart';
-import '../../../shared/widgets/common/floating_label_input.dart';
+import '../../../design_system/layouts/adaptive_dialog_frame.dart';
+import '../../../design_system/feedback/app_toast.dart';
+import '../../../design_system/components/floating_label_input.dart';
 
 class GelbooruCredentialsDialog extends ConsumerStatefulWidget {
   const GelbooruCredentialsDialog({

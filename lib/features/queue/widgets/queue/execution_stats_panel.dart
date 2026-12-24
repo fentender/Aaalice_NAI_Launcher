@@ -5,7 +5,7 @@ import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
 import '../../providers/queue_execution_provider.dart';
 import '../../providers/replication_queue_provider.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import 'queue_stop_notice_banner.dart';
 
 /// 执行统计面板 - 紧凑精致的现代设计

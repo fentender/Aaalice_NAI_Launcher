@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
 import '../../../../core/constants/storage_keys.dart';
+import '../../../../design_system/collection_controls.dart';
 import '../../../../infrastructure/storage/local_storage_service.dart';
 import '../../data/models/tag_library/tag_library_category.dart';
 import '../../data/models/tag_library/tag_library_entry.dart';
@@ -59,6 +60,7 @@ class TagLibraryPickerDialog extends ConsumerStatefulWidget {
 
 class _TagLibraryPickerDialogState
     extends ConsumerState<TagLibraryPickerDialog> {
+  final _searchController = TextEditingController();
   String _searchQuery = '';
   String? _selectedCategoryId;
 
@@ -71,6 +73,12 @@ class _TagLibraryPickerDialogState
     if (savedCategoryId != null && savedCategoryId.isNotEmpty) {
       _selectedCategoryId = savedCategoryId;
     }
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -95,18 +103,10 @@ class _TagLibraryPickerDialogState
 
   Widget _buildFilterBar(ThemeData theme, TagLibraryPageState state) {
     final selectedCategoryId = _effectiveSelectedCategoryId(state);
-    final searchField = TextField(
-      textAlignVertical: TextAlignVertical.center,
-      decoration: InputDecoration(
-        hintText: context.l10n.tagLibraryPicker_searchHint,
-        prefixIcon: const Icon(Icons.search, size: 20),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 12,
-        ),
-        isDense: true,
-      ),
+    final searchField = CollectionSearchField(
+      controller: _searchController,
+      hintText: context.l10n.tagLibraryPicker_searchHint,
+      clearTooltip: context.l10n.common_clear,
       onChanged: (value) => setState(() => _searchQuery = value),
     );
     final categoryField = DropdownButtonFormField<String?>(

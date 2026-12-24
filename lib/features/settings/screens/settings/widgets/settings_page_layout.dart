@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../design_system/theme/design_tokens.dart';
-import '../../../../../shared/widgets/common/heading_semantics.dart';
+import '../../../../../design_system/components/heading_semantics.dart';
 
 /// 统一设置页面的标题、说明、操作区与分组节奏。
 ///

@@ -2,7 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../library/cache/gallery_image_request.dart';
-import '../../../../design_system/local_file_image.dart';
+import '../../../../infrastructure/filesystem/local_file_image.dart';
 import '../../../library/cache/online_gallery_image_cache_manager.dart';
 
 class QueueTaskThumbnail extends StatelessWidget {

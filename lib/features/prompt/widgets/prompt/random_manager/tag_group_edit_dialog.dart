@@ -11,7 +11,7 @@ import '../../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../../design_system/layouts/content_sized_adaptive_form.dart';
 import '../../../providers/random_preset_provider.dart';
 import '../../../../../design_system/theme/core/layered_surface_style.dart';
-import '../../../../../shared/widgets/common/ink_host.dart';
+import '../../../../../design_system/components/ink_host.dart';
 import '../../../../../shared/widgets/common/tab_swipe_detector.dart';
 import '../../../data/models/prompt/diy_category_references.dart';
 import '../../../data/models/prompt/random_category.dart';

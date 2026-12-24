@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import '../../../../design_system/collection_controls.dart';
+import '../../../../design_system/components/local_menu_anchor.dart';
+import '../../../../design_system/feedback/app_state_view.dart';
 import '../../../../design_system/page_top_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -146,7 +148,7 @@ class _DictionaryTermsState extends ConsumerState<DictionaryTerms> {
     final standalone = widget.actions != null;
     final libraryChoice = _libraryChoice(options, item, model);
     return Scaffold(
-      appBar: PageTopBar.workspace(
+      appBar: PageTopBar.withTitle(
         context: context,
         title: standalone
             ? libraryChoice
@@ -203,7 +205,7 @@ class _DictionaryTermsState extends ConsumerState<DictionaryTerms> {
             ),
             Expanded(
               child: !ready
-                  ? const Center(child: CircularProgressIndicator())
+                  ? AppStateView.loading(title: l.common_loading)
                   : favorites
                   ? _favorites()
                   : data!.when(
@@ -212,9 +214,9 @@ class _DictionaryTermsState extends ConsumerState<DictionaryTerms> {
                         dictionaryName(context, loaded.preset),
                       ),
                       loading: () =>
-                          const Center(child: CircularProgressIndicator()),
+                          AppStateView.loading(title: l.common_loading),
                       error: (_, _) =>
-                          Center(child: Text(l.studioPicker_failed)),
+                          AppStateView.error(title: l.studioPicker_failed),
                     ),
             ),
             if (selected.isNotEmpty &&
@@ -231,38 +233,45 @@ class _DictionaryTermsState extends ConsumerState<DictionaryTerms> {
     RandomPreset? item,
     String? model,
   ) {
-    return PopupMenuButton<String>(
+    return LocalMenuAnchor(
       key: const ValueKey('dictionary-picker-library'),
-      tooltip: context.l10n.nav_dictionary,
-      onSelected: (id) => setState(() {
-        library = id;
-        category = '';
-        favorites = false;
-        shown = 120;
-      }),
-      itemBuilder: (_) => [
+      menuChildren: [
         for (final p in options)
-          PopupMenuItem(
-            value: p.id,
-            enabled: !p.isDefault || supportsOfficialDictionary(model),
+          MenuItemButton(
+            onPressed: !p.isDefault || supportsOfficialDictionary(model)
+                ? () => setState(() {
+                    library = p.id;
+                    category = '';
+                    favorites = false;
+                    shown = 120;
+                  })
+                : null,
             child: Text(dictionaryName(context, p)),
           ),
       ],
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 6,
-        children: [
-          if (widget.actions == null) const Icon(Icons.menu_book_outlined),
-          Flexible(
-            child: Text(
-              item == null
-                  ? context.l10n.nav_dictionary
-                  : dictionaryName(context, item),
-              overflow: TextOverflow.ellipsis,
-            ),
+      builder: (_, controller, _) => Tooltip(
+        message: context.l10n.nav_dictionary,
+        child: TextButton(
+          style: TextButton.styleFrom(padding: EdgeInsets.zero),
+          onPressed: () =>
+              controller.isOpen ? controller.close() : controller.open(),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 6,
+            children: [
+              if (widget.actions == null) const Icon(Icons.menu_book_outlined),
+              Flexible(
+                child: Text(
+                  item == null
+                      ? context.l10n.nav_dictionary
+                      : dictionaryName(context, item),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const Icon(Icons.expand_more),
+            ],
           ),
-          const Icon(Icons.expand_more),
-        ],
+        ),
       ),
     );
   }
@@ -308,13 +317,12 @@ class _DictionaryTermsState extends ConsumerState<DictionaryTerms> {
               for (final (i, g) in groups.indexed)
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
-                  child: FilterChip(
+                  child: CollectionFilterChip.choice(
                     label: Text(
                       g.category == null
                           ? g.name
                           : l.randomCategoryName(g.category!),
                     ),
-                    showCheckmark: false,
                     selected:
                         category == g.key ||
                         category.isEmpty && query.isEmpty && i == 0,
@@ -412,13 +420,18 @@ class _DictionaryTermsState extends ConsumerState<DictionaryTerms> {
       }
       names.addAll(list.where((e) => e.$2.isEmpty).map((e) => e.$1));
     }
+    if (rows.isEmpty) {
+      return AppStateView.empty(
+        title: context.l10n.studioPicker_empty,
+        icon: Icons.search_off_outlined,
+      );
+    }
     return StudioTranslations(
       labels: names,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
-          if (rows.isEmpty) Text(context.l10n.studioPicker_empty),
           ...rows,
           if (remaining)
             TextButton(

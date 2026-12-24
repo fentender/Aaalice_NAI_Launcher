@@ -8,7 +8,7 @@ import '../../../../../../l10n/app_localizations.dart';
 import '../../../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../../agent/agent_settings/providers/agent_settings_provider.dart';
 import '../../../../../prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
-import '../../../../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../../../../design_system/components/themed_confirm_dialog.dart';
 import '../../widgets/assistant_task_labels.dart';
 import 'provider_model_form.dart';
 

@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../library/data/services/local_onnx_tagger_labels.dart';
 import '../../../providers/reverse_prompt_provider.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 
 class ReversePromptTaggerCategoryChips extends ConsumerWidget {
   const ReversePromptTaggerCategoryChips({

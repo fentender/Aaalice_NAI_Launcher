@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
 import '../../data/models/fixed_tag/fixed_tag_entry.dart';
-import '../../../../shared/widgets/common/horizontal_segmented_control.dart';
+import '../../../../design_system/components/horizontal_segmented_control.dart';
 
 /// 与表单中其他分段选择器保持一致的前缀/后缀开关。
 class PrefixSuffixSwitch extends StatelessWidget {

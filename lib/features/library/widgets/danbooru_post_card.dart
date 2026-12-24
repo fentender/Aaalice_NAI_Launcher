@@ -1,5 +1,5 @@
-import '../../../shared/selection/card_selection_scope.dart';
-import '../../../shared/widgets/common/image_card_frame.dart';
+import '../../../design_system/components/card_selection_scope.dart';
+import '../../../design_system/components/image_card_frame.dart';
 import 'dart:math';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -27,16 +27,16 @@ import '../../generation/services/generation_prompt_transfer_service.dart';
 import 'image_card/card_action_buttons.dart';
 import 'image_card/image_card_actions.dart';
 import 'image_card/image_card_action_region.dart';
-import '../../../shared/widgets/common/image_card_hover_motion.dart';
-import '../../../shared/widgets/common/image_hover_preview.dart';
-import '../../../shared/widgets/common/image_hover_preview_controller.dart';
+import '../../../design_system/components/image_card_hover_motion.dart';
+import '../../../design_system/components/image_hover_preview.dart';
+import '../../../design_system/components/image_hover_preview_controller.dart';
 import 'online_gallery/online_gallery_card_status_overlays.dart';
 import 'online_gallery/coordinated_gallery_image.dart';
 import 'online_gallery/gallery_generation_transfer_dialog.dart';
 import 'online_gallery/online_gallery_image_placeholder.dart';
 import 'online_gallery/progressive_gallery_image.dart';
 
-import '../../../shared/widgets/common/app_toast.dart';
+import '../../../design_system/feedback/app_toast.dart';
 import '../../queue/widgets/queue/enqueue_result_toast.dart';
 
 /// 图片卡片组件

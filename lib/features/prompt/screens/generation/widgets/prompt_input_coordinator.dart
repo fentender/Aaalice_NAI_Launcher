@@ -10,7 +10,7 @@ import '../../../providers/pending_prompt_provider.dart';
 import '../../../../queue/providers/queue_execution_provider.dart';
 import '../../../providers/prompt_config_provider.dart';
 import '../../../../generation/services/generation_prompt_transfer_service.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import 'prompt_input_controller.dart';
 
 /// Coordinates prompt commands that span providers, navigation and editors.

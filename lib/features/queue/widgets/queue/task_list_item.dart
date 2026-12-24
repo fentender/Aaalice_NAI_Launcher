@@ -4,8 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
+import '../../../../design_system/components/compact_icon_button.dart';
+import '../../../../design_system/components/local_menu_anchor.dart';
+import '../../../../design_system/components/themed_button.dart';
+import '../../../../design_system/theme/semantic_theme.dart';
+import '../../../../design_system/theme/theme_extension.dart';
+import '../../../../design_system/components/themed_confirm_dialog.dart';
 
 import '../../data/models/queue/replication_task.dart';
+import '../../data/computer_queue_snapshot.dart';
+import '../../../creation/presentation/generation_summary.dart';
 import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../data/models/queue/replication_task_status.dart';
 import '../../../generation/providers/generation/image_generation_selectors.dart';
@@ -15,8 +23,6 @@ import '../../providers/replication_queue_provider.dart';
 import '../../../generation/utils/generation_error_l10n.dart';
 import '../../../prompt/widgets/prompt/translated_tag_text.dart';
 import 'queue_task_thumbnail.dart';
-
-enum _TaskItemAction { select, edit, delete }
 
 /// 任务列表项 - 紧凑美观的现代设计
 class TaskListItem extends ConsumerStatefulWidget {
@@ -470,54 +476,37 @@ class _TaskListItemState extends ConsumerState<TaskListItem>
                 ),
               ),
             ),
-          PopupMenuButton<_TaskItemAction>(
-            tooltip: l10n.queue_moreTaskActions,
-            constraints: const BoxConstraints(minWidth: 180),
-            onSelected: (action) async {
-              switch (action) {
-                case _TaskItemAction.select:
-                  _enterSelectionModeForTask();
-                case _TaskItemAction.edit:
-                  widget.onEdit?.call();
-                case _TaskItemAction.delete:
-                  await _handleDelete(l10n);
-              }
-            },
-            itemBuilder: (context) => [
+          LocalMenuAnchor(
+            style: const MenuStyle(
+              minimumSize: WidgetStatePropertyAll(Size(180, 0)),
+            ),
+            menuChildren: [
               if (canSelect)
-                PopupMenuItem(
-                  value: _TaskItemAction.select,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.check_circle_outline_rounded),
-                    title: Text(l10n.queue_selectTask),
-                  ),
+                MenuItemButton(
+                  onPressed: _enterSelectionModeForTask,
+                  leadingIcon: const Icon(Icons.check_circle_outline_rounded),
+                  child: Text(l10n.queue_selectTask),
                 ),
               if (canEdit)
-                PopupMenuItem(
-                  value: _TaskItemAction.edit,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.edit_rounded),
-                    title: Text(l10n.queue_edit),
-                  ),
+                MenuItemButton(
+                  onPressed: widget.onEdit,
+                  leadingIcon: const Icon(Icons.edit_rounded),
+                  child: Text(l10n.queue_edit),
                 ),
               if (canDelete)
-                PopupMenuItem(
-                  value: _TaskItemAction.delete,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      Icons.delete_outline_rounded,
-                      color: theme.colorScheme.error,
-                    ),
-                    title: Text(l10n.common_delete),
+                MenuItemButton(
+                  onPressed: () => _handleDelete(l10n),
+                  leadingIcon: Icon(
+                    Icons.delete_outline_rounded,
+                    color: theme.colorScheme.error,
                   ),
+                  child: Text(l10n.common_delete),
                 ),
             ],
-            icon: Icon(
-              Icons.more_vert_rounded,
-              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.82),
+            builder: (_, menu, _) => CompactIconButton(
+              icon: Icons.more_vert_rounded,
+              tooltip: l10n.queue_moreTaskActions,
+              onPressed: () => menu.isOpen ? menu.close() : menu.open(),
             ),
           ),
         ],
@@ -580,8 +569,18 @@ class _TaskListItemState extends ConsumerState<TaskListItem>
   Future<void> _handleDelete(AppLocalizations l10n) async {
     if (widget.onDelete == null) return;
     final confirmed = await _confirmDelete(context, l10n);
-    if (confirmed) widget.onDelete!.call();
+    if (confirmed && mounted) widget.onDelete?.call();
   }
+
+  Future<bool> _confirmDelete(BuildContext context, AppLocalizations l10n) =>
+      ThemedConfirmDialog.show(
+        context: context,
+        title: l10n.common_confirmDelete,
+        content: l10n.queue_confirmDeleteSelected(1),
+        confirmText: l10n.common_confirm,
+        cancelText: l10n.common_cancel,
+        type: ThemedConfirmDialogType.danger,
+      );
 
   /// 获取当前执行进度
   (String?, double) _getExecutionProgress() {
@@ -600,32 +599,6 @@ class _TaskListItemState extends ConsumerState<TaskListItem>
     } catch (e) {
       return (null, 0.0);
     }
-  }
-
-  /// 确认删除对话框
-  Future<bool> _confirmDelete(
-    BuildContext context,
-    AppLocalizations l10n,
-  ) async {
-    return await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(l10n.common_confirmDelete),
-            content: Text(l10n.queue_confirmDeleteSelected(1)),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(l10n.common_cancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                style: FilledButton.styleFrom(backgroundColor: Colors.red),
-                child: Text(l10n.common_confirm),
-              ),
-            ],
-          ),
-        ) ??
-        false;
   }
 }
 
@@ -795,17 +768,25 @@ class QueueTaskDetailView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
-    final parameters = <(String, String)>[
-      if (task.model?.trim().isNotEmpty == true)
-        (l10n.queue_model, task.model!.trim()),
-      if (task.seed != null) (l10n.queue_seed, '${task.seed}'),
-      if (task.sampler?.trim().isNotEmpty == true)
-        (l10n.queue_sampler, task.sampler!.trim()),
-      if (task.steps != null) (l10n.queue_steps, '${task.steps}'),
-      if (task.cfgScale != null) (l10n.queue_cfg, '${task.cfgScale}'),
-      if (task.width != null && task.height != null)
-        (l10n.queue_size, '${task.width} × ${task.height}'),
-    ];
+    final computer = queuedComputerSnapshot(task.generationSnapshot);
+    final legacyParameters = computer == null
+        ? <(String, String)>[
+            if (task.model?.trim().isNotEmpty == true)
+              (l10n.queue_model, task.model!.trim()),
+            if (task.seed != null) (l10n.queue_seed, '${task.seed}'),
+            if (task.sampler?.trim().isNotEmpty == true)
+              (l10n.queue_sampler, task.sampler!.trim()),
+            if (task.steps != null) (l10n.queue_steps, '${task.steps}'),
+            if (task.cfgScale != null) (l10n.queue_cfg, '${task.cfgScale}'),
+            if (task.width != null && task.height != null)
+              (l10n.queue_size, '${task.width} × ${task.height}'),
+          ]
+        : const <(String, String)>[];
+    final inputs = computer?['inputs'] as Map?;
+    final prompt = inputs?[computer?['promptField']];
+    final negative = inputs?[computer?['negativeField']];
+    final positivePrompt = prompt is String ? prompt : task.prompt;
+    final negativePrompt = negative is String ? negative : task.negativePrompt;
 
     return Material(
       color: Colors.transparent,
@@ -845,18 +826,18 @@ class QueueTaskDetailView extends StatelessWidget {
             ],
             _QueuePromptSection(
               title: l10n.prompt_positivePrompt,
-              text: task.prompt,
+              text: positivePrompt,
               color: theme.colorScheme.primary,
             ),
-            if (task.negativePrompt.isNotEmpty) ...[
+            if (negativePrompt.isNotEmpty) ...[
               const SizedBox(height: 14),
               _QueuePromptSection(
                 title: l10n.prompt_negativePrompt,
-                text: task.negativePrompt,
+                text: negativePrompt,
                 color: Colors.orange,
               ),
             ],
-            if (!task.applyNegativePrompt) ...[
+            if (!task.applyNegativePrompt && negative is! String) ...[
               const SizedBox(height: 10),
               Text(
                 l10n.queue_negativePromptFromMain,
@@ -884,7 +865,7 @@ class QueueTaskDetailView extends StatelessWidget {
                 ],
               ],
             ],
-            if (parameters.isNotEmpty) ...[
+            if (computer != null || legacyParameters.isNotEmpty) ...[
               const SizedBox(height: 18),
               Text(
                 l10n.queue_parametersPreview,
@@ -893,17 +874,21 @@ class QueueTaskDetailView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final parameter in parameters)
-                    _QueueParameterChip(
-                      label: parameter.$1,
-                      value: parameter.$2,
-                    ),
-                ],
-              ),
+              if (computer != null)
+                GenerationSummary(
+                  data: GenerationSummaryData.fromSnapshot(
+                    Map<String, dynamic>.from(computer),
+                  ),
+                )
+              else
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final (label, value) in legacyParameters)
+                      _QueueParameterChip(label: label, value: value),
+                  ],
+                ),
             ],
             if (task.errorMessage?.trim().isNotEmpty == true) ...[
               const SizedBox(height: 18),
@@ -1062,22 +1047,20 @@ class FailedTaskListItem extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
+    final error = theme.semantic.state(AppStateRole.error);
+    final radius = BorderRadius.circular(theme.appTheme.cardRadius);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: radius,
         clipBehavior: Clip.antiAlias,
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Colors.red.withValues(alpha: 0.04),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: Colors.red.withValues(alpha: 0.15),
-              width: 1,
-            ),
+            color: theme.semantic.surface(AppSurfaceRole.card),
+            borderRadius: radius,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1096,23 +1079,24 @@ class FailedTaskListItem extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(8),
+                    color: error.background,
+                    borderRadius: BorderRadius.circular(
+                      theme.appTheme.controlRadius,
+                    ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.error_outline_rounded,
                         size: 14,
-                        color: Colors.red,
+                        color: error.foreground,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           summarizeGenerationError(context, task.errorMessage!),
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: Colors.red,
-                            fontSize: 11,
+                            color: error.foreground,
                           ),
                         ),
                       ),
@@ -1131,27 +1115,25 @@ class FailedTaskListItem extends ConsumerWidget {
                   runSpacing: 6,
                   alignment: WrapAlignment.end,
                   children: [
-                    _buildCompactButton(
-                      context,
-                      icon: Icons.delete_outline_rounded,
-                      label: l10n.queue_delete,
+                    ThemedButton(
+                      style: ThemedButtonStyle.destructive,
+                      icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                      label: Text(l10n.queue_delete),
                       onPressed: () => ref
                           .read(replicationQueueNotifierProvider.notifier)
                           .removeFailedTask(task.id),
-                      color: Colors.grey,
                     ),
-                    _buildCompactButton(
-                      context,
-                      icon: Icons.queue_rounded,
-                      label: l10n.queue_requeue,
+                    ThemedButton(
+                      style: ThemedButtonStyle.outlined,
+                      icon: const Icon(Icons.queue_rounded, size: 16),
+                      label: Text(l10n.queue_requeue),
                       onPressed:
                           onRequeue ??
                           () => ref
                               .read(replicationQueueNotifierProvider.notifier)
                               .requeueFailedTask(task.id),
-                      color: theme.colorScheme.primary,
                     ),
-                    FilledButton.icon(
+                    ThemedButton(
                       onPressed:
                           onRetry ??
                           () => ref
@@ -1159,13 +1141,6 @@ class FailedTaskListItem extends ConsumerWidget {
                               .retryFailedTask(task.id),
                       icon: const Icon(Icons.refresh_rounded, size: 16),
                       label: Text(l10n.queue_retry),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        minimumSize: Size(
-                          0,
-                          context.interactionPolicy.minimumControlExtent,
-                        ),
-                      ),
                     ),
                   ],
                 ),
@@ -1173,26 +1148,6 @@ class FailedTaskListItem extends ConsumerWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  /// 构建紧凑按钮
-  Widget _buildCompactButton(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required VoidCallback onPressed,
-    required Color color,
-  }) {
-    return TextButton.icon(
-      onPressed: onPressed,
-      icon: Icon(icon, size: 16),
-      label: Text(label),
-      style: TextButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        minimumSize: Size(0, context.interactionPolicy.minimumControlExtent),
-        foregroundColor: color,
       ),
     );
   }

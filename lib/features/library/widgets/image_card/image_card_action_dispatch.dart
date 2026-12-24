@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../core/utils/file_system_error_summary.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import 'image_card_action.dart';
 
 /// Capture the overlay before a menu closes or an action removes its own card.

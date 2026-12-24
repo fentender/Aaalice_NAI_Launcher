@@ -1,8 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/widgets/common/delayed_rich_tooltip.dart';
-import 'package:nai_launcher/shared/widgets/common/rich_tooltip_surface.dart';
+import 'package:nai_launcher/design_system/components/delayed_rich_tooltip.dart';
+import 'package:nai_launcher/design_system/components/rich_tooltip_surface.dart';
 
 void main() {
   testWidgets(

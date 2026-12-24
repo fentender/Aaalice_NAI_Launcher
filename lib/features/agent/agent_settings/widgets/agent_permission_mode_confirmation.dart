@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../settings/providers/share_image_settings_provider.dart';
-import '../../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../../design_system/components/themed_confirm_dialog.dart';
 
 /// 智能体与 MCP 的权限切换入口共用；只有切入全自动需要确认。
 Future<bool> confirmAgentPermissionModeChange({

@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../data/models/gallery/local_image_record.dart';
-import '../../../design_system/local_file_image.dart';
+import '../../../infrastructure/filesystem/local_file_image.dart';
 
 const protectedDragFeedbackMarkerKey = ValueKey<String>(
   'protected-drag-feedback-marker',

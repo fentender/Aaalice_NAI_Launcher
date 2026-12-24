@@ -1810,6 +1810,22 @@ void main() {
           await tester.pump();
           expect(find.text('最多可组合搜索 6 个标签'), findsOneWidget);
           await tester.pump(const Duration(seconds: 4));
+          final fieldContext = tester.element(searchField);
+          final notifier = ProviderScope.containerOf(fieldContext)
+              .read(onlineGalleryNotifierProvider.notifier)
+              as _QuickTagCloudGalleryNotifier;
+          expect(notifier.searchQueries, isEmpty);
+          final clear = find.descendant(
+            of: find.byKey(const ValueKey('online-gallery-primary-search')),
+            matching: find.byTooltip(
+              AppLocalizations.of(fieldContext)!.common_clear,
+            ),
+          );
+          await tester.tap(clear);
+          await tester.pump();
+          expect(tester.widget<TextField>(searchField).controller!.text, isEmpty);
+          expect(find.text('0/6'), findsOneWidget);
+          expect(notifier.searchQueries, ['']);
         }
         expect(find.text('Leaf category'), findsOneWidget);
         expect(find.text('Fallback codex title'), findsNothing);
@@ -2335,6 +2351,7 @@ class _RandomUiGalleryNotifier extends OnlineGalleryNotifier {
 
 class _QuickTagCloudGalleryNotifier extends OnlineGalleryNotifier {
   GallerySourceId? selectedSource;
+  final searchQueries = <String>[];
 
   @override
   OnlineGalleryState build() => const OnlineGalleryState(
@@ -2366,6 +2383,11 @@ class _QuickTagCloudGalleryNotifier extends OnlineGalleryNotifier {
 
   @override
   Future<void> refresh() async {}
+
+  @override
+  Future<void> search(String query) async {
+    searchQueries.add(query);
+  }
 
   @override
   Future<void> setRatings(Set<String> selectedRatings) async {

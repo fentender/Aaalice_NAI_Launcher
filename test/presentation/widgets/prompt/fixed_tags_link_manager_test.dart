@@ -6,7 +6,7 @@ import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_lin
 import 'package:nai_launcher/features/prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/prompt/providers/fixed_tags_provider.dart';
-import 'package:nai_launcher/shared/widgets/common/adaptive_dialog_frame.dart';
+import 'package:nai_launcher/design_system/layouts/adaptive_dialog_frame.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/fixed_tags_link_manager.dart';
 
 void main() {

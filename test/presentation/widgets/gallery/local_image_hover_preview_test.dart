@@ -7,7 +7,7 @@ import 'package:nai_launcher/features/library/cache/local_gallery_thumbnail_prov
 import 'package:nai_launcher/core/utils/byte_format.dart';
 import 'package:nai_launcher/features/library/data/models/gallery/local_image_record.dart';
 import 'package:nai_launcher/features/library/data/models/gallery/nai_image_metadata.dart';
-import 'package:nai_launcher/shared/widgets/common/image_hover_preview.dart';
+import 'package:nai_launcher/design_system/components/image_hover_preview.dart';
 import 'package:nai_launcher/features/library/widgets/gallery/local_image_hover_preview.dart';
 
 void main() {

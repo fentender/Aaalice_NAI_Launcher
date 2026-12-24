@@ -16,7 +16,6 @@ import 'navigation/main_nav_rail.dart';
 import '../routing/app_branch.dart';
 import '../../features/settings/screens/settings/settings_screen.dart';
 import '../../features/settings/widgets/common/update_notice_banner.dart';
-import 'global_status_banners.dart';
 import 'shell_panel_dismiss_scope.dart';
 import 'shell_panels_overlay.dart';
 
@@ -206,29 +205,14 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                     targetWidth: targetWorkspaceWidth,
                     child: Stack(
                       key: const ValueKey('desktop-workspace-stack'),
+                      fit: StackFit.expand,
                       children: [
-                        Column(
+                        Positioned.fill(
                           key: const ValueKey('desktop-primary-workspace'),
-                          children: [
-                            ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxHeight: (constraints.maxHeight * 0.45).clamp(
-                                  0.0,
-                                  360.0,
-                                ),
-                              ),
-                              child: const SingleChildScrollView(
-                                child: GlobalStatusBanners(),
-                              ),
-                            ),
-                            Expanded(
-                              child: AssistantHost(
-                                open: () =>
-                                    _handleAgentNavigation(reveal: true),
-                                child: widget.content,
-                              ),
-                            ),
-                          ],
+                          child: AssistantHost(
+                            open: () => _handleAgentNavigation(reveal: true),
+                            child: widget.content,
+                          ),
                         ),
                         const UpdateNoticeOverlay(),
                         Positioned.fill(

@@ -1,11 +1,11 @@
-import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
+import 'package:nai_launcher/design_system/components/horizontal_action_strip.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../core/editor_state.dart';
 import '../../core/editor_tool_groups.dart';
 import '../../tools/tool_base.dart';
-import '../../../../../../shared/widgets/common/themed_divider.dart';
+import '../../../../../../design_system/components/themed_divider.dart';
 import 'editor_tool_group_section.dart';
 import 'editor_toolbar_flyout.dart';
 import 'editor_toolbar_tools.dart';

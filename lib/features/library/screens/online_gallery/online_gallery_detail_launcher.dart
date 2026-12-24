@@ -25,7 +25,7 @@ import '../../../settings/providers/watermark_settings_provider.dart';
 import '../../services/gallery_prompt_projection_service.dart';
 import '../../services/gallery_media_export_source.dart';
 import '../../../generation/services/generation_prompt_transfer_service.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../queue/widgets/queue/enqueue_result_toast.dart';
 import '../../widgets/online_gallery/gallery_detail_dialog.dart';
 import '../../widgets/online_gallery/gallery_generation_transfer_dialog.dart';

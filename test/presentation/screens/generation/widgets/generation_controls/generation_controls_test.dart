@@ -14,8 +14,8 @@ import 'package:nai_launcher/features/queue/providers/replication_queue_provider
 import 'package:nai_launcher/features/generation/screens/generation/widgets/generation_controls/batch_settings_button.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/generation_controls/generation_controls.dart';
 import 'package:nai_launcher/features/prompt/screens/generation/widgets/generation_controls/random_mode_toggle.dart';
-import 'package:nai_launcher/shared/widgets/common/draggable_number_input.dart';
-import 'package:nai_launcher/shared/widgets/common/surface_ink_well.dart';
+import 'package:nai_launcher/design_system/components/draggable_number_input.dart';
+import 'package:nai_launcher/design_system/components/surface_ink_well.dart';
 import 'package:nai_launcher/features/generation/widgets/generation/auto_save_toggle_chip.dart';
 
 import '../../../../../helpers/ink_expectations.dart';

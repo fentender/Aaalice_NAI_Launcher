@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../agent/agent/resources/agent_chat_resource_reference.dart';
+import '../../../../design_system/collection_controls.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../data/models/fixed_tag/fixed_tag_entry.dart';
 import '../../data/models/fixed_tag/fixed_tag_prompt_type.dart';
@@ -8,8 +9,7 @@ import '../../data/models/tag_library/tag_library_entry.dart';
 import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../providers/fixed_tags_provider.dart';
 import '../../../agent/agent_chat/widgets/agent_resource_drop_region.dart';
-import '../../../../shared/widgets/common/themed_input.dart';
-import '../../../../shared/widgets/common/themed_switch.dart';
+import '../../../../design_system/components/themed_switch.dart';
 import '../tag_library/tag_library_entry_hover_preview.dart';
 import 'fixed_tag_entry_tile.dart';
 import 'fixed_tags_dialog_controller.dart';
@@ -332,21 +332,13 @@ class FixedTagColumn extends StatelessWidget {
       ],
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: ThemedInput(
+        child: CollectionSearchField(
           controller: config.searchController,
-          decoration: InputDecoration(
-            hintText: context.l10n.fixedTags_searchTarget(config.title),
-            prefixIcon: const Icon(Icons.search_rounded, size: 18),
-            suffixIcon: config.hasSearch
-                ? IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 16),
-                    onPressed: () => config.controller.clearSearch(
-                      config.promptType,
-                      searchInList: config.compact,
-                    ),
-                  )
-                : null,
-            isDense: true,
+          hintText: context.l10n.fixedTags_searchTarget(config.title),
+          clearTooltip: context.l10n.fixedTags_clearSearch,
+          onClear: () => config.controller.clearSearch(
+            config.promptType,
+            searchInList: config.compact,
           ),
           onChanged: (value) => config.controller.setSearchQuery(
             config.promptType,

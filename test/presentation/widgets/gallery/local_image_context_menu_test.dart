@@ -6,7 +6,7 @@ import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/library/widgets/image_card/image_card_action.dart';
 import 'package:nai_launcher/features/library/widgets/image_card/image_card_context_menu.dart';
-import 'package:nai_launcher/shared/widgets/common/pro_context_menu.dart';
+import 'package:nai_launcher/design_system/components/pro_context_menu.dart';
 import 'package:nai_launcher/features/library/widgets/gallery/local_image_context_menu.dart';
 
 List<ProMenuItem> menuItems(WidgetTester tester) => tester

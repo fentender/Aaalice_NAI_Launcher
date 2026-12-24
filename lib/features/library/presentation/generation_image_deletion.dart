@@ -8,8 +8,8 @@ import '../../../shared/utils/localization_extension.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../generation/providers/image_generation_provider.dart';
 import '../../generation/utils/asset_protection_guard.dart';
-import '../../../shared/widgets/common/app_toast.dart';
-import '../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../design_system/feedback/app_toast.dart';
+import '../../../design_system/components/themed_confirm_dialog.dart';
 
 /// 只在本次运行内有效，不持久化，也不参与云同步。
 final generationImageDeleteConfirmSkippedProvider =

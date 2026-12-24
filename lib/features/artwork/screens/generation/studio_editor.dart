@@ -1,8 +1,8 @@
 import 'dart:async';
+import 'dart:math' show max;
 import 'package:flutter/foundation.dart' show listEquals;
 import '../../../creation/application/image_workflow_controller.dart';
 import '../../../creation/agent_chat/services/canvas_command.dart';
-import 'dart:math' show max;
 import 'package:flutter/services.dart';
 import '../../creation_store.dart';
 import '../../../../design_system/layouts/adaptive_layout.dart';
@@ -17,6 +17,9 @@ import 'studio_inpaint.dart';
 import 'image_operation.dart';
 import 'version_browser.dart';
 import 'package:flutter/material.dart';
+import '../../../../design_system/collection_controls.dart';
+import '../../../../design_system/components/themed_button.dart';
+import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../design_system/page_top_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../library/presentation/generation_save_service.dart';
@@ -69,24 +72,25 @@ import '../../../agent/agent_chat/widgets/agent_chat_entry_button.dart';
 import 'studio_translations.dart';
 import '../../../model_catalog/model_selection.dart';
 import '../../../model_catalog/model_recommendations.dart';
+import '../../../model_catalog/workflow_definition.dart';
 import '../../../model_catalog/screens/model_candidates.dart';
 import '../../../model_catalog/screens/model_showroom.dart';
 import '../../../agent/agent_chat/providers/agent_chat_notifier.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
 import '../../../creation/domain/creation_parameters.dart';
-import '../../../generation/providers/generation/local_workflow_draft.dart';
-import '../../../generation/providers/generation/lora_suggestions.dart';
+import '../../../creation/presentation/generation_summary.dart';
+import '../../../creation/presentation/generation_action_button.dart';
 import '../../../generation/screens/generation/widgets/creation_controls.dart';
 import '../../../generation/screens/generation/widgets/creation_action_row.dart';
 import '../../../generation/screens/generation/widgets/local_generation_panel.dart';
 import '../../../generation/screens/generation/widgets/parameter_menu.dart';
 import '../../../creation/agent_chat/services/creation_command.dart';
 import '../../../agent/agent_chat/widgets/creation_status.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../prompt/widgets/prompt/add_to_library_dialog.dart';
 import 'studio_canvas_task_status.dart';
 import 'studio_canvas_layout.dart';
-import '../../../../shared/widgets/common/themed_slider.dart';
+import '../../../../design_system/components/themed_slider.dart';
 import 'artwork_viewport.dart';
 import '../../../prompt/widgets/prompt/prompt_weight_editing.dart';
 import '../../../prompt/widgets/prompt/tag_editor_commands.dart';
@@ -917,23 +921,37 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         AppToast.warning(context, l.studio_unavailable);
         return;
       }
-      final summary = _generationSummary(version, pc);
       try {
         boundWorkflow = pc.captureWorkflow(workflow!);
       } on FormatException catch (error) {
         AppToast.warning(context, error.message);
         return;
       }
+      final summary = GenerationSummary.fromWorkflow(
+        workflow: boundWorkflow.model,
+        parameters: version.parameters!,
+        conditions: version.conditions,
+        catalog: pc.models,
+        computer: boundWorkflow.pairing,
+        definitionRevision: boundWorkflow.revision,
+        operation: version.work.operation,
+        strictMask: version.progress?.strict,
+      );
       final proceed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(l.generation_generate),
-          content: Text(
-            [
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 16,
+            children: [
               summary,
               for (final entry in version.effective.fields.asMap().entries)
-                '${scope(entry.key)} · ${side(entry.key)}\n${entry.value.isEmpty ? l.common_emptyValue : entry.value}',
-            ].join('\n\n'),
+                Text(
+                  '${scope(entry.key)} · ${side(entry.key)}\n${entry.value.isEmpty ? l.common_emptyValue : entry.value}',
+                ),
+            ],
           ),
           scrollable: true,
           actions: [
@@ -941,9 +959,9 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
               onPressed: () => Navigator.pop(ctx),
               child: Text(l.common_cancel),
             ),
-            FilledButton(
+            ThemedButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(l.generation_generate),
+              label: Text(l.generation_generate),
             ),
           ],
         ),
@@ -1196,26 +1214,25 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     final hasRecord =
         receipt != null || metadata?.hasData == true || canSaveScheme;
     final params = [
-      if ((receipt?.seed ?? metadata?.seed) case final seed?)
+      if (metadata?.seed case final seed? when receipt?.seed == null)
         '${l.generation_seed} · $seed',
-      if (metadata?.steps case final steps?)
+      if (metadata?.steps case final steps?
+          when receipt?.inputs.containsKey('steps') != true)
         '${l.generation_stepsLabel} · $steps',
-      if (metadata?.sampler case final sampler? when sampler.isNotEmpty)
+      if (metadata?.sampler case final sampler?
+          when sampler.isNotEmpty &&
+              receipt?.inputs.containsKey('sampler') != true)
         '${l.generation_sampler} · $sampler',
     ];
-    showModalBottomSheet<void>(
+    AdaptivePresenter.showPanel<void>(
       context: context,
-      backgroundColor: overlaySurfaceColor(Theme.of(context).colorScheme),
-      useSafeArea: true,
-      builder: (ctx) => SafeArea(
+      useRootNavigator: false,
+      title: l.studio_record,
+      builder: (ctx, scroll) => SelectionArea(
         child: ListView(
-          shrinkWrap: true,
+          controller: scroll,
           padding: const EdgeInsets.all(22),
           children: [
-            Text(
-              l.studio_record,
-              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
-            ),
             Text(
               [
                 if (selected.model.isNotEmpty) selected.model,
@@ -1225,9 +1242,9 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
             if (!hasRecord) Text(l.detail_noMetadata),
             for (final value in params) Text(value),
             if (receipt != null)
-              for (final entry in receipt.inputs.entries)
-                if (receipt.canvas?.bindings.values.contains(entry.key) != true)
-                  SelectableText('${entry.key} · ${entry.value}'),
+              GenerationSummary(
+                data: GenerationSummaryData.fromReceipt(receipt),
+              ),
             if (isPartialInpaint(selected.image)) Text(l.studio_partial),
             if (selected.parent case final parent?) ...[
               const SizedBox(height: 16),
@@ -1265,7 +1282,8 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
                 SelectableText(e.value),
               ],
             if (canSaveScheme)
-              TextButton(
+              ThemedButton(
+                style: ThemedButtonStyle.text,
                 onPressed: () => saveResultAsScheme(
                   ctx,
                   image,
@@ -1274,7 +1292,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
                       .batchFor(image),
                   name: name,
                 ),
-                child: Text(l.scheme_save),
+                label: Text(l.scheme_save),
               ),
           ],
         ),
@@ -1565,17 +1583,12 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
             busy: active || recoveryPending,
             child: recoveryPending
                 ? const LocalCanvasRecoveryActions(compact: true)
-                : CreationSubmitButton(
+                : GenerationActionButton(
                     key: const ValueKey('studio-generate'),
-                    onPressed:
-                        cancel ?? (ready ? () => save(generate: true) : null),
-                    icon: cancel == null
-                        ? Icons.auto_awesome
-                        : Icons.stop_circle_outlined,
-                    label: cancel == null
-                        ? l.generation_generate
-                        : l.common_cancel,
+                    onGenerate: ready ? () => save(generate: true) : null,
+                    onCancel: cancel,
                     busy: active,
+                    compact: true,
                   ),
           ),
           CanvasTaskStatus(
@@ -1621,9 +1634,9 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         theme.textTheme.labelLarge,
       );
       return Scaffold(
-        appBar: PageTopBar.workspace(
+        appBar: PageTopBar.withTitle(
           context: context,
-          toolbarHeight: max(kToolbarHeight, applySize.height + 16),
+          minimumToolbarHeight: applySize.height + 16,
           title: PageTitle(
             isPreset && detail
                 ? groupName(widget.group!)
@@ -1694,8 +1707,6 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
                     ),
               appBar: PageTopBar.workspace(
                 context: context,
-                toolbarHeight:
-                    AppBarTheme.of(context).toolbarHeight ?? kToolbarHeight,
                 bottom: mainEditor && !expanded && !keyboard
                     ? PreferredSize(
                         preferredSize: const Size.fromHeight(44),

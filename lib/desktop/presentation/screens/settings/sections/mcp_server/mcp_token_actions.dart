@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../../infrastructure/storage/secure_storage_unavailable_exception.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../mcp/providers/mcp_server_notifier.dart';
-import '../../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../../design_system/feedback/app_toast.dart';
 
 /// 设置页读取 MCP 令牌；安全存储暂不可用时提示并返回 null
 Future<String?> readMcpTokenOrNotify(BuildContext context, WidgetRef ref) {

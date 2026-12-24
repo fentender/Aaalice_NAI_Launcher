@@ -21,11 +21,11 @@ import 'package:nai_launcher/features/generation/screens/generation/widgets/imag
 import 'package:nai_launcher/features/library/widgets/image_card/draggable_memory_image.dart';
 import 'package:nai_launcher/features/library/widgets/image_card/image_card_actions.dart';
 import 'package:nai_launcher/features/library/widgets/image_card/image_card_generating.dart';
-import 'package:nai_launcher/shared/widgets/common/image_card_hover_motion.dart';
+import 'package:nai_launcher/design_system/components/image_card_hover_motion.dart';
 import 'package:nai_launcher/features/library/widgets/image_card/image_card_stream_preview.dart';
-import 'package:nai_launcher/shared/widgets/common/pro_context_menu.dart';
+import 'package:nai_launcher/design_system/components/pro_context_menu.dart';
 import 'package:nai_launcher/features/library/widgets/image_card/selectable_image_card.dart';
-import 'package:nai_launcher/shared/widgets/common/transparency_background.dart';
+import 'package:nai_launcher/design_system/components/transparency_background.dart';
 
 void main() {
   late Directory hiveTempDir;

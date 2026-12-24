@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../creation/agent_chat/services/canvas_command.dart';
 import 'workspace_assistant.dart';
 import '../../../creation/agent_chat/services/creation_command.dart';

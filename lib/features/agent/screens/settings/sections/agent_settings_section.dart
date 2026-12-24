@@ -1,4 +1,4 @@
-import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
+import 'package:nai_launcher/design_system/components/horizontal_action_strip.dart';
 import 'package:flutter/material.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/provider_icon.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,9 +11,9 @@ import '../../../agent_settings/providers/agent_settings_provider.dart';
 import '../../../agent_settings/widgets/agent_permission_mode_confirmation.dart';
 import '../../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../../prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import '../../../../../design_system/feedback/app_state_view.dart';
-import '../../../../../shared/widgets/common/searchable_model_picker.dart';
+import '../../../../model_catalog/widgets/searchable_model_picker.dart';
 import '../../../../settings/screens/settings/widgets/settings_card.dart';
 import '../../../../settings/screens/settings/widgets/settings_page_layout.dart';
 import '../../../../settings/screens/settings/sections/web_access_settings.dart';

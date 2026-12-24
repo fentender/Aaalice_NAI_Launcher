@@ -1,4 +1,4 @@
-import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
+import 'package:nai_launcher/design_system/components/horizontal_action_strip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../shortcuts/default_shortcuts.dart';
@@ -6,8 +6,10 @@ import '../../../shortcuts/shortcut_config.dart';
 import '../../../shortcuts/shortcut_manager.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../../design_system/layouts/adaptive_presenter.dart';
+import '../../../../../design_system/collection_controls.dart';
+import '../../../../../design_system/feedback/app_state_view.dart';
 import '../../../providers/shortcuts_provider.dart';
-import '../../../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../../../design_system/components/themed_confirm_dialog.dart';
 import '../../../widgets/shortcuts/shortcut_binding_editor.dart';
 import '../../../widgets/shortcuts/shortcut_display_names.dart';
 import '../../../widgets/shortcuts/shortcut_help_dialog.dart';
@@ -76,9 +78,9 @@ class _ShortcutSettingsPanelState extends ConsumerState<ShortcutSettingsPanel> {
     return configAsync.when(
       data: (config) =>
           _buildContent(context, theme, config, bindingsByContext),
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => Center(
-        child: Text(context.l10n.settings_loadFailed(error.toString())),
+      loading: () => AppStateView.loading(title: context.l10n.common_loading),
+      error: (error, _) => AppStateView.error(
+        title: context.l10n.settings_loadFailed(error.toString()),
       ),
     );
   }
@@ -94,19 +96,10 @@ class _ShortcutSettingsPanelState extends ConsumerState<ShortcutSettingsPanel> {
         final compactHeader =
             constraints.maxWidth < 520 ||
             MediaQuery.textScalerOf(context).scale(1) >= 1.6;
-        final searchField = TextField(
+        final searchField = CollectionSearchField(
           controller: _searchController,
-          textAlignVertical: TextAlignVertical.center,
-          decoration: InputDecoration(
-            hintText: context.l10n.shortcut_settings_search,
-            prefixIcon: const Icon(Icons.search, size: 20),
-            isDense: true,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 10,
-            ),
-          ),
+          hintText: context.l10n.shortcut_settings_search,
+          clearTooltip: context.l10n.common_clear,
           onChanged: (value) => setState(() {
             _searchQuery = value.toLowerCase();
           }),

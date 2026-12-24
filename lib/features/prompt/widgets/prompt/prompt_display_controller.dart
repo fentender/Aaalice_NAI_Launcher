@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../shared/widgets/common/themed_text_selection_toolbar.dart';
+import '../../../../design_system/components/themed_text_selection_toolbar.dart';
 import 'prompt_text_projection.dart';
 import 'prompt_text_selection_actions.dart';
 

@@ -2670,6 +2670,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'This tool may read local data, change application state, or incur a charge.';
 
   @override
+  String get agentChat_approvalLockedChanges =>
+      'Changes to locked fields apply once. The fields stay locked.';
+
+  @override
+  String get agentChat_approvalKeepSource =>
+      'Switch to text-to-image and retain the source image on the canvas for later use.';
+
+  @override
   String get agentChat_approvalAllow => 'Allow once';
 
   @override

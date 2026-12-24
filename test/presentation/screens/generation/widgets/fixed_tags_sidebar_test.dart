@@ -28,10 +28,10 @@ import 'package:nai_launcher/features/prompt/providers/tag_library_page_provider
 import 'package:nai_launcher/features/prompt/screens/generation/widgets/fixed_tags_sidebar.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/sidebar_entry_tile.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/sidebar_link_painter.dart';
-import 'package:nai_launcher/design_system/prompt_semantic_colors.dart';
-import 'package:nai_launcher/shared/widgets/common/tile_action_button.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_switch.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
+import 'package:nai_launcher/design_system/theme/prompt_semantic_colors.dart';
+import 'package:nai_launcher/design_system/components/tile_action_button.dart';
+import 'package:nai_launcher/design_system/components/themed_switch.dart';
+import 'package:nai_launcher/design_system/components/themed_input.dart';
 import 'package:nai_launcher/design_system/thumbnail_display.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/translated_tag_text.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/fixed_tag_edit_dialog.dart';
@@ -2520,8 +2520,9 @@ void main() {
       );
       await _pumpSidebar(tester, storage);
 
-      final addMenu = find.byWidgetPredicate(
-        (widget) => widget is PopupMenuButton && widget.tooltip == '添加',
+      final addMenu = find.descendant(
+        of: find.byKey(const ValueKey('fixed-tags-top-card')),
+        matching: find.byTooltip('添加'),
       );
       await tester.tap(addMenu);
       await tester.pumpAndSettle();

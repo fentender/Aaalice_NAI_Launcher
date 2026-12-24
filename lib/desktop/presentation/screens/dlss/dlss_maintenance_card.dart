@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
 import '../../providers/dlss_provider.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../../features/settings/screens/settings/widgets/settings_card.dart';
 import 'dlss_enhancement_panel.dart';
 

@@ -6,12 +6,12 @@ import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import '../../../../data/models/prompt/time_condition.dart';
 import '../../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../../../shared/utils/single_line_text_width.dart';
-import '../../../../../../shared/widgets/common/elevated_card.dart';
-import '../../../../../../shared/widgets/common/surface_ink_well.dart';
+import '../../../../../../design_system/components/elevated_card.dart';
+import '../../../../../../design_system/components/surface_ink_well.dart';
 import '../diy_panel_header.dart';
 import '../diy_section_card.dart';
 import '../diy_switch_card.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_form_input.dart';
+import 'package:nai_launcher/design_system/components/themed_form_input.dart';
 
 /// 时间条件面板：词组只在指定的日期范围内参与抽取
 class TimeConditionPanel extends StatefulWidget {

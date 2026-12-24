@@ -12,7 +12,7 @@ import 'package:nai_launcher/features/agent/agent_settings/providers/agent_promp
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
-import 'package:nai_launcher/shared/widgets/common/app_toast.dart';
+import 'package:nai_launcher/design_system/feedback/app_toast.dart';
 
 class AgentProfileActions extends ConsumerStatefulWidget {
   const AgentProfileActions({super.key});

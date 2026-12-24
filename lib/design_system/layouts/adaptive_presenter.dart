@@ -41,109 +41,59 @@ class AdaptivePresenter {
     bool restoreFocus = true,
     bool showHeader = true,
     bool headerScrollsWithContent = false,
-  }) async {
+    bool useRootNavigator = true,
+  }) {
     assert(!showHeader || title != null || titleBuilder != null);
     final metrics = context.adaptiveWindow;
     final resolvedTitleBuilder =
         titleBuilder ??
         (context) =>
             Text(title!, style: Theme.of(context).textTheme.titleLarge);
-    final previousFocus = restoreFocus
-        ? FocusManager.instance.primaryFocus
-        : null;
-    if (!metrics.isCompact) {
-      final result = await _showCenteredForm<T>(
-        context: context,
-        titleBuilder: resolvedTitleBuilder,
-        builder: builder,
-        width: dialogWidth ?? defaultDialogWidth,
-        maxHeight: maxCenteredHeight,
-        barrierDismissible: barrierDismissible,
-        requestFocus: requestFocus,
-        showHeader: showHeader,
-        hostHeaderInContent: headerScrollsWithContent,
-      );
-      if (restoreFocus && context.mounted && previousFocus?.context != null) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (previousFocus!.context != null && previousFocus.canRequestFocus) {
-            previousFocus.requestFocus();
-          }
-        });
-      }
-      return result;
-    }
-    final result = await _showBottomForm<T>(
-      context: context,
-      titleBuilder: resolvedTitleBuilder,
-      builder: builder,
-      maxHeight: maxCenteredHeight,
-      expand: expandCompact,
-      barrierDismissible: barrierDismissible,
-      requestFocus: requestFocus,
-      showHeader: showHeader,
-      hostHeaderInContent: headerScrollsWithContent,
-    );
-    if (restoreFocus && context.mounted && previousFocus?.context != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (previousFocus!.context != null && previousFocus.canRequestFocus) {
-          previousFocus.requestFocus();
-        }
-      });
-    }
-    return result;
-  }
-
-  static Future<T?> _showBottomForm<T>({
-    required BuildContext context,
-    required WidgetBuilder titleBuilder,
-    required AdaptivePanelBuilder builder,
-    required bool barrierDismissible,
-    required bool requestFocus,
-    required bool showHeader,
-    required bool expand,
-    required bool hostHeaderInContent,
-    double? maxHeight,
-  }) {
-    final motion = Theme.of(context).appTheme;
-    return showModalBottomSheet<T>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      isDismissible: barrierDismissible,
-      enableDrag: barrierDismissible,
-      requestFocus: requestFocus,
-      backgroundColor: Colors.transparent,
-      barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.4),
-      builder: (sheetContext) {
-        final viewInset = _activeRouteViewInsetBottom(sheetContext);
-        return AnimatedPadding(
-          duration: _keyboardInsetDuration(sheetContext, motion),
-          curve: motion.standardCurve,
-          padding: EdgeInsets.only(bottom: viewInset),
-          child: expand
-              ? DraggableScrollableSheet(
-                  expand: false,
-                  initialChildSize: 1,
-                  minChildSize: 0.5,
-                  maxChildSize: 1,
-                  builder: (context, scrollController) => _PanelSurface(
-                    titleBuilder: titleBuilder,
-                    scrollController: scrollController,
-                    showHeader: showHeader,
-                    hostHeaderInContent: hostHeaderInContent,
-                    child: builder(context, scrollController),
-                  ),
-                )
-              : _BottomFormPanel(
-                  titleBuilder: titleBuilder,
-                  builder: builder,
-                  showHeader: showHeader,
-                  hostHeaderInContent: hostHeaderInContent,
-                  maxHeight: maxHeight,
-                ),
-        );
-      },
+    return _withRestoredFocus<T>(
+      context,
+      restore: restoreFocus,
+      present: () => metrics.isCompact
+          ? _showSheet<T>(
+              context: context,
+              useRootNavigator: useRootNavigator,
+              barrierDismissible: barrierDismissible,
+              allowDragDismissal: barrierDismissible,
+              requestFocus: requestFocus,
+              builder: (context) => expandCompact
+                  ? DraggableScrollableSheet(
+                      expand: false,
+                      initialChildSize: 1,
+                      minChildSize: 0.5,
+                      maxChildSize: 1,
+                      shouldCloseOnMinExtent: barrierDismissible,
+                      builder: (context, scrollController) => _PanelSurface(
+                        titleBuilder: resolvedTitleBuilder,
+                        scrollController: scrollController,
+                        showHeader: showHeader,
+                        hostHeaderInContent: headerScrollsWithContent,
+                        child: builder(context, scrollController),
+                      ),
+                    )
+                  : _BottomFormPanel(
+                      titleBuilder: resolvedTitleBuilder,
+                      builder: builder,
+                      showHeader: showHeader,
+                      hostHeaderInContent: headerScrollsWithContent,
+                      maxHeight: maxCenteredHeight,
+                    ),
+            )
+          : _showCenteredForm<T>(
+              context: context,
+              titleBuilder: resolvedTitleBuilder,
+              builder: builder,
+              width: dialogWidth ?? defaultDialogWidth,
+              maxHeight: maxCenteredHeight,
+              barrierDismissible: barrierDismissible,
+              requestFocus: requestFocus,
+              showHeader: showHeader,
+              useRootNavigator: useRootNavigator,
+              hostHeaderInContent: headerScrollsWithContent,
+            ),
     );
   }
 
@@ -160,7 +110,8 @@ class AdaptivePresenter {
     bool barrierDismissible = true,
     bool requestFocus = true,
     bool restoreFocus = true,
-  }) async {
+    bool useRootNavigator = true,
+  }) {
     final metrics = context.adaptiveWindow;
     if (!metrics.isExpandedOrWider) {
       final motion = Theme.of(context).appTheme;
@@ -176,6 +127,7 @@ class AdaptivePresenter {
         requestFocus: requestFocus,
         restoreFocus: restoreFocus,
         showHeader: false,
+        useRootNavigator: useRootNavigator,
         sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
             ? AnimationStyle.noAnimation
             : AnimationStyle(
@@ -184,28 +136,21 @@ class AdaptivePresenter {
               ),
       );
     }
-
-    final previousFocus = restoreFocus
-        ? FocusManager.instance.primaryFocus
-        : null;
-    final result = await _showCenteredForm<T>(
-      context: context,
-      titleBuilder: (_) => const SizedBox.shrink(),
-      builder: builder,
-      width: width ?? defaultDialogWidth,
-      maxHeight: maxCenteredHeight,
-      barrierDismissible: barrierDismissible,
-      requestFocus: requestFocus,
-      showHeader: false,
+    return _withRestoredFocus<T>(
+      context,
+      restore: restoreFocus,
+      present: () => _showCenteredForm<T>(
+        context: context,
+        titleBuilder: (_) => const SizedBox.shrink(),
+        builder: builder,
+        width: width ?? defaultDialogWidth,
+        maxHeight: maxCenteredHeight,
+        barrierDismissible: barrierDismissible,
+        requestFocus: requestFocus,
+        showHeader: false,
+        useRootNavigator: useRootNavigator,
+      ),
     );
-    if (restoreFocus && context.mounted && previousFocus?.context != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (previousFocus!.context != null && previousFocus.canRequestFocus) {
-          previousFocus.requestFocus();
-        }
-      });
-    }
-    return result;
   }
 
   /// Presents auxiliary content as a bottom sheet on compact panes and as an
@@ -230,76 +175,119 @@ class AdaptivePresenter {
     bool useRootNavigator = true,
     bool headerScrollsWithContent = false,
     AnimationStyle? sheetAnimationStyle,
-  }) async {
+  }) {
     assert(!showHeader || title != null || titleBuilder != null);
     final resolvedTitleBuilder =
         titleBuilder ??
         (context) =>
             Text(title!, style: Theme.of(context).textTheme.titleLarge);
     final metrics = context.adaptiveWindow;
-    final previousFocus = restoreFocus
-        ? FocusManager.instance.primaryFocus
-        : null;
-    final Future<T?> presentation;
-    if (metrics.isExpandedOrWider) {
-      presentation = _showCenteredForm<T>(
-        context: context,
-        titleBuilder: resolvedTitleBuilder,
-        builder: builder,
-        width: dialogWidth ?? defaultDialogWidth,
-        barrierDismissible: barrierDismissible,
-        requestFocus: requestFocus,
-        showHeader: showHeader,
-        useRootNavigator: useRootNavigator,
-        hostHeaderInContent: headerScrollsWithContent,
-      );
-    } else {
-      final motion = Theme.of(context).appTheme;
-      presentation = showModalBottomSheet<T>(
-        context: context,
-        useRootNavigator: useRootNavigator,
-        anchorPoint: Offset(metrics.size.width - 1, metrics.size.height - 1),
-        isScrollControlled: true,
-        useSafeArea: true,
-        isDismissible: barrierDismissible,
-        enableDrag: allowDragDismissal,
-        requestFocus: requestFocus,
-        backgroundColor: Colors.transparent,
-        barrierColor: Theme.of(
-          context,
-        ).colorScheme.scrim.withValues(alpha: 0.4),
-        sheetAnimationStyle: sheetAnimationStyle,
-        builder: (sheetContext) => AnimatedPadding(
-          duration: _keyboardInsetDuration(sheetContext, motion),
-          curve: motion.standardCurve,
-          padding: EdgeInsets.only(
-            bottom: _activeRouteViewInsetBottom(sheetContext),
-          ),
-          child: DraggableScrollableSheet(
-            expand: false,
-            initialChildSize: initialChildSize,
-            minChildSize: minChildSize,
-            maxChildSize: maxChildSize,
-            snap: true,
-            snapSizes: initialChildSize == maxChildSize
-                ? [maxChildSize]
-                : [initialChildSize, maxChildSize],
-            builder: (context, scrollController) => _PanelSurface(
+    return _withRestoredFocus<T>(
+      context,
+      restore: restoreFocus,
+      present: () => metrics.isExpandedOrWider
+          ? _showCenteredForm<T>(
+              context: context,
               titleBuilder: resolvedTitleBuilder,
-              scrollController: scrollController,
+              builder: builder,
+              width: dialogWidth ?? defaultDialogWidth,
+              barrierDismissible: barrierDismissible,
+              requestFocus: requestFocus,
               showHeader: showHeader,
+              useRootNavigator: useRootNavigator,
               hostHeaderInContent: headerScrollsWithContent,
-              child: builder(context, scrollController),
+            )
+          : _showSheet<T>(
+              context: context,
+              useRootNavigator: useRootNavigator,
+              anchorPoint: Offset(
+                metrics.paneSize.width - 1,
+                metrics.paneSize.height - 1,
+              ),
+              barrierDismissible: barrierDismissible,
+              allowDragDismissal: allowDragDismissal,
+              requestFocus: requestFocus,
+              animationStyle: sheetAnimationStyle,
+              builder: (context) => DraggableScrollableSheet(
+                expand: false,
+                initialChildSize: initialChildSize,
+                minChildSize: minChildSize,
+                maxChildSize: maxChildSize,
+                shouldCloseOnMinExtent: allowDragDismissal,
+                snap: true,
+                snapSizes: initialChildSize == maxChildSize
+                    ? [maxChildSize]
+                    : [initialChildSize, maxChildSize],
+                builder: (context, scrollController) => _PanelSurface(
+                  titleBuilder: resolvedTitleBuilder,
+                  scrollController: scrollController,
+                  showHeader: showHeader,
+                  hostHeaderInContent: headerScrollsWithContent,
+                  child: builder(context, scrollController),
+                ),
+              ),
             ),
-          ),
-        ),
-      );
-    }
+    );
+  }
 
-    final result = await presentation;
-    if (restoreFocus && context.mounted && previousFocus?.context != null) {
+  /// 关闭当前弹层后才开始下一项需要导航或焦点的操作。
+  static Future<bool> dismiss<T extends Object?>(
+    BuildContext panelContext, [
+    T? result,
+  ]) async {
+    final route = ModalRoute.of(panelContext)!;
+    if (!route.isCurrent) return false;
+    route.navigator!.pop<T>(result);
+    await route.completed;
+    return true;
+  }
+
+  static Future<T?> _showSheet<T>({
+    required BuildContext context,
+    required bool useRootNavigator,
+    required bool barrierDismissible,
+    required bool allowDragDismissal,
+    required bool requestFocus,
+    required WidgetBuilder builder,
+    Offset? anchorPoint,
+    AnimationStyle? animationStyle,
+  }) {
+    return showModalBottomSheet<T>(
+      context: context,
+      useRootNavigator: useRootNavigator,
+      anchorPoint: anchorPoint,
+      isScrollControlled: true,
+      useSafeArea: true,
+      isDismissible: barrierDismissible,
+      enableDrag: allowDragDismissal,
+      requestFocus: requestFocus,
+      backgroundColor: Colors.transparent,
+      barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.4),
+      sheetAnimationStyle: animationStyle,
+      builder: (context) => _PanelKeyboardInset(child: builder(context)),
+    );
+  }
+
+  /// 键盘焦点返回到打开弹层的位置。调用方已打开其他路由时交给新路由。
+  static Future<T?> _withRestoredFocus<T>(
+    BuildContext context, {
+    required bool restore,
+    required Future<T?> Function() present,
+  }) async {
+    final previousFocus = restore ? FocusManager.instance.primaryFocus : null;
+    final opener = ModalRoute.of(context);
+    final result = await present();
+    if (context.mounted && previousFocus?.context != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (previousFocus!.context != null && previousFocus.canRequestFocus) {
+        if (!context.mounted ||
+            opener?.isCurrent == false ||
+            previousFocus!.context == null ||
+            !previousFocus.canRequestFocus) {
+          return;
+        }
+        final currentScope = FocusManager.instance.primaryFocus?.enclosingScope;
+        if (currentScope == null ||
+            currentScope == previousFocus.enclosingScope) {
           previousFocus.requestFocus();
         }
       });
@@ -435,15 +423,15 @@ class _CenteredFormPanelState extends State<_CenteredFormPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final motion = Theme.of(context).appTheme;
-    final size = MediaQuery.sizeOf(context);
-    return AnimatedPadding(
-      duration: _keyboardInsetDuration(context, motion),
-      curve: motion.standardCurve,
-      padding: EdgeInsets.only(bottom: _activeRouteViewInsetBottom(context)),
+    return _PanelKeyboardInset(
       child: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
+            final paneWidth = MediaQuery.sizeOf(context).width;
+            final maxPanelWidth = math.min(
+              constraints.maxWidth,
+              math.max(320.0, paneWidth * 0.9),
+            );
             final maxPanelHeight = math.min(
               math.max(0.0, constraints.maxHeight - 32),
               widget.maxHeight ?? double.infinity,
@@ -458,7 +446,7 @@ class _CenteredFormPanelState extends State<_CenteredFormPanel> {
             );
             return Center(
               child: SizedBox(
-                width: widget.width.clamp(320, size.width * 0.9).toDouble(),
+                width: math.min(math.max(320.0, widget.width), maxPanelWidth),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxHeight: maxPanelHeight),
                   child: panel,
@@ -508,23 +496,29 @@ class _PanelHeader extends StatelessWidget {
   }
 }
 
-Duration _keyboardInsetDuration(
-  BuildContext context,
-  AppThemeExtension motion,
-) {
-  // Android 已逐帧报告键盘高度。与 EditableText 同帧调整视口，避免光标滚动
-  // 和选择菜单定位完成后，面板仍在缩小。
-  if (Theme.of(context).platform == TargetPlatform.android ||
-      MediaQuery.disableAnimationsOf(context)) {
-    return Duration.zero;
-  }
-  return motion.fastDuration;
-}
+class _PanelKeyboardInset extends StatelessWidget {
+  const _PanelKeyboardInset({required this.child});
 
-double _activeRouteViewInsetBottom(BuildContext context) {
-  final route = ModalRoute.of(context);
-  if (route != null && !route.isCurrent) return 0;
-  return MediaQuery.viewInsetsOf(context).bottom;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final motion = theme.appTheme;
+    // Android 逐帧报告键盘高度，面板要与 EditableText 同帧更新视口。
+    final followSystem =
+        theme.platform == TargetPlatform.android ||
+        MediaQuery.disableAnimationsOf(context);
+    final bottom = ModalRoute.isCurrentOf(context) == false
+        ? 0.0
+        : MediaQuery.viewInsetsOf(context).bottom;
+    return AnimatedPadding(
+      duration: followSystem ? Duration.zero : motion.fastDuration,
+      curve: motion.standardCurve,
+      padding: EdgeInsets.only(bottom: bottom),
+      child: child,
+    );
+  }
 }
 
 class _PanelSurface extends StatelessWidget {

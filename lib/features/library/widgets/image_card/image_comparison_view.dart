@@ -8,13 +8,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/widgets/common/drag_claim_notification.dart';
-import '../../../../shared/widgets/common/image_card_frame.dart';
-import '../../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../../design_system/components/image_card_frame.dart';
+import '../../../../design_system/components/image_viewport_surface.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../generation/utils/nai_resolution_adapter.dart';
 import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../../settings/providers/image_comparison_preferences_provider.dart';
-import '../../../../shared/widgets/common/image_comparison_toolbar.dart';
+import '../../../../design_system/components/image_comparison_toolbar.dart';
 
 /// Synchronized before/after image comparison with a draggable divider.
 class ImageComparisonView extends ConsumerStatefulWidget {

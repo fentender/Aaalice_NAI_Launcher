@@ -16,7 +16,7 @@ import '../../../../shared/utils/internal_drag_protocol.dart';
 import 'image_card_actions.dart';
 
 import '../../../../shared/selection/card_selection.dart';
-import '../../../../shared/selection/card_selection_scope.dart';
+import '../../../../design_system/components/card_selection_scope.dart';
 import '../../../../app/composition/drag/card_image_drag_factory.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import 'card_drag_source.dart';

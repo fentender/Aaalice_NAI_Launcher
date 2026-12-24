@@ -17,7 +17,7 @@ import '../../utils/local_gallery_metadata_resolver.dart';
 import 'local_image_card_3d.dart';
 import '../image_detail/image_detail_viewer.dart';
 import '../image_detail/image_detail_data.dart';
-import '../../../../shared/widgets/common/shimmer_skeleton.dart';
+import '../../../../design_system/feedback/shimmer_skeleton.dart';
 import 'gallery_grid.dart';
 import 'gallery_state_views.dart';
 import 'grouped_gallery_card.dart';

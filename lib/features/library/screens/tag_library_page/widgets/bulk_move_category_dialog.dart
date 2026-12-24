@@ -4,7 +4,7 @@ import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import '../../../../prompt/data/models/tag_library/tag_library_category.dart';
 import '../../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../../design_system/layouts/window_size_class.dart';
-import '../../../../../shared/widgets/common/adaptive_dialog_frame.dart';
+import '../../../../../design_system/layouts/adaptive_dialog_frame.dart';
 
 /// 批量转移分类对话框
 class BulkMoveCategoryDialog extends StatelessWidget {

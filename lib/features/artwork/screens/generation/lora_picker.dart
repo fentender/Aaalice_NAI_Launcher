@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../design_system/collection_controls.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../infrastructure/gateway/local_composition.dart';
@@ -37,7 +38,14 @@ class _LoraPicker extends StatefulWidget {
 }
 
 class _LoraPickerState extends State<_LoraPicker> {
+  final _search = TextEditingController();
   String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -53,11 +61,11 @@ class _LoraPickerState extends State<_LoraPicker> {
       children: [
         Padding(
           padding: const EdgeInsets.all(12),
-          child: TextField(
-            decoration: InputDecoration(
-              labelText: l.registry_searchLora,
-              prefixIcon: const Icon(Icons.search),
-            ),
+          child: CollectionSearchField(
+            labelText: l.registry_searchLora,
+            hintText: l.registry_searchLora,
+            clearTooltip: l.common_clear,
+            controller: _search,
             onChanged: (value) =>
                 setState(() => _query = value.trim().toLowerCase()),
           ),

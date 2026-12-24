@@ -1120,6 +1120,8 @@
     }
   },
   "agentChat_approvalDescription": "此工具會讀取本機資料、修改應用程式狀態或產生費用。",
+  "agentChat_approvalLockedChanges": "本次將變更鎖定項目，變更後仍維持鎖定。",
+  "agentChat_approvalKeepSource": "本次改用純文生圖，仍會保留畫布原圖，可恢復使用。",
   "agentChat_approvalAllow": "允許一次",
   "agentChat_approvalDeny": "拒絕",
   "mcpApproval_title": "外部智慧體 {client} 請求授權",

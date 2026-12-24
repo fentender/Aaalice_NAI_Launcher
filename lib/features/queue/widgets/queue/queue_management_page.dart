@@ -6,16 +6,18 @@ import 'package:nai_launcher/features/queue/data/models/queue/replication_task.d
 import 'package:nai_launcher/l10n/app_localizations.dart';
 
 import '../../../../design_system/page_top_bar.dart';
+import '../../../../design_system/components/compact_icon_button.dart';
+import '../../../../design_system/components/themed_button.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../design_system/layouts/window_size_class.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../providers/queue_execution_provider.dart';
 import '../../providers/replication_queue_provider.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../../design_system/feedback/app_state_view.dart';
 import '../../../../shared/utils/single_line_text_width.dart';
-import '../../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../../design_system/components/themed_confirm_dialog.dart';
 import 'enqueue_result_toast.dart';
 import 'execution_stats_panel.dart';
 import 'task_list_item.dart';
@@ -63,7 +65,7 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
         .toDouble();
 
     return Scaffold(
-      appBar: PageTopBar.workspace(
+      appBar: PageTopBar.withTitle(
         context: context,
         title: PageTitle(l10n.queue_management),
         centerTitle: false,
@@ -167,25 +169,13 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
     required VoidCallback? onPressed,
     bool isHighlighted = false,
   }) {
-    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
-      child: IconButton(
-        icon: Icon(
-          icon,
-          color: isHighlighted
-              ? theme.colorScheme.primary
-              : onPressed == null
-              ? theme.disabledColor
-              : null,
-        ),
+      child: CompactIconButton(
+        icon: icon,
         tooltip: tooltip,
         onPressed: onPressed,
-        style: IconButton.styleFrom(
-          backgroundColor: isHighlighted
-              ? theme.colorScheme.primaryContainer.withValues(alpha: 0.5)
-              : null,
-        ),
+        isActive: isHighlighted,
       ),
     );
   }
@@ -359,7 +349,7 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
             .read(replicationQueueNotifierProvider.notifier)
             .exitSelectionMode(),
       ),
-      FilledButton.icon(
+      ThemedButton(
         onPressed: queueState.selectedCount == 0
             ? null
             : () => ref
@@ -367,23 +357,14 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
                   .pinSelectedToTop(),
         icon: const Icon(Icons.vertical_align_top_rounded, size: 16),
         label: Text(l10n.queue_pinToTop),
-        style: FilledButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          minimumSize: Size(0, interactionPolicy.minimumControlExtent),
-        ),
       ),
-      FilledButton.tonalIcon(
+      ThemedButton(
+        style: ThemedButtonStyle.destructive,
         onPressed: queueState.selectedCount == 0
             ? null
             : _confirmDeleteSelected,
         icon: const Icon(Icons.delete_rounded, size: 16),
         label: Text(l10n.queue_delete),
-        style: FilledButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          minimumSize: Size(0, interactionPolicy.minimumControlExtent),
-          backgroundColor: Colors.red.withValues(alpha: 0.12),
-          foregroundColor: Colors.red,
-        ),
       ),
     ];
 
@@ -422,14 +403,10 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
     required String label,
     required VoidCallback onPressed,
   }) {
-    final interactionPolicy = context.interactionPolicy;
-    return TextButton(
+    return ThemedButton(
       onPressed: onPressed,
-      style: TextButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        minimumSize: Size(0, interactionPolicy.minimumControlExtent),
-      ),
-      child: Text(label),
+      style: ThemedButtonStyle.text,
+      label: Text(label),
     );
   }
 

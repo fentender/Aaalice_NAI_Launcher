@@ -11,13 +11,13 @@ import '../../../data/models/tag_library/tag_library_entry.dart';
 import '../../../data/services/tag_library_import_planner.dart';
 import '../../../data/services/tag_library_io_service.dart';
 import '../../../../../design_system/layouts/adaptive_presenter.dart';
-import '../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../providers/tag_library_page_provider.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
-import '../../../../../shared/widgets/common/menu_action_label.dart';
-import '../../../../../shared/widgets/common/surface_ink_well.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
+import '../../../../../design_system/components/compact_icon_button.dart';
+import '../../../../../design_system/components/local_menu_anchor.dart';
+import '../../../../../design_system/components/surface_ink_well.dart';
 import '../../../widgets/prompt/translated_tag_text.dart';
-import '../../../../../shared/widgets/library_export/library_selection_controller.dart';
+import 'library_export/library_selection_controller.dart';
 
 /// 导入对话框
 class ImportDialog extends ConsumerStatefulWidget {
@@ -96,7 +96,7 @@ class _ImportDialogState extends ConsumerState<ImportDialog> {
             Text(
               _progressMessage,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.outline,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -193,7 +193,7 @@ class _ImportDialogState extends ConsumerState<ImportDialog> {
                   Text(
                     context.l10n.tagLibrary_zipFileHint,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.outline,
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -456,6 +456,7 @@ class _ImportDialogState extends ConsumerState<ImportDialog> {
         children: [
           Checkbox(value: isSelected, onChanged: onChanged),
           Expanded(
+            flex: 2,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -473,7 +474,7 @@ class _ImportDialogState extends ConsumerState<ImportDialog> {
                       subtitle,
                       selectable: false,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.outline,
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                       maxLines: 1,
                     )
@@ -483,7 +484,7 @@ class _ImportDialogState extends ConsumerState<ImportDialog> {
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: isConflict
                             ? theme.colorScheme.tertiary
-                            : theme.colorScheme.outline,
+                            : theme.colorScheme.onSurfaceVariant,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -492,7 +493,9 @@ class _ImportDialogState extends ConsumerState<ImportDialog> {
             ),
           ),
           if (isConflict && onResolutionChanged != null)
-            _buildResolutionSwitch(theme, resolution, onResolutionChanged)
+            Flexible(
+              child: _buildResolutionSwitch(resolution, onResolutionChanged),
+            )
           else
             const SizedBox(width: 8),
         ],
@@ -501,84 +504,36 @@ class _ImportDialogState extends ConsumerState<ImportDialog> {
   }
 
   Widget _buildResolutionSwitch(
-    ThemeData theme,
     ConflictResolution currentResolution,
     ValueChanged<ConflictResolution> onChanged,
   ) {
-    PopupMenuItem<ConflictResolution> option(
-      ConflictResolution value,
-      IconData icon,
-      String label,
-    ) {
-      final selected = currentResolution == value;
-      return PopupMenuItem(
-        value: value,
-        child: MenuActionLabel(
-          leading: Icon(icon),
-          label: label,
-          color: selected ? theme.colorScheme.primary : null,
-          fontWeight: selected ? FontWeight.w600 : null,
-        ),
-      );
-    }
-
-    return PopupMenuButton<ConflictResolution>(
-      tooltip: context.l10n.tagLibrary_conflictResolutionTooltip,
-      initialValue: currentResolution,
-      onSelected: onChanged,
-      itemBuilder: (context) => [
-        option(
+    return LocalMenuAnchor.snapshot(
+      menuChildren: [
+        for (final value in const [
           ConflictResolution.skip,
-          Icons.skip_next,
-          context.l10n.common_skip,
-        ),
-        option(
           ConflictResolution.rename,
-          Icons.edit,
-          context.l10n.common_rename,
-        ),
-        option(
           ConflictResolution.overwrite,
-          Icons.sync,
-          context.l10n.common_replace,
-        ),
+        ])
+          MenuItemButton(
+            leadingIcon: Icon(_getResolutionIcon(value)),
+            trailingIcon: value == currentResolution
+                ? const Icon(Icons.check_rounded)
+                : null,
+            onPressed: () => onChanged(value),
+            child: Semantics(
+              selected: value == currentResolution,
+              child: Text(_getResolutionLabel(value)),
+            ),
+          ),
       ],
-      child: Container(
-        constraints: BoxConstraints(
-          minHeight: context.interactionPolicy.shouldExposeTouchAlternatives
-              ? 48
-              : 0,
-        ),
-        margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.tertiaryContainer.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              _getResolutionIcon(currentResolution),
-              size: 14,
-              color: theme.colorScheme.tertiary,
-            ),
-            const SizedBox(width: 4),
-            Text(
-              _getResolutionLabel(currentResolution),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.tertiary,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              Icons.arrow_drop_down,
-              size: 16,
-              color: theme.colorScheme.tertiary,
-            ),
-          ],
-        ),
+      builder: (_, controller, _) => CompactIconButton(
+        icon: _getResolutionIcon(currentResolution),
+        label: _getResolutionLabel(currentResolution),
+        trailingIcon: Icons.arrow_drop_down_rounded,
+        tooltip: context.l10n.tagLibrary_conflictResolutionTooltip,
+        isActive: true,
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
       ),
     );
   }
@@ -792,7 +747,10 @@ class _InfoRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: TextStyle(color: theme.colorScheme.outline)),
+          Text(
+            label,
+            style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+          ),
           Text(value, style: const TextStyle(fontWeight: FontWeight.w500)),
         ],
       ),

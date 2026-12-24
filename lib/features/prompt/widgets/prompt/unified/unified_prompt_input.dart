@@ -10,7 +10,7 @@ import '../../../prompt_assistant/providers/prompt_assistant_config_provider.dar
 import '../../../prompt_assistant/providers/prompt_assistant_history_provider.dart';
 import '../../../../generation/providers/generation/generation_settings_notifiers.dart';
 import '../../../../settings/providers/prompt_editor_preferences_provider.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import '../comfyui_import_wrapper.dart';
 import '../nai_syntax_controller.dart';
 import 'prompt_search_session.dart';

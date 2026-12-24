@@ -5,7 +5,7 @@ import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 
 import '../../../core/utils/app_logger.dart';
 import '../../../shared/utils/localization_extension.dart';
-import '../../../shared/widgets/common/app_toast.dart';
+import '../../../design_system/feedback/app_toast.dart';
 import '../../../app/composition/drag/card_drag_resource.dart';
 import '../../../shared/utils/card_drag_format.dart';
 import '../../../shared/utils/native_drop_callback.dart';

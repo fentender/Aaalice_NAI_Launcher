@@ -10,11 +10,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/core/utils/image_share_sanitizer.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_stream_chunk.dart';
-import 'package:nai_launcher/shared/widgets/common/decoded_memory_image.dart';
+import 'package:nai_launcher/shared/image/decoded_memory_image.dart';
 import 'package:nai_launcher/features/library/widgets/image_card/draggable_memory_image.dart';
 import 'package:nai_launcher/features/library/widgets/image_card/image_card_stream_preview.dart';
 import 'package:nai_launcher/features/library/widgets/image_card/selectable_image_card.dart';
-import 'package:nai_launcher/shared/widgets/common/transparency_background.dart';
+import 'package:nai_launcher/design_system/components/transparency_background.dart';
 import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 
 void main() {

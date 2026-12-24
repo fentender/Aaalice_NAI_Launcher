@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../shared/widgets/common/menu_action_label.dart';
+import '../../../../../design_system/components/menu_action_label.dart';
 
 /// 质量词与 UC 预设菜单的单选项：前导勾选槽常驻，选中项强调。
 class PresetOptionMenuLabel extends StatelessWidget {

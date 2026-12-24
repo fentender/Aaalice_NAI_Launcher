@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 
+import 'components/input_surface_container.dart';
+import 'components/themed_text_selection_toolbar.dart';
 import 'layouts/interaction_policy.dart';
-import 'theme/theme_extension.dart';
-import '../shared/widgets/common/input_surface_container.dart';
+import 'theme/core/legible_color.dart';
+import 'theme/design_tokens.dart';
+import 'theme/semantic_theme.dart';
 
 class CollectionSearchField extends StatelessWidget {
   const CollectionSearchField({
     super.key,
     required this.hintText,
-    required this.onChanged,
+    this.onChanged,
     this.labelText,
     this.controller,
     this.focusNode,
@@ -17,11 +20,17 @@ class CollectionSearchField extends StatelessWidget {
     this.clearTooltip,
     this.clearButtonKey,
     this.onClear,
-  });
+    this.leadingIcon = Icons.search_rounded,
+    this.trailingBuilder,
+    this.embedded = false,
+    this.leadingConstraints,
+    this.trailingConstraints,
+    this.textInputAction = TextInputAction.search,
+  }) : assert(trailingBuilder == null || controller != null);
 
   final String hintText;
   final String? labelText;
-  final ValueChanged<String> onChanged;
+  final ValueChanged<String>? onChanged;
   final TextEditingController? controller;
   final FocusNode? focusNode;
   final bool autofocus;
@@ -29,6 +38,16 @@ class CollectionSearchField extends StatelessWidget {
   final String? clearTooltip;
   final Key? clearButtonKey;
   final VoidCallback? onClear;
+  final IconData leadingIcon;
+
+  /// 搜索来源的附加信息由调用方提供，公共组件负责排列和清除按钮。
+  final Widget Function(BuildContext, TextEditingValue)? trailingBuilder;
+
+  /// 此字段与邻接控件共用所属工具栏的输入色面。
+  final bool embedded;
+  final BoxConstraints? leadingConstraints;
+  final BoxConstraints? trailingConstraints;
+  final TextInputAction textInputAction;
 
   @override
   Widget build(BuildContext context) {
@@ -37,64 +56,75 @@ class CollectionSearchField extends StatelessWidget {
     final extent = context.interactionPolicy.minimumControlExtent;
     final editing = controller;
 
-    return InputSurfaceContainer(
-      borderRadius: theme.appTheme.controlRadius,
-      child: Semantics(
-        label: labelText == null ? hintText : null,
-        child: TextField(
-          controller: editing,
-          focusNode: focusNode,
-          autofocus: autofocus,
-          textInputAction: TextInputAction.search,
-          style: theme.textTheme.bodyMedium,
-          textAlignVertical: TextAlignVertical.center,
-          onChanged: onChanged,
-          onSubmitted: onSubmitted,
-          decoration: InputDecoration(
-            labelText: labelText,
-            hintText: hintText,
-            hintStyle: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
-            prefixIcon: const Icon(Icons.search_rounded, size: 18),
-            prefixIconColor: colors.onSurfaceVariant,
-            prefixIconConstraints: BoxConstraints.tightFor(
-              width: extent,
-              height: extent - 2,
-            ),
-            suffixIcon: editing == null || clearTooltip == null
-                ? null
-                : ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: editing,
-                    builder: (context, value, _) => value.text.isEmpty
-                        ? const SizedBox.shrink()
-                        : IconButton(
+    final field = Semantics(
+      label: labelText == null ? hintText : null,
+      child: TextField(
+        controller: editing,
+        focusNode: focusNode,
+        autofocus: autofocus,
+        textInputAction: textInputAction,
+        style: theme.textTheme.bodyMedium,
+        textAlignVertical: TextAlignVertical.center,
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+        contextMenuBuilder: themedContextMenuBuilder,
+        decoration: InputDecoration(
+          labelText: labelText,
+          hintText: hintText,
+          hintStyle: theme.textTheme.bodyMedium?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+          prefixIcon: Icon(leadingIcon, size: DesignTokens.iconSm),
+          prefixIconColor: colors.onSurfaceVariant,
+          prefixIconConstraints:
+              leadingConstraints ??
+              BoxConstraints.tightFor(width: extent, height: extent),
+          suffixIcon:
+              editing == null ||
+                  (trailingBuilder == null && clearTooltip == null)
+              ? null
+              : ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: editing,
+                  builder: (context, value, _) {
+                    final trailing = trailingBuilder?.call(context, value);
+                    final clear = value.text.isEmpty || clearTooltip == null
+                        ? null
+                        : ClearInputButton(
                             key: clearButtonKey,
                             tooltip: clearTooltip,
-                            icon: const Icon(Icons.close_rounded, size: 18),
+                            extent: extent,
                             onPressed:
                                 onClear ??
                                 () {
                                   editing.clear();
-                                  onChanged('');
+                                  onChanged?.call('');
                                 },
-                          ),
-                  ),
-            suffixIconConstraints: const BoxConstraints(),
-            filled: false,
-            border: InputBorder.none,
-            enabledBorder: InputBorder.none,
-            focusedBorder: InputBorder.none,
-            isDense: true,
-            contentPadding: const EdgeInsetsDirectional.only(
-              end: 8,
-              top: 7,
-              bottom: 7,
-            ),
-          ),
+                          );
+                    if (trailing == null) {
+                      return clear ?? const SizedBox.shrink();
+                    }
+                    if (clear == null) return trailing;
+                    return Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [trailing, clear],
+                    );
+                  },
+                ),
+          suffixIconConstraints: trailingConstraints ?? const BoxConstraints(),
+          filled: false,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          isDense: true,
+          contentPadding: embedded
+              ? const EdgeInsets.symmetric(vertical: 8)
+              : const EdgeInsetsDirectional.only(end: 8, top: 7, bottom: 7),
         ),
       ),
     );
+    return embedded
+        ? field
+        : InputSurfaceContainer(preserveContentExtent: true, child: field);
   }
 }
 
@@ -174,17 +204,28 @@ class CollectionFilterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final disabled = theme.semantic.state(AppStateRole.disabled);
+    final enabled = onSelected != null;
+    final background = colors.surfaceContainer;
+    final selectedBackground = colors.primary.withValues(alpha: 0.14);
     final labelStyle = theme.textTheme.labelMedium?.copyWith(
       fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-      color: selected ? colors.primary : colors.onSurfaceVariant,
+      color: !enabled
+          ? disabled.foreground
+          : selected
+          ? legibleForeground(
+              colors.primary,
+              Color.alphaBlend(selectedBackground, background),
+            )
+          : legibleForeground(colors.onSurfaceVariant, background),
     );
     return ChipTheme(
       data: theme.chipTheme.copyWith(
         elevation: 0,
         pressElevation: 0,
         shape: const StadiumBorder(),
-        backgroundColor: colors.surfaceContainer,
-        selectedColor: colors.primary.withValues(alpha: .14),
+        backgroundColor: background,
+        selectedColor: selectedBackground,
         side: selected
             ? BorderSide(color: colors.primary.withValues(alpha: .50))
             : BorderSide.none,

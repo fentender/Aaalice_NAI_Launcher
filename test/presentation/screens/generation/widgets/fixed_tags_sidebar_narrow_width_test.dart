@@ -16,7 +16,7 @@ import 'package:nai_launcher/features/prompt/screens/generation/widgets/fixed_ta
 import 'package:nai_launcher/features/prompt/screens/generation/widgets/fixed_tags_sidebar_slot.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/resize_handle.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/sidebar_entry_tile.dart';
-import 'package:nai_launcher/shared/widgets/common/tile_action_button.dart';
+import 'package:nai_launcher/design_system/components/tile_action_button.dart';
 
 import '../../../../helpers/memory_local_storage.dart';
 

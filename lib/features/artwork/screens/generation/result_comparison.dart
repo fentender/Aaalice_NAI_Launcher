@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../library/widgets/image_detail/image_detail_viewer.dart';
-import '../../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../../design_system/components/image_viewport_surface.dart';
 import '../../../library/data/services/image_metadata_service.dart';
 import '../../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../generation/providers/image_generation_provider.dart';

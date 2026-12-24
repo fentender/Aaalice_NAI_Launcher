@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import '../../../../../../design_system/components/themed_button.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 
 import '../../../../../../design_system/layouts/interaction_policy.dart';
@@ -57,14 +58,19 @@ class HistoryPanelBottomActions extends StatelessWidget {
                   for (final action in batch.actions.where(
                     (a) => main.containsKey(a.id),
                   ))
-                    TextButton(
+                    ThemedButton(
+                      style: ThemedButtonStyle.text,
                       onPressed: action.canInvoke
                           ? () => dispatchImageCardAction(context, action)
                           : null,
-                      child: Text(main[action.id]!),
+                      label: Text(main[action.id]!),
                     ),
                   if (share != null)
-                    TextButton(onPressed: share, child: Text(l.common_share)),
+                    ThemedButton(
+                      style: ThemedButtonStyle.text,
+                      onPressed: share,
+                      label: Text(l.common_share),
+                    ),
                   PopupMenuButton<ImageCardAction>(
                     tooltip: l.nav_more,
                     onSelected: (action) =>
@@ -116,6 +122,7 @@ class HistoryPanelBottomActions extends StatelessWidget {
         children: [
           for (final row in rows)
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 8,
               children: [
                 for (final action in row)
@@ -139,31 +146,19 @@ class HistoryPanelBottomActions extends StatelessWidget {
         ? () => unawaited(dispatchImageCardAction(context, action))
         : null;
     final key = ValueKey('history-batch-action-${action.id.name}');
-    final label = Text(
-      '${action.label} ($count)',
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+    return ConstrainedBox(
+      key: key,
+      constraints: BoxConstraints(minHeight: height),
+      child: ThemedButton(
+        style: action.isDanger
+            ? ThemedButtonStyle.destructive
+            : action.isPrimary
+            ? ThemedButtonStyle.filled
+            : ThemedButtonStyle.outlined,
+        onPressed: onPressed,
+        icon: Icon(action.icon, size: 20),
+        label: Text('${action.label} ($count)'),
+      ),
     );
-    final icon = Icon(action.icon, size: 20);
-    return action.isPrimary
-        ? FilledButton.icon(
-            key: key,
-            onPressed: onPressed,
-            icon: icon,
-            label: label,
-            style: FilledButton.styleFrom(minimumSize: Size(0, height)),
-          )
-        : OutlinedButton.icon(
-            key: key,
-            onPressed: onPressed,
-            icon: icon,
-            label: label,
-            style: OutlinedButton.styleFrom(
-              minimumSize: Size(0, height),
-              foregroundColor: action.isDanger
-                  ? Theme.of(context).colorScheme.error
-                  : null,
-            ),
-          );
   }
 }

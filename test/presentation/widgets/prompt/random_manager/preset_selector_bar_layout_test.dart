@@ -76,27 +76,29 @@ Future<void> _expectConfirmUsable(
   expect(find.text(title), findsOneWidget, reason: reason);
   expect(tester.takeException(), isNull, reason: reason);
 
-  final dialog = tester.getRect(find.byType(AlertDialog));
+  final surface = size.width < 600
+      ? find.byKey(const ValueKey('adaptive-bottom-sheet'))
+      : find.byType(AlertDialog);
+  final dialog = tester.getRect(surface);
   expect(dialog.left, greaterThanOrEqualTo(0), reason: reason);
   expect(dialog.right, lessThanOrEqualTo(size.width), reason: reason);
   expect(dialog.bottom, lessThanOrEqualTo(size.height), reason: reason);
   final l10n = lookupAppLocalizations(const Locale('en'));
   for (final label in [l10n.common_cancel, confirm]) {
+    final button = find.ancestor(
+      of: find.descendant(of: surface, matching: find.text(label)),
+      matching: find.byWidgetPredicate((widget) => widget is ButtonStyleButton),
+    );
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
     expectReachable(
       tester,
-      find.ancestor(
-        of: find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.text(label),
-        ),
-        matching: find.byWidgetPredicate(
-          (widget) => widget is ButtonStyleButton,
-        ),
-      ),
+      button,
       reason: '$label $reason',
       minExtent: _minTouchExtent,
     );
   }
+  await tester.ensureVisible(find.text(l10n.common_cancel));
   await tester.tap(find.text(l10n.common_cancel));
   await tester.pumpAndSettle();
 }

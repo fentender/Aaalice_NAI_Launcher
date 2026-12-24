@@ -7,7 +7,7 @@ import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
 import '../../../utils/prompt_edit_document.dart';
 import '../../../../../shared/utils/text_selection_utils.dart';
-import '../../../../../shared/widgets/common/themed_text_selection_toolbar.dart';
+import '../../../../../design_system/components/themed_text_selection_toolbar.dart';
 import '../../../providers/alias_resolver_service.dart';
 import '../../../../generation/providers/generation/generation_settings_notifiers.dart';
 import '../../../providers/tag_library_page_provider.dart';

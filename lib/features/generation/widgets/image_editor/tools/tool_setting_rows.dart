@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../design_system/layouts/interaction_policy.dart';
-import '../../../../../shared/widgets/common/labeled_control_rows.dart';
-import '../../../../../shared/widgets/common/themed_input.dart';
-import '../../../../../shared/widgets/common/themed_slider.dart';
+import '../../../../../design_system/components/labeled_control_rows.dart';
+import '../../../../../design_system/components/themed_input.dart';
+import '../../../../../design_system/components/themed_slider.dart';
 
 /// 工具设置行：标签、控件与可选的尾随数值
 class ToolSettingRow extends LabeledControlRow {

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../design_system/collection_controls.dart';
+import '../../../design_system/components/image_card_frame.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../../../app/composition/creation_feedback.dart';
 import '../screens/dictionary/prompt_dictionary_sources.dart';
@@ -278,10 +279,8 @@ class _SchemeCover extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final cover = scheme.cover;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(
-        compact ? dictionaryCompactCoverRadius : dictionaryCardRadius,
-      ),
+    return ImageCardFrame(
+      radius: compact ? dictionaryCompactCoverRadius : dictionaryCardRadius,
       child: DecoratedBox(
         decoration: BoxDecoration(color: colors.surfaceContainerHigh),
         child: cover == null

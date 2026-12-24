@@ -1,4 +1,4 @@
-import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
+import 'package:nai_launcher/design_system/components/horizontal_action_strip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,11 +9,11 @@ import '../../../data/models/tag_library/tag_library_entry.dart';
 import '../../../data/services/tag_library_io_service.dart';
 
 import '../../../../../design_system/layouts/adaptive_presenter.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import '../../../widgets/prompt/translated_tag_text.dart';
-import '../../../../../shared/widgets/library_export/library_export_controls.dart';
-import '../../../../../shared/widgets/library_export/library_export_panel.dart';
-import '../../../../../shared/widgets/library_export/library_selection_controller.dart';
+import 'library_export/library_export_controls.dart';
+import 'library_export/library_export_panel.dart';
+import 'library_export/library_selection_controller.dart';
 
 /// 导出对话框
 class ExportDialog extends ConsumerStatefulWidget {

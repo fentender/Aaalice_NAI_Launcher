@@ -2608,6 +2608,14 @@ class AppLocalizationsJa extends AppLocalizations {
       'このツールはローカルデータの読み取り、アプリ状態の変更、または料金の発生を伴う可能性があります。';
 
   @override
+  String get agentChat_approvalLockedChanges =>
+      '今回だけロック中の項目を変更します。変更後もロックは維持されます。';
+
+  @override
+  String get agentChat_approvalKeepSource =>
+      'テキストからの画像生成に切り替えます。元画像はキャンバスに残り、後から再利用できます。';
+
+  @override
   String get agentChat_approvalAllow => '今回のみ許可';
 
   @override

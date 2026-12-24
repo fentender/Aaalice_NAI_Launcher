@@ -1,4 +1,4 @@
-import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
+import 'package:nai_launcher/design_system/components/horizontal_action_strip.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -11,7 +11,7 @@ import '../../../../shared/utils/localization_extension.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../design_system/layouts/interaction_policy.dart';
-import '../../../../shared/widgets/common/themed_slider.dart';
+import '../../../../design_system/components/themed_slider.dart';
 import '../image_editor/layers/model3d_layer_data.dart';
 import 'local_asset_server.dart';
 import 'model3d_bridge.dart';

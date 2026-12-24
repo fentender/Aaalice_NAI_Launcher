@@ -7,7 +7,7 @@ import '../../data/models/metadata/metadata_import_options.dart';
 import '../../../prompt/utils/fixed_tag_import_resolution.dart';
 import '../../utils/metadata_import_applier.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
-import '../../../../shared/widgets/common/adaptive_dialog_frame.dart';
+import '../../../../design_system/layouts/adaptive_dialog_frame.dart';
 import '../../../prompt/widgets/prompt/translated_tag_text.dart';
 import 'metadata_import_radio_group.dart';
 

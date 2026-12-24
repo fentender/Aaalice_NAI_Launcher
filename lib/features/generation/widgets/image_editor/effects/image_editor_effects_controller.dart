@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../../core/utils/picture_png_encoder.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import '../core/editor_state.dart';
 import '../core/history_manager.dart';
 import '../core/transform_geometry.dart';

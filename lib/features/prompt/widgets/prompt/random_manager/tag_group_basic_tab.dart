@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 
 import '../../../data/models/prompt/random_tag_group.dart';
-import '../../../../../shared/widgets/common/labeled_control_rows.dart';
-import '../../../../../shared/widgets/common/labeled_slider_rows.dart';
-import '../../../../../shared/widgets/common/themed_input.dart';
+import '../../../../../design_system/components/labeled_control_rows.dart';
+import '../../../../../design_system/components/labeled_slider_rows.dart';
+import '../../../../../design_system/components/themed_input.dart';
 import 'probability_text.dart';
 
 /// 词组编辑面板的基础页：名称、出现概率与选择模式

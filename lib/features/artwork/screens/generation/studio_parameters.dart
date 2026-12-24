@@ -179,8 +179,14 @@ extension _StudioParameters on _StudioEditorState {
           ? null
           : {
               'target': artworkTarget(source.image.id),
+              'computer': pairing,
               'model': modelId,
               'workflow': target.workflow.id,
+              'definition_revision': workflowDefinitionVersion(target.workflow),
+              'inputs': {
+                ...next.values,
+                if (next.mode case final mode?) 'creation_mode': mode,
+              },
               'locked_changes': lockedChanges,
             },
       execute: (signal, _) async {
@@ -404,12 +410,10 @@ extension _StudioParameters on _StudioEditorState {
           ),
         ),
         if (version.workflow?.composition != null || !conditions.isEmpty)
-          TextButton.icon(
+          GenerationConditionsButton(
             onPressed: saving || generatingVersion
                 ? null
                 : editVersionConditions,
-            icon: const Icon(Icons.tune),
-            label: Text(context.l10n.composition_title),
           ),
         if (references.isNotEmpty)
           ReferenceStrip(
@@ -431,20 +435,17 @@ extension _StudioParameters on _StudioEditorState {
     final connection = computer.agentConnectionIdentity;
     final originalParameters = parameterEdits;
     final model = version.workflow;
-    final suggestions = LoraSuggestions(
-      computer.registry,
-      canvasParameters(version),
-    );
     final previous = conditions;
-    final value = await editConditions(
+    final changes = await prepareConditionEdits(
       context,
       model,
       computer.models,
       previous,
-      suggestions: suggestions,
+      resources: computer.registry,
+      parameters: canvasParameters(version),
     );
     if (!mounted ||
-        value == null ||
+        changes == null ||
         work != target ||
         conditions != previous ||
         doc != version.changes ||
@@ -454,69 +455,20 @@ extension _StudioParameters on _StudioEditorState {
         (model != null && !version.currentDefinition(computer))) {
       return;
     }
-    if (suggestions.hasTriggers &&
-        !update(
-          doc.replaceField(
-            0,
-            suggestions.withTriggers(doc.fields.first, value.loras),
-          ),
-        )) {
-      return;
+    if (changes.positiveWithTriggers(doc.fields.first) case final positive?) {
+      if (!update(doc.replaceField(0, positive))) return;
     }
     refreshParameters(() {
-      if (suggestions.appliedParameters case final parameters?) {
+      if (changes.parameters case final parameters?) {
         parameterEdits = {
           ...parameterEdits,
           version.parameterKey!: parameters.encode(),
         };
       }
-      conditions = value.frozen();
+      conditions = changes.conditions;
       edit = CreationEdit.parameters;
     });
     await persist();
-  }
-
-  // 确认框只描述本次已校验的作品版本，素材顺序与条件编辑器保持一致。
-  String _generationSummary(
-    ArtworkVersion version,
-    LocalGenerationController computer,
-  ) {
-    final l = context.l10n;
-    final workflow = version.workflow!;
-    final selected = version.conditions;
-    final lines = [
-      '${workflow.name} · ${l.showroomLabel(version.work.operation)}',
-      if (version.work.operation == 'inpaint')
-        version.progress!.strict ? l.studio_strict : l.studio_blend,
-    ];
-    for (final (index, image) in selected.references.indexed) {
-      final role = workflow.composition!.roles[image.role]!;
-      lines.add(
-        '${l.creation_imageNumber(index + 1)} · ${role.name} ${image.strength}',
-      );
-    }
-    for (final item in selected.loras) {
-      final option = workflow.composition!.loras[item.id]!;
-      lines.add(
-        [
-          'LoRA · ${option.name}',
-          '${l.composition_modelStrength} ${item.model}',
-          if (item.clip != null) '${l.composition_clipStrength} ${item.clip}',
-        ].join(' · '),
-      );
-    }
-    if (selected.upscaler case final id?) {
-      final upscale = postUpscalers(
-        workflow,
-        computer.models,
-      ).singleWhere((model) => model.canvas!.model == id);
-      lines.add('${l.composition_postUpscale} · ${upscale.canvas!.name}');
-      for (final field in postUpscaleFields(upscale)) {
-        final value = selected.upscaleInputs[field['id']] ?? field['default'];
-        if (value != null) lines.add("${field['name']} $value");
-      }
-    }
-    return lines.join('\n');
   }
 
   CreationCommand artworkCommand(

@@ -8,7 +8,7 @@ import '../../../../../core/utils/app_logger.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../../app/composition/drag/card_drop_reader.dart';
 import '../../../../../shared/utils/native_drop_callback.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import '../core/editor_state.dart';
 import '../image_editor_controller.dart';
 import '../widgets/editor_image_import.dart';

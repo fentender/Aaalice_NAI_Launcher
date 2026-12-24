@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/widgets/common/input_surface_decoration.dart';
+import 'package:nai_launcher/design_system/components/input_surface_decoration.dart';
 
 const _padding = EdgeInsets.all(4);
 

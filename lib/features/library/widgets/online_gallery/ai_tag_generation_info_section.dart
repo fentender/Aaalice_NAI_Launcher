@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
 import '../../data/models/online_gallery/ai_tag_generation_info.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
-import '../../../../shared/widgets/common/model_family_icon.dart';
+import '../../../../design_system/feedback/app_toast.dart';
+import '../../../model_catalog/widgets/model_family_icon.dart';
 import 'gallery_detail_text_section.dart';
 
 class AiTagGenerationInfoSection extends StatelessWidget {

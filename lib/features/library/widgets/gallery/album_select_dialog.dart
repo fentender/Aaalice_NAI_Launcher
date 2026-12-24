@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../design_system/collection_controls.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../data/models/gallery/gallery_album.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../providers/gallery_album_provider.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_input_dialog.dart';
+import 'package:nai_launcher/design_system/components/themed_input_dialog.dart';
 
 /// 相簿选择结果
 class AlbumSelectResult {
@@ -44,20 +44,7 @@ class _AlbumSelectDialogState extends ConsumerState<AlbumSelectDialog> {
   String _filterQuery = '';
 
   @override
-  void initState() {
-    super.initState();
-    _filterController.addListener(_onFilterChanged);
-  }
-
-  void _onFilterChanged() {
-    setState(() {
-      _filterQuery = _filterController.text.trim().toLowerCase();
-    });
-  }
-
-  @override
   void dispose() {
-    _filterController.removeListener(_onFilterChanged);
     _filterController.dispose();
     super.dispose();
   }
@@ -104,22 +91,12 @@ class _AlbumSelectDialogState extends ConsumerState<AlbumSelectDialog> {
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
           sliver: SliverToBoxAdapter(
-            child: ThemedInput(
+            child: CollectionSearchField(
               controller: _filterController,
-              decoration: InputDecoration(
-                hintText: l10n.collectionSelect_filterHint,
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _filterQuery.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: _filterController.clear,
-                      )
-                    : null,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 12,
-                ),
-              ),
+              hintText: l10n.collectionSelect_filterHint,
+              clearTooltip: l10n.common_clear,
+              onChanged: (value) =>
+                  setState(() => _filterQuery = value.trim().toLowerCase()),
             ),
           ),
         ),

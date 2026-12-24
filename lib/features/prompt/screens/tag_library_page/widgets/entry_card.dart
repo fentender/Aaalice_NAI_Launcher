@@ -1,19 +1,19 @@
-import '../../../../../shared/selection/card_selection_scope.dart';
+import '../../../../../design_system/components/card_selection_scope.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../../../design_system/components/image_card_frame.dart';
 import '../../../../../design_system/theme/core/layered_surface_style.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../data/models/tag_library/tag_library_entry.dart';
 import '../../../../../design_system/layouts/interaction_policy.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
-import '../../../../../shared/widgets/common/library_card_badges.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
+import 'library_card_badges.dart';
 import '../../../../../design_system/thumbnail_display.dart';
 import '../../../widgets/tag_library/tag_library_entry_hover_preview.dart';
 
-enum _EntryAction { select, send, edit, favorite, classify, copy, delete }
+import 'tag_library_entry_menu.dart';
 
 /// 词库条目卡片
 ///
@@ -101,69 +101,40 @@ class _EntryCardState extends State<EntryCard> {
               HapticFeedback.mediumImpact();
               widget.onToggleSelection?.call();
             },
-      child: SizedBox(
-        height: cardHeight,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // 背景层（统一背景色，防止白边）
-            Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                color: ImageViewportSurface.background,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          _buildBackgroundImage(entry),
+          if (entry.hasThumbnail) _buildDarkenOverlay(),
+          if (isTouch || widget.isSelectionMode || !_isHovering)
+            _buildNameArea(theme, entry),
+          if (!isTouch &&
+              !widget.isSelectionMode &&
+              !_isHovering &&
+              entry.isFavorite)
+            Positioned(
+              top: 8,
+              left: 8,
+              child: LibraryCardFavoriteBadge(
+                semanticLabel: context.l10n.common_favorite,
               ),
             ),
-            // 内容层（带ClipRRect）
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  // 1. 背景图片
-                  _buildBackgroundImage(entry),
-
-                  // 2. 轻微暗化遮罩（仅当有缩略图时显示）
-                  if (entry.hasThumbnail) _buildDarkenOverlay(),
-
-                  // 3. 内容区域（悬浮操作态隐藏，多选时仍保留名称）
-                  if (isTouch || widget.isSelectionMode || !_isHovering)
-                    _buildNameArea(theme, entry),
-
-                  // 4. 收藏图标（常驻显示在左上角，仅非选择模式、非悬浮且已收藏时）
-                  if (!isTouch &&
-                      !widget.isSelectionMode &&
-                      !_isHovering &&
-                      widget.entry.isFavorite)
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: LibraryCardFavoriteBadge(
-                        semanticLabel: context.l10n.common_favorite,
-                      ),
-                    ),
-
-                  if (isTouch && !widget.isSelectionMode)
-                    Positioned(
-                      top: 16,
-                      right: 0,
-                      child: _buildTouchActions(theme, entry),
-                    ),
-
-                  // 5. 选择模式 Checkbox（右上角）
-                  if (widget.isSelectionMode)
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: _SelectionCheckbox(
-                        isSelected: widget.isSelected,
-                        onTap: widget.onToggleSelection,
-                      ),
-                    ),
-                ],
+          if (isTouch && !widget.isSelectionMode)
+            Positioned(
+              top: 16,
+              right: 0,
+              child: _buildTouchActions(entry),
+            ),
+          if (widget.isSelectionMode)
+            Positioned(
+              top: 8,
+              right: 8,
+              child: _SelectionCheckbox(
+                isSelected: widget.isSelected,
+                onTap: widget.onToggleSelection,
               ),
             ),
-          ],
-        ),
+        ],
       ),
     );
 
@@ -171,55 +142,29 @@ class _EntryCardState extends State<EntryCard> {
     final cardVisual = MouseRegion(
       onEnter: (_) => _onEnter(),
       onExit: (_) => _onExit(),
-      child: AnimatedContainer(
+      child: ImageCardFrame(
         height: cardHeight,
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 150),
-        curve: Curves.easeOut,
-        transform: Matrix4.identity()
-          ..translateByDouble(0, _isHovering ? -2 : 0, 0, 1),
-        transformAlignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: _isHovering
-              ? [
-                  BoxShadow(
-                    color: theme.colorScheme.shadow.withValues(alpha: 0.12),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : null,
-        ),
-        foregroundDecoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: widget.isSelected
-              ? Border.all(color: theme.colorScheme.primary)
-              : null,
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            cardBody,
-            if (!isTouch && !widget.isSelectionMode)
-              Positioned.fill(
-                child: IgnorePointer(
-                  ignoring: !_isHovering,
-                  child: Opacity(
-                    opacity: _isHovering ? 1 : 0,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        color: Colors.black.withValues(alpha: 0.5),
-                        child: _buildFloatingButtons(theme, entry),
-                      ),
-                    ),
+        radius: 16,
+        hovered: _isHovering,
+        hoverScaleEnabled: false,
+        hoverLift: 2,
+        selected: widget.isSelected,
+        overlays: [
+          if (!isTouch && !widget.isSelectionMode)
+            Positioned.fill(
+              child: IgnorePointer(
+                ignoring: !_isHovering,
+                child: Opacity(
+                  opacity: _isHovering ? 1 : 0,
+                  child: ColoredBox(
+                    color: Colors.black.withValues(alpha: 0.5),
+                    child: _buildFloatingButtons(theme, entry),
                   ),
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
+        child: cardBody,
       ),
     );
     final cardContent = TagLibraryEntryHoverPreview(
@@ -297,107 +242,28 @@ class _EntryCardState extends State<EntryCard> {
     );
   }
 
-  Widget _buildTouchActions(ThemeData theme, TagLibraryEntry entry) {
+  Widget _buildTouchActions(TagLibraryEntry entry) {
     final l10n = context.l10n;
     return Container(
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.4),
         borderRadius: const BorderRadius.horizontal(left: Radius.circular(12)),
       ),
-      child: PopupMenuButton<_EntryAction>(
-        tooltip: l10n.common_moreActions,
-        constraints: const BoxConstraints(minWidth: 200),
-        icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
-        onSelected: (action) {
-          switch (action) {
-            case _EntryAction.select:
-              widget.onToggleSelection?.call();
-            case _EntryAction.send:
-              widget.onSend?.call();
-            case _EntryAction.edit:
-              widget.onEdit?.call();
-            case _EntryAction.favorite:
-              widget.onToggleFavorite();
-            case _EntryAction.classify:
-              widget.onClassify?.call();
-            case _EntryAction.copy:
-              _copyToClipboard(entry.content);
-            case _EntryAction.delete:
-              widget.onDelete();
-          }
-        },
-        itemBuilder: (context) => [
-          if (widget.onToggleSelection != null)
-            PopupMenuItem(
-              value: _EntryAction.select,
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.check_circle_outline),
-                title: Text(l10n.common_select),
-              ),
-            ),
-          if (widget.onSend != null)
-            PopupMenuItem(
-              value: _EntryAction.send,
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.send_outlined),
-                title: Text(l10n.sendToHome_dialogTitle),
-              ),
-            ),
-          if (widget.onEdit != null)
-            PopupMenuItem(
-              value: _EntryAction.edit,
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.edit_outlined),
-                title: Text(l10n.common_edit),
-              ),
-            ),
-          PopupMenuItem(
-            value: _EntryAction.favorite,
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                entry.isFavorite ? Icons.favorite : Icons.favorite_border,
-                color: entry.isFavorite ? Colors.redAccent : null,
-              ),
-              title: Text(
-                entry.isFavorite
-                    ? l10n.common_unfavorite
-                    : l10n.common_favorite,
-              ),
-            ),
-          ),
-          if (widget.onClassify != null)
-            PopupMenuItem(
-              value: _EntryAction.classify,
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.drive_file_move_outline),
-                title: Text(l10n.tagLibrary_moveToCategoryTitle),
-              ),
-            ),
-          PopupMenuItem(
-            value: _EntryAction.copy,
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.content_copy),
-              title: Text(l10n.common_copy),
-            ),
-          ),
-          PopupMenuItem(
-            value: _EntryAction.delete,
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                Icons.delete_outline,
-                color: theme.colorScheme.error,
-              ),
-              title: Text(l10n.common_delete),
-            ),
-          ),
-        ],
+      child: TagLibraryEntryMenu(
+        favorite: entry.isFavorite,
+        onSelect: widget.onToggleSelection,
+        onSend: widget.onSend,
+        onEdit: widget.onEdit,
+        onFavorite: widget.onToggleFavorite,
+        onClassify: widget.onClassify,
+        onCopy: () => _copyToClipboard(entry.content),
+        onDelete: widget.onDelete,
+        builder: (_, controller, _) => IconButton(
+          tooltip: l10n.common_moreActions,
+          icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
+          onPressed: () =>
+              controller.isOpen ? controller.close() : controller.open(),
+        ),
       ),
     );
   }

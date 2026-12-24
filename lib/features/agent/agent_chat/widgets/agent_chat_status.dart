@@ -1,11 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import '../../../../shared/widgets/common/model_family_icon.dart';
+import '../../../model_catalog/widgets/model_family_icon.dart';
 
 import '../../agent/agent_types.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../design_system/layouts/interaction_policy.dart';
+import '../../../../design_system/components/compact_icon_button.dart';
+import '../../../../design_system/components/themed_button.dart';
+import '../../../../design_system/theme/semantic_theme.dart';
+import '../../../../design_system/theme/theme_extension.dart';
 import '../providers/agent_chat_state.dart';
 import '../../../generation/screens/generation/widgets/computer_progress.dart';
 import 'agent_chat_approval.dart';
@@ -70,10 +73,7 @@ class AgentChatStatus extends StatelessWidget {
         if (state.approvalRequest case final request?)
           AgentChatApprovalCard(
             key: ValueKey(request.responseId),
-            toolName: request.toolName,
-            args: request.args,
-            estimatedAnlas: request.estimatedAnlas,
-            fileTargets: request.fileTargets,
+            request: request,
             onResolve: (approved) =>
                 commands.resolveApproval(request.responseId, approved),
           ),
@@ -263,11 +263,11 @@ class _AgentChatErrorCardState extends State<_AgentChatErrorCard> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
-    final foreground = theme.colorScheme.onErrorContainer;
+    final error = theme.semantic.state(AppStateRole.error);
+    final foreground = error.foreground;
     final expanded =
         _detailsExpanded ??
         widget.error.endsWith(l10n.promptAssistant_reasoningRejectedHint);
-    final controlExtent = context.interactionPolicy.minimumControlExtent;
     return LayoutBuilder(
       builder: (context, constraints) {
         final compactLayout = constraints.maxWidth < 600;
@@ -282,8 +282,8 @@ class _AgentChatErrorCardState extends State<_AgentChatErrorCard> {
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(10, 7, 6, 6),
           decoration: BoxDecoration(
-            color: theme.colorScheme.errorContainer.withValues(alpha: 0.32),
-            borderRadius: BorderRadius.circular(10),
+            color: error.background,
+            borderRadius: BorderRadius.circular(theme.appTheme.cardRadius),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -307,21 +307,13 @@ class _AgentChatErrorCardState extends State<_AgentChatErrorCard> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  SizedBox(
+                  CompactIconButton(
                     key: const ValueKey('agent-chat-error-dismiss'),
-                    width: controlExtent,
-                    height: controlExtent,
-                    child: InkWell(
-                      onTap: widget.onDismiss,
-                      borderRadius: BorderRadius.circular(8),
-                      child: Icon(
-                        Icons.close,
-                        size: context.interactionPolicy.touchAvailable
-                            ? 18
-                            : 14,
-                        color: foreground.withValues(alpha: 0.7),
-                      ),
-                    ),
+                    icon: Icons.close,
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
+                    onPressed: widget.onDismiss,
                   ),
                 ],
               ),
@@ -356,8 +348,9 @@ class _AgentChatErrorCardState extends State<_AgentChatErrorCard> {
               Wrap(
                 alignment: WrapAlignment.end,
                 children: [
-                  TextButton.icon(
+                  ThemedButton(
                     key: const ValueKey('agent-chat-error-details-toggle'),
+                    style: ThemedButtonStyle.text,
                     onPressed: () =>
                         setState(() => _detailsExpanded = !expanded),
                     icon: Icon(
@@ -369,8 +362,9 @@ class _AgentChatErrorCardState extends State<_AgentChatErrorCard> {
                     label: Text(l10n.agentChat_errorDetails),
                   ),
                   if (widget.canRetry)
-                    TextButton.icon(
+                    ThemedButton(
                       key: const ValueKey('agent-chat-error-retry'),
+                      style: ThemedButtonStyle.text,
                       onPressed: widget.onRetry,
                       icon: const Icon(Icons.refresh_rounded, size: 17),
                       label: Text(l10n.common_retry),

@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
 import '../../data/models/mosaic/mosaic_settings.dart';
-import '../../../../shared/widgets/common/horizontal_segmented_control.dart';
-import '../../../../shared/widgets/common/labeled_slider_rows.dart';
+import '../../../../design_system/components/horizontal_segmented_control.dart';
+import '../../../../design_system/components/labeled_slider_rows.dart';
 import 'mosaic_editor_geometry.dart';
 
 LabeledSlider buildMosaicRatioSlider({

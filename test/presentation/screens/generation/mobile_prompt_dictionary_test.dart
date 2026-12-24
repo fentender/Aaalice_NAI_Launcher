@@ -274,7 +274,7 @@ void main() {
     final row = find.ancestor(of: title, matching: find.byType(ListTile));
     final menu = find.descendant(
       of: row,
-      matching: find.byWidgetPredicate((widget) => widget is PopupMenuButton),
+      matching: find.byTooltip('更多操作'),
     );
     await tester.drag(
       find.byKey(const PageStorageKey('dictionary-library-list')),
@@ -291,6 +291,10 @@ void main() {
     await tester.tap(menu);
     await tester.pumpAndSettle();
     expect(find.text('导出词库'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('导出词库'), findsNothing);
+    expect(title.hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

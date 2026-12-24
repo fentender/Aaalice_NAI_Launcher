@@ -7,8 +7,8 @@ import 'package:nai_launcher/features/prompt/data/models/tag_library/tag_library
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/prompt/screens/tag_library_page/widgets/category_tree_view.dart';
-import 'package:nai_launcher/shared/widgets/common/surface_ink_well.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_divider.dart';
+import 'package:nai_launcher/design_system/components/surface_ink_well.dart';
+import 'package:nai_launcher/design_system/components/themed_divider.dart';
 import 'package:nai_launcher/features/library/widgets/gallery/gallery_sidebar.dart';
 
 import '../../../../helpers/ink_expectations.dart';

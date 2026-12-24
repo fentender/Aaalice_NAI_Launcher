@@ -8,7 +8,7 @@ import '../../data/models/prompt/tag_category.dart';
 import '../../data/models/prompt/weighted_tag.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../providers/tag_library_provider.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import 'translated_tag_text.dart';
 
 /// 添加到词库对话框

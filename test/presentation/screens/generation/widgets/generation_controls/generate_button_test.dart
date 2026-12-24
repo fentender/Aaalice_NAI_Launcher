@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/features/generation/screens/generation/widgets/generation_controls/generate_button.dart';
+import 'package:nai_launcher/features/creation/presentation/generation_action_button.dart';
 
 void main() {
   late AppLocalizations l10n;
@@ -26,11 +26,10 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: Center(
-              child: GenerateButtonWithCost(
-                isGenerating: isGenerating,
-                showCancel: showCancel,
+              child: GenerationActionButton(
+                busy: isGenerating,
                 onGenerate: onGenerate ?? () {},
-                onCancel: onCancel ?? () {},
+                onCancel: showCancel ? onCancel ?? () {} : null,
               ),
             ),
           ),

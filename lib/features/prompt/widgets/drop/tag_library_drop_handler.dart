@@ -15,7 +15,7 @@ import '../../providers/tag_library_page_provider.dart';
 import '../../screens/tag_library_page/widgets/entry_add_dialog.dart';
 import '../../screens/tag_library_page/widgets/entry_selector_dialog.dart';
 import '../../screens/tag_library_page/widgets/tag_library_drop_menu.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 
 /// 词库拖拽处理器
 ///

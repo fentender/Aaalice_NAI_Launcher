@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../shared/widgets/common/image_viewport_surface.dart';
-import '../../../../shared/widgets/common/transparency_background.dart';
+import '../../../../design_system/components/image_viewport_surface.dart';
+import '../../../../design_system/components/transparency_background.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../../settings/providers/preview_transparency_provider.dart';
 

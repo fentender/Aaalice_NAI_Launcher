@@ -10,8 +10,8 @@ import '../../../shared/utils/localization_extension.dart';
 import '../../../core/utils/zip_utils.dart';
 import '../../../features/generation/presentation/providers/image_card_selection_provider.dart';
 import '../../../features/generation/providers/image_generation_provider.dart';
-import '../../../shared/utils/zip_export_progress.dart';
-import '../../../shared/widgets/common/app_toast.dart';
+import '../../../features/library/widgets/gallery/zip_export_progress.dart';
+import '../../../design_system/feedback/app_toast.dart';
 import '../../../features/library/widgets/image_card/image_card_action.dart';
 import '../../../features/library/presentation/generation_image_deletion.dart';
 

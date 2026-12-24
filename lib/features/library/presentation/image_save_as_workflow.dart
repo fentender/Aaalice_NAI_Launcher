@@ -7,7 +7,7 @@ import '../services/image_save_as_service.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../shared/widgets/common/app_toast.dart';
+import '../../../design_system/feedback/app_toast.dart';
 import '../widgets/image_card/image_card_action.dart';
 
 /// Save-as flows shared by generation cards, batch actions and the detail view.

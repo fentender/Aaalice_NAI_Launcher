@@ -1,7 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../infrastructure/storage/local_storage_service.dart';
-import '../../../shared/widgets/common/transparency_background.dart';
+import '../../../design_system/components/transparency_background.dart';
 
 part 'preview_transparency_provider.g.dart';
 

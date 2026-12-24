@@ -165,10 +165,7 @@ class _McpApprovalBannerBodyState extends State<_McpApprovalBannerBody> {
             ),
           ),
           AgentChatApprovalCard(
-            toolName: widget.pending.request.toolName,
-            args: widget.pending.request.args,
-            estimatedAnlas: widget.pending.request.estimatedAnlas,
-            fileTargets: widget.pending.request.fileTargets,
+            request: widget.pending.request,
             onResolve: widget.onResolve,
           ),
           Padding(

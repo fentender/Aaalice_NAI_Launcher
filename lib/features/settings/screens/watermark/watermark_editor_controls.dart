@@ -1,4 +1,4 @@
-import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
+import 'package:nai_launcher/design_system/components/horizontal_action_strip.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
@@ -6,7 +6,7 @@ import '../../watermark/watermark_font_catalog.dart';
 import '../../data/models/watermark/watermark_settings.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../design_system/layouts/content_sized_adaptive_form.dart';
-import '../../../../shared/widgets/common/labeled_slider_rows.dart';
+import '../../../../design_system/components/labeled_slider_rows.dart';
 import '../../../generation/widgets/image_editor/widgets/color_picker.dart';
 
 class WatermarkEditorControls extends StatelessWidget {

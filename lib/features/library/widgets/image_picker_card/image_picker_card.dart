@@ -9,7 +9,7 @@ import '_internal/picker_handler.dart';
 import '_internal/preview_thumbnail.dart';
 import '../../../../app/composition/drag/card_drop_reader.dart';
 import '../../../../shared/utils/native_drop_callback.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import 'image_picker_result.dart';
 import 'image_picker_type.dart';
 

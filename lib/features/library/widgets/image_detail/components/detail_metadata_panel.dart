@@ -7,6 +7,7 @@ import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../../../core/utils/app_logger.dart';
 import '../../../../../infrastructure/platform/platform_capabilities.dart';
+import '../../../../creation/presentation/generation_summary.dart';
 import '../../../../prompt/domain/studio_selection.dart';
 import '../../../data/models/gallery/nai_prompt_export_codec.dart';
 import '../../../data/models/gallery/nai_metadata_prompt_projection.dart';
@@ -20,8 +21,8 @@ import '../../../../prompt/schemes/prompt_scheme_source.dart';
 import '../../../../prompt/providers/fixed_tags_provider.dart';
 import '../../../../prompt/utils/fixed_tag_metadata_matcher.dart';
 import '../../../../prompt/widgets/prompt/add_to_library_dialog.dart';
-import '../../../../../shared/widgets/common/themed_divider.dart';
-import '../../../../../shared/widgets/common/model_family_icon.dart';
+import '../../../../../design_system/components/themed_divider.dart';
+import '../../../../model_catalog/widgets/model_family_icon.dart';
 import '../image_detail_data.dart';
 import '../../../../prompt/widgets/common/image_detail/components/prompt_section.dart';
 import 'selection_copy_shortcuts.dart';
@@ -72,6 +73,7 @@ class _DetailMetadataPanelState extends ConsumerState<DetailMetadataPanel> {
   int _metadataRequest = 0;
   bool _isLoadingMetadata = false;
   NaiImageMetadata? _loadedMetadata;
+  GenerationSummaryData? _generationSummary;
   (int, int)? _actualImageSize;
   FileInfo? _fileInfo;
 
@@ -95,6 +97,10 @@ class _DetailMetadataPanelState extends ConsumerState<DetailMetadataPanel> {
   void _startMetadataLoading() {
     final request = ++_metadataRequest;
     final image = widget.currentImage;
+    final receipt = image?.generationReceipt;
+    _generationSummary = receipt == null
+        ? null
+        : GenerationSummaryData.fromReceipt(receipt);
     if (image == null) {
       _actualImageSize = null;
       _fileInfo = null;
@@ -130,6 +136,9 @@ class _DetailMetadataPanelState extends ConsumerState<DetailMetadataPanel> {
       );
       _loadedMetadata = syncMetadata;
       _isLoadingMetadata = false;
+      if (_generationSummary == null) {
+        unawaited(_loadGenerationSummary(image, syncMetadata, request));
+      }
       return;
     }
 
@@ -165,6 +174,27 @@ class _DetailMetadataPanelState extends ConsumerState<DetailMetadataPanel> {
       _loadedMetadata = metadata;
       _isLoadingMetadata = false;
     });
+    if (_generationSummary == null) {
+      await _loadGenerationSummary(image, metadata, request);
+    }
+  }
+
+  Future<void> _loadGenerationSummary(
+    ImageDetailData image,
+    NaiImageMetadata? metadata,
+    int request,
+  ) async {
+    final receipt = await image.readGenerationReceipt(metadata);
+    if (!mounted || request != _metadataRequest || receipt == null) return;
+    final GenerationSummaryData summary;
+    try {
+      summary = GenerationSummaryData.fromReceipt(receipt);
+    } on TypeError catch (error) {
+      // 回执的组合条件损坏时仍显示独立解析的提示词和采样参数。
+      AppLogger.w('无法读取生成摘要：$error', 'DetailMetadataPanel');
+      return;
+    }
+    setState(() => _generationSummary = summary);
   }
 
   Future<void> _loadFileInfo(ImageDetailData image) async {
@@ -359,6 +389,7 @@ class _DetailMetadataPanelState extends ConsumerState<DetailMetadataPanel> {
 
   /// 基本信息不依赖元数据，解析中和无元数据时同样展示
   Widget _buildImageDetails(ThemeData theme, NaiImageMetadata? metadata) {
+    final summary = _generationSummary;
     final basicInfo = _BasicInfoSection(
       fileInfo: _fileInfo,
       // 有元数据时分辨率归在生成参数里
@@ -378,8 +409,16 @@ class _DetailMetadataPanelState extends ConsumerState<DetailMetadataPanel> {
             sliver: SliverToBoxAdapter(
               child: _MetadataContent(
                 metadata: metadata,
+                generationSummary: summary,
                 actualImageSize: _actualImageSize,
               ),
+            ),
+          )
+        else if (summary != null)
+          SliverPadding(
+            padding: const EdgeInsets.all(16),
+            sliver: SliverToBoxAdapter(
+              child: GenerationSummary(data: summary, showParameters: false),
             ),
           )
         else
@@ -546,7 +585,7 @@ class _BasicInfoSection extends StatelessWidget {
     return _InfoSection(
       title: context.l10n.detail_basicInfo,
       icon: Icons.insert_drive_file_outlined,
-      children: [
+      rows: [
         if (info != null)
           _InfoRow(label: context.l10n.detail_fileName, value: info.fileName),
         if (modifiedAt != null)
@@ -583,9 +622,14 @@ class _BasicInfoSection extends StatelessWidget {
 /// 元数据内容
 class _MetadataContent extends StatelessWidget {
   final NaiImageMetadata metadata;
+  final GenerationSummaryData? generationSummary;
   final (int, int)? actualImageSize;
 
-  const _MetadataContent({required this.metadata, this.actualImageSize});
+  const _MetadataContent({
+    required this.metadata,
+    this.generationSummary,
+    this.actualImageSize,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -594,6 +638,7 @@ class _MetadataContent extends StatelessWidget {
         : metadata.effectiveModel ?? metadata.source;
     final resolution =
         _encodedSizeLabel(actualImageSize) ?? metadata.sizeString;
+    final summary = generationSummary;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -602,14 +647,20 @@ class _MetadataContent extends StatelessWidget {
         _InfoSection(
           title: context.l10n.gallery_generationParams,
           icon: Icons.tune,
-          children: [
-            if (displayModel?.isNotEmpty == true)
+          summary: summary == null
+              ? null
+              : GenerationSummary(data: summary, showParameters: false),
+          rows: [
+            if (displayModel?.isNotEmpty == true &&
+                displayModel != summary?.model)
               _InfoRow(
                 label: context.l10n.gallery_metaModel,
                 value: displayModel!,
                 leading: ModelFamilyIcon(modelId: displayModel, size: 16),
               ),
-            if (metadata.software == 'ComfyUI' && metadata.source != null)
+            if (metadata.software == 'ComfyUI' &&
+                metadata.source != null &&
+                metadata.source != summary?.workflow)
               _InfoRow(label: 'ComfyUI', value: metadata.source!),
             if (metadata.software == 'ComfyUI' && metadata.strength != null)
               _InfoRow(
@@ -836,12 +887,14 @@ class DetailPromptSections extends ConsumerWidget {
 class _InfoSection extends StatelessWidget {
   final String title;
   final IconData icon;
-  final List<Widget> children;
+  final Widget? summary;
+  final List<_InfoRow> rows;
 
   const _InfoSection({
     required this.title,
     required this.icon,
-    required this.children,
+    required this.rows,
+    this.summary,
   });
 
   @override
@@ -849,12 +902,11 @@ class _InfoSection extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    // 过滤掉空内容
-    final validChildren = children
-        .whereType<_InfoRow>()
-        .where((row) => row.value.isNotEmpty)
-        .toList();
-    if (validChildren.isEmpty) return const SizedBox.shrink();
+    final visibleContent = [
+      if (summary case final content?) content,
+      ...rows.where((row) => row.value.isNotEmpty),
+    ];
+    if (visibleContent.isEmpty) return const SizedBox.shrink();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -886,11 +938,11 @@ class _InfoSection extends StatelessWidget {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: validChildren
+            children: visibleContent
                 .map(
                   (child) => Padding(
                     padding: EdgeInsets.only(
-                      bottom: child != validChildren.last ? 8 : 0,
+                      bottom: child != visibleContent.last ? 8 : 0,
                     ),
                     child: child,
                   ),

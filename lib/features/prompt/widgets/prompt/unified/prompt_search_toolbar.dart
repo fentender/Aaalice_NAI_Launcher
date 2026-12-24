@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
-import 'package:nai_launcher/design_system/theme/core/input_surface_style.dart';
+
+import '../../../../../design_system/collection_controls.dart';
+import '../../../../../design_system/components/compact_icon_button.dart';
+import '../../../../../design_system/components/themed_input.dart';
+import '../../../../../design_system/layouts/interaction_policy.dart';
 
 /// 提示词输入框的搜索与替换悬浮工具栏。
 class PromptSearchToolbar extends StatelessWidget {
@@ -62,12 +66,14 @@ class PromptSearchToolbar extends StatelessWidget {
                 if (canReplace)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: _PromptSearchIconButton(
+                    child: CompactIconButton(
                       key: const ValueKey('prompt_input_replace_toggle'),
                       icon: replaceVisible
                           ? Icons.keyboard_arrow_down
                           : Icons.keyboard_arrow_right,
                       tooltip: context.l10n.prompt_replaceToggle,
+                      isActive: replaceVisible,
+                      toggleable: true,
                       onPressed: onToggleReplaceVisible,
                     ),
                   ),
@@ -79,7 +85,7 @@ class PromptSearchToolbar extends StatelessWidget {
                       _buildSearchRow(context, theme, colorScheme),
                       if (showReplaceRow) ...[
                         const SizedBox(height: 6),
-                        _buildReplaceRow(context, theme, colorScheme),
+                        _buildReplaceRow(context),
                       ],
                     ],
                   ),
@@ -100,17 +106,22 @@ class PromptSearchToolbar extends StatelessWidget {
     final total = matchCount;
     final current = total == 0 ? 0 : activeMatchIndex + 1;
 
-    final field = _PromptSearchToolbarField(
-      fieldKey: const ValueKey('prompt_input_search_field'),
+    final field = CollectionSearchField(
+      key: const ValueKey('prompt_input_search_field'),
       controller: searchController,
       focusNode: searchFocusNode,
       hintText: context.l10n.prompt_searchHint,
-      prefixIcon: Icons.search,
-      textInputAction: TextInputAction.search,
+      clearTooltip: context.l10n.common_clear,
+      onClear: () {
+        searchController.clear();
+        searchFocusNode.requestFocus();
+      },
       onSubmitted: (_) => onNextMatch(),
     );
-    final actions = Row(
-      mainAxisSize: MainAxisSize.min,
+    final actions = Wrap(
+      alignment: WrapAlignment.end,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 2,
       children: [
         Text(
           context.l10n.prompt_searchMatchCount(current, total),
@@ -121,68 +132,60 @@ class PromptSearchToolbar extends StatelessWidget {
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
-        const SizedBox(width: 2),
-        _PromptSearchIconButton(
+        CompactIconButton(
           icon: Icons.keyboard_arrow_up,
           tooltip: context.l10n.prompt_searchPrevious,
           onPressed: total == 0 ? null : onPreviousMatch,
         ),
-        _PromptSearchIconButton(
+        CompactIconButton(
           icon: Icons.keyboard_arrow_down,
           tooltip: context.l10n.prompt_searchNext,
           onPressed: total == 0 ? null : onNextMatch,
         ),
-        _PromptSearchIconButton(
+        CompactIconButton(
           icon: Icons.close,
           tooltip: context.l10n.prompt_searchClose,
           onPressed: onClose,
         ),
       ],
     );
-    if (MediaQuery.textScalerOf(context).scale(14) >= 20) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          field,
-          const SizedBox(height: 4),
-          Align(alignment: Alignment.centerRight, child: actions),
-        ],
-      );
-    }
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Expanded(child: field),
-        const SizedBox(width: 8),
-        actions,
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final controlExtent = context.interactionPolicy.minimumControlExtent;
+        final scaledFont = MediaQuery.textScalerOf(context).scale(14);
+        if (scaledFont >= 20 || constraints.maxWidth < controlExtent * 6) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [field, const SizedBox(height: 4), actions],
+          );
+        }
+        return Row(
+          children: [Expanded(child: field), const SizedBox(width: 8), actions],
+        );
+      },
     );
   }
 
-  Widget _buildReplaceRow(
-    BuildContext context,
-    ThemeData theme,
-    ColorScheme colorScheme,
-  ) {
-    final field = _PromptSearchToolbarField(
-      fieldKey: const ValueKey('prompt_input_replace_field'),
+  Widget _buildReplaceRow(BuildContext context) {
+    final field = ThemedInput(
+      key: const ValueKey('prompt_input_replace_field'),
       controller: replaceController,
       focusNode: replaceFocusNode,
       hintText: context.l10n.prompt_replaceHint,
-      prefixIcon: Icons.find_replace,
+      prefixIcon: const Icon(Icons.find_replace, size: 18),
       textInputAction: TextInputAction.done,
       onSubmitted: (_) => onReplaceActive(),
     );
     final actions = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _PromptSearchIconButton(
+        CompactIconButton(
           key: const ValueKey('prompt_input_replace_current'),
           icon: Icons.find_replace,
           tooltip: context.l10n.prompt_replaceCurrent,
           onPressed: canRunReplace ? onReplaceActive : null,
         ),
-        _PromptSearchIconButton(
+        CompactIconButton(
           key: const ValueKey('prompt_input_replace_all'),
           icon: Icons.done_all,
           tooltip: context.l10n.prompt_replaceAll,
@@ -206,81 +209,6 @@ class PromptSearchToolbar extends StatelessWidget {
         const SizedBox(width: 2),
         actions,
       ],
-    );
-  }
-}
-
-class _PromptSearchToolbarField extends StatelessWidget {
-  const _PromptSearchToolbarField({
-    required this.fieldKey,
-    required this.controller,
-    required this.focusNode,
-    required this.hintText,
-    required this.prefixIcon,
-    required this.textInputAction,
-    required this.onSubmitted,
-  });
-
-  final Key fieldKey;
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final String hintText;
-  final IconData prefixIcon;
-  final TextInputAction textInputAction;
-  final ValueChanged<String> onSubmitted;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final minHeight = (MediaQuery.textScalerOf(context).scale(14) * 1.35 + 16)
-        .clamp(34.0, double.infinity);
-    return ConstrainedBox(
-      constraints: BoxConstraints(minHeight: minHeight),
-      child: TextField(
-        key: fieldKey,
-        controller: controller,
-        focusNode: focusNode,
-        textInputAction: textInputAction,
-        style: theme.textTheme.bodyMedium,
-        decoration: InputDecoration(
-          hintText: hintText,
-          prefixIcon: Icon(prefixIcon, size: 18),
-          isDense: true,
-          filled: true,
-          fillColor: inputSurfaceFillColor(colorScheme),
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 10,
-            vertical: 8,
-          ),
-        ),
-        onSubmitted: onSubmitted,
-      ),
-    );
-  }
-}
-
-class _PromptSearchIconButton extends StatelessWidget {
-  const _PromptSearchIconButton({
-    super.key,
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      icon: Icon(icon, size: 18),
-      tooltip: tooltip,
-      onPressed: onPressed,
-      visualDensity: VisualDensity.compact,
-      padding: EdgeInsets.zero,
     );
   }
 }

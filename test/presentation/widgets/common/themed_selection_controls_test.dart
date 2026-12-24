@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_checkbox.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_switch.dart';
+import 'package:nai_launcher/design_system/components/themed_checkbox.dart';
+import 'package:nai_launcher/design_system/components/themed_switch.dart';
 
 void main() {
   testWidgets(

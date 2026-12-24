@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../utils/nai_prompt_parser.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../../l10n/app_localizations.dart';
-import '../../../../../shared/widgets/common/ink_host.dart';
+import '../../../../../design_system/components/ink_host.dart';
 import '../../../widgets/prompt/translated_tag_text.dart';
 
 /// Compact heading for prompt composition previews.

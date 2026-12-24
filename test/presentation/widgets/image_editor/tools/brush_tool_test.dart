@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
+import 'package:nai_launcher/design_system/components/horizontal_action_strip.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/core/editor_state.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/tools/brush_tool.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/tools/tool_setting_rows.dart';

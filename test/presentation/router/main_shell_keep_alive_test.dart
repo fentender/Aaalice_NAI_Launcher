@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,6 +118,30 @@ void main() {
     expect(lifecycle[AppBranch.generation]!.disposed, 0);
     container.read(shellPanelProvider.notifier).close();
     await tester.pumpAndSettle();
+
+    final navigation = find.byType(NavigationBar);
+    final navigationRect = tester.getRect(navigation);
+    var localDialogClosed = false;
+    unawaited(
+      showDialog<void>(
+        context: tester.element(find.byKey(const ValueKey('branch-0'))),
+        useRootNavigator: false,
+        builder: (_) => const AlertDialog(title: Text('Local branch dialog')),
+      ).then((_) {
+        localDialogClosed = true;
+      }),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Local branch dialog'), findsOneWidget);
+    expect(tester.getRect(navigation), navigationRect);
+
+    router.go('/branch/${AppBranch.localGallery.index}');
+    await tester.pumpAndSettle();
+    expect(localDialogClosed, isTrue);
+    router.go('/branch/${AppBranch.generation.index}');
+    await tester.pumpAndSettle();
+    expect(find.text('Local branch dialog'), findsNothing);
+    expect(lifecycle[AppBranch.generation]!.created, 1);
 
     for (final branch in keptAliveAppBranches) {
       router.go('/branch/${branch.index}');

@@ -5,7 +5,7 @@ import 'package:nai_launcher/l10n/app_localizations.dart';
 
 import '../../../design_system/layouts/adaptive_presenter.dart';
 import '../providers/bulk_operation_provider.dart';
-import '../../../shared/widgets/common/adaptive_dialog_frame.dart';
+import '../../../design_system/layouts/adaptive_dialog_frame.dart';
 
 /// Bulk operation progress dialog
 ///

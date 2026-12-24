@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/app_logger.dart';
+import '../../../../design_system/components/local_menu_anchor.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../settings/providers/library_sidebar_sort_provider.dart';
 import '../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../shared/utils/library_sidebar_sort.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../shared/widgets/app_branch_visibility.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 
 class GallerySidebarSortControl extends ConsumerWidget {
   const GallerySidebarSortControl({super.key, required this.section});
@@ -20,8 +22,8 @@ class GallerySidebarSortControl extends ConsumerWidget {
     final l10n = context.l10n;
     final sort = preference.sort;
     final colors = Theme.of(context).colorScheme;
-    return MenuAnchor(
-      crossAxisUnconstrained: false,
+    return LocalMenuAnchor(
+      active: AppBranchVisibility.of(context),
       style: MenuStyle(
         backgroundColor: WidgetStatePropertyAll(controlSurfaceColor(colors)),
         surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),

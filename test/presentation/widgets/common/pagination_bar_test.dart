@@ -9,7 +9,7 @@ import 'package:nai_launcher/features/settings/providers/update_provider.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/shared/providers/mobile_shell_overlay_provider.dart';
-import 'package:nai_launcher/shared/widgets/common/pagination_bar.dart';
+import 'package:nai_launcher/design_system/components/pagination_bar.dart';
 
 import '../../../helpers/ink_expectations.dart';
 
@@ -66,134 +66,152 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('narrow pagination hides total count when showTotalInfo is false', (
-    tester,
-  ) async {
-    for (final width in [320.0, 390.0]) {
-      await _pumpPagination(
-        tester,
-        width: width,
-        showTotalInfo: false,
-        onPageChanged: (_) {},
-      );
-      expect(find.byIcon(Icons.photo_library_outlined), findsNothing);
-      expect(find.text('120'), findsNothing);
-      expect(find.text('120 张'), findsNothing);
-      final barRect = tester.getRect(find.byType(PaginationBar));
-      final navigationRect = tester.getRect(
-        find.byKey(const ValueKey('pagination-narrow-navigation')),
-      );
-      expect(
-        navigationRect.center.dx,
-        closeTo(barRect.center.dx, 0.5),
-        reason: 'width=$width 页码区须保持居中对称',
-      );
-      expect(tester.takeException(), isNull);
-    }
-  });
+  testWidgets(
+    'narrow pagination hides total count when showTotalInfo is false',
+    (tester) async {
+      for (final width in [320.0, 390.0]) {
+        await _pumpPagination(
+          tester,
+          width: width,
+          showTotalInfo: false,
+          onPageChanged: (_) {},
+        );
+        expect(find.byIcon(Icons.photo_library_outlined), findsNothing);
+        expect(find.text('120'), findsNothing);
+        expect(find.text('120 张'), findsNothing);
+        final barRect = tester.getRect(find.byType(PaginationBar));
+        final navigationRect = tester.getRect(
+          find.byKey(const ValueKey('pagination-narrow-navigation')),
+        );
+        expect(
+          navigationRect.center.dx,
+          closeTo(barRect.center.dx, 0.5),
+          reason: 'width=$width 页码区须保持居中对称',
+        );
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
 
-  testWidgets('narrow items-per-page MenuAnchor keeps MobileShell bottom bar visible', (
-    tester,
-  ) async {
-    int? selectedSize;
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets(
+    'narrow items-per-page MenuAnchor keeps MobileShell bottom bar visible',
+    (tester) async {
+      int? selectedSize;
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    final router = GoRouter(
-      initialLocation: '/library',
-      routes: [
-        StatefulShellRoute.indexedStack(
-          builder: (context, state, navigationShell) => MobileShell(
-            navigationShell: navigationShell,
-            branchHasNestedRoute: false,
-            content: Scaffold(
-              body: const SizedBox.expand(),
-              bottomNavigationBar: PaginationBar(
-                currentPage: 0,
-                totalPages: 2,
-                totalItems: 80,
-                itemsPerPage: 50,
-                showTotalInfo: false,
-                tonalCard: true,
-                onPageChanged: (_) {},
-                onItemsPerPageChanged: (size) => selectedSize = size,
-              ),
+      final router = GoRouter(
+        initialLocation: '/library',
+        routes: [
+          StatefulShellRoute.indexedStack(
+            builder: (context, state, navigationShell) => MobileShell(
+              navigationShell: navigationShell,
+              branchHasNestedRoute: false,
+              content: navigationShell,
             ),
+            branches: [
+              for (final path in [
+                '/gen',
+                '/create',
+                '/library',
+                '/prompts',
+                '/more',
+              ])
+                StatefulShellBranch(
+                  routes: [
+                    GoRoute(
+                      path: path,
+                      builder: (_, _) => path == '/library'
+                          ? Scaffold(
+                              body: const SizedBox.expand(),
+                              bottomNavigationBar: PaginationBar(
+                                currentPage: 0,
+                                totalPages: 2,
+                                totalItems: 80,
+                                itemsPerPage: 50,
+                                showTotalInfo: false,
+                                tonalCard: true,
+                                onPageChanged: (_) {},
+                                onItemsPerPageChanged: (size) =>
+                                    selectedSize = size,
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+            ],
           ),
-          branches: [
-            for (final path in [
-              '/gen',
-              '/create',
-              '/library',
-              '/prompts',
-              '/more',
-            ])
-              StatefulShellBranch(
-                routes: [
-                  GoRoute(
-                    path: path,
-                    builder: (_, _) => const SizedBox.shrink(),
-                  ),
-                ],
-              ),
-          ],
-        ),
-      ],
-    );
-    addTearDown(router.dispose);
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          updateStateProvider.overrideWith(_IdleUpdateState.new),
-          replicationQueueNotifierProvider.overrideWith(_IdleQueue.new),
-          mobileShellOverlayNotifierProvider.overrideWith(_EmptyOverlay.new),
         ],
-        child: MaterialApp.router(
-          routerConfig: router,
-          locale: const Locale('zh'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            updateStateProvider.overrideWith(_IdleUpdateState.new),
+            replicationQueueNotifierProvider.overrideWith(_IdleQueue.new),
+            mobileShellOverlayNotifierProvider.overrideWith(_EmptyOverlay.new),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            locale: const Locale('zh'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    final navFrameFinder = find.byKey(
-      const ValueKey('mobile-bottom-navigation-frame'),
-    );
-    final navRectBefore = tester.getRect(navFrameFinder);
-    final barRectBefore = tester.getRect(find.byType(PaginationBar));
+      final navFrameFinder = find.byKey(
+        const ValueKey('mobile-bottom-navigation-frame'),
+      );
+      final navRectBefore = tester.getRect(navFrameFinder);
+      final barRectBefore = tester.getRect(find.byType(PaginationBar));
 
-    await tester.tap(
-      find.byKey(const ValueKey('pagination-narrow-items-per-page')),
-    );
-    await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('pagination-narrow-items-per-page')),
+      );
+      await tester.pumpAndSettle();
 
-    // 展开菜单后底部导航栏和分页栏位置纹丝不动
-    expect(navFrameFinder, findsOneWidget);
-    expect(tester.getRect(navFrameFinder), navRectBefore);
-    expect(tester.getRect(find.byType(PaginationBar)), barRectBefore);
+      // 展开菜单后底部导航栏和分页栏位置纹丝不动
+      expect(navFrameFinder, findsOneWidget);
+      expect(tester.getRect(navFrameFinder), navRectBefore);
+      expect(tester.getRect(find.byType(PaginationBar)), barRectBefore);
 
-    final option100 = find.byKey(
-      const ValueKey('pagination-items-per-page-option-100'),
-    );
-    expect(option100.hitTestable(), findsOneWidget);
-    final optionRect = tester.getRect(option100);
-    expect(optionRect.left, greaterThanOrEqualTo(0));
-    expect(optionRect.right, lessThanOrEqualTo(390));
-    expect(optionRect.top, greaterThanOrEqualTo(0));
-    expect(optionRect.bottom, lessThanOrEqualTo(barRectBefore.top + 8));
+      final option100 = find.byKey(
+        const ValueKey('pagination-items-per-page-option-100'),
+      );
+      expect(option100.hitTestable(), findsOneWidget);
+      final optionRect = tester.getRect(option100);
+      expect(optionRect.left, greaterThanOrEqualTo(0));
+      expect(optionRect.right, lessThanOrEqualTo(390));
+      expect(optionRect.top, greaterThanOrEqualTo(0));
+      expect(optionRect.bottom, lessThanOrEqualTo(barRectBefore.top + 8));
 
-    await tester.tap(option100);
-    await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
 
-    expect(selectedSize, 100);
-    expect(navFrameFinder, findsOneWidget);
-    expect(tester.getRect(navFrameFinder), navRectBefore);
-    expect(tester.getRect(find.byType(PaginationBar)), barRectBefore);
-    expect(tester.takeException(), isNull);
-  });
+      expect(option100, findsNothing);
+      expect(selectedSize, isNull);
+      expect(router.routeInformationProvider.value.uri.path, '/library');
+      expect(tester.getRect(navFrameFinder), navRectBefore);
+      expect(tester.getRect(find.byType(PaginationBar)), barRectBefore);
+
+      await tester.tap(
+        find.byKey(const ValueKey('pagination-narrow-items-per-page')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(option100);
+      await tester.pumpAndSettle();
+
+      expect(selectedSize, 100);
+      expect(navFrameFinder, findsOneWidget);
+      expect(tester.getRect(navFrameFinder), navRectBefore);
+      expect(tester.getRect(find.byType(PaginationBar)), barRectBefore);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('width and text-scale matrix reflows without overflow', (
     tester,

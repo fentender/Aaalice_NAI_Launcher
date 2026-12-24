@@ -6,7 +6,7 @@ import 'package:nai_launcher/features/prompt/data/models/prompt/character_count_
 import 'package:nai_launcher/features/prompt/data/models/prompt/random_preset.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/prompt/providers/random_preset_provider.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_form_input.dart';
+import 'package:nai_launcher/design_system/components/themed_form_input.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/global_settings_dialog.dart';
 
 void main() {

@@ -10,7 +10,7 @@ import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/infrastructure/network/proxy_settings_provider.dart';
 import 'package:nai_launcher/core/data/models/settings/proxy_settings.dart';
 import 'package:nai_launcher/features/settings/screens/settings/sections/network_settings_section.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
+import 'package:nai_launcher/design_system/components/themed_input.dart';
 
 void main() {
   testWidgets('代理开关即时应用，不再提示重启', (tester) async {

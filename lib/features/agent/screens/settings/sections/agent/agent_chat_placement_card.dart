@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../agent_chat/providers/agent_chat_dock_provider.dart';
-import '../../../../../../shared/widgets/common/horizontal_segmented_control.dart';
+import '../../../../../../design_system/components/horizontal_segmented_control.dart';
 import '../../../../../settings/screens/settings/widgets/settings_card.dart';
 
 /// 聊天在宽屏工作区的位置：右栏停靠方式与应用内浮窗。

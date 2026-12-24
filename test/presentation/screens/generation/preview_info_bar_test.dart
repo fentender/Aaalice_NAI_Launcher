@@ -15,7 +15,7 @@ import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/settings/providers/preview_transparency_provider.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/preview_info_bar.dart';
-import 'package:nai_launcher/shared/widgets/common/transparency_background.dart';
+import 'package:nai_launcher/design_system/components/transparency_background.dart';
 
 GeneratedImage _image({int? seed}) {
   return GeneratedImage(

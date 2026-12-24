@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/design_system/prompt_semantic_colors.dart';
+import 'package:nai_launcher/design_system/theme/prompt_semantic_colors.dart';
 
 void main() {
   for (final brightness in Brightness.values) {

@@ -15,7 +15,7 @@ import '../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../design_system/page_top_bar.dart';
 import '../../../../design_system/feedback/app_state_view.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../library/widgets/image_picker_card/_internal/picker_handler.dart';
 import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
@@ -383,7 +383,7 @@ class _CreationHomeState extends ConsumerState<_CreationPage> {
         },
     };
     return Scaffold(
-      appBar: PageTopBar.workspace(
+      appBar: PageTopBar.withTitle(
         context: context,
         centerTitle: false,
         title: PageTitle(l.creation_home),

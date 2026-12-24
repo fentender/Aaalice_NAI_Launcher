@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../../l10n/app_localizations.dart';
 import '../../../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
-import '../../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../../design_system/feedback/app_toast.dart';
 import '../../../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../../agent/permissions/permissions.dart';
 import '../../../../agent_settings/providers/agent_settings_provider.dart';

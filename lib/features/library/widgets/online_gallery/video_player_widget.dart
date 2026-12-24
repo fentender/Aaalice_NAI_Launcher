@@ -6,7 +6,7 @@ import 'package:video_player/video_player.dart';
 import '../../cache/online_gallery_image_cache_manager.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../shared/widgets/app_branch_visibility.dart';
-import '../../../../shared/widgets/common/themed_slider.dart';
+import '../../../../design_system/components/themed_slider.dart';
 
 /// 简洁视频播放器组件
 ///

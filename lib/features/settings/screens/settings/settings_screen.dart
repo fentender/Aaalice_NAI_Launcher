@@ -4,11 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../design_system/page_top_bar.dart';
+import '../../../../design_system/layouts/adaptive_page_scroll.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../design_system/layouts/window_size_class.dart';
 import '../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../shared/widgets/common/owned_scroll_controller.dart';
-import '../../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../../design_system/components/themed_confirm_dialog.dart';
 import '../cloud_sync/cloud_sync_screen.dart';
 import 'sections/appearance_settings_section.dart';
 import 'sections/generation_settings_section.dart';
@@ -398,25 +399,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Widget _buildSectionContent(Widget section, {required EdgeInsets padding}) {
-    return SafeArea(
-      top: false,
-      child: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          key: const ValueKey('settings-section-scroll-view'),
-          controller: _contentScrollController,
-          padding: padding,
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: SizedBox(
-              width: constraints.maxWidth > 960 ? 960 : constraints.maxWidth,
-              child: section,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _buildSectionContent(Widget section, {required EdgeInsets padding}) =>
+      AdaptivePageScroll(
+        scrollKey: const ValueKey('settings-section-scroll-view'),
+        controller: _contentScrollController,
+        padding: padding,
+        child: section,
+      );
 
   /// 构建 NavigationRail 侧边栏
   Widget _buildNavigationRail(

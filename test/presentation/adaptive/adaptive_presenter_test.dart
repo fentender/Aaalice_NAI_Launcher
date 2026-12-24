@@ -225,6 +225,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Required content'), findsOneWidget);
+    await tester.drag(find.text('Required content'), const Offset(0, 500));
+    await tester.pumpAndSettle();
+    expect(find.text('Required content'), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     expect(find.text('Required content'), findsNothing);
@@ -275,6 +278,28 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(triggerFocus.hasFocus, isTrue);
+  });
+
+  testWidgets('an open centered panel stays usable when resized to 320', (
+    tester,
+  ) async {
+    await pumpHost(tester, const Size(940, 650));
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    final panel = find.byKey(const ValueKey('adaptive-centered-form'));
+    expect(panel, findsOneWidget);
+
+    tester.view.physicalSize = const Size(320, 520);
+    await tester.pumpAndSettle();
+    final bounds = tester.getRect(panel);
+    expect(bounds.left, greaterThanOrEqualTo(0));
+    expect(bounds.right, lessThanOrEqualTo(320));
+    expect(find.byTooltip('Close').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(panel, findsNothing);
   });
 
   testWidgets('compact long forms can opt into the draggable presentation', (

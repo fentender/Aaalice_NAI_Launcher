@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../shared/utils/localization_extension.dart';
-import '../../../shared/widgets/common/app_toast.dart';
+import '../../../design_system/feedback/app_toast.dart';
 import '../../../app/composition/creation_feedback.dart';
 import '../../generation/providers/generation/generation_models.dart';
 import 'prompt_scheme_source.dart';

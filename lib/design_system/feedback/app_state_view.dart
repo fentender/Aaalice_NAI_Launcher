@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../layouts/interaction_policy.dart';
+import '../theme/design_tokens.dart';
 
 enum AppStateKind { empty, loading, error }
 
@@ -63,8 +64,8 @@ class AppStateView extends StatelessWidget {
         return Center(
           child: SingleChildScrollView(
             padding: EdgeInsets.symmetric(
-              horizontal: 24,
-              vertical: short ? 8 : 24,
+              horizontal: DesignTokens.spacingLg,
+              vertical: short ? DesignTokens.spacingXs : DesignTokens.spacingLg,
             ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
@@ -125,6 +126,7 @@ class AppStateView extends StatelessWidget {
                     Semantics(
                       button: true,
                       enabled: !actionLoading,
+                      onTap: actionLoading ? null : onAction,
                       liveRegion: actionLoading,
                       label: actionLoading
                           ? '$actionLabel, '

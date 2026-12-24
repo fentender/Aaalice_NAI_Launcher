@@ -10,7 +10,7 @@ import '../../../data/models/prompt/weighted_tag.dart';
 import '../../../providers/tag_library_provider.dart';
 import '../../../../../design_system/theme/core/layered_surface_style.dart';
 import '../translated_tag_text.dart';
-import '../../../../../shared/widgets/common/themed_input_dialog.dart';
+import '../../../../../design_system/components/themed_input_dialog.dart';
 
 /// 词组编辑面板的标签页；内置词库的标签可达数千条，按需构建
 class TagGroupTagsSliver extends ConsumerWidget {

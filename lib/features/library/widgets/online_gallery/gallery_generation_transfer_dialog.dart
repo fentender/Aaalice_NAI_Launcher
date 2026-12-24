@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import '../../../../shared/widgets/common/model_family_icon.dart';
+import '../../../model_catalog/widgets/model_family_icon.dart';
 
 import '../../../../core/constants/api_constants.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../generation/services/generation_prompt_transfer_service.dart';
-import '../../../../shared/widgets/common/adaptive_dialog_frame.dart';
+import '../../../../design_system/layouts/adaptive_dialog_frame.dart';
 
 /// Lets users choose which recognized NovelAI settings accompany a prompt
 /// sent from AI TAG to the native text-to-image form.

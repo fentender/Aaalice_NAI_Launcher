@@ -8,7 +8,7 @@ import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
-import 'package:nai_launcher/shared/widgets/common/adaptive_dialog_frame.dart';
+import 'package:nai_launcher/design_system/layouts/adaptive_dialog_frame.dart';
 import 'package:nai_launcher/features/queue/widgets/queue/queue_management_page.dart';
 import 'package:nai_launcher/features/queue/widgets/queue/task_edit_dialog.dart';
 import 'package:nai_launcher/features/queue/widgets/queue/task_list_item.dart';

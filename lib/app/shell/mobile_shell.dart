@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../design_system/theme/semantic_theme.dart';
 import '../../shared/utils/localization_extension.dart';
 import '../../desktop/presentation/mcp/widgets/mcp_approval_banner.dart';
 import '../../shared/providers/mobile_shell_overlay_provider.dart';
@@ -10,7 +11,6 @@ import '../../features/settings/providers/update_provider.dart';
 import '../../features/settings/screens/settings/settings_screen.dart';
 import '../../features/settings/widgets/common/update_notice_banner.dart';
 import '../routing/app_branch.dart';
-import 'global_status_banners.dart';
 import 'mobile_more_panel.dart';
 import 'shell_panel_dismiss_scope.dart';
 import 'shell_panels_overlay.dart';
@@ -65,46 +65,32 @@ class MobileShell extends ConsumerWidget {
       ref.read(shellPanelProvider.notifier).close();
     }
 
-    final palette = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final palette = theme.colorScheme;
+    final selected = theme.semantic.state(AppStateRole.selected);
     final scaffold = Scaffold(
       body: SafeArea(
         bottom: false,
-        child: LayoutBuilder(
-          builder: (context, constraints) => Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Column(
-                children: [
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: (constraints.maxHeight * 0.45).clamp(
-                        0.0,
-                        300.0,
-                      ),
-                    ),
-                    child: const SingleChildScrollView(
-                      child: GlobalStatusBanners(),
-                    ),
-                  ),
-                  Expanded(child: content),
-                ],
-              ),
-              const UpdateNoticeOverlay(),
-              ShellPanelsOverlay(
-                key: panelOverlayKey,
-                activePanel: activePanel,
-                desktop: false,
-                onClose: closePanel,
-                onQueueStarted: () =>
-                    navigationShell.goBranch(AppBranch.generation.index),
-                onOpenAgentSettings: () =>
-                    SettingsScreen.openAgentSection(context),
-              ),
-              const McpApprovalOverlay(
-                key: ValueKey('mobile-approval-overlay-layer'),
-              ),
-            ],
-          ),
+        child: Stack(
+          fit: StackFit.expand,
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(child: content),
+            const UpdateNoticeOverlay(),
+            ShellPanelsOverlay(
+              key: panelOverlayKey,
+              activePanel: activePanel,
+              desktop: false,
+              onClose: closePanel,
+              onQueueStarted: () =>
+                  navigationShell.goBranch(AppBranch.generation.index),
+              onOpenAgentSettings: () =>
+                  SettingsScreen.openAgentSection(context),
+            ),
+            const McpApprovalOverlay(
+              key: ValueKey('mobile-approval-overlay-layer'),
+            ),
+          ],
         ),
       ),
       bottomNavigationBar: hideNavigation
@@ -126,14 +112,16 @@ class MobileShell extends ConsumerWidget {
                     iconTheme: WidgetStateProperty.resolveWith(
                       (states) => IconThemeData(
                         color: states.contains(WidgetState.selected)
-                            ? palette.onPrimaryContainer
+                            ? selected.foreground
                             : palette.onSurfaceVariant,
                       ),
                     ),
                   ),
                   child: NavigationBar(
-                    indicatorColor: palette.primaryContainer,
-                    backgroundColor: palette.surface,
+                    indicatorColor: selected.background,
+                    backgroundColor: theme.semantic.surface(
+                      AppSurfaceRole.page,
+                    ),
                     height: _navigationBarHeight(context),
                     selectedIndex: mobileNavigationIndexForBranch(
                       navigationShell.currentIndex,
@@ -212,7 +200,9 @@ class MobileShell extends ConsumerWidget {
 
   void _onNavigate(BuildContext context, int mobileIndex, WidgetRef ref) {
     if (mobileIndex == mobileMoreNavigationIndex) {
-      _dismissBranchPopups();
+      final branch =
+          navigationShell.route.branches[navigationShell.currentIndex];
+      dismissBranchPopupRoutes(branch.navigatorKey.currentState);
       showMobileMorePanel(
         context: context,
         ref: ref,
@@ -226,15 +216,6 @@ class MobileShell extends ConsumerWidget {
     }
     final branch = mobileNavigationBranches[mobileIndex];
     final target = (branch == AppBranch.localGallery ? library : branch).index;
-    if (target != navigationShell.currentIndex) _dismissBranchPopups();
     navigationShell.goBranch(target);
-  }
-
-  void _dismissBranchPopups() {
-    // 分支会保持挂载，切走前关闭局部弹层，避免回到分支时恢复临时浮层。
-    final branch = navigationShell.route.branches[navigationShell.currentIndex];
-    branch.navigatorKey.currentState!.popUntil(
-      (route) => route is! PopupRoute<dynamic>,
-    );
   }
 }

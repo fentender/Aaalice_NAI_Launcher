@@ -8,7 +8,7 @@ import '../../../../../core/mcp/mcp_cli_path.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../../../design_system/theme/design_tokens.dart';
-import '../../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../../design_system/feedback/app_toast.dart';
 import 'mcp_token_actions.dart';
 
 const String _previewTokenMask = '••••';

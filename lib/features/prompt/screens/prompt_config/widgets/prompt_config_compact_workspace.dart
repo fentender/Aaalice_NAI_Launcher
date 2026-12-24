@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../../design_system/layouts/compact_control_metrics.dart';
 import '../../../../../design_system/layouts/interaction_policy.dart';
-import '../../../../../shared/widgets/common/horizontal_segmented_control.dart';
+import '../../../../../design_system/components/horizontal_segmented_control.dart';
 import '../../../../../shared/widgets/common/ticker_mode_indexed_stack.dart';
 import '../../../widgets/prompt/random_manager/algorithm_config_card.dart';
 import '../../../widgets/prompt/random_manager/preview_generator_panel.dart';

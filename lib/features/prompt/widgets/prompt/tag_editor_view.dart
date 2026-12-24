@@ -19,7 +19,7 @@ import '../../../../design_system/theme/core/input_surface_style.dart';
 import '../../../../app/routing/app_routes.dart';
 import '../autocomplete/autocomplete_wrapper.dart';
 import '../autocomplete/autocomplete_overlay_handle.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import 'components/batch_selection/selection_overlay.dart';
 import 'prompt_action_overlay.dart';
 import 'prompt_translation_controller.dart';

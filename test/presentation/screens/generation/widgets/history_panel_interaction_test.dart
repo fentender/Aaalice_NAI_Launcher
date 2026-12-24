@@ -22,10 +22,10 @@ import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart
 import 'package:nai_launcher/features/generation/screens/generation/widgets/history_panel.dart';
 import 'package:nai_launcher/features/library/widgets/image_detail/components/detail_image_page.dart';
 import 'package:nai_launcher/features/library/widgets/image_detail/components/detail_top_bar.dart';
-import 'package:nai_launcher/shared/widgets/common/image_card_hover_motion.dart';
+import 'package:nai_launcher/design_system/components/image_card_hover_motion.dart';
 import 'package:nai_launcher/features/library/widgets/image_detail/image_detail_viewer.dart';
 import 'package:nai_launcher/features/library/widgets/image_card/selectable_image_card.dart';
-import 'package:nai_launcher/shared/widgets/common/workspace_panel_header.dart';
+import 'package:nai_launcher/design_system/components/workspace_panel_header.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

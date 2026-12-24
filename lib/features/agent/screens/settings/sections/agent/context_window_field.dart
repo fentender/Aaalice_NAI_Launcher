@@ -6,7 +6,7 @@ import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../../../core/utils/token_count_format.dart';
 import '../../../../data/models/agent/agent_settings.dart';
 import '../../../../agent_settings/providers/agent_settings_provider.dart';
-import '../../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../../design_system/feedback/app_toast.dart';
 
 /// 聊天模型的上下文窗口手填项。
 ///

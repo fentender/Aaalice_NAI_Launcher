@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../core/utils/app_logger.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import '../core/editor_state.dart';
 import '../export/editor_result_exporter.dart';
 import '../image_editor_controller.dart';

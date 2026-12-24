@@ -19,6 +19,7 @@ class GenerationDetailData {
         cachedBytes: image.bytes,
         id: image.id,
         initialMetadata: image.metadata,
+        generationReceipt: image.computerReceipt,
         metadataService: metadataService,
         showCopyButton: image.canSave,
         showSaveAsButton: image.canSave,
@@ -27,6 +28,7 @@ class GenerationDetailData {
     return GeneratedImageDetailData(
       imageBytes: image.bytes,
       metadata: image.metadata,
+      generationReceipt: image.computerReceipt,
       metadataService: metadataService,
       id: image.id,
       showSaveButton: image.canSave,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../design_system/components/local_menu_anchor.dart';
 import '../../../../design_system/layouts/interaction_policy.dart';
+import '../../../../shared/widgets/app_branch_visibility.dart';
 
 /// Shared high-frequency copy action with a compact secondary menu.
 class PromptCopySplitButton extends StatelessWidget {
@@ -81,7 +83,8 @@ class PromptCopySplitButton extends StatelessWidget {
             ),
             SizedBox(
               width: 48,
-              child: MenuAnchor(
+              child: LocalMenuAnchor(
+                active: AppBranchVisibility.of(context),
                 menuChildren: menuChildren,
                 builder: (context, controller, child) => Tooltip(
                   message: menuTooltip,

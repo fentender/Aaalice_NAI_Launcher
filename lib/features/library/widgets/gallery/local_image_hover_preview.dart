@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import '../../../../shared/widgets/common/model_family_icon.dart';
+import '../../../model_catalog/widgets/model_family_icon.dart';
 
 import '../../cache/local_gallery_thumbnail_provider.dart';
 import '../../../../core/utils/byte_format.dart';
@@ -12,8 +12,8 @@ import '../../../../core/utils/encoded_image_dimensions.dart';
 import '../../data/models/gallery/local_image_record.dart';
 import '../../data/models/gallery/nai_image_metadata.dart';
 import '../../utils/local_gallery_metadata_resolver.dart';
-import '../../../../shared/widgets/common/image_hover_preview.dart';
-import '../../../../shared/widgets/common/image_hover_preview_controller.dart';
+import '../../../../design_system/components/image_hover_preview.dart';
+import '../../../../design_system/components/image_hover_preview_controller.dart';
 
 /// Adds a delayed, full-file hover preview to a local gallery card.
 class LocalImageHoverPreview extends StatefulWidget {

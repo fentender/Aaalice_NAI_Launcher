@@ -6,16 +6,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
-import '../../../shared/widgets/common/decoded_memory_image.dart';
-import '../../../shared/widgets/common/image_viewport_surface.dart';
-import '../../../shared/widgets/common/model_family_icon.dart';
+import '../../../shared/image/decoded_memory_image.dart';
+import '../../../design_system/components/image_viewport_surface.dart';
+import '../../../features/model_catalog/widgets/model_family_icon.dart';
 import '../../../features/library/data/models/gallery/nai_image_metadata.dart';
 import '../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../design_system/layouts/content_sized_adaptive_form.dart';
-import '../../../shared/widgets/common/app_toast.dart';
+import '../../../design_system/feedback/app_toast.dart';
 import '../../../features/library/widgets/image_detail/components/selection_copy_shortcuts.dart';
-import '../../../shared/widgets/common/themed_divider.dart';
-import '../../../shared/widgets/common/themed_text_selection_toolbar.dart';
+import '../../../design_system/components/themed_divider.dart';
+import '../../../design_system/components/themed_text_selection_toolbar.dart';
 import '../../../features/prompt/widgets/drop/prompt_library_entry_dialog.dart';
 
 /// 图片目标类型

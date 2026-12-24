@@ -7,7 +7,7 @@ import 'package:intl/intl.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../data/models/tag_library/tag_library_entry.dart';
 import '../../../../design_system/theme/core/layered_surface_style.dart';
-import '../../../../shared/widgets/common/image_hover_preview_controller.dart';
+import '../../../../design_system/components/image_hover_preview_controller.dart';
 import '../../../../design_system/thumbnail_display.dart';
 import '../prompt/translated_tag_text.dart';
 

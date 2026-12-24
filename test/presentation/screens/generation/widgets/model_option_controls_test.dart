@@ -13,8 +13,8 @@ import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_params_notifier.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/generation_param_sections.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/generation_toggle_button.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_dropdown.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_slider.dart';
+import 'package:nai_launcher/design_system/components/themed_dropdown.dart';
+import 'package:nai_launcher/design_system/components/themed_slider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -3,7 +3,7 @@ import 'package:nai_launcher/l10n/app_localizations.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
 import '../../providers/replication_queue_provider.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 
 String? enqueueFailureMessage(AppLocalizations l10n, EnqueueResult result) {
   if (result.outcome == EnqueueOutcome.saved) return null;

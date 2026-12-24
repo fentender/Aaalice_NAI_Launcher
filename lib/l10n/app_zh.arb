@@ -1120,6 +1120,8 @@
     }
   },
   "agentChat_approvalDescription": "此工具会读取本地数据、修改应用状态或产生费用。",
+  "agentChat_approvalLockedChanges": "本次将更改锁定项，更改后仍保持锁定。",
+  "agentChat_approvalKeepSource": "本次改用纯文生图，仍保留画布原图，可恢复使用。",
   "agentChat_approvalAllow": "允许一次",
   "agentChat_approvalDeny": "拒绝",
   "mcpApproval_title": "外部智能体 {client} 请求授权",

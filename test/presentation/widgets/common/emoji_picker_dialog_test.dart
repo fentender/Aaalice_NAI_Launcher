@@ -2,7 +2,7 @@ import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/widgets/common/emoji_picker_dialog.dart';
+import 'package:nai_launcher/design_system/components/emoji_picker_dialog.dart';
 
 void main() {
   testWidgets('emoji picker adapts from 320 to 1600 logical pixels', (

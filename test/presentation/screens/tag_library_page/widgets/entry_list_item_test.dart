@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/prompt/data/models/tag_library/tag_library_entry.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/prompt/screens/tag_library_page/widgets/entry_list_item.dart';
-import 'package:nai_launcher/shared/widgets/common/library_card_badges.dart';
+import 'package:nai_launcher/features/prompt/screens/tag_library_page/widgets/library_card_badges.dart';
 
 void main() {
   testWidgets('列表模式按可用宽度展示完整提示词摘要', (tester) async {

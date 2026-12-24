@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../library/widgets/image_card/image_card_action.dart';
 import '../../../library/data/models/gallery/local_image_record.dart';
 import '../../../generation/providers/generation/generation_models.dart';

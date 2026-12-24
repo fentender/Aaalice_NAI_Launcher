@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../design_system/collection_controls.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../data/models/online_gallery/gallery_blacklist.dart';
 import '../../data/models/online_gallery/gallery_source.dart';
@@ -10,7 +11,7 @@ import '../../data/services/danbooru_auth_service.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../design_system/layouts/window_size_class.dart';
 import '../../providers/online_gallery_blacklist_provider.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../danbooru_login_dialog.dart';
 import 'gallery_tag_rules_editor.dart';
 
@@ -75,24 +76,10 @@ class _OnlineGalleryBlacklistSettingsPanelState
         _buildAddRow(state),
         if (state.tags.length > 20) ...[
           const SizedBox(height: 10),
-          TextField(
+          CollectionSearchField(
             controller: _filterController,
-            textAlignVertical: TextAlignVertical.center,
-            decoration: InputDecoration(
-              isDense: true,
-              prefixIcon: const Icon(Icons.search, size: 18),
-              suffixIcon: _filter.isEmpty
-                  ? null
-                  : IconButton(
-                      onPressed: () {
-                        _filterController.clear();
-                        setState(() => _filter = '');
-                      },
-                      icon: const Icon(Icons.close, size: 18),
-                    ),
-              border: const OutlineInputBorder(),
-              hintText: context.l10n.common_search,
-            ),
+            hintText: context.l10n.common_search,
+            clearTooltip: context.l10n.common_clear,
             onChanged: (value) =>
                 setState(() => _filter = value.trim().toLowerCase()),
           ),

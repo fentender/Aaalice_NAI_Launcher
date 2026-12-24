@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../core/editor_state.dart';
 import '../tool_base.dart';
-import '../../../../../../shared/widgets/common/themed_divider.dart';
+import '../../../../../../design_system/components/themed_divider.dart';
 
 /// 选区工具基类
 /// 提供所有选区工具的共享功能

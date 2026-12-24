@@ -9,8 +9,8 @@ import '../core/editor_state.dart';
 import '../layers/layer_role.dart';
 import 'tool_base.dart';
 import 'tool_setting_rows.dart';
-import '../../../../../shared/widgets/common/horizontal_segmented_control.dart';
-import '../../../../../shared/widgets/common/themed_divider.dart';
+import '../../../../../design_system/components/horizontal_segmented_control.dart';
+import '../../../../../design_system/components/themed_divider.dart';
 
 int _colorComponent8(double component) =>
     (component * 255.0).round().clamp(0, 255).toInt();

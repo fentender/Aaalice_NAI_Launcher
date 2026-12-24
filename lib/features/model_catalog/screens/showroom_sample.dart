@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../design_system/page_top_bar.dart';
 import '../../../shared/utils/localization_extension.dart';
-import '../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../design_system/components/image_viewport_surface.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';
 import '../showroom_display_material.dart';
 
@@ -94,7 +94,7 @@ class _SampleViewerState extends State<SampleViewer> {
   Widget build(BuildContext context) {
     final l = MaterialLocalizations.of(context);
     return Scaffold(
-      appBar: PageTopBar.workspace(
+      appBar: PageTopBar.withTitle(
         context: context,
         titleSpacing: 0,
         title: PageTitle(widget.titles[index]),

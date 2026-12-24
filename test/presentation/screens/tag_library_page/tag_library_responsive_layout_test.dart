@@ -13,7 +13,7 @@ import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart
 import 'package:nai_launcher/features/prompt/providers/tag_library_page_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/tag_library_selection_provider.dart';
 import 'package:nai_launcher/features/prompt/screens/tag_library_page/tag_library_page_screen.dart';
-import 'package:nai_launcher/shared/widgets/common/input_surface_container.dart';
+import 'package:nai_launcher/design_system/components/input_surface_container.dart';
 import 'package:nai_launcher/features/library/widgets/gallery/gallery_sidebar.dart';
 
 import '../../../helpers/light_theme_contrast.dart';
@@ -154,10 +154,13 @@ void main() {
         ),
       );
 
-      expect(
-        tester.getSize(find.byType(InputSurfaceContainer).first).height,
-        48,
+      final searchSurface = find.byType(InputSurfaceContainer).first;
+      final searchField = find.descendant(
+        of: searchSurface,
+        matching: find.byType(TextField),
       );
+      expect(tester.getSize(searchField).height, 48);
+      expect(tester.getSize(searchSurface).height, 48);
       expect(find.byIcon(Icons.more_vert_rounded), findsWidgets);
       expect(tester.takeException(), isNull);
     },
@@ -173,6 +176,11 @@ void main() {
         viewInsets: const FakeViewPadding(bottom: 240),
       );
       await _pumpLibrary(tester, textScale: 3);
+
+      final title = find.text('我的词库');
+      final add = find.byKey(const Key('tag-library-add-entry-button'));
+      expect(tester.getTopLeft(title).dy, greaterThanOrEqualTo(24));
+      expect(tester.getTopLeft(add).dy, greaterThanOrEqualTo(24));
 
       final search = find.byType(TextField);
       expect(search, findsOneWidget);

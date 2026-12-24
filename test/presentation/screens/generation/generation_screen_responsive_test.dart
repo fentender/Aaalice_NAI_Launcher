@@ -6,6 +6,7 @@ import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_cache_dat
 import 'package:nai_launcher/features/prompt/autocomplete/zh_dictionary_service.dart';
 import 'package:nai_launcher/features/prompt/database/datasources/translation_data_source.dart';
 import 'package:nai_launcher/features/creation/agent_chat/services/creation_command.dart';
+import 'package:nai_launcher/features/creation/presentation/generation_summary.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:nai_launcher/features/artwork/artwork_repository.dart';
 import 'package:nai_launcher/features/artwork/creation_store.dart';
@@ -65,6 +66,7 @@ import 'package:nai_launcher/features/generation/screens/generation/mobile_layou
 import 'package:nai_launcher/features/generation/screens/generation/mobile_generation_workspace.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/studio_dock.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/condition_editor.dart';
+import 'package:nai_launcher/features/artwork/screens/generation/lora_picker.dart';
 import 'package:nai_launcher/infrastructure/gateway/local_composition.dart';
 import 'package:nai_launcher/features/model_catalog/screens/model_showroom.dart';
 import 'package:nai_launcher/features/generation/screens/generation/web_style_layout.dart';
@@ -229,6 +231,147 @@ void main() {
     await tester.tap(find.text('打开'));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('宽度 320 且放大字号时，LoRA 搜索可清除并重新选择', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 720);
+    addTearDown(tester.view.reset);
+    final options = [
+      for (final (id, name) in [('detail', 'Detail'), ('outline', 'Outline')])
+        LocalConditionOption({'id': id, 'name': name}),
+    ];
+    LocalConditionOption? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(2.5)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async =>
+                  selected = await pickLora(context, options),
+              child: const Text('LoRA'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('LoRA'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), ' OUTLINE ');
+    await tester.pumpAndSettle();
+    expect(find.text('Outline'), findsOneWidget);
+    expect(find.text('Detail'), findsNothing);
+    await tester.tap(find.byTooltip('Clear'));
+    await tester.pumpAndSettle();
+    expect(find.text('Detail'), findsOneWidget);
+    await tester.tap(find.text('Detail'));
+    await tester.pumpAndSettle();
+    expect(selected?.id, 'detail');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('冻结摘要保留引用和 LoRA 顺序，隐藏媒体和提示词', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 720);
+    addTearDown(tester.view.reset);
+    final inputs = <String, Object?>{
+      'positive_text': 'frozen-prompt',
+      'image': {'media': 0},
+      'batch_size': 3,
+      'steps': 18,
+    };
+    final data = GenerationSummaryData.fromSnapshot({
+      'target': 'current_canvas',
+      'computer': 'workstation-a',
+      'workflow': 'illustration',
+      'operation_revision': 'operation-r2',
+      'definition_revision': 'definition-r4',
+      'promptField': 'positive_text',
+      'inputs': inputs,
+      'outputs': ['image'],
+      'locked_changes': {'batch_size': 3},
+      'conditions': {
+        'references': [
+          {
+            'id': 'a',
+            'role': 'shape',
+            'strength': 0.6,
+            'image': {'media': 1},
+          },
+          {'id': 'b', 'role': 'style', 'strength': 0.4},
+        ],
+        'loras': [
+          {'id': 'outline-first', 'strength_model': 0.7},
+          {'id': 'detail-last', 'strength_model': 0.5, 'strength_clip': 0.25},
+        ],
+        'upscaler': 'super-resolution',
+        'upscale_inputs': {'scale': 2.0},
+      },
+    });
+    inputs['steps'] = 99;
+    expect(data.conditions.references.map((r) => r.image), [null, null]);
+    expect(data.conditions.loras.map((lora) => lora.id), [
+      'outline-first',
+      'detail-last',
+    ]);
+    expect(data.batchSize, 3);
+    expect(data.parameters.keys, ['batch_size', 'steps']);
+    expect(data.parameters['steps'], '18');
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(2.5)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: SingleChildScrollView(child: GenerationSummary(data: data)),
+        ),
+      ),
+    );
+    for (final text in [
+      'shape',
+      'style',
+      '0.25',
+      'operation-r2',
+      'definition-r4',
+      'super-resolution',
+      'workstation-a',
+      'steps · 18',
+    ]) {
+      expect(find.textContaining(text, findRichText: true), findsOneWidget);
+    }
+    expect(
+      find.textContaining('frozen-prompt', findRichText: true),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  test('历史字符串张数保留在原字段，不影响回执摘要', () {
+    final data = GenerationSummaryData.fromReceipt(
+      LocalGenerationReceipt.fromJson({
+        'workflow': 'legacy',
+        'inputs': {'batch_size': '2', 'steps': 20},
+        'output_names': {'image': 'Image'},
+      }),
+    );
+    expect(data.batchSize, isNull);
+    expect(data.parameters['batch_size'], '2');
+    expect(data.outputs, ['image']);
+  });
 
   testWidgets('320dp 重排后编号按显示顺序更新，强度和用途跟随参考图', (tester) async {
     final bytes = img.encodePng(img.Image(width: 16, height: 16));
@@ -549,6 +692,8 @@ void main() {
         editCount,
         onApproval: (approval) {
           expect(approval.args['locked_changes'], {'batch_size': 3});
+          expect((approval.args['inputs'] as Map)['batch_size'], 3);
+          expect(approval.args['definition_revision'], isNotEmpty);
         },
       )).isError,
       isFalse,
@@ -597,10 +742,34 @@ void main() {
     await choose(mode, '精细');
 
     await tap(find.text('生成'));
-    expect(find.textContaining('Illustrious · 文生图'), findsOneWidget);
-    await tap(find.widgetWithText(FilledButton, '生成'));
+    final confirmation = find.byType(AlertDialog);
+    final confirmGeneration = find.descendant(
+      of: confirmation,
+      matching: find.widgetWithText(FilledButton, '生成'),
+    );
+    final summary = find.descendant(
+      of: confirmation,
+      matching: find.byType(GenerationSummary),
+    );
+    expect(summary, findsOneWidget);
+    expect(
+      find.descendant(
+        of: summary,
+        matching: find.textContaining('Illustrious', findRichText: true),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: summary,
+        matching: find.text('文生图', findRichText: true),
+      ),
+      findsOneWidget,
+    );
+    await tap(confirmGeneration);
     expect(find.byType(StudioEditor), findsOneWidget);
     expect(pc.versions, 1);
+    expect(pc.request!.workflow, pc.model.id);
     expect(pc.request!.inputs['creation_mode'], 'fine');
     final emptySubmission = pc.origin!;
     await tap(find.byKey(const ValueKey('creation-precision')));
@@ -636,7 +805,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(agent.command, same(command));
     await tap(find.text('生成'));
-    await tap(find.widgetWithText(FilledButton, '生成'));
+    await tap(confirmGeneration);
     expect(pc.versions, 2);
     expect(pc.request!.inputs['prompt'], 'black coat');
     expect(pc.request!.inputs['creation_mode'], 'fine');

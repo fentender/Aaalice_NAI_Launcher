@@ -9,7 +9,7 @@ import '../../../../core/utils/app_logger.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../services/incoming_image_share_reader.dart';
 import '../../../../shared/utils/dropped_file_reader.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../../app/composition/drop/global_drop_action_coordinator.dart';
 import '../../../../app/composition/drop/global_drop_overlay.dart';
 

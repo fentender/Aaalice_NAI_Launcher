@@ -14,7 +14,7 @@ import 'agent_chat_shared_widgets.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../../design_system/theme/core/layered_surface_style.dart';
-import '../../../../shared/widgets/common/ink_host.dart';
+import '../../../../design_system/components/ink_host.dart';
 import '../models/agent_chat_slash_command.dart';
 import '../providers/agent_chat_state.dart';
 import 'agent_chat_header.dart';

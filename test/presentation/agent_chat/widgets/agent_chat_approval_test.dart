@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_approval.dart';
+import 'package:nai_launcher/features/agent/agent/permissions/permissions.dart';
+import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_state.dart';
 import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
 import 'package:nai_launcher/design_system/theme/modules/color/palettes/grunge_palette.dart';
 
@@ -42,16 +44,19 @@ void main() {
   }) {
     return AgentChatApprovalCard(
       key: key ?? ValueKey(requestId),
-      toolName: 'submit_generation',
-      args:
-          args ??
-          {
-            'prompt': 'A detailed three-day weather chart',
-            'model': 'nai-diffusion-4-full',
-            'images': 1,
-          },
-      estimatedAnlas: estimatedAnlas,
-      fileTargets: fileTargets,
+      request: AgentToolApprovalRequest(
+        toolCallId: requestId,
+        toolName: 'submit_generation',
+        args:
+            args ??
+            {
+              'prompt': 'A detailed three-day weather chart',
+              'model': 'nai-diffusion-4-full',
+              'images': 1,
+            },
+        estimatedAnlas: estimatedAnlas,
+        fileTargets: fileTargets,
+      ),
       onResolve: onResolve ?? (_) {},
     );
   }
@@ -99,14 +104,22 @@ void main() {
           }
         }
         for (final button in [
-          tester.widget<OutlinedButton>(find.byType(OutlinedButton)),
-          tester.widget<FilledButton>(find.byType(FilledButton)),
+          find.byType(OutlinedButton),
+          find.byType(FilledButton),
         ]) {
-          final style = button.style!;
+          final material = tester.widget<Material>(
+            find.descendant(of: button, matching: find.byType(Material)).first,
+          );
+          final label = tester.element(
+            find.descendant(of: button, matching: find.byType(Text)),
+          );
           expect(
             contrast(
-              style.foregroundColor!.resolve({})!,
-              style.backgroundColor!.resolve({})!,
+              DefaultTextStyle.of(label).style.color!,
+              Color.alphaBlend(
+                material.color ?? Colors.transparent,
+                background,
+              ),
             ),
             greaterThanOrEqualTo(4.5),
           );
@@ -213,6 +226,139 @@ void main() {
     expect(find.textContaining(r'C:\Users\Alice\art\out.png'), findsOneWidget);
   });
 
+  testWidgets('prepared review shows the frozen conditions and approval impact', (
+    tester,
+  ) async {
+    final decisions = <bool>[];
+    const request = AgentToolApprovalRequest(
+      toolCallId: 'generation',
+      toolName: 'submit_local_generation',
+      hasPreparedArguments: true,
+      estimatedAnlas: 12,
+      fileTargets: ['/exports/approved.png'],
+      args: {
+        'target': 'current_canvas',
+        'computer': 'approved-computer',
+        'model': 'approved-model',
+        'workflow': 'approved-workflow',
+        'operation_revision': 'approved-version',
+        'inputs': {'batch_size': 3, 'steps': 27},
+        'conditions': {
+          'references': [
+            {'id': 'r1', 'role': 'style', 'strength': .6},
+            {'id': 'r2', 'role': 'subject', 'strength': .8},
+          ],
+          'loras': [
+            {'id': 'lora-first', 'strength_model': .7},
+            {'id': 'lora-second', 'strength_model': .4, 'strength_clip': .5},
+          ],
+          'upscaler': 'upscale-approved',
+          'upscale_inputs': {'scale': 2},
+        },
+        'locked_changes': {'seed': 13579},
+        'operation': 'switch_to_text_generation_and_keep_source_image',
+      },
+    );
+    await tester.pumpWidget(
+      app(
+        width: 390,
+        child: AgentChatApprovalCard(
+          request: request,
+          onResolve: decisions.add,
+        ),
+      ),
+    );
+    final l = AppLocalizations.of(
+      tester.element(find.byType(AgentChatApprovalCard)),
+    )!;
+    expect(find.text(l.agentChat_approvalKeepSource), findsOneWidget);
+    expect(find.text(l.agentChat_approvalLockedChanges), findsOneWidget);
+    expect(find.textContaining('12 Anlas'), findsOneWidget);
+    expect(find.textContaining('/exports/approved.png'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('agent-chat-approval-details')));
+    await tester.pumpAndSettle();
+    expect(find.text(l.nav_canvas), findsOneWidget);
+    expect(
+      find.text('${l.localImage_pc} · approved-computer', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('approved-computer', findRichText: true), findsNothing);
+    for (final value in [
+      'approved-computer',
+      'approved-model',
+      'approved-workflow',
+      'approved-version',
+      'style · ${l.composition_strength} 0.6',
+      'subject · ${l.composition_strength} 0.8',
+      'lora-first · ${l.composition_modelStrength} 0.7',
+      'lora-second · ${l.composition_modelStrength} 0.4 · ${l.composition_clipStrength} 0.5',
+      'upscale-approved',
+      'seed · 13579',
+      '${l.batchSize_title} · 3',
+    ]) {
+      expect(find.textContaining(value, findRichText: true), findsWidgets);
+    }
+    final firstLora = find.textContaining('lora-first ·', findRichText: true);
+    final secondLora = find.textContaining('lora-second ·', findRichText: true);
+    expect(
+      tester.getTopLeft(firstLora).dy,
+      lessThan(tester.getTopLeft(secondLora).dy),
+    );
+    await tester.ensureVisible(find.text(l.agentChat_approvalDeny));
+    await tester.tap(find.text(l.agentChat_approvalDeny));
+    await tester.pump();
+    expect(decisions, [false]);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('prepared review distinguishes the artwork from its computer', (
+    tester,
+  ) async {
+    for (final (target, computer) in [
+      ('artwork:version-source-42', 'paired-computer'),
+      ({'image': 'version-source-42'}, null),
+    ]) {
+      await tester.pumpWidget(
+        app(
+          width: 390,
+          child: AgentChatApprovalCard(
+            key: ValueKey(computer),
+            request: AgentToolApprovalRequest(
+              toolCallId: 'edit-artwork',
+              toolName: 'set_generation_parameters',
+              hasPreparedArguments: true,
+              args: {
+                'target': target,
+                if (computer != null) 'computer': computer,
+                'workflow': 'artwork-workflow',
+                'locked_changes': {'seed': 21},
+              },
+            ),
+            onResolve: (_) {},
+          ),
+        ),
+      );
+      final l = AppLocalizations.of(
+        tester.element(find.byType(AgentChatApprovalCard)),
+      )!;
+      await tester.tap(
+        find.byKey(const ValueKey('agent-chat-approval-details')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('artwork:version-source-42', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.text('${l.localImage_pc} · paired-computer', findRichText: true),
+        computer == null ? findsNothing : findsOneWidget,
+      );
+    }
+  });
+
   testWidgets(
     'same tool and arguments become actionable for a new request id',
     (tester) async {
@@ -246,10 +392,12 @@ void main() {
       app(
         width: 360,
         child: AgentChatApprovalCard(
-          toolName: 'delete_tag_library_entry',
-          args: const {'id': 'entry-1'},
-          estimatedAnlas: null,
-          fileTargets: const [],
+          request: AgentToolApprovalRequest(
+            toolCallId: 'delete-tag',
+            toolName: 'delete_tag_library_entry',
+            args: const {'id': 'entry-1'},
+            permission: describeAgentToolPermission('delete_tag_library_entry'),
+          ),
           onResolve: (_) {},
         ),
       ),

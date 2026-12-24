@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart'
     show WebViewEnvironment;
 
-import '../../../../../../shared/widgets/common/checkerboard_pattern.dart';
-import '../../../../../../shared/widgets/common/image_viewport_surface.dart';
-import '../../../../../../shared/widgets/common/inline_rename_field.dart';
-import '../../../../../../shared/widgets/common/menu_action_label.dart';
+import '../../../../../../design_system/components/checkerboard_pattern.dart';
+import '../../../../../../design_system/components/image_viewport_surface.dart';
+import '../../../../../../design_system/components/inline_rename_field.dart';
+import '../../../../../../design_system/components/menu_action_label.dart';
 import '../../../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../../../core/utils/app_logger.dart';
 import '../../../../../../design_system/layouts/interaction_policy.dart';
@@ -18,7 +18,7 @@ import '../../layers/layer.dart';
 import '../../layers/layer_role.dart';
 import '../../layers/model3d_layer_data.dart';
 import '../editor_image_import.dart';
-import '../../../../../../shared/widgets/common/themed_divider.dart';
+import '../../../../../../design_system/components/themed_divider.dart';
 import '../../../model3d_editor/model3d_editor_screen.dart';
 
 /// 图层面板

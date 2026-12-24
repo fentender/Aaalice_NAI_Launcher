@@ -7,7 +7,7 @@ import '../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../core/windowing/desktop_window_controller.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/common/heading_semantics.dart';
+import '../../../../design_system/components/heading_semantics.dart';
 
 const double desktopWindowHeaderHeight = 40;
 const double desktopWindowButtonWidth = 48;

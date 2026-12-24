@@ -4,7 +4,7 @@ import '../../../core/extensions/list_sort_extensions.dart';
 import '../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../core/services/system_font_service.dart';
 import '../../../infrastructure/storage/local_storage_service.dart';
-import '../../../design_system/font_config.dart';
+import '../../../design_system/theme/font_config.dart';
 
 part 'font_provider.g.dart';
 

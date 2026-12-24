@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../utils/editor_compression_utils.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../../../design_system/layouts/adaptive_presenter.dart';
-import '../../../../../../shared/widgets/common/themed_slider.dart';
+import '../../../../../../design_system/components/themed_slider.dart';
 import '../../controllers/editor_compression_controller.dart';
 
 /// 桌面端顶栏的输出分辨率压缩控件（宽屏展开滑块，窄桌面退化为图标按钮）。

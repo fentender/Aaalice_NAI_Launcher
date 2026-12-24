@@ -3,11 +3,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import '../../../../design_system/collection_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../agent/resources/agent_chat_resource_reference.dart';
-import '../../../../design_system/local_file_image.dart';
+import '../../../../infrastructure/filesystem/local_file_image.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../library/data/models/gallery/local_image_record.dart';
 import '../../../prompt/data/models/tag_library/tag_library_entry.dart';
@@ -19,7 +20,7 @@ import '../../../generation/providers/generation/image_generation_selectors.dart
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../../library/providers/local_gallery_provider.dart';
 import '../../../prompt/providers/tag_library_page_provider.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../prompt/widgets/prompt/translated_tag_text.dart';
 import '../services/agent_resource_resolver.dart';
 import 'agent_chat_panel_controller.dart';
@@ -413,10 +414,7 @@ abstract final class AgentChatResourcePicker {
     required WidgetRef ref,
     required Future<void> Function(AgentChatResourceReference) onSelected,
   }) async {
-    await Future.wait([
-      
-      
-    ]);
+    await Future.wait([]);
     if (!context.mounted) return;
     await AdaptivePresenter.showPanel<void>(
       context: context,
@@ -511,27 +509,12 @@ class _AgentChatResourcePickerBodyState
         ),
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-        child: TextField(
+        child: CollectionSearchField(
           key: const ValueKey('agent-chat-resource-search'),
           controller: _searchController,
-          textInputAction: TextInputAction.search,
           onChanged: _setQuery,
-          decoration: InputDecoration(
-            hintText: l10n.common_search,
-            prefixIcon: const Icon(Icons.search_rounded, size: 20),
-            suffixIcon: _query.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: MaterialLocalizations.of(
-                      context,
-                    ).deleteButtonTooltip,
-                    onPressed: () {
-                      _searchController.clear();
-                      _setQuery('');
-                    },
-                    icon: const Icon(Icons.close_rounded, size: 18),
-                  ),
-          ),
+          hintText: l10n.common_search,
+          clearTooltip: l10n.common_clear,
         ),
       ),
       const SizedBox(height: 4),

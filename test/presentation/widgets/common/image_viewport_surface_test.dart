@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/features/generation/screens/generation/widgets/img2img_source_preview.dart';
-import 'package:nai_launcher/shared/widgets/common/image_viewport_surface.dart';
-import 'package:nai_launcher/shared/widgets/common/transparency_background.dart';
+import 'package:nai_launcher/design_system/components/image_viewport_surface.dart';
+import 'package:nai_launcher/design_system/components/transparency_background.dart';
 import 'package:nai_launcher/features/library/widgets/online_gallery/online_gallery_image_placeholder.dart';
 
 void main() {

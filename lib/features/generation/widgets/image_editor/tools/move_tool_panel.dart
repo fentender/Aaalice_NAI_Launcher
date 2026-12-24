@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../../design_system/layouts/interaction_policy.dart';
-import '../../../../../shared/widgets/common/editable_double_field.dart';
-import '../../../../../shared/widgets/common/themed_divider.dart';
+import '../../../../../design_system/components/editable_double_field.dart';
+import '../../../../../design_system/components/themed_divider.dart';
 import '../core/editor_state.dart';
 import '../core/transform_geometry.dart';
 import 'tool_setting_rows.dart';

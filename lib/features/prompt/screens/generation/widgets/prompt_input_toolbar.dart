@@ -8,7 +8,7 @@ import '../../../autocomplete/autocomplete_settings.dart'
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../generation/providers/image_generation_provider.dart';
 import '../../../providers/prompt_regex_rules_provider.dart';
-import '../../../../../shared/widgets/common/horizontal_action_strip.dart';
+import '../../../../../design_system/components/horizontal_action_strip.dart';
 import '../../../widgets/prompt/fixed_tags_button.dart';
 import '../../../widgets/prompt/regex_rules_dialog.dart';
 import '../../../widgets/prompt/toolbar/toolbar.dart';

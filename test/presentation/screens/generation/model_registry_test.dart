@@ -66,6 +66,10 @@ void main() {
     await tester.enterText(find.byType(TextField), 'ready');
     await tester.pumpAndSettle();
     expect(find.text('Style adapter'), findsNothing);
+    await tester.tap(find.byTooltip('Clear'));
+    await tester.pumpAndSettle();
+    expect(find.text('Style adapter'), findsOneWidget);
+    expect(find.text('Missing video'), findsNothing);
     await tester.tap(find.text('Ready image'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Runnable image'));

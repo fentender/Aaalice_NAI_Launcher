@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../../core/services/system_gallery_publisher.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 
 /// 图片已写入启动器图库后，按系统相册发布结果给出统一提示。
 ///

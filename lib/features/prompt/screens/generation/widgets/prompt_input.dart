@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/constants/api_constants.dart';
-import '../../../../../shared/widgets/common/horizontal_action_strip.dart';
+import '../../../../../design_system/components/horizontal_action_strip.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../prompt_assistant/widgets/prompt_assistant_overlay.dart';
 import '../../../../generation/providers/image_generation_provider.dart';

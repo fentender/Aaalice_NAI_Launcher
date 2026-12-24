@@ -12,7 +12,8 @@ import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_panel_
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/providers/web_access_provider.dart';
-import 'package:nai_launcher/shared/widgets/common/workspace_panel_header.dart';
+import 'package:nai_launcher/design_system/components/workspace_panel_header.dart';
+import 'package:nai_launcher/design_system/components/local_menu_anchor.dart';
 
 void main() {
   testWidgets(
@@ -137,10 +138,17 @@ void main() {
       ),
     );
 
-    final menu = tester.widget<PopupMenuButton<String>>(
-      find.byKey(const ValueKey('agent-chat-desktop-more')),
+    expect(
+      tester
+          .widget<LocalMenuAnchor>(find.byType(LocalMenuAnchor))
+          .useRootOverlay,
+      isTrue,
     );
-    expect(menu.useRootNavigator, isTrue);
+    final menuButton = find.descendant(
+      of: find.byKey(const ValueKey('agent-chat-desktop-more')),
+      matching: find.byType(IconButton),
+    );
+    final menu = tester.widget<IconButton>(menuButton);
     final backgroundColor = menu.style!.backgroundColor!;
     final colors = Theme.of(
       tester.element(find.byKey(const ValueKey('agent-chat-desktop-more'))),
@@ -158,9 +166,7 @@ void main() {
     );
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pumpAndSettle();
-    final keyboardMenu = tester.widget<PopupMenuButton<String>>(
-      find.byKey(const ValueKey('agent-chat-desktop-more')),
-    );
+    final keyboardMenu = tester.widget<IconButton>(menuButton);
     expect(
       keyboardMenu.style!.backgroundColor!.resolve({WidgetState.focused}),
       colors.surfaceContainerHigh,

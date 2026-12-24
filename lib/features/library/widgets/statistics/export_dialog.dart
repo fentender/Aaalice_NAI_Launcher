@@ -8,7 +8,7 @@ import 'package:nai_launcher/l10n/app_localizations.dart';
 import '../../../../core/services/file_export_service.dart';
 import '../../data/models/gallery/gallery_statistics.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 
 typedef StatisticsExportWriter =
     Future<String?> Function({

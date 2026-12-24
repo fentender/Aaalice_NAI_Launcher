@@ -10,7 +10,7 @@ import 'package:nai_launcher/features/generation/providers/generation/local_gene
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/desktop/presentation/providers/krita/krita_bridge_notifier.dart';
 import 'package:nai_launcher/features/generation/screens/generation/handlers/generation_action_handlers.dart';
-import 'generate_button.dart';
+import '../../../../../creation/presentation/generation_action_button.dart';
 import '../../../../../prompt/screens/generation/widgets/generation_controls/random_mode_toggle.dart';
 import '../local_generation_panel.dart';
 
@@ -47,8 +47,8 @@ class _GenerationControlsState extends ConsumerState<GenerationControls> {
     final params = ref.watch(generationParamsNotifierProvider);
     final workflow = ref.watch(imageWorkflowControllerProvider);
     final count =
-        computer
-                .canvas.canvasDraft(computer.canvas.canvasOperation(workflow, params))
+        computer.canvas
+                .canvasDraft(computer.canvas.canvasOperation(workflow, params))
                 ?.parameters
                 .values['batch_size']
             as int?;
@@ -64,13 +64,11 @@ class _GenerationControlsState extends ConsumerState<GenerationControls> {
       leftActions: compact ? const [] : const [LocalCanvasTaskStatus()],
       primaryAction: SizedBox(
         key: const ValueKey('generation-footer-primary-action'),
-        child: GenerateButtonWithCost(
+        child: GenerationActionButton(
           count: isUpscaleMode || workflow.isEnhance ? null : count ?? 1,
-          height: 48,
-          isGenerating: isGenerating,
-          showCancel: computer.canCancel,
+          busy: isGenerating,
           onGenerate: () => unawaited(generateWithProtection(context, ref)),
-          onCancel: computer.cancel,
+          onCancel: computer.canCancel ? computer.cancel : null,
           compact: compact,
         ),
       ),

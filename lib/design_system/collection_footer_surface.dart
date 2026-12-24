@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'theme/core/layered_surface_style.dart';
 import 'theme/design_tokens.dart';
-import '../shared/widgets/common/ink_host.dart';
+import 'components/ink_host.dart';
 
 /// 资源列表底部的分页和辅助操作容器。
 class CollectionFooterSurface extends StatelessWidget {

@@ -6,7 +6,7 @@ import 'package:nai_launcher/features/prompt/data/models/tag_library/tag_library
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/prompt/screens/tag_library_page/widgets/entry_card.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
-import 'package:nai_launcher/shared/widgets/common/library_card_badges.dart';
+import 'package:nai_launcher/features/prompt/screens/tag_library_page/widgets/library_card_badges.dart';
 import 'package:nai_launcher/design_system/thumbnail_display.dart';
 
 void main() {
@@ -223,6 +223,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.more_vert_rounded));
     await tester.pumpAndSettle();
     await tester.tap(find.text('移动到分类'));
+    await tester.pumpAndSettle();
     expect(classifyCount, 1);
   });
 
@@ -262,6 +263,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.more_vert_rounded));
     await tester.pumpAndSettle();
     await tester.tap(find.text('发送到主页'));
+    await tester.pumpAndSettle();
     expect(sendCount, 1);
   });
 }

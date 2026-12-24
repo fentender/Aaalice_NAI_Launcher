@@ -157,13 +157,15 @@ void main() {
       app(
         width: 240,
         child: AgentChatApprovalCard(
-          toolName: 'submit_generation',
-          args: {
-            'prompt': List.filled(30, 'long production prompt').join(' '),
-            'model': 'nai-diffusion-4-full',
-          },
-          estimatedAnlas: 12,
-          fileTargets: const [],
+          request: AgentToolApprovalRequest(
+            toolCallId: 'narrow-approval',
+            toolName: 'submit_generation',
+            args: {
+              'prompt': List.filled(30, 'long production prompt').join(' '),
+              'model': 'nai-diffusion-4-full',
+            },
+            estimatedAnlas: 12,
+          ),
           onResolve: decisions.add,
         ),
       ),
@@ -202,9 +204,7 @@ void main() {
         app(
           width: width,
           textScaler: const TextScaler.linear(3),
-          child: AgentChatRetryNotice(
-            status: _retryStatus(resumesInMs: 3500),
-          ),
+          child: AgentChatRetryNotice(status: _retryStatus(resumesInMs: 3500)),
         ),
       );
 
@@ -295,10 +295,7 @@ void main() {
         findsNothing,
       );
       expect(find.text('Request failed (503)'), findsOneWidget);
-      expect(
-        find.text('Automatic retries: 3'),
-        findsOneWidget,
-      );
+      expect(find.text('Automatic retries: 3'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('agent-chat-error-retry')),
         findsOneWidget,
@@ -331,7 +328,10 @@ void main() {
     const failed = AgentChatState(error: 'first', errorRetryAttempts: 3);
     expect(failed.copyWith(error: 'second').errorRetryAttempts, 0);
     expect(failed.copyWith(error: '').errorRetryAttempts, 0);
-    expect(failed.copyWith(status: AgentChatRunStatus.idle).errorRetryAttempts, 3);
+    expect(
+      failed.copyWith(status: AgentChatRunStatus.idle).errorRetryAttempts,
+      3,
+    );
     expect(
       failed
           .copyWith(retryStatus: _retryStatus(resumesInMs: 0))

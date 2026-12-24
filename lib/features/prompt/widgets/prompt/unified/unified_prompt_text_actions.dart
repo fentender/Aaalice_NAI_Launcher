@@ -12,7 +12,7 @@ import '../../../prompt_assistant/providers/prompt_assistant_state_provider.dart
 import '../../../prompt_assistant/services/prompt_assistant_service.dart';
 import '../../../providers/fixed_tags_provider.dart';
 import '../../../providers/prompt_regex_rules_provider.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import '../../../domain/prompt_blur_formatting.dart';
 import 'unified_prompt_config.dart';
 

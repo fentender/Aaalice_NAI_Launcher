@@ -174,7 +174,6 @@ class _FixedTagsSidebarState extends ConsumerState<FixedTagsSidebar> {
             FixedTagsSidebarTopCard(
               headerActionsKey: _headerActionsKey,
               searchController: _searchController,
-              searchQuery: _searchQuery,
               enabledCount:
                   fixedState.enabledCount + fixedState.negativeEnabledCount,
               totalCount: fixedState.entries.length,

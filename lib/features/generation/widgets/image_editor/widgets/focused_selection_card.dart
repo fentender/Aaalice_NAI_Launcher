@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/widgets/common/themed_slider.dart';
+import '../../../../../design_system/components/themed_slider.dart';
 import '../core/editor_state.dart';
 import '../image_editor_types.dart';
 

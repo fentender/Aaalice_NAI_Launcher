@@ -1,16 +1,17 @@
-import '../../../../../shared/selection/card_selection_scope.dart';
+import '../../../../../design_system/components/card_selection_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../data/models/tag_library/tag_library_entry.dart';
 import '../../../../../design_system/layouts/interaction_policy.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
-import '../../../../../shared/widgets/common/library_card_badges.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
+import 'library_card_badges.dart';
 import '../../../../../design_system/thumbnail_display.dart';
 import '../../../widgets/prompt/translated_tag_text.dart';
 
-enum _EntryListAction { select, edit, favorite, classify, copy, delete }
+import 'tag_library_entry_menu.dart';
+import '../../../../../design_system/components/compact_icon_button.dart';
 
 /// 词库条目列表项
 class EntryListItem extends StatefulWidget {
@@ -316,96 +317,20 @@ class _EntryListItemState extends State<EntryListItem> {
   Widget _buildActions(ThemeData theme) {
     if (context.interactionPolicy.shouldExposeTouchAlternatives) {
       final l10n = context.l10n;
-      return PopupMenuButton<_EntryListAction>(
-        tooltip: l10n.common_moreActions,
-        constraints: const BoxConstraints(minWidth: 200),
-        onSelected: (action) {
-          switch (action) {
-            case _EntryListAction.select:
-              widget.onToggleSelection?.call();
-              break;
-            case _EntryListAction.edit:
-              widget.onEdit?.call();
-              break;
-            case _EntryListAction.favorite:
-              widget.onToggleFavorite();
-              break;
-            case _EntryListAction.classify:
-              widget.onClassify?.call();
-              break;
-            case _EntryListAction.copy:
-              _copyToClipboard(widget.entry.content);
-              break;
-            case _EntryListAction.delete:
-              widget.onDelete();
-              break;
-          }
-        },
-        itemBuilder: (context) => [
-          if (widget.onToggleSelection != null)
-            PopupMenuItem(
-              value: _EntryListAction.select,
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.check_circle_outline),
-                title: Text(l10n.common_select),
-              ),
-            ),
-          if (widget.onEdit != null)
-            PopupMenuItem(
-              value: _EntryListAction.edit,
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.edit_outlined),
-                title: Text(l10n.common_edit),
-              ),
-            ),
-          PopupMenuItem(
-            value: _EntryListAction.favorite,
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                widget.entry.isFavorite
-                    ? Icons.favorite
-                    : Icons.favorite_border,
-                color: widget.entry.isFavorite ? Colors.redAccent : null,
-              ),
-              title: Text(
-                widget.entry.isFavorite
-                    ? l10n.common_unfavorite
-                    : l10n.common_favorite,
-              ),
-            ),
-          ),
-          if (widget.onClassify != null)
-            PopupMenuItem(
-              value: _EntryListAction.classify,
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.drive_file_move_outline),
-                title: Text(l10n.tagLibrary_moveToCategoryTitle),
-              ),
-            ),
-          PopupMenuItem(
-            value: _EntryListAction.copy,
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.content_copy),
-              title: Text(l10n.common_copy),
-            ),
-          ),
-          PopupMenuItem(
-            value: _EntryListAction.delete,
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                Icons.delete_outline,
-                color: theme.colorScheme.error,
-              ),
-              title: Text(l10n.common_delete),
-            ),
-          ),
-        ],
+      return TagLibraryEntryMenu(
+        favorite: widget.entry.isFavorite,
+        onSelect: widget.onToggleSelection,
+        onEdit: widget.onEdit,
+        onFavorite: widget.onToggleFavorite,
+        onClassify: widget.onClassify,
+        onCopy: () => _copyToClipboard(widget.entry.content),
+        onDelete: widget.onDelete,
+        builder: (_, controller, _) => CompactIconButton(
+          tooltip: l10n.common_moreActions,
+          icon: Icons.more_vert,
+          onPressed: () =>
+              controller.isOpen ? controller.close() : controller.open(),
+        ),
       );
     }
 

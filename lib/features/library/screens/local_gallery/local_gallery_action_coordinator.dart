@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:io';
-import '../../../../shared/utils/zip_export_progress.dart';
+import '../../widgets/gallery/zip_export_progress.dart';
 import '../../widgets/image_card/image_card_action.dart';
 
 import 'package:file_picker/file_picker.dart';
@@ -58,9 +58,9 @@ import '../../utils/local_gallery_metadata_resolver.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../widgets/bulk_metadata_edit_dialog.dart';
 import '../../widgets/gallery/album_select_dialog.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../prompt/widgets/common/image_detail/components/prompt_copy_dialog.dart';
-import '../../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../../design_system/components/themed_confirm_dialog.dart';
 import '../../widgets/gallery/local_image_context_menu.dart';
 import '../../widgets/gallery/zip_export_metadata_dialog.dart';
 

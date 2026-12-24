@@ -9,9 +9,9 @@ import '../../../../core/utils/app_logger.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../infrastructure/platform/windowing/workspace_side_panel_contract.dart';
 import '../../../../design_system/layouts/interaction_policy.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
-import '../../../../shared/widgets/common/horizontal_resize_handle.dart';
-import '../../../../shared/widgets/common/resizable_pane.dart';
+import '../../../../design_system/feedback/app_toast.dart';
+import '../../../../design_system/layouts/horizontal_resize_handle.dart';
+import '../../../../design_system/layouts/resizable_pane.dart';
 
 /// Keeps pointer-rate layout changes out of page state and disk writes.
 class ResizableGallerySidebar extends ConsumerStatefulWidget {

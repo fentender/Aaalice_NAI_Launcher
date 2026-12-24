@@ -8,7 +8,7 @@ import '../../../../shared/utils/localization_extension.dart';
 import '../../data/models/gallery/gallery_tree_drop_slot.dart';
 import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../../settings/providers/library_sidebar_sort_provider.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import 'library_drag_feedback.dart';
 
 /// Shared drag geometry; callers retain ownership of hierarchy and persistence.

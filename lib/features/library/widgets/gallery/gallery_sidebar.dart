@@ -4,9 +4,9 @@ import 'resizable_gallery_sidebar.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../design_system/layouts/interaction_policy.dart';
-import '../../../../shared/widgets/common/ink_host.dart';
+import '../../../../design_system/components/ink_host.dart';
 import '../../../../app/composition/drag/library_classification_drag.dart';
-import '../../../../shared/widgets/common/surface_ink_well.dart';
+import '../../../../design_system/components/surface_ink_well.dart';
 import '../../../../design_system/theme/core/layered_surface_style.dart';
 
 /// Shared geometry for collection pages that pair a navigation sidebar with a

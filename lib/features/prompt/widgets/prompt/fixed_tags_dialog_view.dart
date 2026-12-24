@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../design_system/layouts/window_size_class.dart';
-import '../../../../shared/widgets/common/adaptive_dialog_frame.dart';
+import '../../../../design_system/layouts/adaptive_dialog_frame.dart';
 import '../../../../shared/widgets/common/keyboard_dismiss_region.dart';
 import 'fixed_tags_columns.dart';
 import 'fixed_tags_dialog_chrome.dart';

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_form_input.dart';
+import 'package:nai_launcher/design_system/components/themed_form_input.dart';
 
 import '../../../../data/models/prompt/conditional_branch.dart';
 import '../diy_category_field.dart';

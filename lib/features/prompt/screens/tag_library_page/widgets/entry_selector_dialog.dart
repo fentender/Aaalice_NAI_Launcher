@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
+import '../../../../../design_system/collection_controls.dart';
 import '../../../data/models/tag_library/tag_library_category.dart';
 import '../../../data/models/tag_library/tag_library_entry.dart';
 import '../../../../../design_system/layouts/adaptive_presenter.dart';
@@ -122,22 +123,12 @@ class _EntrySelectorDialogState extends ConsumerState<EntrySelectorDialog> {
                   treatSpacesAsSeparators: true,
                 ),
                 onSuggestionSelected: _updateSearch,
-                child: TextField(
+                child: CollectionSearchField(
                   controller: _searchController,
                   focusNode: _searchFocusNode,
                   autofocus: true,
-                  textAlignVertical: TextAlignVertical.center,
-                  decoration: InputDecoration(
-                    hintText: l10n.tagLibrary_searchHint,
-                    prefixIcon: const Icon(Icons.search),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                  ),
+                  hintText: l10n.tagLibrary_searchHint,
+                  clearTooltip: l10n.common_clear,
                   onChanged: _updateSearch,
                 ),
               ),

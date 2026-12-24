@@ -389,7 +389,10 @@ void main() {
       findsOneWidget,
     );
     final modelId = tester.widget<TextField>(
-      find.byKey(const ValueKey('model-services-model-id')),
+      find.descendant(
+        of: find.byKey(const ValueKey('model-services-model-id')),
+        matching: find.byType(TextField),
+      ),
     );
     expect(modelId.controller!.text, 'nebula-reasoner-2026');
     expect(fixture.calls, [('first-cloud', 'gpt-4o'), _nebulaSelection]);

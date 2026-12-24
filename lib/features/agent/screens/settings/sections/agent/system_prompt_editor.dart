@@ -1,4 +1,4 @@
-import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
+import 'package:nai_launcher/design_system/components/horizontal_action_strip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,7 +6,7 @@ import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import 'package:nai_launcher/features/agent/data/models/agent/agent_settings.dart';
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_prompt_draft_provider.dart';
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
-import 'package:nai_launcher/shared/widgets/common/app_toast.dart';
+import 'package:nai_launcher/design_system/feedback/app_toast.dart';
 import '../../../../../settings/screens/settings/widgets/settings_card.dart';
 
 class AgentSystemPromptEditor extends ConsumerStatefulWidget {

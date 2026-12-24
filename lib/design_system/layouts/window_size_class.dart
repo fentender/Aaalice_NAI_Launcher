@@ -38,19 +38,18 @@ class AdaptiveWindowMetrics {
     required this.sizeClass,
   });
 
-  factory AdaptiveWindowMetrics.of(BuildContext context) {
+  factory AdaptiveWindowMetrics.of(BuildContext context, {Size? paneSize}) {
     final mediaQuery = MediaQuery.of(context);
-    final safeUsableWidth =
-        (mediaQuery.size.width - mediaQuery.padding.horizontal)
-            .clamp(0.0, double.infinity)
-            .toDouble();
-    final safeUsableHeight =
-        (mediaQuery.size.height - mediaQuery.padding.vertical)
-            .clamp(0.0, double.infinity)
-            .toDouble();
+    final size = paneSize ?? mediaQuery.size;
+    final safeUsableWidth = (size.width - mediaQuery.padding.horizontal)
+        .clamp(0.0, double.infinity)
+        .toDouble();
+    final safeUsableHeight = (size.height - mediaQuery.padding.vertical)
+        .clamp(0.0, double.infinity)
+        .toDouble();
     final safeUsableSize = Size(safeUsableWidth, safeUsableHeight);
     return AdaptiveWindowMetrics(
-      paneSize: mediaQuery.size,
+      paneSize: size,
       safeUsableSize: safeUsableSize,
       unobscuredSize: Size(
         (safeUsableWidth - mediaQuery.viewInsets.horizontal)

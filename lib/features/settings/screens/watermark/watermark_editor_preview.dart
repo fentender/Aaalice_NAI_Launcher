@@ -9,7 +9,7 @@ import '../../../../shared/utils/localization_extension.dart';
 import '../../watermark/watermark_auto_placement.dart';
 import '../../watermark/watermark_scene.dart';
 import '../../data/models/watermark/watermark_settings.dart';
-import '../../../../shared/widgets/common/horizontal_action_strip.dart';
+import '../../../../design_system/components/horizontal_action_strip.dart';
 import 'watermark_editor_controls.dart';
 
 enum WatermarkPreviewAnalysis { pending, ready, failed }

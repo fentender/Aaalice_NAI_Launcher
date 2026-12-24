@@ -8,7 +8,7 @@ import '../../../data/models/tag_library/tag_library_entry.dart';
 import '../../../../generation/providers/generation/generation_settings_notifiers.dart';
 import '../../../providers/pending_prompt_provider.dart';
 import '../../../../../design_system/layouts/adaptive_presenter.dart';
-import '../../../../../shared/widgets/common/adaptive_dialog_frame.dart';
+import '../../../../../design_system/layouts/adaptive_dialog_frame.dart';
 import '../../../widgets/prompt/translated_tag_text.dart';
 
 // 使用现有的 SendTargetType 从 pending_prompt_provider.dart

@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../design_system/components/compact_icon_button.dart';
+import '../../../../design_system/components/local_menu_anchor.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../data/services/dlss/dlss_presets.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../providers/dlss_provider.dart';
-import '../../../../shared/widgets/common/safe_dropdown.dart';
-import '../../../../shared/widgets/common/themed_confirm_dialog.dart';
-import '../../../../shared/widgets/common/themed_input_dialog.dart';
+import '../../../../design_system/components/safe_dropdown.dart';
+import '../../../../design_system/components/themed_confirm_dialog.dart';
+import '../../../../design_system/components/themed_input_dialog.dart';
 import '../../../../features/settings/screens/settings/widgets/settings_card.dart';
 import 'dlss_options_editor.dart';
 
@@ -167,32 +169,37 @@ class _DlssPresetEditorState extends ConsumerState<DlssPresetEditor> {
     DlssPresetState state,
     bool enabled,
     AppLocalizations l10n,
-  ) => PopupMenuButton<_PresetAction>(
-    key: const Key('dlss-preset-actions'),
-    enabled: enabled,
-    tooltip: l10n.dlss_managePresets,
-    onSelected: _handle,
-    itemBuilder: (_) => [
-      PopupMenuItem(
-        value: _PresetAction.create,
+  ) => LocalMenuAnchor(
+    active: enabled,
+    menuChildren: [
+      MenuItemButton(
+        onPressed: () => _handle(_PresetAction.create),
         child: Text(l10n.dlss_createPreset),
       ),
       if (!state.selected.builtIn) ...[
-        PopupMenuItem(
-          value: _PresetAction.save,
-          enabled: state.modified,
+        MenuItemButton(
+          onPressed: state.modified ? () => _handle(_PresetAction.save) : null,
           child: Text(l10n.dlss_savePreset),
         ),
-        PopupMenuItem(
-          value: _PresetAction.rename,
+        MenuItemButton(
+          onPressed: () => _handle(_PresetAction.rename),
           child: Text(l10n.dlss_renamePreset),
         ),
-        PopupMenuItem(
-          value: _PresetAction.delete,
+        MenuItemButton(
+          onPressed: () => _handle(_PresetAction.delete),
           child: Text(l10n.common_delete),
         ),
       ],
     ],
+    builder: (_, menu, _) => CompactIconButton(
+      key: const Key('dlss-preset-actions'),
+      icon: Icons.more_vert_rounded,
+      tooltip: l10n.dlss_managePresets,
+      onPressed: enabled
+          ? () => menu.isOpen ? menu.close() : menu.open()
+          : null,
+      isLoading: _busy,
+    ),
   );
 
   static String _name(DlssPreset preset, AppLocalizations l10n) =>

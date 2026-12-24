@@ -37,7 +37,7 @@ import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_panel.
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/providers/web_access_provider.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/shared/widgets/common/image_card_hover_motion.dart';
+import 'package:nai_launcher/design_system/components/image_card_hover_motion.dart';
 import 'package:nai_launcher/features/library/widgets/image_card/draggable_memory_image.dart';
 import 'package:nai_launcher/features/library/widgets/image_detail/file_image_detail_data.dart';
 import 'package:nai_launcher/features/library/widgets/image_detail/image_detail_viewer.dart';
@@ -1796,7 +1796,7 @@ void main() {
     expectInkOnTop(
       tester,
       viewport,
-      ink: theme.highlightColor,
+      ink: theme.colorScheme.surfaceContainerHighest,
       below: theme.colorScheme.surface,
     );
     await dismissPress.cancel();
@@ -1845,7 +1845,7 @@ void main() {
       expectInkOnTop(
         tester,
         panel,
-        ink: theme.hoverColor,
+        ink: theme.colorScheme.surfaceContainerHigh,
         below: theme.colorScheme.surface,
       );
     },

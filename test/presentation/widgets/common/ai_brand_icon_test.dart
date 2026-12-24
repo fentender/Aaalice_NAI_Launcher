@@ -5,9 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
-import 'package:nai_launcher/shared/widgets/common/model_family_icon.dart';
+import 'package:nai_launcher/features/model_catalog/widgets/model_family_icon.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/provider_icon.dart';
-import 'package:nai_launcher/shared/widgets/common/searchable_model_picker.dart';
+import 'package:nai_launcher/features/model_catalog/widgets/searchable_model_picker.dart';
 
 const _provider = ProviderConfig(
   id: 'relay',

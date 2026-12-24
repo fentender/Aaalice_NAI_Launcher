@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 
 import '../../../../../design_system/layouts/interaction_policy.dart';
-import '../../../../../shared/widgets/common/menu_action_label.dart';
+import '../../../../../design_system/components/menu_action_label.dart';
+import '../../../../../design_system/components/local_menu_anchor.dart';
+import '../../../../../shared/widgets/app_branch_visibility.dart';
 import 'prompt_editor_toolbar_config.dart';
 
 /// 提示词编辑器工具栏组件
@@ -231,26 +233,13 @@ class PromptEditorToolbar extends StatelessWidget {
   ) {
     final iconSize =
         actionIconSize ?? (isCompact ? _compactIconSize : _standardIconSize);
-    final menuOffset = isCompact ? 32.0 : 40.0;
     final l10n = AppLocalizations.of(context)!;
 
-    final button = PopupMenuButton<bool>(
-      style: buttonStyle,
-      icon: Icon(
-        Icons.clear,
-        size: iconSize,
-        color: onClearPressed != null
-            ? theme.colorScheme.onSurface.withValues(alpha: 0.6)
-            : theme.colorScheme.onSurface.withValues(alpha: 0.3),
-      ),
-      tooltip: l10n.toolbar_clear,
-      enabled: onClearPressed != null,
-      offset: Offset(0, menuOffset),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      padding: isCompact ? const EdgeInsets.all(4) : const EdgeInsets.all(8),
-      itemBuilder: (context) => [
-        PopupMenuItem<bool>(
-          value: true,
+    final button = LocalMenuAnchor.snapshot(
+      active: AppBranchVisibility.of(context),
+      menuChildren: [
+        MenuItemButton(
+          onPressed: onClearPressed,
           child: MenuActionLabel(
             leading: const Icon(Icons.delete_outline),
             label: l10n.toolbar_confirmClear,
@@ -259,11 +248,21 @@ class PromptEditorToolbar extends StatelessWidget {
           ),
         ),
       ],
-      onSelected: (value) {
-        if (value) {
-          onClearPressed?.call();
-        }
-      },
+      builder: (_, controller, _) => IconButton(
+        style: buttonStyle,
+        padding: isCompact ? const EdgeInsets.all(4) : const EdgeInsets.all(8),
+        icon: Icon(
+          Icons.clear,
+          size: iconSize,
+          color: onClearPressed != null
+              ? theme.colorScheme.onSurface.withValues(alpha: 0.6)
+              : theme.colorScheme.onSurface.withValues(alpha: 0.3),
+        ),
+        tooltip: l10n.toolbar_clear,
+        onPressed: onClearPressed == null
+            ? null
+            : () => controller.isOpen ? controller.close() : controller.open(),
+      ),
     );
     if (!isCompact) return button;
     return SizedBox.square(

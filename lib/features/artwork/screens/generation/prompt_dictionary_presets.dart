@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../infrastructure/storage/secure_storage_service.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../agent/agent_chat/providers/agent_chat_notifier.dart';
 import '../../../creation/agent_chat/services/canvas_command.dart';
 import '../../../agent/agent_chat/services/defined_agent_tool.dart';

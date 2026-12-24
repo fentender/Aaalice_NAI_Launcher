@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 
+import '../../../../design_system/components/compact_icon_button.dart';
+import '../../../../design_system/components/local_menu_anchor.dart';
 import '../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../shared/utils/localization_extension.dart';
+import '../../../../shared/widgets/app_branch_visibility.dart';
 import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../data/models/gallery/gallery_album.dart';
 import '../../data/models/gallery/gallery_tree_drop_slot.dart';
-import '../../../../design_system/theme/core/layered_surface_style.dart';
-import '../../../../shared/widgets/common/context_menu_anchor.dart';
-import '../../../../shared/widgets/common/inline_rename_field.dart';
-import '../../../../shared/widgets/common/menu_action_label.dart';
-import '../../../../shared/widgets/common/surface_ink_well.dart';
+import '../../../../design_system/components/context_menu_anchor.dart';
+import '../../../../design_system/components/inline_rename_field.dart';
+import '../../../../design_system/components/menu_action_label.dart';
+import '../../../../design_system/components/surface_ink_well.dart';
 import '../../utils/gallery_drop_reader.dart';
 import 'gallery_sidebar.dart';
 import 'library_sidebar_drag_item.dart';
@@ -580,146 +582,49 @@ class _AlbumItemState extends State<_AlbumItem> {
   }
 
   Widget _buildMoreMenu(BuildContext context, ThemeData theme) {
+    final l = context.l10n;
     final colors = theme.colorScheme;
-    if (widget.modalStyle) {
-      final itemStyle = MenuItemButton.styleFrom(
-        foregroundColor: colors.onSurface,
-        minimumSize: const Size(148, 42),
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-      );
-      return MenuAnchor(
-        crossAxisUnconstrained: false,
-        style: MenuStyle(
-          backgroundColor: WidgetStatePropertyAll(controlSurfaceColor(colors)),
-          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-          shadowColor: WidgetStatePropertyAll(
-            colors.shadow.withValues(alpha: 0.28),
+    return LocalMenuAnchor(
+      active: AppBranchVisibility.of(context),
+      menuChildren: [
+        if (widget.onRename != null)
+          MenuItemButton(
+            leadingIcon: const Icon(Icons.edit_outlined),
+            onPressed: () => _handleAction(_AlbumAction.rename),
+            child: Text(l.common_rename),
           ),
-          elevation: const WidgetStatePropertyAll(4),
-          side: WidgetStatePropertyAll(
-            BorderSide(color: colors.onSurface.withValues(alpha: 0.16)),
+        if (widget.onAddSubAlbum != null)
+          MenuItemButton(
+            leadingIcon: const Icon(Icons.create_new_folder_outlined),
+            onPressed: () => _handleAction(_AlbumAction.addSubAlbum),
+            child: Text(l.localGallery_createSubAlbum),
           ),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(vertical: 6),
-          ),
-        ),
-        menuChildren: [
-          if (widget.onRename != null)
-            MenuItemButton(
-              style: itemStyle,
-              leadingIcon: const Icon(Icons.edit_outlined, size: 18),
-              onPressed: () => _handleAction(_AlbumAction.rename),
-              child: Text(context.l10n.common_rename),
-            ),
-          if (widget.onAddSubAlbum != null)
-            MenuItemButton(
-              style: itemStyle,
-              leadingIcon: const Icon(Icons.create_new_folder_outlined, size: 18),
-              onPressed: () => _handleAction(_AlbumAction.addSubAlbum),
-              child: Text(context.l10n.localGallery_createSubAlbum),
-            ),
-          if (widget.onMoveUp != null)
-            MenuItemButton(
-              style: itemStyle,
-              leadingIcon: const Icon(Icons.arrow_upward_rounded, size: 18),
-              onPressed: () => _handleAction(_AlbumAction.moveUp),
-              child: Text(context.l10n.localGallery_moveAlbumUp),
-            ),
-          if (widget.depth > 0 && widget.onMoveToRoot != null)
-            MenuItemButton(
-              style: itemStyle,
-              leadingIcon: const Icon(Icons.drive_file_move_outline, size: 18),
-              onPressed: () => _handleAction(_AlbumAction.moveToRoot),
-              child: Text(context.l10n.localGallery_moveAlbumToRoot),
-            ),
-          if (widget.onDelete != null)
-            MenuItemButton(
-              style: MenuItemButton.styleFrom(
-                foregroundColor: colors.error,
-                iconColor: colors.error,
-                minimumSize: const Size(148, 42),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-              ),
-              leadingIcon: Icon(
-                Icons.delete_outline,
-                size: 18,
-                color: colors.error,
-              ),
-              onPressed: () => _handleAction(_AlbumAction.delete),
-              child: Text(context.l10n.common_delete),
-            ),
-        ],
-        builder: (context, controller, _) => IconButton(
-          tooltip: context.l10n.common_moreActions,
-          onPressed: () =>
-              controller.isOpen ? controller.close() : controller.open(),
-          icon: Icon(
-            Icons.more_vert_rounded,
-            size: 18,
-            color: colors.onSurfaceVariant,
-          ),
-          style: IconButton.styleFrom(
-            minimumSize: const Size(40, 40),
-            fixedSize: const Size(40, 40),
-            padding: EdgeInsets.zero,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-        ),
-      );
-    }
-    return PopupMenuButton<_AlbumAction>(
-      tooltip: context.l10n.common_moreActions,
-      onSelected: _handleAction,
-      itemBuilder: (context) => [
-        PopupMenuItem(
-          value: _AlbumAction.rename,
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.edit),
-            title: Text(context.l10n.common_rename),
-          ),
-        ),
-        PopupMenuItem(
-          value: _AlbumAction.addSubAlbum,
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.create_new_folder),
-            title: Text(context.l10n.localGallery_createSubAlbum),
-          ),
-        ),
         if (widget.onMoveUp != null)
-          PopupMenuItem(
-            value: _AlbumAction.moveUp,
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.arrow_upward),
-              title: Text(context.l10n.localGallery_moveAlbumUp),
-            ),
+          MenuItemButton(
+            leadingIcon: const Icon(Icons.arrow_upward_rounded),
+            onPressed: () => _handleAction(_AlbumAction.moveUp),
+            child: Text(l.localGallery_moveAlbumUp),
           ),
-        if (widget.depth > 0)
-          PopupMenuItem(
-            value: _AlbumAction.moveToRoot,
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.drive_file_move_outline),
-              title: Text(context.l10n.localGallery_moveAlbumToRoot),
-            ),
+        if (widget.depth > 0 && widget.onMoveToRoot != null)
+          MenuItemButton(
+            leadingIcon: const Icon(Icons.drive_file_move_outline),
+            onPressed: () => _handleAction(_AlbumAction.moveToRoot),
+            child: Text(l.localGallery_moveAlbumToRoot),
           ),
-        PopupMenuItem(
-          value: _AlbumAction.delete,
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(
-              Icons.delete_outline,
-              color: colors.error,
-            ),
-            title: Text(context.l10n.common_delete),
+        if (widget.onDelete != null)
+          MenuItemButton(
+            style: MenuItemButton.styleFrom(foregroundColor: colors.error),
+            leadingIcon: const Icon(Icons.delete_outline),
+            onPressed: () => _handleAction(_AlbumAction.delete),
+            child: Text(l.common_delete),
           ),
-        ),
       ],
+      builder: (context, controller, _) => CompactIconButton(
+        tooltip: l.common_moreActions,
+        icon: Icons.more_vert_rounded,
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
+      ),
     );
   }
 

@@ -47,6 +47,10 @@ final class PreparedCanvasAgentEdit extends CanvasAgentPreparation {
     required ComputerWorkflowTarget? binding,
     required int destinationRevision,
     required this.composition,
+    required this.approvalInputs,
+    required this.approvalOutputs,
+    required this.approvalComposition,
+    required this.definitionRevision,
   }) : _outcome = outcome,
        _prompt = prompt,
        _generate = generate,
@@ -60,6 +64,10 @@ final class PreparedCanvasAgentEdit extends CanvasAgentPreparation {
   final Map<String, Object?> lockedChanges;
   final bool switchesToTextOnly;
   final LocalConditions? composition;
+  final Map<String, Object> approvalInputs;
+  final List<String>? approvalOutputs;
+  final LocalConditions? approvalComposition;
+  final String definitionRevision;
   final ModelSwitchOutcome _outcome;
   final StudioDraft? _prompt;
   final bool _generate;
@@ -561,10 +569,11 @@ class CanvasModelOperations {
     final parameters = resolved.parameters!;
     final switchesToTextOnly = generate && edit.operation == 'img2img';
     ComputerWorkflowTarget? binding;
+    LocalWorkflowRequest? preview;
     if (generate) {
       try {
         binding = computer.captureWorkflow(model);
-        edit.canvas.previewCanvasGeneration(
+        preview = edit.canvas.previewCanvasGeneration(
           workflow: switchesToTextOnly
               ? flow.copyWith(sourceSuspended: true)
               : flow,
@@ -581,6 +590,9 @@ class CanvasModelOperations {
       }
     }
 
+    final inputs = preview?.inputs ?? parameters.values;
+    final bindings = model.canvas?.bindings.values ?? const <String>[];
+    final approvalComposition = preview?.conditions ?? composition;
     return PreparedCanvasAgentEdit._(
       baseline: edit,
       model: model,
@@ -605,6 +617,28 @@ class CanvasModelOperations {
       binding: binding,
       destinationRevision: destination.revision,
       composition: composition?.frozen(),
+      approvalInputs: Map.unmodifiable({
+        if (parameters.mode case final mode? when preview == null)
+          'creation_mode': mode,
+        for (final MapEntry(:key, :value) in inputs.entries)
+          if (!bindings.contains(key) &&
+              key != 'prompt' &&
+              key != 'negative_prompt')
+            if (value case String() || num() || bool()) key: value,
+      }),
+      approvalOutputs: preview?.outputs,
+      approvalComposition: approvalComposition == null
+          ? null
+          : LocalConditions(
+              references: List.unmodifiable([
+                for (final item in approvalComposition.references)
+                  LocalReference(item.id, item.role, item.strength, null),
+              ]),
+              loras: approvalComposition.loras,
+              upscaler: approvalComposition.upscaler,
+              upscaleInputs: approvalComposition.upscaleInputs,
+            ).frozen(),
+      definitionRevision: binding?.revision ?? workflowDefinitionVersion(model),
     );
   }
 

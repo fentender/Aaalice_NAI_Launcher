@@ -6,15 +6,68 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../design_system/layouts/content_sized_adaptive_form.dart';
+import '../../../../design_system/components/themed_button.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/widgets/common/themed_dropdown.dart';
+import '../../../../design_system/components/themed_dropdown.dart';
 import '../../../../infrastructure/gateway/local_composition.dart';
 import '../../../../infrastructure/gateway/local_image_api.dart';
+import '../../../../infrastructure/gateway/local_model_resource.dart';
+import '../../../creation/domain/creation_parameters.dart';
 import '../../../generation/providers/generation/local_workflow_draft.dart';
 import '../../../generation/providers/generation/lora_suggestions.dart';
 import '../../../model_catalog/screens/lora_recommendations.dart';
 import 'reference_images.dart';
 import 'lora_picker.dart';
+
+class GenerationConditionsButton extends StatelessWidget {
+  const GenerationConditionsButton({super.key, required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => ThemedButton(
+    style: ThemedButtonStyle.text,
+    onPressed: onPressed,
+    icon: const Icon(Icons.tune),
+    label: Text(context.l10n.composition_title),
+  );
+}
+
+/// 只计算一次编辑产生的改动，由画布或作品校验目标后应用。
+final class GenerationConditionEdits {
+  const GenerationConditionEdits(this.conditions, this._suggestions);
+
+  final LocalConditions conditions;
+  final LoraSuggestions _suggestions;
+
+  CreationParameters? get parameters => _suggestions.appliedParameters;
+
+  String? positiveWithTriggers(String current) {
+    if (!_suggestions.hasTriggers) return null;
+    return _suggestions.withTriggers(current, conditions.loras);
+  }
+}
+
+Future<GenerationConditionEdits?> prepareConditionEdits(
+  BuildContext context,
+  LocalImageModel? model,
+  List<LocalImageModel> catalog,
+  LocalConditions current, {
+  required Iterable<LocalModelResource> resources,
+  required CreationParameters? parameters,
+}) async {
+  final suggestions = LoraSuggestions(resources, parameters);
+  final edited = await editConditions(
+    context,
+    model,
+    catalog,
+    current,
+    suggestions: suggestions,
+  );
+  return edited == null
+      ? null
+      : GenerationConditionEdits(edited.frozen(), suggestions);
+}
 
 Future<LocalConditions?> editConditions(
   BuildContext context,
@@ -176,7 +229,8 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
         ),
         for (final (index, lora) in loras.indexed) _lora(index, lora),
         if (loraChoices.isNotEmpty && loras.length < capability!.loraLimit)
-          TextButton.icon(
+          ThemedButton(
+            style: ThemedButtonStyle.text,
             onPressed: () => _addLora(loraChoices),
             icon: const Icon(Icons.add),
             label: Text(l.composition_addLora),
@@ -188,15 +242,16 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
         child: Wrap(
           spacing: 8,
           children: [
-            TextButton(
+            ThemedButton(
+              style: ThemedButtonStyle.text,
               onPressed: () => Navigator.pop(context),
-              child: Text(l.common_cancel),
+              label: Text(l.common_cancel),
             ),
-            FilledButton(
+            ThemedButton(
               onPressed: _numbersComplete
                   ? () => Navigator.pop(context, value)
                   : null,
-              child: Text(l.common_apply),
+              label: Text(l.common_apply),
             ),
           ],
         ),

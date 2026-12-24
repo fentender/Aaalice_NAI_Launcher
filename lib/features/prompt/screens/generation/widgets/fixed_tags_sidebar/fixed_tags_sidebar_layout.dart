@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../../../shared/providers/layout_state_provider.dart';
-import '../../../../../../shared/widgets/common/tile_action_button.dart';
+import '../../../../../../design_system/components/tile_action_button.dart';
 import '../../../../../generation/screens/generation/widgets/sidebar_entry_tile.dart';
 
 const uncategorizedSectionId = '__uncategorized__';

@@ -6,8 +6,8 @@ import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/design_system/layouts/adaptive_presenter.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/shared/widgets/common/surface_ink_well.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_divider.dart';
+import 'package:nai_launcher/design_system/components/surface_ink_well.dart';
+import 'package:nai_launcher/design_system/components/themed_divider.dart';
 
 /// 批量设置按钮（批次大小）
 class BatchSettingsButton extends ConsumerWidget {

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
-import 'package:nai_launcher/shared/widgets/library_export/library_export_panel.dart';
-import 'package:nai_launcher/shared/widgets/library_export/library_selection_controller.dart';
+import 'package:nai_launcher/features/prompt/screens/tag_library_page/widgets/library_export/library_export_panel.dart';
+import 'package:nai_launcher/features/prompt/screens/tag_library_page/widgets/library_export/library_selection_controller.dart';
 
 void main() {
   testWidgets('默认展开根分类与未分类，并渲染条目内容', (tester) async {

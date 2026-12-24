@@ -900,7 +900,7 @@ void main() {
     expect(find.byKey(const ValueKey('display.slot.3')), findsOneWidget);
 
     // 移至场景 -> 2 · 风景。
-    await tester.tap(find.byTooltip('移至场景'));
+    await tester.tap(find.text('移至场景').hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.text('2 · 风景').last);
     await tester.pumpAndSettle();

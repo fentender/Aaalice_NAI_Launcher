@@ -3,7 +3,7 @@ import 'package:nai_launcher/design_system/theme/theme_extension.dart';
 
 import '../../../../../../design_system/layouts/window_size_class.dart';
 import '../../../../../../design_system/theme/core/layered_surface_style.dart';
-import '../../../../../../shared/widgets/common/ink_host.dart';
+import '../../../../../../design_system/components/ink_host.dart';
 
 /// Section header widget
 /// 章节标题组件

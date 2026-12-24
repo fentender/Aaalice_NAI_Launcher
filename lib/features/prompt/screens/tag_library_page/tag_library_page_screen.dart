@@ -1,4 +1,4 @@
-import '../../../../shared/selection/card_selection_scope.dart';
+import '../../../../design_system/components/card_selection_scope.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -24,12 +24,12 @@ import '../../providers/tag_library_page_provider.dart';
 import '../../providers/tag_library_selection_provider.dart';
 import '../../../../app/routing/app_routes.dart';
 
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../../app/composition/drag/library_classification_drag.dart';
-import '../../../../shared/widgets/common/context_menu_anchor.dart';
-import '../../../../shared/widgets/common/menu_action_label.dart';
+import '../../../../design_system/components/context_menu_anchor.dart';
+import '../../../../design_system/components/menu_action_label.dart';
 import '../../../../shared/widgets/common/owned_scroll_controller.dart';
-import '../../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../../design_system/components/themed_confirm_dialog.dart';
 import '../../../library/widgets/gallery/gallery_album_tree_view.dart';
 import '../../../library/widgets/gallery/gallery_sidebar.dart';
 import '../../../library/widgets/gallery/gallery_sidebar_sort_control.dart';
@@ -174,43 +174,46 @@ class _TagLibraryPageScreenState extends ConsumerState<TagLibraryPageScreen> {
           contextType: ShortcutContext.tagLibrary,
           shortcuts: shortcuts,
           child: Scaffold(
-            body: LayoutBuilder(
-              builder: (context, constraints) {
-                final persistentCategories = constraints.maxWidth >= 840;
-                final showSidebar = persistentCategories && _showCategoryPanel;
-                return GalleryCollectionWorkspace(
-                  sidebarWidthKey: StorageKeys.tagLibrarySidebarWidth,
-                  toolbar: TagLibraryToolbar(
-                    showPageTitle: true,
-                    searchFocusNode: _searchFocusNode,
-                    showCategoryPanel: showSidebar,
-                    onShowCategories: persistentCategories
-                        ? () => setState(
-                            () => _showCategoryPanel = !_showCategoryPanel,
-                          )
-                        : () => _showCategoryPanelSheet(state),
-                    onOpenFolder:
-                        PlatformCapabilities.current.supportsOpenFolder
-                        ? _openLibraryFolder
-                        : null,
-                    onEnterSelectionMode: () => ref
-                        .read(tagLibrarySelectionNotifierProvider.notifier)
-                        .enter(),
-                    onBulkDelete: _handleBulkDelete,
-                    onBulkMoveCategory: _handleBulkMoveCategory,
-                    onBulkToggleFavorite: _handleBulkToggleFavorite,
-                    onBulkCopy: _handleBulkCopy,
-                    onImport: _handleImport,
-                    onExport: _handleExport,
-                    onAddEntry: _showAddEntryDialog,
-                    onRandomRules: PlatformCapabilities.current.isMobile
-                        ? null
-                        : () => context.push(AppRoutes.dictionaryRules),
-                  ),
-                  sidebar: showSidebar ? _buildCategorySidebar() : null,
-                  body: _buildContent(theme, state, isSelectionMode),
-                );
-              },
+            body: SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final persistentCategories = constraints.maxWidth >= 840;
+                  final showSidebar =
+                      persistentCategories && _showCategoryPanel;
+                  return GalleryCollectionWorkspace(
+                    sidebarWidthKey: StorageKeys.tagLibrarySidebarWidth,
+                    toolbar: TagLibraryToolbar(
+                      showPageTitle: true,
+                      searchFocusNode: _searchFocusNode,
+                      showCategoryPanel: showSidebar,
+                      onShowCategories: persistentCategories
+                          ? () => setState(
+                              () => _showCategoryPanel = !_showCategoryPanel,
+                            )
+                          : () => _showCategoryPanelSheet(state),
+                      onOpenFolder:
+                          PlatformCapabilities.current.supportsOpenFolder
+                          ? _openLibraryFolder
+                          : null,
+                      onEnterSelectionMode: () => ref
+                          .read(tagLibrarySelectionNotifierProvider.notifier)
+                          .enter(),
+                      onBulkDelete: _handleBulkDelete,
+                      onBulkMoveCategory: _handleBulkMoveCategory,
+                      onBulkToggleFavorite: _handleBulkToggleFavorite,
+                      onBulkCopy: _handleBulkCopy,
+                      onImport: _handleImport,
+                      onExport: _handleExport,
+                      onAddEntry: _showAddEntryDialog,
+                      onRandomRules: PlatformCapabilities.current.isMobile
+                          ? null
+                          : () => context.push(AppRoutes.dictionaryRules),
+                    ),
+                    sidebar: showSidebar ? _buildCategorySidebar() : null,
+                    body: _buildContent(theme, state, isSelectionMode),
+                  );
+                },
+              ),
             ),
           ),
         ),

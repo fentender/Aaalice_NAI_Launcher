@@ -1,7 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../infrastructure/storage/local_storage_service.dart';
-import '../../../shared/widgets/common/composition_guide.dart';
+import '../domain/composition_guide.dart';
 
 part 'composition_guide_provider.g.dart';
 

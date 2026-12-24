@@ -18,7 +18,7 @@ import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_stat
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
 import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_tool_widgets.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/shared/widgets/common/image_card_hover_motion.dart';
+import 'package:nai_launcher/design_system/components/image_card_hover_motion.dart';
 import 'package:nai_launcher/features/library/widgets/image_detail/file_image_detail_data.dart';
 import 'package:nai_launcher/features/library/widgets/image_detail/image_detail_data.dart';
 import 'package:nai_launcher/features/library/widgets/image_detail/image_detail_viewer.dart';

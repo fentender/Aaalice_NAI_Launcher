@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../../design_system/components/image_viewport_surface.dart';
 import '../../cache/online_gallery_detail_coordinator.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../data/models/online_gallery/danbooru_post.dart';

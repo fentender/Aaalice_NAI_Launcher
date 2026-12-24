@@ -3,7 +3,7 @@ import 'package:nai_launcher/l10n/app_localizations.dart';
 
 import '../../../../data/models/gallery/gallery_parameter.dart';
 import '../../../../data/models/gallery/gallery_statistics.dart';
-import '../../../../../../shared/widgets/common/horizontal_segmented_control.dart';
+import '../../../../../../design_system/components/horizontal_segmented_control.dart';
 import '../cards/chart_card.dart';
 import '../charts/parameter_distribution_bar.dart';
 import 'parameter_distribution_items.dart';

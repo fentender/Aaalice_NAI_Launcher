@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../../design_system/collection_controls.dart';
+import '../../../../design_system/feedback/app_state_view.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../data/models/tag_library/tag_library_entry.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../design_system/layouts/window_size_class.dart';
-import '../../../../shared/widgets/common/adaptive_dialog_frame.dart';
-import '../../../../shared/widgets/common/themed_input.dart';
+import '../../../../design_system/layouts/adaptive_dialog_frame.dart';
 import 'translated_tag_text.dart';
 import '../tag_library/tag_library_entry_hover_preview.dart';
 
@@ -58,40 +59,25 @@ class _FixedTagLibraryPickerDialogState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final filtered = widget.entries.search(_searchQuery);
     final isCompact = context.adaptiveWindow.isCompact;
     final body = Column(
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: ThemedInput(
+          child: CollectionSearchField(
             controller: _searchController,
-            decoration: InputDecoration(
-              hintText: context.l10n.fixedTags_searchLibraryEntries,
-              prefixIcon: Icon(
-                Icons.search,
-                size: 20,
-                color: theme.colorScheme.outline,
-              ),
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
-            ),
-            style: const TextStyle(fontSize: 13),
+            hintText: context.l10n.fixedTags_searchLibraryEntries,
+            clearTooltip: context.l10n.common_clear,
             onChanged: (value) => setState(() => _searchQuery = value),
           ),
         ),
         const SizedBox(height: 4),
         Expanded(
           child: filtered.isEmpty
-              ? Center(
-                  child: Text(
-                    context.l10n.fixedTags_noMatchingResults,
-                    style: TextStyle(color: theme.colorScheme.outline),
-                  ),
+              ? AppStateView.empty(
+                  title: context.l10n.fixedTags_noMatchingResults,
+                  icon: Icons.search_off_outlined,
                 )
               : ListView.builder(
                   key: const ValueKey('fixed-tag-library-entry-list'),

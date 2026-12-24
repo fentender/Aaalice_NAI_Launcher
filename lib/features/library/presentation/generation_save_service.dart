@@ -4,13 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/image_save_as_service.dart';
 import '../../../core/services/system_gallery_publisher.dart';
 import '../../../shared/utils/localization_extension.dart';
-import '../data/repositories/gallery_folder_repository.dart';
 import '../../generation/providers/image_generation_provider.dart';
 import '../../settings/providers/image_save_settings_provider.dart';
 import '../providers/local_gallery_provider.dart';
 import 'image_save_as_workflow.dart';
 import '../../generation/utils/asset_protection_guard.dart';
-import '../../../shared/widgets/common/app_toast.dart';
+import '../../../design_system/feedback/app_toast.dart';
 import '../widgets/common/gallery_save_feedback.dart';
 import '../widgets/image_detail/image_detail_data.dart';
 import '../services/generation_result_saver.dart';
@@ -20,31 +19,12 @@ import '../services/generated_image_file_link.dart';
 class GenerationSaveService {
   GenerationSaveService._();
 
-  /// 保存期间宿主组件可能被卸载，句柄必须在第一个 await 之前取好。
-  static GenerationResultSaver saverFor(WidgetRef ref) {
-    final generation = ref.read(imageGenerationNotifierProvider.notifier);
-    final gallery = ref.read(localGalleryNotifierProvider.notifier);
-    return GenerationResultSaver(
-      resolveGalleryRootPath: GalleryFolderRepository.instance.getRootPath,
-      naming: ref.read(imageSaveSettingsNotifierProvider).naming,
-      systemGallery: ref.read(systemGalleryPublisherProvider),
-      recordSavedPath: generation.updateImageFilePath,
-      addGalleryImages: gallery.addNewlySavedImages,
-    );
-  }
-
-  /// 卡片持有的是构建时的快照，自动保存可能已在之后写入路径。
-  static GenerationResultSaveRequest requestFor(
-    WidgetRef ref,
-    GeneratedImage image,
-  ) => GenerationResultSaveRequest.fromImage(_latest(ref, image));
-
   /// 另存为只导出副本：不写图库、不改记路径，字节与保存到图库的结果一致。
   static ImageSaveAsSource saveAsSourceFor(
     WidgetRef ref,
     GeneratedImage image,
   ) {
-    final latest = _latest(ref, image);
+    final latest = GeneratedImageFileLink.latest(ref, image);
     return ImageSaveAsSource(
       bytes: latest.bytes,
       filePath: latest.filePath,
@@ -107,16 +87,12 @@ class GenerationSaveService {
     );
   }
 
-  static GeneratedImage _latest(WidgetRef ref, GeneratedImage image) =>
-      ref.read(imageGenerationNotifierProvider).findImageById(image.id) ??
-      image;
-
   static Future<void> saveImageFromDetail(
     BuildContext context,
     WidgetRef ref,
     ImageDetailData image,
   ) async {
-    final saver = saverFor(ref);
+    final saver = GeneratedImageFileLink.saverFor(ref);
     final generated = ref
         .read(imageGenerationNotifierProvider)
         .findImageById(image.identifier);
@@ -140,8 +116,10 @@ class GenerationSaveService {
     List<GeneratedImage> images,
   ) async {
     if (images.isEmpty) return false;
-    final saver = saverFor(ref);
-    final requests = [for (final image in images) requestFor(ref, image)];
+    final saver = GeneratedImageFileLink.saverFor(ref);
+    final requests = [
+      for (final image in images) GeneratedImageFileLink.requestFor(ref, image),
+    ];
     return _saveWithFeedback(context, saver, () async => requests);
   }
 

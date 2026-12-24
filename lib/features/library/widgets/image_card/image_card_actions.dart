@@ -21,7 +21,7 @@ import '../../../../desktop/presentation/screens/dlss/dlss_enhancement_panel.dar
 import '../../../../desktop/presentation/screens/dlss/dlss_error_view.dart';
 import '../../../settings/screens/watermark/watermark_editor_launcher.dart';
 import '../../../../shared/utils/clipboard_image.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import 'image_card_controller.dart';
 import 'image_card_action.dart';
 export 'image_card_action.dart';

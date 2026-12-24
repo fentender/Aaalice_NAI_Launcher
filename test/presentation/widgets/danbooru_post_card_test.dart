@@ -16,8 +16,8 @@ import 'package:nai_launcher/features/generation/providers/generation/local_gene
 import 'package:nai_launcher/features/queue/data/computer_queue_snapshot.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:nai_launcher/features/library/widgets/image_card/image_card_actions.dart';
-import 'package:nai_launcher/shared/widgets/common/image_card_hover_motion.dart';
-import 'package:nai_launcher/shared/widgets/common/image_hover_preview.dart';
+import 'package:nai_launcher/design_system/components/image_card_hover_motion.dart';
+import 'package:nai_launcher/design_system/components/image_hover_preview.dart';
 import 'package:nai_launcher/features/library/widgets/danbooru_post_card.dart';
 
 void main() {

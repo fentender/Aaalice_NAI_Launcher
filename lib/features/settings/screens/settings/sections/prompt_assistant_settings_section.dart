@@ -12,7 +12,7 @@ import '../../../../prompt/data/models/prompt_assistant/prompt_assistant_models.
 import '../../../../prompt/data/models/prompt_assistant/assistant_execution_settings.dart';
 import '../../../../prompt/prompt_assistant/models/assistant_model_capability.dart';
 import '../../../../prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
-import '../../../../../shared/widgets/common/searchable_model_picker.dart';
+import '../../../../model_catalog/widgets/searchable_model_picker.dart';
 import '../widgets/prompt_assistant_settings_forms.dart';
 import '../widgets/assistant_task_labels.dart';
 import '../widgets/assistant_task_thinking_field.dart';

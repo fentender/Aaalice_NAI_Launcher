@@ -12,8 +12,8 @@ import '../gallery/gallery_drag_session.dart';
 import '../../../../shared/widgets/common/card_drag_exit_watcher.dart';
 import '../../../../app/composition/drag/card_drag_item.dart';
 import '../../../../app/composition/drag/card_drag_resource.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
-import '../../../../shared/widgets/common/image_hover_preview_controller.dart';
+import '../../../../design_system/feedback/app_toast.dart';
+import '../../../../design_system/components/image_hover_preview_controller.dart';
 
 export '../../../../app/composition/drag/card_drag_resource.dart';
 

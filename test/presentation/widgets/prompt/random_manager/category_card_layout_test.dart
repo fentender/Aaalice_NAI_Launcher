@@ -5,7 +5,7 @@ import 'package:nai_launcher/features/prompt/data/models/prompt/random_category.
 import 'package:nai_launcher/features/prompt/data/models/prompt/random_tag_group.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt/weighted_tag.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_slider.dart';
+import 'package:nai_launcher/design_system/components/themed_slider.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/random_manager/category_card.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/random_manager/category_card_list.dart';
 

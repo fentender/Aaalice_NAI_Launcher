@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../../design_system/layouts/interaction_policy.dart';
-import '../../../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../../../design_system/components/image_viewport_surface.dart';
 import '../../../../../shared/keyboard/fallback_focus_home.dart';
 import '../core/editor_state.dart';
 import '../core/input_handler.dart';

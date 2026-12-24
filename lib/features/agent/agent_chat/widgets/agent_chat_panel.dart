@@ -10,7 +10,7 @@ import '../../../generation/providers/generation/image_generation_selectors.dart
 import '../../../generation/providers/generation/preview_selection_provider.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../agent/resources/agent_chat_resource_reference.dart';
-import '../../../../shared/widgets/common/ink_host.dart';
+import '../../../../design_system/components/ink_host.dart';
 import '../providers/agent_chat_notifier.dart';
 import '../providers/agent_chat_surface_registry.dart';
 import 'agent_chat_composer.dart';

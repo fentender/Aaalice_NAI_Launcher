@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../shared/widgets/common/image_viewport_surface.dart';
-import '../../../../shared/widgets/common/surface_ink_well.dart';
+import '../../../../design_system/components/image_viewport_surface.dart';
+import '../../../../design_system/components/surface_ink_well.dart';
 import '../../cache/gallery_image_request.dart';
 import '../../cache/online_gallery_image_cache_manager.dart';
 import '../../data/models/online_gallery/gallery_item.dart';

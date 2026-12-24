@@ -8,7 +8,7 @@ import '../core/editor_state.dart';
 import '../core/editor_tool_groups.dart';
 import 'tool_base.dart';
 import 'tool_setting_rows.dart';
-import '../../../../../shared/widgets/common/horizontal_segmented_control.dart';
+import '../../../../../design_system/components/horizontal_segmented_control.dart';
 
 class MagicWandTool extends EditorTool {
   MagicWandSelectionMode _mode = MagicWandSelectionMode.smartObject;

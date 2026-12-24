@@ -6,7 +6,7 @@ import '../../../../../infrastructure/database/database_error_summary.dart';
 import '../../../../../core/utils/app_logger.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../prompt/providers/autocomplete_cache_clear_provider.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import 'settings_card.dart';
 
 class AutocompleteCacheCard extends ConsumerWidget {

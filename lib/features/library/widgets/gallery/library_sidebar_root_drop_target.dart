@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/utils/app_logger.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 
 class LibrarySidebarRootDropTarget<T extends Object> extends StatelessWidget {
   const LibrarySidebarRootDropTarget({

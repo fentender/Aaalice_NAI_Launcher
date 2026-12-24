@@ -10,7 +10,7 @@ import '../../../core/utils/app_logger.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../../../shared/utils/card_drag_format.dart';
 import '../../../shared/utils/native_drop_callback.dart';
-import '../../../shared/widgets/common/app_toast.dart';
+import '../../../design_system/feedback/app_toast.dart';
 import '../../../features/library/widgets/image_card/image_card_action.dart';
 
 export '../../../features/agent/agent/resources/agent_chat_resource_reference.dart'

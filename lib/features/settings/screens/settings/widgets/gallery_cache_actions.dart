@@ -9,8 +9,8 @@ import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../library/data/repositories/gallery_folder_repository.dart';
 import '../../../../library/data/services/gallery/index.dart';
 import '../../../../library/providers/local_gallery_provider.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
-import '../../../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
+import '../../../../../design_system/components/themed_confirm_dialog.dart';
 import 'cache_statistics_tile.dart';
 
 /// 画廊重新扫描按钮

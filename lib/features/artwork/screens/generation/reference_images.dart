@@ -8,7 +8,7 @@ import '../../../../design_system/theme/theme_extension.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/utils/single_line_text_width.dart';
 import '../../../library/widgets/image_card/card_action_buttons.dart';
-import '../../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../../design_system/components/image_viewport_surface.dart';
 import '../../../generation/screens/generation/widgets/creation_controls.dart';
 import '../../creation_material.dart';
 import 'material_picker.dart';

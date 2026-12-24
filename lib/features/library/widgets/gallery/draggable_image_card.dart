@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../../design_system/local_file_image.dart';
+import '../../../../infrastructure/filesystem/local_file_image.dart';
 import '../../utils/drag_drop_utils.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../shared/utils/localization_extension.dart';
@@ -13,7 +13,7 @@ import '../../../settings/providers/share_image_settings_provider.dart';
 import '../../../generation/providers/copy_drag_watermark_provider.dart';
 
 import '../../../../shared/selection/card_selection.dart';
-import '../../../../shared/selection/card_selection_scope.dart';
+import '../../../../design_system/components/card_selection_scope.dart';
 import '../../../../app/composition/drag/card_image_drag_factory.dart';
 import '../image_card/card_drag_source.dart';
 

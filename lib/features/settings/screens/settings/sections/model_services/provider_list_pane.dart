@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../../design_system/collection_controls.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../../../../design_system/theme/theme_extension.dart';
@@ -61,15 +62,12 @@ class _ProviderListPaneState extends State<ProviderListPane> {
             if (widget.providers.length > ProviderListPane.searchThreshold)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: TextField(
+                child: CollectionSearchField(
                   key: const ValueKey('model-services-provider-search'),
                   controller: _searchController,
                   onChanged: (value) => setState(() => _query = value),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: l10n.modelServices_searchProviders,
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                  ),
+                  hintText: l10n.modelServices_searchProviders,
+                  clearTooltip: l10n.common_clear,
                 ),
               ),
             if (visible.isEmpty)

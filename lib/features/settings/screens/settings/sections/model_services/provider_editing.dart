@@ -6,7 +6,7 @@ import '../../../../../prompt/data/models/prompt_assistant/prompt_assistant_mode
 import '../../../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../../prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
 import '../../../../../prompt/prompt_assistant/providers/provider_remote_models_provider.dart';
-import '../../../../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../../../../design_system/components/themed_confirm_dialog.dart';
 import '../../widgets/prompt_assistant_settings_forms.dart';
 
 /// 新建或编辑服务商，返回保存后的服务商 ID；取消时为 null。

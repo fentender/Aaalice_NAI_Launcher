@@ -2,7 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/library/cache/gallery_image_request.dart';
-import 'package:nai_launcher/design_system/local_file_image.dart';
+import 'package:nai_launcher/infrastructure/filesystem/local_file_image.dart';
 import 'package:nai_launcher/features/queue/widgets/queue/queue_task_thumbnail.dart';
 
 void main() {

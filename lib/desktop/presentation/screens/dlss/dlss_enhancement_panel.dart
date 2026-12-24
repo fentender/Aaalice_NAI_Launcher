@@ -9,7 +9,7 @@ import '../../../data/services/dlss/dlss_options.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../providers/dlss_provider.dart';
 import '../../../../features/generation/providers/generation/derivative_image_adopter.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../../features/library/widgets/image_card/image_comparison_view.dart';
 import '../../../../design_system/layouts/window_size_class.dart';
 import 'dlss_error_view.dart';

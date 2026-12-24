@@ -432,18 +432,24 @@ void main() {
         reason: reason,
       );
       expect(tester.takeException(), isNull, reason: reason);
+      final surface = size.width < 600
+          ? find.byKey(const ValueKey('adaptive-bottom-sheet'))
+          : find.byType(AlertDialog);
       for (final label in [l10n.common_cancel, l10n.common_delete]) {
         final button = find.ancestor(
           of: find.descendant(
-            of: find.byType(AlertDialog),
+            of: surface,
             matching: find.text(label),
           ),
           matching: find.byWidgetPredicate(
             (widget) => widget is ButtonStyleButton,
           ),
         );
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
         expect(button.hitTestable(), findsOneWidget, reason: '$label $reason');
       }
+      await tester.ensureVisible(find.text(l10n.common_cancel));
       await tester.tap(find.text(l10n.common_cancel));
       await tester.pumpAndSettle();
     }
@@ -571,10 +577,23 @@ void main() {
       await tester.tap(find.text('删除').last);
       await tester.pumpAndSettle();
 
+      final confirmation = find.byType(AlertDialog);
+      expect(confirmation, findsOneWidget);
       expect(
-        find.text('「引用词组」的条件分支引用了这个词组，删除后这些分支里的这一项会显示为已失效'),
+        find.descendant(
+          of: confirmation,
+          matching: find.textContaining(
+            '「引用词组」的条件分支引用了这个词组，删除后这些分支里的这一项会显示为已失效',
+          ),
+        ),
         findsOneWidget,
       );
+      await tester.tap(
+        find.descendant(of: confirmation, matching: find.text('取消')),
+      );
+      await tester.pumpAndSettle();
+      expect(confirmation, findsNothing);
+      expect(notifier.savedGroup(sailor.id), sailor);
     });
   });
 

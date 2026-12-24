@@ -7,7 +7,7 @@ import '../../../utils/editor_compression_utils.dart';
 import '../../../utils/inpaint_mask_utils.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../data/services/efficient_vit_sam_service.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import '../core/editor_pixel_reader.dart';
 import '../core/editor_state.dart';
 import '../core/history_manager.dart';

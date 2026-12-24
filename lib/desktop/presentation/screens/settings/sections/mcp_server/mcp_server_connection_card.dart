@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../../../design_system/components/compact_icon_button.dart';
+import '../../../../../../design_system/components/themed_button.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,9 +8,9 @@ import '../../../../../core/mcp/mcp_server_constants.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../mcp/providers/mcp_server_notifier.dart';
 import '../../../../../../design_system/theme/design_tokens.dart';
-import '../../../../../../shared/widgets/common/app_toast.dart';
-import '../../../../../../shared/widgets/common/themed_confirm_dialog.dart';
-import '../../../../../../shared/widgets/common/themed_input.dart';
+import '../../../../../../design_system/feedback/app_toast.dart';
+import '../../../../../../design_system/components/themed_confirm_dialog.dart';
+import '../../../../../../design_system/components/themed_input.dart';
 import '../../../../../../features/settings/screens/settings/widgets/settings_card.dart';
 import 'mcp_token_actions.dart';
 
@@ -371,27 +373,30 @@ class _TokenRow extends StatelessWidget {
                   ),
                 ),
               ),
-              IconButton(
+              CompactIconButton(
                 key: const ValueKey('mcp-server-token-reveal'),
                 onPressed: onToggleVisibility,
                 tooltip: revealed
                     ? l10n.settings_mcpServerHideToken
                     : l10n.settings_mcpServerRevealToken,
-                icon: Icon(
-                  revealed ? Icons.visibility_off : Icons.visibility_outlined,
-                ),
+                isActive: revealed,
+                toggleable: true,
+                icon: revealed
+                    ? Icons.visibility_off
+                    : Icons.visibility_outlined,
               ),
-              IconButton(
+              CompactIconButton(
                 key: const ValueKey('mcp-server-token-copy'),
                 onPressed: onCopy,
                 tooltip: l10n.settings_mcpServerCopyToken,
-                icon: const Icon(Icons.copy_outlined),
+                icon: Icons.copy_outlined,
               ),
             ],
           ),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
+            child: ThemedButton(
+              style: ThemedButtonStyle.destructive,
               key: const ValueKey('mcp-server-token-regenerate'),
               onPressed: onRegenerate,
               icon: const Icon(Icons.refresh, size: DesignTokens.iconSm),

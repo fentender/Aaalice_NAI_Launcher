@@ -38,7 +38,6 @@ class MobileGenerationChrome extends ConsumerWidget {
     if (controller.agentOpen || data.isPromptMaximized) return null;
     return PageTopBar.workspace(
       context: context,
-      toolbarHeight: AppBarTheme.of(context).toolbarHeight ?? kToolbarHeight,
       titleSpacing: 12,
       automaticallyImplyLeading: false,
       title: ModelSwitcher(

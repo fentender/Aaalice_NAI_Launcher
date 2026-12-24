@@ -6,7 +6,7 @@ import '../../../providers/image_generation_provider.dart';
 import '../../../../creation/application/canvas_model_operations.dart';
 import '../../../providers/generation/local_generation_controller.dart';
 import '../../../../queue/providers/replication_queue_provider.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import '../../../../queue/widgets/queue/enqueue_result_toast.dart';
 
 /// 带资产保护确认的生成入口（经典布局与官网式布局共用）

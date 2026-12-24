@@ -12,11 +12,11 @@ import '../../../../design_system/layouts/window_size_class.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../providers/replication_queue_provider.dart';
 import '../../../prompt/widgets/autocomplete/autocomplete_config.dart';
-import '../../../../shared/widgets/common/adaptive_dialog_frame.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/layouts/adaptive_dialog_frame.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../prompt/widgets/autocomplete/autocomplete_wrapper.dart';
 import '../../../prompt/widgets/prompt/prompt_formatter_wrapper.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
+import 'package:nai_launcher/design_system/components/themed_input.dart';
 
 import 'enqueue_result_toast.dart';
 import 'queue_task_thumbnail.dart';

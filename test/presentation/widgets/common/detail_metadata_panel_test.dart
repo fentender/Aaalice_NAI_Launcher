@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/features/settings/shortcuts/shortcuts.dart';
+import 'package:nai_launcher/features/creation/presentation/generation_summary.dart';
 import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/add_to_library_dialog.dart';
 import 'package:nai_launcher/infrastructure/gateway/local_image_api.dart';
@@ -36,12 +37,19 @@ void main() {
           'scheduler': 'karras',
         },
         'output_names': {'image': 'result'},
+        'composition': {
+          'loras': [
+            {'id': 'offline-lora', 'strength_model': 0.8},
+          ],
+        },
       }),
     );
     final detail = GeneratedImageDetailData(
       imageBytes: bytes,
       metadata: UnifiedMetadataParser.parseFromPng(bytes).metadata,
     );
+    expect(detail.metadata?.software, 'ComfyUI');
+    expect(LocalGenerationMetadata.read(bytes)?.workflowName, '离线工作流');
     String? copied;
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
@@ -66,8 +74,21 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('离线工作流'), findsOneWidget);
+    final summary = find.descendant(
+      of: find.byType(DetailMetadataPanel),
+      matching: find.byType(GenerationSummary),
+    );
+    expect(summary, findsOneWidget);
+    expect(tester.widget<GenerationSummary>(summary).data.workflow, '离线工作流');
+    expect(
+      find.descendant(
+        of: summary,
+        matching: find.textContaining('离线工作流', findRichText: true),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('karras'), findsOneWidget);
+    expect(find.textContaining('offline-lora'), findsOneWidget);
     await _tapPromptCopy(tester);
     expect(copied, 'forest');
     await _tapPromptCopy(tester, negative: true);

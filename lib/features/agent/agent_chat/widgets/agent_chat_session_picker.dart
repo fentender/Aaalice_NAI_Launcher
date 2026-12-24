@@ -1,6 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../../../design_system/collection_controls.dart';
+import '../../../../design_system/components/compact_icon_button.dart';
+import '../../../../design_system/components/local_menu_anchor.dart';
+import '../../../../design_system/components/themed_button.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
@@ -281,31 +285,13 @@ class _AgentChatSessionPickerBodyState
             child: Row(
               children: [
                 Expanded(
-                  child: TextField(
+                  child: CollectionSearchField(
                     key: const ValueKey('agent-chat-session-search'),
                     controller: _searchController,
                     autofocus: widget.dense,
                     onChanged: (value) => setState(() => _query = value),
-                    decoration: InputDecoration(
-                      isDense: widget.dense,
-                      contentPadding: widget.dense
-                          ? const EdgeInsets.symmetric(vertical: 10)
-                          : null,
-                      hintText: l10n.agentChat_searchSessions,
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      prefixIconConstraints: widget.dense
-                          ? const BoxConstraints(minWidth: 40, minHeight: 40)
-                          : null,
-                      suffixIcon: _query.isEmpty
-                          ? null
-                          : IconButton(
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() => _query = '');
-                              },
-                              icon: const Icon(Icons.close_rounded),
-                            ),
-                    ),
+                    hintText: l10n.agentChat_searchSessions,
+                    clearTooltip: l10n.common_clear,
                   ),
                 ),
                 if (!widget.dense) ...[
@@ -380,39 +366,34 @@ class _AgentChatSessionPickerBodyState
                           subtitle: session.updatedAt == null
                               ? null
                               : Text(_formatTime(session.updatedAt!)),
-                          trailing: PopupMenuButton<String>(
-                            tooltip: l10n.agentChat_moreActions,
-                            onSelected: (value) async {
-                              widget.onClose();
-                              if (value == 'rename') {
-                                await widget.onRename(session.id);
-                              } else {
-                                await widget.onDelete(session.id);
-                              }
-                            },
-                            itemBuilder: (_) => [
-                              PopupMenuItem(
-                                value: 'rename',
-                                child: ListTile(
-                                  dense: true,
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: const Icon(Icons.edit_outlined),
-                                  title: Text(l10n.common_rename),
-                                ),
+                          trailing: LocalMenuAnchor(
+                            menuChildren: [
+                              MenuItemButton(
+                                onPressed: () async {
+                                  widget.onClose();
+                                  await widget.onRename(session.id);
+                                },
+                                leadingIcon: const Icon(Icons.edit_outlined),
+                                child: Text(l10n.common_rename),
                               ),
-                              PopupMenuItem(
-                                value: 'delete',
-                                child: ListTile(
-                                  dense: true,
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: Icon(
-                                    Icons.delete_outline,
-                                    color: theme.colorScheme.error,
-                                  ),
-                                  title: Text(l10n.common_delete),
+                              MenuItemButton(
+                                onPressed: () async {
+                                  widget.onClose();
+                                  await widget.onDelete(session.id);
+                                },
+                                leadingIcon: Icon(
+                                  Icons.delete_outline,
+                                  color: theme.colorScheme.error,
                                 ),
+                                child: Text(l10n.common_delete),
                               ),
                             ],
+                            builder: (_, menu, _) => CompactIconButton(
+                              icon: Icons.more_vert_rounded,
+                              tooltip: l10n.agentChat_moreActions,
+                              onPressed: () =>
+                                  menu.isOpen ? menu.close() : menu.open(),
+                            ),
                           ),
                           onTap: () async {
                             widget.onClose();
@@ -425,19 +406,17 @@ class _AgentChatSessionPickerBodyState
           ),
           Padding(
             padding: EdgeInsets.all(widget.dense ? 12 : 16),
-            child: FilledButton.icon(
-              onPressed: () async {
-                widget.onClose();
-                await widget.onNew();
-              },
-              style: FilledButton.styleFrom(
-                minimumSize: Size.fromHeight(widget.dense ? 40 : 48),
-                tapTargetSize: widget.dense
-                    ? MaterialTapTargetSize.shrinkWrap
-                    : MaterialTapTargetSize.padded,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: widget.dense ? 0 : 48),
+              child: ThemedButton(
+                compact: widget.dense,
+                onPressed: () async {
+                  widget.onClose();
+                  await widget.onNew();
+                },
+                icon: const Icon(Icons.add_comment_outlined),
+                label: Text(l10n.agentChat_newChat),
               ),
-              icon: const Icon(Icons.add_comment_outlined),
-              label: Text(l10n.agentChat_newChat),
             ),
           ),
         ],

@@ -9,10 +9,10 @@ import '../../../../prompt/data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import '../../../../prompt/data/models/tag_library/tag_library_entry.dart';
 import '../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../../design_system/theme/core/layered_surface_style.dart';
-import 'package:nai_launcher/design_system/prompt_semantic_colors.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import 'package:nai_launcher/design_system/theme/prompt_semantic_colors.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import '../../../../../design_system/thumbnail_display.dart';
-import '../../../../../shared/widgets/common/tile_action_button.dart';
+import '../../../../../design_system/components/tile_action_button.dart';
 import '../../../../prompt/widgets/tag_library/tag_library_entry_hover_preview.dart';
 
 typedef SidebarDragHandleBuilder = Widget Function(Widget child);

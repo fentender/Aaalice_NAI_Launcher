@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 import '../../features/settings/shortcuts/default_shortcuts.dart';
 
 /// Stateful shell branches in route-tree order.
@@ -54,4 +56,9 @@ int mobileNavigationIndexForBranch(int branchIndex) {
     (branch) => branch.index == branchIndex,
   );
   return index < 0 ? mobileMoreNavigationIndex : index;
+}
+
+/// 分支保留其子页面历史，但不恢复切走之前打开的局部弹层。
+void dismissBranchPopupRoutes(NavigatorState? navigator) {
+  navigator?.popUntil((route) => route is! PopupRoute<dynamic>);
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../cloud_sync/backend/cloud_sync_backend.dart';
 import '../../../../shared/utils/localization_extension.dart';
+import '../../../../design_system/components/themed_confirm_dialog.dart';
 import '../../../../infrastructure/storage/local_storage_service.dart';
 import '../../data/cloud_sync/cloud_sync_content_selection_store.dart';
 import '../../../agent/agent_settings/providers/agent_settings_provider.dart';
@@ -213,25 +214,14 @@ class CloudSyncDashboard extends ConsumerWidget {
     required String message,
     required Future<void> Function() action,
   }) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await ThemedConfirmDialog.show(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        scrollable: true,
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(context.l10n.cloudSync_cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(context.l10n.cloudSync_confirm),
-          ),
-        ],
-      ),
+      title: title,
+      content: message,
+      cancelText: context.l10n.cloudSync_cancel,
+      confirmText: context.l10n.cloudSync_confirm,
     );
-    if (confirmed == true && context.mounted) {
+    if (confirmed && context.mounted) {
       await _runAction(context, action);
     }
   }

@@ -3,8 +3,8 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/widgets/common/inline_rename_field.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
+import 'package:nai_launcher/design_system/components/inline_rename_field.dart';
+import 'package:nai_launcher/design_system/components/themed_input.dart';
 import 'package:nai_launcher/shared/keyboard/fallback_focus_home.dart';
 
 const _outsideKey = ValueKey('outside');

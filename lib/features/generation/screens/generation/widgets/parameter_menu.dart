@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../../design_system/layouts/window_size_class.dart';
 import '../../../../../design_system/theme/core/layered_surface_style.dart';
+import '../../../../../design_system/theme/semantic_theme.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 
 double parameterExtent(BuildContext context) =>
@@ -93,7 +94,11 @@ class ParameterButton extends StatelessWidget {
               size: locked || indicator == Icons.info_outline
                   ? 12
                   : markerWidth,
-              color: locked ? colors.primary : colors.onSurfaceVariant,
+              color: locked
+                  ? Theme.of(
+                      context,
+                    ).semantic.state(AppStateRole.locked).foreground
+                  : colors.onSurfaceVariant,
               semanticLabel: locked ? context.l10n.studio_locked : null,
             ),
           ),

@@ -18,9 +18,9 @@ import 'package:nai_launcher/features/generation/providers/image_generation_prov
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
 import 'package:nai_launcher/features/library/widgets/bulk_action_bar.dart';
 import 'package:nai_launcher/features/library/widgets/image_card/image_card_batch_scope.dart';
-import 'package:nai_launcher/shared/widgets/common/image_comparison_toolbar.dart';
+import 'package:nai_launcher/design_system/components/image_comparison_toolbar.dart';
 import 'package:nai_launcher/features/library/widgets/image_card/image_comparison_view.dart';
-import 'package:nai_launcher/shared/widgets/common/transparency_background.dart';
+import 'package:nai_launcher/design_system/components/transparency_background.dart';
 import 'package:nai_launcher/features/settings/providers/preview_transparency_provider.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/image_preview.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/preview_info_bar.dart';

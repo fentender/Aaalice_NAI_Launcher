@@ -1,5 +1,5 @@
-import '../../../../shared/selection/card_selection_scope.dart';
-import '../../../../shared/widgets/common/image_card_frame.dart';
+import '../../../../design_system/components/card_selection_scope.dart';
+import '../../../../design_system/components/image_card_frame.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -26,7 +26,7 @@ import '../../../settings/providers/share_image_settings_provider.dart';
 import '../../../generation/providers/copy_drag_watermark_provider.dart';
 import '../../../settings/providers/watermark_settings_provider.dart';
 import '../../../../shared/utils/clipboard_image.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../image_card/card_action_buttons.dart';
 import '../image_card/image_card_action.dart';
 import '../image_card/image_card_action_region.dart';

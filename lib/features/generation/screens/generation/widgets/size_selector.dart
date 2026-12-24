@@ -5,7 +5,7 @@ import '../../../utils/focused_inpaint_utils.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../data/models/image/resolution_preset.dart';
 import '../../../providers/generation/generation_request_resolution.dart';
-import '../../../../../shared/widgets/common/themed_dropdown.dart';
+import '../../../../../design_system/components/themed_dropdown.dart';
 
 /// 尺寸选择器 (带分组预设和自定义输入)
 ///

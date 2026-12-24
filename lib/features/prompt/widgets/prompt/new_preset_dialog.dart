@@ -5,7 +5,7 @@ import '../../../../design_system/layouts/adaptive_form_footer.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../design_system/layouts/content_sized_adaptive_form.dart';
 import '../../../../design_system/theme/core/layered_surface_style.dart';
-import '../../../../shared/widgets/common/themed_input.dart';
+import '../../../../design_system/components/themed_input.dart';
 
 enum PresetCreationMode {
   blank,

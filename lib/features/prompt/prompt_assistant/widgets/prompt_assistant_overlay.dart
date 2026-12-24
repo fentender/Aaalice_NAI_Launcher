@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../shared/widgets/common/app_toast.dart';
-import '../../../../shared/widgets/common/context_menu_anchor.dart';
+import '../../../../design_system/feedback/app_toast.dart';
+import '../../../../design_system/components/context_menu_anchor.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../shared/utils/localization_extension.dart';

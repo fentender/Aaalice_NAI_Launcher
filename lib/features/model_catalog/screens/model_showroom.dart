@@ -20,11 +20,12 @@ import '../../../design_system/layouts/content_sized_adaptive_form.dart';
 import '../../../design_system/layouts/window_size_class.dart';
 import '../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../app/composition/database/database_providers.dart';
-import '../../../shared/widgets/common/app_toast.dart';
+import '../../../design_system/feedback/app_toast.dart';
 import '../../../design_system/feedback/app_state_view.dart';
 import '../../../design_system/components/compact_icon_button.dart';
-import '../../../shared/widgets/common/horizontal_action_strip.dart';
-import '../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../design_system/components/local_menu_anchor.dart';
+import '../../../design_system/components/horizontal_action_strip.dart';
+import '../../../design_system/components/themed_confirm_dialog.dart';
 import '../../library/widgets/image_detail/file_image_detail_data.dart';
 import '../../library/widgets/image_detail/image_detail_viewer.dart';
 import '../../library/database/datasources/gallery_records.dart';
@@ -35,7 +36,7 @@ import '../../library/presentation/generation_image_deletion.dart';
 import '../../generation/utils/asset_protection_guard.dart';
 import '../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../shared/utils/localization_extension.dart';
-import '../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../design_system/components/image_viewport_surface.dart';
 import '../../../infrastructure/gateway/local_image_api.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';
 import '../../generation/providers/generation/local_workflow_draft.dart';
@@ -459,7 +460,7 @@ class _ShowroomState extends ConsumerState<_Showroom> {
     titleSpacing: 0,
     pinned: true,
     toolbarHeight: PageTopBar.heightOf(context),
-    title: PageTitle(context.l10n.studio_models),
+    title: PageTopBar.scaleTitle(context, PageTitle(context.l10n.studio_models)),
   );
 
   Widget controls(LocalGenerationController pc, List<ShowroomModel> all) {

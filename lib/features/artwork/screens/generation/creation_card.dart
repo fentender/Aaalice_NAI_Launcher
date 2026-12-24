@@ -6,7 +6,7 @@ import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../library/widgets/image_card/card_action_buttons.dart';
-import '../../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../../design_system/components/image_viewport_surface.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../artwork_repository.dart';
 import '../../creation_store.dart';

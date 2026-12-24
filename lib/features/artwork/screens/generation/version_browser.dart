@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../design_system/page_top_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../../design_system/components/image_viewport_surface.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../../library/presentation/generation_save_service.dart';
 import '../../../prompt/schemes/prompt_scheme_sheet.dart';
@@ -58,9 +58,10 @@ class _VersionBrowserState extends ConsumerState<VersionBrowser> {
     setState(() => deleting = true);
     try {
       if (!await confirmCreationAction(
-        context,
-        '${context.l10n.common_confirmDelete} · ${title(image)}',
-      ) || !mounted) {
+            context,
+            '${context.l10n.common_confirmDelete} · ${title(image)}',
+          ) ||
+          !mounted) {
         return;
       }
       final store = ref.read(artworkRepositoryProvider).store;
@@ -179,7 +180,7 @@ class _VersionBrowserState extends ConsumerState<VersionBrowser> {
         parent ??
         (selected == widget.work.image.id ? null : widget.work.image.id);
     return Scaffold(
-      appBar: PageTopBar.workspace(
+      appBar: PageTopBar.withTitle(
         context: context,
         centerTitle: true,
         title: PageTitle(name.isEmpty ? l.creation_versions : name),

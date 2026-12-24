@@ -4,7 +4,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart' as md;
 
-import '../../../../design_system/local_file_image.dart';
+import '../../../../infrastructure/filesystem/local_file_image.dart';
+import '../../../../design_system/components/themed_button.dart';
 import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../design_system/theme/core/layered_surface_style.dart';
 import 'agent_chat_code_block.dart';
@@ -259,6 +260,7 @@ class AgentToolDetailSurface extends StatefulWidget {
     this.onCopy,
     this.maxHeight = 240,
     this.margin = const EdgeInsets.fromLTRB(24, 2, 4, 6),
+    this.summary,
   });
 
   final String text;
@@ -266,6 +268,7 @@ class AgentToolDetailSurface extends StatefulWidget {
   final VoidCallback? onCopy;
   final double maxHeight;
   final EdgeInsets margin;
+  final Widget? summary;
 
   @override
   State<AgentToolDetailSurface> createState() => _AgentToolDetailSurfaceState();
@@ -315,13 +318,22 @@ class _AgentToolDetailSurfaceState extends State<AgentToolDetailSurface> {
                   width: double.infinity,
                   child: PageStorage(
                     bucket: _detailPageStorage,
-                    child: SelectableText(
-                      widget.text,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontFamily: 'monospace',
-                        height: 1.45,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (widget.summary case final summary?) ...[
+                          summary,
+                          const SizedBox(height: 8),
+                        ],
+                        SelectableText(
+                          widget.text,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontFamily: 'monospace',
+                            height: 1.45,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -365,6 +377,8 @@ class AgentChatApprovalSurface extends StatelessWidget {
     this.costLabel,
     this.fileTargetLabel,
     this.touchOptimized = false,
+    this.preparedReview,
+    this.impact = const [],
   });
 
   final String title;
@@ -374,9 +388,11 @@ class AgentChatApprovalSurface extends StatelessWidget {
   final String? fileTargetLabel;
   final String denyLabel;
   final String allowLabel;
-  final VoidCallback onDeny;
-  final VoidCallback onAllow;
+  final VoidCallback? onDeny;
+  final VoidCallback? onAllow;
   final bool touchOptimized;
+  final Widget? preparedReview;
+  final List<String> impact;
 
   @override
   Widget build(BuildContext context) {
@@ -459,6 +475,10 @@ class AgentChatApprovalSurface extends StatelessWidget {
               ),
             ],
           ),
+          for (final text in impact) ...[
+            const SizedBox(height: 6),
+            Text(text, style: theme.textTheme.bodySmall),
+          ],
           if (details.isNotEmpty) ...[
             const SizedBox(height: 10),
             Material(
@@ -482,6 +502,7 @@ class AgentChatApprovalSurface extends StatelessWidget {
                   children: [
                     AgentToolDetailSurface(
                       text: details,
+                      summary: preparedReview,
                       maxHeight: touchOptimized ? 132 : 104,
                       margin: EdgeInsets.zero,
                     ),
@@ -494,27 +515,27 @@ class AgentChatApprovalSurface extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton(
-                  onPressed: onDeny,
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: controlSurfaceColor(scheme),
-                    foregroundColor: foreground,
-                    side: BorderSide.none,
-                    minimumSize: Size.fromHeight(touchOptimized ? 48 : 38),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: touchOptimized ? 48 : 38,
                   ),
-                  child: Text(denyLabel),
+                  child: ThemedButton(
+                    onPressed: onDeny,
+                    style: ThemedButtonStyle.outlined,
+                    label: Text(denyLabel),
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: FilledButton(
-                  onPressed: onAllow,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: scheme.primary,
-                    foregroundColor: scheme.onPrimary,
-                    minimumSize: Size.fromHeight(touchOptimized ? 48 : 38),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: touchOptimized ? 48 : 38,
                   ),
-                  child: Text(allowLabel),
+                  child: ThemedButton(
+                    onPressed: onAllow,
+                    label: Text(allowLabel),
+                  ),
                 ),
               ),
             ],

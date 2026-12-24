@@ -4,7 +4,7 @@ import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nai_launcher/shared/widgets/common/hover_image_preview.dart';
+import 'package:nai_launcher/design_system/components/hover_image_preview.dart';
 
 void main() {
   final imageBytes = Uint8List.fromList(

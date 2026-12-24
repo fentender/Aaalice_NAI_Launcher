@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:hive_ce/hive_ce.dart';
 
 import '../../shared/utils/localization_extension.dart';
-import '../../shared/widgets/common/app_toast.dart';
+import '../../design_system/feedback/app_toast.dart';
 
 Future<bool> saveCreation(
   BuildContext context,

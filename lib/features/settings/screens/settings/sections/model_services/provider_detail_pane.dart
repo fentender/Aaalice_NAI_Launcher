@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../../design_system/components/compact_icon_button.dart';
+import '../../../../../../design_system/components/local_menu_anchor.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../../../prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
-import '../../../../../../shared/widgets/common/heading_semantics.dart';
+import '../../../../../../design_system/components/heading_semantics.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/provider_icon.dart';
 import 'provider_connection_card.dart';
 import 'provider_editing.dart';
@@ -31,8 +33,6 @@ class ProviderDetailPane extends StatelessWidget {
     );
   }
 }
-
-enum _ProviderMenuAction { edit, delete }
 
 class _ProviderDetailHeader extends ConsumerWidget {
   const _ProviderDetailHeader({required this.provider, this.onDeleted});
@@ -71,44 +71,39 @@ class _ProviderDetailHeader extends ConsumerWidget {
                 .upsertProvider(provider.copyWith(enabled: value)),
           ),
         ),
-        PopupMenuButton<_ProviderMenuAction>(
-          key: const ValueKey('model-services-provider-menu'),
-          tooltip: l10n.modelServices_moreActions,
-          onSelected: (action) async {
-            switch (action) {
-              case _ProviderMenuAction.edit:
-                await showProviderEditor(context, ref, provider: provider);
-              case _ProviderMenuAction.delete:
+        LocalMenuAnchor(
+          menuChildren: [
+            MenuItemButton(
+              onPressed: () =>
+                  showProviderEditor(context, ref, provider: provider),
+              leadingIcon: const Icon(Icons.edit_outlined),
+              child: Text(l10n.promptAssistant_editProvider),
+            ),
+            MenuItemButton(
+              onPressed: () async {
                 final deleted = await confirmDeleteProvider(
                   context,
                   ref,
                   provider,
                 );
                 if (deleted) onDeleted?.call();
-            }
-          },
-          itemBuilder: (context) => [
-            PopupMenuItem(
-              value: _ProviderMenuAction.edit,
-              child: ListTile(
-                leading: const Icon(Icons.edit_outlined),
-                title: Text(l10n.promptAssistant_editProvider),
+              },
+              leadingIcon: Icon(
+                Icons.delete_outline_rounded,
+                color: theme.colorScheme.error,
               ),
-            ),
-            PopupMenuItem(
-              value: _ProviderMenuAction.delete,
-              child: ListTile(
-                leading: Icon(
-                  Icons.delete_outline_rounded,
-                  color: theme.colorScheme.error,
-                ),
-                title: Text(
-                  l10n.promptAssistant_deleteProvider,
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
+              child: Text(
+                l10n.promptAssistant_deleteProvider,
+                style: TextStyle(color: theme.colorScheme.error),
               ),
             ),
           ],
+          builder: (_, menu, _) => CompactIconButton(
+            key: const ValueKey('model-services-provider-menu'),
+            icon: Icons.more_vert_rounded,
+            tooltip: l10n.modelServices_moreActions,
+            onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+          ),
         ),
       ],
     );

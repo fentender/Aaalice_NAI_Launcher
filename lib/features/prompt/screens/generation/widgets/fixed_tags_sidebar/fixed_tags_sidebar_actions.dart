@@ -5,8 +5,8 @@ import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../data/models/fixed_tag/fixed_tag_entry.dart';
 import '../../../../data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import '../../../../providers/fixed_tags_provider.dart';
-import '../../../../../../shared/widgets/common/app_toast.dart';
-import '../../../../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../../../../design_system/feedback/app_toast.dart';
+import '../../../../../../design_system/components/themed_confirm_dialog.dart';
 import '../../../../widgets/prompt/fixed_tag_edit_dialog.dart';
 import '../../../../widgets/tag_library/tag_library_picker_dialog.dart';
 

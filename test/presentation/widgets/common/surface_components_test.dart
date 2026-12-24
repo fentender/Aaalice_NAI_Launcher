@@ -5,10 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/settings/screens/settings/widgets/settings_card.dart';
 import 'package:nai_launcher/design_system/theme/app_theme.dart';
 import 'package:nai_launcher/design_system/components/compact_icon_button.dart';
-import 'package:nai_launcher/shared/widgets/common/elevated_card.dart';
-import 'package:nai_launcher/shared/widgets/common/input_surface_container.dart';
-import 'package:nai_launcher/shared/widgets/common/safe_dropdown.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_switch.dart';
+import 'package:nai_launcher/design_system/components/elevated_card.dart';
+import 'package:nai_launcher/design_system/components/input_surface_container.dart';
+import 'package:nai_launcher/design_system/components/safe_dropdown.dart';
+import 'package:nai_launcher/design_system/components/themed_switch.dart';
 
 void main() {
   testWidgets('普通卡片和设置分组不绘制完整结构边框', (tester) async {

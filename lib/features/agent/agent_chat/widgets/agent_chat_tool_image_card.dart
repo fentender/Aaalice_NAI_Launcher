@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../design_system/theme/theme_extension.dart';
 import '../../../library/utils/image_detail_opener.dart';
-import '../../../../shared/widgets/common/decoded_memory_image.dart';
-import '../../../../shared/widgets/common/image_card_hover_motion.dart';
+import '../../../../shared/image/decoded_memory_image.dart';
+import '../../../../design_system/components/image_card_hover_motion.dart';
 import '../../../library/widgets/image_detail/image_detail_data.dart';
-import '../../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../../design_system/components/image_viewport_surface.dart';
 
 class ToolResultInlineImage extends StatelessWidget {
   const ToolResultInlineImage({super.key, required this.bytes});

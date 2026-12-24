@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/design_system/theme/core/input_surface_style.dart';
-import 'package:nai_launcher/shared/widgets/common/input_surface_container.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
+import 'package:nai_launcher/design_system/components/input_surface_container.dart';
+import 'package:nai_launcher/design_system/components/themed_input.dart';
 
 import '../../../helpers/input_surface_expectations.dart';
 
@@ -265,9 +265,9 @@ void main() {
           ),
         );
 
-        final button = find.ancestor(
-          of: find.byIcon(Icons.close),
-          matching: find.byType(IconButton),
+        final inputContext = tester.element(find.byType(ThemedInput));
+        final button = find.byTooltip(
+          MaterialLocalizations.of(inputContext).deleteButtonTooltip,
         );
         final buttonRect = tester.getRect(button);
         expect(buttonRect.size, Size(extent, extent));
@@ -290,6 +290,10 @@ void main() {
           tester.getRect(find.byType(EditableText)).right,
           lessThanOrEqualTo(buttonRect.left),
         );
+        await tester.tap(button);
+        await tester.pump();
+        expect(controller.text, isEmpty);
+        expect(button, findsNothing);
       });
     }
 
@@ -311,12 +315,16 @@ void main() {
 
       await pumpInput(showClearButton: false);
       await pumpInput(showClearButton: true);
+      final inputContext = tester.element(find.byType(ThemedInput));
+      final button = find.byTooltip(
+        MaterialLocalizations.of(inputContext).deleteButtonTooltip,
+      );
       await tester.enterText(find.byType(TextField), 'girl');
       await tester.pump();
-      expect(find.byIcon(Icons.close), findsOneWidget);
+      expect(button.hitTestable(), findsOneWidget);
 
       await pumpInput(showClearButton: false);
-      expect(find.byIcon(Icons.close), findsNothing);
+      expect(button, findsNothing);
       await tester.pumpWidget(const MaterialApp(home: SizedBox()));
       controller.text = '';
       await tester.pump();

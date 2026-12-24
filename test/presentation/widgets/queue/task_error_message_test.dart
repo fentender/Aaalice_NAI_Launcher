@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/generation/utils/inpaint_mask_utils.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_status.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/replication_task_snapshot_blobs.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/queue/widgets/queue/task_list_item.dart';
 
@@ -87,6 +88,83 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(message), findsOneWidget);
+  });
+
+  testWidgets('task detail renders the request stored with the queue task', (
+    tester,
+  ) async {
+    final task = failedTask.copyWith(
+      prompt: 'stale source display prompt',
+      negativePrompt: '',
+      generationSnapshot: const {
+        SnapshotBlobSlots.computerMedia: [],
+        'computer': {
+          'target': 'queued-computer',
+          'workflow': 'queued-workflow',
+          'version': {
+            'model': 'queued-model',
+            'operation': 'txt2img',
+            'revision': 'queued-version',
+          },
+          'promptField': 'positive',
+          'negativeField': 'negative',
+          'inputs': {
+            'positive': 'frozen positive prompt',
+            'negative': 'frozen negative prompt',
+            'batch_size': 3,
+          },
+          'conditions': {
+            'references': [
+              {
+                'id': 'r1',
+                'role': 'style',
+                'strength': .6,
+                'image': {'media': 0},
+              },
+              {
+                'id': 'r2',
+                'role': 'subject',
+                'strength': .8,
+                'image': {'media': 1},
+              },
+            ],
+            'loras': [
+              {'id': 'queued-lora-1', 'strength_model': .7},
+              {
+                'id': 'queued-lora-2',
+                'strength_model': .4,
+                'strength_clip': .5,
+              },
+            ],
+            'upscaler': 'queued-upscale',
+          },
+          'outputs': ['image'],
+        },
+      },
+    );
+    await tester.pumpWidget(
+      _app(QueueTaskDetailView(task: task, framed: false)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('stale source display prompt'), findsNothing);
+    expect(find.text(l10n.queue_negativePromptFromMain), findsNothing);
+    for (final value in [
+      'frozen positive prompt',
+      'frozen negative prompt',
+      'queued-computer',
+      'queued-model',
+      'queued-workflow',
+      'queued-version',
+      'style · ${l10n.composition_strength} 0.6',
+      'subject · ${l10n.composition_strength} 0.8',
+      'queued-lora-1 · ${l10n.composition_modelStrength} 0.7',
+      'queued-lora-2 · ${l10n.composition_modelStrength} 0.4 · ${l10n.composition_clipStrength} 0.5',
+      'queued-upscale',
+      '${l10n.batchSize_title} · 3',
+    ]) {
+      expect(find.textContaining(value, findRichText: true), findsWidgets);
+    }
+    expect(find.textContaining('media'), findsNothing);
   });
 }
 

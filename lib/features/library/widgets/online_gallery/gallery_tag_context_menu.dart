@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../providers/online_gallery_blacklist_provider.dart';
 import '../../providers/online_gallery_output_filter_provider.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 
 enum OnlineGalleryTagContextAction { copy, search, outputFilter, blacklist }
 

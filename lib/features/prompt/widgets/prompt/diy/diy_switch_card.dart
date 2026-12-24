@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../shared/widgets/common/elevated_card.dart';
+import '../../../../../design_system/components/elevated_card.dart';
 
 /// DIY 面板里的开关行：状态图标、标题与可选说明，开关在行尾
 ///

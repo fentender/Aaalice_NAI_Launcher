@@ -15,7 +15,7 @@ import '../../prompt/providers/fixed_tags_provider.dart';
 import '../../prompt/utils/fixed_tag_import_resolution.dart';
 import '../utils/metadata_import_coordinator.dart';
 import '../../prompt/utils/prompt_preset_import_utils.dart' show ProviderReader;
-import '../../../shared/widgets/common/app_toast.dart';
+import '../../../design_system/feedback/app_toast.dart';
 import '../widgets/metadata/metadata_import_dialog.dart';
 
 enum ImageMetadataImportResult {

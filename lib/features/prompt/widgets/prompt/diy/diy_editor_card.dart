@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 
-import '../../../../../shared/widgets/common/elevated_card.dart';
-import '../../../../../shared/widgets/common/themed_divider.dart';
+import '../../../../../design_system/components/elevated_card.dart';
+import '../../../../../design_system/components/themed_divider.dart';
 import 'diy_panel_header.dart';
 
 /// 编辑列表中选中的规则或分支：带关闭按钮的标题与字段

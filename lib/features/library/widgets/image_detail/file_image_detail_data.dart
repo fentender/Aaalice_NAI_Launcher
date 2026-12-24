@@ -4,8 +4,9 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../../design_system/local_file_image.dart';
+import '../../../../infrastructure/filesystem/local_file_image.dart';
 import '../../../../core/utils/app_logger.dart';
+import '../../../../infrastructure/gateway/local_image_api.dart';
 import '../../data/models/gallery/nai_image_metadata.dart';
 import '../../data/services/image_metadata_service.dart';
 import 'image_detail_data.dart';
@@ -19,6 +20,8 @@ class FileImageDetailData extends ImageDetailData {
   final Uint8List? _cachedBytes;
   final String? _id;
   final NaiImageMetadata? _initialMetadata;
+  @override
+  final LocalGenerationReceipt? generationReceipt;
   final ImageMetadataService _metadataService;
   final Future<NaiImageMetadata?> Function(String path) _readCachedMetadata;
   NaiImageMetadata? _prefetchedMetadata;
@@ -34,6 +37,7 @@ class FileImageDetailData extends ImageDetailData {
     Uint8List? cachedBytes,
     String? id,
     NaiImageMetadata? initialMetadata,
+    this.generationReceipt,
     bool showCopyButton = true,
     bool showSaveAsButton = true,
     ImageMetadataService? metadataService,

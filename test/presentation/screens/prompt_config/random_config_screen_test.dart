@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
+import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt/default_categories.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt/random_category.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt/random_preset.dart';
@@ -335,11 +336,16 @@ void main() {
               _ScreenTestTagLibraryNotifier.new,
             ),
           ],
-          child: const MaterialApp(
-            locale: Locale('zh'),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: PromptConfigScreen(),
+          child: InteractionPolicyScope(
+            initialPolicy: width < 840
+                ? InteractionPolicy.touchFirst
+                : InteractionPolicy.neutral,
+            child: const MaterialApp(
+              locale: Locale('zh'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: PromptConfigScreen(),
+            ),
           ),
         ),
       );

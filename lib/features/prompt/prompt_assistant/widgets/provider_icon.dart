@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../shared/widgets/common/ai_brand_icon.dart';
+import '../../../../design_system/components/ai_brand_icon.dart';
 import '../../data/models/prompt_assistant/prompt_assistant_models.dart';
 
 /// Provider identity is independent of the models exposed through its API.

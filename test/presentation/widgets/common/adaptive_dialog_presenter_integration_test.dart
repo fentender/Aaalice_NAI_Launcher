@@ -8,8 +8,8 @@ import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/library/providers/bulk_operation_provider.dart';
 import 'package:nai_launcher/features/settings/providers/update_provider.dart';
 import 'package:nai_launcher/features/library/widgets/bulk_progress_dialog.dart';
-import 'package:nai_launcher/shared/widgets/common/emoji_picker_dialog.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_input_dialog.dart';
+import 'package:nai_launcher/design_system/components/emoji_picker_dialog.dart';
+import 'package:nai_launcher/design_system/components/themed_input_dialog.dart';
 import 'package:nai_launcher/features/settings/widgets/common/update_check_dialog.dart';
 
 class _StaticBulkOperationNotifier extends BulkOperationNotifier {

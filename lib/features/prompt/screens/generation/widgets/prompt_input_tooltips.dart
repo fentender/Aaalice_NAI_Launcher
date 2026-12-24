@@ -4,8 +4,8 @@ import 'package:nai_launcher/l10n/app_localizations.dart';
 
 import '../../../data/models/fixed_tag/fixed_tag_entry.dart';
 import '../../../providers/alias_resolver_service.dart';
-import 'package:nai_launcher/design_system/prompt_semantic_colors.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import 'package:nai_launcher/design_system/theme/prompt_semantic_colors.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import 'prompt_tooltip_components.dart';
 
 class PositivePromptTooltip extends StatelessWidget {

@@ -11,7 +11,7 @@ import '../../../providers/tag_library_selection_provider.dart';
 import '../../../widgets/autocomplete/autocomplete_config.dart';
 import '../../../widgets/autocomplete/autocomplete_wrapper.dart';
 import '../../../../library/widgets/bulk_action_bar.dart';
-import '../../../../../shared/widgets/common/icon_dropdown_selector.dart';
+import '../../../../../design_system/components/icon_dropdown_selector.dart';
 import '../../../../library/widgets/gallery/gallery_library_toolbar.dart';
 
 /// 词库工具栏（搜索、视图切换、批量操作）

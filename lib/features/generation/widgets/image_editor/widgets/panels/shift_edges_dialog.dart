@@ -1,11 +1,11 @@
-import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
+import 'package:nai_launcher/design_system/components/horizontal_action_strip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../utils/inpaint_outpaint_utils.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../../../design_system/layouts/adaptive_presenter.dart';
-import '../../../../../../shared/widgets/common/themed_input.dart';
+import '../../../../../../design_system/components/themed_input.dart';
 
 class ShiftEdgesResult {
   final OutpaintEdges requestedEdges;

@@ -1,5 +1,5 @@
-import '../../../../shared/widgets/common/delayed_rich_tooltip.dart';
-import '../../../../shared/widgets/common/rich_tooltip_surface.dart';
+import '../../../../design_system/components/delayed_rich_tooltip.dart';
+import '../../../../design_system/components/rich_tooltip_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,11 +9,11 @@ import '../../../../shared/utils/localization_extension.dart';
 import '../../data/models/tag_library/tag_library_entry.dart';
 import '../../providers/uc_preset_provider.dart';
 import 'translated_tag_text.dart';
-import 'package:nai_launcher/design_system/prompt_semantic_colors.dart';
+import 'package:nai_launcher/design_system/theme/prompt_semantic_colors.dart';
 import 'prompt_control_button.dart';
 import 'uc_preset_type_label.dart';
 import '../tag_library/tag_library_picker_dialog.dart';
-import '../../../../shared/widgets/common/menu_action_label.dart';
+import '../../../../design_system/components/menu_action_label.dart';
 import 'components/library_entry_menu_item.dart';
 import 'components/preset_option_menu_label.dart';
 

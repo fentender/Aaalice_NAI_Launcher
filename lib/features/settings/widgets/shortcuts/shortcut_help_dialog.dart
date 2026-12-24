@@ -1,5 +1,6 @@
-import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
+import 'package:nai_launcher/design_system/components/horizontal_action_strip.dart';
 import 'package:flutter/material.dart';
+import '../../../../design_system/collection_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
@@ -82,22 +83,11 @@ class _ShortcutHelpDialogState extends ConsumerState<ShortcutHelpDialog> {
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
-            child: TextField(
+            child: CollectionSearchField(
               key: const ValueKey('shortcut-help-search'),
               controller: _searchController,
-              textAlignVertical: TextAlignVertical.center,
-              decoration: InputDecoration(
-                hintText: context.l10n.shortcut_help_search,
-                prefixIcon: const Icon(Icons.search, size: 20),
-                isDense: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-              ),
+              hintText: context.l10n.shortcut_help_search,
+              clearTooltip: context.l10n.common_clear,
               onChanged: (value) {
                 setState(() => _searchQuery = value.toLowerCase());
               },

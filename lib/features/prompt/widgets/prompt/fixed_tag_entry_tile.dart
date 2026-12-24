@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../../../../design_system/components/compact_icon_button.dart';
+import '../../../../design_system/components/local_menu_anchor.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../data/models/fixed_tag/fixed_tag_entry.dart';
 import '../../data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import '../../../../design_system/theme/core/layered_surface_style.dart';
-import 'package:nai_launcher/design_system/prompt_semantic_colors.dart';
-import '../../../../shared/widgets/common/tile_action_button.dart';
+import 'package:nai_launcher/design_system/theme/prompt_semantic_colors.dart';
+import '../../../../design_system/components/tile_action_button.dart';
 import 'translated_tag_text.dart';
-import '../../../../shared/widgets/common/themed_switch.dart';
-
-enum FixedTagEntryAction { edit, delete }
+import '../../../../design_system/components/themed_switch.dart';
 
 class FixedTagEntryTile extends StatefulWidget {
   const FixedTagEntryTile({
@@ -247,38 +247,28 @@ class _FixedTagEntryTileState extends State<FixedTagEntryTile> {
           const SizedBox(width: 8),
           widget.linkAnchor!,
         ],
-        PopupMenuButton<FixedTagEntryAction>(
-          tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
-          padding: EdgeInsets.zero,
-          onSelected: (action) => action == FixedTagEntryAction.edit
-              ? widget.onEdit()
-              : widget.onDelete(),
-          itemBuilder: (_) => [
-            PopupMenuItem(
-              value: FixedTagEntryAction.edit,
-              child: ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.edit_outlined),
-                title: Text(context.l10n.common_edit),
-              ),
+        LocalMenuAnchor(
+          menuChildren: [
+            MenuItemButton(
+              onPressed: widget.onEdit,
+              leadingIcon: const Icon(Icons.edit_outlined),
+              child: Text(context.l10n.common_edit),
             ),
-            PopupMenuItem(
-              value: FixedTagEntryAction.delete,
-              child: ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  Icons.delete_outline_rounded,
-                  color: theme.colorScheme.error,
-                ),
-                title: Text(
-                  context.l10n.common_delete,
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
+            MenuItemButton(
+              onPressed: widget.onDelete,
+              style: MenuItemButton.styleFrom(
+                foregroundColor: theme.colorScheme.error,
               ),
+              leadingIcon: const Icon(Icons.delete_outline_rounded),
+              child: Text(context.l10n.common_delete),
             ),
           ],
+          builder: (_, controller, _) => CompactIconButton(
+            tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
+            icon: Icons.more_vert,
+            onPressed: () =>
+                controller.isOpen ? controller.close() : controller.open(),
+          ),
         ),
       ],
     );

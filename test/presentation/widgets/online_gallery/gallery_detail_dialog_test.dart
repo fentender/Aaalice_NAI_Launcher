@@ -9,7 +9,7 @@ import 'package:nai_launcher/features/library/data/models/online_gallery/gallery
 import 'package:nai_launcher/features/library/data/models/online_gallery/gallery_source.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/design_system/layouts/adaptive_presenter.dart';
-import 'package:nai_launcher/shared/widgets/common/surface_ink_well.dart';
+import 'package:nai_launcher/design_system/components/surface_ink_well.dart';
 import 'package:nai_launcher/features/library/widgets/online_gallery/gallery_detail_dialog.dart';
 import 'package:nai_launcher/features/library/widgets/online_gallery/gallery_detail_overview_card.dart';
 import 'package:nai_launcher/features/library/widgets/online_gallery/gallery_prompt_copy_dialog.dart';

@@ -3,7 +3,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/design_system/theme/modules/color/palettes/grunge_palette.dart';
-import 'package:nai_launcher/shared/widgets/common/collapsible_image_panel.dart';
+import 'package:nai_launcher/design_system/components/collapsible_image_panel.dart';
 
 void main() {
   Widget buildSubject({

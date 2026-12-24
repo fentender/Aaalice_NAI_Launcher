@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
-import '../layouts/interaction_policy.dart';
 
+import '../layouts/interaction_policy.dart';
 import '../shortcut_hint.dart';
+import '../theme/design_tokens.dart';
+import '../theme/semantic_theme.dart';
+import '../theme/theme_extension.dart';
 
 /// 工具栏紧凑操作。
 ///
@@ -39,16 +42,20 @@ class CompactIconButton extends StatelessWidget {
     final theme = Theme.of(context);
     final interaction = context.interactionPolicy;
     final colorScheme = theme.colorScheme;
+    final semantic = theme.semantic;
+    final selected = semantic.state(AppStateRole.selected);
+    final disabled = semantic.state(AppStateRole.disabled);
+    final extent = interaction.minimumControlExtent;
     final message = tooltip ?? label;
     final enabled = onPressed != null && !isLoading;
     final hasLabel = label?.isNotEmpty ?? false;
 
     Color foreground(Set<WidgetState> states) {
       if (states.contains(WidgetState.disabled)) {
-        return colorScheme.onSurface.withValues(alpha: 0.38);
+        return disabled.foreground;
       }
       if (isDanger) return colorScheme.error;
-      if (isActive) return colorScheme.onPrimaryContainer;
+      if (isActive) return selected.foreground;
       return colorScheme.onSurfaceVariant;
     }
 
@@ -56,12 +63,12 @@ class CompactIconButton extends StatelessWidget {
       if (states.contains(WidgetState.disabled)) return Colors.transparent;
       if (isActive) {
         return interaction.isControlHighlighted(states)
-            ? colorScheme.primaryContainer
-            : colorScheme.primaryContainer.withValues(alpha: 0.72);
+            ? selected.background
+            : selected.background.withValues(alpha: 0.72);
       }
       if (isDanger) {
         return interaction.isControlHighlighted(states)
-            ? colorScheme.errorContainer
+            ? semantic.state(AppStateRole.error).background
             : Colors.transparent;
       }
       if (states.contains(WidgetState.pressed)) {
@@ -80,26 +87,32 @@ class CompactIconButton extends StatelessWidget {
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       side: const WidgetStatePropertyAll(BorderSide.none),
       elevation: const WidgetStatePropertyAll(0),
-      minimumSize: WidgetStatePropertyAll(Size(hasLabel ? 0 : 40, 36)),
+      minimumSize: WidgetStatePropertyAll(Size(hasLabel ? 0 : extent, 36)),
       padding: WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: hasLabel ? 10 : 8, vertical: 6),
       ),
       tapTargetSize: MaterialTapTargetSize.padded,
-      visualDensity: VisualDensity.compact,
+      visualDensity: interaction.touchAvailable
+          ? VisualDensity.standard
+          : VisualDensity.compact,
       shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(theme.appTheme.controlRadius),
+        ),
       ),
     );
 
     final iconWidget = isLoading
         ? SizedBox.square(
-            dimension: 18,
-            child: CircularProgressIndicator(
-              value: MediaQuery.disableAnimationsOf(context) ? 0.75 : null,
-              strokeWidth: 2,
+            dimension: DesignTokens.iconSm,
+            child: ExcludeSemantics(
+              child: CircularProgressIndicator(
+                value: MediaQuery.disableAnimationsOf(context) ? 0.75 : null,
+                strokeWidth: 2,
+              ),
             ),
           )
-        : Icon(icon, size: 18);
+        : Icon(icon, size: DesignTokens.iconSm);
 
     Widget button;
     if (hasLabel) {

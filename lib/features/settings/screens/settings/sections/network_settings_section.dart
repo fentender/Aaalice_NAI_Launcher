@@ -1,4 +1,4 @@
-import 'package:nai_launcher/shared/widgets/common/horizontal_action_strip.dart';
+import 'package:nai_launcher/design_system/components/horizontal_action_strip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,8 +8,8 @@ import '../../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../../core/data/models/settings/proxy_settings.dart';
 import '../../../../../infrastructure/network/proxy_settings_provider.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
-import '../../../../../shared/widgets/common/themed_input.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
+import '../../../../../design_system/components/themed_input.dart';
 import '../widgets/settings_card.dart';
 import '../widgets/settings_page_layout.dart';
 

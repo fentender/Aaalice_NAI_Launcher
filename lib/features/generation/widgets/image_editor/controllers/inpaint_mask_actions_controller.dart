@@ -6,7 +6,7 @@ import '../../../../../core/utils/app_logger.dart';
 import '../../../utils/inpaint_mask/inpaint_mask_preview.dart';
 import '../../../utils/inpaint_mask_utils.dart';
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/widgets/common/app_toast.dart';
+import '../../../../../design_system/feedback/app_toast.dart';
 import '../core/editor_state.dart';
 import '../core/mask_paint_style.dart';
 import '../export/image_exporter_new.dart';

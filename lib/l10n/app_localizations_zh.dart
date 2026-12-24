@@ -2587,6 +2587,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get agentChat_approvalDescription => '此工具会读取本地数据、修改应用状态或产生费用。';
 
   @override
+  String get agentChat_approvalLockedChanges => '本次将更改锁定项，更改后仍保持锁定。';
+
+  @override
+  String get agentChat_approvalKeepSource => '本次改用纯文生图，仍保留画布原图，可恢复使用。';
+
+  @override
   String get agentChat_approvalAllow => '允许一次';
 
   @override
@@ -16829,6 +16835,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get agentChat_approvalDescription => '此工具會讀取本機資料、修改應用程式狀態或產生費用。';
+
+  @override
+  String get agentChat_approvalLockedChanges => '本次將變更鎖定項目，變更後仍維持鎖定。';
+
+  @override
+  String get agentChat_approvalKeepSource => '本次改用純文生圖，仍會保留畫布原圖，可恢復使用。';
 
   @override
   String get agentChat_approvalAllow => '允許一次';

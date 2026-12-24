@@ -3,10 +3,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
-import 'package:nai_launcher/design_system/box_fit_resize_image.dart';
-import '../../../../../design_system/local_file_image.dart';
-import '../../../../../shared/widgets/common/image_viewport_surface.dart';
-import '../../../../../shared/widgets/common/decoded_memory_image.dart';
+import 'package:nai_launcher/shared/image/box_fit_resize_image.dart';
+import '../../../../../infrastructure/filesystem/local_file_image.dart';
+import '../../../../../design_system/components/image_viewport_surface.dart';
+import '../../../../../shared/image/decoded_memory_image.dart';
 
 /// 缩略图预览组件
 ///

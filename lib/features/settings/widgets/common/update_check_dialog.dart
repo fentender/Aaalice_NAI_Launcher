@@ -16,8 +16,8 @@ import '../../../../design_system/layouts/window_size_class.dart';
 import '../../../queue/providers/queue_execution_provider.dart';
 import '../../providers/update_provider.dart';
 import '../../../../design_system/theme/core/legible_color.dart';
-import '../../../../shared/widgets/common/adaptive_dialog_frame.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/layouts/adaptive_dialog_frame.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import 'update_error_text.dart';
 
 /// 更新检查弹窗组件

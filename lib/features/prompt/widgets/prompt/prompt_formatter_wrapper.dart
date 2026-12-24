@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/utils/text_selection_utils.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../domain/prompt_blur_formatting.dart';
 import 'tag_editor_scope.dart';
 

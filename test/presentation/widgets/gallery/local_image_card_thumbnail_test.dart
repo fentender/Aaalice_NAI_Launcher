@@ -18,7 +18,7 @@ import 'package:nai_launcher/features/settings/data/models/watermark/watermark_s
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/library/widgets/image_card/card_action_buttons.dart';
-import 'package:nai_launcher/shared/widgets/common/image_card_hover_motion.dart';
+import 'package:nai_launcher/design_system/components/image_card_hover_motion.dart';
 import 'package:nai_launcher/features/library/widgets/gallery/local_image_card_3d.dart';
 import 'package:nai_launcher/features/library/widgets/gallery/local_image_context_menu.dart';
 

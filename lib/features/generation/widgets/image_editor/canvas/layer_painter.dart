@@ -2,8 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-import '../../../../../shared/widgets/common/checkerboard_pattern.dart';
-import '../../../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../../../design_system/components/checkerboard_pattern.dart';
+import '../../../../../design_system/components/image_viewport_surface.dart';
 import '../core/editor_state.dart';
 
 /// 图层绘制器

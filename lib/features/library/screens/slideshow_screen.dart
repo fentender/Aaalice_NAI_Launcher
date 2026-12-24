@@ -6,8 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../shared/widgets/common/image_viewport_surface.dart';
-import '../../../design_system/local_file_image.dart';
+import '../../../design_system/components/image_viewport_surface.dart';
+import '../../../infrastructure/filesystem/local_file_image.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../data/models/gallery/local_image_record.dart';
 import '../../../design_system/layouts/adaptive_layout.dart';

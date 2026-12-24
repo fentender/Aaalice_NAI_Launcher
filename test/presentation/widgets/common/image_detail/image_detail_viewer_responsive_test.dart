@@ -14,12 +14,12 @@ import 'package:nai_launcher/features/library/data/models/gallery/nai_image_meta
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
-import 'package:nai_launcher/shared/widgets/common/horizontal_resize_handle.dart';
+import 'package:nai_launcher/design_system/layouts/horizontal_resize_handle.dart';
 import 'package:nai_launcher/features/library/widgets/image_detail/components/detail_metadata_panel.dart';
 import 'package:nai_launcher/features/library/widgets/image_detail/components/detail_thumbnail_bar.dart';
 import 'package:nai_launcher/features/library/widgets/image_detail/image_detail_data.dart';
 import 'package:nai_launcher/features/library/widgets/image_detail/image_detail_viewer.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_confirm_dialog.dart';
+import 'package:nai_launcher/design_system/components/themed_confirm_dialog.dart';
 import 'package:nai_launcher/features/settings/widgets/shortcuts/shortcut_aware_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -420,12 +420,15 @@ void main() {
           final icon = find.byIcon(Icons.delete_outline);
           target = find.ancestor(
             of: label,
-            matching: find.byWidgetPredicate(
-              (widget) => widget is PopupMenuItem,
-            ),
+            matching: find.byType(MenuItemButton),
           );
           await tester.ensureVisible(target);
-          expect(find.byType(PopupMenuDivider), findsOneWidget);
+          final divider = find.byType(Divider);
+          expect(divider, findsOneWidget);
+          expect(
+            tester.getBottomLeft(divider).dy,
+            lessThanOrEqualTo(tester.getTopLeft(target).dy),
+          );
           expect(tester.widget<Text>(label).style?.color, colors.error);
           expect(IconTheme.of(tester.element(icon)).color, colors.error);
         } else {

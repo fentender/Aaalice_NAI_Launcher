@@ -19,7 +19,7 @@ import '../../../features/queue/widgets/queue/enqueue_result_toast.dart';
 import '../../../features/prompt/providers/reverse_prompt_provider.dart';
 import '../../routing/app_routes.dart';
 import '../../../features/library/presentation/image_metadata_import_workflow.dart';
-import '../../../shared/widgets/common/app_toast.dart';
+import '../../../design_system/feedback/app_toast.dart';
 import '../../../features/library/services/dropped_image_inspector.dart';
 import 'image_destination_dialog.dart';
 import '../../../features/prompt/widgets/drop/tag_library_drop_handler.dart';

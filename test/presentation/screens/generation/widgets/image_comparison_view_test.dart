@@ -8,8 +8,8 @@ import 'package:image/image.dart' as img;
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/shared/widgets/common/drag_claim_notification.dart';
-import 'package:nai_launcher/shared/widgets/common/image_card_frame.dart';
-import 'package:nai_launcher/shared/widgets/common/image_comparison_toolbar.dart';
+import 'package:nai_launcher/design_system/components/image_card_frame.dart';
+import 'package:nai_launcher/design_system/components/image_comparison_toolbar.dart';
 import 'package:nai_launcher/features/library/widgets/image_card/image_comparison_view.dart';
 
 void main() {

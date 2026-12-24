@@ -5,9 +5,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/services/danbooru_auth_service.dart';
 import '../../../shared/utils/localization_extension.dart';
 
-import '../../../shared/widgets/common/adaptive_dialog_frame.dart';
-import '../../../shared/widgets/common/app_toast.dart';
-import '../../../shared/widgets/common/floating_label_input.dart';
+import '../../../design_system/layouts/adaptive_dialog_frame.dart';
+import '../../../design_system/feedback/app_toast.dart';
+import '../../../design_system/components/floating_label_input.dart';
 
 /// Danbooru 登录对话框
 class DanbooruLoginDialog extends ConsumerStatefulWidget {

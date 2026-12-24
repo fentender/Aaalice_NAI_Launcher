@@ -4,11 +4,13 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../../design_system/local_file_image.dart';
+import '../../../../infrastructure/filesystem/local_file_image.dart';
+import '../../../../infrastructure/gateway/local_image_api.dart';
 import '../../data/models/gallery/local_image_record.dart';
 import '../../data/models/gallery/nai_image_metadata.dart';
 import '../../../prompt/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
 import '../../data/services/image_metadata_service.dart';
+import '../../data/services/metadata/local_generation_metadata.dart';
 import '../../services/generation_result_saver.dart';
 
 /// 图像详情数据抽象接口
@@ -63,6 +65,26 @@ abstract class ImageDetailData implements GenerationResultSaveSource {
 
   /// 完整元数据，同步读不到时再解析图像；默认就是 [metadata]
   Future<NaiImageMetadata?> getMetadataAsync() async => metadata;
+
+  /// 生成入口已有的网关回执，涵盖无法内嵌 PNG 文本的输出。
+  LocalGenerationReceipt? get generationReceipt => null;
+
+  /// 图库文件只有确认是 ComfyUI 记录时才读取独立的回执字段。
+  Future<LocalGenerationReceipt?> readGenerationReceipt(
+    NaiImageMetadata? metadata,
+  ) async {
+    if (generationReceipt case final receipt?) return receipt;
+    if (metadata?.software != 'ComfyUI') return null;
+    try {
+      return LocalGenerationMetadata.read(await getImageBytes());
+    } on FileSystemException {
+      // 图库文件可能在浏览期间被移动，已加载的元数据仍可查看。
+      return null;
+    } on FormatException {
+      // 第三方 PNG 的回执字段损坏时仍保留独立解析的元数据。
+      return null;
+    }
+  }
 
   /// 切到这张图之前把需要读盘的元数据取进来，首帧的 [metadata] 就能同步读到；默认无需预取
   Future<void> prefetchMetadata() => Future.value();
@@ -203,6 +225,8 @@ class LocalImageDetailData extends ImageDetailData {
 class GeneratedImageDetailData extends ImageDetailData {
   final Uint8List imageBytes;
   final NaiImageMetadata? _metadata;
+  @override
+  final LocalGenerationReceipt? generationReceipt;
   final ImageMetadataService _metadataService;
   final String _id;
   final bool _showSaveButton;
@@ -218,6 +242,7 @@ class GeneratedImageDetailData extends ImageDetailData {
   GeneratedImageDetailData({
     required this.imageBytes,
     NaiImageMetadata? metadata,
+    this.generationReceipt,
     ImageMetadataService? metadataService,
     String? id,
     bool showSaveButton = true,

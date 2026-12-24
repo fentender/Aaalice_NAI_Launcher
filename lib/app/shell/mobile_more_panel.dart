@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -33,6 +35,16 @@ Future<void> showMobileMorePanel({
   final agentRunning =
       ref.read(agentChatNotifierProvider).status == AgentChatRunStatus.running;
 
+  Future<void> afterPanel(
+    BuildContext panelContext,
+    FutureOr<void> Function() action,
+  ) async {
+    if (await AdaptivePresenter.dismiss<void>(panelContext) &&
+        context.mounted) {
+      await action();
+    }
+  }
+
   return AdaptivePresenter.showPanel<void>(
     context: context,
     initialChildSize: 0.72,
@@ -53,24 +65,18 @@ Future<void> showMobileMorePanel({
               key: const ValueKey('mobile-more-computer'),
               icon: Icons.computer_outlined,
               label: panelContext.l10n.localImage_title,
-              onTap: () async {
-                final panel = ModalRoute.of(panelContext);
-                Navigator.of(panelContext).pop();
-                if (panel != null) await panel.completed;
-                if (context.mounted) {
-                  LocalGenerationButton.open(context, ref);
-                }
-              },
+              onTap: () => afterPanel(panelContext, () {
+                LocalGenerationButton.open(context, ref);
+              }),
             ),
             _MobileMoreDestination(
               key: const ValueKey('mobile-more-settings'),
               icon: Icons.settings_outlined,
               label: panelContext.l10n.settings_title,
               showBadge: hasUpdate,
-              onTap: () => _selectBranch(
+              onTap: () => afterPanel(
                 panelContext,
-                navigationShell,
-                AppBranch.settings,
+                () => navigationShell.goBranch(AppBranch.settings.index),
               ),
             ),
             _MobileMoreDestination(
@@ -79,16 +85,11 @@ Future<void> showMobileMorePanel({
               label: panelContext.l10n.creation_ai,
               selected: activePanel == ShellPanel.agent,
               showBadge: agentRunning,
-              onTap: () async {
-                final panel = ModalRoute.of(panelContext);
-                Navigator.of(panelContext).pop();
-                if (panel != null) await panel.completed;
-                if (!context.mounted || !await activateChat(ref, null)) {
-                  return;
+              onTap: () => afterPanel(panelContext, () async {
+                if (await activateChat(ref, null) && context.mounted) {
+                  ref.read(shellPanelProvider.notifier).open(ShellPanel.agent);
                 }
-                if (!context.mounted) return;
-                ref.read(shellPanelProvider.notifier).open(ShellPanel.agent);
-              },
+              }),
             ),
             _MobileMoreDestination(
               key: const ValueKey('mobile-more-queue'),
@@ -96,34 +97,26 @@ Future<void> showMobileMorePanel({
               label: panelContext.l10n.queue_management,
               selected: activePanel == ShellPanel.queue,
               badgeCount: queueCount,
-              onTap: () {
-                Navigator.of(panelContext).pop();
+              onTap: () => afterPanel(panelContext, () {
                 ref.read(shellPanelProvider.notifier).open(ShellPanel.queue);
-              },
+              }),
             ),
             _MobileMoreDestination(
               key: const ValueKey('mobile-more-read-image-metadata'),
               icon: Icons.document_scanner_outlined,
               label: panelContext.l10n.metadataImport_readImageMetadata,
-              onTap: () async {
-                final panelRoute = ModalRoute.of(panelContext);
-                Navigator.of(panelContext).pop();
-                if (panelRoute != null) {
-                  await panelRoute.completed;
-                }
-                if (context.mounted) {
-                  await importImageMetadata(context, ref);
-                }
-              },
+              onTap: () => afterPanel(
+                panelContext,
+                () => importImageMetadata(context, ref),
+              ),
             ),
             const Divider(indent: 16, endIndent: 16),
             _MobileMoreDestination(
               icon: Icons.insights_outlined,
               label: panelContext.l10n.nav_statistics,
-              onTap: () => _selectBranch(
+              onTap: () => afterPanel(
                 panelContext,
-                navigationShell,
-                AppBranch.statistics,
+                () => navigationShell.goBranch(AppBranch.statistics.index),
               ),
             ),
             const Divider(indent: 16, endIndent: 16),
@@ -159,15 +152,6 @@ Future<void> showMobileMorePanel({
       );
     },
   );
-}
-
-void _selectBranch(
-  BuildContext panelContext,
-  StatefulNavigationShell navigationShell,
-  AppBranch branch,
-) {
-  Navigator.of(panelContext).pop();
-  navigationShell.goBranch(branch.index);
 }
 
 class _MobileMoreDestination extends StatelessWidget {

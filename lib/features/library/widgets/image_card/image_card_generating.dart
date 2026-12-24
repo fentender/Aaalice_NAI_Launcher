@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../design_system/theme/theme_extension.dart';
 import 'image_card_controller.dart';
-import '../../../../shared/widgets/common/image_card_frame.dart';
+import '../../../../design_system/components/image_card_frame.dart';
 import 'image_card_models.dart';
 import 'image_card_stream_preview.dart';
 import 'image_postprocess_indicator.dart';

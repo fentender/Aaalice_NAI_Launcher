@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/file_export_service.dart';
 import '../../settings/providers/share_image_settings_provider.dart';
-import '../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../design_system/components/themed_confirm_dialog.dart';
 import '../../../shared/utils/localization_extension.dart';
 
 class AssetProtectionGuard {

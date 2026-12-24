@@ -7,7 +7,7 @@ import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 import 'package:nai_launcher/features/library/data/models/gallery/gallery_album.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/desktop/presentation/widgets/common/desktop_window_frame.dart';
-import 'package:nai_launcher/shared/widgets/common/surface_ink_well.dart';
+import 'package:nai_launcher/design_system/components/surface_ink_well.dart';
 import 'package:nai_launcher/features/library/widgets/gallery/gallery_album_tree_view.dart';
 
 import '../../../helpers/ink_expectations.dart';

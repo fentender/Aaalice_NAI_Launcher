@@ -9,7 +9,7 @@ import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/settings/providers/font_provider.dart';
-import 'package:nai_launcher/design_system/font_config.dart';
+import 'package:nai_launcher/design_system/theme/font_config.dart';
 import 'package:nai_launcher/features/settings/providers/font_scale_provider.dart';
 import 'package:nai_launcher/features/generation/providers/generation_layout_mode_provider.dart';
 import 'package:nai_launcher/features/settings/providers/history_click_behavior_provider.dart';

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter/gestures.dart';
 
-import '../../../../../shared/widgets/common/image_viewport_surface.dart';
-import '../../../../../design_system/local_file_image.dart';
+import '../../../../../design_system/components/image_viewport_surface.dart';
+import '../../../../../infrastructure/filesystem/local_file_image.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../design_system/layouts/adaptive_presenter.dart';

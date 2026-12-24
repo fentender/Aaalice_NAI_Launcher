@@ -8,7 +8,7 @@ import 'package:flutter/painting.dart';
 
 import '../../../core/utils/app_lifecycle_visibility.dart';
 import '../../../infrastructure/filesystem/local_file_identity.dart';
-import 'package:nai_launcher/design_system/box_fit_resize_image.dart';
+import 'package:nai_launcher/shared/image/box_fit_resize_image.dart';
 
 /// The resize behavior used while decoding a local gallery image.
 enum LocalGalleryThumbnailFit { cover, contain }

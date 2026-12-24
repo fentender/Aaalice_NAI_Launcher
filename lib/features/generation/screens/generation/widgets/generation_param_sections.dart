@@ -5,9 +5,9 @@ import '../../../../../core/constants/api_constants.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../data/models/image/image_params.dart';
 import '../../../providers/image_generation_provider.dart';
-import '../../../../../shared/widgets/common/themed_dropdown.dart';
-import '../../../../../shared/widgets/common/model_family_icon.dart';
-import '../../../../../shared/widgets/common/themed_slider.dart';
+import '../../../../../design_system/components/themed_dropdown.dart';
+import '../../../../model_catalog/widgets/model_family_icon.dart';
+import '../../../../../design_system/components/themed_slider.dart';
 import 'generation_toggle_button.dart';
 import 'model_option_controls.dart';
 

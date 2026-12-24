@@ -215,6 +215,8 @@ class AgentToolPermissionController {
         estimatedAnlas: estimatedAnlas,
         fileTargets: fileTargets,
         approvalId: approvalId,
+        permission: descriptor,
+        hasPreparedArguments: plan?.approvalArgs != null,
       ),
     );
 

@@ -7,7 +7,7 @@ import 'package:path/path.dart' as p;
 import '../../derivatives/derivative_render.dart';
 import '../../../../core/services/system_gallery_publisher.dart';
 import '../../../../shared/utils/localization_extension.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import 'derivative_copy_saver.dart';
 
 sealed class DerivativeCopySaveOutcome {

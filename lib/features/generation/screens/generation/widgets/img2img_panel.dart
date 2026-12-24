@@ -6,9 +6,9 @@ import '../../../providers/generation/generation_panel_expansion_provider.dart';
 import '../../../providers/generation/generation_params_selectors.dart';
 import '../../../../creation/application/image_workflow_controller.dart';
 import '../../../providers/image_generation_provider.dart';
-import '../../../../../shared/widgets/common/collapsible_image_panel.dart';
-import '../../../../../shared/widgets/common/decoded_memory_image.dart';
-import '../../../../../shared/widgets/common/themed_divider.dart';
+import '../../../../../design_system/components/collapsible_image_panel.dart';
+import '../../../../../shared/image/decoded_memory_image.dart';
+import '../../../../../design_system/components/themed_divider.dart';
 import 'img2img_panel_data.dart';
 import 'img2img_source_section.dart';
 

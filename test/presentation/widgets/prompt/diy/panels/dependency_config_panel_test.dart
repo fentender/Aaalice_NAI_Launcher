@@ -4,8 +4,8 @@ import 'package:nai_launcher/features/prompt/data/models/prompt/dependency_confi
 import 'package:nai_launcher/features/prompt/data/models/prompt/diy_category_references.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt/random_tag_group.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/widgets/common/surface_ink_well.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
+import 'package:nai_launcher/design_system/components/surface_ink_well.dart';
+import 'package:nai_launcher/design_system/components/themed_input.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/diy/diy_category_field.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/diy/panels/dependency_config_panel.dart';
 

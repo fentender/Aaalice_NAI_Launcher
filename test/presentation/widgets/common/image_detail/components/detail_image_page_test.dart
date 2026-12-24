@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:nai_launcher/design_system/local_file_image.dart';
+import 'package:nai_launcher/infrastructure/filesystem/local_file_image.dart';
 import 'package:nai_launcher/features/library/data/models/gallery/local_image_record.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/library/widgets/image_detail/components/detail_image_page.dart';

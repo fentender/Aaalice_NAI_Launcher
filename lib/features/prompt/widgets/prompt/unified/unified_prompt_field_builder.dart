@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
+import 'package:nai_launcher/design_system/components/themed_input.dart';
 
 import '../../../../../shared/utils/text_selection_utils.dart';
 import '../../../../../design_system/layouts/interaction_policy.dart';

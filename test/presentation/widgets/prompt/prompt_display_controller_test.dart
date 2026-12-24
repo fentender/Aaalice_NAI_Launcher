@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/prompt/utils/prompt_edit_document.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
+import 'package:nai_launcher/design_system/components/themed_input.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/nai_syntax_controller.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/tag_mode_prompt_field.dart';
 

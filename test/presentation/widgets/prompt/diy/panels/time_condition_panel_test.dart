@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt/time_condition.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/widgets/common/surface_ink_well.dart';
+import 'package:nai_launcher/design_system/components/surface_ink_well.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/diy/panels/time_condition_panel.dart';
 
 import '../../../../../helpers/ink_expectations.dart';

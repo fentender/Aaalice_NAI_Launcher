@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../../../design_system/components/compact_icon_button.dart';
+import '../../../../design_system/components/local_menu_anchor.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../data/models/fixed_tag/fixed_tag_prompt_type.dart';
-import '../../../../shared/widgets/common/themed_switch.dart';
+import '../../../../design_system/components/themed_switch.dart';
 import 'fixed_tags_dialog_models.dart';
 import 'fixed_tags_dialog_controller.dart';
-
-enum FixedTagHeaderAction { undo, redo, toggleAll, clearAll }
 
 class FixedTagsDialogHeader extends StatelessWidget {
   const FixedTagsDialogHeader({
@@ -238,34 +238,21 @@ class _CompactHeader extends StatelessWidget {
             ),
           ),
           _EnabledOnlyToggle(controller: controller),
-          PopupMenuButton<FixedTagHeaderAction>(
-            tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
-            onSelected: (action) {
-              switch (action) {
-                case FixedTagHeaderAction.undo:
-                  commands.undo();
-                case FixedTagHeaderAction.redo:
-                  commands.redo();
-                case FixedTagHeaderAction.toggleAll:
-                  commands.setAllEnabled(enabledCount != totalCount);
-                case FixedTagHeaderAction.clearAll:
-                  commands.clearAll();
-              }
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: FixedTagHeaderAction.undo,
-                enabled: data.state.canUndo,
+          LocalMenuAnchor(
+            menuChildren: [
+              MenuItemButton(
+                onPressed: data.state.canUndo ? commands.undo : null,
                 child: Text(context.l10n.fixedTags_undoTooltip),
               ),
-              PopupMenuItem(
-                value: FixedTagHeaderAction.redo,
-                enabled: data.state.canRedo,
+              MenuItemButton(
+                onPressed: data.state.canRedo ? commands.redo : null,
                 child: Text(context.l10n.fixedTags_redoTooltip),
               ),
               if (totalCount > 0)
-                PopupMenuItem(
-                  value: FixedTagHeaderAction.toggleAll,
+                MenuItemButton(
+                  onPressed: () => commands.setAllEnabled(
+                    enabledCount != totalCount,
+                  ),
                   child: Text(
                     enabledCount == totalCount
                         ? context.l10n.fixedTags_disableAll
@@ -273,14 +260,20 @@ class _CompactHeader extends StatelessWidget {
                   ),
                 ),
               if (totalCount > 0)
-                PopupMenuItem(
-                  value: FixedTagHeaderAction.clearAll,
+                MenuItemButton(
+                  onPressed: commands.clearAll,
                   child: Text(
                     context.l10n.fixedTags_clearAll,
                     style: TextStyle(color: theme.colorScheme.error),
                   ),
                 ),
             ],
+            builder: (_, controller, _) => CompactIconButton(
+              tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
+              icon: Icons.more_vert,
+              onPressed: () =>
+                  controller.isOpen ? controller.close() : controller.open(),
+            ),
           ),
           IconButton(
             tooltip: MaterialLocalizations.of(context).closeButtonTooltip,

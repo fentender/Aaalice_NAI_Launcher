@@ -10,8 +10,8 @@ import 'package:nai_launcher/features/prompt/autocomplete/zh_dictionary_service.
 import 'package:nai_launcher/features/prompt/database/datasources/translation_data_source.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
-import 'package:nai_launcher/shared/widgets/common/input_surface_container.dart';
+import 'package:nai_launcher/design_system/components/themed_input.dart';
+import 'package:nai_launcher/design_system/components/input_surface_container.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/tag_editor_capsule.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/tag_mode_prompt_field.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/tag_editor_view.dart';

@@ -11,7 +11,7 @@ import '../../../../../prompt/prompt_assistant/providers/prompt_assistant_config
 import '../../../../../prompt/prompt_assistant/providers/provider_remote_models_provider.dart';
 import '../../../../../prompt/prompt_assistant/services/provider_adapters/vertex/vertex_credential.dart';
 import '../../../../../prompt/prompt_assistant/services/provider_adapters/vertex/vertex_credential_check.dart';
-import '../../../../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../../../../design_system/components/themed_confirm_dialog.dart';
 import '../../widgets/settings_card.dart';
 import 'vertex_target_fields.dart';
 import 'xai_oauth_login_dialog.dart';

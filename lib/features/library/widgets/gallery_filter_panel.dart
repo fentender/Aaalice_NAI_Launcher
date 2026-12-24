@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import '../../../shared/widgets/common/model_family_icon.dart';
+import '../../model_catalog/widgets/model_family_icon.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/design_system/layouts/adaptive_presenter.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
+import 'package:nai_launcher/design_system/components/themed_input.dart';
 
 import '../data/services/gallery/gallery_filter_service.dart';
 import '../providers/local_gallery_provider.dart';

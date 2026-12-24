@@ -7,7 +7,7 @@ import '../../../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../../prompt/prompt_assistant/models/assistant_model_capability.dart';
 import '../../../../../prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
 import '../../../../../prompt/prompt_assistant/providers/provider_remote_models_provider.dart';
-import '../../../../../../shared/widgets/common/searchable_model_picker.dart';
+import '../../../../../model_catalog/widgets/searchable_model_picker.dart';
 import 'model_family_group.dart';
 import 'provider_model_actions.dart';
 

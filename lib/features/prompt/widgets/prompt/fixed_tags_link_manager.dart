@@ -7,8 +7,8 @@ import '../../data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../design_system/layouts/window_size_class.dart';
 import '../../providers/fixed_tags_provider.dart';
-import '../../../../shared/widgets/common/adaptive_dialog_frame.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/layouts/adaptive_dialog_frame.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 
 void showFixedTagLinkManager({
   required BuildContext context,

@@ -11,12 +11,12 @@ import '../providers/bulk_operation_provider.dart';
 import '../providers/local_gallery_provider.dart';
 import '../../../shared/providers/selection_mode_provider.dart';
 import 'bulk_progress_dialog.dart';
-import '../../../shared/widgets/common/themed_divider.dart';
-import '../../../shared/widgets/common/app_toast.dart';
+import '../../../design_system/components/themed_divider.dart';
+import '../../../design_system/feedback/app_toast.dart';
 import '../../prompt/widgets/prompt/translated_tag_text.dart';
 import '../../prompt/widgets/autocomplete/autocomplete_config.dart';
 import '../../prompt/widgets/autocomplete/autocomplete_wrapper.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_input.dart';
+import 'package:nai_launcher/design_system/components/themed_input.dart';
 
 /// Bulk Metadata Edit Dialog Widget
 /// 批量元数据编辑对话框组件

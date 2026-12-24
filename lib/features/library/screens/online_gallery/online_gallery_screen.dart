@@ -19,7 +19,7 @@ import '../../data/services/gelbooru_auth_service.dart';
 import '../../providers/online_gallery_provider.dart';
 import '../../../../shared/providers/selection_mode_provider.dart';
 import '../../../../shared/widgets/app_branch_visibility.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import 'online_gallery_screen_commands.dart';
 import 'online_gallery_content.dart';
 import 'online_gallery_detail_launcher.dart';

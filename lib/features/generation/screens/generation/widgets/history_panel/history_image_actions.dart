@@ -16,8 +16,8 @@ import '../../../../../model_catalog/model_selection.dart';
 import '../../../../../library/widgets/image_card/image_card_action.dart';
 import '../../../../../prompt/providers/reverse_prompt_provider.dart';
 import '../../../../../prompt/providers/tag_library_page_provider.dart';
-import '../../../../../../shared/widgets/common/app_toast.dart';
-import '../../../../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../../../../design_system/feedback/app_toast.dart';
+import '../../../../../../design_system/components/themed_confirm_dialog.dart';
 import '../../../../../prompt/screens/tag_library_page/widgets/entry_add_dialog.dart';
 
 ImageCardAction? historyModelDisplayAction(

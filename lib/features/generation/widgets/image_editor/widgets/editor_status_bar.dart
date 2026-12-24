@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../../shared/utils/localization_extension.dart';
-import '../../../../../shared/widgets/common/horizontal_action_strip.dart';
+import '../../../../../design_system/components/horizontal_action_strip.dart';
 import '../core/editor_state.dart';
 
 /// 桌面编辑器底部状态栏：缩放、画布尺寸、图层数、选区与视图方向

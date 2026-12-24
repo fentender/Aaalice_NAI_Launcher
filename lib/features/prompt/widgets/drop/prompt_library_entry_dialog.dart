@@ -7,11 +7,11 @@ import '../../data/models/tag_library/tag_library_entry.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../design_system/layouts/window_size_class.dart';
 import '../../providers/tag_library_page_provider.dart';
-import '../../../../shared/widgets/common/adaptive_dialog_frame.dart';
-import '../../../../shared/widgets/common/horizontal_segmented_control.dart';
+import '../../../../design_system/layouts/adaptive_dialog_frame.dart';
+import '../../../../design_system/components/horizontal_segmented_control.dart';
 import '../prompt/translated_tag_text.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
-import '../../../../shared/widgets/common/safe_dropdown.dart';
+import '../../../../design_system/feedback/app_toast.dart';
+import '../../../../design_system/components/safe_dropdown.dart';
 
 /// 写入图像 Prompt 选区时支持的明确操作。
 enum PromptLibraryWriteMode { create, append, overwrite }

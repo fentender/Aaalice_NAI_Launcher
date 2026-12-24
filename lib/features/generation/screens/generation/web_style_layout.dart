@@ -15,7 +15,7 @@ import '../../../../desktop/presentation/providers/krita/krita_bridge_notifier.d
 import '../../../../shared/providers/layout_state_provider.dart';
 import '../../../../app/routing/app_routes.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/image_operation.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../../shared/widgets/common/owned_scroll_controller.dart';
 import '../../../settings/widgets/shortcuts/shortcut_aware_widget.dart';
 import 'handlers/generation_action_handlers.dart';

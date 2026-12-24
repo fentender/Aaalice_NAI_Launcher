@@ -8,7 +8,9 @@ import 'package:nai_launcher/features/prompt/screens/tag_library_page/widgets/ex
 import 'package:nai_launcher/features/prompt/providers/pending_prompt_provider.dart';
 import 'package:nai_launcher/features/prompt/screens/tag_library_page/widgets/import_dialog.dart';
 import 'package:nai_launcher/features/prompt/screens/tag_library_page/widgets/send_to_home_dialog.dart';
-import 'package:nai_launcher/shared/widgets/common/surface_ink_well.dart';
+import 'package:nai_launcher/design_system/components/surface_ink_well.dart';
+import 'package:nai_launcher/design_system/theme/core/legible_color.dart';
+import 'package:nai_launcher/design_system/theme/modules/color/palettes/grunge_palette.dart';
 
 import '../../../helpers/ink_expectations.dart';
 
@@ -152,6 +154,7 @@ void main() {
             child: const Text('打开导入'),
           ),
         ),
+        colorScheme: const GrungePalette().lightScheme,
       ),
     );
     await tester.tap(find.text('打开导入'));
@@ -163,6 +166,12 @@ void main() {
     await tester.ensureVisible(chooser);
     expect(chooser, findsOneWidget);
     expect(find.text('取消'), findsOneWidget);
+    final hint = find.text('支持从本应用导出的词库文件');
+    final fill = Theme.of(
+      tester.element(hint),
+    ).colorScheme.surfaceContainerHighest;
+    final foreground = tester.widget<Text>(hint).style!.color!;
+    expect(contrastRatio(foreground, fill), greaterThanOrEqualTo(4.5));
     expect(tester.takeException(), isNull);
   });
 
@@ -358,8 +367,9 @@ Future<void> _setCompactImeViewport(WidgetTester tester) async {
   });
 }
 
-Widget _wrap(Widget child) => ProviderScope(
+Widget _wrap(Widget child, {ColorScheme? colorScheme}) => ProviderScope(
   child: MaterialApp(
+    theme: colorScheme == null ? null : ThemeData(colorScheme: colorScheme),
     locale: const Locale('zh'),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,

@@ -31,11 +31,15 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
   int? section = 0;
   bool reveal = false, ready = false, failed = false;
   List<List<String>> sections = [];
-  late final recent =
-      resources.recent.where(StudioSelection.isSingleTag).toList();
-  late final saved = resources.saved.where(StudioSelection.isSingleTag).toList();
-  late final restricted =
-      resources.restricted.where(StudioSelection.isSingleTag).toList();
+  late final recent = resources.recent
+      .where(StudioSelection.isSingleTag)
+      .toList();
+  late final saved = resources.saved
+      .where(StudioSelection.isSingleTag)
+      .toList();
+  late final restricted = resources.restricted
+      .where(StudioSelection.isSingleTag)
+      .toList();
   late final translations = PromptTranslationController(
     ref.read(tagTranslationLookupProvider),
   );
@@ -310,32 +314,13 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
     );
   }
 
-  Widget search() {
-    final colors = Theme.of(context).colorScheme;
-    return TextField(
-      controller: input,
-      onChanged: (_) => setState(() {}),
-      textInputAction: TextInputAction.search,
-      onSubmitted: (_) => FocusScope.of(context).unfocus(),
-      decoration: InputDecoration(
-        filled: true,
-        fillColor: controlSurfaceColor(colors),
-        hintText: context.l10n.studioPicker_hint,
-        hintStyle: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
-        prefixIcon: Icon(Icons.search, color: colors.onSurfaceVariant),
-        suffixIcon: input.text.isEmpty
-            ? null
-            : IconButton(
-                icon: const Icon(Icons.clear),
-                onPressed: () => setState(input.clear),
-              ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide.none,
-        ),
-      ),
-    );
-  }
+  Widget search() => CollectionSearchField(
+    controller: input,
+    hintText: context.l10n.studioPicker_hint,
+    clearTooltip: context.l10n.common_clear,
+    onChanged: (_) => setState(() {}),
+    onSubmitted: (_) => FocusScope.of(context).unfocus(),
+  );
 
   Map<String, String> candidates(String query) {
     final entries = <String, String>{};

@@ -1,4 +1,4 @@
-import '../../../../../shared/widgets/common/delayed_rich_tooltip.dart';
+import '../../../../../design_system/components/delayed_rich_tooltip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,10 +6,10 @@ import '../../../../../shared/utils/localization_extension.dart';
 import '../../../providers/fixed_tags_provider.dart';
 import '../../../providers/alias_resolver_service.dart';
 import '../../../../../design_system/layouts/interaction_policy.dart';
-import 'package:nai_launcher/design_system/prompt_semantic_colors.dart';
+import 'package:nai_launcher/design_system/theme/prompt_semantic_colors.dart';
 import '../../../themes/prompt_control_colors.dart';
 import '../../../widgets/prompt/prompt_control_button.dart';
-import '../../../../../shared/widgets/common/rich_tooltip_surface.dart';
+import '../../../../../design_system/components/rich_tooltip_surface.dart';
 import 'prompt_input_controller.dart';
 import 'prompt_input_models.dart';
 import 'prompt_input_tooltips.dart';

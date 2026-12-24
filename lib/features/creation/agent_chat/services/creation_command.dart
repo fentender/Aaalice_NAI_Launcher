@@ -466,7 +466,12 @@ class CreationCommand {
           : {
               'target': describe(),
               'locked_changes': changedLocks,
-              'prepared_parameters': next.encode(),
+              'workflow': next.definition.model.id,
+              'definition_revision': next.definition.revision,
+              'inputs': {
+                ...next.values,
+                if (next.mode case final mode?) 'creation_mode': mode,
+              },
             },
       execute: (_, _) async => result(await apply(next)),
     );

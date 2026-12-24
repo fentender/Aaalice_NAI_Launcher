@@ -4,7 +4,7 @@ import '../../../../data/models/tag_library/tag_library_entry.dart';
 import '../../../../data/models/tag_library/tag_library_entry_order.dart';
 import '../../../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../../../shared/selection/card_selection.dart';
-import '../../../../../../shared/selection/card_selection_scope.dart';
+import '../../../../../../design_system/components/card_selection_scope.dart';
 import '../../../../../library/widgets/gallery/library_drag_feedback.dart';
 import 'entry_reorder_scope.dart';
 

@@ -5,7 +5,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../infrastructure/platform/platform_capabilities.dart';
 import '../../shared/utils/localization_extension.dart';
 import '../../features/library/data/models/gallery/local_image_record.dart';
-import '../../design_system/layouts/adaptive_layout.dart';
+import '../../design_system/layouts/adaptive_page_scroll.dart';
+import '../../design_system/components/themed_button.dart';
 import '../../features/generation/screens/generation/generation_screen.dart';
 import '../../features/library/screens/image_comparison_screen.dart';
 import '../../features/library/screens/asset_library.dart';
@@ -243,73 +244,49 @@ class RouterErrorScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      body: SafeArea(
-        child: AdaptiveSlotLayout(
-          builder: (context, areas) => SingleChildScrollView(
-            key: const ValueKey('router_error_scroll_view'),
-            padding: EdgeInsets.symmetric(
-              horizontal: areas.horizontalPadding,
-              vertical: 24,
+      body: AdaptivePageScroll.centered(
+        scrollKey: const ValueKey('router_error_scroll_view'),
+        maxWidth: 640,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.error_outline, size: 48, color: theme.colorScheme.error),
+            const SizedBox(height: 16),
+            Text(
+              context.l10n.router_pageNotFound('$error'),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge,
             ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: (areas.constraints.maxHeight - 48)
-                    .clamp(0.0, double.infinity)
-                    .toDouble(),
-              ),
-              child: AdaptiveContentBounds(
-                maxWidth: 640,
-                alignment: Alignment.center,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.error_outline,
-                      size: 48,
-                      color: theme.colorScheme.error,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      context.l10n.router_pageNotFound('$error'),
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                    const SizedBox(height: 24),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: [
-                        TextButton.icon(
-                          key: const ValueKey('router_error_back'),
-                          onPressed: () {
-                            if (Navigator.of(context).canPop()) {
-                              Navigator.of(context).pop();
-                            } else {
-                              context.go(AppRoutes.home);
-                            }
-                          },
-                          icon: const Icon(Icons.arrow_back),
-                          label: Text(context.l10n.editor_back),
-                        ),
-                        FilledButton.icon(
-                          key: const ValueKey('router_error_home'),
-                          onPressed: () => context.go(AppRoutes.home),
-                          icon: const Icon(Icons.home_outlined),
-                          label: Text(
-                            context.l10n.shortcut_action_send_to_home,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+            const SizedBox(height: 24),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                ThemedButton(
+                  key: const ValueKey('router_error_back'),
+                  style: ThemedButtonStyle.text,
+                  onPressed: () {
+                    if (Navigator.of(context).canPop()) {
+                      Navigator.of(context).pop();
+                    } else {
+                      context.go(AppRoutes.home);
+                    }
+                  },
+                  icon: const Icon(Icons.arrow_back),
+                  label: Text(context.l10n.editor_back),
                 ),
-              ),
+                ThemedButton(
+                  key: const ValueKey('router_error_home'),
+                  onPressed: () => context.go(AppRoutes.home),
+                  icon: const Icon(Icons.home_outlined),
+                  label: Text(context.l10n.shortcut_action_send_to_home),
+                ),
+              ],
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 }
-

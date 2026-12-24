@@ -5,8 +5,8 @@ import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/prompt/providers/random_preset_provider.dart';
 import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
-import 'package:nai_launcher/shared/widgets/common/labeled_control_rows.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_slider.dart';
+import 'package:nai_launcher/design_system/components/labeled_control_rows.dart';
+import 'package:nai_launcher/design_system/components/themed_slider.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/random_manager/algorithm_config_card.dart';
 
 import '../../../../helpers/ink_expectations.dart';

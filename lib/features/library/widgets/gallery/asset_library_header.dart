@@ -9,7 +9,7 @@ import '../../../../app/routing/app_routes.dart';
 import '../../../../design_system/theme/theme_extension.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/utils/single_line_text_width.dart';
-import '../../../../shared/widgets/common/horizontal_action_strip.dart';
+import '../../../../design_system/components/horizontal_action_strip.dart';
 import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
 
 class AssetLibraryHeader extends StatelessWidget {

@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'theme/core/layered_surface_style.dart';
+import 'theme/semantic_theme.dart';
 
 class PageTopBar extends StatelessWidget implements PreferredSizeWidget {
   PageTopBar({
@@ -11,7 +14,7 @@ class PageTopBar extends StatelessWidget implements PreferredSizeWidget {
     Widget? leading,
     List<Widget>? actions,
     bool scrolled = false,
-  }) : this.workspace(
+  }) : this.withTitle(
          key: key,
          context: context,
          title: PageTitle(title, icon: icon),
@@ -20,20 +23,74 @@ class PageTopBar extends StatelessWidget implements PreferredSizeWidget {
          scrolled: scrolled,
        );
 
-  PageTopBar.workspace({
-    super.key,
+  /// 页面标题可换行，操作区需要更高时一并计入顶栏高度。
+  PageTopBar.withTitle({
+    Key? key,
     required BuildContext context,
+    required Widget title,
+    Widget? leading,
+    List<Widget>? actions,
+    double? titleSpacing,
+    double? leadingWidth,
+    bool? centerTitle,
+    PreferredSizeWidget? bottom,
+    bool automaticallyImplyLeading = true,
+    bool scrolled = false,
+    double minimumToolbarHeight = 0,
+  }) : this._(
+         key: key,
+         title: scaleTitle(context, title),
+         leading: leading,
+         actions: actions,
+         titleSpacing: titleSpacing,
+         leadingWidth: leadingWidth,
+         centerTitle: centerTitle,
+         bottom: bottom,
+         automaticallyImplyLeading: automaticallyImplyLeading,
+         scrolled: scrolled,
+         toolbarHeight: math.max(heightOf(context), minimumToolbarHeight),
+       );
+
+  /// 工作台标题由可自适应的模型或版本控件占用，维持主题的工具栏高度。
+  PageTopBar.workspace({
+    Key? key,
+    required BuildContext context,
+    required Widget title,
+    Widget? leading,
+    List<Widget>? actions,
+    double? titleSpacing,
+    double? leadingWidth,
+    bool? centerTitle,
+    PreferredSizeWidget? bottom,
+    bool automaticallyImplyLeading = true,
+    bool scrolled = false,
+  }) : this._(
+         key: key,
+         title: title,
+         leading: leading,
+         actions: actions,
+         titleSpacing: titleSpacing,
+         leadingWidth: leadingWidth,
+         centerTitle: centerTitle,
+         bottom: bottom,
+         automaticallyImplyLeading: automaticallyImplyLeading,
+         scrolled: scrolled,
+         toolbarHeight: AppBarTheme.of(context).toolbarHeight ?? kToolbarHeight,
+       );
+
+  const PageTopBar._({
+    super.key,
     required this.title,
     this.leading,
     this.actions,
     this.titleSpacing,
     this.leadingWidth,
     this.centerTitle,
-    double? toolbarHeight,
+    required double toolbarHeight,
     this.bottom,
     this.automaticallyImplyLeading = true,
     this.scrolled = false,
-  }) : _toolbarHeight = toolbarHeight ?? heightOf(context);
+  }) : _toolbarHeight = toolbarHeight;
 
   final Widget title;
   final Widget? leading;
@@ -56,9 +113,20 @@ class PageTopBar extends StatelessWidget implements PreferredSizeWidget {
     return lineHeight <= 28 ? 56 : lineHeight * 2 + 8;
   }
 
+  /// 页面标题的文字缩放与顶栏高度一致，也供可折叠顶栏使用。
+  static Widget scaleTitle(BuildContext context, Widget title) {
+    final scaler = MediaQuery.textScalerOf(context);
+    return Builder(
+      builder: (context) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: scaler),
+        child: title,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     return AppBar(
       title: title,
       leading: leading,
@@ -70,8 +138,8 @@ class PageTopBar extends StatelessWidget implements PreferredSizeWidget {
       automaticallyImplyLeading: automaticallyImplyLeading,
       toolbarHeight: _toolbarHeight,
       backgroundColor: scrolled
-          ? controlSurfaceColor(colors)
-          : sectionSurfaceColor(colors),
+          ? controlSurfaceColor(theme.colorScheme)
+          : theme.semantic.surface(AppSurfaceRole.panel),
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
     );

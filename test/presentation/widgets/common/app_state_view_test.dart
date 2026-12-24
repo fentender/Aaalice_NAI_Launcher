@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
@@ -116,6 +118,13 @@ void main() {
     );
 
     expect(find.bySemanticsLabel('Retry'), findsOneWidget);
+    expect(
+      tester
+          .getSemantics(find.bySemanticsLabel('Retry'))
+          .getSemanticsData()
+          .hasAction(SemanticsAction.tap),
+      isTrue,
+    );
     expect(
       tester.getSize(find.byType(FilledButton)).height,
       greaterThanOrEqualTo(48),

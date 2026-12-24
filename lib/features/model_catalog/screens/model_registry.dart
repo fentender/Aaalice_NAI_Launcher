@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../design_system/collection_controls.dart';
+import '../../../design_system/components/compact_icon_button.dart';
+import '../../../design_system/feedback/app_state_view.dart';
+import '../../../design_system/page_top_bar.dart';
 import '../../../shared/utils/localization_extension.dart';
-import '../../../shared/widgets/common/themed_dropdown.dart';
+import '../../../design_system/components/themed_dropdown.dart';
 import '../../../infrastructure/gateway/local_model_resource.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';
 import 'lora_recommendations.dart';
@@ -15,9 +19,16 @@ class ModelRegistryPage extends ConsumerStatefulWidget {
 }
 
 class _ModelRegistryPageState extends ConsumerState<ModelRegistryPage> {
+  final _searchController = TextEditingController();
   String _query = '';
   String _family = '';
   String _state = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,13 +47,14 @@ class _ModelRegistryPageState extends ConsumerState<ModelRegistryPage> {
         .toList();
     final available = pc.connected && !pc.busy && !pc.hasJob;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l.registry_title),
+      appBar: PageTopBar(
+        context: context,
+        title: l.registry_title,
         actions: [
-          IconButton(
+          CompactIconButton(
             tooltip: l.common_refresh,
             onPressed: available ? pc.refresh : null,
-            icon: const Icon(Icons.refresh),
+            icon: Icons.refresh,
           ),
         ],
       ),
@@ -61,7 +73,7 @@ class _ModelRegistryPageState extends ConsumerState<ModelRegistryPage> {
                 ),
                 if (displayed.isEmpty)
                   SliverToBoxAdapter(
-                    child: Center(child: Text(l.showroom_empty)),
+                    child: AppStateView.empty(title: l.showroom_empty),
                   ),
                 SliverList.builder(
                   itemCount: displayed.length,
@@ -87,11 +99,11 @@ class _ModelRegistryPageState extends ConsumerState<ModelRegistryPage> {
       spacing: 8,
       children: [
         if (!connected) Text(l.showroom_cachedOffline),
-        TextField(
-          decoration: InputDecoration(
-            labelText: l.registry_search,
-            prefixIcon: const Icon(Icons.search),
-          ),
+        CollectionSearchField(
+          controller: _searchController,
+          hintText: l.registry_search,
+          labelText: l.registry_search,
+          clearTooltip: l.common_clear,
           onChanged: (value) =>
               setState(() => _query = value.trim().toLowerCase()),
         ),

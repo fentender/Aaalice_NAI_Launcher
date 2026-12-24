@@ -6,7 +6,7 @@ import 'package:nai_launcher/features/prompt/data/models/prompt/post_process_rul
 import 'package:nai_launcher/features/prompt/data/models/prompt/time_condition.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt/visibility_rule.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
-import 'package:nai_launcher/shared/widgets/common/themed_form_input.dart';
+import 'package:nai_launcher/design_system/components/themed_form_input.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/diy/diy_category_field.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/diy/panels/conditional_branch_panel.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/diy/panels/dependency_config_panel.dart';

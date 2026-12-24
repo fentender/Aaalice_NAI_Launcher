@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../../design_system/components/themed_button.dart';
+import '../../../../../../design_system/components/themed_input.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../../../../design_system/layouts/adaptive_form_footer.dart';
@@ -96,7 +98,7 @@ class _ProviderModelFormState extends State<ProviderModelForm> {
       key: const ValueKey('model-services-model-form'),
       scrollController: widget.scrollController,
       content: [
-        TextField(
+        ThemedInput(
           key: const ValueKey('model-services-model-id'),
           controller: _idController,
           enabled: !_editing,
@@ -115,7 +117,7 @@ class _ProviderModelFormState extends State<ProviderModelForm> {
           onSubmitted: (_) => _save(),
         ),
         const SizedBox(height: 12),
-        TextField(
+        ThemedInput(
           key: const ValueKey('model-services-model-display-name'),
           controller: _nameController,
           autofocus: _editing,
@@ -138,9 +140,9 @@ class _ProviderModelFormState extends State<ProviderModelForm> {
         ],
       ],
       footer: AdaptiveFormFooter(
-        primary: FilledButton(
+        primary: ThemedButton(
           onPressed: _save,
-          child: Text(context.l10n.common_save),
+          label: Text(context.l10n.common_save),
         ),
       ),
     );

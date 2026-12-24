@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../shared/utils/localization_extension.dart';
-import '../../../shared/widgets/common/app_toast.dart';
+import '../../../design_system/feedback/app_toast.dart';
 import '../../../infrastructure/gateway/local_model_resource.dart';
 import '../../generation/providers/generation/lora_suggestions.dart';
 

@@ -17,7 +17,7 @@ import '../../../queue/providers/replication_queue_provider.dart';
 import '../../../../shared/providers/selection_mode_provider.dart';
 import '../../services/gallery_prompt_projection_service.dart';
 import '../../services/gallery_media_export_source.dart';
-import '../../../../shared/widgets/common/app_toast.dart';
+import '../../../../design_system/feedback/app_toast.dart';
 import '../../../queue/widgets/queue/enqueue_result_toast.dart';
 import '../../widgets/image_card/image_card_action.dart';
 import 'online_gallery_download_plan.dart';

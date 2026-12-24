@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../../core/extensions/list_sort_extensions.dart';
+import '../../../../../../design_system/collection_controls.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
 import '../../../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../../../prompt/prompt_assistant/models/assistant_model_capability.dart';
@@ -197,25 +198,12 @@ class _ProviderModelListState extends ConsumerState<ProviderModelList> {
         if (models.length > ProviderModelList.searchThreshold)
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-            child: TextField(
+            child: CollectionSearchField(
               key: const ValueKey('model-services-model-search'),
               controller: _searchController,
               onChanged: (value) => setState(() => _query = value),
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: l10n.agentChat_searchModels,
-                prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                suffixIcon: _query.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: l10n.agentChat_clearModelSearch,
-                        icon: const Icon(Icons.close_rounded, size: 18),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _query = '');
-                        },
-                      ),
-              ),
+              hintText: l10n.agentChat_searchModels,
+              clearTooltip: l10n.agentChat_clearModelSearch,
             ),
           ),
         if (groupNames.isEmpty)

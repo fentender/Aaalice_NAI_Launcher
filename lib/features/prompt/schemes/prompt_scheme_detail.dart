@@ -6,10 +6,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../design_system/components/compact_icon_button.dart';
+import '../../../design_system/components/local_menu_anchor.dart';
 import '../../../infrastructure/platform/image_file_picker.dart';
 import '../../../shared/utils/localization_extension.dart';
-import '../../../shared/widgets/common/app_toast.dart';
-import '../../../shared/widgets/common/themed_confirm_dialog.dart';
+import '../../../design_system/feedback/app_toast.dart';
+import '../../../design_system/components/themed_confirm_dialog.dart';
 import '../../../app/composition/creation_feedback.dart';
 import '../../artwork/screens/generation/studio_translations.dart';
 import '../application/studio_catalog.dart';
@@ -401,7 +403,7 @@ class _PromptSchemeDetailState extends ConsumerState<PromptSchemeDetail> {
     final compact = viewport.width <= 350;
     final inset = compact ? 12.0 : 16.0;
     return Scaffold(
-      appBar: PageTopBar.workspace(
+      appBar: PageTopBar.withTitle(
         context: context,
         centerTitle: false,
         titleSpacing: 0,
@@ -417,14 +419,11 @@ class _PromptSchemeDetailState extends ConsumerState<PromptSchemeDetail> {
               ),
             ),
           ),
-          PopupMenuButton<VoidCallback>(
-            tooltip: l.common_moreActions,
-            icon: const Icon(Icons.more_horiz),
-            onSelected: (action) => action(),
-            itemBuilder: (_) => [
+          LocalMenuAnchor(
+            menuChildren: [
               if (scheme.images.isNotEmpty)
-                PopupMenuItem(
-                  value: () => saveCreation(
+                MenuItemButton(
+                  onPressed: () => saveCreation(
                     context,
                     () => store.update(
                       scheme.id,
@@ -438,8 +437,8 @@ class _PromptSchemeDetailState extends ConsumerState<PromptSchemeDetail> {
                   child: Text(l.scheme_setCover),
                 ),
               if (scheme.images.isNotEmpty)
-                PopupMenuItem(
-                  value: () => saveCreation(
+                MenuItemButton(
+                  onPressed: () => saveCreation(
                     context,
                     () => store.removeImage(
                       scheme.id,
@@ -450,8 +449,8 @@ class _PromptSchemeDetailState extends ConsumerState<PromptSchemeDetail> {
                   ),
                   child: Text(l.scheme_removeImage),
                 ),
-              PopupMenuItem(
-                value: () => saveCreation(
+              MenuItemButton(
+                onPressed: () => saveCreation(
                   context,
                   () => store.save(
                     scheme.copyWith(id: const Uuid().v4(), favorite: false),
@@ -459,11 +458,17 @@ class _PromptSchemeDetailState extends ConsumerState<PromptSchemeDetail> {
                 ),
                 child: Text(l.scheme_copy),
               ),
-              PopupMenuItem(
-                value: () => delete(scheme),
+              MenuItemButton(
+                onPressed: () => delete(scheme),
                 child: Text(l.common_delete),
               ),
             ],
+            builder: (_, controller, _) => CompactIconButton(
+              tooltip: l.common_moreActions,
+              icon: Icons.more_horiz,
+              onPressed: () =>
+                  controller.isOpen ? controller.close() : controller.open(),
+            ),
           ),
         ],
       ),

@@ -4,9 +4,9 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../../shared/widgets/common/image_viewport_surface.dart';
+import '../../../../../design_system/components/image_viewport_surface.dart';
 import '../../../utils/focused_inpaint_utils.dart';
-import '../../../../../shared/widgets/common/decoded_memory_image.dart';
+import '../../../../../shared/image/decoded_memory_image.dart';
 import '../../../widgets/image_editor/painters/focused_overlay_painter.dart';
 import 'img2img_preview_cache.dart';
 
