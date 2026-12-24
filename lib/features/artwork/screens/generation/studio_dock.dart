@@ -11,6 +11,7 @@ import '../../../generation/screens/generation/widgets/creation_controls.dart';
 import '../../../generation/screens/generation/widgets/creation_action_row.dart';
 import '../../../generation/screens/generation/widgets/computer_progress.dart';
 import '../../../generation/screens/generation/widgets/local_generation_panel.dart';
+import '../../../generation/screens/generation/widgets/local_workflow_form.dart';
 import '../../../../shared/widgets/common/image_card_action.dart';
 import '../../../../shared/widgets/common/image_card_context_menu.dart';
 import '../../../../shared/widgets/common/selectable_image_card.dart';
@@ -461,6 +462,7 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
     final workflow = ref.watch(imageWorkflowControllerProvider);
     final p = ref.watch(generationParamsNotifierProvider);
     final draft = pc.canvasDraft(pc.canvasOperation(workflow, p));
+    final video = draft?.model.canvas?.operation == 'img2video';
     final source =
         workflow.mode == ImageWorkflowMode.base ||
             workflow.mode == ImageWorkflowMode.inpaint
@@ -500,6 +502,19 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
             icon: const Icon(Icons.tune),
             label: Text(l.composition_title),
           ),
+        if (video)
+          TextButton.icon(
+            onPressed: editing
+                ? () => LocalWorkflowForm.openVideoSettings(context, draft!)
+                : null,
+            icon: const Icon(Icons.video_settings_outlined),
+            label: Text(l.registry_videoSettings),
+          ),
+        if (video &&
+            pc.results.values.any(
+              (items) => items.any((item) => item is LocalVideoOutput),
+            ))
+          const LocalCanvasResults(),
         if (conflict != null)
           Text(
             conflict,

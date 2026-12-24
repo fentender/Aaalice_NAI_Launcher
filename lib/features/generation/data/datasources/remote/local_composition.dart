@@ -57,6 +57,8 @@ class LocalConditionOption {
   num get initial => definition['default'] as num;
   int get limit => definition['max_count'] as int;
   bool get clip => definition['clip'] == true;
+  String? get stage => definition['stage'] as String?;
+  String? get requiredRole => definition['requires_role'] as String?;
   bool get agent => definition['agent'] == true;
   bool accepts(num value) => value.isFinite && value >= min && value <= max;
 }
@@ -179,10 +181,18 @@ class LocalConditions {
       }
     }
     ids.clear();
+    var faceIdSelected = false;
     for (final lora in loras) {
       final choice = capability.loras[lora.id];
       if (!ids.add(lora.id) || choice == null || (agent && !choice.agent)) {
         return 'LoRA 不可用：${lora.id}';
+      }
+      if (choice.requiredRole == 'subject') {
+        if (faceIdSelected) return '最多只能选择一个 FaceID LoRA';
+        if (roles['subject'] != 1) {
+          return 'FaceID LoRA 需要恰好一张主体参考图：${choice.name}';
+        }
+        faceIdSelected = true;
       }
       if (!choice.accepts(lora.model) ||
           (choice.clip

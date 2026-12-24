@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/platform/image_file_picker.dart';
+import '../../../../../shared/adaptive/adaptive_presenter.dart';
+import '../../../../../shared/adaptive/content_sized_adaptive_form.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../providers/generation/local_workflow_draft.dart';
 import '../../../utils/nai_resolution_adapter.dart';
@@ -22,6 +24,19 @@ class LocalWorkflowForm extends ConsumerStatefulWidget {
   final bool supplemental;
 
   final LocalWorkflowDraft draft;
+
+  static Future<void> openVideoSettings(
+    BuildContext context,
+    LocalWorkflowDraft draft,
+  ) => AdaptivePresenter.showForm<void>(
+    context: context,
+    title: context.l10n.registry_videoSettings,
+    dialogWidth: 540,
+    builder: (_, scroll) => ContentSizedAdaptiveForm(
+      scrollController: scroll,
+      content: [LocalWorkflowForm(draft: draft)],
+    ),
+  );
 
   @override
   ConsumerState<LocalWorkflowForm> createState() => _LocalWorkflowFormState();
@@ -172,7 +187,10 @@ class _LocalWorkflowFormState extends ConsumerState<LocalWorkflowForm> {
           hintText: context.l10n.common_select,
           items: [
             for (final choice in choices)
-              DropdownMenuItem(value: choice, child: Text(choice)),
+              DropdownMenuItem(
+                value: choice,
+                child: Text(choice, overflow: TextOverflow.ellipsis),
+              ),
           ],
           onChanged: (v) => setState(() => input.setValue(index, v)),
         );

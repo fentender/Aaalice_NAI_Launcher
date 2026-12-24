@@ -32,7 +32,11 @@ int referenceLimit(LocalGenerationController computer, String? model) {
   return computer.models.any(
         (workflow) =>
             workflow.canvas?.model == model &&
-            workflow.canvas?.operation == 'img2img' &&
+            {
+              'img2img',
+              'img2video',
+              'upscale',
+            }.contains(workflow.canvas?.operation) &&
             workflow.canvas?.bindings['image'] != null,
       )
       ? 1
@@ -279,17 +283,18 @@ Future<bool> selectCanvasModel(
   final source = pc.selection;
   final input = ref.read(generationParamsNotifierProvider);
   final flow = ref.read(imageWorkflowControllerProvider);
-  final operation = pc.canvasOperation(flow, input);
+  final operation = pc.canvasOperation(flow, input, model: id);
   if (pc.busy || pc.hasJob || !current()) return false;
   if (id.startsWith('#')) {
     if (operation != 'txt2img' || !pc.canvasChoices.containsKey(id)) {
       return ModelChange.unavailable(context);
     }
+    pc.clearReceiptOperation();
     await pc.selectCanvas(id);
     return true;
   }
   final before = pc.canvasParameters(flow, input);
-  final original = pc.canvasDraft(operation);
+  final original = pc.canvasDraft(pc.canvasOperation(flow, input));
   if (recipe != null && source != id && pc.canvasLocks.contains('model')) {
     return ModelChange.unavailable(context, context?.l10n.studio_locked);
   }
@@ -341,6 +346,7 @@ Future<bool> selectCanvasModel(
       !pc.models.contains(workflow)) {
     return false;
   }
+  pc.clearReceiptOperation();
   final save = pc.selectCanvas(id);
   pc.selectWorkflow(operation, workflow.id);
   pc.applyParameters(pc.canvasDraft(operation)!, parameters);

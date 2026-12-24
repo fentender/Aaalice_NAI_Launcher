@@ -9,6 +9,57 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get registry_title => 'Computer resources';
+
+  @override
+  String get registry_search => 'Search by resource name';
+
+  @override
+  String get registry_architecture => 'Architecture';
+
+  @override
+  String get registry_status => 'Status';
+
+  @override
+  String get registry_ready => 'Ready';
+
+  @override
+  String get registry_component => 'Component';
+
+  @override
+  String get registry_unavailable => 'Unavailable';
+
+  @override
+  String get registry_models => 'Associated models';
+
+  @override
+  String get registry_checkpoint => 'Checkpoint';
+
+  @override
+  String get registry_diffusion => 'Diffusion model';
+
+  @override
+  String get registry_imageToVideo => 'Image to video';
+
+  @override
+  String get registry_videoSettings => 'Video settings';
+
+  @override
+  String get registry_searchLora => 'Search LoRA';
+
+  @override
+  String get registry_highNoise => 'High-noise stage';
+
+  @override
+  String get registry_lowNoise => 'Low-noise stage';
+
+  @override
+  String get registry_bothStages => 'High- and low-noise stages';
+
+  @override
+  String get registry_faceReference => 'Requires exactly one subject reference';
+
+  @override
   String get composition_restoreMedia =>
       'Select the source image and mask for the restored operation. Tap to use the current canvas inputs instead.';
 

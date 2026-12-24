@@ -84,6 +84,7 @@ class LocalWorkflowDraft {
 
   bool get needsWorkflowForm =>
       model.canvas == null ||
+      model.canvas!.operation == 'img2video' ||
       model.canvas!.operation == 'upscale' ||
       model.outputs.length > 1 ||
       editableFields.any(

@@ -372,6 +372,25 @@ void main() {
                       },
                     ],
                   },
+                  for (var index = 0; index < 12; index++)
+                    {
+                      'id': 'workflow-$index',
+                      'name': 'Workflow $index',
+                      'description': '',
+                      'inputs': [],
+                      'outputs': [],
+                    },
+                ],
+                'registry': [
+                  {
+                    'id': 'owned-adapter',
+                    'name': 'Private installed resource',
+                    'kind': 'lora',
+                    'family': 'sdxl',
+                    'state': 'component',
+                    'reason': '',
+                    'models': ['illustration'],
+                  },
                 ],
               }),
             );
@@ -403,7 +422,15 @@ void main() {
       });
       final pc = h.container.read(localGenerationProvider);
       await pc.connect('http://127.0.0.1:${server.port}', 'test');
-      final catalog = await call('list_local_generation_workflows', {});
+      final summary = await call('list_local_generation_workflows', {});
+      expect(summary['total'], 14);
+      expect(summary['next_offset'], 12);
+      expect(summary['models'], hasLength(12));
+      expect((summary['models'] as List).first, isNot(contains('composition')));
+      expect(summary, isNot(contains('registry')));
+      final catalog = await call('list_local_generation_workflows', {
+        'model_id': 'illustration',
+      });
       final models = catalog['models'] as List;
       final publicModel = models.first as Map;
       expect(publicModel, containsPair('revision', 'v2'));

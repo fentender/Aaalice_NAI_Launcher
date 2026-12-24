@@ -9,6 +9,57 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get registry_title => '电脑资源';
+
+  @override
+  String get registry_search => '搜索资源名称';
+
+  @override
+  String get registry_architecture => '架构';
+
+  @override
+  String get registry_status => '状态';
+
+  @override
+  String get registry_ready => '可用';
+
+  @override
+  String get registry_component => '组件';
+
+  @override
+  String get registry_unavailable => '不可用';
+
+  @override
+  String get registry_models => '关联模型';
+
+  @override
+  String get registry_checkpoint => '完整底模';
+
+  @override
+  String get registry_diffusion => '扩散模型';
+
+  @override
+  String get registry_imageToVideo => '图生视频';
+
+  @override
+  String get registry_videoSettings => '视频参数';
+
+  @override
+  String get registry_searchLora => '搜索 LoRA';
+
+  @override
+  String get registry_highNoise => '高噪阶段';
+
+  @override
+  String get registry_lowNoise => '低噪阶段';
+
+  @override
+  String get registry_bothStages => '高噪和低噪阶段';
+
+  @override
+  String get registry_faceReference => '需要恰好一张主体参考图';
+
+  @override
   String get composition_restoreMedia => '请为恢复的操作重选原图或蒙版。点按改用当前画布输入。';
 
   @override
@@ -14782,6 +14833,57 @@ class AppLocalizationsZh extends AppLocalizations {
 /// The translations for Chinese, using the Han script (`zh_Hant`).
 class AppLocalizationsZhHant extends AppLocalizationsZh {
   AppLocalizationsZhHant() : super('zh_Hant');
+
+  @override
+  String get registry_title => '電腦資源';
+
+  @override
+  String get registry_search => '搜尋資源名稱';
+
+  @override
+  String get registry_architecture => '架構';
+
+  @override
+  String get registry_status => '狀態';
+
+  @override
+  String get registry_ready => '可用';
+
+  @override
+  String get registry_component => '元件';
+
+  @override
+  String get registry_unavailable => '無法使用';
+
+  @override
+  String get registry_models => '關聯模型';
+
+  @override
+  String get registry_checkpoint => '完整底模';
+
+  @override
+  String get registry_diffusion => '擴散模型';
+
+  @override
+  String get registry_imageToVideo => '圖生影片';
+
+  @override
+  String get registry_videoSettings => '影片參數';
+
+  @override
+  String get registry_searchLora => '搜尋 LoRA';
+
+  @override
+  String get registry_highNoise => '高噪階段';
+
+  @override
+  String get registry_lowNoise => '低噪階段';
+
+  @override
+  String get registry_bothStages => '高噪和低噪階段';
+
+  @override
+  String get registry_faceReference => '需要恰好一張主體參考圖';
 
   @override
   String get composition_restoreMedia => '請為還原的操作重選原圖或遮罩。點按改用目前的畫布輸入。';

@@ -9,6 +9,57 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get registry_title => 'PC のリソース';
+
+  @override
+  String get registry_search => 'リソース名で検索';
+
+  @override
+  String get registry_architecture => 'アーキテクチャ';
+
+  @override
+  String get registry_status => '状態';
+
+  @override
+  String get registry_ready => '利用可能';
+
+  @override
+  String get registry_component => 'コンポーネント';
+
+  @override
+  String get registry_unavailable => '利用不可';
+
+  @override
+  String get registry_models => '関連モデル';
+
+  @override
+  String get registry_checkpoint => 'チェックポイント';
+
+  @override
+  String get registry_diffusion => '拡散モデル';
+
+  @override
+  String get registry_imageToVideo => '画像から動画';
+
+  @override
+  String get registry_videoSettings => '動画設定';
+
+  @override
+  String get registry_searchLora => 'LoRA を検索';
+
+  @override
+  String get registry_highNoise => '高ノイズ段階';
+
+  @override
+  String get registry_lowNoise => '低ノイズ段階';
+
+  @override
+  String get registry_bothStages => '高・低ノイズ段階';
+
+  @override
+  String get registry_faceReference => '被写体参照画像が 1 枚必要';
+
+  @override
   String get composition_restoreMedia =>
       '復元した操作の元画像とマスクを選択してください。現在のキャンバス入力を使うにはタップします。';
 

@@ -3,6 +3,7 @@ import 'dart:collection';
 import 'dart:typed_data';
 
 import '../generation/data/datasources/remote/local_image_api.dart';
+import '../generation/data/datasources/remote/local_model_resource.dart';
 import 'showroom_cache.dart';
 
 /// 目录只随版本号变化或成功取得的电脑响应替换，未变更时复用全部内存与磁盘缓存。
@@ -11,6 +12,7 @@ final class ModelCatalog {
     this.api,
     this.models, {
     required this.showcase,
+    required this.registry,
     required this.version,
     this.cache,
     this.peerKey,
@@ -22,6 +24,7 @@ final class ModelCatalog {
   final LocalImageApi? api;
   final List<LocalImageModel> models;
   final Map<String, Map<String, dynamic>> showcase;
+  final List<LocalModelResource> registry;
   final String version;
   final ShowroomCache? cache;
   final String? peerKey;
@@ -50,6 +53,7 @@ final class ModelCatalog {
       null,
       _visibleModels(snapshot.models),
       showcase: Map.unmodifiable(snapshot.showcase),
+      registry: snapshot.registry,
       version: snapshot.version,
       cache: cache,
       peerKey: peerKey,
@@ -75,6 +79,7 @@ final class ModelCatalog {
         api,
         existing.models,
         showcase: existing.showcase,
+        registry: existing.registry,
         version: response.version?.isNotEmpty == true
             ? response.version!
             : existing.version,
@@ -101,6 +106,7 @@ final class ModelCatalog {
       showcase: sameContent
           ? existing.showcase
           : Map.unmodifiable(response.showcase),
+      registry: sameContent ? existing.registry : response.registry,
       version: version,
       cache: effectiveCache,
       peerKey: effectivePeer,
@@ -116,6 +122,7 @@ final class ModelCatalog {
             version: next.version,
             models: next.models,
             showcase: next.showcase,
+            registry: next.registry,
           ),
         );
       }
@@ -203,6 +210,7 @@ final class ModelCatalog {
       api,
       models,
       showcase: nextShowcase,
+      registry: registry,
       version: '',
       cache: cache,
       peerKey: peerKey,
@@ -215,6 +223,7 @@ final class ModelCatalog {
           version: '',
           models: updated.models,
           showcase: updated.showcase,
+          registry: registry,
         ),
       );
     }
@@ -223,9 +232,7 @@ final class ModelCatalog {
 
   Map<String, String> get choices => {
     for (final model in models)
-      if (model.canvas?.operation != 'upscale' ||
-          models.every((m) => m.canvas?.operation == 'upscale'))
-        model.canvas?.model ?? '#${model.id}': model.canvas?.name ?? model.name,
+      model.canvas?.model ?? '#${model.id}': model.canvas?.name ?? model.name,
   };
 }
 
@@ -306,14 +313,17 @@ class ShowroomModel {
   Set<String> get operations =>
       workflows.map((w) => w.canvas?.operation).whereType<String>().toSet();
   String get family =>
-      [profile['family'], profile['series']].whereType<String>().join(' · ');
+      [architecture, profile['series']].whereType<String>().join(' · ');
+  String? get architecture =>
+      profile['family'] as String? ??
+      workflows.firstOrNull?.composition?.family;
   Set<String> get styles => {
     if (profile['style'] case final String style) style,
     for (final s in samples)
       if (s['category'] case final String category) category,
   };
 
-  bool matches(String query) => [name, ...profile.values, ...styles]
+  bool matches(String query) => [name, architecture, ...profile.values, ...styles]
       .whereType<String>()
       .join(' ')
       .toLowerCase()

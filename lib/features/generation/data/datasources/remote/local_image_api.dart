@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 
 import 'image_peer.dart';
 import 'local_composition.dart';
+import 'local_model_resource.dart';
 
 /// 公开参数只带业务字段，节点绑定由发布工作流的电脑维护。
 class LocalImageModel {
@@ -69,7 +70,9 @@ class LocalImageModel {
   final LocalComposition? composition;
 
   Map<String, dynamic>? get postUpscaleField {
-    if (operationVersion == null) return null;
+    if (operationVersion == null || canvas!.operation == 'img2video') {
+      return null;
+    }
     // 自定义工作流可以使用同名字段。网关的生成后放大选项带有原尺寸默认项。
     return inputs
         .where(
@@ -268,12 +271,14 @@ class CatalogResponse {
     required this.notModified,
     this.models = const [],
     this.showcase = const {},
+    this.registry = const [],
     this.version,
   });
 
   final bool notModified;
   final List<LocalImageModel> models;
   final Map<String, Map<String, dynamic>> showcase;
+  final List<LocalModelResource> registry;
   final String? version;
 }
 
@@ -318,9 +323,18 @@ class LocalImageApi {
 
   static String catalogContentVersion(
     List<dynamic> models,
-    List<dynamic> showcase,
-  ) => sha256
-      .convert(utf8.encode(jsonEncode({'models': models, 'showcase': showcase})))
+    List<dynamic> showcase, [
+    List<dynamic> registry = const [],
+  ]) => sha256
+      .convert(
+        utf8.encode(
+          jsonEncode({
+            'models': models,
+            'showcase': showcase,
+            if (registry.isNotEmpty) 'registry': registry,
+          }),
+        ),
+      )
       .toString();
 
   Future<CatalogResponse> fetchModels({String? ifNoneMatch}) async {
@@ -345,6 +359,7 @@ class LocalImageApi {
     if (response.data case {'models': final List models}) {
       final map = response.data as Map;
       final cards = map['showcase'] as List? ?? const [];
+      final registry = map['registry'] as List? ?? const [];
       final parsedShowcase = <String, Map<String, dynamic>>{
         for (final card in cards.cast<Map<String, dynamic>>())
           card['id'] as String: card,
@@ -355,11 +370,12 @@ class LocalImageApi {
           ? bodyVersion
           : (headerVersion.isNotEmpty
                 ? headerVersion
-                : catalogContentVersion(models, cards));
+                : catalogContentVersion(models, cards, registry));
       return CatalogResponse(
         notModified: false,
         models: models.map(LocalImageModel.fromJson).toList(),
         showcase: parsedShowcase,
+        registry: LocalModelResource.readList(registry),
         version: version,
       );
     }

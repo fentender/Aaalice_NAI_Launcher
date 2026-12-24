@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../core/storage/secure_storage_service.dart';
@@ -27,7 +28,8 @@ final class ComputerConnection {
   final agentJobs = <String, Map<String, dynamic>?>{};
   bool _closed = false;
 
-  String _peerKeyFor(String addr) => addr.trim();
+  String _peerKeyFor(String addr, String secret) =>
+      sha256.convert(utf8.encode(jsonEncode([addr.trim(), secret]))).toString();
 
   Future<String?> saved() => storage().read(_key);
 
@@ -37,7 +39,10 @@ final class ComputerConnection {
     code = data['code'] as String;
     target = data['target'] as String?;
     // 重连期间先挂上本地目录快照，保证模型展厅秒开且无需等网络。
-    cachedCatalog = await ModelCatalog.fromCache(_cache, _peerKeyFor(address));
+    cachedCatalog = await ModelCatalog.fromCache(
+      _cache,
+      _peerKeyFor(address, code),
+    );
     if (cachedCatalog != null) onCached?.call();
     await _open(address, code);
     if (_closed) return;
@@ -49,7 +54,7 @@ final class ComputerConnection {
     if (changed) {
       cachedCatalog = await ModelCatalog.fromCache(
         _cache,
-        _peerKeyFor(nextAddress),
+        _peerKeyFor(nextAddress, nextCode),
       );
     }
     await _open(nextAddress, nextCode);
@@ -68,7 +73,7 @@ final class ComputerConnection {
 
   Future<void> _open(String nextAddress, String nextCode) async {
     final next = LocalImageApi(nextAddress, nextCode);
-    final peerKey = _peerKeyFor(nextAddress);
+    final peerKey = _peerKeyFor(nextAddress, nextCode);
     final samePeer = address == nextAddress && code == nextCode;
     final baseline = samePeer
         ? (catalog ?? cachedCatalog)
@@ -99,7 +104,7 @@ final class ComputerConnection {
       api!,
       existing: catalog,
       cache: _cache,
-      peerKey: _peerKeyFor(address),
+      peerKey: _peerKeyFor(address, code),
     );
   }
 

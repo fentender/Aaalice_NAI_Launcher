@@ -14,6 +14,7 @@ import '../../../../core/storage/secure_storage_service.dart';
 import '../../../prompt/utils/prompt_effective_params.dart';
 import '../../data/datasources/remote/image_peer.dart';
 import '../../data/datasources/remote/local_image_api.dart';
+import '../../data/datasources/remote/local_model_resource.dart';
 import '../../data/datasources/remote/local_composition.dart';
 import '../../data/models/image/image_params.dart';
 import '../image_generation_provider.dart';
@@ -134,7 +135,11 @@ class LocalGenerationController extends ChangeNotifier {
     ImageParams params,
   ) {
     final draft = canvasDraft(canvasOperation(workflow, params));
-    if (draft == null || draft.model.canvas == null) return null;
+    if (draft == null ||
+        draft.model.canvas == null ||
+        draft.model.canvas!.operation == 'img2video') {
+      return null;
+    }
     return draft.parameters.withLocks(_canvasLocks);
   }
 
@@ -181,6 +186,8 @@ class LocalGenerationController extends ChangeNotifier {
   String? get error => _error;
   List<LocalImageModel> get models =>
       _connection.activeCatalog?.models ?? const [];
+  List<LocalModelResource> get registry =>
+      _connection.activeCatalog?.registry ?? const [];
   bool get connected => _api != null;
   bool get restoringConnection => _restoring != null;
   Map<String, List<Object>> get results => _results;
@@ -206,26 +213,46 @@ class LocalGenerationController extends ChangeNotifier {
   Map<String, String> get canvasChoices =>
       _connection.activeCatalog?.choices ?? const {};
 
-  String canvasOperation(ImageWorkflowState workflow, ImageParams params) =>
-      switch (workflow.mode) {
-        ImageWorkflowMode.upscale => 'upscale',
-        ImageWorkflowMode.inpaint => 'inpaint',
-        ImageWorkflowMode.enhance => 'enhance',
-        ImageWorkflowMode.base =>
-          _receiptOperation ??
-              (params.sourceImage == null ? 'txt2img' : 'img2img'),
-      };
+  String canvasOperation(
+    ImageWorkflowState workflow,
+    ImageParams params, {
+    String? model,
+  }) => switch (workflow.mode) {
+    ImageWorkflowMode.upscale => 'upscale',
+    ImageWorkflowMode.inpaint => 'inpaint',
+    ImageWorkflowMode.enhance => 'enhance',
+    ImageWorkflowMode.base =>
+      _dedicatedOperation(model ?? selection) ??
+          (model == null ? _receiptOperation : null) ??
+          (params.sourceImage == null ? 'txt2img' : 'img2img'),
+  };
 
-  List<LocalImageModel> canvasWorkflows(String operation) => [
-    for (final model in models)
-      if (operation == 'upscale'
-          ? model.canvas?.operation == 'upscale'
-          : model.canvas == null
-          ? selection == '#${model.id}'
-          : model.canvas!.model == selection &&
-                model.canvas!.operation == operation)
-        model,
-  ];
+  String? _dedicatedOperation(String? model) {
+    final operations = models
+        .map((item) => item.canvas)
+        .whereType<LocalCanvasOperation>()
+        .where((canvas) => canvas.model == model)
+        .map((canvas) => canvas.operation)
+        .toSet();
+    final only = operations.singleOrNull;
+    return only == 'img2video' || only == 'upscale' ? only : null;
+  }
+
+  List<LocalImageModel> canvasWorkflows(String operation) {
+    final anyUpscaler =
+        operation == 'upscale' && _dedicatedOperation(selection) != 'upscale';
+    return [
+      for (final model in models)
+        if (model.canvas case final canvas?
+            when canvas.operation == operation &&
+                (canvas.model == selection || anyUpscaler))
+          model
+        else if (model.canvas == null &&
+            operation != 'upscale' &&
+            selection == '#${model.id}')
+          model,
+    ];
+  }
 
   LocalWorkflowDraft? canvasDraft(String operation) {
     final workflows = canvasWorkflows(operation);
@@ -258,7 +285,9 @@ class LocalGenerationController extends ChangeNotifier {
   }
 
   String _operationSelection(String operation) =>
-      operation == 'upscale' ? operation : '$selection/$operation';
+      operation == 'upscale' && _dedicatedOperation(selection) != 'upscale'
+      ? operation
+      : '$selection/$operation';
 
   void clearReceiptOperation() {
     if (_receiptOperation == null) return;
@@ -728,7 +757,8 @@ class LocalGenerationController extends ChangeNotifier {
             final delivered = await _delivery.collect(
               result['outputs'] as Map<String, dynamic>,
               result['output_names'] as Map<String, dynamic>,
-              result.containsKey('workflow')
+              result.containsKey('workflow') &&
+                      (result['canvas'] as Map?)?['operation'] != 'img2video'
                   ? LocalGenerationReceipt.fromJson({
                       ...result,
                       if (_job.sourceInfo != null)
@@ -924,7 +954,9 @@ class LocalGenerationController extends ChangeNotifier {
     final result = await api.status(id);
     if (api != _api) throw const FormatException('已更换电脑连接');
     // Agent 可以从多个任务中挑选结果，资源 ID 只在当前连接内有效。
-    if (result['status'] == 'completed' && result.containsKey('workflow')) {
+    if (result['status'] == 'completed' &&
+        result.containsKey('workflow') &&
+        (result['canvas'] as Map?)?['operation'] != 'img2video') {
       final receipt = LocalGenerationReceipt.fromJson({
         ...result,
         if (_connection.agentJobs[id] != null)

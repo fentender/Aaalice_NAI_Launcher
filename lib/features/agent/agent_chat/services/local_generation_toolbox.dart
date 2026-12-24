@@ -55,11 +55,18 @@ final class LocalGenerationToolbox {
       name: 'list_local_generation_workflows',
       label: 'List Computer Workflows',
       description:
-          'Discover workflows published by the connected computer. Returns '
-          'workflow IDs, usage, writable inputs with defaults and constraints, '
-          'and named outputs. display controls the manual form only.',
-      parameters: toolboxObject(),
-      executeFn: (_, _) => request(_list),
+          'Discover runnable computer workflows. Filter by name or operation, '
+          'then use the exact model_id (or standalone workflow ID) to see '
+          'writable inputs, available references and LoRAs, and named outputs.',
+      parameters: toolboxObject(
+        properties: {
+          'query': {'type': 'string'},
+          'operation': {'type': 'string'},
+          'model_id': {'type': 'string'},
+          'offset': {'type': 'integer', 'minimum': 0},
+        },
+      ),
+      executeFn: (_, args) => request(() => _list(args)),
     ),
     DefinedAgentTool(
       name: 'run_local_generation_workflow',
@@ -235,19 +242,53 @@ final class LocalGenerationToolbox {
 
   // 工作流目录与提交
 
-  Future<AgentToolResult> _list() async {
+  Future<AgentToolResult> _list(Map<String, dynamic> args) async {
     final models = await _computer.agentModels();
+    final id = args['model_id'] as String?;
+    final operation = args['operation'] as String?;
+    final query = (args['query'] as String? ?? '').trim().toLowerCase();
+    final offset = args['offset'] as int? ?? 0;
+    final matches = models
+        .where(
+          (model) =>
+              (id == null || id == (model.canvas?.model ?? model.id)) &&
+              (operation == null || operation == model.canvas?.operation) &&
+              [
+                model.id,
+                model.name,
+                model.canvas?.name,
+                model.composition?.family,
+              ].whereType<String>().any(
+                (text) => text.toLowerCase().contains(query),
+              ),
+        )
+        .toList();
+    const pageSize = 12;
+    final details = id != null || models.length <= pageSize;
     return agentToolJsonResult({
       'ok': true,
+      'total': matches.length,
+      if (offset + pageSize < matches.length) 'next_offset': offset + pageSize,
       'models': [
-        for (final model in models)
+        for (final model in matches.skip(offset).take(pageSize))
           {
-            ...model.toJson(),
-            'inputs': model.agentInputs.values.toList(),
+            if (details) ...{
+              ...model.toJson(),
+              'inputs': model.agentInputs.values.toList(),
+            } else ...{
+              'id': model.id,
+              'name': model.canvas?.name ?? model.name,
+              if (model.canvas case final canvas?)
+                'operation': canvas.operation,
+              if (model.composition case final capability?)
+                'family': capability.family,
+            },
             if (model.operationVersion case final version?) ...{
               'model_id': version.model,
               'operation': version.operation,
               'revision': version.revision,
+            },
+            if (details && model.operationVersion != null) ...{
               'composition': model.composition!.toJson(agent: true),
               'post_upscalers': [
                 for (final option in postUpscalers(model, models, agent: true))

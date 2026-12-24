@@ -101,6 +101,108 @@ abstract class AppLocalizations {
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
   ];
 
+  /// No description provided for @registry_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Computer resources'**
+  String get registry_title;
+
+  /// No description provided for @registry_search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by resource name'**
+  String get registry_search;
+
+  /// No description provided for @registry_architecture.
+  ///
+  /// In en, this message translates to:
+  /// **'Architecture'**
+  String get registry_architecture;
+
+  /// No description provided for @registry_status.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get registry_status;
+
+  /// No description provided for @registry_ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get registry_ready;
+
+  /// No description provided for @registry_component.
+  ///
+  /// In en, this message translates to:
+  /// **'Component'**
+  String get registry_component;
+
+  /// No description provided for @registry_unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get registry_unavailable;
+
+  /// No description provided for @registry_models.
+  ///
+  /// In en, this message translates to:
+  /// **'Associated models'**
+  String get registry_models;
+
+  /// No description provided for @registry_checkpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkpoint'**
+  String get registry_checkpoint;
+
+  /// No description provided for @registry_diffusion.
+  ///
+  /// In en, this message translates to:
+  /// **'Diffusion model'**
+  String get registry_diffusion;
+
+  /// No description provided for @registry_imageToVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Image to video'**
+  String get registry_imageToVideo;
+
+  /// No description provided for @registry_videoSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Video settings'**
+  String get registry_videoSettings;
+
+  /// No description provided for @registry_searchLora.
+  ///
+  /// In en, this message translates to:
+  /// **'Search LoRA'**
+  String get registry_searchLora;
+
+  /// No description provided for @registry_highNoise.
+  ///
+  /// In en, this message translates to:
+  /// **'High-noise stage'**
+  String get registry_highNoise;
+
+  /// No description provided for @registry_lowNoise.
+  ///
+  /// In en, this message translates to:
+  /// **'Low-noise stage'**
+  String get registry_lowNoise;
+
+  /// No description provided for @registry_bothStages.
+  ///
+  /// In en, this message translates to:
+  /// **'High- and low-noise stages'**
+  String get registry_bothStages;
+
+  /// No description provided for @registry_faceReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires exactly one subject reference'**
+  String get registry_faceReference;
+
   /// No description provided for @composition_restoreMedia.
   ///
   /// In en, this message translates to:

@@ -8,17 +8,20 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../generation/data/datasources/remote/local_image_api.dart';
+import '../generation/data/datasources/remote/local_model_resource.dart';
 
 class CachedCatalogSnapshot {
   const CachedCatalogSnapshot({
     required this.version,
     required this.models,
     required this.showcase,
+    required this.registry,
   });
 
   final String version;
   final List<LocalImageModel> models;
   final Map<String, Map<String, dynamic>> showcase;
+  final List<LocalModelResource> registry;
 }
 
 /// 模型展厅本地持久化缓存（目录快照 + 内容寻址样片/展图字节）。
@@ -107,6 +110,7 @@ class ShowroomCache {
           version: version,
           models: models,
           showcase: showcase,
+          registry: LocalModelResource.readList(decoded['registry']),
         );
       }
       return null;
@@ -120,6 +124,7 @@ class ShowroomCache {
     required String version,
     required List<LocalImageModel> models,
     required Map<String, Map<String, dynamic>> showcase,
+    List<LocalModelResource> registry = const [],
   }) async {
     if (peerKey.isEmpty) return;
     final root = await _ensureRoot();
@@ -129,6 +134,8 @@ class ShowroomCache {
       'version': version,
       'models': [for (final m in models) m.toJson()],
       'showcase': showcase,
+      if (registry.isNotEmpty)
+        'registry': registry.map((item) => item.toJson()).toList(),
     });
     await _writeAtomic(file, utf8.encode(payload));
   }

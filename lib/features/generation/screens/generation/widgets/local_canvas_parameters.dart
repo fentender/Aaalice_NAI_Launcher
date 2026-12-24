@@ -162,7 +162,9 @@ class LocalCanvasParameters extends ConsumerWidget {
                   key: ObjectKey(draft),
                   draft: draft,
                   supplemental:
-                      draft.model.canvas != null && operation != 'upscale',
+                      draft.model.canvas != null &&
+                      operation != 'upscale' &&
+                      operation != 'img2video',
                 ),
               ),
             ),

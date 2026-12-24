@@ -12,6 +12,7 @@ import '../../../generation/data/datasources/remote/local_composition.dart';
 import '../../../generation/data/datasources/remote/local_image_api.dart';
 import '../../../generation/providers/generation/local_workflow_draft.dart';
 import 'reference_images.dart';
+import 'lora_picker.dart';
 
 Future<LocalConditions?> editConditions(
   BuildContext context,
@@ -103,15 +104,39 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
             references.where((r) => r.role == role.id).length < role.limit,
       );
 
-  List<LocalConditionOption> get _availableLoras =>
-      (capability?.loras.values ?? const <LocalConditionOption>[])
-          .where((option) => !loras.any((item) => item.id == option.id))
-          .toList();
+  List<LocalConditionOption> get _availableLoras {
+    final selected = loras.map((item) => item.id).toSet();
+    final hasFaceId = selected.any(
+      (id) => capability?.loras[id]?.requiredRole == 'subject',
+    );
+    return [
+      for (final option
+          in capability?.loras.values ?? const <LocalConditionOption>[])
+        if (!selected.contains(option.id) &&
+            !(hasFaceId && option.requiredRole == 'subject'))
+          option,
+    ];
+  }
+
+  Future<void> _addLora(List<LocalConditionOption> choices) async {
+    final option = await pickLora(context, choices);
+    if (!mounted || option == null) return;
+    setState(
+      () => loras.add(
+        LocalLora(
+          option.id,
+          option.initial,
+          option.clip ? option.initial : null,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final model = widget.model;
+    final loraChoices = _availableLoras;
     final conflict =
         value.conflict(capability) ??
         (model == null ? null : upscaleConflict(model, value, widget.catalog));
@@ -135,23 +160,11 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
           label: Text(l.composition_addReference),
         ),
         for (final (index, lora) in loras.indexed) _lora(index, lora),
-        if (_availableLoras.isNotEmpty && loras.length < capability!.loraLimit)
-          _choice(
-            l.composition_addLora,
-            null,
-            {for (final option in _availableLoras) option.id: option.name},
-            (id) {
-              final option = capability!.loras[id]!;
-              setState(
-                () => loras.add(
-                  LocalLora(
-                    id,
-                    option.initial,
-                    option.clip ? option.initial : null,
-                  ),
-                ),
-              );
-            },
+        if (loraChoices.isNotEmpty && loras.length < capability!.loraLimit)
+          TextButton.icon(
+            onPressed: () => _addLora(loraChoices),
+            icon: const Icon(Icons.add),
+            label: Text(l.composition_addLora),
           ),
         ..._upscaleControls(model),
       ],
@@ -234,6 +247,9 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
   Widget _lora(int index, LocalLora lora) {
     final l = context.l10n;
     final option = capability?.loras[lora.id];
+    final requirements = option == null
+        ? ''
+        : loraRequirements(context, option);
     return Column(
       key: ValueKey(lora.id),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -243,6 +259,7 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
           option?.name ?? lora.id,
           style: Theme.of(context).textTheme.titleSmall,
         ),
+        if (requirements.isNotEmpty) Text(requirements),
         _strength(l.composition_modelStrength, lora.model, option, (strength) {
           setState(
             () => loras[index] = LocalLora(lora.id, strength, lora.clip),
