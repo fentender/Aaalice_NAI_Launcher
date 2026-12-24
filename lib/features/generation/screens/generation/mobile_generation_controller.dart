@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/storage_keys.dart';
 import '../../../../infrastructure/storage/local_storage_service.dart';
 import '../../presentation/providers/image_card_selection_provider.dart';
-import '../../providers/image_generation_provider.dart';
 import '../../../../shared/providers/layout_state_provider.dart';
 import '../../../../shared/providers/mobile_shell_overlay_provider.dart';
 import '../../../prompt/providers/prompt_maximize_provider.dart';
@@ -19,6 +18,7 @@ import 'mobile_generation_view_data.dart';
 import '../../../artwork/screens/generation/studio_editor.dart';
 import '../../../prompt/domain/studio_draft.dart';
 import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
+import '../../../creation/application/canvas_model_operations.dart';
 
 class MobileGenerationController extends ChangeNotifier
     with WidgetsBindingObserver {
@@ -120,7 +120,10 @@ class MobileGenerationController extends ChangeNotifier
   Future<void> openAgentChat() =>
       _openAssistant(newImageTarget, fullScreen: true);
 
-  Future<void> _openAssistant(String? target, {required bool fullScreen}) async {
+  Future<void> _openAssistant(
+    String? target, {
+    required bool fullScreen,
+  }) async {
     if (agentOpen || !await activateChat(ref, target) || _disposed) {
       return;
     }
@@ -357,14 +360,6 @@ class MobileGenerationController extends ChangeNotifier
   }
 
   Future<void> generate(BuildContext context) async {
-    if (ref.read(studioReviewProvider).preflight) {
-      final confirmed = await confirmStudioPrompt(
-        context,
-        ref,
-        ref.read(generationParamsNotifierProvider),
-      );
-      if (!confirmed || _disposed || !context.mounted) return;
-    }
     final computer = ref.read(localGenerationProvider);
     if (computer.restoringConnection) {
       await computer.restore();
@@ -374,9 +369,18 @@ class MobileGenerationController extends ChangeNotifier
         return;
       }
     }
+    CanvasModelEdit? reviewed;
+    if (ref.read(studioReviewProvider).preflight) {
+      reviewed = ref.read(canvasModelOperationsProvider).beginEdit();
+      final confirmed = await confirmStudioPrompt(context, ref, reviewed.input);
+      if (!confirmed || _disposed || !context.mounted || !reviewed.current) {
+        return;
+      }
+    }
     await submitComputerGeneration(
       context,
       ref,
+      reviewed: reviewed,
       closePromptEditor: ref.read(promptMaximizeNotifierProvider)
           ? closePromptEditor
           : null,

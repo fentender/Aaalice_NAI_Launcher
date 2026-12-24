@@ -107,7 +107,8 @@ class PrecisionPanel extends StatelessWidget {
     final l = context.l10n;
     final p = parameters?.hasPrecisionFields == true ? parameters : null;
     final header = ColoredBox(
-      color: DrawerTheme.of(context).backgroundColor ?? theme.colorScheme.surface,
+      color:
+          DrawerTheme.of(context).backgroundColor ?? theme.colorScheme.surface,
       child: ListTile(
         contentPadding: const EdgeInsetsDirectional.only(start: 8, end: 16),
         leading: BackButton(onPressed: close),
@@ -124,7 +125,10 @@ class PrecisionPanel extends StatelessWidget {
                 children: [
                   header,
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 8,
+                    ),
                     child: Text(l.localImageUnsupportedOperation),
                   ),
                 ],
@@ -269,7 +273,11 @@ class CanvasParameters extends ConsumerWidget {
         images.findImageById(ref.watch(generationPreviewSelectionProvider)) ??
         images.displayImages.firstOrNull;
     void change(CreationParameters next) {
-      if (!context.mounted || draft == null || pc.canvas.canvasDraft(operation) != draft) return;
+      if (!context.mounted ||
+          draft == null ||
+          pc.canvas.canvasDraft(operation) != draft) {
+        return;
+      }
       if (ref.read(generationParamsNotifierProvider) != p ||
           ref.read(imageWorkflowControllerProvider) != workflow) {
         return;
@@ -426,7 +434,10 @@ class CreationControls extends StatelessWidget {
       'daily': (l.creation_normal, Icons.diamond_outlined, l.creation_daily),
       'fine': (l.creation_fineShort, Icons.auto_awesome, l.creation_fine),
     };
-    final count = p.values['batch_size'];
+    final count = p.fields.containsKey('batch_size')
+        ? p.values['batch_size']
+        : null;
+    final mode = p.displayedMode;
     final counts = [
       for (final n in [1, 2, 3, 4])
         if (p.valid('batch_size', n)) n,
@@ -434,15 +445,10 @@ class CreationControls extends StatelessWidget {
     return _ParameterStrip(
       canvas: canvas,
       // 工作流更换可见项后从首个参数开始，避免保留上次选图时的半个按钮。
-      key: ValueKey((
-        p.fixedSize,
-        p.mode != null,
-        count != null,
-        prompt != null,
-      )),
+      key: ValueKey((p.fixedSize, mode != null, count != null, prompt != null)),
       children: [
         ?prompt,
-        if (p.mode case final String mode)
+        if (mode != null)
           ParameterChoice<String>(
             key: const ValueKey('creation-mode'),
             value: mode,
@@ -478,7 +484,7 @@ class CreationControls extends StatelessWidget {
             },
             changed: (_) {},
           )
-        else if (!p.fixedSize && p.ratio != null)
+        else if (p.showsResolution && p.ratio != null)
           _AspectMenu(
             key: const ValueKey('creation-ratio'),
             parameters: p,
@@ -502,7 +508,9 @@ class CreationControls extends StatelessWidget {
             changed: (n) => onChanged(p.change({'batch_size': n})),
           ),
         ?reference,
-        precisionShortcut(p.hasPrecisionFields ? openPrecision ?? precision : null),
+        precisionShortcut(
+          p.hasPrecisionFields ? openPrecision ?? precision : null,
+        ),
       ],
     );
   }

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../infrastructure/gateway/local_image_api.dart';
 
 import '../../../agent/agent/agent_types.dart';
 import '../../../agent/agent/harness/harness_types.dart';
@@ -25,12 +26,31 @@ final class UpscaleDeliveryAttempt extends AgentDeliveryAttempt {
     required this.taskId,
     required this.workflow,
     required this.savePath,
-  });
+  }) : sourceSize = _size(source);
 
-  final Uint8List source;
+  UpscaleDeliveryAttempt.restore({
+    required super.sessionId,
+    required super.pairingTarget,
+    required super.deliveryId,
+    required super.resources,
+    required this.source,
+    required this.sourceSize,
+    required this.taskId,
+    required this.workflow,
+    required this.savePath,
+  }) : super.restore();
+
+  final Uint8List? source;
+  final String? sourceSize;
   final String taskId;
   final String workflow;
-  String? savePath;
+  final String? savePath;
+
+  static String? _size(Uint8List? source) {
+    if (source == null) return null;
+    final size = NaiResolutionAdapter.readImageSize(source);
+    return size == null ? null : '${size.$1}x${size.$2}';
+  }
 }
 
 /// 等待电脑放大并登记一张明确交付的衍生图。
@@ -43,7 +63,7 @@ final class ImageUpscaleService {
     required GenerationImageReadContract readContract,
     required AgentDeliveryRetryStore<UpscaleDeliveryAttempt> deliveries,
     required String Function() activeSessionId,
-    required void Function(String) onPairingRejected,
+    required Future<void> Function(String) onPairingRejected,
   }) : _sourceLoader = sourceLoader,
        _savePathValidator = savePathValidator,
        _exporter = exporter,
@@ -61,123 +81,257 @@ final class ImageUpscaleService {
   final GenerationImageReadContract _readContract;
   final AgentDeliveryRetryStore<UpscaleDeliveryAttempt> _deliveries;
   final String Function() _activeSessionId;
-  final void Function(String) _onPairingRejected;
+  final Future<void> Function(String) _onPairingRejected;
 
-  Future<AgentToolResult> upscale(
-    Map<String, dynamic> args,
-    AbortSignal? signal,
-    AgentToolUpdateCallback? onUpdate, {
-    required String callId,
-  }) async {
-    final sessionId = _activeSessionId();
-    if (args['retry_delivery_id'] case final String id) {
-      if (args.keys.any(
-        (key) => key != 'retry_delivery_id' && key != 'save_path',
-      )) {
-        return agentToolError(
-          'invalid_delivery_retry',
-          'A delivery retry cannot change the source or workflow inputs.',
-        );
-      }
-      final target = _ref.read(localGenerationProvider).pairingTarget;
-      final attempt = _deliveries.find(sessionId, target, id);
-      if (attempt == null) {
-        return agentToolError(
-          'delivery_retry_unavailable',
-          'This conversation and paired computer have no matching failed upscale delivery.',
-        );
-      }
-      final path = await _resolveSavePath(args['save_path']);
-      if (path.errorOrNull case final rejection?) return rejection;
-      if (attempt.savePath != null && path.valueOrNull == null) {
-        return agentToolError(
-          'save_path_required',
-          'This retry requires the original or a new authorized save_path.',
-        );
-      }
-      attempt.savePath = path.valueOrNull;
-      return _deliver(attempt, signal, onUpdate, retry: true);
+  Future<AgentToolPlan> _planRetry(String id, Map<String, dynamic> args) async {
+    if (args.keys.any(
+      (key) => key != 'retry_delivery_id' && key != 'save_path',
+    )) {
+      return AgentToolPlan.rejected(
+        'invalid_delivery_retry',
+        'A delivery retry cannot change the source or workflow inputs.',
+      );
     }
-    final backend = args['backend'];
-    if (backend != null && backend != 'computer' && backend != 'comfyui') {
-      return agentToolError('invalid_backend', 'Use the computer backend.');
+    final computer = _ref.read(localGenerationProvider);
+    final session = _activeSessionId();
+    final target = computer.pairingTarget;
+    final stored = target == null
+        ? null
+        : await computer.findAgentDelivery(
+            sessionId: session,
+            expectedTarget: target,
+            deliveryId: id,
+          );
+    if (stored == null || stored.metadata['kind'] != 'upscale') {
+      return AgentToolPlan.rejected(
+        'delivery_retry_unavailable',
+        'This conversation and paired computer have no matching failed upscale delivery.',
+      );
     }
-    final scale = args['scale'];
-    if (scale != null && (scale is! num || !scale.isFinite || scale <= 0)) {
-      return agentToolError('invalid_scale', 'Expected a positive scale.');
+    final savedPath = stored.metadata['save_path'] as String?;
+    final path = await _resolveSavePath(args['save_path'] ?? savedPath);
+    if (path.errorOrNull case final rejection?) {
+      return AgentToolPlan.rejectedResult(rejection);
     }
-    final source = await _sourceLoader.load(args);
-    if (source.error case final error?) return error;
-    final sourceBytes = source.bytes!;
-    final savePathResult = await _resolveSavePath(args['save_path']);
-    if (savePathResult.errorOrNull case final rejection?) return rejection;
-    final savePath = savePathResult.valueOrNull;
-
-    final target = _ref.read(localGenerationProvider).pairingTarget;
-    return LocalGenerationToolbox.request(
-      () => _computer(
-        args,
-        sourceBytes,
-        savePath,
-        signal,
-        onUpdate,
-        sessionId: sessionId,
-        callId: callId,
-      ),
-      onPairingRejected: target == null
-          ? null
-          : () => _onPairingRejected(target),
+    final approvedPath = path.valueOrNull;
+    if (savedPath != null && approvedPath == null) {
+      return AgentToolPlan.rejected(
+        'save_path_required',
+        'Use the original save path or provide a new export destination.',
+      );
+    }
+    final previous = _deliveries.find(session, target, id);
+    final attempt = UpscaleDeliveryAttempt.restore(
+      sessionId: session,
+      pairingTarget: target!,
+      deliveryId: id,
+      resources: stored.resources,
+      taskId: stored.metadata['task_id'] as String,
+      workflow: stored.metadata['workflow'] as String,
+      sourceSize: stored.metadata['source_size'] as String?,
+      source: previous?.source,
+      savePath: approvedPath,
+    );
+    return AgentToolPlan(
+      current: () =>
+          _ref.mounted &&
+          _activeSessionId() == session &&
+          computer.pairingTarget == target,
+      fileTargets: [if (approvedPath != null) approvedPath],
+      execute: (signal, onUpdate) =>
+          _deliver(attempt, signal, onUpdate, retry: true),
     );
   }
 
-  Future<AgentToolResult> _computer(
+  Future<AgentToolPlan> plan(
+    String callId,
     Map<String, dynamic> args,
+    AbortSignal? signal,
+  ) async {
+    if (args['retry_delivery_id'] case final String id) {
+      return _planRetry(id, args);
+    }
+    final sessionId = _activeSessionId();
+    final computer = _ref.read(localGenerationProvider);
+    final initialTarget = computer.pairingTarget;
+    final initialConnection = computer.agentConnectionIdentity;
+    final workflow =
+        args['workflow'] ?? computer.canvas.canvasDraft('upscale')?.model.id;
+    final backend = args['backend'];
+    if (backend != null && backend != 'computer' && backend != 'comfyui') {
+      return AgentToolPlan.rejected(
+        'invalid_backend',
+        'Use the computer backend.',
+      );
+    }
+    final scale = args['scale'];
+    if (scale != null && (scale is! num || !scale.isFinite || scale <= 0)) {
+      return AgentToolPlan.rejected(
+        'invalid_scale',
+        'Expected a positive scale.',
+      );
+    }
+    if (_sourceLoader.rejectSelection(args) case final rejection?) {
+      return AgentToolPlan.rejectedResult(rejection);
+    }
+    final rawInputs = args['inputs'];
+    if (rawInputs != null && rawInputs is! Map<String, dynamic>) {
+      return AgentToolPlan.rejected(
+        'invalid_workflow_request',
+        'Expected an object of agent-writable workflow inputs.',
+      );
+    }
+    final inputs = Map<String, dynamic>.unmodifiable(
+      (rawInputs as Map<String, dynamic>?) ?? const {},
+    );
+    final frozenArgs = Map<String, dynamic>.unmodifiable({
+      ...args,
+      if (rawInputs != null) 'inputs': inputs,
+      if (args['resource_ref'] case final Map<String, dynamic> reference)
+        'resource_ref': Map<String, dynamic>.unmodifiable(reference),
+    });
+    final savePathResult = await _resolveSavePath(args['save_path']);
+    if (savePathResult.errorOrNull case final rejection?) {
+      return AgentToolPlan.rejectedResult(rejection);
+    }
+    final savePath = savePathResult.valueOrNull;
+    late final AgentToolPlan planned;
+    final prepared = await LocalGenerationToolbox.request(
+      () async {
+        throwIfAborted(signal);
+        final catalog = await computer.agentCatalog();
+        bool current() =>
+            _ref.mounted &&
+            _activeSessionId() == sessionId &&
+            computer.isAgentConnectionCurrent(
+              catalog.target,
+              catalog.connection,
+            );
+        if (!current() ||
+            (initialTarget != null && initialTarget != catalog.target) ||
+            (initialConnection != null &&
+                !identical(initialConnection, catalog.connection))) {
+          return agentToolError(
+            'target_changed',
+            'The computer or session changed during preparation.',
+          );
+        }
+        final model = catalog.models
+            .where(
+              (item) =>
+                  item.canvas?.operation == 'upscale' &&
+                  (workflow == null || item.id == workflow),
+            )
+            .firstOrNull;
+        if (model == null) {
+          return agentToolError(
+            'invalid_workflow_request',
+            'No matching published upscale workflow. List computer workflows first.',
+          );
+        }
+        final imageKey = model.canvas!.bindings['image']!;
+        final fields = model.agentInputs;
+        if (inputs.containsKey(imageKey) || inputs.containsKey('scale')) {
+          throw const FormatException('Use the source and scale arguments.');
+        }
+        if (!fields.containsKey(imageKey) ||
+            inputs.keys.any((key) => !fields.containsKey(key))) {
+          throw const FormatException('Input is not writable.');
+        }
+        if (scale is num &&
+            !fields.containsKey('scale') &&
+            model.fixedScale != scale) {
+          throw const FormatException('Unsupported scale for this workflow.');
+        }
+        planned = AgentToolPlan(
+          current: current,
+          requiresApproval: false,
+          approvalArgs: {
+            ...frozenArgs,
+            'workflow': model.id,
+            'computer': catalog.target,
+            'save_path': savePath,
+          },
+          fileTargets: [if (savePath != null) savePath],
+          execute: (signal, onUpdate) =>
+              LocalGenerationToolbox.request(() async {
+                final source = await _sourceLoader.load(
+                  frozenArgs,
+                  signal: signal,
+                );
+                if (source.error case final error?) return error;
+                if (!current()) {
+                  return agentToolError(
+                    'target_changed',
+                    'The computer or session changed while reading the source.',
+                  );
+                }
+                return _computer(
+                  model,
+                  {
+                    ...inputs,
+                    imageKey: source.bytes!,
+                    if (scale is num && fields.containsKey('scale'))
+                      'scale': scale,
+                  },
+                  source.bytes!,
+                  savePath,
+                  signal,
+                  onUpdate,
+                  computer: computer,
+                  pairingTarget: catalog.target,
+                  connection: catalog.connection,
+                  current: current,
+                  sessionId: sessionId,
+                  callId: callId,
+                );
+              }, onPairingRejected: () => _onPairingRejected(catalog.target)),
+        );
+        return agentToolJsonResult({'ok': true});
+      },
+      onPairingRejected: initialTarget == null
+          ? null
+          : () => _onPairingRejected(initialTarget),
+    );
+    return prepared.isError ? AgentToolPlan.rejectedResult(prepared) : planned;
+  }
+
+  Future<AgentToolResult> _computer(
+    LocalImageModel model,
+    Map<String, dynamic> inputs,
     Uint8List source,
     String? savePath,
     AbortSignal? signal,
     AgentToolUpdateCallback? onUpdate, {
+    required LocalGenerationController computer,
+    required String pairingTarget,
+    required Object connection,
+    required bool Function() current,
     required String sessionId,
     required String callId,
   }) async {
-    final pc = _ref.read(localGenerationProvider);
-    final models = await pc.agentModels();
-    final pairingTarget = pc.target;
-    final available = models.where((m) => m.canvas?.operation == 'upscale');
-    final selected = args['workflow'] ?? pc.canvas.canvasDraft('upscale')?.model.id;
-    final model = selected == null
-        ? available.firstOrNull
-        : available.where((m) => m.id == selected).firstOrNull;
-    if (model == null) {
-      throw const FormatException(
-        'No matching published upscale workflow. List computer workflows first.',
-      );
-    }
-    final imageKey = model.canvas!.bindings['image']!;
-    final fields = model.agentInputs;
-    final raw = args['inputs'] ?? const <String, dynamic>{};
-    if (raw is! Map<String, dynamic> ||
-        raw.containsKey(imageKey) ||
-        raw.containsKey('scale')) {
-      throw const FormatException('Use the source and scale arguments.');
-    }
-    final inputs = <String, dynamic>{...raw, imageKey: source};
-    if (args['scale'] case final num scale) {
-      if (fields.containsKey('scale')) {
-        inputs['scale'] = scale;
-      } else if (model.fixedScale != scale) {
-        throw const FormatException('Unsupported scale for this workflow.');
-      }
-    }
-    if (inputs.keys.any((key) => !fields.containsKey(key))) {
-      throw const FormatException('Input is not writable.');
-    }
     throwIfAborted(signal);
-    final id = await pc.agentSubmit(model, inputs);
-    final result = await pc
+    final id = await computer.agentSubmit(
+      model,
+      inputs,
+      expectedTarget: pairingTarget,
+      expectedConnection: connection,
+      sessionId: sessionId,
+      stillCurrent: () => current() && signal?.aborted != true,
+    );
+    final result = await computer
         .waitAgent(
           id,
           _busyTimeout,
-          check: () => throwIfAborted(signal),
+          expectedTarget: pairingTarget,
+          check: () {
+            throwIfAborted(signal);
+            if (!current()) {
+              throw const FormatException(
+                'The paired computer or session changed.',
+              );
+            }
+          },
           update: (p) => onUpdate?.call(
             agentToolTextResult(
               'Task $id · ${p.stage} · ${p.elapsed.elapsed.inSeconds}s ${p.total == null ? "" : "${p.step}/${p.total}"}',
@@ -185,7 +339,9 @@ final class ImageUpscaleService {
           ),
         )
         .whenComplete(() async {
-          if (signal?.aborted == true) await pc.agentCancel(id);
+          if (signal?.aborted == true && current()) {
+            await computer.agentCancel(id, expectedTarget: pairingTarget);
+          }
         });
     final status = result['status'] as String;
     if (status != 'completed') {
@@ -241,6 +397,7 @@ final class ImageUpscaleService {
     bool current() =>
         _activeSessionId() == attempt.sessionId &&
         pc.pairingTarget == attempt.pairingTarget;
+    var remembered = retry;
 
     final result = await LocalGenerationToolbox.request(() async {
       throwIfAborted(signal);
@@ -250,7 +407,22 @@ final class ImageUpscaleService {
           'The conversation or paired computer changed.',
         );
       }
-      if (retry) await pc.agentStatus(attempt.taskId);
+      if (!retry) {
+        await pc.rememberAgentDelivery(
+          sessionId: attempt.sessionId,
+          expectedTarget: attempt.pairingTarget,
+          deliveryId: attempt.deliveryId,
+          resources: attempt.resources,
+          metadata: {
+            'kind': 'upscale',
+            'task_id': attempt.taskId,
+            'workflow': attempt.workflow,
+            if (attempt.savePath != null) 'save_path': attempt.savePath,
+            if (attempt.sourceSize != null) 'source_size': attempt.sourceSize,
+          },
+        );
+        remembered = true;
+      }
       throwIfAborted(signal);
       final image = (await pc.deliverAgentImages(
         attempt.resources,
@@ -271,10 +443,14 @@ final class ImageUpscaleService {
       final canRetry = export?.errorCode != null && current();
       if (canRetry) {
         _deliveries.retain(attempt);
-      } else {
+      } else if (export?.errorCode == null) {
+        await pc.finishAgentDelivery(
+          sessionId: attempt.sessionId,
+          expectedTarget: attempt.pairingTarget,
+          deliveryId: attempt.deliveryId,
+        );
         _deliveries.forget(attempt);
       }
-      final sourceSize = NaiResolutionAdapter.readImageSize(attempt.source);
       return _readContract.buildResult(
         [image],
         exports: {if (export != null) image.id: export},
@@ -283,13 +459,22 @@ final class ImageUpscaleService {
           'upscaler': attempt.workflow,
           'task_id': attempt.taskId,
           'resource': attempt.resources.single,
-          if (sourceSize != null)
-            'source_size': '${sourceSize.$1}x${sourceSize.$2}',
+          if (attempt.sourceSize != null) 'source_size': attempt.sourceSize,
           if (canRetry) ...attempt.retryDetails,
         },
       );
     }, onPairingRejected: () => _onPairingRejected(attempt.pairingTarget));
-    return current() ? _deliveries.recordFailure(attempt, result) : result;
+    if (remembered && current() && result.isError) {
+      if (result.details['code'] != 'computer_pairing_invalid') {
+        _deliveries.retain(attempt);
+      }
+      return deliveryFailureResult(
+        attempt,
+        result,
+        extra: {'task_id': attempt.taskId},
+      );
+    }
+    return result;
   }
 
   Future<HarnessResult<String?, AgentToolResult>> _resolveSavePath(

@@ -18,6 +18,7 @@ import '../prompt/domain/studio_draft.dart';
 import '../library/utils/recorded_studio_draft.dart';
 import '../prompt/domain/studio_presets.dart';
 import '../model_catalog/model_selection.dart';
+import '../model_catalog/workflow_definition.dart';
 
 final artworkRepositoryProvider = Provider(ArtworkRepository.new);
 
@@ -159,7 +160,7 @@ final class ArtworkEditingDraft {
           repository.store.find(work.image.id) == sourceProject &&
           !computer.busy &&
           !computer.hasJob &&
-          computer.models.contains(target.workflow),
+          target.isPublishedManually(computer),
     );
     if (!committed || !attached()) return targetChanged();
 
@@ -398,6 +399,14 @@ final class ArtworkModelTarget {
   final CreationParameters? previousParameters;
   final CreationParameters parameters;
 
+  bool isPublishedManually(LocalGenerationController computer) =>
+      computer.models.any(
+        (model) =>
+            model.id == workflow.id &&
+            workflowDefinitionVersion(model) ==
+                workflowDefinitionVersion(workflow),
+      );
+
   ModelChange get change => ModelChange.prepare(previousParameters, parameters);
 
   ModelSwitchOutcome resolveAgent(ModelSwitchRequest request) =>
@@ -449,6 +458,8 @@ final class ArtworkVersion {
        binding = candidate ?? work.progress?.binding;
   final ModelBinding? binding;
   final CreationProgress? progress;
+  late final LocalConditions conditions =
+      (progress?.conditions ?? work.recordedConditions).frozen();
   final StudioWork work;
   final StudioDraft changes;
   late final StudioDraft effective = changes.copy(
@@ -467,7 +478,7 @@ final class ArtworkVersion {
       draft.restore(receipt);
     }
     if (progress?.mask != null) draft.strictMask = progress!.strict;
-    draft.conditions = work.conditions;
+    draft.conditions = conditions;
     return draft;
   }
 
@@ -481,16 +492,26 @@ final class ArtworkVersion {
   bool available(LocalGenerationController computer) =>
       workflow != null &&
       (progress?.references.length ?? 0) <= 1 &&
-      computer.canvas.conditionConflict(workflow, work.conditions) == null &&
-      !computer.busy &&
-      !computer.hasJob &&
-      workflow == work.versionWorkflow(computer);
+      computer.canvas.conditionConflict(workflow, conditions) == null &&
+      computer.canPrepareForeground &&
+      currentDefinition(computer);
+
+  bool currentDefinition(LocalGenerationController computer) {
+    final published = work.versionWorkflow(computer);
+    return workflow != null &&
+        published != null &&
+        published.id == workflow!.id &&
+        workflowDefinitionVersion(published) ==
+            workflowDefinitionVersion(workflow!);
+  }
 
   Future<GenerationOutcome> submit(
     ProviderContainer container, {
     required void Function() onSubmitted,
     bool agent = false,
     void Function(GenerationTask)? onTask,
+    bool Function()? stillCurrent,
+    ComputerWorkflowTarget? boundWorkflow,
   }) async {
     final computer = container.read(localGenerationProvider);
     if (binding != work.progress?.binding ||
@@ -498,25 +519,36 @@ final class ArtworkVersion {
         !available(computer)) {
       return const GenerationBusy();
     }
+    final ComputerWorkflowTarget targetWorkflow;
+    try {
+      targetWorkflow = boundWorkflow ?? computer.captureWorkflow(workflow!);
+    } on FormatException catch (error) {
+      return GenerationRejected(error.message);
+    }
     return _submitArtwork(
       container,
       work,
       effective,
-      _request,
+      targetWorkflow,
+      () => _request(agent: agent),
       agent: agent,
       onTask: onTask,
       onSubmitted: onSubmitted,
+      stillCurrent: () =>
+          binding == work.progress?.binding &&
+          progress == work.progress &&
+          (stillCurrent?.call() ?? true),
     );
   }
 
-  LocalWorkflowRequest _request() {
+  LocalWorkflowRequest _request({required bool agent}) {
     final draft = _computerDraft()..applyParameters(parameters!);
     return draft.snapshot({
       'prompt': effective.fields[0],
       'negative_prompt': effective.fields[1],
       'image': progress?.reference ?? work.image.bytes,
       'mask': progress?.mask,
-    });
+    }, agent: agent);
   }
 }
 
@@ -526,28 +558,53 @@ Future<GenerationOutcome> submitArtworkOperation(
   StudioWork work,
   LocalWorkflowRequest request, {
   required void Function(GenerationTask) onTask,
+  required ComputerWorkflowTarget workflow,
+  required bool Function() stillCurrent,
   bool agent = false,
 }) => _submitArtwork(
   container,
   work,
   work.record,
+  workflow,
   () => request,
   agent: agent,
   onTask: onTask,
+  stillCurrent: stillCurrent,
 );
 
 Future<GenerationOutcome> _submitArtwork(
   ProviderContainer container,
   StudioWork work,
   StudioDraft source,
+  ComputerWorkflowTarget workflow,
   LocalWorkflowRequest Function() request, {
   required bool agent,
   void Function(GenerationTask)? onTask,
   void Function()? onSubmitted,
+  required bool Function() stillCurrent,
 }) async {
   final store = container.read(artworkRepositoryProvider).store;
   final entry = store.find(work.image.id);
   final project = entry?.token ?? const Uuid().v4();
+  final revision = entry?.revision;
+  final computer = container.read(localGenerationProvider);
+  final PreparedComputerGeneration prepared;
+  try {
+    prepared = computer.prepareGeneration(
+      request(),
+      workflow: workflow,
+      source: GenerationSource.artwork,
+      origin: work.origin(source, project: project, revision: revision ?? 0),
+    );
+  } on FormatException catch (error) {
+    return GenerationRejected(error.message);
+  }
+  bool targetCurrent() {
+    if (!stillCurrent()) return false;
+    final current = store.find(work.image.id);
+    return current?.token == entry?.token && current?.revision == revision;
+  }
+
   Future<void>? accepted;
   final task = GenerationTask(
     creation: project,
@@ -559,18 +616,12 @@ Future<GenerationOutcome> _submitArtwork(
     },
   );
   onTask?.call(task);
-  final outcome = await container
-      .read(localGenerationProvider)
-      .generateFromArtwork(
-        request,
-        origin: work.origin(
-          source,
-          project: project,
-          revision: entry?.revision ?? 0,
-        ),
-        task: task,
-        agent: agent,
-      );
+  final outcome = await computer.submitPrepared(
+    prepared,
+    task: task,
+    agent: agent,
+    stillCurrent: targetCurrent,
+  );
   await accepted;
   return outcome;
 }

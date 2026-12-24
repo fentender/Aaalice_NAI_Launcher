@@ -1,75 +1,117 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../../infrastructure/gateway/local_image_api.dart';
 import '../../../infrastructure/gateway/local_composition.dart';
 import '../../../infrastructure/storage/secure_storage_service.dart';
 import '../../generation/data/models/image/image_params.dart';
 import '../../generation/providers/generation/generation_params_notifier.dart';
+import '../../generation/providers/generation/local_generation_controller.dart';
 import '../../generation/providers/generation/local_workflow_draft.dart';
 import '../../library/data/services/metadata/comfy_generation_metadata.dart';
 import '../../prompt/domain/studio_draft.dart';
 import '../domain/creation_parameters.dart';
 import 'canvas_prompt_state.dart';
 import 'image_workflow_controller.dart';
+import 'model_edit_locks.dart';
 
 class CanvasParameterLockException extends FormatException {
   const CanvasParameterLockException(super.message);
 }
 
+final computerCanvasProvider = ChangeNotifierProvider<ComputerCanvas>((ref) {
+  final computer = ref.read(localGenerationProvider);
+  return ComputerCanvas(
+    ref,
+    models: () => computer.models,
+    definitions: () => computer.publishedWorkflows,
+    publishedWorkflow: computer.publishedWorkflow,
+    choices: () => computer.canvasChoices,
+    pairing: () => computer.pairingTarget,
+    connected: () => computer.connected,
+    hasForegroundWork: () =>
+        computer.busy || computer.hasJob || computer.restoringConnection,
+    persistSelection: computer.persistCanvasSelection,
+  );
+});
+
+class _CanvasPreferences {
+  String? selection;
+  final variants = <(String?, String), String>{};
+  final pins = <String, Set<String>>{};
+  Set<String> locks = const {};
+  LocalConditions conditions = const LocalConditions();
+  String? receiptOperation;
+}
+
 /// 持有电脑画布的模型、工作流草稿和锁，生成任务只消费其请求快照。
-final class ComputerCanvas {
+final class ComputerCanvas extends ChangeNotifier {
   ComputerCanvas(
     this._ref, {
     required List<LocalImageModel> Function() models,
+    required List<LocalImageModel> Function() definitions,
+    required LocalImageModel? Function(String id) publishedWorkflow,
     required Map<String, String> Function() choices,
+    required String? Function() pairing,
     required bool Function() connected,
     required bool Function() hasForegroundWork,
     required Future<void> Function(String) persistSelection,
-    required void Function() onChanged,
   }) : _models = models,
+       _definitions = definitions,
+       _publishedWorkflow = publishedWorkflow,
        _choices = choices,
+       _pairing = pairing,
        _connected = connected,
        _hasForegroundWork = hasForegroundWork,
-       _writeSelection = persistSelection,
-       _onChanged = onChanged;
+       _writeSelection = persistSelection;
 
   static const selectionStorageKey = 'theworld.canvasSelection';
 
   final Ref _ref;
   final List<LocalImageModel> Function() _models;
+  final List<LocalImageModel> Function() _definitions;
+  final LocalImageModel? Function(String id) _publishedWorkflow;
   final Map<String, String> Function() _choices;
+  final String? Function() _pairing;
   final bool Function() _connected;
   final bool Function() _hasForegroundWork;
   final Future<void> Function(String) _writeSelection;
-  final void Function() _onChanged;
-
-  String? _selection;
-  LocalConditions _conditions = const LocalConditions();
-  LocalConditions get conditions => _conditions;
-  String? _receiptOperation;
-  String? get receiptOperation => _receiptOperation;
+  final _preferences = <String?, _CanvasPreferences>{};
+  _CanvasPreferences get _current =>
+      _preferences.putIfAbsent(_pairing(), _CanvasPreferences.new);
+  String? _savedSelection;
+  bool _hasActivatedPairing = false;
   Future<void> _selectionWrites = Future.value();
-  final _drafts = <LocalImageModel, LocalWorkflowDraft>{};
-  final _variantByOperation = <String, String>{};
-  final _pins = <String, Set<String>>{};
-  Set<String> _canvasLocks = const {};
+  final _drafts = WorkflowDraftStore();
+  // 迁移旧配对记录时允许浏览缓存目录，不能以该身份提交任务。
+  String get _draftPairing => _pairing() ?? 'unpaired-cache';
+  static const _canvasTarget = 'canvas';
+
+  String? get _selection => _current.selection;
+  set _selection(String? value) => _current.selection = value;
+  Map<String, Set<String>> get _pins => _current.pins;
+  Set<String> get _canvasLocks => _current.locks;
+  set _canvasLocks(Set<String> value) => _current.locks = value;
   Set<String> get canvasLocks => _canvasLocks;
+  LocalConditions get conditions => _current.conditions;
+  String? get receiptOperation => _current.receiptOperation;
 
   List<LocalImageModel> get models => _models();
+
+  LocalImageModel? publishedWorkflow(String id) =>
+      _publishedWorkflow(id) ??
+      models.where((model) => model.id == id).firstOrNull;
 
   Future<void> restoreSelection() async {
     final saved = await _ref
         .read(secureStorageServiceProvider)
         .read(selectionStorageKey);
-    if (_ref.mounted) _selection ??= saved;
-  }
-
-  void resetWorkflowPreferences() {
-    _variantByOperation.clear();
-    _conditions = const LocalConditions();
-    _receiptOperation = null;
-    _canvasLocks = const {};
-    _pins.clear();
+    if (_ref.mounted) {
+      _savedSelection = saved;
+      if (_pairing() == null) _selection ??= saved;
+      reconcileCatalog();
+    }
   }
 
   Future<void> _persistSelection(String selection) {
@@ -83,7 +125,7 @@ final class ComputerCanvas {
     final next = {..._canvasLocks};
     if (!next.add('model')) next.remove('model');
     _canvasLocks = Set.unmodifiable(next);
-    _onChanged();
+    notifyListeners();
   }
 
   CreationParameters? canvasParameters(
@@ -105,7 +147,7 @@ final class ComputerCanvas {
   ) {
     draft.applyParameters(parameters);
     _canvasLocks = parameters.locks;
-    _onChanged();
+    notifyListeners();
   }
 
   /// 选择保存在本机。
@@ -121,7 +163,7 @@ final class ComputerCanvas {
   void toggleTerm(String value) {
     final terms = _pins.putIfAbsent(selection!, () => <String>{});
     if (!terms.add(value)) terms.remove(value);
-    _onChanged();
+    notifyListeners();
   }
 
   String canvasOperation(
@@ -134,8 +176,10 @@ final class ComputerCanvas {
     ImageWorkflowMode.enhance => 'enhance',
     ImageWorkflowMode.base =>
       _dedicatedOperation(model ?? selection) ??
-          (model == null ? _receiptOperation : null) ??
-          (params.sourceImage == null ? 'txt2img' : 'img2img'),
+          (workflow.sourceSuspended
+              ? 'txt2img'
+              : (model == null ? receiptOperation : null) ??
+                    (params.sourceImage == null ? 'txt2img' : 'img2img')),
   };
 
   String? _dedicatedOperation(String? model) {
@@ -166,49 +210,76 @@ final class ComputerCanvas {
   }
 
   LocalWorkflowDraft? canvasDraft(String operation) {
-    final workflows = canvasWorkflows(operation);
-    final selected = _variantByOperation[_operationSelection(operation)];
-    final model = selected == null
-        ? workflows.singleOrNull
-        : workflows.where((m) => m.id == selected).firstOrNull;
-    if (model == null) return null;
-    return _drafts.putIfAbsent(model, () => LocalWorkflowDraft(model))
-      ..conditions = operation == 'upscale'
-          ? const LocalConditions()
-          : conditions;
+    final variant =
+        _current.variants[_operationSelection(selection, operation)];
+    final anyUpscaler =
+        operation == 'upscale' && _dedicatedOperation(selection) != 'upscale';
+    final model = variant == null
+        ? canvasWorkflows(operation).singleOrNull
+        : publishedWorkflow(variant);
+    if (model != null &&
+        ((model.canvas?.operation ?? 'txt2img') != operation ||
+            (!anyUpscaler &&
+                (model.canvas?.model ?? '#${model.id}') != selection))) {
+      return null;
+    }
+    return model == null
+        ? null
+        : _drafts.resolve(
+            pairing: _draftPairing,
+            target: _canvasTarget,
+            model: model,
+          );
   }
 
   void editConditions(LocalConditions value) {
-    _conditions = value;
-    _onChanged();
+    _current.conditions = value.frozen();
+    notifyListeners();
   }
 
   String? conditionConflict(
     LocalImageModel? model,
-    LocalConditions conditions,
-  ) =>
-      conditions.conflict(model?.composition) ??
-      (model == null ? null : upscaleConflict(model, conditions, models));
+    LocalConditions conditions, {
+    bool agent = false,
+  }) =>
+      conditions.conflict(model?.composition, agent: agent) ??
+      (model == null
+          ? null
+          : upscaleConflict(
+              model,
+              conditions,
+              agent ? _definitions() : models,
+              agent: agent,
+            ));
+
+  LocalWorkflowDraft previewDraft(LocalImageModel model) => _drafts.preview(
+    pairing: _draftPairing,
+    target: _canvasTarget,
+    model: model,
+  );
 
   void selectWorkflow(String operation, String id) {
-    _variantByOperation[_operationSelection(operation)] = id;
-    _onChanged();
+    _current.variants[_operationSelection(selection, operation)] = id;
+    notifyListeners();
   }
 
-  String _operationSelection(String operation) =>
-      operation == 'upscale' && _dedicatedOperation(selection) != 'upscale'
-      ? operation
-      : '$selection/$operation';
+  (String?, String) _operationSelection(String? model, String operation) => (
+    operation == 'upscale' && _dedicatedOperation(model) != 'upscale'
+        ? null
+        : model,
+    operation,
+  );
 
   void clearReceiptOperation() {
-    if (_receiptOperation == null) return;
-    _receiptOperation = null;
-    _onChanged();
+    if (receiptOperation == null) return;
+    _current.receiptOperation = null;
+    notifyListeners();
   }
 
   Future<void> selectCanvas(String selection) {
+    if (_selection != selection) _current.receiptOperation = null;
     _selection = selection;
-    _onChanged();
+    notifyListeners();
     return _persistSelection(selection);
   }
 
@@ -218,20 +289,40 @@ final class ComputerCanvas {
     required LocalImageModel model,
     required CreationParameters parameters,
     StudioDraft? prompt,
+    bool suspendSource = false,
+    List<String>? outputs,
+    LocalConditions? conditions,
   }) {
-    final draft = _drafts.putIfAbsent(model, () => LocalWorkflowDraft(model));
+    final draft = _drafts.resolve(
+      pairing: _draftPairing,
+      target: _canvasTarget,
+      model: model,
+    );
     draft.applyParameters(parameters);
+    if (outputs != null) {
+      for (final output in model.outputs) {
+        final id = output['id'] as String;
+        draft.selectOutput(id, outputs.contains(id));
+      }
+    }
     _canvasLocks = Set.unmodifiable(parameters.locks);
     _selection = selection;
-    _receiptOperation = null;
-    _variantByOperation[_operationSelection(
+    _current.receiptOperation = null;
+    if (conditions != null) _current.conditions = conditions.frozen();
+    _current.variants[_operationSelection(
+          selection,
           model.canvas?.operation ?? 'txt2img',
         )] =
         model.id;
+    if (suspendSource) {
+      _ref
+          .read(imageWorkflowControllerProvider.notifier)
+          .suspendSourceForTextGeneration();
+    }
     if (prompt != null) {
       _ref.read(canvasPromptProvider.notifier).commit(prompt);
     }
-    _onChanged();
+    notifyListeners();
     return _persistSelection(selection);
   }
 
@@ -257,11 +348,8 @@ final class ComputerCanvas {
         (!needsNegative || canvas.bindings.containsKey('negative_prompt'));
   }
 
-  String? _seedField(LocalWorkflowDraft draft, CreationParameters parameters) {
-    final marked = draft.model.inputs
-        .where((field) => field['random_seed'] == true)
-        .firstOrNull;
-    final id = marked == null ? 'seed' : marked['id'] as String;
+  String? _editableSeedField(CreationParameters parameters) {
+    final id = parameters.definition.seedField;
     return parameters.fields.containsKey(id) ? id : null;
   }
 
@@ -284,11 +372,8 @@ final class ComputerCanvas {
     final draft = canvasDraft(canvasOperation(flow, params));
     if (draft == null) return false;
     final current = draft.parameters.withLocks(_canvasLocks);
-    final field = _seedField(draft, current);
+    final field = _editableSeedField(current);
     if (field == null) return false;
-    if (_canvasLocks.contains(field)) {
-      throw CanvasParameterLockException(field);
-    }
     applyParameters(draft, current.change({field: seed}));
     return true;
   }
@@ -299,7 +384,7 @@ final class ComputerCanvas {
     final model = draft.model;
     final parameters = draft.parameters;
     final values = parameters.workflowValues;
-    final seed = values[_seedField(draft, parameters)];
+    final seed = values[parameters.definition.seedField];
     return (
       id: model.id,
       name: model.canvas!.name,
@@ -330,6 +415,7 @@ final class ComputerCanvas {
     final destination = draft ?? canvasDraft('txt2img');
     if (destination != null) _checkRestoredParameters(destination);
 
+    _current.receiptOperation = null;
     _ref.read(imageWorkflowControllerProvider.notifier).clearSourceImage();
     prompts.commit(
       nextPrompt,
@@ -340,12 +426,14 @@ final class ComputerCanvas {
     if (draft != null) {
       final model = draft.model;
       final canvas = model.canvas!;
-      _drafts[model] = draft;
-      _receiptOperation = null;
-      _selection = canvas.model;
-      _variantByOperation[_operationSelection(canvas.operation)] = model.id;
-      _onChanged();
-      await _persistSelection(canvas.model);
+      draft.updateLocks(_canvasLocks);
+      _drafts.replace(
+        pairing: _draftPairing,
+        target: _canvasTarget,
+        draft: draft,
+      );
+      _current.variants[(canvas.model, canvas.operation)] = model.id;
+      await selectCanvas(canvas.model);
     }
   }
 
@@ -356,11 +444,11 @@ final class ComputerCanvas {
     final model = models.firstWhere((model) => model.id == snapshot.id);
     final draft = LocalWorkflowDraft(model);
     final parameters = draft.parameters;
-    final seedField = _seedField(draft, parameters);
+    final seedField = _editableSeedField(parameters);
     if (seed != null && (seedField == null || seed < 0)) {
       throw const FormatException('seed');
     }
-    final savedSeed = seed ?? _drafts[model]?.parameters.values[seedField];
+    final savedSeed = seed ?? previewDraft(model).parameters.values[seedField];
     final values = <String, Object>{
       for (final entry in snapshot.values.entries)
         if (parameters.fields.containsKey(entry.key) &&
@@ -411,7 +499,7 @@ final class ComputerCanvas {
     }
     final parameters = draft.parameters;
     if (receipt.seed case final seed? when seed >= 0) {
-      if (_seedField(draft, parameters) case final field?) {
+      if (_editableSeedField(parameters) case final field?) {
         draft.applyParameters(parameters.change({field: seed}));
       }
     }
@@ -424,22 +512,30 @@ final class ComputerCanvas {
             negative: texts.negative,
           );
     _checkRestoredParameters(draft);
+    draft.updateLocks(_canvasLocks);
 
-    _drafts[model] = draft;
+    _drafts.replace(
+      pairing: _draftPairing,
+      target: _canvasTarget,
+      draft: draft,
+    );
+    _current.receiptOperation = null;
     if (canvas?.operation != 'upscale') {
-      _conditions = draft.conditions;
+      _current.conditions = draft.conditions;
       _selection = canvas?.model ?? '#${model.id}';
     }
-    _receiptOperation = null;
-    if (receipt.composition != null) {
+    if (receipt.composition != null && canvas != null) {
       _ref.read(imageWorkflowControllerProvider.notifier).clearSourceImage();
-      _receiptOperation = switch (canvas!.operation) {
-        'img2img' || 'inpaint' => canvas.operation,
-        _ => null,
-      };
+      if (canvas.operation == 'img2img' || canvas.operation == 'inpaint') {
+        _current.receiptOperation = canvas.operation;
+      }
     }
     if (canvas != null) {
-      _variantByOperation[_operationSelection(canvas.operation)] = model.id;
+      final selection = canvas.operation == 'upscale'
+          ? this.selection
+          : canvas.model;
+      _current.variants[_operationSelection(selection, canvas.operation)] =
+          model.id;
     }
     if (nextPrompt != null) {
       prompts.commit(
@@ -449,8 +545,11 @@ final class ComputerCanvas {
         persist: false,
       );
     }
-    _onChanged();
-    if (canvas?.operation != 'upscale') await _persistSelection(_selection!);
+    if (canvas?.operation == 'upscale') {
+      notifyListeners();
+    } else {
+      await selectCanvas(canvas?.model ?? '#${model.id}');
+    }
   }
 
   void _checkRestoredParameters(LocalWorkflowDraft draft) {
@@ -460,45 +559,42 @@ final class ComputerCanvas {
     final flow = _ref.read(imageWorkflowControllerProvider);
     final selectsModel = canvas?.operation != 'upscale';
     final operation = !selectsModel ? 'upscale' : canvasOperation(flow, params);
-    final currentDraft = canvasDraft(operation);
-    final current = currentDraft?.parameters;
-    final next = draft.parameters;
-    final currentSeed = current == null
-        ? null
-        : current.values[_seedField(currentDraft!, current)];
-    for (final lock in _canvasLocks) {
-      final changed = switch (lock) {
-        'model' =>
-          selectsModel && selection != (canvas?.model ?? '#${model.id}'),
-        'mode' => current?.mode != next.mode,
-        'ratio' =>
-          current?.width != next.width || current?.height != next.height,
-        'seed' => currentSeed != next.values[_seedField(draft, next)],
-        _ => current?.values[lock] != next.values[lock],
-      };
-      if (changed) throw CanvasParameterLockException(lock);
+    final changes = changedModelEditLocks(
+      _canvasLocks,
+      previousModel: selection,
+      nextModel: selectsModel ? canvas?.model ?? '#${model.id}' : selection,
+      previous: canvasDraft(operation)?.parameters,
+      next: draft.parameters,
+    );
+    if (changes.isNotEmpty) {
+      throw CanvasParameterLockException(changes.keys.first);
     }
   }
 
   void reconcileCatalog() {
-    final current = models.toSet();
-    _drafts.removeWhere((model, _) => !current.contains(model));
-    if (_selection == null || _selection!.isEmpty) {
-      _selection = _choices().keys.firstOrNull;
+    final choices = _choices();
+    _drafts.reconcile(pairing: _draftPairing, models: _definitions());
+    if (choices.isEmpty) return;
+    if (_pairing() != null && !_hasActivatedPairing) {
+      _hasActivatedPairing = true;
+      final saved = _savedSelection;
+      if (saved != null && choices.containsKey(saved)) _selection ??= saved;
     }
+    if (_selection == null || _selection!.isEmpty) {
+      _selection = choices.keys.first;
+    }
+    notifyListeners();
   }
 
   LocalWorkflowRequest prepareCanvas(
     ImageWorkflowState workflow,
-    ImageParams params,
-  ) {
+    ImageParams params, {
+    bool agent = false,
+  }) {
     final operation = canvasOperation(workflow, params);
     final draft = canvasDraft(operation);
     if (draft == null) throw FormatException(operation);
-    if (conditionConflict(draft.model, draft.conditions) case final conflict?) {
-      throw FormatException(conflict);
-    }
-    return _snapshotCanvas(workflow, params, draft);
+    return _snapshotCanvas(workflow, params, draft, agent: agent);
   }
 
   LocalWorkflowRequest previewCanvasGeneration({
@@ -508,8 +604,16 @@ final class ComputerCanvas {
     required String selection,
     required CreationParameters parameters,
     StudioDraft? prompt,
+    List<String>? outputs,
+    LocalConditions? composition,
   }) {
-    final draft = _drafts[model] ?? LocalWorkflowDraft(model);
+    final draft = previewDraft(model);
+    if (outputs != null) {
+      for (final output in model.outputs) {
+        final id = output['id'] as String;
+        draft.selectOutput(id, outputs.contains(id));
+      }
+    }
     final fields = prompt?.presetFields;
     return _snapshotCanvas(
       workflow,
@@ -519,6 +623,8 @@ final class ComputerCanvas {
       draft,
       selection: selection,
       parameters: parameters,
+      composition: composition,
+      agent: true,
     );
   }
 
@@ -528,6 +634,8 @@ final class ComputerCanvas {
     LocalWorkflowDraft draft, {
     String? selection,
     CreationParameters? parameters,
+    LocalConditions? composition,
+    required bool agent,
   }) {
     if (workflow.focusedInpaintEnabled || workflow.isOutpaint) {
       throw const FormatException('电脑工作流仅支持整张原图与等尺寸蒙版');
@@ -539,11 +647,27 @@ final class ComputerCanvas {
           workflow: draft.model,
           modelSelection: selection,
         );
-    return draft.snapshot({
-      'prompt': prompts.positive,
-      'negative_prompt': prompts.negative,
-      'image': params.sourceImage,
-      'mask': params.maskImage,
-    }, parameters: parameters);
+    final usesSource =
+        workflow.mode != ImageWorkflowMode.base || !workflow.sourceSuspended;
+    final appliedConditions =
+        composition ??
+        (draft.model.canvas?.operation == 'upscale'
+            ? const LocalConditions()
+            : conditions);
+    if (conditionConflict(draft.model, appliedConditions, agent: agent)
+        case final conflict?) {
+      throw FormatException(conflict);
+    }
+    return draft.snapshot(
+      {
+        'prompt': prompts.positive,
+        'negative_prompt': prompts.negative,
+        'image': usesSource ? params.sourceImage : null,
+        'mask': usesSource ? params.maskImage : null,
+      },
+      parameters: parameters,
+      conditions: appliedConditions,
+      agent: agent,
+    );
   }
 }

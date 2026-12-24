@@ -82,23 +82,45 @@ class _ImageOperationState extends ConsumerState<_ImageOperation> {
     failure = null;
   }
 
-  Future<GenerationOutcome> executeComputer(bool agent, AbortSignal? signal) async {
+  Future<GenerationOutcome> executeComputer(
+    bool agent,
+    AbortSignal? signal,
+  ) async {
+    final selected = model;
+    final values = parameters;
     if (!pc.connected ||
-        !models.contains(model) ||
-        agent && !model!.agentRunnable) {
+        selected == null ||
+        values == null ||
+        !models.contains(selected) ||
+        agent && !selected.agentRunnable) {
       return GenerationRejected(context.l10n.studio_unavailable);
     }
-    final draft = LocalWorkflowDraft(model!)..applyParameters(parameters!);
-    final request = draft.snapshot({
-      'image': source.bytes,
-      'prompt': prompts.text,
-      'negative_prompt': widget.work.draft.effectiveFields[1],
-    });
+    final prompt = prompts.text;
+    final ComputerWorkflowTarget binding;
+    final LocalWorkflowRequest request;
+    try {
+      binding = pc.captureWorkflow(selected);
+      final draft = LocalWorkflowDraft(selected)..applyParameters(values);
+      request = draft.snapshot({
+        'image': source.bytes,
+        'prompt': prompt,
+        'negative_prompt': widget.work.draft.effectiveFields[1],
+      }, agent: agent);
+    } on FormatException catch (error) {
+      return GenerationRejected(error.message);
+    }
     return submitArtworkOperation(
       ProviderScope.containerOf(context, listen: false),
       widget.work,
       request,
       agent: agent,
+      workflow: binding,
+      stillCurrent: () =>
+          mounted &&
+          signal?.aborted != true &&
+          model == selected &&
+          parameters == values &&
+          prompts.text == prompt,
       onTask: (value) {
         setState(() => task = value);
         if (signal?.aborted == true) unawaited(value.cancel());
@@ -114,6 +136,7 @@ class _ImageOperationState extends ConsumerState<_ImageOperation> {
     void stop(String? reason) {
       if (task case final active?) unawaited(active.cancel());
     }
+
     throwIfAborted(signal);
     signal?.addListener(stop);
     setState(() {

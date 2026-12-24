@@ -228,6 +228,7 @@ class ImageWorkflowController extends Notifier<ImageWorkflowState> {
       importInfo: importInfo,
     );
     state = state.copyWith(
+      sourceSuspended: false,
       sourceWidth: sizes.requestSize?.$1,
       sourceHeight: sizes.requestSize?.$2,
       sourceImageWidth: sizes.sourceImageSize?.$1,
@@ -272,6 +273,18 @@ class ImageWorkflowController extends Notifier<ImageWorkflowState> {
       enhance: state.enhance,
       isPanelExpanded: state.isPanelExpanded,
     );
+  }
+
+  /// 提交文生图模式后保留原图和蒙版，取消仍在读取的换图请求。
+  void suspendSourceForTextGeneration() {
+    if (state.mode != ImageWorkflowMode.base ||
+        state.isOutpaint ||
+        state.focusedInpaintEnabled) {
+      throw const FormatException('当前画布不能切换为文生图');
+    }
+    _cancelSourceImageRequest();
+    state = state.copyWith(sourceSuspended: true);
+    _paramsNotifier.updateAction(ImageGenerationAction.generate);
   }
 
   void setPanelExpanded(bool value) {
@@ -485,6 +498,7 @@ class ImageWorkflowController extends Notifier<ImageWorkflowState> {
 
     state = state.copyWith(
       mode: ImageWorkflowMode.base,
+      sourceSuspended: false,
       isOutpaint: false,
       clearBaseSnapshot: shouldRestoreBaseSnapshot,
       resetFocusedInpaint: clearMask,

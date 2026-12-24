@@ -9,7 +9,7 @@ import '../../../infrastructure/gateway/local_image_api.dart';
 import '../../generation/providers/generation/generation_params_notifier.dart';
 import '../../generation/providers/generation/generation_settings_notifiers.dart';
 import 'image_workflow_controller.dart';
-import '../../generation/providers/generation/local_generation_controller.dart';
+import 'computer_canvas.dart';
 import '../../prompt/providers/fixed_tags_provider.dart';
 import '../../prompt/providers/alias_resolver_service.dart';
 import '../../prompt/providers/prompt_config_provider.dart';
@@ -60,13 +60,13 @@ class CanvasPromptNotifier extends Notifier<CanvasPromptSnapshot> {
   ({StudioDraft before, StudioDraft after})? _randomEdit;
 
   static String? canvasModelKey(Ref ref) {
-    final pc = ref.read(localGenerationProvider);
+    final canvas = ref.read(computerCanvasProvider);
     final params = ref.read(generationParamsNotifierProvider);
-    final operation = pc.canvas.canvasOperation(
+    final operation = canvas.canvasOperation(
       ref.read(imageWorkflowControllerProvider),
       params,
     );
-    final model = pc.canvas.canvasDraft(operation)?.model;
+    final model = canvas.canvasDraft(operation)?.model;
     return studioModel(model?.canvas?.model, workflow: model?.id);
   }
 
@@ -77,7 +77,7 @@ class CanvasPromptNotifier extends Notifier<CanvasPromptSnapshot> {
     String? modelSelection,
   }) {
     if (index > 1) return const {};
-    final pc = ref.read(localGenerationProvider);
+    final canvas = ref.read(computerCanvasProvider);
     final resolvedModel = modelKey ?? canvasModelKey(ref);
     final fixed = CanvasPresets(
       ref.read(studioShelfProvider),
@@ -88,8 +88,8 @@ class CanvasPromptNotifier extends Notifier<CanvasPromptSnapshot> {
       ...StudioSelection.keys(fixed.expand('', index)),
       if (index == 0)
         ...(modelSelection == null
-                ? pc.canvas.pinnedTerms
-                : pc.canvas.pinnedTermsFor(modelSelection))
+                ? canvas.pinnedTerms
+                : canvas.pinnedTermsFor(modelSelection))
             .map(PromptAudit.normalize),
     };
   }
@@ -188,12 +188,12 @@ class CanvasPromptNotifier extends Notifier<CanvasPromptSnapshot> {
       return (positive: params.prompt, negative: params.negativePrompt);
     }
     final effective = effectivePromptParams(params);
-    final computer = ref.read(localGenerationProvider);
+    final canvas = ref.read(computerCanvasProvider);
     final current =
         workflow ??
-        computer
-            .canvas.canvasDraft(
-              computer.canvas.canvasOperation(
+        canvas
+            .canvasDraft(
+              canvas.canvasOperation(
                 ref.read(imageWorkflowControllerProvider),
                 params,
               ),
@@ -215,8 +215,8 @@ class CanvasPromptNotifier extends Notifier<CanvasPromptSnapshot> {
 
     final present = effective.prompt.split(',').map((s) => s.trim()).toSet();
     final pins = modelSelection == null
-        ? computer.canvas.pinnedTerms
-        : computer.canvas.pinnedTermsFor(modelSelection);
+        ? canvas.pinnedTerms
+        : canvas.pinnedTermsFor(modelSelection);
     return (
       positive: keepPositive
           ? params.prompt

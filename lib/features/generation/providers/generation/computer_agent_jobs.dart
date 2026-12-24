@@ -1,185 +1,418 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+import 'package:hive_ce/hive.dart';
 import 'package:synchronized/synchronized.dart';
 
+import '../../../../infrastructure/gateway/local_image_api.dart';
 import '../../../../infrastructure/storage/secure_storage_service.dart';
 
-/// 当前配对的助手任务索引只保存请求别名；来源信息和受理编号按任务独立写入。
+typedef StoredAgentDelivery = ({
+  List<String> resources,
+  Map<String, dynamic> metadata,
+});
+
+/// 任务、候选和待交付各自按键持久化，普通进度查询不改写历史索引。
 final class ComputerAgentJobs {
   ComputerAgentJobs(this._storage);
 
-  static const _directoryKey = 'theworld.agentJobDirectory';
+  static const boxName = 'theworld_computer_agent_jobs';
+  static const _cipherKey = 'theworld.computerAgentJobsKey';
+  static const _legacyDirectory = 'theworld.agentJobDirectory';
   final SecureStorageService _storage;
-  final _lock = Lock();
-  ({String target, Set<String> ids})? _directory;
-  bool _loaded = false;
+  static final _lock = Lock();
+  Box<String>? _box;
 
-  String _jobKey(String id) => 'theworld.agentJob.$id';
-  String _receiptKey(String target, String id) =>
-      'theworld.agentJobReceipt.$target.$id';
+  String _job(String target, String id) => 'job/$target/$id';
+  String _receipt(String target, String id) => 'receipt/$target/$id';
+  String _candidate(String target, String id) => 'candidate/$target/$id';
+  String _delivery(String session, String target, String id) =>
+      'delivery/$target/${sha256.convert(utf8.encode(jsonEncode([session, id])))}';
 
-  Future<void> _loadDirectory() async {
-    if (_loaded) return;
-    final raw = await _storage.read(_directoryKey);
-    if (raw != null) {
-      final saved = jsonDecode(raw) as Map<String, dynamic>;
-      _directory = (
-        target: saved['target'] as String,
-        ids: Set<String>.from(saved['jobs'] as List),
-      );
+  Future<Box<String>> _open() async {
+    if (_box case final opened? when opened.isOpen) return opened;
+    var encoded = await _storage.read(_cipherKey);
+    if (encoded == null) {
+      if (await Hive.boxExists(boxName)) {
+        throw const FormatException('电脑任务索引密钥不存在');
+      }
+      encoded = base64Encode(Hive.generateSecureKey());
+      await _storage.write(_cipherKey, encoded);
     }
-    _loaded = true;
-  }
-
-  Future<void> _writeDirectory(String target, Set<String> ids) async {
-    if (ids.isEmpty) {
-      await _storage.delete(_directoryKey);
-      _directory = null;
-      return;
-    }
-    await _storage.write(
-      _directoryKey,
-      jsonEncode({'target': target, 'jobs': ids.toList()}),
+    final box = await Hive.openBox<String>(
+      boxName,
+      encryptionCipher: HiveAesCipher(base64Decode(encoded)),
+      crashRecovery: false,
     );
-    _directory = (target: target, ids: ids);
+    await _migrateLegacy(box);
+    return _box = box;
   }
 
-  Future<void> useTarget(String target) =>
-      _lock.synchronized(() => _useTarget(target));
-
-  Future<void> _useTarget(String target) async {
-    await _loadDirectory();
-    final previous = _directory;
-    if (previous == null || previous.target == target) return;
-
-    // 配对改变后网关编号不再属于当前连接；同一配对重连不清理。
-    for (final id in previous.ids) {
-      await _deleteJob(previous.target, id);
+  Future<void> _migrateLegacy(Box<String> box) async {
+    final raw = await _storage.read(_legacyDirectory);
+    if (raw == null) return;
+    final directory = _decode(raw);
+    final target = directory['target'] as String;
+    for (final request in (directory['jobs'] as List).cast<String>()) {
+      final oldKey = 'theworld.agentJob.$request';
+      final previous = await _storage.read(oldKey);
+      if (previous == null) continue;
+      final data = _decode(previous);
+      final accepted = data['job'] as String?;
+      final key = _job(target, request);
+      if (!box.containsKey(key)) {
+        await box.putAll({
+          key: previous,
+          if (accepted != null) _receipt(target, accepted): request,
+        });
+      }
+      if (accepted != null) {
+        await _storage.delete('theworld.agentJobReceipt.$target.$accepted');
+      }
+      await _storage.delete(oldKey);
     }
-    await _storage.delete(_directoryKey);
-    _directory = null;
+    await _storage.delete(_legacyDirectory);
   }
+
+  Future<bool> _hasStorage() async =>
+      _box != null ||
+      await _storage.read(_cipherKey) != null ||
+      await _storage.read(_legacyDirectory) != null;
+
+  Future<void> forgetTarget(String target) => _lock.synchronized(() async {
+    if (!await _hasStorage()) return;
+    final box = await _open();
+    final keys = box.keys.cast<String>().where(
+      (key) => key.split('/')[1] == target,
+    );
+    await box.deleteAll(keys.toList());
+  });
 
   Future<void> reserve(
     String target,
     String requestId,
-    Map<String, dynamic>? source,
-  ) => _lock.synchronized(() async {
-    await _useTarget(target);
-    final ids = _directory?.ids ?? const <String>{};
-    // 独立记录写成功后才发布别名；预写失败的记录不参与查询或取消。
-    await _writeJob(ComputerAgentJob(requestId: requestId, source: source));
-    try {
-      await _writeDirectory(target, {...ids, requestId});
-    } on Exception {
-      await _storage.delete(_jobKey(requestId));
-      rethrow;
-    }
+    Map<String, dynamic>? source, {
+    String? sessionId,
+  }) => _lock.synchronized(() async {
+    final box = await _open();
+    await box.put(
+      _job(target, requestId),
+      jsonEncode({
+        if (sessionId != null) 'session': sessionId,
+        if (source != null) 'source': source,
+      }),
+    );
   });
 
   Future<void> accept(String target, String requestId, String id) =>
       _lock.synchronized(() async {
-        final job = (await _readJob(requestId))!;
-        // 真实编号的反查写入失败时，仍可按已登记的别名查收和清理。
-        await _writeJob(
-          ComputerAgentJob(
-            requestId: requestId,
-            acceptedId: id,
-            confirmed: true,
-            source: job.source,
-          ),
-        );
-        await _storage.write(_receiptKey(target, id), requestId);
+        final box = await _open();
+        final key = _job(target, requestId);
+        final data = _read(box, key)!;
+        await box.putAll({
+          key: jsonEncode({...data, 'job': id, 'confirmed': true}),
+          _receipt(target, id): requestId,
+        });
       });
 
   Future<ComputerAgentJob?> find(String target, String id) =>
       _lock.synchronized(() async {
-        await _loadDirectory();
-        final directory = _directory;
-        if (directory == null || directory.target != target) return null;
-        final requestId = directory.ids.contains(id)
-            ? id
-            : await _storage.read(_receiptKey(target, id));
-        if (requestId == null || !directory.ids.contains(requestId)) {
-          return null;
-        }
-        return _readJob(requestId);
+        final box = await _open();
+        final requestId = box.get(_receipt(target, id)) ?? id;
+        final data = _read(box, _job(target, requestId));
+        if (data == null) return null;
+        return ComputerAgentJob(
+          requestId: requestId,
+          acceptedId: data['job'] as String?,
+          confirmed: data['confirmed'] == true,
+          source: data['source'] as Map<String, dynamic>?,
+        );
       });
 
   Future<void> observe(
     String target,
-    String requestId, {
-    required bool keepSource,
-  }) => _lock.synchronized(() async {
-    if (_directory?.target != target) return;
-    final job = await _readJob(requestId);
-    if (job == null || (job.confirmed && (keepSource || job.source == null))) {
+    String requestId,
+    Map<String, dynamic> result,
+  ) => _lock.synchronized(() async {
+    final box = await _open();
+    final key = _job(target, requestId);
+    final data = _read(box, key);
+    if (data == null) return;
+    final status = result['status'];
+    final alreadyTerminal = data['terminal'] == true;
+    if (alreadyTerminal &&
+        (data.containsKey('resources') || status != 'completed')) {
       return;
     }
-    await _writeJob(
-      ComputerAgentJob(
-        requestId: requestId,
-        acceptedId: job.acceptedId,
-        confirmed: true,
-        source: keepSource ? job.source : null,
-      ),
-    );
+    final terminal =
+        status == 'completed' || status == 'failed' || status == 'cancelled';
+    if (terminal &&
+        (status != 'completed' ||
+            (!alreadyTerminal && data['ownerReleased'] == true))) {
+      // 终态已经交给当前查询，失败或已放弃的任务没有候选可供恢复。
+      await box.deleteAll(_jobKeys(box, target, requestId));
+      return;
+    }
+    if (!terminal && data['confirmed'] == true) return;
+    data['confirmed'] = true;
+    final updates = <String, String>{};
+    if (terminal) {
+      data['terminal'] = true;
+      final source = data.remove('source');
+      if (status == 'completed') {
+        final resources = <String>[];
+        final candidates = <String>[];
+        for (final group in (result['outputs'] as Map).values) {
+          for (final item in group as List) {
+            if (item case {
+              'type': 'image' || 'mask' || 'video',
+              'resource': final String id,
+            }) {
+              resources.add(id);
+              if (item['type'] != 'video') candidates.add(id);
+            }
+          }
+        }
+        data['resources'] = resources;
+        for (final id in resources) {
+          updates[_candidate(target, id)] = requestId;
+        }
+        if (candidates.isNotEmpty) {
+          data['candidates'] = candidates;
+          if (!data.containsKey('receipt') && result.containsKey('workflow')) {
+            data['receipt'] = LocalGenerationReceipt.fromJson({
+              ...result,
+              if (source != null) 'upscaleSource': source,
+            }).toJson();
+          }
+        }
+      }
+    }
+    updates[key] = jsonEncode(data);
+    await box.putAll(updates);
+  });
+
+  Map<String, dynamic>? _resourceOwner(
+    Box<String> box,
+    String target,
+    String id,
+  ) {
+    final alias = box.get(_candidate(target, id));
+    return alias == null ? null : _read(box, _job(target, alias));
+  }
+
+  Future<void> checkResources(String target, Set<String> resources) async {
+    if (resources.isEmpty) return;
+    await _lock.synchronized(() async {
+      final box = await _open();
+      if (resources.any((id) => _resourceOwner(box, target, id) == null)) {
+        throw const FormatException('包含不属于当前配对的助手资源');
+      }
+    });
+  }
+
+  Future<Map<String, LocalGenerationReceipt?>> candidateReceipts(
+    String target,
+    Iterable<String> resources,
+  ) => _lock.synchronized(() async {
+    final box = await _open();
+    final receipts = <String, LocalGenerationReceipt?>{};
+    for (final id in resources) {
+      final owner = _resourceOwner(box, target, id);
+      if (owner == null ||
+          (owner['candidates'] as List?)?.contains(id) != true) {
+        continue;
+      }
+      final receipt = owner['receipt'] as Map<String, dynamic>?;
+      receipts[id] = receipt == null
+          ? null
+          : LocalGenerationReceipt.fromJson(receipt);
+    }
+    return receipts;
   });
 
   Future<void> forget(String target, String requestId) =>
       _lock.synchronized(() async {
-        final directory = _directory;
-        if (directory == null ||
-            directory.target != target ||
-            !directory.ids.contains(requestId)) {
-          return;
-        }
-        await _deleteJob(target, requestId);
-        await _writeDirectory(target, directory.ids.difference({requestId}));
+        final box = await _open();
+        await box.deleteAll(_jobKeys(box, target, requestId));
       });
 
-  Future<void> _deleteJob(String target, String requestId) async {
-    final job = await _readJob(requestId);
-    if (job?.acceptedId case final id?) {
-      await _storage.delete(_receiptKey(target, id));
+  List<String> _jobKeys(Box<String> box, String target, String id) {
+    final key = _job(target, id);
+    final data = _read(box, key);
+    if (data == null) return const [];
+    return [
+      if (data['job'] case final String accepted) _receipt(target, accepted),
+      for (final resource
+          in (data['resources'] as List? ??
+                  data['candidates'] as List? ??
+                  const [])
+              .cast<String>())
+        _candidate(target, resource),
+      key,
+    ];
+  }
+
+  Future<void> rememberDelivery(
+    String session,
+    String target,
+    String id,
+    List<String> resources,
+    Map<String, dynamic> metadata, {
+    void Function()? ensureCurrent,
+  }) => _lock.synchronized(() async {
+    final box = await _open();
+    ensureCurrent?.call();
+    final key = _delivery(session, target, id);
+    if (resources.isEmpty ||
+        resources.any(
+          (id) =>
+              (_resourceOwner(box, target, id)?['candidates'] as List?)
+                  ?.contains(id) !=
+              true,
+        )) {
+      throw const FormatException('包含尚未查收的助手候选资源');
     }
-    await _storage.delete(_jobKey(requestId));
-  }
-
-  Future<ComputerAgentJob?> _readJob(String requestId) async {
-    final value = await _storage.read(_jobKey(requestId));
-    if (value == null) return null;
-    final record = jsonDecode(value) as Map<String, dynamic>;
-    return ComputerAgentJob(
-      requestId: requestId,
-      acceptedId: record['job'] as String?,
-      confirmed: record['confirmed'] == true,
-      source: record['source'] as Map<String, dynamic>?,
+    final existing = _read(box, key);
+    if (existing != null) {
+      if (existing['completed'] == true) {
+        throw const FormatException('这次交付已经完成');
+      }
+      if (jsonEncode(existing['resources']) != jsonEncode(resources)) {
+        throw const FormatException('交付重试不能替换候选资源');
+      }
+    }
+    await box.put(
+      key,
+      jsonEncode({
+        'session': session,
+        'resources': resources,
+        'metadata': metadata,
+      }),
     );
-  }
+  });
 
-  Future<void> _writeJob(ComputerAgentJob job) => _storage.write(
-    _jobKey(job.requestId),
-    jsonEncode({
-      if (job.acceptedId != null) 'job': job.acceptedId,
-      if (job.confirmed) 'confirmed': true,
-      if (job.source != null) 'source': job.source,
-    }),
-  );
+  Future<StoredAgentDelivery?> findDelivery(
+    String session,
+    String target,
+    String id,
+  ) => _lock.synchronized(() async {
+    final box = await _open();
+    final data = _read(box, _delivery(session, target, id));
+    if (data == null || data['completed'] == true) return null;
+    return (
+      resources: List<String>.unmodifiable(
+        (data['resources'] as List).cast<String>(),
+      ),
+      metadata: Map<String, dynamic>.unmodifiable(
+        data['metadata'] as Map<String, dynamic>,
+      ),
+    );
+  });
+
+  Future<void> finishDelivery(String session, String target, String id) =>
+      _lock.synchronized(() async {
+        final box = await _open();
+        final key = _delivery(session, target, id);
+        final data = _read(box, key);
+        if (data == null || data['completed'] == true) return;
+        final resources = (data['resources'] as List).cast<String>();
+        // 完成交付只保留调用去重标记，释放媒体引用和导出信息。
+        await box.put(key, jsonEncode({'session': session, 'completed': true}));
+        final aliases = resources
+            .map((resource) => box.get(_candidate(target, resource)))
+            .whereType<String>()
+            .toSet();
+        final releasedOwners = <String, List<String>>{};
+        for (final alias in aliases) {
+          final job = _read(box, _job(target, alias));
+          if (job == null ||
+              job['terminal'] != true ||
+              job['ownerReleased'] != true) {
+            continue;
+          }
+          releasedOwners[alias] = (job['candidates'] as List).cast<String>();
+        }
+        if (releasedOwners.isEmpty) return;
+        final retained = {
+          for (final other in box.keys.cast<String>().where(
+            (key) => key.startsWith('delivery/$target/'),
+          ))
+            ...(_read(box, other)!['resources'] as List? ?? const [])
+                .cast<String>(),
+        };
+        final released = <String>[];
+        for (final MapEntry(key: alias, value: candidates)
+            in releasedOwners.entries) {
+          if (!candidates.any(retained.contains)) {
+            released.addAll(_jobKeys(box, target, alias));
+          }
+        }
+        await box.deleteAll(released);
+      });
+
+  Future<void> forgetSession(String session) => _lock.synchronized(() async {
+    if (!await _hasStorage()) return;
+    final box = await _open();
+    final keys = box.keys.cast<String>().toList();
+    final removals = <String>[];
+    final retained = <(String, String)>{};
+    final pending = <String, String>{};
+    for (final key in keys.where((key) => key.startsWith('delivery/'))) {
+      final data = _read(box, key)!;
+      if (data['session'] == session) {
+        removals.add(key);
+      } else if (data['completed'] != true) {
+        final target = key.split('/')[1];
+        for (final resource in (data['resources'] as List).cast<String>()) {
+          retained.add((target, resource));
+        }
+      }
+    }
+    for (final key in keys.where((key) => key.startsWith('job/'))) {
+      final data = _read(box, key)!;
+      final alreadyReleased = data['ownerReleased'] == true;
+      if (data['session'] != session && !alreadyReleased) continue;
+      if (data['terminal'] != true) {
+        if (!alreadyReleased) {
+          pending[key] = jsonEncode({...data, 'ownerReleased': true});
+        }
+        continue;
+      }
+      final [_, target, id] = key.split('/');
+      final references = (data['candidates'] as List? ?? const [])
+          .cast<String>();
+      if (references.any((resource) => retained.contains((target, resource)))) {
+        if (!alreadyReleased) {
+          pending[key] = jsonEncode({...data, 'ownerReleased': true});
+        }
+        continue;
+      }
+      removals.addAll(_jobKeys(box, target, id));
+    }
+    await box.putAll(pending);
+    await box.deleteAll(removals);
+  });
+
+  static Map<String, dynamic> _decode(String value) =>
+      jsonDecode(value) as Map<String, dynamic>;
+
+  static Map<String, dynamic>? _read(Box<String> box, String key) {
+    final value = box.get(key);
+    return value == null ? null : _decode(value);
+  }
 }
 
 final class ComputerAgentJob {
   const ComputerAgentJob({
     required this.requestId,
-    this.acceptedId,
-    this.confirmed = false,
-    this.source,
+    required this.acceptedId,
+    required this.confirmed,
+    required this.source,
   });
-
   final String requestId;
   final String? acceptedId;
   final bool confirmed;
   final Map<String, dynamic>? source;
-
   String get lookupId => acceptedId ?? requestId;
 }

@@ -22,8 +22,9 @@ Map<String, dynamic> encodeComputerQueueSnapshot(
   LocalWorkflowRequest request,
   String target,
   Map<String, dynamic> params,
-  Map<String, String>? canvasBindings,
-) {
+  Map<String, String>? canvasBindings, {
+  String? definitionRevision,
+}) {
   final media = <Map<String, Object?>>[];
   final mediaIndices = Map<Uint8List, int>.identity();
   Object? encode(Object? value) {
@@ -61,6 +62,7 @@ Map<String, dynamic> encodeComputerQueueSnapshot(
         },
       if (!request.conditions.isEmpty)
         'conditions': encode(request.conditions.toJson()),
+      if (definitionRevision != null) 'definitionRevision': definitionRevision,
       if (request.strictMask) 'strictMask': true,
       'inputs': request.inputs.map((id, value) => MapEntry(id, encode(value))),
       'outputs': List<String>.unmodifiable(request.outputs),

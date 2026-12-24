@@ -66,7 +66,7 @@ class LocalImageModel {
                     )
                 ? 2
                 : null),
-        modes,
+        Map.unmodifiable(modes),
         defaultMode,
         json['composition'] == null
             ? null
@@ -114,13 +114,6 @@ class LocalImageModel {
           );
   }
 
-  /// 画布单独选择创作档位，通用字段表单只展示其余可编辑项。
-  Iterable<Map<String, dynamic>> get formInputs => inputs.where(
-    (field) =>
-        field['display'] != 'hidden' &&
-        (creationModes.isEmpty || field['id'] != 'creation_mode'),
-  );
-
   bool get agentRunnable => !inputs.any(
     (field) => field['required'] == true && field['agent'] != true,
   );
@@ -133,11 +126,22 @@ class LocalImageModel {
   static List<Map<String, dynamic>> _fields(List fields) => List.unmodifiable(
     fields.map((field) {
       if (field case {'id': String(), 'name': String(), 'type': String()}) {
-        return Map<String, dynamic>.unmodifiable(field);
+        return _freezeMap(field);
       }
       throw const FormatException('Invalid workflow field');
     }),
   );
+
+  static Map<String, dynamic> _freezeMap(Map source) => Map.unmodifiable({
+    for (final entry in source.entries)
+      entry.key as String: _freezeValue(entry.value),
+  });
+
+  static Object? _freezeValue(Object? value) => switch (value) {
+    final Map map => _freezeMap(map),
+    final List list => List.unmodifiable(list.map(_freezeValue)),
+    _ => value,
+  };
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -158,10 +162,10 @@ class LocalImageModel {
 /// 客户端只需要各档可选的画幅。采样参数由电脑在执行时展开。
 class CreationMode {
   CreationMode.fromJson(Map json)
-    : sizes = {
+    : sizes = Map.unmodifiable({
         for (final entry in (json['sizes'] as Map).entries)
           entry.key as String: (entry.value[0] as int, entry.value[1] as int),
-      };
+      });
 
   final Map<String, (int, int)> sizes;
 
@@ -409,7 +413,9 @@ class LocalImageApi {
     if (response.statusCode == 304) {
       return CatalogResponse(
         notModified: true,
-        version: headerVersion.isNotEmpty ? headerVersion : _stripEtag(trimmedTag),
+        version: headerVersion.isNotEmpty
+            ? headerVersion
+            : _stripEtag(trimmedTag),
       );
     }
     if (response.data case {'models': final List models}) {

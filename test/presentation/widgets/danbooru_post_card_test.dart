@@ -745,6 +745,7 @@ void main() {
     final card = find.byType(DanbooruPostCard);
     final container = ProviderScope.containerOf(tester.element(card));
     final computer = container.read(localGenerationProvider) as _QueueComputer;
+    computer.canvas.reconcileCatalog();
     final params = container.read(generationParamsNotifierProvider.notifier);
     params.updateNegativePrompt('low quality');
     await tester.pump();
@@ -1104,9 +1105,9 @@ class _TestReplicationQueueNotifier extends ReplicationQueueNotifier {
 }
 
 class _QueueComputer extends LocalGenerationController {
-  _QueueComputer(super.ref) {
-    canvas.reconcileCatalog();
-  }
+  _QueueComputer(super.ref);
+
+  final _testApi = LocalImageApi('http://127.0.0.1', 'test');
 
   final _model = LocalImageModel.fromJson({
     'id': 'illustration',
@@ -1135,6 +1136,13 @@ class _QueueComputer extends LocalGenerationController {
   String get target => 'queue-test-computer';
 
   @override
+  String get pairingTarget => target;
+
+  @override
+  ComputerWorkflowTarget captureWorkflow(LocalImageModel model) =>
+      ComputerWorkflowTarget.forTesting(target, _testApi, model);
+
+  @override
   List<LocalImageModel> get models => [_model];
 
   @override
@@ -1143,5 +1151,11 @@ class _QueueComputer extends LocalGenerationController {
   void disconnect() {
     _connected = false;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _testApi.close();
+    super.dispose();
   }
 }

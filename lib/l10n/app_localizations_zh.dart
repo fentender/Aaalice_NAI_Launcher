@@ -742,15 +742,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get showroom_empty => '没有符合条件的模型';
 
   @override
-  String get showroom_lora => 'LoRA 适配';
-
-  @override
-  String get showroom_loraHint => '请核对 LoRA 指定的底模及版本。此工作流未提供已验证的适配清单。';
-
-  @override
-  String get showroom_noLoader => '当前工作流没有开放 LoRA 加载参数。';
-
-  @override
   String get showroom_unmeasured => '未实测';
 
   @override
@@ -954,9 +945,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get creation_precision => '精调';
-
-  @override
-  String get creation_referenceShort => '参考';
 
   @override
   String get creation_chatHint => '想画什么，或者想怎么改？';
@@ -14998,15 +14986,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get showroom_empty => '沒有符合條件的模型';
 
   @override
-  String get showroom_lora => 'LoRA 適配';
-
-  @override
-  String get showroom_loraHint => '請核對 LoRA 指定的底模及版本。此工作流程未提供已驗證的適配清單。';
-
-  @override
-  String get showroom_noLoader => '目前工作流程沒有開放 LoRA 載入參數。';
-
-  @override
   String get showroom_unmeasured => '未實測';
 
   @override
@@ -15210,9 +15189,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get creation_precision => '精調';
-
-  @override
-  String get creation_referenceShort => '參考';
 
   @override
   String get creation_chatHint => '想畫什麼，或是想怎麼改？';

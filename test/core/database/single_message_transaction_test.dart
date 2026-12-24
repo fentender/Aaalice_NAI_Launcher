@@ -185,9 +185,9 @@ void main() {
     );
     final offenders = [
       for (final root in [
-        'core',
-        'shared',
-        'features/gallery',
+        'infrastructure',
+        'app/composition',
+        'features/library',
         'features/prompt',
       ])
         for (final file

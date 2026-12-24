@@ -21,6 +21,7 @@ import '../../../model_catalog/model_selection.dart';
 import '../../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../model_catalog/screens/model_showroom.dart';
 import '../../../creation/application/canvas_prompt_state.dart';
+import '../../../creation/application/canvas_model_operations.dart';
 import 'reference_images.dart';
 import '../../../creation/application/image_workflow_controller.dart';
 import 'condition_editor.dart';
@@ -463,10 +464,8 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
 
   Future<void> _conditions() async {
     final pc = ref.read(localGenerationProvider);
-    final workflow = ref.read(imageWorkflowControllerProvider);
-    final params = ref.read(generationParamsNotifierProvider);
-    final operation = pc.canvas.canvasOperation(workflow, params);
-    final draft = pc.canvas.canvasDraft(operation);
+    final baseline = ref.read(canvasModelOperationsProvider).beginEdit();
+    final draft = baseline.original;
     final model = draft?.model;
     final current = pc.canvas.conditions;
     final suggestions = LoraSuggestions(
@@ -484,16 +483,16 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
         value == null ||
         pc.busy ||
         pc.hasJob ||
-        pc.canvas.conditions != current ||
-        pc.canvas.canvasDraft(operation)?.model != model ||
-        ref.read(imageWorkflowControllerProvider) != workflow) {
+        !baseline.current) {
       return;
     }
     if (suggestions.hasTriggers) {
       final editor = ref.read(canvasPromptProvider.notifier);
       final text = editor.currentSnapshot().draft.fields.first;
       final next = editor
-          .checkPromptsEdit(positive: suggestions.withTriggers(text))
+          .checkPromptsEdit(
+            positive: suggestions.withTriggers(text, value.loras),
+          )
           .draft;
       if (next == null) {
         AppToast.warning(context, context.l10n.studio_protected);

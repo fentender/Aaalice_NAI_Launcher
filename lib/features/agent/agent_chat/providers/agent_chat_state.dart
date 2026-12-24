@@ -2,8 +2,7 @@ import '../../agent/agent.dart';
 import '../../agent/context_usage.dart';
 import '../../agent/harness/harness_types.dart';
 import '../../agent/harness/harness_messages.dart';
-import '../../agent/harness/session/session_types.dart'
-    as session_types;
+import '../../agent/harness/session/session_types.dart' as session_types;
 import '../../agent/resources/agent_chat_resource_reference.dart';
 import '../models/agent_chat_turn_timeline.dart';
 import 'agent_chat_session_view.dart';
@@ -154,8 +153,7 @@ class AgentChatState {
       error: error ?? this.error,
       // 新错误默认不继承上一条错误的重试次数。
       errorRetryAttempts:
-          errorRetryAttempts ??
-          (error == null ? this.errorRetryAttempts : 0),
+          errorRetryAttempts ?? (error == null ? this.errorRetryAttempts : 0),
       retryStatus: clearRetryStatus ? null : retryStatus ?? this.retryStatus,
       compacting: compacting ?? this.compacting,
       sessionTransitioning: sessionTransitioning ?? this.sessionTransitioning,
@@ -331,6 +329,7 @@ class AgentToolApprovalRequest {
     this.fileTargets = const [],
     this.turnId,
     this.itemId,
+    this.approvalId,
   });
 
   final String toolCallId;
@@ -340,6 +339,9 @@ class AgentToolApprovalRequest {
   final List<String> fileTargets;
   final String? turnId;
   final String? itemId;
+  final String? approvalId;
+
+  String get responseId => approvalId ?? toolCallId;
 
   AgentToolApprovalRequest bind({String? turnId, String? itemId}) =>
       AgentToolApprovalRequest(
@@ -350,5 +352,6 @@ class AgentToolApprovalRequest {
         fileTargets: fileTargets,
         turnId: turnId ?? this.turnId,
         itemId: itemId ?? this.itemId,
+        approvalId: approvalId,
       );
 }

@@ -1,4 +1,5 @@
 import '../../../../infrastructure/gateway/local_model_resource.dart';
+import '../../../../infrastructure/gateway/local_composition.dart';
 import '../../../creation/domain/creation_parameters.dart';
 
 /// 一次条件编辑中的可选建议。关闭弹窗即丢弃，确认后只写入用户点选的字段。
@@ -26,7 +27,7 @@ final class LoraSuggestions {
   bool canUse(String field, Object value) {
     final parameters = _parameters;
     return parameters != null &&
-        !parameters.locks.contains(CreationParameters.lockFor(field)) &&
+        !parameters.locks.contains(parameters.lockKey(field)) &&
         parameters.valid(field, value);
   }
 
@@ -61,12 +62,14 @@ final class LoraSuggestions {
 
   bool get hasTriggers => _triggers.isNotEmpty;
 
-  String withTriggers(String prompt) {
+  String withTriggers(String prompt, Iterable<LocalLora> ordered) {
     final seen = prompt.split(',').map((word) => word.trim()).toSet();
     final added = [
-      for (final (_, phrase) in _triggers)
-        for (final word in phrase.split(',').map((word) => word.trim()))
-          if (word.isNotEmpty && seen.add(word)) word,
+      for (final lora in ordered)
+        for (final (id, phrase) in _triggers)
+          if (id == lora.id)
+            for (final word in phrase.split(',').map((word) => word.trim()))
+              if (word.isNotEmpty && seen.add(word)) word,
     ];
     if (added.isEmpty) return prompt;
     return [...added, if (prompt.isNotEmpty) prompt].join(', ');

@@ -22,6 +22,8 @@ import 'package:nai_launcher/shared/widgets/common/drag_claim_notification.dart'
 import 'package:nai_launcher/features/queue/widgets/queue/enqueue_result_toast.dart';
 
 import '../../../helpers/enqueue_result_fixture.dart';
+import '../../../helpers/image_generation_test_environment.dart'
+    show FixtureComputerConnection;
 import '../../../helpers/real_async_pump.dart';
 
 void main() {
@@ -142,6 +144,7 @@ void main() {
     final scope = ProviderScope.containerOf(
       tester.element(find.byType(_ControllerHarness)),
     );
+    await scope.read(localGenerationProvider).canvas.selectCanvas('test-model');
     final paramsNotifier = scope.read(
       generationParamsNotifierProvider.notifier,
     );
@@ -216,9 +219,16 @@ void main() {
         ),
       );
       await tester.pump();
-      ProviderScope.containerOf(
+      final scope = ProviderScope.containerOf(
         tester.element(find.byType(_ControllerHarness)),
-      ).read(generationParamsNotifierProvider.notifier).updatePrompt('queued');
+      );
+      await scope
+          .read(localGenerationProvider)
+          .canvas
+          .selectCanvas('test-model');
+      scope
+          .read(generationParamsNotifierProvider.notifier)
+          .updatePrompt('queued');
       await tester.pump();
 
       await tester.tap(find.text('MOBILE_QUEUE'));
@@ -267,6 +277,10 @@ void main() {
       ),
     );
     await pumpHome(const _ControllerHarness(showQueueAction: true));
+    await container
+        .read(localGenerationProvider)
+        .canvas
+        .selectCanvas('test-model');
     final sourceImage = Uint8List.fromList(
       List.generate(128 * 1024, (index) => index & 0xff),
     );
@@ -426,7 +440,10 @@ class _TestReplicationQueueNotifier extends ReplicationQueueNotifier {
   ReplicationQueueState build() => const ReplicationQueueState();
 
   @override
-  Future<EnqueueResult> add(ReplicationTask task) async {
+  Future<EnqueueResult> enqueuePreparedCanvas(
+    PreparedQueueCanvas prepared,
+  ) async {
+    final task = prepared.task;
     addCallCount++;
     addedTask = task;
     if (resultFor case final resultFor?) return resultFor(task);
@@ -451,16 +468,15 @@ class _MemoryLocalStorageService extends LocalStorageService {
   }
 }
 
-class _QueueTestComputer extends LocalGenerationController {
-  _QueueTestComputer(super.ref) {
-    unawaited(canvas.selectCanvas('test-model'));
-  }
+class _QueueTestComputer extends LocalGenerationController
+    with FixtureComputerConnection {
+  _QueueTestComputer(super.ref);
 
   @override
   bool get connected => true;
 
   @override
-  String get target => 'pc';
+  String? get pairingTarget => 'pc';
 
   @override
   Future<void> persistCanvasSelection(String selection) async {}
@@ -483,16 +499,11 @@ class _QueueTestComputer extends LocalGenerationController {
           },
         },
         'inputs': [
-          {
-            'id': 'prompt',
-            'name': 'Prompt',
-            'type': 'string',
-            'required': false,
-          },
+          {'id': 'prompt', 'name': 'Prompt', 'type': 'text', 'required': false},
           {
             'id': 'negative_prompt',
             'name': 'Negative',
-            'type': 'string',
+            'type': 'text',
             'required': false,
           },
           {
@@ -517,5 +528,4 @@ class _QueueTestComputer extends LocalGenerationController {
         ],
       }),
   ];
-
 }

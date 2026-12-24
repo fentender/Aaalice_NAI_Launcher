@@ -7,24 +7,34 @@ import 'package:collection/collection.dart';
 import '../../infrastructure/gateway/local_image_api.dart';
 import '../../infrastructure/gateway/local_model_resource.dart';
 import 'showroom_cache.dart';
+import 'workflow_definition.dart';
 
 /// 目录只随版本号变化或成功取得的电脑响应替换，未变更时复用全部内存与磁盘缓存。
 final class ModelCatalog {
   ModelCatalog._(
     this.api,
-    this.models, {
+    this.definitions, {
     required this.showcase,
     required this.registry,
     required this.version,
     this.cache,
     this.peerKey,
     LinkedHashMap<String, Uint8List>? initialBytes,
-  }) : _bytes = initialBytes ?? <String, Uint8List>{} as LinkedHashMap<String, Uint8List>;
+  }) : _bytes =
+           initialBytes ??
+           <String, Uint8List>{} as LinkedHashMap<String, Uint8List>;
 
   static const int maxMemorySamples = 160;
 
   final LocalImageApi? api;
-  final List<LocalImageModel> models;
+
+  /// 完整目录供 Agent 及任务重校验；手动展厅继续只显示可手动提交的工作流。
+  final List<LocalImageModel> definitions;
+  late final List<LocalImageModel> models = List.unmodifiable(
+    definitions.where(
+      (model) => WorkflowDefinition.fromModel(model).canRunManually,
+    ),
+  );
   final Map<String, Map<String, dynamic>> showcase;
   final List<LocalModelResource> registry;
   final String version;
@@ -34,28 +44,24 @@ final class ModelCatalog {
   final LinkedHashMap<String, Uint8List> _bytes;
   final _pending = <String, Future<Uint8List>>{};
 
-  static List<LocalImageModel> _visibleModels(
+  static List<LocalImageModel> _reuseDefinitions(
     List<LocalImageModel> all, {
     ModelCatalog? existing,
   }) {
     // 展图和其他工作流的变动也会改变目录版本。未变更的工作流继续持有原草稿。
     final previous = {
-      for (final m in existing?.models ?? const <LocalImageModel>[]) m.id: m,
+      for (final m in existing?.definitions ?? const <LocalImageModel>[])
+        m.id: m,
     };
-    final visible = <LocalImageModel>[];
+    final definitions = <LocalImageModel>[];
     for (final model in all) {
-      if (model.inputs.any(
-        (field) => field['required'] == true && field['display'] == 'hidden',
-      )) {
-        continue;
-      }
       final old = previous[model.id];
       final unchanged =
           old != null &&
           const DeepCollectionEquality().equals(old.toJson(), model.toJson());
-      visible.add(unchanged ? old : model);
+      definitions.add(unchanged ? old : model);
     }
-    return List.unmodifiable(visible);
+    return List.unmodifiable(definitions);
   }
 
   /// 仅从本地持久化快照构建只读目录，供启动/重连前秒开展示。
@@ -67,7 +73,7 @@ final class ModelCatalog {
     if (snapshot == null) return null;
     return ModelCatalog._(
       null,
-      _visibleModels(snapshot.models),
+      _reuseDefinitions(snapshot.models),
       showcase: Map.unmodifiable(snapshot.showcase),
       registry: snapshot.registry,
       version: snapshot.version,
@@ -85,15 +91,16 @@ final class ModelCatalog {
   }) async {
     final effectiveCache = cache ?? existing?.cache;
     final effectivePeer = peerKey ?? existing?.peerKey;
-    final ifNoneMatch =
-        existing != null && existing.version.isNotEmpty ? existing.version : null;
+    final ifNoneMatch = existing != null && existing.version.isNotEmpty
+        ? existing.version
+        : null;
     final response = await api.fetchModels(ifNoneMatch: ifNoneMatch);
 
     if (response.notModified && existing != null) {
       api.showcase = Map<String, Map<String, dynamic>>.from(existing.showcase);
       return ModelCatalog._(
         api,
-        existing.models,
+        existing.definitions,
         showcase: existing.showcase,
         registry: existing.registry,
         version: response.version?.isNotEmpty == true
@@ -110,7 +117,8 @@ final class ModelCatalog {
         existing != null &&
         existing.version.isNotEmpty &&
         existing.version == version;
-    final carriedBytes = <String, Uint8List>{} as LinkedHashMap<String, Uint8List>;
+    final carriedBytes =
+        <String, Uint8List>{} as LinkedHashMap<String, Uint8List>;
     if (existing != null) {
       carriedBytes.addAll(existing._bytes);
     }
@@ -118,8 +126,8 @@ final class ModelCatalog {
     final next = ModelCatalog._(
       api,
       sameContent
-          ? existing.models
-          : _visibleModels(response.models, existing: existing),
+          ? existing.definitions
+          : _reuseDefinitions(response.models, existing: existing),
       showcase: sameContent
           ? existing.showcase
           : Map.unmodifiable(response.showcase),
@@ -139,7 +147,7 @@ final class ModelCatalog {
         effectiveCache.saveCatalog(
           effectivePeer,
           version: next.version,
-          models: next.models,
+          models: next.definitions,
           showcase: next.showcase,
           registry: next.registry,
         ),
@@ -203,7 +211,7 @@ final class ModelCatalog {
     api?.showcase = Map<String, Map<String, dynamic>>.from(nextShowcase);
     final updated = ModelCatalog._(
       api,
-      models,
+      definitions,
       showcase: nextShowcase,
       registry: registry,
       version: '',
@@ -216,7 +224,7 @@ final class ModelCatalog {
         cache!.saveCatalog(
           peerKey!,
           version: '',
-          models: updated.models,
+          models: updated.definitions,
           showcase: updated.showcase,
           registry: registry,
         ),

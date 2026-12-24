@@ -1,6 +1,48 @@
+import 'dart:async';
 import 'dart:convert';
 
 import '../../agent/agent_types.dart';
+
+typedef AgentPlannedExecution =
+    Future<AgentToolResult> Function(
+      AbortSignal? signal,
+      AgentToolUpdateCallback? onUpdate,
+    );
+
+/// 准备阶段冻结目标和操作，批准只适用于这个实例。
+class AgentToolPlan {
+  const AgentToolPlan({
+    required this.current,
+    required this.execute,
+    this.approvalArgs,
+    this.fileTargets = const [],
+    bool? requiresApproval,
+  }) : requiresApproval = requiresApproval ?? approvalArgs != null,
+       rejection = null;
+
+  AgentToolPlan.rejected(
+    String code,
+    String message, {
+    Map<String, dynamic> details = const {},
+  }) : this.rejectedResult(agentToolError(code, message, details: details));
+
+  AgentToolPlan.rejectedResult(AgentToolResult error)
+    : rejection = error,
+      current = _unavailable,
+      execute = ((_, _) async => error),
+      approvalArgs = null,
+      requiresApproval = false,
+      fileTargets = const [];
+
+  static bool _unavailable() => false;
+
+  final bool Function() current;
+  final AgentPlannedExecution execute;
+  final Map<String, dynamic>? approvalArgs;
+  final bool requiresApproval;
+  final List<String> fileTargets;
+  final AgentToolResult? rejection;
+}
 
 /// Small adapter used by product Toolboxes to declare a schema and executor.
 class DefinedAgentTool extends AgentTool {
@@ -11,6 +53,7 @@ class DefinedAgentTool extends AgentTool {
     required super.label,
     this.executionModeOverride,
     this.prepare,
+    this.plan,
     Future<AgentToolResult> Function(
       String toolCallId,
       Map<String, dynamic> params,
@@ -24,7 +67,7 @@ class DefinedAgentTool extends AgentTool {
     )?
     executeWithControl,
   }) : assert(
-         executeFn != null || executeWithControl != null,
+         executeFn != null || executeWithControl != null || plan != null,
          'Provide executeFn or executeWithControl',
        ),
        _executeFn =
@@ -39,10 +82,29 @@ class DefinedAgentTool extends AgentTool {
 
   final ToolExecutionMode? executionModeOverride;
   final Map<String, dynamic> Function(Map<String, dynamic>)? prepare;
+  final FutureOr<AgentToolPlan?> Function(
+    String,
+    Map<String, dynamic>,
+    AbortSignal?,
+  )?
+  plan;
+  final _approved =
+      Expando<({String callId, AgentToolPlan plan, bool Function() current})>();
 
   @override
-  Map<String, dynamic> prepareArguments(Map<String, dynamic> args) =>
-      prepare?.call(args) ?? super.prepareArguments(args);
+  Map<String, dynamic> prepareArguments(Map<String, dynamic> args) {
+    final prepared = prepare?.call(args) ?? super.prepareArguments(args);
+    return plan == null ? prepared : Map.of(prepared);
+  }
+
+  void bindInvocation(
+    String callId,
+    Map<String, dynamic> args,
+    AgentToolPlan plan, {
+    required bool Function() current,
+  }) {
+    _approved[args] = (callId: callId, plan: plan, current: current);
+  }
 
   final Future<AgentToolResult> Function(
     String toolCallId,
@@ -66,8 +128,39 @@ class DefinedAgentTool extends AgentTool {
     Map<String, dynamic> params, [
     AbortSignal? signal,
     AgentToolUpdateCallback? onUpdate,
-  ]) {
+  ]) async {
     throwIfAborted(signal);
+    if (plan case final preparePlan?) {
+      final approval = _approved[params];
+      _approved[params] = null;
+      final prepared =
+          approval?.plan ?? await preparePlan(toolCallId, params, signal);
+      throwIfAborted(signal);
+      if (prepared?.rejection case final rejection?) {
+        return Future.value(rejection);
+      }
+      if (approval == null &&
+          (prepared?.requiresApproval == true ||
+              prepared?.fileTargets.isNotEmpty == true)) {
+        return Future.value(
+          agentToolError(
+            'confirmation_required',
+            'The application must approve this prepared operation.',
+          ),
+        );
+      }
+      if (approval != null &&
+              (approval.callId != toolCallId || !approval.current()) ||
+          prepared?.current() == false) {
+        return Future.value(
+          agentToolError(
+            'approval_expired',
+            'The prepared target or approval is no longer current.',
+          ),
+        );
+      }
+      if (prepared != null) return prepared.execute(signal, onUpdate);
+    }
     final controlled = _executeWithControl;
     return controlled != null
         ? controlled(toolCallId, params, signal, onUpdate)

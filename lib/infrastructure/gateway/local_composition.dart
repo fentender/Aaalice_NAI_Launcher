@@ -130,6 +130,18 @@ class LocalConditions {
         data['upscale_inputs'] as Map? ?? const {},
       );
 
+  LocalConditions frozen() =>
+      LocalConditions.fromJson(_freeze(toJson()) as Map);
+
+  static Object? _freeze(Object? value) => switch (value) {
+    final Uint8List bytes => Uint8List.fromList(bytes).asUnmodifiableView(),
+    final List items => List.unmodifiable(items.map(_freeze)),
+    final Map values => Map.unmodifiable(
+      values.map((key, value) => MapEntry(key, _freeze(value))),
+    ),
+    _ => value,
+  };
+
   // 与服务端的标识规则一致，助手可用“画风-1”等名称指代指定素材。
   static final _referenceId = RegExp(r'^[\p{L}\p{N}_-]{1,64}$', unicode: true);
 

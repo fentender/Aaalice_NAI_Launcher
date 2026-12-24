@@ -7,9 +7,11 @@ import '../../../model_catalog/model_recommendations.dart';
 import '../../../model_catalog/model_selection.dart';
 import '../../../agent/agent/agent_types.dart';
 import '../../domain/creation_parameters.dart';
+import '../../application/model_edit_locks.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../../agent/agent_chat/services/defined_agent_tool.dart';
 import '../../../agent/agent_chat/services/toolbox_json.dart';
+import 'agent_parameter_edit.dart';
 
 const _artworkTargetPrefix = 'artwork:';
 String artworkTarget(String id) => '$_artworkTargetPrefix$id';
@@ -42,6 +44,7 @@ class CreationCommand {
     required this.generate,
     this.selectModel,
     this.switchModel,
+    this.prepareModelSwitch,
     this.options,
     this.recommend,
     this.onlyTools,
@@ -67,6 +70,12 @@ class CreationCommand {
   final Future<bool> Function(CreationParameters) apply;
   final Future<bool> Function(String?, String?) editPrompt;
   final Future<bool> Function(String)? selectModel;
+  final AgentToolPlan Function(
+    ModelSwitchRequest request,
+    Set<String> requestedLocks,
+    AgentToolResult Function() applied,
+  )?
+  prepareModelSwitch;
   final Future<ModelSwitchOutcome> Function(ModelSwitchRequest)? switchModel;
   final Future<GenerationOutcome> Function(AbortSignal?) generate;
   bool _submitted = false;
@@ -196,8 +205,8 @@ class CreationCommand {
       description:
           'Apply only requested changes to this target. For a model change send the exact model '
           'id together with every mode, ratio or scalar value explicitly requested in this turn. '
-          'Use ratio e.g. 9:16 and batch_size for quantity. explicit_locked may name only a field '
-          'that is also being changed in this call and only when the user explicitly requested its override.',
+          'Use ratio e.g. 9:16 and batch_size for quantity. explicit_locked requests the app '
+          'to ask the user about changing only the indicated locked fields for this call.',
       parameters: toolboxObject(
         properties: {
           'model': {'type': 'string'},
@@ -218,168 +227,7 @@ class CreationCommand {
         },
       ),
       executionModeOverride: ToolExecutionMode.sequential,
-      executeFn: (_, args) async {
-        if (!available) return stale;
-        final p = parameters();
-        final explicit = toolboxStrings(args['explicit_locked']).toSet();
-        if (args.containsKey('model')) {
-          final rawModel = args['model'];
-          if (rawModel is! String || rawModel.trim().isEmpty) {
-            _modelRejected = true;
-            return agentToolError(
-              'invalid_value',
-              'model must be a non-empty string.',
-            );
-          }
-          _modelRejected = true;
-          final model = rawModel.trim();
-          if (args['mode'] != null && args['mode'] is! String ||
-              args['ratio'] != null && args['ratio'] is! String ||
-              args['batch_size'] != null && args['batch_size'] is! int) {
-            return agentToolError(
-              'invalid_value',
-              'mode and ratio must be strings, and batch_size must be an integer.',
-            );
-          }
-          final values = args['values'];
-          if (values != null && values is! Map) {
-            return agentToolError('invalid_value', 'Expected a parameter map.');
-          }
-          if (values is Map &&
-              (values.keys.any((key) => key is! String) ||
-                  values.values.any(
-                    (value) => value == null || value is List || value is Map,
-                  ))) {
-            return agentToolError(
-              'invalid_value',
-              'Expected scalar parameters with string field ids.',
-            );
-          }
-          final explicitError = _explicitLockError(
-            args,
-            values is Map ? values.keys.cast<String>() : const <String>[],
-          );
-          if (explicitError != null) {
-            return agentToolError('invalid_value', explicitError);
-          }
-          final lookup = options?.find(model);
-          if (lookup case ModelLookupAmbiguous(:final candidates)) {
-            return agentToolError(
-              'model_ambiguous',
-              'The model name matches multiple models. Choose one exact id.',
-              details: {
-                'candidates': [
-                  for (final candidate in candidates)
-                    ModelOptions.candidateSummary(candidate),
-                ],
-              },
-            );
-          }
-          if (lookup case ModelLookupNotFound(:final candidates)) {
-            return agentToolError(
-              'model_not_found',
-              'The requested model is not available for this target.',
-              details: {
-                'query': model,
-                'candidates': [
-                  for (final candidate in candidates)
-                    ModelOptions.candidateSummary(candidate),
-                ],
-              },
-            );
-          }
-          final resolvedModel = switch (lookup) {
-            ModelLookupMatched(:final model) => model.id,
-            _ => model,
-          };
-          if (switchModel != null) {
-            final outcome = await switchModel!(
-              ModelSwitchRequest(
-                modelId: resolvedModel,
-                tier: args['mode'] as String?,
-                aspect: args['ratio'] as String?,
-                patch: {
-                  if (values is Map) ...Map<String, Object>.from(values),
-                  if (args['batch_size'] case final int count)
-                    'batch_size': count,
-                },
-                explicitLocked: explicit,
-              ),
-            );
-            if (!outcome.ok) {
-              return agentToolError(
-                outcome.code ?? 'model_switch_failed',
-                outcome.message ?? 'The model could not be switched.',
-                details: outcome.details.cast<String, dynamic>(),
-              );
-            }
-            _modelRejected = false;
-            return result(true);
-          }
-          if (selectModel == null ||
-              args.keys.any(
-                (key) => !{'model', 'explicit_locked'}.contains(key),
-              ) ||
-              p?.locks.contains('model') == true &&
-                  !explicit.contains('model')) {
-            return agentToolError('model', 'Model unavailable or locked.');
-          }
-          if (!await selectModel!(resolvedModel)) {
-            return agentToolError(
-              'model',
-              'The requested model could not be applied. Check that the target is still open and the model is compatible.',
-            );
-          }
-          _modelRejected = false;
-          return result(true);
-        }
-        if (p == null) {
-          return agentToolError(
-            'model',
-            'Choose a model for this image first.',
-          );
-        }
-        if (args['values'] != null && args['values'] is! Map) {
-          return agentToolError('invalid_value', 'Expected a parameter map.');
-        }
-        final values = args['values'] as Map? ?? const {};
-        if (values.keys.any((key) => key is! String) ||
-            values.values.any((v) => v == null || v is List || v is Map)) {
-          return agentToolError(
-            'invalid_value',
-            'Expected scalar parameters with string field ids.',
-          );
-        }
-        final explicitError = _explicitLockError(
-          args,
-          values.keys.cast<String>(),
-        );
-        if (explicitError != null) {
-          return agentToolError('invalid_value', explicitError);
-        }
-        if (values.isEmpty &&
-            !args.keys.any({'mode', 'ratio', 'batch_size'}.contains)) {
-          return agentToolError(
-            'empty_update',
-            'Specify the requested change.',
-          );
-        }
-        try {
-          final next = p.change(
-            {
-              ...Map<String, Object>.from(values),
-              if (args['batch_size'] case final int count) 'batch_size': count,
-            },
-            tier: args['mode'] as String?,
-            aspect: args['ratio'] as String?,
-            agent: true,
-            explicit: explicit,
-          );
-          return result(await apply(next));
-        } on FormatException catch (e) {
-          return agentToolError('locked_or_invalid', e.message);
-        }
-      },
+      plan: (_, args, _) => _planUpdate(args),
     ),
     DefinedAgentTool(
       name: 'set_creation_prompt',
@@ -461,22 +309,167 @@ class CreationCommand {
     _submitTool(),
   ];
 
-  String? _explicitLockError(
-    Map<String, dynamic> args,
-    Iterable<String> valueKeys,
-  ) {
-    final explicit = toolboxStrings(args['explicit_locked']).toSet();
-    if (explicit.isEmpty) return null;
-    final requested = <String>{
-      if (args.containsKey('model')) 'model',
-      if (args['mode'] != null) 'mode',
-      if (args['ratio'] != null) 'ratio',
-      if (args['batch_size'] != null) 'batch_size',
-      ...valueKeys.map(CreationParameters.lockFor),
-    };
-    final unrelated = explicit.difference(requested);
-    if (unrelated.isEmpty) return null;
-    return 'explicit_locked may only contain fields changed in this call: ${unrelated.join(', ')}.';
+  AgentToolPlan _planUpdate(Map<String, dynamic> args) {
+    if (!available) {
+      return AgentToolPlan.rejected(
+        'target_changed',
+        'Target closed, changed or already submitted.',
+      );
+    }
+    if (args.containsKey('model')) _modelRejected = true;
+    final AgentParameterEdit edit;
+    try {
+      edit = AgentParameterEdit(args);
+    } on FormatException catch (error) {
+      return AgentToolPlan.rejected('invalid_value', error.message);
+    }
+    final before = parameters();
+    if (edit.model case final model?) {
+      final lookup = options?.find(model);
+      if (lookup case ModelLookupAmbiguous(:final candidates)) {
+        return AgentToolPlan.rejected(
+          'model_ambiguous',
+          'The model name matches multiple models. Choose one exact id.',
+          details: {
+            'candidates': [
+              for (final candidate in candidates)
+                ModelOptions.candidateSummary(candidate),
+            ],
+          },
+        );
+      }
+      if (lookup case ModelLookupNotFound(:final candidates)) {
+        return AgentToolPlan.rejected(
+          'model_not_found',
+          'The requested model is not available for this target.',
+          details: {
+            'query': model,
+            'candidates': [
+              for (final candidate in candidates)
+                ModelOptions.candidateSummary(candidate),
+            ],
+          },
+        );
+      }
+      final modelId = switch (lookup) {
+        ModelLookupMatched(:final model) => model.id,
+        _ => model,
+      };
+      final request = ModelSwitchRequest(
+        modelId: modelId,
+        tier: edit.mode,
+        aspect: edit.ratio,
+        patch: edit.values,
+      );
+      if (prepareModelSwitch case final prepare?) {
+        return prepare(request, edit.requestedLocks, () {
+          _modelRejected = false;
+          return result(true);
+        });
+      }
+      final Set<String> locks;
+      try {
+        locks = edit.lockedFieldsFor(before);
+      } on FormatException catch (error) {
+        return AgentToolPlan.rejected('invalid_value', error.message);
+      }
+      if (switchModel == null &&
+          (selectModel == null ||
+              edit.mode != null ||
+              edit.ratio != null ||
+              edit.values.isNotEmpty ||
+              (before?.locks.contains('model') == true &&
+                  !locks.contains('model')))) {
+        return AgentToolPlan.rejected('model', 'Model unavailable or locked.');
+      }
+      return AgentToolPlan(
+        current: () => available,
+        approvalArgs: locks.isEmpty
+            ? null
+            : {
+                'target': describe(),
+                ...edit.describe(resolvedModel: modelId, lockedFields: locks),
+              },
+        execute: (_, _) async {
+          if (switchModel case final change?) {
+            final outcome = await change(
+              ModelSwitchRequest(
+                modelId: request.modelId,
+                tier: request.tier,
+                aspect: request.aspect,
+                patch: request.patch,
+                explicitLocked: locks,
+              ),
+            );
+            if (!outcome.ok) {
+              return agentToolError(
+                outcome.code!,
+                outcome.message!,
+                details: outcome.details,
+              );
+            }
+          } else if (!await selectModel!(modelId)) {
+            return agentToolError(
+              'model',
+              'The requested model could not be applied to the current target.',
+            );
+          }
+          _modelRejected = false;
+          return result(true);
+        },
+      );
+    }
+    if (before == null) {
+      return AgentToolPlan.rejected(
+        'model',
+        'Choose a model for this image first.',
+      );
+    }
+    final CreationParameters next;
+    final Set<String> locks;
+    final model = describe()['model'] as String? ?? '';
+    try {
+      locks = requestedModelEditLocks(
+        ModelSwitchRequest(
+          modelId: model,
+          tier: edit.mode,
+          aspect: edit.ratio,
+          patch: edit.values,
+        ),
+        model: model,
+        locks: before.locks,
+        requested: edit.requestedLocks,
+        previous: before,
+        destination: before,
+      );
+      next = before.change(
+        edit.values,
+        tier: edit.mode,
+        aspect: edit.ratio,
+        agent: true,
+        explicit: locks,
+      );
+    } on FormatException catch (error) {
+      return AgentToolPlan.rejected('locked_or_invalid', error.message);
+    }
+    final changedLocks = changedModelEditLocks(
+      locks,
+      previousModel: model,
+      nextModel: model,
+      previous: before,
+      next: next,
+    );
+    return AgentToolPlan(
+      current: () => available,
+      approvalArgs: changedLocks.isEmpty
+          ? null
+          : {
+              'target': describe(),
+              'locked_changes': changedLocks,
+              'prepared_parameters': next.encode(),
+            },
+      execute: (_, _) async => result(await apply(next)),
+    );
   }
 
   AgentTool _submitTool() => DefinedAgentTool(

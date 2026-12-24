@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import '../../../providers/image_generation_provider.dart';
-import '../../../../creation/application/image_workflow_controller.dart';
+import '../../../../creation/application/canvas_model_operations.dart';
 import '../../../providers/generation/local_generation_controller.dart';
 import '../../../../queue/providers/replication_queue_provider.dart';
 import '../../../../../shared/widgets/common/app_toast.dart';
@@ -23,29 +23,32 @@ Future<void> submitComputerGeneration(
   BuildContext context,
   WidgetRef ref, {
   VoidCallback? closePromptEditor,
+  CanvasModelEdit? reviewed,
 }) async {
   final computer = ref.read(localGenerationProvider);
-  if (computer.busy ||
-      computer.hasJob ||
-      ref.read(imageGenerationNotifierProvider).isBusy) {
-    return;
-  }
   if (!computer.connected) {
     AppToast.warning(context, context.l10n.localImage_offline);
     return;
   }
-  final workflow = ref.read(imageWorkflowControllerProvider);
-  final params = ref.read(generationParamsNotifierProvider);
-  if (computer.canvas.canvasDraft(computer.canvas.canvasOperation(workflow, params)) ==
-      null) {
+  if (!computer.canPrepareForeground ||
+      ref.read(imageGenerationNotifierProvider).isBusy) {
+    return;
+  }
+  final operations = ref.read(canvasModelOperationsProvider);
+  final baseline = reviewed ?? operations.beginEdit();
+  if (!baseline.current) return;
+  if (baseline.original == null) {
     AppToast.warning(context, context.l10n.localImageUnsupportedOperation);
     return;
   }
   closePromptEditor?.call();
-  await computer.generateCanvas(
-    ref.read(imageWorkflowControllerProvider),
-    ref.read(generationParamsNotifierProvider),
+  final outcome = await operations.submitCanvas(
+    baseline: baseline,
+    current: () => context.mounted,
   );
+  if (outcome case GenerationRejected(:final errorCode) when context.mounted) {
+    AppToast.warning(context, errorCode);
+  }
 }
 
 Future<void> enqueueComputerGeneration(

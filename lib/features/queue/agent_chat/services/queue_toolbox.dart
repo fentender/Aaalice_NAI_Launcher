@@ -5,6 +5,7 @@ import '../../../agent/agent/agent_types.dart';
 import '../../../../core/utils/isolate_pool.dart';
 import '../../../../core/utils/json_utf8_stream.dart';
 import '../../data/models/queue/replication_task.dart';
+import '../../data/computer_queue_snapshot.dart';
 import '../../providers/queue_execution_provider.dart';
 import '../../providers/replication_queue_provider.dart';
 import '../../../agent/agent_chat/services/defined_agent_tool.dart';
@@ -154,60 +155,96 @@ class QueueToolbox {
     },
   );
 
-  DefinedAgentTool enqueueCurrentCanvas({
-    String? Function()? blockedReason,
-  }) => DefinedAgentTool(
-    name: 'enqueue_current_canvas',
-    label: 'Add Current Canvas to Queue',
-    description:
-        'Save the current canvas as one immutable queue task after user '
-        'approval. The canvas batch_size controls images within this one '
-        'task. For separate tasks, enqueue each intended canvas snapshot '
-        'separately. Does not request generation or start the queue.',
-    parameters: toolboxObject(),
-    executionModeOverride: ToolExecutionMode.sequential,
-    executeFn: (_, _) async {
-      if (blockedReason?.call() case final reason?) {
-        return agentToolError('canvas_enqueue_blocked', reason);
-      }
-      final EnqueueResult result;
-      try {
-        result = await _ref
-            .read(replicationQueueNotifierProvider.notifier)
-            .addCurrentCanvas();
-      } on FormatException catch (error) {
-        return agentToolError('canvas_not_ready', error.message);
-      }
-      if (result.queuedTaskIds case [final id]) {
-        return agentToolJsonResult({
-          'ok': true,
-          'status': 'queued',
-          'task_id': id,
-          'task_count': 1,
-        });
-      }
-      if (result.startedTaskIds case [final id]) {
-        return agentToolError(
-          'queue_persistence_failed_after_claim',
-          'The queue already took ownership of this task before the '
-              'initial save failed. Inspect this task; do not enqueue it again.',
-          details: {'task_id': id, 'index_saved': result.indexSaved},
-        );
-      }
-      if (result.accepted == 0) {
-        return agentToolError('queue_full', 'The queue accepted no task.');
-      }
-      return agentToolError(
-        result.failure != null ? 'queue_persistence_failed' : 'queue_changed',
-        'The task did not remain queued.',
-        details: {
-          'failed_task_ids': result.failedTaskIds,
-          'withdrawn_task_ids': result.withdrawnTaskIds,
-          'removed_task_ids': result.removedTaskIds,
+  DefinedAgentTool enqueueCurrentCanvas({String? Function()? blockedReason}) =>
+      DefinedAgentTool(
+        name: 'enqueue_current_canvas',
+        label: 'Add Current Canvas to Queue',
+        description:
+            'Save the current canvas as one immutable queue task after user '
+            'approval. The canvas batch_size controls images within this one '
+            'task. For separate tasks, enqueue each intended canvas snapshot '
+            'separately. Does not request generation or start the queue.',
+        parameters: toolboxObject(),
+        executionModeOverride: ToolExecutionMode.sequential,
+        plan: (_, _, _) {
+          if (blockedReason?.call() case final reason?) {
+            return AgentToolPlan.rejected('canvas_enqueue_blocked', reason);
+          }
+          final queue = _ref.read(replicationQueueNotifierProvider.notifier);
+          final PreparedQueueCanvas prepared;
+          try {
+            prepared = queue.prepareCurrentCanvas();
+          } on FormatException catch (error) {
+            return AgentToolPlan.rejected('canvas_not_ready', error.message);
+          }
+          final snapshot = queuedComputerSnapshot(
+            prepared.task.generationSnapshot,
+          )!;
+          final session = activeSessionId();
+          final inputs = snapshot['inputs'] as Map;
+          return AgentToolPlan(
+            current: () => _ref.mounted && activeSessionId() == session,
+            approvalArgs: {
+              'target': 'current_canvas',
+              'computer': snapshot['target'],
+              'model':
+                  prepared.workflow.model.canvas?.name ??
+                  prepared.workflow.model.name,
+              'workflow': snapshot['workflow'],
+              if (snapshot.containsKey('version'))
+                'version': snapshot['version'],
+              if (snapshot.containsKey('definitionRevision'))
+                'definition_revision': snapshot['definitionRevision'],
+              if (snapshot.containsKey('conditions'))
+                'conditions': snapshot['conditions'],
+              'task_count': 1,
+              'batch_size': inputs['batch_size'] ?? 1,
+              'inputs': inputs,
+              'outputs': snapshot['outputs'],
+            },
+            execute: (_, _) async {
+              final EnqueueResult result;
+              try {
+                result = await queue.enqueuePreparedCanvas(prepared);
+              } on FormatException catch (error) {
+                return agentToolError('canvas_not_ready', error.message);
+              }
+              return _enqueueResult(result);
+            },
+          );
         },
       );
-    },
-  );
+
+  AgentToolResult _enqueueResult(EnqueueResult result) {
+    if (result.queuedTaskIds case [final id]) {
+      return agentToolJsonResult({
+        'ok': true,
+        'status': 'queued',
+        'task_id': id,
+        'task_count': 1,
+      });
+    }
+    if (result.startedTaskIds case [final id]) {
+      return agentToolError(
+        'queue_persistence_failed_after_claim',
+        'The queue already took ownership of this task before the '
+            'initial save failed. Inspect this task; do not enqueue it again.',
+        details: {'task_id': id, 'index_saved': result.indexSaved},
+      );
+    }
+    if (result.accepted == 0) {
+      return agentToolError('queue_full', 'The queue accepted no task.');
+    }
+    return agentToolError(
+      result.failure != null ? 'queue_persistence_failed' : 'queue_changed',
+      'The task did not remain queued.',
+      details: {
+        'failed_task_ids': result.failedTaskIds,
+        'withdrawn_task_ids': result.withdrawnTaskIds,
+        'removed_task_ids': result.removedTaskIds,
+      },
+    );
+  }
 
   DefinedAgentTool _reorder() => DefinedAgentTool(
     name: 'reorder_generation_queue_task',

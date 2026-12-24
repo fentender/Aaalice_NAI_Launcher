@@ -754,17 +754,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showroom_empty => 'No matching models';
 
   @override
-  String get showroom_lora => 'LoRA compatibility';
-
-  @override
-  String get showroom_loraHint =>
-      'Check the required base and version. No tested compatibility list is available.';
-
-  @override
-  String get showroom_noLoader =>
-      'This workflow exposes no LoRA loading controls.';
-
-  @override
   String get showroom_unmeasured => 'Not measured';
 
   @override
@@ -974,9 +963,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creation_precision => 'Fine-tune';
-
-  @override
-  String get creation_referenceShort => 'Ref';
 
   @override
   String get creation_chatHint => 'What would you like to draw or change?';

@@ -1,53 +1,125 @@
-import 'dart:typed_data';
-
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'canvas_prompt_state.dart';
+import 'computer_canvas.dart';
 import '../../prompt/domain/studio_draft.dart';
 import '../../../infrastructure/gateway/local_image_api.dart';
+import '../../../infrastructure/gateway/local_composition.dart';
 import '../../generation/data/models/image/image_params.dart';
 import '../domain/creation_parameters.dart';
-import '../../generation/providers/generation/generation_params_notifier.dart';
+import '../../generation/providers/image_generation_provider.dart';
 import 'image_workflow_controller.dart';
+import 'model_edit_locks.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';
 import '../../generation/providers/generation/local_workflow_draft.dart';
 import '../../model_catalog/display_recipe.dart';
 import '../../model_catalog/model_compatibility.dart';
+import '../../model_catalog/workflow_definition.dart';
+import '../../prompt/application/studio_library.dart';
+import '../../prompt/providers/prompt_config_provider.dart';
 import '../../prompt/providers/studio_presets.dart';
 
 final canvasModelOperationsProvider = Provider(CanvasModelOperations.new);
 
-typedef SharedCanvasGeneration = ({
-  ModelSwitchOutcome outcome,
-  LocalImageModel? model,
-  LocalWorkflowRequest? request,
-});
-
 enum CanvasSelectionResult { applied, abandoned, unavailable, locked }
+
+sealed class CanvasAgentPreparation {
+  const CanvasAgentPreparation();
+}
+
+final class CanvasAgentPreparationRejected extends CanvasAgentPreparation {
+  const CanvasAgentPreparationRejected(this.outcome);
+  final ModelSwitchOutcome outcome;
+}
+
+final class PreparedCanvasAgentEdit extends CanvasAgentPreparation {
+  PreparedCanvasAgentEdit._({
+    required this.baseline,
+    required this.model,
+    required this.modelId,
+    required this.lockedChanges,
+    required this.switchesToTextOnly,
+    required ModelSwitchOutcome outcome,
+    required StudioDraft? prompt,
+    required bool generate,
+    required List<String>? outputs,
+    required ComputerWorkflowTarget? binding,
+    required int destinationRevision,
+    required this.composition,
+  }) : _outcome = outcome,
+       _prompt = prompt,
+       _generate = generate,
+       _outputs = outputs,
+       _binding = binding,
+       _destinationRevision = destinationRevision;
+
+  final CanvasModelEdit baseline;
+  final LocalImageModel model;
+  final String modelId;
+  final Map<String, Object?> lockedChanges;
+  final bool switchesToTextOnly;
+  final LocalConditions? composition;
+  final ModelSwitchOutcome _outcome;
+  final StudioDraft? _prompt;
+  final bool _generate;
+  final List<String>? _outputs;
+  final ComputerWorkflowTarget? _binding;
+  final int _destinationRevision;
+  bool _consumed = false;
+}
+
+sealed class CanvasAgentApplication {
+  const CanvasAgentApplication(this.outcome);
+  final ModelSwitchOutcome outcome;
+}
+
+final class CanvasAgentApplicationRejected extends CanvasAgentApplication {
+  const CanvasAgentApplicationRejected(super.outcome);
+}
+
+final class CanvasAgentEditApplied extends CanvasAgentApplication {
+  const CanvasAgentEditApplied(super.outcome);
+}
+
+final class CanvasAgentGenerationReady extends CanvasAgentApplication {
+  const CanvasAgentGenerationReady(super.outcome, this.prepared);
+  final PreparedComputerGeneration prepared;
+  LocalImageModel get model => prepared.workflow.model;
+  LocalWorkflowRequest get request => prepared.request;
+}
 
 /// 模型切换所针对的画布版本。手动确认期间也要保留这份版本。
 class CanvasModelEdit {
-  CanvasModelEdit._(this._ref, this.computer)
+  CanvasModelEdit._(this._ref, this.computer, this.canvas)
     : input = _ref.read(generationParamsNotifierProvider),
       flow = _ref.read(imageWorkflowControllerProvider),
       prompt = _ref.read(canvasPromptProvider).draft,
-      selection = computer.canvas.selection,
-      locks = Set.unmodifiable(computer.canvas.canvasLocks) {
-    operation = computer.canvas.canvasOperation(flow, input);
-    original = computer.canvas.canvasDraft(operation);
-    before = computer.canvas.canvasParameters(flow, input);
+      selection = canvas.selection,
+      pairingTarget = computer.pairingTarget,
+      connection = computer.agentConnectionIdentity,
+      composition = canvas.conditions,
+      locks = Set.unmodifiable(canvas.canvasLocks) {
+    operation = canvas.canvasOperation(flow, input);
+    original = canvas.canvasDraft(operation);
+    _revision = original?.revision;
+    before = canvas.canvasParameters(flow, input);
   }
 
   final Ref _ref;
   final LocalGenerationController computer;
+  final ComputerCanvas canvas;
   final ImageParams input;
   final ImageWorkflowState flow;
   final StudioDraft prompt;
   final String? selection;
+  final String? pairingTarget;
+  final Object? connection;
+  final LocalConditions composition;
   final Set<String> locks;
   late final String operation;
   late final LocalWorkflowDraft? original;
+  late final int? _revision;
   late final CreationParameters? before;
 
   bool get current =>
@@ -55,20 +127,20 @@ class CanvasModelEdit {
       identical(_ref.read(generationParamsNotifierProvider), input) &&
       identical(_ref.read(imageWorkflowControllerProvider), flow) &&
       identical(_ref.read(canvasPromptProvider).draft, prompt) &&
-      computer.canvas.selection == selection &&
-      identical(computer.canvas.canvasDraft(operation), original) &&
-      const SetEquality<String>().equals(computer.canvas.canvasLocks, locks) &&
+      computer.pairingTarget == pairingTarget &&
+      identical(computer.agentConnectionIdentity, connection) &&
+      identical(canvas.conditions, composition) &&
+      canvas.selection == selection &&
+      identical(canvas.canvasDraft(operation), original) &&
+      original?.revision == _revision &&
+      const SetEquality<String>().equals(canvas.canvasLocks, locks) &&
       const DeepCollectionEquality().equals(
-        computer.canvas.canvasParameters(flow, input)?.encode(),
+        canvas.canvasParameters(flow, input)?.encode(),
         before?.encode(),
       );
 
   List<LocalImageModel> _workflowsFor(String model, {String? preferred}) {
-    final operation = computer.canvas.canvasOperation(
-      flow,
-      input,
-      model: model,
-    );
+    final operation = canvas.canvasOperation(flow, input, model: model);
     if (!model.startsWith('#')) {
       return workflowChoices(
         computer.models,
@@ -93,20 +165,29 @@ class CanvasModelEdit {
     required CreationParameters parameters,
     StudioDraft? nextPrompt,
     required bool Function() targetCurrent,
+    bool suspendSource = false,
+    List<String>? outputs,
+    LocalConditions? composition,
     void Function()? onCommitted,
   }) async {
+    final published = canvas.publishedWorkflow(model.id);
     if (!targetCurrent() ||
         !current ||
         computer.busy ||
         computer.hasJob ||
-        !computer.models.contains(model)) {
+        published == null ||
+        workflowDefinitionVersion(published) !=
+            workflowDefinitionVersion(model)) {
       return false;
     }
-    final persistence = computer.canvas.commitCanvasModel(
+    final persistence = canvas.commitCanvasModel(
       selection: selection,
-      model: model,
+      model: published,
       parameters: parameters,
       prompt: nextPrompt,
+      suspendSource: suspendSource,
+      outputs: outputs,
+      conditions: composition,
     );
     onCommitted?.call();
     await persistence;
@@ -119,8 +200,83 @@ class CanvasModelOperations {
 
   final Ref _ref;
 
-  CanvasModelEdit beginEdit() =>
-      CanvasModelEdit._(_ref, _ref.read(localGenerationProvider));
+  CanvasModelEdit beginEdit() => CanvasModelEdit._(
+    _ref,
+    _ref.read(localGenerationProvider),
+    _ref.read(computerCanvasProvider),
+  );
+
+  /// 先绑定配对及定义，再做可能等待的抽词。已应用的提示词仍留在画布。
+  Future<GenerationOutcome> submitCanvas({
+    required CanvasModelEdit baseline,
+    required bool Function() current,
+    GenerationTask? task,
+    bool agent = false,
+  }) async {
+    final run = task ?? GenerationTask();
+    final computer = baseline.computer;
+    if (!computer.connected) {
+      return run.finish(const GenerationRejected('电脑未连接'));
+    }
+    if (!computer.canPrepareForeground ||
+        _ref.read(imageGenerationNotifierProvider).isBusy) {
+      return run.finish(const GenerationBusy());
+    }
+    if (!current() || !baseline.current || run.cancellationRequested) {
+      return run.finish(const GenerationCancelledBeforeStart());
+    }
+    final draft = baseline.original;
+    if (draft == null) {
+      return run.finish(const GenerationRejected('当前工作流不支持画布操作'));
+    }
+    try {
+      final binding = computer.captureWorkflow(draft.model);
+      var input = baseline.input;
+      bool requestCurrent() => current() && !run.cancellationRequested;
+      if (!agent &&
+          draft.model.canvas?.bindings.containsKey('prompt') == true &&
+          _ref.read(randomPromptModeProvider)) {
+        final prompt = await _ref
+            .read(imageGenerationNotifierProvider.notifier)
+            .generateAndApplyRandomPrompt(
+              model: input.model,
+              current: () =>
+                  requestCurrent() &&
+                  baseline.current &&
+                  _ref.read(randomPromptModeProvider),
+            );
+        if (!requestCurrent()) {
+          return run.finish(const GenerationCancelledBeforeStart());
+        }
+        if (prompt.isEmpty) {
+          return run.finish(const GenerationRejected('抽词没有应用新的提示词'));
+        }
+        input = _ref.read(generationParamsNotifierProvider);
+      }
+      final request = baseline.canvas.prepareCanvas(
+        baseline.flow,
+        input,
+        agent: agent,
+      );
+      final prepared = computer.prepareGeneration(
+        request,
+        workflow: binding,
+        source: GenerationSource.canvas,
+      );
+      return await computer.submitPrepared(
+        prepared,
+        task: run,
+        agent: agent,
+        stillCurrent: current,
+      );
+    } on LibraryUnavailable {
+      return run.finish(const GenerationRejected('当前随机词库不可用'));
+    } on UnsupportedRandomPromptModelException {
+      return run.finish(const GenerationRejected('当前模型没有匹配的随机词库'));
+    } on FormatException catch (error) {
+      return run.finish(GenerationRejected(error.message));
+    }
+  }
 
   Future<CanvasSelectionResult> selectModel({
     required String modelId,
@@ -154,7 +310,7 @@ class CanvasModelOperations {
     }
     final migration = ModelChange.prepare(
       edit.before,
-      LocalWorkflowDraft(model).parameters.withLocks(edit.locks),
+      edit.canvas.previewDraft(model).parameters.withLocks(edit.locks),
     );
     final CreationParameters parameters;
     try {
@@ -188,48 +344,59 @@ class CanvasModelOperations {
         : CanvasSelectionResult.abandoned;
   }
 
-  Future<ModelSwitchOutcome> editCanvasForAgent({
+  CanvasAgentPreparation planCanvasAgentEdit({
+    required CanvasModelEdit baseline,
     required ModelSwitchRequest request,
-    required bool Function() current,
     String? preferredWorkflowId,
     String? positive,
     String? negative,
-    CanvasModelEdit? baseline,
-    void Function(CanvasModelEdit)? onCommitted,
-  }) async {
-    final result = await _applyAgentEdit(
-      edit: baseline ?? beginEdit(),
-      request: request,
-      current: current,
-      preferredWorkflowId: preferredWorkflowId,
-      positive: positive,
-      negative: negative,
-      prepareGeneration: false,
-      onCommitted: onCommitted,
-    );
-    return result.outcome;
-  }
+  }) => _planAgentEdit(
+    edit: baseline,
+    request: request,
+    preferredWorkflowId: preferredWorkflowId,
+    positive: positive,
+    negative: negative,
+  );
 
-  Future<SharedCanvasGeneration?> prepareSharedCanvasGeneration({
+  CanvasAgentPreparation planSharedCanvasGeneration({
+    required CanvasModelEdit baseline,
     required LocalImageModel workflow,
     required Map<String, dynamic> inputs,
-    required bool Function() current,
-    CanvasModelEdit? baseline,
-  }) async {
+    List<String>? outputs,
+    LocalConditions? composition,
+    Set<String> requestedLocked = const {},
+  }) {
     final canvas = workflow.canvas;
-    if (canvas?.operation != 'txt2img' ||
-        inputs.values.any((value) => value is Uint8List || value is Map)) {
-      return null;
+    if (canvas == null || canvas.operation != 'txt2img') {
+      return _reject(
+        'unsupported_target',
+        'The workflow does not generate text on the shared canvas.',
+      );
     }
-    final edit = baseline ?? beginEdit();
-    if (edit.operation != 'txt2img') return null;
-    final positive = inputs[canvas!.bindings['prompt']];
+    if (baseline.operation != 'txt2img' && baseline.operation != 'img2img') {
+      return _reject(
+        'unsupported_target',
+        'The current edit must be closed before using text generation.',
+      );
+    }
+    final positive = inputs[canvas.bindings['prompt']];
     final negative = inputs[canvas.bindings['negative_prompt']];
-    if (positive != null && positive is! String ||
-        negative != null && negative is! String) {
-      return _error('invalid_input', 'Canvas prompt inputs must be strings.');
+    if ((positive != null && positive is! String) ||
+        (negative != null && negative is! String)) {
+      return _reject('invalid_input', 'Canvas prompt inputs must be strings.');
     }
     final bindings = canvas.bindings.values.toSet();
+    if (inputs.entries.any(
+      (entry) =>
+          bindings.contains(entry.key) &&
+          entry.key != canvas.bindings['prompt'] &&
+          entry.key != canvas.bindings['negative_prompt'],
+    )) {
+      return _reject(
+        'invalid_input',
+        'Text generation cannot accept a canvas source image or mask.',
+      );
+    }
     final patch = <String, Object>{
       for (final entry in inputs.entries)
         if (!bindings.contains(entry.key))
@@ -240,40 +407,52 @@ class CanvasModelOperations {
         : patch.remove('creation_mode');
     if (tier != null &&
         (tier is! String || !workflow.creationModes.containsKey(tier))) {
-      return _error('invalid_input', 'Invalid creation_mode.');
+      return _reject('invalid_input', 'Invalid creation_mode.');
     }
-    return _applyAgentEdit(
-      edit: edit,
+    if (outputs != null &&
+        (outputs.isEmpty ||
+            outputs.toSet().length != outputs.length ||
+            outputs.any(
+              (id) => !workflow.outputs.any((field) => field['id'] == id),
+            ))) {
+      return _reject('invalid_input', 'Invalid workflow outputs.');
+    }
+    return _planAgentEdit(
+      edit: baseline,
       request: ModelSwitchRequest(
         modelId: canvas.model,
         tier: tier as String?,
         patch: patch,
+        explicitLocked: requestedLocked,
       ),
-      current: current,
       preferredWorkflowId: workflow.id,
       positive: positive as String?,
       negative: negative as String?,
-      prepareGeneration: true,
+      generate: true,
+      outputs: outputs,
+      composition: composition ?? baseline.composition,
+      expectedDefinition: WorkflowDefinition.fromModel(workflow).revision,
     );
   }
 
-  Future<SharedCanvasGeneration> _applyAgentEdit({
+  CanvasAgentPreparation _planAgentEdit({
     required CanvasModelEdit edit,
     required ModelSwitchRequest request,
-    required bool Function() current,
     required String? preferredWorkflowId,
     required String? positive,
     required String? negative,
-    required bool prepareGeneration,
-    void Function(CanvasModelEdit)? onCommitted,
-  }) async {
-    if (!current() || !edit.current) return _changedTarget();
+    bool generate = false,
+    List<String>? outputs,
+    LocalConditions? composition,
+    String? expectedDefinition,
+  }) {
+    if (!edit.current) return CanvasAgentPreparationRejected(_changedTarget());
     final computer = edit.computer;
     if (computer.busy || computer.hasJob) {
-      return _error('generation_busy', 'Finish the current generation first.');
+      return _reject('generation_busy', 'Finish the current generation first.');
     }
     if (!computer.connected) {
-      return _error(
+      return _reject(
         'computer_offline',
         'Connect the generation computer first.',
       );
@@ -283,16 +462,17 @@ class CanvasModelOperations {
         flow.isUpscale ||
         flow.focusedInpaintEnabled ||
         flow.isOutpaint) {
-      return _error(
+      return _reject(
         'unsupported_target',
         'This canvas operation cannot switch models.',
       );
     }
+
     final selection = request.modelId;
     if (edit.locks.contains('model') &&
         edit.selection != selection &&
         !request.explicitLocked.contains('model')) {
-      return _error(
+      return _reject(
         'model_locked',
         'The current canvas model is locked.',
         details: {
@@ -300,26 +480,52 @@ class CanvasModelOperations {
         },
       );
     }
-    final model = edit
-        ._workflowsFor(selection, preferred: preferredWorkflowId)
-        .singleOrNull;
+    final targetOperation = generate
+        ? 'txt2img'
+        : selection == edit.selection
+        ? edit.operation
+        : edit.canvas.canvasOperation(flow, edit.input, model: selection);
+    final workflowId =
+        preferredWorkflowId ??
+        (selection == edit.selection ? edit.original?.model.id : null);
+    final model = workflowId == null
+        ? edit._workflowsFor(selection).singleOrNull
+        : edit.canvas.publishedWorkflow(workflowId);
     if (model == null ||
+        (model.canvas?.model ?? '#${model.id}') != selection ||
+        (model.canvas?.operation ?? 'txt2img') != targetOperation ||
         (!selection.startsWith('#') && !model.agentRunnable) ||
-        (prepareGeneration && model.id != preferredWorkflowId)) {
-      return _error(
+        (generate && workflowDefinitionVersion(model) != expectedDefinition)) {
+      return _reject(
         'model_unavailable',
         'The model is unavailable for the current operation.',
-        details: {'model': selection, 'operation': edit.operation},
+        details: {'model': selection, 'operation': targetOperation},
       );
     }
-    final destination = LocalWorkflowDraft(model).parameters;
+
+    final destination = edit.canvas.previewDraft(model);
+    final tentativeLocks = requestedModelEditLocks(
+      request,
+      model: edit.selection,
+      locks: edit.locks,
+      requested: request.explicitLocked,
+      previous: edit.before,
+      destination: destination.parameters,
+    );
     final resolved = ModelChange.resolveForAgent(
       edit.before,
-      destination,
+      destination.parameters,
       locks: edit.locks,
-      request: request,
+      request: ModelSwitchRequest(
+        modelId: selection,
+        tier: request.tier,
+        aspect: request.aspect,
+        patch: request.patch,
+        explicitLocked: tentativeLocks,
+      ),
     );
-    if (!resolved.ok) return (outcome: resolved, model: null, request: null);
+    if (!resolved.ok) return CanvasAgentPreparationRejected(resolved);
+
     StudioDraft? nextPrompt;
     if (positive != null || negative != null) {
       final prompts = _ref.read(canvasPromptProvider.notifier);
@@ -338,7 +544,7 @@ class CanvasModelOperations {
         },
       );
       if (check.violation case final violation?) {
-        return _error(
+        return _reject(
           'locked_terms_violation',
           violation.describe(),
           details: {
@@ -351,57 +557,161 @@ class CanvasModelOperations {
       }
       nextPrompt = check.draft;
     }
+
     final parameters = resolved.parameters!;
-    LocalWorkflowRequest? snapshot;
-    if (prepareGeneration) {
+    final switchesToTextOnly = generate && edit.operation == 'img2img';
+    ComputerWorkflowTarget? binding;
+    if (generate) {
       try {
-        snapshot = computer.canvas
-            .previewCanvasGeneration(
-              workflow: flow,
-              params: edit.input,
-              model: model,
-              selection: selection,
-              parameters: parameters,
-              prompt: nextPrompt,
-            )
-            .forAgent(model);
+        binding = computer.captureWorkflow(model);
+        edit.canvas.previewCanvasGeneration(
+          workflow: switchesToTextOnly
+              ? flow.copyWith(sourceSuspended: true)
+              : flow,
+          params: edit.input,
+          model: model,
+          selection: selection,
+          parameters: parameters,
+          prompt: nextPrompt,
+          outputs: outputs,
+          composition: composition,
+        );
       } on FormatException catch (error) {
-        return _error('invalid_input', error.message);
+        return _reject('invalid_input', error.message);
       }
     }
-    final applied = await edit._commit(
-      selection: selection,
+
+    return PreparedCanvasAgentEdit._(
+      baseline: edit,
       model: model,
-      parameters: parameters,
-      nextPrompt: nextPrompt,
-      targetCurrent: current,
-      onCommitted: onCommitted == null ? null : () => onCommitted(beginEdit()),
-    );
-    if (!applied) return _changedTarget();
-    return (
+      modelId: selection,
+      lockedChanges: changedModelEditLocks(
+        tentativeLocks,
+        previousModel: edit.selection,
+        nextModel: selection,
+        previous: edit.before,
+        next: parameters,
+      ),
+      switchesToTextOnly: switchesToTextOnly,
       outcome: ModelSwitchOutcome.ok(
         modelId: selection,
         workflowId: model.id,
         parameters: parameters,
         autoAdjusted: resolved.autoAdjusted,
       ),
-      model: model,
-      request: snapshot,
+      prompt: nextPrompt,
+      generate: generate,
+      outputs: outputs == null ? null : List.unmodifiable(outputs),
+      binding: binding,
+      destinationRevision: destination.revision,
+      composition: composition?.frozen(),
     );
   }
 
-  SharedCanvasGeneration _changedTarget() => _error(
+  Future<CanvasAgentApplication> applyPreparedCanvasEdit(
+    PreparedCanvasAgentEdit plan, {
+    required bool Function() current,
+    Set<String> approvedLocked = const {},
+    bool approveTextOnly = false,
+    void Function(CanvasModelEdit)? onCommitted,
+  }) async {
+    if (plan._consumed ||
+        !current() ||
+        !plan.baseline.current ||
+        plan.baseline.canvas.previewDraft(plan.model).revision !=
+            plan._destinationRevision) {
+      return CanvasAgentApplicationRejected(_changedTarget());
+    }
+    if (!const SetEquality<String>().equals(
+          approvedLocked,
+          plan.lockedChanges.keys.toSet(),
+        ) ||
+        (plan.switchesToTextOnly && !approveTextOnly)) {
+      return CanvasAgentApplicationRejected(
+        ModelSwitchOutcome.error(
+          'confirmation_required',
+          'This canvas edit needs approval for the displayed changes.',
+          details: {'locked': plan.lockedChanges.keys.toList()},
+        ),
+      );
+    }
+    final edit = plan.baseline;
+    PreparedComputerGeneration? prepared;
+    FormatException? generationFailure;
+    if (plan._binding case final binding?) {
+      try {
+        edit.computer.checkWorkflow(binding);
+        if (binding.model.operationVersion != null) {
+          await edit.computer.confirmPublishedWorkflow(
+            binding,
+            agent: true,
+            conditions: plan.composition!,
+          );
+        }
+      } on FormatException catch (error) {
+        return CanvasAgentApplicationRejected(
+          ModelSwitchOutcome.error('target_changed', error.message),
+        );
+      }
+    }
+    if (plan._consumed ||
+        !current() ||
+        !edit.current ||
+        edit.canvas.previewDraft(plan.model).revision !=
+            plan._destinationRevision) {
+      return CanvasAgentApplicationRejected(_changedTarget());
+    }
+    plan._consumed = true;
+    final applied = await edit._commit(
+      selection: plan.modelId,
+      model: plan.model,
+      parameters: plan._outcome.parameters!,
+      nextPrompt: plan._prompt,
+      suspendSource: plan.switchesToTextOnly,
+      outputs: plan._outputs,
+      composition: plan.composition,
+      targetCurrent: current,
+      onCommitted: () {
+        final committed = beginEdit();
+        if (plan._generate) {
+          try {
+            final request = committed.canvas.prepareCanvas(
+              committed.flow,
+              committed.input,
+              agent: true,
+            );
+            prepared = committed.computer.prepareGeneration(
+              request,
+              workflow: plan._binding!,
+              source: GenerationSource.canvas,
+            );
+          } on FormatException catch (error) {
+            generationFailure = error;
+          }
+        }
+        onCommitted?.call(committed);
+      },
+    );
+    if (!applied) return CanvasAgentApplicationRejected(_changedTarget());
+    if (!plan._generate) return CanvasAgentEditApplied(plan._outcome);
+    if (generationFailure case final error?) {
+      return CanvasAgentApplicationRejected(
+        ModelSwitchOutcome.error('invalid_input', error.message),
+      );
+    }
+    return CanvasAgentGenerationReady(plan._outcome, prepared!);
+  }
+
+  ModelSwitchOutcome _changedTarget() => ModelSwitchOutcome.error(
     'target_changed',
     'The current canvas changed before the model edit was applied.',
   );
 
-  SharedCanvasGeneration _error(
+  CanvasAgentPreparationRejected _reject(
     String code,
     String message, {
     Map<String, Object?> details = const {},
-  }) => (
-    outcome: ModelSwitchOutcome.error(code, message, details: details),
-    model: null,
-    request: null,
+  }) => CanvasAgentPreparationRejected(
+    ModelSwitchOutcome.error(code, message, details: details),
   );
 }

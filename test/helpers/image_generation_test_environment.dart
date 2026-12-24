@@ -48,7 +48,9 @@ Future<void> pollUntil(bool Function() condition, {String? reason}) async {
 
 class ReferenceWorkflowComputer extends LocalGenerationController {
   ReferenceWorkflowComputer(super.ref, {this.generating = false}) {
-    unawaited(canvas.selectCanvas('dasiwa-moss-twilightkiss'));
+    scheduleMicrotask(() {
+      unawaited(canvas.selectCanvas('dasiwa-moss-twilightkiss'));
+    });
   }
 
   final bool generating;
@@ -101,4 +103,38 @@ class ReferenceWorkflowComputer extends LocalGenerationController {
 
   @override
   Future<void> persistCanvasSelection(String value) async {}
+}
+
+mixin FixtureComputerConnection on LocalGenerationController {
+  LocalImageApi? _fixtureApi;
+
+  @override
+  String? get pairingTarget => super.pairingTarget ?? 'fixture';
+
+  @override
+  String get target => pairingTarget!;
+
+  @override
+  ComputerWorkflowTarget captureWorkflow(LocalImageModel model) {
+    if (super.pairingTarget != null) return super.captureWorkflow(model);
+    return ComputerWorkflowTarget.forTesting(
+      target,
+      _fixtureApi ??= LocalImageApi('http://127.0.0.1:9', 'fixture'),
+      model,
+    );
+  }
+
+  @override
+  void checkWorkflow(ComputerWorkflowTarget workflow) {
+    if (super.pairingTarget != null) return super.checkWorkflow(workflow);
+    if (workflow.pairing != target || !models.contains(workflow.model)) {
+      throw const FormatException('测试工作流已变化');
+    }
+  }
+
+  @override
+  void dispose() {
+    _fixtureApi?.close();
+    super.dispose();
+  }
 }

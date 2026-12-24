@@ -61,7 +61,7 @@ class _PrecisionState extends State<_Precision> {
   bool fixedSeed = false;
   String? focusedField;
   ColorScheme get colors => Theme.of(context).colorScheme;
-  bool get canResize => !draft.fixedSize && !draft.locks.contains('ratio');
+  bool get canResize => draft.showsResolution && !draft.locks.contains('ratio');
 
   @override
   void initState() {
@@ -106,9 +106,10 @@ class _PrecisionState extends State<_Precision> {
     FocusScope.of(context).unfocus();
     final changes = {
       for (final entry in source.entries)
-        if (!{'batch_size'}.contains(entry.key) &&
-            !draft.locks.contains(CreationParameters.lockFor(entry.key)) &&
-            !(draft.fixedSize &&
+        if (entry.key != 'batch_size' &&
+            draft.fields.containsKey(entry.key) &&
+            !draft.locks.contains(draft.lockKey(entry.key)) &&
+            !(!draft.showsResolution &&
                 CreationParameters.dimensions.contains(entry.key)))
           entry.key: entry.value,
     };
@@ -128,7 +129,7 @@ class _PrecisionState extends State<_Precision> {
     if (!form.currentState!.validate()) return;
     final changes = <String, Object>{
       for (final id in edits.keys)
-        if (!draft.locks.contains(CreationParameters.lockFor(id)) &&
+        if (!draft.locks.contains(draft.lockKey(id)) &&
             read(id) != draft.values[id])
           id: read(id)!,
     };
@@ -138,7 +139,7 @@ class _PrecisionState extends State<_Precision> {
   Widget field(String id) {
     final l = context.l10n;
     final f = draft.fields[id]!;
-    final lock = CreationParameters.lockFor(id);
+    final lock = draft.lockKey(id);
     final locked = draft.locks.contains(lock);
     final dimension = CreationParameters.dimensions.contains(id);
     final numeric = f['type'] == 'integer' || f['type'] == 'number';
@@ -661,10 +662,11 @@ class _PrecisionState extends State<_Precision> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final w = draft.fixedSize ? null : read('width') as int?;
-    final h = draft.fixedSize ? null : read('height') as int?;
+    final w = draft.showsResolution ? read('width') as int? : null;
+    final h = draft.showsResolution ? read('height') as int? : null;
     final invalid =
-        !draft.fixedSize && (w == null || h == null || !draft.validSize(w, h));
+        draft.showsResolution &&
+        (w == null || h == null || !draft.validSize(w, h));
     final fields = draft.fields.keys.where(
       (id) => !{'seed', 'width', 'height', 'batch_size'}.contains(id),
     );
@@ -686,7 +688,7 @@ class _PrecisionState extends State<_Precision> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (!draft.fixedSize) resolution(w, h, invalid),
+                if (draft.showsResolution) resolution(w, h, invalid),
                 if (draft.fields.containsKey('seed')) seedOptions(),
                 if (fields.isNotEmpty)
                   group(l.creation_advanced, [

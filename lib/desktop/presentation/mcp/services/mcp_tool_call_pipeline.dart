@@ -138,9 +138,12 @@ class LauncherMcpToolExecutor implements McpToolExecutor {
       }
       final rawResult = await tool.execute(
         request.callId,
-        Map<String, dynamic>.from(args)
-          ..remove('include_display_file')
-          ..remove('include_display_url'),
+        args.containsKey('include_display_file') ||
+                args.containsKey('include_display_url')
+            ? (Map<String, dynamic>.from(args)
+                ..remove('include_display_file')
+                ..remove('include_display_url'))
+            : args,
         request.signal,
       );
       throwIfAborted(request.signal);

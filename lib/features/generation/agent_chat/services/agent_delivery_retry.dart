@@ -5,12 +5,23 @@ import '../../../agent/agent_chat/services/defined_agent_tool.dart';
 
 class AgentDeliveryAttempt {
   AgentDeliveryAttempt({
-    required this.sessionId,
-    required this.pairingTarget,
+    required String sessionId,
+    required String pairingTarget,
     required String callId,
     required Iterable<String> resources,
-  }) : deliveryId = jsonEncode([sessionId, callId]),
-       resources = List.unmodifiable(resources);
+  }) : this.restore(
+         sessionId: sessionId,
+         pairingTarget: pairingTarget,
+         deliveryId: jsonEncode([sessionId, callId]),
+         resources: resources,
+       );
+
+  AgentDeliveryAttempt.restore({
+    required this.sessionId,
+    required this.pairingTarget,
+    required this.deliveryId,
+    required Iterable<String> resources,
+  }) : resources = List.unmodifiable(resources);
 
   final String sessionId;
   final String pairingTarget;
@@ -24,7 +35,24 @@ class AgentDeliveryAttempt {
   };
 }
 
-/// 交付失败记录跨工具注册表重建保留，由原会话的同一工具重新执行。
+AgentToolResult deliveryFailureResult(
+  AgentDeliveryAttempt attempt,
+  AgentToolResult result, {
+  Map<String, dynamic> extra = const {},
+}) {
+  final details = result.details;
+  if (!result.isError || details is! Map<String, dynamic>) return result;
+  final code = details['code'];
+  if (code == 'computer_pairing_invalid') return result;
+  return agentToolError(
+    code as String,
+    '${details['message']} Retry delivery with retry_delivery_id in this '
+    'conversation. Do not run the workflow again.',
+    details: {...details, ...attempt.retryDetails, ...extra},
+  );
+}
+
+/// 在当前应用进程保留交付附带的素材，持久重试记录由电脑任务层管理。
 class AgentDeliveryRetryStore<T extends AgentDeliveryAttempt> {
   final _pending = <(String, String), T>{};
 
@@ -55,23 +83,5 @@ class AgentDeliveryRetryStore<T extends AgentDeliveryAttempt> {
 
   void forget(T attempt) {
     _pending.remove((attempt.sessionId, attempt.deliveryId));
-  }
-
-  AgentToolResult recordFailure(T attempt, AgentToolResult result) {
-    final details = result.details;
-    if (!result.isError || details is! Map<String, dynamic>) return result;
-    final code = details['code'];
-    if (code != 'image_save_failed' &&
-        code != 'computer_request_failed' &&
-        code != 'computer_unavailable') {
-      return result;
-    }
-    retain(attempt);
-    return agentToolError(
-      code as String,
-      '${details['message']} Retry delivery with retry_delivery_id in this '
-      'conversation. Do not run the workflow again.',
-      details: {...details, ...attempt.retryDetails},
-    );
   }
 }

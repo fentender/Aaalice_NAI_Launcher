@@ -8,8 +8,128 @@ import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_stat
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_prepared_file_targets.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_tool_permission_controller.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_tool_registry_builder.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/defined_agent_tool.dart';
 
 void main() {
+  test(
+    'planned approval is bound to one call and target even in full access',
+    () async {
+      final approvals = <AgentToolApprovalRequest>[];
+      final controller = AgentToolPermissionController(
+        auditSink: MemoryAgentAuditSink(),
+        estimateAnlas: (_, _) async => null,
+        describeFileTargets: (_, _) => const [],
+        chargeConfirmThreshold: () => null,
+        onApprovalChanged: (request) {
+          if (request != null) approvals.add(request);
+        },
+        isMounted: () => true,
+      );
+      addTearDown(controller.dispose);
+      var version = 1;
+      final written = <int>[];
+      final tool = DefinedAgentTool(
+        name: 'update_generation_target',
+        description: 'Edit the test target.',
+        label: 'Edit target',
+        parameters: const {'type': 'object'},
+        plan: (_, args, _) {
+          final target = version;
+          final value = args['seed'] as int;
+          return AgentToolPlan(
+            current: () => version == target,
+            approvalArgs: {'target_version': target, 'locked_seed': value},
+            execute: (_, _) async {
+              written.add(value);
+              return agentToolJsonResult({'ok': true});
+            },
+          );
+        },
+      );
+      const name = 'update_generation_target';
+      controller.configure(
+        AgentToolRegistry(
+          tools: [tool],
+          catalog: AgentToolPermissionCatalog(
+            toolNames: const [name],
+            descriptors: [describeAgentToolPermission(name)],
+          ),
+          policy: agentPermissionPolicy(safeMode: false, fullAccess: true),
+        ),
+      );
+      Future<BeforeToolCallResult?> authorize(Map<String, dynamic> args) {
+        final call = ToolCallContent(
+          id: 'model-reused-id',
+          name: name,
+          arguments: args,
+        );
+        return controller.beforeToolCall(
+          BeforeToolCallContext(
+            assistantMessage: AssistantMessage(
+              content: [call],
+              stopReason: StopReason.toolUse,
+            ),
+            toolCall: call,
+            args: args,
+            context: AgentContext(
+              systemPrompt: '',
+              messages: const [],
+              tools: [tool],
+            ),
+          ),
+          null,
+        );
+      }
+
+      final firstArgs = tool.prepareArguments({'seed': 12});
+      final secondArgs = tool.prepareArguments({'seed': 42});
+      final first = authorize(firstArgs);
+      await pumpEventQueue();
+      final second = authorize(secondArgs);
+      await pumpEventQueue();
+      expect(approvals[0].responseId, isNot(approvals[1].responseId));
+      expect(
+        controller.resolveApproval(approvals[0].responseId, true),
+        isFalse,
+      );
+      expect(controller.resolveApproval(approvals[1].responseId, true), isTrue);
+      expect((await first)?.block, isTrue);
+      expect(await second, isNull);
+      expect(
+        (await tool.execute('model-reused-id', firstArgs)).isError,
+        isTrue,
+      );
+      expect(
+        (await tool.execute('model-reused-id', Map.of(secondArgs))).isError,
+        isTrue,
+      );
+      expect(
+        (await tool.execute('model-reused-id', secondArgs)).isError,
+        isFalse,
+      );
+      expect(
+        (await tool.execute('model-reused-id', secondArgs)).isError,
+        isTrue,
+      );
+      expect(written, [42]);
+
+      final thirdArgs = tool.prepareArguments({'seed': 99});
+      final third = authorize(thirdArgs);
+      await pumpEventQueue();
+      expect(
+        controller.resolveApproval(approvals.last.responseId, true),
+        isTrue,
+      );
+      expect(await third, isNull);
+      version++;
+      expect(
+        (await tool.execute('model-reused-id', thirdArgs)).isError,
+        isTrue,
+      );
+      expect(written, [42]);
+    },
+  );
+
   test(
     'ask mode permits read-only image interrogation without approval',
     () async {

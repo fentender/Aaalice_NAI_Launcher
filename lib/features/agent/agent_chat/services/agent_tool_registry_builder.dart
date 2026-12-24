@@ -38,7 +38,7 @@ import 'image_resource_action_toolbox.dart';
 import '../../../generation/agent_chat/services/image_upscale_toolbox.dart';
 import 'image_presentation_toolbox.dart';
 import '../../../generation/agent_chat/services/local_generation_toolbox.dart';
-import '../../../generation/agent_chat/services/agent_delivery_retry.dart';
+import '../../../generation/providers/generation/local_generation_controller.dart';
 import '../../../prompt/agent_chat/services/prompt_toolbox.dart';
 import 'skill_toolbox.dart';
 import '../../../queue/agent_chat/services/queue_toolbox.dart';
@@ -110,24 +110,21 @@ class AgentToolRegistryBuilder {
   final List<Message> Function() _messages;
   final AgentUserQuestionController _questionController;
   final ImageResourceExportPreparer? _prepareImageExport;
-  final _deliveries = AgentDeliveryRetryStore<AgentDeliveryAttempt>();
 
   /// 跨 build() 保留：权限模式切换不该抹掉本会话已经看过的图。
   final AgentImageObservationLedger _observationLedger;
 
   void retainDeliveryTarget(String? target) {
-    _deliveries.retainTarget(target);
     _imageUpscaleToolbox?.retainDeliveryTarget(target);
   }
 
   void forgetDeliverySession(String sessionId) {
-    _deliveries.forgetSession(sessionId);
     _imageUpscaleToolbox?.forgetDeliverySession(sessionId);
   }
 
-  void _forgetDeliveryTarget(String target) {
-    _deliveries.forgetTarget(target);
+  Future<void> _forgetDeliveryTarget(String target) async {
     _imageUpscaleToolbox?.forgetDeliveryTarget(target);
+    await _ref.read(localGenerationProvider).invalidateAgentTarget(target);
   }
 
   AgentToolRegistry build({
@@ -249,7 +246,6 @@ class AgentToolRegistryBuilder {
           readAttachedImage: readAttachedImage,
           readContract: readContract,
           activeSessionId: _activeSessionId,
-          deliveries: _deliveries,
           onPairingRejected: _forgetDeliveryTarget,
           useSharedCanvas: !artwork,
         ).tools(),

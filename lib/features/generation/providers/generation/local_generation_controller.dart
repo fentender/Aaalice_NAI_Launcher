@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -12,19 +11,18 @@ import 'package:hive_ce/hive.dart' show HiveError;
 
 import '../../../../core/services/file_export_service.dart';
 import '../../../../infrastructure/storage/secure_storage_service.dart';
-import '../../../prompt/application/studio_library.dart';
+import '../../../../infrastructure/storage/secure_storage_unavailable_exception.dart';
 import '../../../library/data/services/metadata/comfy_generation_metadata.dart';
 import '../../../../infrastructure/gateway/image_peer.dart';
 import '../../../../infrastructure/gateway/local_image_api.dart';
 import '../../../../infrastructure/gateway/local_composition.dart';
 import '../../../../infrastructure/gateway/local_model_resource.dart';
 import '../../../library/services/generation_history_storage_service.dart';
-import '../../data/models/image/image_params.dart';
 import '../image_generation_provider.dart';
-import '../../../prompt/providers/prompt_config_provider.dart';
-import '../../../creation/application/image_workflow_controller.dart';
+import '../../../model_catalog/workflow_definition.dart';
 import '../../../library/data/services/metadata/unified_metadata_parser.dart';
 import 'computer_connection.dart';
+import 'computer_agent_jobs.dart';
 import 'computer_job.dart';
 import 'computer_delivery.dart';
 import 'local_workflow_draft.dart';
@@ -76,6 +74,44 @@ typedef LocalVideoOutput = ({String resource, String filename});
 typedef ComputerSettlement =
     Future<void> Function(String owner, GenerationOutcome outcome);
 
+enum GenerationSource { canvas, artwork, queue }
+
+/// 持久配对身份用于恢复，连接对象只验证本次尚未发送的操作。
+final class ComputerWorkflowTarget {
+  ComputerWorkflowTarget._(this.pairing, this._api, this.model)
+    : revision = WorkflowDefinition.fromModel(model).revision;
+
+  final String pairing;
+  final LocalImageApi _api;
+  final LocalImageModel model;
+  final String revision;
+
+  @visibleForTesting
+  ComputerWorkflowTarget.forTesting(
+    String pairing,
+    LocalImageApi api,
+    LocalImageModel model,
+  ) : this._(pairing, api, model);
+}
+
+final class PreparedComputerGeneration {
+  PreparedComputerGeneration._(
+    this.workflow,
+    this.source,
+    this.request,
+    this.origin,
+    this._sourceResource,
+  );
+
+  final id = LocalImageApi.newRequestId();
+  final ComputerWorkflowTarget workflow;
+  final GenerationSource source;
+  final LocalWorkflowRequest request;
+  final LocalImageOrigin? origin;
+  final String? _sourceResource;
+  bool _claimed = false;
+}
+
 GenerationOutcome localGenerationFallbackOutcome({
   required String? jobId,
   required LocalPhase phase,
@@ -95,17 +131,17 @@ class LocalGenerationController extends ChangeNotifier {
   LocalGenerationController(this._ref);
 
   final Ref _ref;
-  late final canvas = ComputerCanvas(
-    _ref,
-    models: () => models,
-    choices: () => canvasChoices,
-    connected: () => connected,
-    hasForegroundWork: () => busy || hasJob || restoringConnection,
-    persistSelection: persistCanvasSelection,
-    onChanged: notifyListeners,
-  );
+  ComputerCanvas? _observedCanvas;
+  ComputerCanvas get canvas {
+    if (_observedCanvas case final current?) return current;
+    final current = _ref.read(computerCanvasProvider);
+    current.addListener(notifyListeners);
+    return _observedCanvas = current;
+  }
+
   late final _connection = ComputerConnection(() => _storage);
-  late final _job = ComputerJob(_storage);
+  late final _agentJobs = ComputerAgentJobs(_storage);
+  late final _job = ComputerJob(_storage, _agentJobs);
   late final _delivery = ComputerDelivery(
     _connection,
     (images, {source, batchId}) => _ref
@@ -164,7 +200,11 @@ class LocalGenerationController extends ChangeNotifier {
   List<LocalModelResource> get registry =>
       _connection.activeCatalog?.registry ?? const [];
   bool get connected => _api != null;
+  Object? get agentConnectionIdentity => _api;
   bool get restoringConnection => _restoring != null;
+  bool get _foregroundBlocked =>
+      busy || hasJob || restoringConnection || _job.submittingAgent;
+  bool get canPrepareForeground => connected && !_foregroundBlocked;
   Map<String, List<Object>> get results => _results;
   bool get hasJob => _job.pending;
   String? get creationTask => _job.origin?.project;
@@ -177,7 +217,6 @@ class LocalGenerationController extends ChangeNotifier {
   Map<String, String> get canvasChoices =>
       _connection.activeCatalog?.choices ?? const {};
 
-  @protected
   Future<void> persistCanvasSelection(String selection) =>
       _storage.write(ComputerCanvas.selectionStorageKey, selection);
 
@@ -191,6 +230,7 @@ class LocalGenerationController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _observedCanvas?.removeListener(notifyListeners);
     _connection.close();
     super.dispose();
   }
@@ -237,20 +277,16 @@ class LocalGenerationController extends ChangeNotifier {
 
   Future<void> connect(String address, String code) async {
     if (_restoring case final restoring?) await restoring;
-    if (busy || hasJob || _job.submittingAgent) return;
+    if (_foregroundBlocked) return;
     await _run(LocalPhase.connecting, () async {
-      final changed = await _connection.connect(address, code);
+      await _connection.connect(address, code);
       _resetCatalog();
-      if (changed) {
-        canvas.resetWorkflowPreferences();
-        await _job.useAgentTarget(target);
-      }
       _setPhase(LocalPhase.idle);
     });
   }
 
   Future<void> refresh() async {
-    if (busy || hasJob || _job.submittingAgent || !connected) return;
+    if (!canPrepareForeground) return;
     await _run(LocalPhase.connecting, () async {
       await _connection.refresh();
       canvas.reconcileCatalog();
@@ -258,148 +294,270 @@ class LocalGenerationController extends ChangeNotifier {
     });
   }
 
-  // 电脑任务独立于页面生命周期，以网关返回的终态结束。
-  Future<GenerationOutcome> generateCanvas(
-    ImageWorkflowState workflow,
-    ImageParams params, {
-    GenerationTask? task,
-    bool agent = false,
-  }) => _submit(
-    () async {
-      final operation = canvas.canvasOperation(workflow, params);
-      final draft = canvas.canvasDraft(operation);
-      if (draft == null) throw FormatException(operation);
-      if (!agent &&
-          draft.model.canvas?.bindings.containsKey('prompt') == true &&
-          _ref.read(randomPromptModeProvider)) {
-        final initialWorkflow = _ref.read(imageWorkflowControllerProvider);
-        final initialParams = _ref.read(generationParamsNotifierProvider);
-        final initialSelection = canvas.selection;
-        final initialValues = draft.parameters.encode();
-        final String prompt;
-        try {
-          prompt = await _ref
-              .read(imageGenerationNotifierProvider.notifier)
-              .generateAndApplyRandomPrompt(
-                model: params.model,
-                current: () =>
-                    task?.cancellationRequested != true &&
-                    _ref.read(imageWorkflowControllerProvider) ==
-                        initialWorkflow &&
-                    identical(
-                      _ref.read(generationParamsNotifierProvider),
-                      initialParams,
-                    ) &&
-                    canvas.selection == initialSelection &&
-                    identical(canvas.canvasDraft(operation), draft) &&
-                    const DeepCollectionEquality().equals(
-                      draft.parameters.encode(),
-                      initialValues,
-                    ) &&
-                    _ref.read(randomPromptModeProvider),
-              );
-        } on LibraryUnavailable {
-          throw const FormatException('当前随机词库不可用');
-        } on UnsupportedRandomPromptModelException {
-          throw const FormatException('当前模型没有匹配的随机词库');
+  ComputerWorkflowTarget captureWorkflow(LocalImageModel model) {
+    final api = _api;
+    if (api == null) throw const FormatException('电脑未连接');
+    return ComputerWorkflowTarget._(target, api, model);
+  }
+
+  ComputerWorkflowTarget captureQueuedWorkflow(
+    String pairing,
+    String workflow, {
+    String? revision,
+  }) {
+    if (pairingTarget != pairing || !connected) {
+      throw const FormatException('队列任务需要连接入队时使用的电脑');
+    }
+    final model = models
+        .where((candidate) => candidate.id == workflow)
+        .firstOrNull;
+    if (model == null) throw FormatException('工作流不可用：$workflow');
+    final binding = captureWorkflow(model);
+    if (revision != null && binding.revision != revision) {
+      throw FormatException('队列工作流已变更：$workflow');
+    }
+    return binding;
+  }
+
+  void checkWorkflow(ComputerWorkflowTarget workflow) {
+    _checkConnection(workflow);
+    final current = publishedWorkflow(workflow.model.id);
+    if (current == null ||
+        WorkflowDefinition.fromModel(current).revision != workflow.revision) {
+      throw FormatException('工作流已变更：${workflow.model.id}');
+    }
+  }
+
+  /// 创作业务可查询全量发布定义，手动列表仍使用 models 的投影。
+  LocalImageModel? publishedWorkflow(String id) => _connection
+      .activeCatalog
+      ?.definitions
+      .where((model) => model.id == id)
+      .firstOrNull;
+
+  List<LocalImageModel> get publishedWorkflows =>
+      _connection.activeCatalog?.definitions ?? models;
+
+  void _checkConnection(ComputerWorkflowTarget workflow) {
+    if (pairingTarget != workflow.pairing || !identical(_api, workflow._api)) {
+      throw const FormatException('已更换电脑连接');
+    }
+    _connection.checkCurrent(workflow._api);
+  }
+
+  LocalWorkflowRequest validateManualRequest(
+    LocalWorkflowRequest request,
+    ComputerWorkflowTarget workflow,
+  ) {
+    final definition = WorkflowDefinition.fromModel(workflow.model);
+    final manual = request.forManual(workflow.model);
+    for (final MapEntry(:key, :value) in manual.inputs.entries) {
+      final field = definition.inputs[key]!;
+      bool accepted(Object? input) {
+        if (WorkflowDefinition.mediaTypes.contains(field['type']) &&
+            input is Map &&
+            input['resource'] is String) {
+          return true;
         }
-        if (prompt.isEmpty) {
-          throw const FormatException('抽词没有应用新的提示词');
-        }
-        params = _ref.read(generationParamsNotifierProvider);
+        return WorkflowDefinition.acceptsValue(field, input);
       }
-      return canvas.prepareCanvas(workflow, params);
-    },
-    task: task,
-    agent: agent,
-  );
 
-  Future<GenerationOutcome> generateFromArtwork(
-    LocalWorkflowRequest Function() prepare, {
-    required LocalImageOrigin origin,
-    GenerationTask? task,
+      final count = field['count'] as int?;
+      final valid = count == null
+          ? accepted(value)
+          : value is List && value.length == count && value.every(accepted);
+      if (!valid) throw FormatException('工作流参数不兼容：$key');
+    }
+    if (!manual.outputs.every(definition.outputs.containsKey)) {
+      throw FormatException('工作流输出已变更：${request.workflow}');
+    }
+    return manual;
+  }
+
+  Future<void> confirmPublishedWorkflow(
+    ComputerWorkflowTarget workflow, {
     bool agent = false,
-  }) => _submit(prepare, origin: origin, task: task, agent: agent);
+    LocalConditions conditions = const LocalConditions(),
+  }) async {
+    final catalog = await workflow._api.models();
+    final current = catalog
+        .where((model) => model.id == workflow.model.id)
+        .firstOrNull;
+    _checkConnection(workflow);
+    if (current == null ||
+        (agent && !current.agentRunnable) ||
+        WorkflowDefinition.fromModel(current).revision != workflow.revision) {
+      throw FormatException('工作流已变更：${workflow.model.id}');
+    }
+    _validateComposition(
+      current,
+      current.operationVersion,
+      conditions,
+      catalog,
+      agent: agent,
+    );
+  }
 
-  Future<GenerationOutcome> submitWorkflow(
+  void _validateComposition(
+    LocalImageModel model,
+    LocalOperationVersion? version,
+    LocalConditions conditions,
+    Iterable<LocalImageModel> catalog, {
+    required bool agent,
+  }) {
+    if (model.operationVersion != version &&
+        (version != null || !conditions.isEmpty)) {
+      throw const FormatException('模型操作版本已更新或不可用，请刷新模型能力');
+    }
+    final conflict =
+        conditions.conflict(model.composition, agent: agent) ??
+        upscaleConflict(model, conditions, catalog, agent: agent);
+    if (conflict != null) throw FormatException(conflict);
+  }
+
+  PreparedComputerGeneration prepareGeneration(
     LocalWorkflowRequest request, {
-    required String owner,
-    required ComputerSettlement settle,
-    required ({int count, double interval}) statusRetry,
-    GenerationTask? task,
-  }) => _submit(
-    () => request,
-    association: (id: owner, settle: settle),
-    statusRetry: statusRetry,
-    task: task,
-  );
-
-  Future<GenerationOutcome> _submit(
-    FutureOr<LocalWorkflowRequest> Function() prepare, {
-    ({String id, ComputerSettlement settle})? association,
-    ({int count, double interval})? statusRetry,
+    required ComputerWorkflowTarget workflow,
+    required GenerationSource source,
     LocalImageOrigin? origin,
+  }) {
+    checkWorkflow(workflow);
+    if (request.workflow != workflow.model.id) {
+      throw const FormatException('生成请求与工作流身份不一致');
+    }
+    final canvas = workflow.model.canvas;
+    return PreparedComputerGeneration._(
+      workflow,
+      source,
+      request,
+      origin,
+      request.publishedMedia(
+        canvas?.bindings['image'],
+        _connection.resourceFor,
+      ),
+    );
+  }
+
+  static Object? _freezeInput(Object? value) => switch (value) {
+    final Uint8List bytes => Uint8List.fromList(bytes).asUnmodifiableView(),
+    final List values => List.unmodifiable(values.map(_freezeInput)),
+    final Map<String, dynamic> values => Map<String, dynamic>.unmodifiable(
+      values.map((key, child) => MapEntry(key, _freezeInput(child))),
+    ),
+    _ => value,
+  };
+
+  static Iterable<String> _resourceIds(Object? value) sync* {
+    switch (value) {
+      case {'resource': final String id}:
+        yield id;
+      case final List values:
+        for (final child in values) {
+          yield* _resourceIds(child);
+        }
+      case final Map values:
+        for (final child in values.values) {
+          yield* _resourceIds(child);
+        }
+    }
+  }
+
+  Future<GenerationOutcome> submitPrepared(
+    PreparedComputerGeneration prepared, {
     GenerationTask? task,
     bool agent = false,
+    bool Function()? stillCurrent,
+    String? owner,
+    ComputerSettlement? settle,
+    ({int count, double interval})? statusRetry,
   }) async {
     final run = task ?? GenerationTask();
-    if (busy || hasJob || _job.submittingAgent) {
+    if (_foregroundBlocked) {
       return run.finish(const GenerationBusy());
     }
     if (!connected) return run.finish(const GenerationRejected('电脑未连接'));
+    if (prepared._claimed) {
+      return run.finish(const GenerationRejected('生成请求已提交'));
+    }
+    final association = owner == null ? null : (id: owner, settle: settle!);
+    final binding = prepared.workflow;
+    void ensureCurrent() {
+      checkWorkflow(binding);
+      if (stillCurrent?.call() == false) throw const FormatException('创作目标已变更');
+    }
+
+    prepared._claimed = true;
     return _execute(run, association, () async {
       if (run.cancellationRequested) return false;
+      ensureCurrent();
       _results = const {};
-      final request = await prepare();
+      final request = agent
+          ? prepared.request.forAgent(binding.model)
+          : validateManualRequest(prepared.request, binding);
+      _validateComposition(
+        binding.model,
+        request.version,
+        request.conditions,
+        publishedWorkflows,
+        agent: agent,
+      );
+      await _agentJobs.checkResources(
+        binding.pairing,
+        _resourceIds([request.inputs, request.conditions.toJson()]).toSet(),
+      );
+      await confirmPublishedWorkflow(
+        binding,
+        agent: agent,
+        conditions: request.conditions,
+      );
+      ensureCurrent();
       if (run.cancellationRequested) return false;
-      final model = models.where((m) => m.id == request.workflow).firstOrNull;
-      if (model == null ||
-          (request.version != null &&
-              model.operationVersion != request.version)) {
-        throw const FormatException('模型操作版本已更新或不可用，请刷新模型能力');
-      }
-      final conflict =
-          request.conditions.conflict(model.composition, agent: agent) ??
-          upscaleConflict(model, request.conditions, models, agent: agent);
-      if (conflict != null) throw FormatException(conflict);
-      final submission = agent ? request.forAgent(model) : request;
-      final canvas = model.canvas;
+      final canvas = binding.model.canvas;
       final source = canvas?.operation == 'upscale'
-          ? request.inputs[canvas!.bindings['image']] as Uint8List?
+          ? request.inputs[canvas!.bindings['image']]
           : null;
-      final resource = source == null
-          ? null
-          : request.publishedMedia(
-              canvas!.bindings['image'],
-              _connection.resourceFor,
-            );
-      if (origin?.project != null &&
-          request.version != null &&
-          canvas!.operation != 'upscale') {
-        final creations = _ref
-            .read(generationHistoryStorageServiceProvider)
-            .creations;
-        if (creations.enabled) {
-          await creations.saveSubmission(origin!, request, canvas);
-        }
-      }
-      final uploadsImage = _hasInlineImageUpload(request, canvas, resource);
+      final uploadsImage = _hasInlineImageUpload(
+        request,
+        canvas,
+        prepared._sourceResource,
+      );
       if (_uploadingImage != uploadsImage) {
         _uploadingImage = uploadsImage;
         if (_ref.mounted) notifyListeners();
       }
-      return _job.submit(
-        _api!,
-        submission,
-        canvas,
-        association?.id,
-        origin,
-        source == null ? null : _sourceInfo(source),
-        resource,
-        target: target,
-        agent: agent,
-        task: run,
-      );
+      final origin = prepared.origin;
+      final creations =
+          origin?.project != null &&
+              request.version != null &&
+              canvas != null &&
+              canvas.operation != 'upscale'
+          ? _ref.read(generationHistoryStorageServiceProvider).creations
+          : null;
+      try {
+        if (creations?.enabled == true) {
+          await creations!.saveSubmission(origin!, request, canvas!);
+          ensureCurrent();
+        }
+        return await _job.submit(
+          binding._api,
+          request,
+          canvas,
+          owner,
+          origin,
+          source is Uint8List ? _sourceInfo(source) : null,
+          prepared._sourceResource,
+          target: binding.pairing,
+          requestId: prepared.id,
+          agent: agent,
+          task: run,
+          ensureCurrent: ensureCurrent,
+        );
+      } finally {
+        // 已发送或受理不明的组合须保留作品提交记录，供按原任务恢复。
+        if (creations?.enabled == true && _job.id == null) {
+          await creations!.clearSubmission();
+        }
+      }
     }, statusRetry: statusRetry);
   }
 
@@ -589,12 +747,30 @@ class LocalGenerationController extends ChangeNotifier {
     return api;
   }
 
-  Future<List<LocalImageModel>> agentModels() async {
+  Future<({String target, Object connection, List<LocalImageModel> models})>
+  agentCatalog() async {
     final api = await _agentConnection();
-    final models = await api.models();
-    if (api != _api) throw const FormatException('已更换电脑连接');
-    return models.where((model) => model.agentRunnable).toList();
+    final pairing = target;
+    final discovered = await api.models();
+    _connection.checkCurrent(api);
+    return (
+      target: pairing,
+      connection: api,
+      models: discovered.where((model) => model.agentRunnable).toList(),
+    );
   }
+
+  Future<List<LocalImageModel>> agentModels() async =>
+      (await agentCatalog()).models;
+
+  /// 审批或附件读取后核对发现阶段的连接，包括同一配对重新建立的连接。
+  bool isAgentConnectionCurrent(
+    String expectedTarget,
+    Object expectedConnection,
+  ) =>
+      _ref.mounted &&
+      pairingTarget == expectedTarget &&
+      identical(_api, expectedConnection);
 
   Map<String, dynamic>? _sourceInfo(Uint8List bytes) {
     final meta = UnifiedMetadataParser.parseFromImage(bytes).metadata;
@@ -616,31 +792,110 @@ class LocalGenerationController extends ChangeNotifier {
   Future<String> agentSubmit(
     LocalImageModel model,
     Map<String, dynamic> inputs, {
+    required String expectedTarget,
+    required Object expectedConnection,
     List<String>? outputs,
     LocalConditions conditions = const LocalConditions(),
     bool strictMask = false,
-    String? expectedTarget,
-  }) async {
-    final api = await _agentConnection();
-    if (expectedTarget != null && expectedTarget != target) {
+    String? sessionId,
+    bool Function()? stillCurrent,
+  }) {
+    if (!isAgentConnectionCurrent(expectedTarget, expectedConnection)) {
       throw const FormatException('已更换电脑连接');
     }
+    final api = _api!;
+    final binding = ComputerWorkflowTarget._(expectedTarget, api, model);
+    return _submitAgent(
+      binding,
+      inputs,
+      outputs: outputs,
+      conditions: conditions,
+      strictMask: strictMask,
+      sessionId: sessionId,
+      stillCurrent: stillCurrent,
+    );
+  }
+
+  Future<String> agentSubmitPrepared(
+    PreparedComputerGeneration prepared, {
+    String? sessionId,
+    bool Function()? stillCurrent,
+  }) {
+    if (prepared._claimed) throw const FormatException('生成请求已提交');
+    checkWorkflow(prepared.workflow);
+    prepared._claimed = true;
+    final request = prepared.request.forAgent(prepared.workflow.model);
+    _validateComposition(
+      prepared.workflow.model,
+      request.version,
+      request.conditions,
+      publishedWorkflows,
+      agent: true,
+    );
+    return _submitAgent(
+      prepared.workflow,
+      request.inputs,
+      outputs: request.outputs,
+      conditions: request.conditions,
+      requestId: prepared.id,
+      strictMask: request.strictMask,
+      sessionId: sessionId,
+      stillCurrent: stillCurrent,
+      sourceResource: prepared._sourceResource,
+    );
+  }
+
+  Future<String> _submitAgent(
+    ComputerWorkflowTarget binding,
+    Map<String, dynamic> inputs, {
+    List<String>? outputs,
+    String? sessionId,
+    bool Function()? stillCurrent,
+    String? requestId,
+    bool strictMask = false,
+    LocalConditions conditions = const LocalConditions(),
+    String? sourceResource,
+  }) async {
+    final api = binding._api;
+    final model = binding.model;
+    void ensureCurrent() {
+      _checkConnection(binding);
+      if (stillCurrent?.call() == false) {
+        throw const FormatException('创作目标已变更');
+      }
+    }
+
+    ensureCurrent();
     if (busy || hasJob) {
       throw const FormatException('Finish the pending local generation first.');
     }
     final canvas = model.canvas;
-    final data = {...inputs};
+    final data = inputs.map((key, value) => MapEntry(key, _freezeInput(value)));
+    final composition = conditions.frozen();
+    final selected = outputs == null
+        ? null
+        : List<String>.unmodifiable(outputs);
+    await _agentJobs.checkResources(
+      binding.pairing,
+      _resourceIds([data, composition.toJson()]).toSet(),
+    );
+    ensureCurrent();
     Map<String, dynamic>? source;
     if (canvas?.operation == 'upscale') {
       final key = canvas!.bindings['image']!;
       final image = data[key];
       if (image is Uint8List) {
         source = _sourceInfo(image);
-        if (_connection.resourceFor(image) case final resource?) {
+        if ((sourceResource ??
+                _connection.resourceFor(inputs[key] as Uint8List))
+            case final resource?) {
           data[key] = {'resource': resource};
         }
       } else if (image case {'resource': final String id}) {
-        final receipt = _connection.receiptFor(id);
+        final receipt = (await _agentJobs.candidateReceipts(binding.pairing, [
+          id,
+        ]))[id];
+        ensureCurrent();
         if (receipt != null) {
           final meta = ComfyGenerationMetadata.fromReceipt(receipt);
           source =
@@ -659,30 +914,59 @@ class LocalGenerationController extends ChangeNotifier {
         }
       }
     }
-    final id = await _job.submitAgent(
+    if ((canvas?.bindings['image'], sourceResource) case (
+      final String key,
+      final String resource,
+    ) when canvas?.operation != 'upscale') {
+      data[key] = {'resource': resource};
+    }
+    // 重新读取权限和实际工作流定义，附件准备期间的发布变更不能沿用旧定义。
+    await confirmPublishedWorkflow(
+      binding,
+      agent: true,
+      conditions: composition,
+    );
+    ensureCurrent();
+    if (busy || hasJob) {
+      throw const FormatException('Finish the pending local generation first.');
+    }
+    final submission = _job.submitAgent(
       api,
-      target: target,
+      target: binding.pairing,
       model: model.id,
       inputs: data,
+      outputs: selected,
       version: model.operationVersion,
-      conditions: conditions,
-      strictMask: strictMask,
-      outputs: outputs,
+      conditions: composition,
       source: source,
+      sessionId: sessionId,
+      ensureCurrent: ensureCurrent,
+      preparedId: requestId,
+      strictMask: strictMask,
     );
-    _connection.checkCurrent(api);
-    return id;
+    if (_ref.mounted) notifyListeners();
+    try {
+      final id = await submission;
+      _connection.checkCurrent(api);
+      return id;
+    } finally {
+      if (_ref.mounted) notifyListeners();
+    }
   }
 
   Future<Map<String, dynamic>> agentStatus(String id) async {
     final api = await _agentConnection();
-    final jobTarget = target;
-    final (:result, :source) = await _job.agentStatus(
-      api,
-      target: jobTarget,
-      id: id,
-    );
-    _connection.rememberAgentOutputs(api, result, source: source);
+    return _agentStatus(api, target, id);
+  }
+
+  Future<Map<String, dynamic>> _agentStatus(
+    LocalImageApi api,
+    String jobTarget,
+    String id,
+  ) async {
+    _connection.checkCurrent(api);
+    final result = await _job.agentStatus(api, target: jobTarget, id: id);
+    _connection.checkCurrent(api);
     return result;
   }
 
@@ -691,12 +975,19 @@ class LocalGenerationController extends ChangeNotifier {
     Duration wait, {
     required void Function() check,
     required void Function(ComputerProgress) update,
+    String? expectedTarget,
   }) async {
+    check();
+    final api = await _agentConnection();
+    final jobTarget = target;
+    if (expectedTarget != null && expectedTarget != jobTarget) {
+      throw const FormatException('已更换电脑连接');
+    }
     final current = ComputerProgress();
     try {
       while (true) {
         check();
-        final result = await agentStatus(id);
+        final result = await _agentStatus(api, jobTarget, id);
         check();
         if (result['status'] != 'pending' &&
             result['status'] != 'in_progress') {
@@ -717,13 +1008,24 @@ class LocalGenerationController extends ChangeNotifier {
     }
   }
 
-  Future<void> agentCancel(String id) async {
+  Future<void> agentCancel(String id, {String? expectedTarget}) async {
     final api = await _agentConnection();
-    await _job.cancelAgent(api, target: target, id: id);
+    final jobTarget = target;
+    if (expectedTarget != null && expectedTarget != jobTarget) {
+      throw const FormatException('已更换电脑连接');
+    }
+    await _job.cancelAgent(api, target: jobTarget, id: id);
   }
 
-  Future<Uint8List> agentResource(String resource) async =>
-      (await _agentConnection()).resource(resource);
+  Future<Uint8List> agentResource(String resource) async {
+    final api = await _agentConnection();
+    final owner = target;
+    await _agentJobs.checkResources(owner, {resource});
+    _connection.checkCurrent(api);
+    final bytes = await api.resource(resource);
+    _connection.checkCurrent(api);
+    return bytes;
+  }
 
   Future<List<GeneratedImage>> deliverAgentImages(
     List<String> resources, {
@@ -735,13 +1037,60 @@ class LocalGenerationController extends ChangeNotifier {
     if (pairingTarget != expectedTarget) {
       throw const FormatException('已更换电脑连接');
     }
+    final receipts = await _agentJobs.candidateReceipts(
+      expectedTarget,
+      resources,
+    );
+    _connection.checkCurrent(api);
     return _delivery.deliverAgent(
       api,
       resources,
       deliveryId: deliveryId,
       source: source,
+      receipts: receipts,
     );
   }
+
+  Future<void> rememberAgentDelivery({
+    required String sessionId,
+    required String expectedTarget,
+    required String deliveryId,
+    required List<String> resources,
+    Map<String, dynamic> metadata = const {},
+  }) async {
+    if (pairingTarget != expectedTarget) throw const FormatException('已更换电脑连接');
+    final api = _api;
+    if (api == null) throw const FormatException('电脑未连接');
+    await _agentJobs.rememberDelivery(
+      sessionId,
+      expectedTarget,
+      deliveryId,
+      resources,
+      metadata,
+      ensureCurrent: () => _connection.checkCurrent(api),
+    );
+  }
+
+  Future<StoredAgentDelivery?> findAgentDelivery({
+    required String sessionId,
+    required String expectedTarget,
+    required String deliveryId,
+  }) async {
+    if (pairingTarget != expectedTarget) return null;
+    return _agentJobs.findDelivery(sessionId, expectedTarget, deliveryId);
+  }
+
+  Future<void> finishAgentDelivery({
+    required String sessionId,
+    required String expectedTarget,
+    required String deliveryId,
+  }) => _agentJobs.finishDelivery(sessionId, expectedTarget, deliveryId);
+
+  Future<void> forgetAgentSession(String sessionId) =>
+      _agentJobs.forgetSession(sessionId);
+
+  Future<void> invalidateAgentTarget(String expectedTarget) =>
+      _agentJobs.forgetTarget(expectedTarget);
 
   Future<void> saveVideo(LocalVideoOutput video, String dialogTitle) =>
       _run(LocalPhase.saving, () async {
@@ -772,6 +1121,8 @@ class LocalGenerationController extends ChangeNotifier {
       _setPhase(LocalPhase.failed, detail is String ? detail : e.message);
     } on PlatformException catch (e) {
       _setPhase(LocalPhase.failed, e.message);
+    } on SecureStorageUnavailableException catch (e) {
+      _setPhase(LocalPhase.failed, e.toString());
     } on HiveError catch (e) {
       _setPhase(LocalPhase.failed, e.message);
     } on FileSystemException catch (e) {

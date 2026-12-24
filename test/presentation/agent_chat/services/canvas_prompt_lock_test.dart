@@ -40,16 +40,7 @@ class _InMemoryGenerationParamsNotifier extends GenerationParamsNotifier {
 }
 
 class _FakeLocalGenerationController extends LocalGenerationController {
-  _FakeLocalGenerationController(
-    super.ref, {
-    String? selection,
-    Set<String> pinned = const {},
-  }) {
-    if (selection != null) unawaited(canvas.selectCanvas(selection));
-    for (final term in pinned) {
-      canvas.toggleTerm(term);
-    }
-  }
+  _FakeLocalGenerationController(super.ref);
 
   @override
   Future<void> persistCanvasSelection(String selection) async {}
@@ -62,7 +53,6 @@ class _FixedModelCanvasPromptNotifier extends CanvasPromptNotifier {
 
   @override
   String? currentModelKey() => fakeModel;
-
 }
 
 void main() {
@@ -73,7 +63,7 @@ void main() {
     _FixedModelCanvasPromptNotifier Function()? canvasNotifier,
   }) {
     final storage = MemoryLocalStorage();
-    return ProviderContainer(
+    final container = ProviderContainer(
       overrides: [
         localStorageServiceProvider.overrideWithValue(storage),
         generationParamsNotifierProvider.overrideWith(
@@ -82,21 +72,26 @@ void main() {
           ),
         ),
         localGenerationProvider.overrideWith(
-          (ref) => _FakeLocalGenerationController(
-            ref,
-            selection: 'model-a',
-            pinned: pinned,
-          ),
+          _FakeLocalGenerationController.new,
         ),
         if (canvasNotifier != null)
           canvasPromptProvider.overrideWith(canvasNotifier),
       ],
     );
+    final computer =
+        container.read(localGenerationProvider)
+            as _FakeLocalGenerationController;
+    computer.switchModel('model-a');
+    for (final term in pinned) {
+      computer.canvas.toggleTerm(term);
+    }
+    return container;
   }
 
-  AgentTool toolNamed(ProviderContainer container, String name) => PromptToolbox(
-    container.read(_refProvider),
-  ).tools().firstWhere((t) => t.name == name);
+  AgentTool toolNamed(ProviderContainer container, String name) =>
+      PromptToolbox(
+        container.read(_refProvider),
+      ).tools().firstWhere((t) => t.name == name);
 
   test(
     'set_positive_prompt / set_negative_prompt enforce locked terms across modes',
@@ -210,7 +205,10 @@ void main() {
   test(
     'locked groups block append into locked group and report locked_groups',
     () async {
-      final container = makeContainer(prompt: 'street, black coat', negative: '');
+      final container = makeContainer(
+        prompt: 'street, black coat',
+        negative: '',
+      );
       addTearDown(container.dispose);
 
       final library = StudioLibrary(StudioLibrary.template, const [
@@ -222,7 +220,11 @@ void main() {
         ]),
       ]);
       final notifier = container.read(canvasPromptProvider.notifier);
-      final draft = notifier.currentSnapshot().draft.useLibrary(library).toggleGroup(0, 0);
+      final draft = notifier
+          .currentSnapshot()
+          .draft
+          .useLibrary(library)
+          .toggleGroup(0, 0);
       notifier.commit(draft);
 
       // Appending a term classified into the locked outfit group is rejected
@@ -390,10 +392,7 @@ void main() {
       );
 
       // Artwork path via StudioDraft.checkPromptsEdit + fixedTerms
-      final artworkDraft = StudioDraft([
-        'quality, 1girl, silver hair',
-        'ugly',
-      ]);
+      final artworkDraft = StudioDraft(['quality, 1girl, silver hair', 'ugly']);
       final lockedArtwork = artworkDraft.toggle(
         artworkDraft.words.firstWhere((w) => w.label == 'silver hair'),
       );
@@ -432,100 +431,103 @@ void main() {
     },
   );
 
-  testWidgets(
-    'locks survive StudioEditor.canvas unmount/dispose and remount',
-    (tester) async {
-      final storage = MemoryLocalStorage();
-      final input = PromptInputController(
-        prompt: '1girl, red hair',
-        negativePrompt: '',
-      );
-      addTearDown(input.dispose);
-      final library = StudioLibrary(StudioLibrary.template, const [
-        StudioGroup('appearance', '外观', [
-          StudioSectionTerms('人物', ['1girl', 'red hair']),
-        ]),
-      ]);
-      final container = ProviderContainer(
-        overrides: [
-          localStorageServiceProvider.overrideWithValue(storage),
-          generationParamsNotifierProvider.overrideWith(
-            () => _InMemoryGenerationParamsNotifier(
-              const ImageParams(prompt: '1girl, red hair', negativePrompt: ''),
-            ),
-          ),
-          localGenerationProvider.overrideWith(
-            (ref) => _FakeLocalGenerationController(ref, selection: 'model-a'),
-          ),
-          fixedTagsNotifierProvider.overrideWith(FixedTagsNotifier.new),
-          studioLibraryProvider.overrideWith((_, _) async => library),
-        ],
-      );
-      addTearDown(container.dispose);
-
-      Widget host(bool mounted) => UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          locale: const Locale('zh'),
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: Scaffold(
-            body: mounted
-                ? StudioEditor.canvas(
-                    openChat: () {},
-                    canvas: (
-                      visible: true,
-                      keyboardVisible: false,
-                      input: input,
-                      close: () {},
-                      wrapTitle: (child) => child,
-                      workspace: (panel, _) => panel ?? const SizedBox.shrink(),
-                    ),
-                  )
-                : const SizedBox.shrink(),
+  testWidgets('locks survive StudioEditor.canvas unmount/dispose and remount', (
+    tester,
+  ) async {
+    final storage = MemoryLocalStorage();
+    final input = PromptInputController(
+      prompt: '1girl, red hair',
+      negativePrompt: '',
+    );
+    addTearDown(input.dispose);
+    final library = StudioLibrary(StudioLibrary.template, const [
+      StudioGroup('appearance', '外观', [
+        StudioSectionTerms('人物', ['1girl', 'red hair']),
+      ]),
+    ]);
+    final container = ProviderContainer(
+      overrides: [
+        localStorageServiceProvider.overrideWithValue(storage),
+        generationParamsNotifierProvider.overrideWith(
+          () => _InMemoryGenerationParamsNotifier(
+            const ImageParams(prompt: '1girl, red hair', negativePrompt: ''),
           ),
         ),
-      );
+        localGenerationProvider.overrideWith(
+          _FakeLocalGenerationController.new,
+        ),
+        fixedTagsNotifierProvider.overrideWith(FixedTagsNotifier.new),
+        studioLibraryProvider.overrideWith((_, _) async => library),
+      ],
+    );
+    addTearDown(container.dispose);
+    final computer =
+        container.read(localGenerationProvider)
+            as _FakeLocalGenerationController;
+    computer.switchModel('model-a');
 
-      await tester.pumpWidget(host(true));
-      await tester.pump();
+    Widget host(bool mounted) => UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        locale: const Locale('zh'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: Scaffold(
+          body: mounted
+              ? StudioEditor.canvas(
+                  openChat: () {},
+                  canvas: (
+                    visible: true,
+                    keyboardVisible: false,
+                    input: input,
+                    close: () {},
+                    wrapTitle: (child) => child,
+                    workspace: (panel, _) => panel ?? const SizedBox.shrink(),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+      ),
+    );
 
-      // Lock "red hair" in shared state (same operation as StudioEditor toggle)
-      final notifier = container.read(canvasPromptProvider.notifier);
-      final current = notifier.currentSnapshot().draft;
-      final redHair = current.words.firstWhere((w) => w.label == 'red hair');
-      notifier.commit(current.toggle(redHair));
-      await tester.pump();
+    await tester.pumpWidget(host(true));
+    await tester.pump();
 
-      // Unmount / dispose StudioEditor.canvas completely
-      await tester.pumpWidget(host(false));
-      await tester.pump();
-      expect(find.byType(StudioEditor), findsNothing);
+    // Lock "red hair" in shared state (same operation as StudioEditor toggle)
+    final notifier = container.read(canvasPromptProvider.notifier);
+    final current = notifier.currentSnapshot().draft;
+    final redHair = current.words.firstWhere((w) => w.label == 'red hair');
+    notifier.commit(current.toggle(redHair));
+    await tester.pump();
 
-      // Lock MUST still be active and enforced by PromptToolbox
-      expect(notifier.lockedSummary().positive, ['red hair']);
-      final rejected = await toolNamed(
-        container,
-        'set_positive_prompt',
-      ).execute('after-dispose', const {'text': '1boy', 'mode': 'replace'});
-      expect(rejected.isError, isTrue);
-      expect(rejected.details['code'], 'locked_terms_violation');
-      expect(rejected.details['locked_terms'], ['red hair']);
+    // Unmount / dispose StudioEditor.canvas completely
+    await tester.pumpWidget(host(false));
+    await tester.pump();
+    expect(find.byType(StudioEditor), findsNothing);
 
-      // Remount StudioEditor.canvas -> lock & prompt remain intact in UI
-      await tester.pumpWidget(host(true));
+    // Lock MUST still be active and enforced by PromptToolbox
+    expect(notifier.lockedSummary().positive, ['red hair']);
+    final rejected = await toolNamed(
+      container,
+      'set_positive_prompt',
+    ).execute('after-dispose', const {'text': '1boy', 'mode': 'replace'});
+    expect(rejected.isError, isTrue);
+    expect(rejected.details['code'], 'locked_terms_violation');
+    expect(rejected.details['locked_terms'], ['red hair']);
+
+    // Remount StudioEditor.canvas -> lock & prompt remain intact in UI
+    await tester.pumpWidget(host(true));
+    await tester.pumpAndSettle();
+    expect(notifier.lockedSummary().positive, ['red hair']);
+    expect(
+      container.read(generationParamsNotifierProvider).prompt,
+      '1girl, red hair',
+    );
+    final lockIcons = find.byIcon(Icons.lock_outline);
+    if (lockIcons.evaluate().isEmpty) {
+      await tester.tap(find.text('外观').first);
       await tester.pumpAndSettle();
-      expect(notifier.lockedSummary().positive, ['red hair']);
-      expect(
-        container.read(generationParamsNotifierProvider).prompt,
-        '1girl, red hair',
-      );
-      final lockIcons = find.byIcon(Icons.lock_outline);
-      if (lockIcons.evaluate().isEmpty) {
-        await tester.tap(find.text('外观').first);
-        await tester.pumpAndSettle();
-      }
-      expect(lockIcons, findsWidgets);
-    },
-  );
+    }
+    expect(lockIcons, findsWidgets);
+  });
 }

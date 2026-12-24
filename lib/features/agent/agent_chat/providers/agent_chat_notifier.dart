@@ -220,7 +220,10 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       imageProjectDirectory: _resolveCurrentImageProjectDirectory,
     );
     if (!ref.mounted) return;
-    final resourceResolver = AgentResourceResolver.withDraftHistory(ref, _supportDir);
+    final resourceResolver = AgentResourceResolver.withDraftHistory(
+      ref,
+      _supportDir,
+    );
     _draftController = AgentChatDraftController(
       resourceStore: resourceDraftStore,
       localStorage: _local,
@@ -1236,6 +1239,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
         !state.sessions.any((session) => session.id == sessionId)) {
       _sessionTargets.remove(sessionId);
       _toolRegistryBuilder.forgetDeliverySession(sessionId);
+      await ref.read(localGenerationProvider).forgetAgentSession(sessionId);
     }
     _refreshRoute();
   }

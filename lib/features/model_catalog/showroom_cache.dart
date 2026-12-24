@@ -121,7 +121,10 @@ class ShowroomCache {
                 entry.value as Map,
               ),
         };
-        final version = (decoded['version'] as String?) ?? '';
+        // 旧快照仅持久化手动可见项。保留离线显示，但联网时需补齐完整目录。
+        final version = decoded['complete_definitions'] == true
+            ? (decoded['version'] as String?) ?? ''
+            : '';
         return CachedCatalogSnapshot(
           version: version,
           models: models,
@@ -147,6 +150,7 @@ class ShowroomCache {
     if (root == null) return;
     final file = File(p.join(root.path, _catalogFileName(peerKey)));
     final payload = jsonEncode({
+      'complete_definitions': true,
       'version': version,
       'models': [for (final m in models) m.toJson()],
       'showcase': showcase,

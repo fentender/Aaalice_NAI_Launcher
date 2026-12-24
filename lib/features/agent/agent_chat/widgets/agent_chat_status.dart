@@ -69,13 +69,13 @@ class AgentChatStatus extends StatelessWidget {
           ),
         if (state.approvalRequest case final request?)
           AgentChatApprovalCard(
-            key: ValueKey(request.toolCallId),
+            key: ValueKey(request.responseId),
             toolName: request.toolName,
             args: request.args,
             estimatedAnlas: request.estimatedAnlas,
             fileTargets: request.fileTargets,
             onResolve: (approved) =>
-                commands.resolveApproval(request.toolCallId, approved),
+                commands.resolveApproval(request.responseId, approved),
           ),
       ],
     );

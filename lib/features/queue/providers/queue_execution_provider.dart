@@ -519,6 +519,11 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       return;
     }
     try {
+      final workflow = computer.captureQueuedWorkflow(
+        snapshot['target'] as String,
+        snapshot['workflow'] as String,
+        revision: snapshot['definitionRevision'] as String?,
+      );
       final request = await decodeComputerQueueSnapshot(
         task.generationSnapshot!,
         blobs,
@@ -530,22 +535,25 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
           computer.hasJob) {
         return;
       }
-      if (!computer.connected || snapshot['target'] != computer.target) {
-        throw const FormatException('已更换电脑连接');
-      }
+      final prepared = computer.prepareGeneration(
+        request,
+        workflow: workflow,
+        source: GenerationSource.queue,
+      );
       if (!await _startExecution(task.id)) return;
       if (computer.busy || computer.hasJob) {
         await pause();
         return;
       }
-      if (!computer.connected || snapshot['target'] != computer.target) {
-        throw const FormatException('已更换电脑连接');
-      }
-      final outcome = await computer.submitWorkflow(
-        request,
+      final outcome = await computer.submitPrepared(
+        prepared,
         owner: task.id,
         settle: _settleComputerTask,
         statusRetry: ref.read(queueStatusRetrySettingsProvider),
+        stillCurrent: () =>
+            !_isDisposed &&
+            _executionRevision == revision &&
+            state.currentTaskId == task.id,
       );
       if (_isDisposed ||
           revision != _executionRevision ||

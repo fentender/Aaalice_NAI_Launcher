@@ -87,7 +87,11 @@ Future<({Uint8List mask, bool strict})?> editStudioImage(
                     ? studioInpaintDraft(pc) == canvas &&
                           ref.read(generationParamsNotifierProvider) == params
                     : model == null ||
-                          matchWorkflow(pc.models, work.selected ?? '', 'inpaint') ==
+                          matchWorkflow(
+                                pc.models,
+                                work.selected ?? '',
+                                'inpaint',
+                              ) ==
                               model),
           ),
         ),
@@ -164,6 +168,21 @@ class _RetouchState extends ConsumerState<_Retouch> {
     final mask = result.maskImage;
     final submit = render;
     render = false;
+    final draft = widget.draft;
+    final parameterSnapshot = parameters;
+    final promptSnapshot = prompt;
+    final strictSnapshot = strict;
+    final editRevision = selectionRevision;
+    final pc = ref.read(localGenerationProvider);
+    ComputerWorkflowTarget? binding;
+    if (submit && draft != null) {
+      try {
+        binding = pc.captureWorkflow(draft.model);
+      } on FormatException catch (error) {
+        AppToast.warning(context, error.message);
+        return false;
+      }
+    }
     if (mask == null || !await InpaintMaskUtils.hasMaskedPixelsAsync(mask)) {
       if (mounted) AppToast.warning(context, l.studio_maskHint);
       return false;
@@ -178,14 +197,20 @@ class _RetouchState extends ConsumerState<_Retouch> {
       AppToast.warning(context, l.studio_originalSize);
       return false;
     }
-    final draft = widget.draft;
+    bool stillCurrent() =>
+        mounted &&
+        widget.current() &&
+        selectionRevision == editRevision &&
+        identical(parameters, parameterSnapshot) &&
+        identical(prompt, promptSnapshot) &&
+        strict == strictSnapshot;
+    if (!stillCurrent()) return false;
     if (draft != null) {
       draft.strictMask = strict;
       draft.applyParameters(parameters!);
     }
     if (!submit) return task == null;
-    final pc = ref.read(localGenerationProvider);
-    if (!pc.connected || pc.busy || pc.hasJob || task != null) {
+    if (binding == null || pc.busy || pc.hasJob || task != null) {
       AppToast.warning(
         context,
         pc.connected ? l.studio_unavailable : l.localImage_offline,
@@ -197,18 +222,26 @@ class _RetouchState extends ConsumerState<_Retouch> {
       AppToast.warning(context, conflict);
       return false;
     }
-    final request = draft.snapshot({
-      'image': widget.source,
-      'mask': mask,
-      'prompt': prompt.effectiveFields.first,
-      'negative_prompt': prompt == widget.prompt
-          ? PromptEditDocument.effectiveText(widget.work.record.fields[1])
-          : prompt.effectiveFields[1],
-    });
+    final LocalWorkflowRequest request;
+    try {
+      request = draft.snapshot({
+        'image': widget.source,
+        'mask': mask,
+        'prompt': promptSnapshot.effectiveFields.first,
+        'negative_prompt': promptSnapshot == widget.prompt
+            ? PromptEditDocument.effectiveText(widget.work.record.fields[1])
+            : promptSnapshot.effectiveFields[1],
+      });
+    } on FormatException catch (error) {
+      AppToast.warning(context, error.message);
+      return false;
+    }
     final outcome = await submitArtworkOperation(
       ProviderScope.containerOf(context, listen: false),
       widget.work,
       request,
+      workflow: binding,
+      stillCurrent: stillCurrent,
       onTask: (value) => setState(() => task = value),
     );
     if (!mounted) return false;

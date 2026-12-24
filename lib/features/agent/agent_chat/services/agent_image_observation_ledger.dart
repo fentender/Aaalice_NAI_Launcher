@@ -144,6 +144,7 @@ class ImageObservingAgentTool extends AgentTool {
        );
 
   final AgentTool _inner;
+  AgentTool get inner => _inner;
   final AgentImageObservationLedger _ledger;
   final String Function() _activeSessionId;
 

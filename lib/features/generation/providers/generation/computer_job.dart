@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart' show PlatformException;
+import 'package:hive_ce/hive.dart' show HiveError;
 
 import '../../../../infrastructure/storage/secure_storage_service.dart';
 import '../../../../infrastructure/storage/secure_storage_unavailable_exception.dart';
@@ -14,7 +15,7 @@ import 'local_workflow_draft.dart';
 
 /// 持有当前自动交付任务和显式交付的助手任务。提交后只能通过已登记的身份查收或取消。
 final class ComputerJob {
-  ComputerJob(this.storage) : _agentJobs = ComputerAgentJobs(storage);
+  ComputerJob(this.storage, this._agentJobs);
 
   static const _key = 'theworld.pendingJob';
   final SecureStorageService storage;
@@ -45,6 +46,8 @@ final class ComputerJob {
     Map<String, dynamic>? source,
     String? resource, {
     required String target,
+    required String requestId,
+    required void Function() ensureCurrent,
     bool agent = false,
     GenerationTask? task,
   }) async {
@@ -52,7 +55,7 @@ final class ComputerJob {
       throw const FormatException('电脑任务仍在提交或等待完成');
     }
     final record = _JobRecord(
-      requestId: LocalImageApi.newRequestId(),
+      requestId: requestId,
       target: target,
       owner: association,
       origin: parent,
@@ -61,7 +64,8 @@ final class ComputerJob {
     final imageField = canvas?.bindings['image'];
     if (imageField != null &&
         const {'inpaint', 'img2img', 'upscale'}.contains(canvas!.operation)) {
-      _comparison = request.inputs[imageField] as Uint8List?;
+      final image = request.inputs[imageField];
+      _comparison = image is Uint8List ? image : null;
     }
     _foreground = record;
     final id = await _submit(
@@ -80,14 +84,14 @@ final class ComputerJob {
             },
       outputs: request.outputs,
       save: () => storage.write(_key, jsonEncode(record.toJson())),
+      discard: clear,
+      ensureCurrent: ensureCurrent,
       task: task,
     );
     if (id != null) return true;
     await clear();
     return false;
   }
-
-  Future<void> useAgentTarget(String target) => _agentJobs.useTarget(target);
 
   Future<String> submitAgent(
     LocalImageApi api, {
@@ -99,12 +103,17 @@ final class ComputerJob {
     LocalConditions conditions = const LocalConditions(),
     bool strictMask = false,
     Map<String, dynamic>? source,
+    String? sessionId,
+    required void Function() ensureCurrent,
+    String? preparedId,
   }) async {
     if (pending) {
       throw const FormatException('Finish the pending local generation first.');
     }
     _agentSubmitting++;
-    final record = _JobRecord(requestId: LocalImageApi.newRequestId());
+    final record = _JobRecord(
+      requestId: preparedId ?? LocalImageApi.newRequestId(),
+    );
     final requestId = record.requestId!;
     try {
       return (await _submit(
@@ -120,10 +129,16 @@ final class ComputerJob {
         save: () {
           final accepted = record.acceptedId;
           return accepted == null
-              ? _agentJobs.reserve(target, requestId, source)
+              ? _agentJobs.reserve(
+                  target,
+                  requestId,
+                  source,
+                  sessionId: sessionId,
+                )
               : _agentJobs.accept(target, requestId, accepted);
         },
         discard: () => _agentJobs.forget(target, requestId),
+        ensureCurrent: ensureCurrent,
       ))!;
     } on Exception catch (error, stackTrace) {
       if (record.acceptedId != null &&
@@ -136,6 +151,12 @@ final class ComputerJob {
         );
       }
       rethrow;
+    } on HiveError catch (_, stackTrace) {
+      if (record.acceptedId == null) rethrow;
+      Error.throwWithStackTrace(
+        UnconfirmedImageSubmission(requestId),
+        stackTrace,
+      );
     } finally {
       _agentSubmitting--;
     }
@@ -150,6 +171,7 @@ final class ComputerJob {
     required List<String>? outputs,
     required Future<void> Function() save,
     Future<void> Function()? discard,
+    required void Function() ensureCurrent,
     bool strictMask = false,
     LocalOperationVersion? version,
     LocalConditions conditions = const LocalConditions(),
@@ -159,9 +181,10 @@ final class ComputerJob {
     await save();
     if (task?.cancellationRequested == true) return null;
     final String id;
-    record.mayExist = true;
-    task?.submitToComputer(record.requestId!);
     try {
+      ensureCurrent();
+      record.mayExist = true;
+      task?.submitToComputer(record.requestId!);
       id = await api.submit(
         requestId: record.requestId!,
         version: version,
@@ -198,8 +221,7 @@ final class ComputerJob {
     return record;
   }
 
-  Future<({Map<String, dynamic> result, Map<String, dynamic>? source})>
-  agentStatus(
+  Future<Map<String, dynamic>> agentStatus(
     LocalImageApi api, {
     required String target,
     required String id,
@@ -212,20 +234,8 @@ final class ComputerJob {
       await _forgetMissingAgentJob(target, job, error);
       rethrow;
     }
-    final keepSource = switch (result['status']) {
-      'completed' => (result['outputs'] as Map).values.any(
-        (group) => (group as List).any(
-          (item) =>
-              item is Map && const {'image', 'mask'}.contains(item['type']),
-        ),
-      ),
-      'failed' || 'cancelled' => false,
-      _ => true,
-    };
-    if (!job.confirmed || (!keepSource && job.source != null)) {
-      await _agentJobs.observe(target, job.requestId, keepSource: keepSource);
-    }
-    return (result: result, source: keepSource ? job.source : null);
+    await _agentJobs.observe(target, job.requestId, result);
+    return result;
   }
 
   Future<void> cancelAgent(

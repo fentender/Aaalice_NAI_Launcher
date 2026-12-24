@@ -1,33 +1,64 @@
 import 'dart:math' as math;
 
 import '../../../infrastructure/gateway/local_image_api.dart';
+import '../../model_catalog/workflow_definition.dart';
 
 typedef Pixels = (int, int);
 
 /// 只保留一次可确认的参数选择。媒体、提示词和输出选择仍由原目标持有。
 class CreationParameters {
   CreationParameters._(
+    this.definition,
     Map<String, Map<String, dynamic>> fields,
     Map<String, CreationMode> modes,
     Map<String, Object> values,
     this.mode,
     Set<String> locks,
     this.fixedSize,
-  ) : fields = Map.unmodifiable(fields),
-      modes = Map.unmodifiable(modes),
-      values = Map.unmodifiable(values),
-      locks = Set.unmodifiable(locks);
+    Set<String> editedFields,
+    this.modeEdited, {
+    Map<String, Object> conflictingValues = const {},
+    this.conflictingMode,
+  }) : parameterFields = Map.unmodifiable(fields),
+       modes = Map.unmodifiable(modes),
+       values = Map.unmodifiable(values),
+       locks = Set.unmodifiable(locks),
+       editedFields = Set.unmodifiable(editedFields),
+       conflictingValues = Map.unmodifiable(conflictingValues);
 
-  final Map<String, Map<String, dynamic>> fields;
+  final WorkflowDefinition definition;
+  final Map<String, Map<String, dynamic>> parameterFields;
+
+  /// 精调面板使用原有可见字段，业务校验使用完整标量能力。
+  late final Map<String, Map<String, dynamic>> fields = Map.unmodifiable({
+    for (final entry in parameterFields.entries)
+      if (definition.isFormField(entry.key)) entry.key: entry.value,
+  });
+
   final Map<String, CreationMode> modes;
   final Map<String, Object> values;
   final String? mode;
   final Set<String> locks;
   final bool fixedSize;
+  final Set<String> editedFields;
+  final bool modeEdited;
+  final Map<String, Object> conflictingValues;
+  final String? conflictingMode;
+
+  Set<String> get conflicts => {
+    ...conflictingValues.keys.map(lockKey),
+    if (conflictingMode != null) 'mode',
+  };
 
   bool get hasPrecisionFields =>
-      !fixedSize ||
+      showsResolution ||
       fields.keys.any((id) => !dimensions.contains(id) && id != 'batch_size');
+
+  bool get showsResolution =>
+      !fixedSize && fields.containsKey('width') && fields.containsKey('height');
+
+  String? get displayedMode =>
+      definition.inputs['creation_mode']?['display'] == 'hidden' ? null : mode;
 
   factory CreationParameters.local(
     LocalImageModel model,
@@ -35,29 +66,57 @@ class CreationParameters {
     String? mode,
     Set<String> locks = const {},
     bool strict = false,
+    bool? modeEdited,
+    Set<String>? editedFields,
+    Map<String, Object> conflictingValues = const {},
+    String? conflictingMode,
   }) {
     final postUpscale = model.postUpscaleField;
+    final definition = WorkflowDefinition.fromModel(model);
     final fields = {
-      for (final field in model.formInputs)
+      for (final field in definition.inputs.values)
         if (!identical(postUpscale, field) &&
             field['count'] == null &&
-            !{'image', 'video', 'mask'}.contains(field['type']) &&
-            !(model.canvas?.bindings.containsValue(field['id']) ?? false) &&
+            !WorkflowDefinition.mediaTypes.contains(field['type']) &&
+            !definition.isCanvasBinding(field['id'] as String) &&
+            !(field['id'] == 'creation_mode' &&
+                model.creationModes.isNotEmpty) &&
             !(model.canvas?.operation == 'txt2img' &&
                 {'strength', 'denoise'}.contains(field['id'])))
           field['id'] as String: field,
     };
+    final effectiveMode = mode ?? model.defaultCreationMode;
+    final fixedSize =
+        strict || !fields.containsKey('width') || !fields.containsKey('height');
+    final values = <String, Object>{
+      for (final entry in fields.entries)
+        if ((current[entry.key] ?? entry.value['default'])
+            case final Object value)
+          entry.key: value,
+    };
+    if (!fixedSize && !current.keys.any(dimensions.contains)) {
+      final ratio = aspectRatio(
+        values['width'] as int?,
+        values['height'] as int?,
+      );
+      final recommended = model.creationModes[effectiveMode]?.sizes[ratio];
+      if (recommended != null) {
+        values['width'] = recommended.$1;
+        values['height'] = recommended.$2;
+      }
+    }
     return CreationParameters._(
+      definition,
       fields,
       model.creationModes,
-      {
-        for (final e in fields.entries)
-          if ((current[e.key] ?? e.value['default']) case final Object value)
-            e.key: value,
-      },
-      mode ?? model.defaultCreationMode,
+      values,
+      effectiveMode,
       locks,
-      strict || !fields.containsKey('width') || !fields.containsKey('height'),
+      fixedSize,
+      editedFields ?? current.keys.where(fields.containsKey).toSet(),
+      modeEdited ?? mode != null,
+      conflictingValues: conflictingValues,
+      conflictingMode: conflictingMode,
     );
   }
 
@@ -68,32 +127,78 @@ class CreationParameters {
   };
 
   Map<String, Object> encode() => {
-    'values': values,
+    'values': {...values, ...conflictingValues},
     'locks': locks.toList(),
-    if (mode != null) 'mode': mode!,
+    'edited_fields': editedFields.toList(),
+    'mode_edited': modeEdited,
+    if (conflictingMode ?? mode case final value?) 'mode': value,
   };
 
   CreationParameters restore(Map saved) {
     final storedMode = saved['mode'] as String?;
     final stored = Map<String, Object>.from(saved['values'] as Map);
+    final storedLocks = Set<String>.from(
+      saved['locks'] as List,
+    ).map(lockKey).toSet();
+    final edits = Set<String>.from(
+      saved['edited_fields'] as List? ?? stored.keys.toList(),
+    );
+    final keepMode = saved['mode_edited'] as bool? ?? storedMode != null;
+    final modeAllowed = modes.containsKey(storedMode);
+    final next = <String, Object>{...values};
+    final incompatible = <String, Object>{};
+    for (final entry in stored.entries) {
+      final key = entry.key;
+      final locked = storedLocks.contains(lockKey(key));
+      if (!edits.contains(key) && !locked) continue;
+      if (valid(key, entry.value) && !(fixedSize && dimensions.contains(key))) {
+        next[key] = entry.value;
+      } else if (locked) {
+        incompatible[key] = entry.value;
+      }
+    }
     return CreationParameters._(
-      fields,
+      definition,
+      parameterFields,
       modes,
-      {
-        ...values,
-        for (final e in stored.entries)
-          if (fields.containsKey(e.key) &&
-              !(fixedSize && dimensions.contains(e.key)))
-            e.key: e.value,
-      },
-      modes.containsKey(storedMode) ? storedMode : mode,
-      Set<String>.from(saved['locks'] as List),
+      next,
+      modeAllowed && (keepMode || storedLocks.contains('mode'))
+          ? storedMode
+          : mode,
+      storedLocks,
       fixedSize,
+      {...editedFields, ...edits},
+      keepMode && modeAllowed,
+      conflictingValues: incompatible,
+      conflictingMode: modeAllowed || !storedLocks.contains('mode')
+          ? null
+          : storedMode,
     );
   }
 
   static const dimensions = {'width', 'height'};
-  static String lockFor(String key) => dimensions.contains(key) ? 'ratio' : key;
+  static String lockFor(String key) => switch (key) {
+    'width' || 'height' => 'ratio',
+    'creation_mode' => 'mode',
+    _ => key,
+  };
+
+  String lockKey(String key) =>
+      key == definition.seedField ? 'seed' : lockFor(key);
+
+  String _parameterKey(String key) =>
+      key == 'seed' ? definition.seedField ?? key : key;
+
+  bool canAgentWrite(String key) => switch (key) {
+    'mode' || 'creation_mode' => definition.canAgentWrite('creation_mode'),
+    'ratio' =>
+      !fixedSize &&
+          definition.canAgentWrite('width') &&
+          definition.canAgentWrite('height'),
+    _ =>
+      parameterFields.containsKey(_parameterKey(key)) &&
+          definition.canAgentWrite(_parameterKey(key)),
+  };
   int? get width => values['width'] as int?;
   int? get height => values['height'] as int?;
   String? get ratio => aspectRatio(width, height);
@@ -109,8 +214,8 @@ class CreationParameters {
     if (mode != null) return modes[mode]!.sizes;
     // 没有推荐档位时，常用比例只在已开放的像素网格上取值。
     final area =
-        (fields['width']!['default'] as int? ?? width ?? 0) *
-        (fields['height']!['default'] as int? ?? height ?? 0);
+        (parameterFields['width']!['default'] as int? ?? width ?? 0) *
+        (parameterFields['height']!['default'] as int? ?? height ?? 0);
     final choices = <String, Pixels>{};
     for (final (x, y) in const [
       (1, 1),
@@ -138,7 +243,7 @@ class CreationParameters {
 
   Pixels nearest(int w, int h) {
     int snap(String id, int value) {
-      final field = fields[id]!;
+      final field = parameterFields[id]!;
       final origin = field['min'] as int? ?? 0;
       final step = field['step'] as int? ?? 1;
       final upper = field['max'] as int? ?? math.max(value, origin) + step;
@@ -154,43 +259,12 @@ class CreationParameters {
   }
 
   bool valid(String key, Object? value) {
-    final field = fields[key];
-    if (field == null) return false;
-    return validValue(field, value);
-  }
-
-  static bool validValue(Map<String, dynamic> field, Object? value) {
-    switch (field['type']) {
-      case 'choice':
-        return (field['choices'] as List).contains(value);
-      case 'boolean':
-        return value is bool;
-      case 'text':
-        return value is String &&
-            (field['required'] != true || value.trim().isNotEmpty);
-      case 'integer':
-        if (value is! int) return false;
-        continue numeric;
-      numeric:
-      case 'number':
-        if (value is! num || !value.isFinite) return false;
-        final min = field['min'] as num?, max = field['max'] as num?;
-        if (min != null &&
-            (value < min || value == min && field['exclusive_min'] == true)) {
-          return false;
-        }
-        if (max != null && value > max) return false;
-        final step = field['step'] as num?;
-        if (step == null) return true;
-        final ticks = (value - (min ?? 0)) / step;
-        return (ticks - ticks.round()).abs() < 1e-7;
-      default:
-        return false;
-    }
+    final field = parameterFields[_parameterKey(key)];
+    return field != null && WorkflowDefinition.acceptsValue(field, value);
   }
 
   Map<String, Object> get defaults => {
-    for (final e in fields.entries)
+    for (final e in parameterFields.entries)
       if (e.value['default'] case final Object value) e.key: value,
   };
 
@@ -205,10 +279,28 @@ class CreationParameters {
       ((!fixedSize && !sizes.containsKey(ratio)) ||
           recommended.entries.any((e) => values[e.key] != e.value));
 
-  CreationParameters withLocks(Set<String> next) =>
-      CreationParameters._(fields, modes, values, mode, next, fixedSize);
+  CreationParameters withLocks(Set<String> next) {
+    final lockKeys = next.map(lockKey).toSet();
+    return CreationParameters._(
+      definition,
+      parameterFields,
+      modes,
+      values,
+      mode,
+      lockKeys,
+      fixedSize,
+      editedFields,
+      modeEdited,
+      conflictingValues: {
+        for (final entry in conflictingValues.entries)
+          if (lockKeys.contains(lockKey(entry.key))) entry.key: entry.value,
+      },
+      conflictingMode: lockKeys.contains('mode') ? conflictingMode : null,
+    );
+  }
 
   CreationParameters toggle(String key) {
+    key = lockKey(key);
     final next = {...locks};
     if (!next.add(key)) next.remove(key);
     return withLocks(next);
@@ -225,12 +317,17 @@ class CreationParameters {
     final nextMode = tier ?? mode;
     final preset = modes[nextMode];
     final updates = <String, Object>{};
+    explicit = explicit.map(lockKey).toSet();
     if (tier != null &&
         (preset == null ||
+            (agent && !canAgentWrite('mode')) ||
             locks.contains('mode') &&
                 !explicit.contains('mode') &&
-                tier != mode)) {
+                tier != (conflictingMode ?? mode))) {
       throw const FormatException('mode');
+    }
+    if (aspect != null && agent && !canAgentWrite('ratio')) {
+      throw const FormatException('ratio');
     }
     if (aspect != null ||
         tier != null && !fixedSize && !locks.contains('ratio')) {
@@ -239,19 +336,32 @@ class CreationParameters {
         throw const FormatException('ratio');
       }
       if (pixels != null) {
-        updates['width'] = pixels.$1;
-        updates['height'] = pixels.$2;
+        for (final entry in {'width': pixels.$1, 'height': pixels.$2}.entries) {
+          if (!agent || canAgentWrite(entry.key)) {
+            updates[entry.key] = entry.value;
+          } else if (values[entry.key] != entry.value) {
+            throw FormatException(entry.key);
+          }
+        }
       }
     }
-    updates.addAll(patch);
+    final userEdits = <String, Object>{};
+    for (final entry in patch.entries) {
+      final id = _parameterKey(entry.key);
+      if (userEdits.containsKey(id) && userEdits[id] != entry.value) {
+        throw FormatException(id);
+      }
+      userEdits[id] = entry.value;
+    }
+    updates.addAll(userEdits);
     for (final e in updates.entries) {
-      final key = e.key, lock = lockFor(key);
+      final key = e.key, lock = lockKey(key);
       if (!valid(key, e.value) ||
-          (agent && fields[key]?['agent'] == false) ||
+          (agent && !canAgentWrite(key)) ||
           (fixedSize && dimensions.contains(key)) ||
           locks.contains(lock) &&
               !explicit.contains(lock) &&
-              e.value != values[key]) {
+              e.value != (conflictingValues[key] ?? values[key])) {
         throw FormatException(key);
       }
     }
@@ -261,12 +371,25 @@ class CreationParameters {
       throw const FormatException('ratio');
     }
     return CreationParameters._(
-      fields,
+      definition,
+      parameterFields,
       modes,
       next,
       nextMode,
       locks,
       fixedSize,
+      {
+        ...editedFields,
+        ...userEdits.keys,
+        if (aspect != null || editedFields.any(dimensions.contains))
+          ...updates.keys.where(dimensions.contains),
+      },
+      modeEdited || tier != null,
+      conflictingValues: {
+        for (final entry in conflictingValues.entries)
+          if (!updates.containsKey(entry.key)) entry.key: entry.value,
+      },
+      conflictingMode: tier == null ? conflictingMode : null,
     );
   }
 }

@@ -87,48 +87,129 @@ extension _StudioParameters on _StudioEditorState {
     )).ok;
   }
 
-  Future<ModelSwitchOutcome> bindModelForAgent(
-    String id, {
-    required ModelSwitchRequest request,
+  AgentToolPlan planArtworkModelSwitch(
+    ModelSwitchRequest request,
+    Set<String> requestedLocks, {
     required bool Function() current,
-  }) async {
+    required bool Function() sameTarget,
+    required void Function() onCommitted,
+    required AgentToolResult Function() applied,
+  }) {
     if (!current() || saving || writing != null) {
-      return ArtworkEditingDraft.targetChanged();
+      return AgentToolPlan.rejected(
+        'target_changed',
+        'The artwork changed before the model edit was prepared.',
+      );
     }
     final pc = ref.read(localGenerationProvider);
     if (pc.busy || pc.hasJob) {
-      return ModelSwitchOutcome.error(
+      return AgentToolPlan.rejected(
         'generation_busy',
         'The computer is busy. Finish the current generation first.',
       );
     }
-    if (work.version(doc, pc).parameters?.locks.contains('model') == true &&
-        !request.explicitLocked.contains('model')) {
-      return ModelSwitchOutcome.error(
+
+    final source = work;
+    final progress = source.progress;
+    final pairing = pc.pairingTarget;
+    final modelId = request.modelId;
+    final target = source.modelTarget(doc, pc, modelId);
+    if (target == null) {
+      return AgentToolPlan.rejected(
+        'model_unavailable',
+        'The requested model is unavailable for this artwork operation.',
+        details: {'model': modelId, 'operation': source.operation},
+      );
+    }
+    final before = target.previousParameters;
+    final locks = before?.locks ?? const <String>{};
+    final tentativeLocks = requestedModelEditLocks(
+      request,
+      model: source.selected,
+      locks: locks,
+      requested: requestedLocks,
+      previous: before,
+      destination: target.parameters,
+    );
+    if (locks.contains('model') &&
+        source.selected != modelId &&
+        !tentativeLocks.contains('model')) {
+      return AgentToolPlan.rejected(
         'model_locked',
-        'The artwork model is locked. Unlock it before switching models.',
+        'The artwork model is locked. Ask the user to approve the change.',
         details: {
           'locked': ['model'],
         },
       );
     }
-    final target = work.modelTarget(doc, pc, id);
-    if (target == null) {
-      return ModelSwitchOutcome.error(
-        'model_unavailable',
-        'The requested model is unavailable for this artwork operation.',
-        details: {'model': id, 'operation': work.operation},
+    final resolved = target.resolveAgent(
+      ModelSwitchRequest(
+        modelId: modelId,
+        tier: request.tier,
+        aspect: request.aspect,
+        patch: request.patch,
+        explicitLocked: tentativeLocks,
+      ),
+    );
+    if (!resolved.ok) {
+      return AgentToolPlan.rejected(
+        resolved.code!,
+        resolved.message!,
+        details: resolved.details,
       );
     }
-    final resolved = target.resolveAgent(request);
-    if (!resolved.ok) return resolved;
-    final nextDoc = target.reconcile(doc, allPresets)!;
-    return saveModelBinding(
-      target,
-      nextDoc,
-      resolved.parameters!,
-      current: current,
-      autoAdjusted: resolved.autoAdjusted,
+
+    final document = target.reconcile(doc, allPresets)!;
+    final next = resolved.parameters!;
+    final lockedChanges = changedModelEditLocks(
+      tentativeLocks,
+      previousModel: source.selected,
+      nextModel: modelId,
+      previous: before,
+      next: next,
+    );
+    bool approvedTargetCurrent() =>
+        current() &&
+        source.progress == progress &&
+        pc.pairingTarget == pairing &&
+        target.isPublishedManually(pc);
+    return AgentToolPlan(
+      current: approvedTargetCurrent,
+      approvalArgs: lockedChanges.isEmpty
+          ? null
+          : {
+              'target': artworkTarget(source.image.id),
+              'model': modelId,
+              'workflow': target.workflow.id,
+              'locked_changes': lockedChanges,
+            },
+      execute: (signal, _) async {
+        bool stillCurrent() =>
+            signal?.aborted != true && approvedTargetCurrent();
+        if (!stillCurrent()) {
+          return agentToolError('target_changed', 'The artwork changed.');
+        }
+        final outcome = await saveModelBinding(
+          target,
+          document,
+          next,
+          current: stillCurrent,
+          autoAdjusted: resolved.autoAdjusted,
+        );
+        if (!outcome.ok) {
+          return agentToolError(
+            outcome.code!,
+            outcome.message!,
+            details: outcome.details,
+          );
+        }
+        if (!sameTarget()) {
+          return agentToolError('target_changed', 'The artwork changed.');
+        }
+        onCommitted();
+        await recordModelUse(modelId);
+        return applied();
+      },
     );
   }
 
@@ -346,6 +427,9 @@ extension _StudioParameters on _StudioEditorState {
     final computer = ref.read(localGenerationProvider);
     final target = work;
     final version = work.version(doc, computer);
+    final pairing = computer.pairingTarget;
+    final connection = computer.agentConnectionIdentity;
+    final originalParameters = parameterEdits;
     final model = version.workflow;
     final suggestions = LoraSuggestions(
       computer.registry,
@@ -363,12 +447,19 @@ extension _StudioParameters on _StudioEditorState {
         value == null ||
         work != target ||
         conditions != previous ||
-        work.versionWorkflow(computer) != model) {
+        doc != version.changes ||
+        parameterEdits != originalParameters ||
+        computer.pairingTarget != pairing ||
+        !identical(computer.agentConnectionIdentity, connection) ||
+        (model != null && !version.currentDefinition(computer))) {
       return;
     }
     if (suggestions.hasTriggers &&
         !update(
-          doc.replaceField(0, suggestions.withTriggers(doc.fields.first)),
+          doc.replaceField(
+            0,
+            suggestions.withTriggers(doc.fields.first, value.loras),
+          ),
         )) {
       return;
     }
@@ -379,7 +470,7 @@ extension _StudioParameters on _StudioEditorState {
           version.parameterKey!: parameters.encode(),
         };
       }
-      conditions = value;
+      conditions = value.frozen();
       edit = CreationEdit.parameters;
     });
     await persist();
@@ -392,7 +483,7 @@ extension _StudioParameters on _StudioEditorState {
   ) {
     final l = context.l10n;
     final workflow = version.workflow!;
-    final selected = version.work.conditions;
+    final selected = version.conditions;
     final lines = [
       '${workflow.name} · ${l.showroomLabel(version.work.operation)}',
       if (version.work.operation == 'inpaint')
@@ -438,6 +529,8 @@ extension _StudioParameters on _StudioEditorState {
     final container = ProviderScope.containerOf(context, listen: false);
     final target = work;
     final id = ++commandId;
+    final pairing = pc.pairingTarget;
+    final connection = pc.agentConnectionIdentity;
     final images = references;
     final originalMask = mask;
     final targetField = field;
@@ -446,7 +539,7 @@ extension _StudioParameters on _StudioEditorState {
     var edits = parameterEdits;
     var revision = store.find(target.image.id)?.revision;
     ArtworkVersion version() => target.version(doc, pc);
-    var workflow = version().workflow;
+    var capturedVersion = version();
     final options = ModelOptions(
       pc,
       target.operation,
@@ -456,6 +549,8 @@ extension _StudioParameters on _StudioEditorState {
         mounted &&
         !switching &&
         commandId == id &&
+        pc.pairingTarget == pairing &&
+        identical(pc.agentConnectionIdentity, connection) &&
         ref.read(agentChatNotifierProvider).activeSessionId == targetSession &&
         field == targetField &&
         work == target &&
@@ -474,13 +569,16 @@ extension _StudioParameters on _StudioEditorState {
               (allowBindingWrite && identical(writing, modelBindingWrite))) &&
           project?.revision == revision &&
           (project == null || project.current == target.image.id) &&
-          version().workflow == workflow;
+          (capturedVersion.workflow == null
+              ? version().workflow == null
+              : capturedVersion.currentDefinition(pc));
     }
+
     final l = context.l10n;
     void updateCommandTarget() {
       expected = doc;
       edits = parameterEdits;
-      workflow = version().workflow;
+      capturedVersion = version();
       revision = store.find(target.image.id)?.revision;
       refreshParameters(() => commandStatus = l.creation_updated);
     }
@@ -541,19 +639,15 @@ extension _StudioParameters on _StudioEditorState {
         await recordModelUse(model);
         return sameCommandTarget();
       },
-      switchModel: (request) async {
-        final outcome = await bindModelForAgent(
-          request.modelId,
-          request: request,
-          current: () => current(allowBindingWrite: true),
-        );
-        if (outcome.ok) {
-          if (!sameCommandTarget()) return ArtworkEditingDraft.targetChanged();
-          updateCommandTarget();
-          await recordModelUse(outcome.modelId ?? request.modelId);
-        }
-        return outcome;
-      },
+      prepareModelSwitch: (request, requestedLocks, applied) =>
+          planArtworkModelSwitch(
+            request,
+            requestedLocks,
+            current: () => current(allowBindingWrite: true),
+            sameTarget: sameCommandTarget,
+            onCommitted: updateCommandTarget,
+            applied: applied,
+          ),
       describe: () => {
         'image': target.image.id,
         'model': version().workflow?.canvas?.model,
@@ -624,6 +718,7 @@ extension _StudioParameters on _StudioEditorState {
           return await version().submit(
             container,
             agent: true,
+            stillCurrent: current,
             onTask: (value) {
               task = value;
               if (signal?.aborted == true) unawaited(value.cancel());

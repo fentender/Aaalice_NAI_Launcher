@@ -1523,24 +1523,6 @@ abstract class AppLocalizations {
   /// **'No matching models'**
   String get showroom_empty;
 
-  /// No description provided for @showroom_lora.
-  ///
-  /// In en, this message translates to:
-  /// **'LoRA compatibility'**
-  String get showroom_lora;
-
-  /// No description provided for @showroom_loraHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Check the required base and version. No tested compatibility list is available.'**
-  String get showroom_loraHint;
-
-  /// No description provided for @showroom_noLoader.
-  ///
-  /// In en, this message translates to:
-  /// **'This workflow exposes no LoRA loading controls.'**
-  String get showroom_noLoader;
-
   /// No description provided for @showroom_unmeasured.
   ///
   /// In en, this message translates to:
@@ -1942,12 +1924,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fine-tune'**
   String get creation_precision;
-
-  /// No description provided for @creation_referenceShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Ref'**
-  String get creation_referenceShort;
 
   /// No description provided for @creation_chatHint.
   ///

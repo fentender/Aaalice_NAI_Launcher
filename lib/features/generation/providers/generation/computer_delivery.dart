@@ -28,10 +28,14 @@ final class ComputerDelivery {
     List<String> resources, {
     required String deliveryId,
     Uint8List? source,
+    required Map<String, LocalGenerationReceipt?> receipts,
   }) {
     // 显式交付只能使用通过本机助手任务查收的候选；下载重试仍使用本次选择。
     final selected = List<String>.unmodifiable(resources);
-    _connection.checkCandidates(api, selected);
+    _connection.checkCurrent(api);
+    if (!selected.every(receipts.containsKey)) {
+      throw const FormatException('包含尚未查收的助手候选资源');
+    }
     final selection = jsonEncode([_connection.target, deliveryId, ...selected]);
     // 同一交付重试使用原批次，新调用可再次选择相同候选。
     final batch = const Uuid().v5(Namespace.url.value, 'agent/$selection');
@@ -42,6 +46,7 @@ final class ComputerDelivery {
           selected,
           source: source,
           batchId: batch,
+          candidateReceipts: receipts,
         );
       } finally {
         _running.remove(batch);
@@ -114,6 +119,7 @@ final class ComputerDelivery {
     Uint8List? source,
     required String batchId,
     void Function()? onSaving,
+    Map<String, LocalGenerationReceipt?> candidateReceipts = const {},
   }) async {
     if (resources.isEmpty) return const [];
     // 全部下载成功后再登记，避免网络中断后恢复任务时重复写入前几张。
@@ -122,7 +128,7 @@ final class ComputerDelivery {
       _connection.checkCurrent(api);
       final bytes = await api.resource(id);
       _connection.checkCurrent(api);
-      downloads.add((bytes, receipt ?? _connection.receiptFor(id)));
+      downloads.add((bytes, receipt ?? candidateReceipts[id]));
     }
     onSaving?.call();
     _connection.checkCurrent(api);

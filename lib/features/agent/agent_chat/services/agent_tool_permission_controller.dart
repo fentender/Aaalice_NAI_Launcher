@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../agent/agent.dart';
 import '../../agent/audit/audit_event.dart';
@@ -9,6 +10,8 @@ import '../../agent/permissions/permissions.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../providers/agent_chat_state.dart';
 import 'agent_tool_registry_builder.dart';
+import 'agent_image_observation_ledger.dart';
+import 'defined_agent_tool.dart';
 
 class AgentToolPermissionController {
   AgentToolPermissionController({
@@ -89,8 +92,8 @@ class AgentToolPermissionController {
         );
       }
     }
-    final fileTargets = _describeFileTargets(context.toolCall.name, args);
-    if (fileTargets.isNotEmpty) {
+    Future<BeforeToolCallResult>? checkFileAccess(List<String> targets) {
+      if (targets.isEmpty) return null;
       for (final domain in [
         AgentPermissionDomain.file,
         AgentPermissionDomain.highImpact,
@@ -100,18 +103,79 @@ class AgentToolPermissionController {
           return _denyAccess(context, domain, AgentPermissionOperation.create);
         }
       }
+      return null;
     }
+
+    final explicitFileTargets = _describeFileTargets(
+      context.toolCall.name,
+      args,
+    );
+    if (checkFileAccess(explicitFileTargets) case final denial?) return denial;
     int? estimatedAnlas;
     if (descriptor.mayConsumeAnlas) {
       estimatedAnlas = await _estimateAnlas(context.toolCall.name, args);
     }
-    final decision = _decideWithFileTargets(
+    final validated = context.args;
+    final registered = context.context.tools
+        ?.where((tool) => tool.name == context.toolCall.name)
+        .firstOrNull;
+    final definition = switch (registered) {
+      ImageObservingAgentTool(inner: final DefinedAgentTool tool) => tool,
+      final DefinedAgentTool tool => tool,
+      _ => null,
+    };
+    final plan = validated is Map<String, dynamic>
+        ? await definition?.plan?.call(context.toolCall.id, validated, signal)
+        : null;
+    if (plan?.rejection case final rejected?) {
+      final reason = rejected.content
+          .whereType<ToolResultTextContent>()
+          .single
+          .text;
+      await writeAudit(
+        id: '${context.toolCall.id}.decision',
+        summary: '${context.toolCall.name} preparation rejected',
+        result: AgentPermissionDecision.block,
+      );
+      return BeforeToolCallResult(block: true, reason: reason);
+    }
+    final fileTargets = plan?.fileTargets.isNotEmpty == true
+        ? plan!.fileTargets
+        : explicitFileTargets;
+    if (checkFileAccess(fileTargets) case final denial?) return denial;
+    var decision = _decideWithFileTargets(
       catalog: catalog,
       policy: permissionPolicy,
       toolName: context.toolCall.name,
       estimatedAnlas: estimatedAnlas,
       fileTargets: fileTargets,
     );
+    if (plan?.requiresApproval == true) {
+      decision = mergeDecisions(decision, AgentPermissionDecision.ask);
+    }
+    bool current() =>
+        _isMounted() &&
+        signal?.aborted != true &&
+        identical(catalog, _catalog) &&
+        identical(permissionPolicy, _policy);
+    BeforeToolCallResult? authorize() {
+      if (!current() || plan?.current() == false) {
+        return const BeforeToolCallResult(
+          block: true,
+          reason: 'The prepared target or approval is no longer current.',
+        );
+      }
+      if (plan != null) {
+        definition!.bindInvocation(
+          context.toolCall.id,
+          validated as Map<String, dynamic>,
+          plan,
+          current: current,
+        );
+      }
+      return null;
+    }
+
     _toolDecisions[context.toolCall.id] = decision;
     await writeAudit(
       id: '${context.toolCall.id}.decision',
@@ -122,8 +186,9 @@ class AgentToolPermissionController {
       result: decision,
     );
     if (decision == AgentPermissionDecision.allow) {
-      return null;
+      return authorize();
     }
+    if (!current() || plan?.current() == false) return authorize();
     if (decision == AgentPermissionDecision.block) {
       return BeforeToolCallResult(
         block: true,
@@ -140,14 +205,16 @@ class AgentToolPermissionController {
     }
     final completer = Completer<bool>();
     _approvalCompleter = completer;
-    _activeApprovalToolCallId = context.toolCall.id;
+    final approvalId = plan == null ? null : const Uuid().v4();
+    _activeApprovalToolCallId = approvalId ?? context.toolCall.id;
     _onApprovalChanged(
       AgentToolApprovalRequest(
         toolCallId: context.toolCall.id,
         toolName: context.toolCall.name,
-        args: args,
+        args: plan?.approvalArgs ?? args,
         estimatedAnlas: estimatedAnlas,
         fileTargets: fileTargets,
+        approvalId: approvalId,
       ),
     );
 
@@ -176,7 +243,7 @@ class AgentToolPermissionController {
     );
     if (!approved) _toolDecisions.remove(context.toolCall.id);
     return approved
-        ? null
+        ? authorize()
         : const BeforeToolCallResult(
             block: true,
             reason: 'The user declined this tool call.',

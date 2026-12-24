@@ -157,7 +157,13 @@ void main() {
       const LocalConditions(loras: [LocalLora('motion', 0.4, null)]),
     );
 
-    await computer.generateCanvas(workflow, params);
+    final request = computer.canvas.prepareCanvas(workflow, params);
+    final prepared = computer.prepareGeneration(
+      request,
+      workflow: computer.captureWorkflow(draft.model),
+      source: GenerationSource.canvas,
+    );
+    await computer.submitPrepared(prepared);
     expect(computer.phase, LocalPhase.done);
     expect(computer.results.values.single.single, (
       resource: 'clip',

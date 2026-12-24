@@ -47,8 +47,6 @@ import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart'
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
 import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/infrastructure/gateway/local_image_api.dart';
-import 'package:nai_launcher/features/generation/data/models/image/image_params.dart'
-    show ImageParams;
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/generation/providers/generation_layout_mode_provider.dart';
@@ -77,6 +75,9 @@ import 'package:nai_launcher/features/generation/screens/generation/widgets/resi
 
 import '../../../helpers/flutter_error_collector.dart';
 import '../../../helpers/memory_local_storage.dart';
+import '../../../helpers/approve_agent_tool.dart';
+import '../../../helpers/image_generation_test_environment.dart'
+    show FixtureComputerConnection;
 
 final _testLibrary = studioLibraryProvider.overrideWith(
   (ref, target) async => StudioLibrary(StudioLibrary.template, [
@@ -496,8 +497,9 @@ void main() {
     await tap(find.text('取消'));
     expect(queued().inputs, queuedBefore.inputs);
     await tester.longPress(count);
+    await tester.longPress(ratio);
     await tester.pumpAndSettle();
-    expect(pc.canvas.canvasLocks, contains('batch_size'));
+    expect(pc.canvas.canvasLocks, containsAll(['batch_size', 'ratio']));
     final launcher = find.byKey(const ValueKey('canvas-instruction'));
     await tap(launcher);
     final prompt = find.byKey(const ValueKey('agent-chat-input'));
@@ -533,17 +535,37 @@ void main() {
     expect(queuedBefore.inputs['creation_mode'], 'fine');
     expect(snapshot['computer']['inputs'], queuedBefore.inputs);
     expect(pc.request, isNull);
+    const editCount = {
+      'batch_size': 3,
+      'explicit_locked': ['batch_size'],
+    };
+    expect((await tool.execute('forged', editCount)).isError, isTrue);
+    expect(queued().inputs['batch_size'], 2);
+    final lockedSize = [queued().inputs['width'], queued().inputs['height']];
     expect(
-      (await tool.execute('count', {
-        'batch_size': 3,
-        'explicit_locked': ['batch_size'],
-      })).isError,
+      (await executeApprovedAgentTool(
+        tool,
+        'count',
+        editCount,
+        onApproval: (approval) {
+          expect(approval.args['locked_changes'], {'batch_size': 3});
+        },
+      )).isError,
       isFalse,
     );
     await tester.pumpAndSettle();
-    expect(pc.canvas.canvasLocks, contains('batch_size'));
+    expect(pc.canvas.canvasLocks, containsAll(['batch_size', 'ratio']));
     expect(queued().inputs['batch_size'], 3);
+    expect(
+      (await tool.execute('other-lock', {
+        'ratio': '9:16',
+        'explicit_locked': ['batch_size'],
+      })).isError,
+      isTrue,
+    );
+    expect([queued().inputs['width'], queued().inputs['height']], lockedSize);
     await tester.longPress(count);
+    await tester.longPress(ratio);
     await tester.pumpAndSettle();
     await setCount(4);
     await setCount(1);
@@ -2368,17 +2390,29 @@ class _ModeComputer extends _CanvasComputer {
   int versions = 0;
   LocalImageOrigin? origin;
   @override
-  Future<GenerationOutcome> generateFromArtwork(
-    LocalWorkflowRequest Function() prepare, {
-    required LocalImageOrigin origin,
+  Future<GenerationOutcome> submitPrepared(
+    PreparedComputerGeneration prepared, {
     GenerationTask? task,
     bool agent = false,
+    bool Function()? stillCurrent,
+    String? owner,
+    ComputerSettlement? settle,
+    ({int count, double interval})? statusRetry,
   }) async {
-    request = prepare();
-    this.origin = origin;
-    versions++;
-    task!.start();
-    return task.finish(const GenerationRunCompleted());
+    if (stillCurrent?.call() != false &&
+        prepared.source == GenerationSource.artwork) {
+      origin = prepared.origin;
+      versions++;
+    }
+    return super.submitPrepared(
+      prepared,
+      task: task,
+      agent: agent,
+      stillCurrent: stillCurrent,
+      owner: owner,
+      settle: settle,
+      statusRetry: statusRetry,
+    );
   }
 }
 
@@ -2470,9 +2504,12 @@ LocalImageModel _workflowModel() {
   });
 }
 
-class _CanvasComputer extends LocalGenerationController {
+class _CanvasComputer extends LocalGenerationController
+    with FixtureComputerConnection {
   _CanvasComputer(super.ref) {
-    unawaited(canvas.selectCanvas('illustrious'));
+    scheduleMicrotask(() {
+      unawaited(canvas.selectCanvas('illustrious'));
+    });
   }
 
   @override
@@ -2548,26 +2585,22 @@ class _CanvasComputer extends LocalGenerationController {
   String get target => 'fixture';
 
   @override
-  Future<GenerationOutcome> generateFromArtwork(
-    LocalWorkflowRequest Function() prepare, {
-    required LocalImageOrigin origin,
+  Future<GenerationOutcome> submitPrepared(
+    PreparedComputerGeneration prepared, {
     GenerationTask? task,
     bool agent = false,
+    bool Function()? stillCurrent,
+    String? owner,
+    ComputerSettlement? settle,
+    ({int count, double interval})? statusRetry,
   }) async {
-    request = prepare();
-    task!.start();
-    return task.finish(const GenerationRunCompleted());
-  }
-
-  @override
-  Future<GenerationOutcome> generateCanvas(
-    ImageWorkflowState workflow,
-    ImageParams params, {
-    GenerationTask? task,
-    bool agent = false,
-  }) async {
-    request = canvas.prepareCanvas(workflow, params);
-    return const GenerationRunCompleted();
+    if (stillCurrent?.call() == false) {
+      return const GenerationCancelledBeforeStart();
+    }
+    request = prepared.request;
+    task?.start();
+    const outcome = GenerationRunCompleted();
+    return task?.finish(outcome) ?? outcome;
   }
 }
 

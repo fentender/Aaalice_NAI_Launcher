@@ -10,6 +10,7 @@ import '../../../generation/providers/image_generation_provider.dart';
 import '../../../agent/agent/agent_types.dart';
 import '../../application/canvas_model_operations.dart';
 import 'creation_command.dart';
+import 'canvas_agent_tool_plan.dart';
 
 /// 画布指令捕获生成配置。浏览到的历史图不作为参数来源。
 CreationCommand? canvasCommand(
@@ -55,6 +56,7 @@ CreationCommand? canvasCommand(
     references: [
       if (onlyTools == null &&
           workflow.mode == ImageWorkflowMode.base &&
+          !workflow.sourceSuspended &&
           edit.input.sourceImage != null)
         edit.input.sourceImage!,
     ],
@@ -77,18 +79,30 @@ CreationCommand? canvasCommand(
       pc.canvas.applyParameters(edit.original!, next);
       return capture();
     },
-    switchModel: (request) async {
-      final outcome = await operations.editCanvasForAgent(
+    prepareModelSwitch: (request, requestedLocks, applied) {
+      final preparation = operations.planCanvasAgentEdit(
         baseline: edit,
-        request: request,
+        request: ModelSwitchRequest(
+          modelId: request.modelId,
+          tier: request.tier,
+          aspect: request.aspect,
+          patch: request.patch,
+          explicitLocked: requestedLocks,
+        ),
+      );
+      return canvasAgentToolPlan(
+        operations,
+        preparation,
         current: current,
         onCommitted: (next) {
           edit = next;
           if (mounted()) updated();
         },
+        complete: (result, _) async {
+          await recordModelUse(result.outcome.modelId!);
+          return applied();
+        },
       );
-      if (outcome.ok) await recordModelUse(outcome.modelId!);
-      return outcome;
     },
     editPrompt: (positive, negative) async {
       final applied = canvasPrompts.applyAgentEdit(
@@ -105,7 +119,12 @@ CreationCommand? canvasCommand(
       return CreationCommand.run(
         task,
         signal,
-        () => pc.generateCanvas(edit.flow, edit.input, task: task, agent: true),
+        () => operations.submitCanvas(
+          baseline: edit,
+          current: current,
+          task: task,
+          agent: true,
+        ),
       );
     },
   );

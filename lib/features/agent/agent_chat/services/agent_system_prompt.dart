@@ -95,8 +95,10 @@ String _buildRuntimeContext({
     '- A text-to-image workflow submitted by an assistant is synchronized with '
         'the active canvas before submission. Its model, prompt, negative prompt '
         'and scalar parameters must pass the same lock and target checks as the '
-        'manual Generate action. Image, mask and intermediate-media workflows '
-        'remain independent.',
+        'manual Generate action. Use target=canvas for the ordinary canvas '
+        'text-to-image workflow. If a source image is active, the app asks '
+        'before suspending it for text generation and keeps the original. '
+        'Use independent workflows for image, mask and intermediate-media work.',
     '- Call run_local_generation_workflow once per step. It returns a task_id '
         'on acceptance. Check get_local_generation_task for the terminal state '
         'and named outputs. For cancellation, call cancel_local_generation_task '

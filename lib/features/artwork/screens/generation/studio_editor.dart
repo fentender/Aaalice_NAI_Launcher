@@ -59,6 +59,7 @@ import '../../../prompt/providers/fixed_tags_provider.dart';
 import '../../../prompt/providers/prompt_token_counter_provider.dart';
 import '../../../prompt/widgets/prompt/prompt_token_count_bar.dart';
 import '../../../creation/application/canvas_prompt_state.dart';
+import '../../../creation/application/model_edit_locks.dart';
 import '../../../prompt/domain/studio_draft.dart';
 import '../../../library/utils/recorded_studio_draft.dart';
 import '../../../generation/providers/image_generation_provider.dart';
@@ -339,7 +340,8 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   bool get strictMask => artworkDraft.strictMask;
   set strictMask(bool value) => artworkDraft.strictMask = value;
   Map<String, Map> get parameterEdits => artworkDraft.parameterEdits;
-  set parameterEdits(Map<String, Map> value) => artworkDraft.parameterEdits = value;
+  set parameterEdits(Map<String, Map> value) =>
+      artworkDraft.parameterEdits = value;
   ModelBinding? get binding => artworkDraft.binding;
   set binding(ModelBinding? value) => artworkDraft.binding = value;
   int commandId = 0;
@@ -358,6 +360,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     if (isCanvas) return ref.read(generationParamsNotifierProvider).model;
     return binding?.model ?? work.metadata?.importableModel;
   }
+
   int checkTab = 0;
   final _panelKey = GlobalKey();
   final _studioScaffoldKey = GlobalKey<ScaffoldState>();
@@ -907,12 +910,20 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     final l = context.l10n;
     final pc = ref.read(localGenerationProvider);
     final version = work.version(doc, pc);
+    final workflow = version.workflow;
+    ComputerWorkflowTarget? boundWorkflow;
     if (generate) {
       if (!version.available(pc)) {
         AppToast.warning(context, l.studio_unavailable);
         return;
       }
       final summary = _generationSummary(version, pc);
+      try {
+        boundWorkflow = pc.captureWorkflow(workflow!);
+      } on FormatException catch (error) {
+        AppToast.warning(context, error.message);
+        return;
+      }
       final proceed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -966,6 +977,9 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         final sourceId = version.work.image.id;
         final outcome = await version.submit(
           ProviderScope.containerOf(context, listen: false),
+          boundWorkflow: boundWorkflow!,
+          stillCurrent: () =>
+              mounted && work == version.work && doc == version.changes,
           onSubmitted: () {
             // 已提交的是版本快照，等待回执时允许继续编辑同一作品。
             if (mounted) {
@@ -1179,7 +1193,8 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     );
     final receipt = image.computerReceipt;
     final metadata = selected.metadata;
-    final hasRecord = receipt != null || metadata?.hasData == true || canSaveScheme;
+    final hasRecord =
+        receipt != null || metadata?.hasData == true || canSaveScheme;
     final params = [
       if ((receipt?.seed ?? metadata?.seed) case final seed?)
         '${l.generation_seed} · $seed',
@@ -1365,10 +1380,11 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
                       final image = work.image;
                       setState(() => favoriting = true);
                       try {
-                        final value = await GenerationSaveService.toggleFavorite(
-                          ref,
-                          image,
-                        );
+                        final value =
+                            await GenerationSaveService.toggleFavorite(
+                              ref,
+                              image,
+                            );
                         if (mounted && work.image == image) favorite = value;
                       } finally {
                         if (mounted) setState(() => favoriting = false);
@@ -1492,7 +1508,8 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     final version = work.version(doc, pc);
     final task = versionTask;
     final project = versionsStore.find(work.image.id)?.token;
-    final ownsComputerTask = pc.creationTask != null &&
+    final ownsComputerTask =
+        pc.creationTask != null &&
         (pc.creationTask == task?.creation || pc.creationTask == project);
     final retrieving = ownsComputerTask && pc.busy;
     final recoveryPending = ownsComputerTask && pc.hasJob && !pc.busy;
@@ -1549,14 +1566,17 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
             child: recoveryPending
                 ? const LocalCanvasRecoveryActions(compact: true)
                 : CreationSubmitButton(
-              key: const ValueKey('studio-generate'),
-              onPressed: cancel ?? (ready ? () => save(generate: true) : null),
-              icon: cancel == null
-                  ? Icons.auto_awesome
-                  : Icons.stop_circle_outlined,
-              label: cancel == null ? l.generation_generate : l.common_cancel,
-              busy: active,
-            ),
+                    key: const ValueKey('studio-generate'),
+                    onPressed:
+                        cancel ?? (ready ? () => save(generate: true) : null),
+                    icon: cancel == null
+                        ? Icons.auto_awesome
+                        : Icons.stop_circle_outlined,
+                    label: cancel == null
+                        ? l.generation_generate
+                        : l.common_cancel,
+                    busy: active,
+                  ),
           ),
           CanvasTaskStatus(
             busy: active || savingDraft,
@@ -1605,7 +1625,9 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
           context: context,
           toolbarHeight: max(kToolbarHeight, applySize.height + 16),
           title: PageTitle(
-            isPreset && detail ? groupName(widget.group!) : l.promptToken_prompt,
+            isPreset && detail
+                ? groupName(widget.group!)
+                : l.promptToken_prompt,
           ),
           actions: [
             TextButton(
@@ -1642,9 +1664,11 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     final studio = Theme.of(context);
     final colors = studio.colorScheme;
     final showPrecisionDrawer = mainEditor && !expanded;
-    final precise = showPrecisionDrawer &&
-        canvasParameters(work.version(doc, ref.watch(localGenerationProvider)))
-                ?.hasPrecisionFields ==
+    final precise =
+        showPrecisionDrawer &&
+        canvasParameters(
+              work.version(doc, ref.watch(localGenerationProvider)),
+            )?.hasPrecisionFields ==
             true;
     return PopScope(
       canPop:
@@ -1670,7 +1694,8 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
                     ),
               appBar: PageTopBar.workspace(
                 context: context,
-                toolbarHeight: AppBarTheme.of(context).toolbarHeight ?? kToolbarHeight,
+                toolbarHeight:
+                    AppBarTheme.of(context).toolbarHeight ?? kToolbarHeight,
                 bottom: mainEditor && !expanded && !keyboard
                     ? PreferredSize(
                         preferredSize: const Size.fromHeight(44),

@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:image/image.dart' as img;
@@ -10,7 +12,20 @@ import 'package:nai_launcher/core/constants/api_constants.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/creation/application/image_workflow_controller.dart';
+import 'package:nai_launcher/features/creation/application/canvas_model_operations.dart';
+import 'package:nai_launcher/features/creation/application/model_edit_locks.dart';
+import 'package:nai_launcher/features/model_catalog/model_compatibility.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_read_contract.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/generation_workspace_path_resolver.dart';
+import 'package:nai_launcher/features/generation/agent_chat/services/local_generation_toolbox.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
+import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
+import 'package:nai_launcher/features/generation/providers/generation/local_workflow_draft.dart';
+import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
+import 'package:nai_launcher/infrastructure/gateway/local_image_api.dart';
+
+import '../../../helpers/approve_agent_tool.dart';
 
 void main() {
   late Directory hiveTempDir;
@@ -42,6 +57,288 @@ void main() {
 
     tearDown(() {
       container.dispose();
+    });
+
+    test('文生图可停用引用而保留原图和蒙版，重新选图后恢复引用', () {
+      final controller = container.read(
+        imageWorkflowControllerProvider.notifier,
+      );
+      final source = _validImageBytes(width: 64, height: 128);
+      final mask = _validImageBytes(width: 64, height: 128);
+      controller.useForImageToImage(source);
+      controller.onMaskChanged(mask);
+      controller.suspendSourceForTextGeneration();
+
+      final textWorkflow = container.read(imageWorkflowControllerProvider);
+      final textParams = container.read(generationParamsNotifierProvider);
+      expect(textWorkflow.sourceSuspended, isTrue);
+      expect(textParams.action, ImageGenerationAction.generate);
+      expect(textParams.sourceImage, same(source));
+      expect(textParams.maskImage, same(mask));
+
+      controller.useForImageToImage(source);
+      expect(
+        container.read(imageWorkflowControllerProvider).sourceSuspended,
+        isFalse,
+      );
+      final imageParams = container.read(generationParamsNotifierProvider);
+      expect(imageParams.action, ImageGenerationAction.img2img);
+      expect(imageParams.sourceImage, same(source));
+    });
+
+    test('确认后的共享文生图在提交失败后仍是手动和队列的当前模式', () async {
+      final scoped = ProviderContainer(
+        overrides: [
+          localGenerationProvider.overrideWith(_CanvasWorkflowComputer.new),
+        ],
+      );
+      addTearDown(scoped.dispose);
+      final pc =
+          scoped.read(localGenerationProvider) as _CanvasWorkflowComputer;
+      final canvas = pc.canvas;
+      await canvas.selectCanvas('fixture');
+      final flow = scoped.read(imageWorkflowControllerProvider.notifier);
+      final source = _validImageBytes(width: 64, height: 128);
+      flow.useForImageToImage(source);
+      final params = scoped.read(generationParamsNotifierProvider.notifier);
+      params.updatePrompt('old canvas prompt');
+      final operations = scoped.read(canvasModelOperationsProvider);
+      final baseline = operations.beginEdit();
+      expect(baseline.operation, 'img2img');
+
+      final plan =
+          operations.planSharedCanvasGeneration(
+                baseline: baseline,
+                workflow: pc.models.first,
+                inputs: {'prompt': 'new canvas prompt'},
+              )
+              as PreparedCanvasAgentEdit;
+      expect(plan.switchesToTextOnly, isTrue);
+      final rejected = await operations.applyPreparedCanvasEdit(
+        plan,
+        current: () => true,
+      );
+      expect(rejected.outcome.code, 'confirmation_required');
+      expect(operations.beginEdit().operation, 'img2img');
+      expect(
+        scoped.read(generationParamsNotifierProvider).prompt,
+        'old canvas prompt',
+      );
+      expect(pc.sent, isEmpty);
+
+      final committed =
+          await operations.applyPreparedCanvasEdit(
+                plan,
+                current: () => true,
+                approveTextOnly: true,
+              )
+              as CanvasAgentGenerationReady;
+      final failure = await pc.submitPrepared(committed.prepared, agent: true);
+      expect(failure, isA<GenerationRunFailed>());
+      final retry = operations.beginEdit();
+      expect(retry.operation, 'txt2img');
+      expect(retry.input.prompt, 'new canvas prompt');
+      expect(retry.input.sourceImage, same(source));
+      await operations.submitCanvas(baseline: retry, current: () => true);
+      final queued =
+          pc.prepareQueuedCanvas(retry.flow, retry.input)['computer'] as Map;
+      expect(queued['workflow'], 'fixture-text');
+      expect(queued['inputs'], {'prompt': 'new canvas prompt'});
+      expect(pc.sent.map((item) => item.request.workflow), [
+        'fixture-text',
+        'fixture-text',
+      ]);
+      expect(pc.sent.last.request.inputs, queued['inputs']);
+      expect(
+        (await operations.applyPreparedCanvasEdit(
+          plan,
+          current: () => true,
+          approveTextOnly: true,
+        )).outcome.code,
+        'target_changed',
+      );
+    });
+
+    test('普通助手向同模型的隐藏专用工作流发单，手动和入队保留明确拒绝', () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final manual = _CanvasWorkflowComputer._model(
+        'fixture-manual',
+        'txt2img',
+      );
+      final special = LocalImageModel.fromJson({
+        ...manual.toJson(),
+        'id': 'fixture-special',
+        'inputs': [
+          ...manual.inputs,
+          {
+            'id': 'agent_style',
+            'type': 'integer',
+            'name': 'Agent style',
+            'display': 'hidden',
+            'required': true,
+            'agent': true,
+            'min': 1,
+            'max': 9,
+          },
+        ],
+      });
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final submitted = <Map<String, dynamic>>[];
+      var description = special.description;
+      server.listen((request) async {
+        final response = request.response;
+        response.headers.contentType = ContentType.json;
+        switch ((request.method, request.uri.path)) {
+          case ('GET', '/models'):
+            response.write(
+              jsonEncode({
+                'models': [
+                  manual.toJson(),
+                  {...special.toJson(), 'description': description},
+                ],
+              }),
+            );
+          case ('POST', '/generate'):
+            submitted.add(jsonDecode(await utf8.decoder.bind(request).join()));
+            response.write(jsonEncode({'id': 'agent-special-task'}));
+          default:
+            response.statusCode = HttpStatus.notFound;
+        }
+        await response.close();
+      });
+
+      await HttpOverrides.runWithHttpOverrides(() async {
+        final ref = container.read(Provider<Ref>((ref) => ref));
+        final pc = container.read(localGenerationProvider);
+        await pc.connect('http://127.0.0.1:${server.port}', 'test-code');
+        expect(pc.models.map((item) => item.id), ['fixture-manual']);
+        expect(pc.publishedWorkflow('fixture-special'), isNotNull);
+        final toolbox = LocalGenerationToolbox(
+          ref,
+          resolver: AgentResourceResolver(ref),
+          readAttachedImage: (_) => null,
+          readContract: GenerationImageReadContract(
+            GenerationWorkspacePathResolver(),
+          ),
+          activeSessionId: () => 'agent-special-session',
+          onPairingRejected: (_) async {},
+        );
+        final run = toolbox.tools().singleWhere(
+          (tool) => tool.name == 'run_local_generation_workflow',
+        );
+        final result = await executeApprovedAgentTool(run, 'special', {
+          'model': 'fixture-special',
+          'target': 'canvas',
+          'inputs': {'prompt': 'agent portrait', 'agent_style': 7},
+        });
+        expect(result.isError, isFalse, reason: result.details.toString());
+        expect(result.details['task_id'], 'agent-special-task');
+        final post = submitted.single;
+        expect(post['model'], 'fixture-special');
+        expect(post['mode'], 'agent');
+        expect(post['inputs'], {'prompt': 'agent portrait', 'agent_style': 7});
+
+        description = 'Refreshed display description';
+        await pc.refresh();
+        final operations = container.read(canvasModelOperationsProvider);
+        final edited = operations.beginEdit();
+        expect(edited.original!.model.id, 'fixture-special');
+        expect(edited.original!.model.description, description);
+        expect(edited.original!.parameters.values['agent_style'], 7);
+        final manualResult = await operations.submitCanvas(
+          baseline: edited,
+          current: () => true,
+        );
+        expect(manualResult, isA<GenerationRejected>());
+        expect(
+          (manualResult as GenerationRejected).errorCode,
+          contains('agent_style'),
+        );
+        expect(
+          () => pc.prepareQueuedCanvas(edited.flow, edited.input),
+          throwsA(
+            isA<FormatException>().having(
+              (error) => error.message,
+              'message',
+              contains('agent_style'),
+            ),
+          ),
+        );
+        expect(submitted, hasLength(1));
+        expect(edited.original!.parameters.values['agent_style'], 7);
+      }, _WorkflowLoopback());
+    });
+
+    test('旧锁画幅超出刷新范围时，必须明确纠正两个尺寸才能进入授权', () {
+      LocalImageModel model(int edge) => LocalImageModel.fromJson({
+        'id': 'dimensions',
+        'name': 'Dimensions',
+        'description': '',
+        'inputs': [
+          for (final id in ['width', 'height'])
+            {
+              'id': id,
+              'name': id,
+              'type': 'integer',
+              'default': edge,
+              'min': 256,
+              'max': edge,
+              'step': 64,
+              'required': false,
+              'agent': true,
+            },
+        ],
+        'outputs': [
+          {'id': 'result', 'type': 'image', 'name': 'Result', 'default': true},
+        ],
+      });
+      final saved = LocalWorkflowDraft(
+        model(1024),
+      ).parameters.withLocks({'ratio'});
+      final refreshed = LocalWorkflowDraft(
+        model(768),
+      ).parameters.restore(saved.encode());
+      expect(refreshed.conflictingValues, {'width': 1024, 'height': 1024});
+      expect((refreshed.width, refreshed.height), (768, 768));
+
+      Set<String> scope(ModelSwitchRequest request) => requestedModelEditLocks(
+        request,
+        model: 'dimensions',
+        locks: refreshed.locks,
+        requested: const {'ratio'},
+        previous: refreshed,
+        destination: refreshed,
+      );
+      const partial = ModelSwitchRequest(
+        modelId: 'dimensions',
+        patch: {'width': 768},
+      );
+      const complete = ModelSwitchRequest(
+        modelId: 'dimensions',
+        patch: {'width': 768, 'height': 768},
+      );
+      expect(scope(partial), isEmpty);
+      expect(scope(complete), {'ratio'});
+      final resolved = refreshed.change(
+        complete.patch,
+        agent: true,
+        explicit: scope(complete),
+      );
+      expect(resolved.conflicts, isEmpty);
+      expect(resolved.locks, {'ratio'});
+      expect(
+        changedModelEditLocks(
+          scope(complete),
+          previousModel: 'dimensions',
+          nextModel: 'dimensions',
+          previous: refreshed,
+          next: resolved,
+        ),
+        {
+          'ratio': [768, 768],
+        },
+      );
     });
 
     test(
@@ -1395,3 +1692,100 @@ Uint8List _validMaskBytes({required int width, required int height}) {
     img.encodePng(img.Image(width: width, height: height)),
   );
 }
+
+class _CanvasWorkflowComputer extends LocalGenerationController {
+  _CanvasWorkflowComputer(super.ref);
+
+  final _api = LocalImageApi('http://127.0.0.1:9', 'fixture');
+  final sent = <PreparedComputerGeneration>[];
+  @override
+  final models = [
+    _model('fixture-text', 'txt2img'),
+    _model('fixture-image', 'img2img'),
+  ];
+  @override
+  bool get connected => true;
+  @override
+  String get target => 'fixture';
+  @override
+  String get pairingTarget => target;
+  @override
+  Map<String, String> get canvasChoices => const {'fixture': 'Fixture'};
+
+  @override
+  Future<void> persistCanvasSelection(String selection) async {}
+
+  @override
+  ComputerWorkflowTarget captureWorkflow(LocalImageModel model) =>
+      ComputerWorkflowTarget.forTesting(target, _api, model);
+
+  @override
+  void checkWorkflow(ComputerWorkflowTarget workflow) {
+    if (workflow.pairing != target || !models.contains(workflow.model)) {
+      throw const FormatException('目标已切换');
+    }
+  }
+
+  @override
+  Future<GenerationOutcome> submitPrepared(
+    PreparedComputerGeneration prepared, {
+    GenerationTask? task,
+    bool agent = false,
+    bool Function()? stillCurrent,
+    String? owner,
+    ComputerSettlement? settle,
+    ({int count, double interval})? statusRetry,
+  }) async {
+    checkWorkflow(prepared.workflow);
+    if (stillCurrent?.call() == false) {
+      return const GenerationCancelledBeforeStart();
+    }
+    sent.add(prepared);
+    const outcome = GenerationRunFailed('timeout', recoverable: true);
+    return task?.finish(outcome) ?? outcome;
+  }
+
+  @override
+  void dispose() {
+    _api.close();
+    super.dispose();
+  }
+
+  static LocalImageModel _model(String id, String operation) =>
+      LocalImageModel.fromJson({
+        'id': id,
+        'name': 'Fixture',
+        'description': '',
+        'canvas': {
+          'model': 'fixture',
+          'name': 'Fixture',
+          'operation': operation,
+          'bindings': {
+            'prompt': 'prompt',
+            if (operation == 'img2img') 'image': 'image',
+          },
+        },
+        'inputs': [
+          {
+            'id': 'prompt',
+            'name': 'Prompt',
+            'type': 'text',
+            'required': true,
+            'agent': true,
+          },
+          if (operation == 'img2img')
+            {
+              'id': 'image',
+              'name': 'Image',
+              'type': 'image',
+              'required': true,
+              'agent': true,
+            },
+        ],
+        'outputs': [
+          {'id': 'result', 'name': 'Result', 'type': 'image', 'default': true},
+        ],
+      });
+}
+
+class _WorkflowLoopback extends HttpOverrides {}

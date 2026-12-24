@@ -25,7 +25,6 @@ final class ComputerConnection {
   ModelCatalog? get activeCatalog => catalog ?? cachedCatalog;
   // 仅复用本次连接签发且仍由客户端持有的图片。
   var _resources = Expando<String>();
-  final _candidateReceipts = <String, LocalGenerationReceipt?>{};
   bool _closed = false;
 
   String _peerKeyFor(String addr, String secret) =>
@@ -33,19 +32,9 @@ final class ComputerConnection {
 
   String? resourceFor(Uint8List bytes) => _resources[bytes];
 
-  LocalGenerationReceipt? receiptFor(String resource) =>
-      _candidateReceipts[resource];
-
   void checkCurrent(LocalImageApi connection) {
     if (_closed || api != connection) {
       throw const FormatException('已更换电脑连接');
-    }
-  }
-
-  void checkCandidates(LocalImageApi connection, Iterable<String> resources) {
-    checkCurrent(connection);
-    if (!resources.every(_candidateReceipts.containsKey)) {
-      throw const FormatException('包含尚未查收的助手候选资源');
     }
   }
 
@@ -59,34 +48,27 @@ final class ComputerConnection {
     }
   }
 
-  void rememberAgentOutputs(
-    LocalImageApi connection,
-    Map<String, dynamic> result, {
-    Map<String, dynamic>? source,
-  }) {
-    checkCurrent(connection);
-    if (result['status'] != 'completed') return;
-    final receipt =
-        result.containsKey('workflow') &&
-            (result['canvas'] as Map?)?['operation'] != 'img2video'
-        ? LocalGenerationReceipt.fromJson({
-            ...result,
-            if (source != null) 'upscaleSource': source,
-          })
-        : null;
-    for (final group in (result['outputs'] as Map).values) {
-      for (final item in group as List) {
-        if (item case {
-          'resource': final String id,
-          'type': 'image' || 'mask',
-        }) {
-          _candidateReceipts[id] = receipt;
-        }
-      }
-    }
-  }
-
   Future<String?> saved() => storage().read(_key);
+
+  static String _pairingKey(String address, String code) => sha256
+      .convert(utf8.encode(jsonEncode([address.trim(), code])))
+      .toString();
+
+  static Map<String, String> _savedTargets(Map<String, dynamic>? data) {
+    if (data == null) return {};
+    final targets = Map<String, String>.from(
+      data['targets'] as Map? ?? const {},
+    );
+    // 已配对的旧记录没有索引，继续使用它已分配的身份。
+    if (data case {
+      'address': final String address,
+      'code': final String code,
+      'target': final String target,
+    }) {
+      targets[_pairingKey(address, code)] = target;
+    }
+    return targets;
+  }
 
   Future<void> reconnect(String saved, {void Function()? onCached}) async {
     final data = jsonDecode(saved) as Map<String, dynamic>;
@@ -99,30 +81,35 @@ final class ComputerConnection {
       _peerKeyFor(address, code),
     );
     if (cachedCatalog != null) onCached?.call();
+    final targets = _savedTargets(data);
+    final id =
+        target ??
+        targets.putIfAbsent(_pairingKey(address, code), const Uuid().v4);
     await _open(
       address,
       code,
-      target ?? const Uuid().v4(),
-      persist: target == null,
+      id,
+      saveTargets: target == null ? targets : null,
     );
   }
 
-  Future<bool> connect(String nextAddress, String nextCode) async {
-    final changed = address != nextAddress || code != nextCode;
-    await _open(
-      nextAddress,
-      nextCode,
-      changed ? const Uuid().v4() : target ?? const Uuid().v4(),
-      persist: true,
+  Future<void> connect(String nextAddress, String nextCode) async {
+    final previous = await saved();
+    final targets = _savedTargets(
+      previous == null ? null : jsonDecode(previous) as Map<String, dynamic>,
     );
-    return !_closed && changed;
+    final id = targets.putIfAbsent(
+      _pairingKey(nextAddress, nextCode),
+      const Uuid().v4,
+    );
+    await _open(nextAddress, nextCode, id, saveTargets: targets);
   }
 
   Future<void> _open(
     String nextAddress,
     String nextCode,
     String nextTarget, {
-    required bool persist,
+    Map<String, String>? saveTargets,
   }) async {
     final next = LocalImageApi(nextAddress, nextCode);
     final peerKey = _peerKeyFor(nextAddress, nextCode);
@@ -139,19 +126,19 @@ final class ComputerConnection {
         peerKey: peerKey,
       );
       if (_closed) return;
-      if (persist) {
+      if (saveTargets != null) {
         await storage().write(
           _key,
           jsonEncode({
             'address': nextAddress,
             'code': nextCode,
             'target': nextTarget,
+            'targets': saveTargets,
           }),
         );
         if (_closed) return;
       }
       api?.close();
-      _candidateReceipts.clear();
       _resources = Expando<String>();
       catalog = loaded;
       cachedCatalog = null;
@@ -185,7 +172,6 @@ final class ComputerConnection {
   void close() {
     _closed = true;
     api?.close();
-    _candidateReceipts.clear();
     _resources = Expando<String>();
   }
 }

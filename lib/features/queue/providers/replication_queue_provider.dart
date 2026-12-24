@@ -24,6 +24,12 @@ part 'replication_queue_provider.g.dart';
 /// 队列容量限制
 const int kMaxQueueCapacity = 50;
 
+final class PreparedQueueCanvas {
+  const PreparedQueueCanvas._(this.task, this.workflow);
+  final ReplicationTask task;
+  final ComputerWorkflowTarget workflow;
+}
+
 /// [ReplicationQueueNotifier.duplicateTask] 的结果。
 enum DuplicateTaskStatus {
   added,
@@ -222,19 +228,45 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
           );
   }
 
-  Future<EnqueueResult> addCurrentCanvas() async {
+  Future<EnqueueResult> addCurrentCanvas() =>
+      enqueuePreparedCanvas(prepareCurrentCanvas());
+
+  PreparedQueueCanvas prepareCurrentCanvas() {
     final params = ref.read(generationParamsNotifierProvider);
     final workflow = ref.read(imageWorkflowControllerProvider);
     final computer = ref.read(localGenerationProvider);
-    return add(
-      ReplicationTask.create(
-        prompt: params.prompt,
-        negativePrompt: params.negativePrompt,
-        applyNegativePrompt: true,
-        source: ReplicationTaskSource.local,
-        generationSnapshot: computer.prepareQueuedCanvas(workflow, params),
+    final snapshot = computer.prepareQueuedCanvas(workflow, params);
+    final frozen = queuedComputerSnapshot(snapshot)!;
+    return PreparedQueueCanvas._(
+      _freezeTask(
+        ReplicationTask.create(
+          prompt: params.prompt,
+          negativePrompt: params.negativePrompt,
+          applyNegativePrompt: true,
+          source: ReplicationTaskSource.local,
+          generationSnapshot: snapshot,
+        ),
+      ),
+      computer.captureQueuedWorkflow(
+        frozen['target'] as String,
+        frozen['workflow'] as String,
+        revision: frozen['definitionRevision'] as String,
       ),
     );
+  }
+
+  Future<EnqueueResult> enqueuePreparedCanvas(
+    PreparedQueueCanvas prepared,
+  ) async {
+    final computer = ref.read(localGenerationProvider);
+    void check() => computer.checkWorkflow(prepared.workflow);
+    check();
+    if (state.isFull) return const EnqueueResult.saved([]);
+    if (prepared.workflow.model.operationVersion != null) {
+      await computer.confirmPublishedWorkflow(prepared.workflow);
+      check();
+    }
+    return _enqueue([prepared.task], ensureCurrent: check);
   }
 
   ReplicationTask preparePromptTask(ReplicationTask task) {
@@ -273,7 +305,10 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
   }
 
   /// 先落盘快照图片再进入状态；图片落盘失败时状态不变。
-  Future<EnqueueResult> _enqueue(List<ReplicationTask> tasks) async {
+  Future<EnqueueResult> _enqueue(
+    List<ReplicationTask> tasks, {
+    void Function()? ensureCurrent,
+  }) async {
     try {
       _persistence.requireQueueWritable();
     } on ReplicationQueueWriteException catch (failure) {
@@ -300,6 +335,7 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
       ], failure);
     }
     try {
+      ensureCurrent?.call();
       if (clearRevision != _clearRevision) {
         return EnqueueResult.settled(
           queuedTaskIds: const [],
@@ -971,14 +1007,16 @@ extension ComputerQueueSnapshot on LocalGenerationController {
     final request = canvas.prepareCanvas(workflow, params);
     // 使用快照实际选中的工作流，避免再次按当前画布解析选型。
     final model = models.firstWhere((model) => model.id == request.workflow);
+    final binding = captureWorkflow(model);
     return encodeComputerQueueSnapshot(
-      request,
+      validateManualRequest(request, binding),
       target,
       ImageParams(
         prompt: params.prompt,
         negativePrompt: params.negativePrompt,
       ).toJson(),
       model.canvas?.bindings,
+      definitionRevision: binding.revision,
     );
   }
 }

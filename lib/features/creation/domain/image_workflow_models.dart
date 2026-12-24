@@ -111,6 +111,7 @@ class EnhanceWorkflowSettings {
 class ImageWorkflowState {
   const ImageWorkflowState({
     this.mode = ImageWorkflowMode.base,
+    this.sourceSuspended = false,
     this.sourceWidth,
     this.sourceHeight,
     this.sourceImageWidth,
@@ -129,6 +130,9 @@ class ImageWorkflowState {
   });
 
   final ImageWorkflowMode mode;
+
+  /// 文生图仍可保留原图；只有重新激活引用才把它送入生成。
+  final bool sourceSuspended;
   final int? sourceWidth;
   final int? sourceHeight;
   final int? sourceImageWidth;
@@ -189,6 +193,7 @@ class ImageWorkflowState {
 
   ImageWorkflowState copyWith({
     ImageWorkflowMode? mode,
+    bool? sourceSuspended,
     int? sourceWidth,
     int? sourceHeight,
     int? sourceImageWidth,
@@ -215,6 +220,7 @@ class ImageWorkflowState {
   }) {
     return ImageWorkflowState(
       mode: mode ?? this.mode,
+      sourceSuspended: sourceSuspended ?? this.sourceSuspended,
       sourceWidth: clearSourceSize ? null : (sourceWidth ?? this.sourceWidth),
       sourceHeight: clearSourceSize
           ? null

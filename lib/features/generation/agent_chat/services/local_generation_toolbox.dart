@@ -13,6 +13,7 @@ import '../../../../core/utils/display_thumbnail_utils.dart';
 import '../../../../infrastructure/gateway/local_image_api.dart';
 import '../../providers/generation/local_generation_controller.dart';
 import '../../../creation/application/canvas_model_operations.dart';
+import '../../../creation/agent_chat/services/canvas_agent_tool_plan.dart';
 import '../../../agent/agent_chat/services/agent_resource_resolver.dart';
 import '../../../agent/agent_chat/services/defined_agent_tool.dart';
 import '../../../agent/agent_chat/services/generation_image_read_contract.dart';
@@ -30,14 +31,12 @@ final class LocalGenerationToolbox {
     required Uint8List? Function(int) readAttachedImage,
     required GenerationImageReadContract readContract,
     required String Function() activeSessionId,
-    required AgentDeliveryRetryStore<AgentDeliveryAttempt> deliveries,
-    required void Function(String) onPairingRejected,
+    required Future<void> Function(String) onPairingRejected,
     bool useSharedCanvas = true,
   }) : _resolver = resolver,
        _readAttachedImage = readAttachedImage,
        _readContract = readContract,
        _activeSessionId = activeSessionId,
-       _deliveries = deliveries,
        _onPairingRejected = onPairingRejected,
        _useSharedCanvas = useSharedCanvas;
 
@@ -46,8 +45,7 @@ final class LocalGenerationToolbox {
   final Uint8List? Function(int) _readAttachedImage;
   final GenerationImageReadContract _readContract;
   final String Function() _activeSessionId;
-  final AgentDeliveryRetryStore<AgentDeliveryAttempt> _deliveries;
-  final void Function(String) _onPairingRejected;
+  final Future<void> Function(String) _onPairingRejected;
   final bool _useSharedCanvas;
 
   static const _orderedResources = {
@@ -127,6 +125,15 @@ final class LocalGenerationToolbox {
             'description':
                 'Editable parameters for the inputs.post_upscale selection.',
           },
+          'target': {
+            'type': 'string',
+            'enum': ['canvas', 'independent'],
+          },
+          'explicit_locked': {
+            'type': 'array',
+            'items': {'type': 'string'},
+            'description': 'Ask the app to approve these locked canvas fields.',
+          },
           'inputs': {
             'type': 'object',
             'description':
@@ -144,8 +151,14 @@ final class LocalGenerationToolbox {
         },
       ),
       executionModeOverride: ToolExecutionMode.sequential,
-      executeWithControl: (_, args, signal, _) =>
-          _request(() => _submit(args, signal)),
+      plan: (_, args, signal) async {
+        late final AgentToolPlan planned;
+        final result = await _request(() async {
+          planned = await _planSubmit(args, signal);
+          return planned.rejection ?? agentToolJsonResult({'ok': true});
+        });
+        return result.isError ? AgentToolPlan.rejectedResult(result) : planned;
+      },
     ),
     DefinedAgentTool(
       name: 'get_local_generation_task',
@@ -240,34 +253,61 @@ final class LocalGenerationToolbox {
         'Connect the paired computer first.',
       );
     }
-    final attempt = retryId == null
-        ? AgentDeliveryAttempt(
-            sessionId: sessionId,
-            pairingTarget: target,
-            callId: callId,
-            resources: _resources(args),
-          )
-        : _deliveries.find(sessionId, target, retryId);
-    if (attempt == null) {
-      return agentToolError(
-        'delivery_retry_unavailable',
-        'This conversation has no matching failed image delivery.',
-      );
-    }
+    AgentDeliveryAttempt? retryable;
     final result = await _request(() async {
+      final AgentDeliveryAttempt attempt;
+      if (retryId == null) {
+        attempt = AgentDeliveryAttempt(
+          sessionId: sessionId,
+          pairingTarget: target,
+          callId: callId,
+          resources: _resources(args),
+        );
+        await computer.rememberAgentDelivery(
+          sessionId: sessionId,
+          expectedTarget: target,
+          deliveryId: attempt.deliveryId,
+          resources: attempt.resources,
+          metadata: const {'kind': 'selected_images'},
+        );
+      } else {
+        final stored = await computer.findAgentDelivery(
+          sessionId: sessionId,
+          expectedTarget: target,
+          deliveryId: retryId,
+        );
+        if (stored == null || stored.metadata['kind'] != 'selected_images') {
+          return agentToolError(
+            'delivery_retry_unavailable',
+            'This conversation has no matching failed image delivery.',
+          );
+        }
+        attempt = AgentDeliveryAttempt.restore(
+          sessionId: sessionId,
+          pairingTarget: target,
+          deliveryId: retryId,
+          resources: stored.resources,
+        );
+      }
+      retryable = attempt;
       final images = await computer.deliverAgentImages(
         attempt.resources,
         deliveryId: attempt.deliveryId,
         expectedTarget: attempt.pairingTarget,
       );
-      return _readContract.buildResult(images);
+      final response = await _readContract.buildResult(images);
+      await computer.finishAgentDelivery(
+        sessionId: sessionId,
+        expectedTarget: target,
+        deliveryId: attempt.deliveryId,
+      );
+      return response;
     });
-    if (result.isError) {
-      return computer.pairingTarget == target && _activeSessionId() == sessionId
-          ? _deliveries.recordFailure(attempt, result)
-          : result;
+    if (retryable case final attempt?
+        when computer.pairingTarget == target &&
+            _activeSessionId() == sessionId) {
+      return deliveryFailureResult(attempt, result);
     }
-    _deliveries.forget(attempt);
     return result;
   }
 
@@ -284,7 +324,7 @@ final class LocalGenerationToolbox {
   // 只回传网关的业务错误或状态码，避免把请求头、配对信息交给模型。
   static Future<AgentToolResult> request(
     Future<AgentToolResult> Function() run, {
-    void Function()? onPairingRejected,
+    Future<void> Function()? onPairingRejected,
   }) async {
     try {
       return await run();
@@ -312,7 +352,7 @@ final class LocalGenerationToolbox {
     } on DioException catch (error) {
       final response = error.response;
       if (response?.statusCode == 401) {
-        onPairingRejected?.call();
+        await onPairingRejected?.call();
         return agentToolError(
           'computer_pairing_invalid',
           'The computer rejected the current pairing. Check the connection settings.',
@@ -398,31 +438,40 @@ final class LocalGenerationToolbox {
     });
   }
 
-  Future<AgentToolResult> _submit(
+  Future<AgentToolPlan> _planSubmit(
     Map<String, dynamic> args,
     AbortSignal? signal,
   ) async {
     final operations = _ref.read(canvasModelOperationsProvider);
     final canvas = _useSharedCanvas ? operations.beginEdit() : null;
-    final models = await _computer.agentModels();
-    final model = _model(models, args);
-    final target = _computer.pairingTarget;
+    final session = _activeSessionId();
+    final catalog = await _computer.agentCatalog();
+    final model = _model(catalog.models, args);
     if (model == null) {
-      return agentToolError(
+      return AgentToolPlan.rejected(
         'workflow_unavailable',
         'The specified workflow or operation revision is unavailable. Refresh the list.',
       );
     }
+    final shared = canvas != null && model.canvas?.operation == 'txt2img';
     final supplied = args['inputs'] as Map<String, dynamic>? ?? const {};
     final fields = model.agentInputs;
     for (final key in supplied.keys) {
       if (!fields.containsKey(key)) {
-        return agentToolError('invalid_input', 'Input $key is not writable.');
+        return AgentToolPlan.rejected(
+          'invalid_input',
+          'Input $key is not writable.',
+        );
       }
     }
     for (final entry in fields.entries) {
-      if (entry.value['required'] == true && !supplied.containsKey(entry.key)) {
-        return agentToolError('missing_input', 'Missing input ${entry.key}.');
+      if (entry.value['required'] == true &&
+          !supplied.containsKey(entry.key) &&
+          !shared) {
+        return AgentToolPlan.rejected(
+          'missing_input',
+          'Missing input ${entry.key}.',
+        );
       }
     }
 
@@ -432,7 +481,7 @@ final class LocalGenerationToolbox {
       final value = entry.value;
       if (field['count'] case final int count) {
         if (value is! List || value.length != count) {
-          return agentToolError(
+          return AgentToolPlan.rejected(
             'invalid_input',
             '${entry.key} needs $count values.',
           );
@@ -445,42 +494,100 @@ final class LocalGenerationToolbox {
         inputs[entry.key] = await _input(field, value, entry.key);
       }
     }
-    final conditions = await _conditions(model, args, inputs);
+    final conditions = await _conditions(
+      model,
+      args,
+      inputs,
+      previous: shared ? canvas.composition : const LocalConditions(),
+    );
     final conflict =
         conditions.conflict(model.composition, agent: true) ??
-        upscaleConflict(model, conditions, models, agent: true);
+        upscaleConflict(model, conditions, catalog.models, agent: true);
     if (conflict != null) throw FormatException(conflict);
     final strictMask = args['strict_mask'] == true;
     if (strictMask && model.canvas?.operation != 'inpaint') {
       throw const FormatException('strict_mask requires inpaint.');
     }
     throwIfAborted(signal);
-    final shared = canvas != null
-        ? await operations.prepareSharedCanvasGeneration(
-            workflow: model,
-            inputs: inputs,
-            baseline: canvas,
-            current: () => _ref.mounted && signal?.aborted != true,
-          )
-        : null;
-    if (shared != null && !shared.outcome.ok) {
-      final outcome = shared.outcome;
-      return agentToolError(
-        outcome.code!,
-        outcome.message!,
-        details: outcome.details,
+    final outputs = (args['outputs'] as List?)?.cast<String>().toList(
+      growable: false,
+    );
+    final requestedLocks = (args['explicit_locked'] as List? ?? const [])
+        .cast<String>()
+        .toSet();
+    final requestedTarget = args['target'];
+    if (requestedTarget != null &&
+        requestedTarget != (shared ? 'canvas' : 'independent')) {
+      return AgentToolPlan.rejected(
+        'unsupported_target',
+        'This workflow cannot use the requested creation target.',
       );
     }
-    throwIfAborted(signal);
-    final id = await _computer.agentSubmit(
-      shared == null ? model : shared.model!,
-      shared == null ? inputs : shared.request!.inputs,
-      outputs: (args['outputs'] as List?)?.cast<String>(),
-      conditions: conditions,
-      strictMask: strictMask,
-      expectedTarget: target,
+    if (!shared && requestedLocks.isNotEmpty) {
+      return AgentToolPlan.rejected(
+        'invalid_value',
+        'Independent workflows have no canvas locks to override.',
+      );
+    }
+    bool current() =>
+        _ref.mounted &&
+        _activeSessionId() == session &&
+        _computer.isAgentConnectionCurrent(catalog.target, catalog.connection);
+    if (!current()) {
+      return AgentToolPlan.rejected(
+        'target_changed',
+        'The computer or session changed during preparation.',
+      );
+    }
+    Future<AgentToolResult> submit(
+      LocalImageModel actualModel,
+      Map<String, dynamic> actualInputs,
+      List<String>? actualOutputs,
+      AbortSignal? signal,
+    ) => _request(() async {
+      throwIfAborted(signal);
+      final id = await _computer.agentSubmit(
+        actualModel,
+        actualInputs,
+        expectedTarget: catalog.target,
+        expectedConnection: catalog.connection,
+        sessionId: session,
+        outputs: actualOutputs,
+        conditions: conditions,
+        strictMask: strictMask,
+        stillCurrent: () => current() && signal?.aborted != true,
+      );
+      return agentToolJsonResult({'ok': true, 'task_id': id});
+    });
+
+    if (!shared) {
+      return AgentToolPlan(
+        current: current,
+        execute: (signal, _) => submit(model, inputs, outputs, signal),
+      );
+    }
+    return canvasAgentToolPlan(
+      operations,
+      operations.planSharedCanvasGeneration(
+        baseline: canvas,
+        workflow: model,
+        inputs: inputs,
+        outputs: outputs,
+        composition: conditions,
+        requestedLocked: requestedLocks,
+      ),
+      current: current,
+      complete: (result, signal) => _request(() async {
+        final ready = result as CanvasAgentGenerationReady;
+        throwIfAborted(signal);
+        final id = await _computer.agentSubmitPrepared(
+          ready.prepared,
+          sessionId: session,
+          stillCurrent: () => current() && signal?.aborted != true,
+        );
+        return agentToolJsonResult({'ok': true, 'task_id': id});
+      }),
     );
-    return agentToolJsonResult({'ok': true, 'task_id': id});
   }
 
   LocalImageModel? _model(List<LocalImageModel> models, Map args) {
@@ -517,9 +624,10 @@ final class LocalGenerationToolbox {
   Future<LocalConditions> _conditions(
     LocalImageModel model,
     Map<String, dynamic> args,
-    Map<String, dynamic> inputs,
-  ) async {
-    if (model.operationVersion == null) return const LocalConditions();
+    Map<String, dynamic> inputs, {
+    required LocalConditions previous,
+  }) async {
+    if (model.operationVersion == null) return previous;
     final refs = <LocalReference>[];
     for (final ref in (args['references'] as List? ?? const []).cast<Map>()) {
       if (ref.keys.any(
@@ -559,16 +667,20 @@ final class LocalGenerationToolbox {
       loras.add(LocalLora.fromJson(lora));
     }
     final field = model.postUpscaleField;
-    final post = field == null
-        ? null
-        : inputs.remove('post_upscale') as String?;
+    final selectsUpScaler = field != null && inputs.containsKey('post_upscale');
+    final post = selectsUpScaler
+        ? inputs.remove('post_upscale') as String?
+        : previous.upscaler;
     return LocalConditions(
-      references: refs,
-      loras: loras,
+      references: args.containsKey('references') ? refs : previous.references,
+      loras: args.containsKey('loras') ? loras : previous.loras,
       upscaler: post == field?['default'] ? null : post,
       upscaleInputs:
-          args['upscale_inputs'] as Map<String, dynamic>? ?? const {},
-    );
+          args['upscale_inputs'] as Map<String, dynamic>? ??
+          (selectsUpScaler && post != previous.upscaler
+              ? const {}
+              : previous.upscaleInputs),
+    ).frozen();
   }
 
   Future<Object?> _input(

@@ -8,6 +8,10 @@ import 'package:nai_launcher/app/composition/database/database_providers.dart';
 import 'package:nai_launcher/features/agent/agent/permissions/permissions.dart';
 import 'package:nai_launcher/features/creation/agent_chat/services/canvas_command.dart';
 import 'package:nai_launcher/features/creation/application/canvas_model_operations.dart';
+import 'package:nai_launcher/features/creation/application/image_workflow_controller.dart';
+import 'package:nai_launcher/features/queue/agent_chat/services/queue_toolbox.dart';
+import 'package:nai_launcher/features/queue/data/computer_queue_snapshot.dart';
+import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/studio_editor.dart';
@@ -16,7 +20,6 @@ import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_r
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_read_contract.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_workspace_path_resolver.dart';
 import 'package:nai_launcher/features/generation/agent_chat/services/local_generation_toolbox.dart';
-import 'package:nai_launcher/features/generation/agent_chat/services/agent_delivery_retry.dart';
 import 'package:nai_launcher/features/model_catalog/model_recommendations.dart';
 import 'package:nai_launcher/features/model_catalog/model_selection.dart';
 import 'package:nai_launcher/features/artwork/artwork_repository.dart';
@@ -32,6 +35,7 @@ import 'package:nai_launcher/features/model_catalog/screens/showroom_sample.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
@@ -47,6 +51,9 @@ import 'package:nai_launcher/features/generation/providers/generation/local_gene
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/model_catalog/screens/model_showroom.dart';
 import '../../../helpers/memory_local_storage.dart';
+import '../../../helpers/approve_agent_tool.dart';
+import '../../../helpers/image_generation_test_environment.dart'
+    show FixtureComputerConnection;
 
 final _refProvider = Provider<Ref>((ref) => ref);
 
@@ -314,10 +321,16 @@ void main() {
     final update = actions['update_generation_target']!;
     await update.execute('2', {'model': 'illustrious'});
     expect(applied, isEmpty);
-    await update.execute('3', {
+    const desired = {
       'model': 'illustrious',
       'explicit_locked': ['model'],
-    });
+    };
+    expect((await update.execute('forged', desired)).isError, isTrue);
+    expect(applied, isEmpty);
+    expect(
+      (await executeApprovedAgentTool(update, '3', desired)).isError,
+      isFalse,
+    );
     expect(applied, ['illustrious']);
     expect(generated, 0);
     final submit = actions['submit_generation_target']!;
@@ -340,14 +353,16 @@ void main() {
     final params = container.read(generationParamsNotifierProvider.notifier);
     params.updatePrompt('旧正向');
     params.updateNegativePrompt('旧负向');
+    final flow = container.read(imageWorkflowControllerProvider.notifier);
+    expect(await flow.loadSourceImage((_) async => _showroomPng), isTrue);
     final computer =
         container.read(localGenerationProvider) as _SharedCanvasComputer;
+    await _connectSharedCanvas(computer);
     computer.externalPromptDuringSelection = '用户并发提示词';
     final toolbox = LocalGenerationToolbox(
       ref,
       activeSessionId: () => 'shared-canvas-test',
-      deliveries: AgentDeliveryRetryStore(),
-      onPairingRejected: (_) {},
+      onPairingRejected: (_) async {},
       resolver: AgentResourceResolver(ref),
       readAttachedImage: (_) => null,
       readContract: GenerationImageReadContract(
@@ -358,18 +373,43 @@ void main() {
       (tool) => tool.name == 'run_local_generation_workflow',
     );
 
-    final result = await run.execute('shared-canvas-prompts', {
+    const inputs = {
       'model_id': 'illustrious',
       'operation': 'txt2img',
       'revision': 'example',
       'inputs': {'text_1': '新正向', 'text_2': '新负向'},
-    });
+    };
+    expect(
+      (await run.execute('unapproved-source-suspension', inputs)).isError,
+      isTrue,
+    );
+    expect(
+      (await run.execute('independent-fallback', {
+        ...inputs,
+        'target': 'independent',
+      })).isError,
+      isTrue,
+    );
+    expect(computer.submissions, isEmpty);
+    final result = await executeApprovedAgentTool(
+      run,
+      'shared-canvas-prompts',
+      inputs,
+    );
 
     expect(result.isError, isFalse, reason: result.details.toString());
     expect(computer.submissions, hasLength(1));
     expect(computer.submissions.single['text_1'], '新正向');
     expect(computer.submissions.single['text_2'], '新负向');
     expect(container.read(generationParamsNotifierProvider).prompt, '用户并发提示词');
+    expect(
+      container.read(imageWorkflowControllerProvider).sourceSuspended,
+      isTrue,
+    );
+    expect(
+      container.read(generationParamsNotifierProvider).sourceImage,
+      _showroomPng,
+    );
 
     final deliver = toolbox.tools().firstWhere(
       (tool) => tool.name == 'deliver_local_generation_images',
@@ -396,6 +436,92 @@ void main() {
     expect(computer.deliveries.last.$1, computer.deliveries.first.$1);
     expect(computer.deliveries.last.$2, candidates);
     expect(computer.submissions, hasLength(1));
+    final independent = await run.execute('independent-redraw', {
+      'model': 'redraw',
+      'target': 'independent',
+      'inputs': {
+        'text_1': '处理候选',
+        'image': {'resource': 'original-candidate'},
+      },
+    });
+    expect(
+      independent.isError,
+      isFalse,
+      reason: independent.details.toString(),
+    );
+    expect(computer.independentInputs.single['image'], {
+      'resource': 'original-candidate',
+    });
+    expect(container.read(generationParamsNotifierProvider).prompt, '用户并发提示词');
+  });
+
+  test('Agent 入队审批冻结原请求，等待期间编辑不替换快照', () async {
+    final queue = _CaptureAgentQueue();
+    final container = ProviderContainer(
+      overrides: [
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        localGenerationProvider.overrideWith(_SharedCanvasComputer.new),
+        replicationQueueNotifierProvider.overrideWith(() => queue),
+      ],
+    );
+    addTearDown(container.dispose);
+    final computer =
+        container.read(localGenerationProvider) as _SharedCanvasComputer;
+    await _connectSharedCanvas(computer);
+    await computer.canvas.selectCanvas('illustrious');
+    final prompts = container.read(generationParamsNotifierProvider.notifier);
+    prompts.updatePrompt('first canvas prompt');
+    computer.canvas.editConditions(
+      const LocalConditions(loras: [LocalLora('detail', .6, .5)]),
+    );
+    final tool = QueueToolbox(
+      _makeRef(container),
+      QueueControlRuntime(),
+      activeSessionId: () => 'queue-approval-session',
+    ).enqueueCurrentCanvas();
+    expect((await tool.execute('unapproved', {})).isError, isTrue);
+    expect(queue.accepted, isEmpty);
+    final declined = await executeApprovedAgentTool(
+      tool,
+      'declined',
+      {},
+      approve: false,
+    );
+    expect(declined.isError, isTrue);
+    expect(queue.accepted, isEmpty);
+    Map<String, dynamic>? approved;
+    final result = await executeApprovedAgentTool(
+      tool,
+      'snapshot',
+      {},
+      onApproval: (request) {
+        approved = request.args;
+        prompts.updatePrompt('second canvas prompt');
+        computer.canvas.editConditions(
+          const LocalConditions(loras: [LocalLora('detail', .9, .8)]),
+        );
+      },
+    );
+    expect(result.isError, isFalse, reason: result.details.toString());
+    final task = queue.accepted.single.task;
+    final frozen = queuedComputerSnapshot(task.generationSnapshot)!;
+    expect(approved!['workflow'], 'illustration');
+    expect(approved!['model'], 'Illustrious');
+    expect(approved!['computer'], computer.pairingTarget);
+    expect(approved!['inputs'], frozen['inputs']);
+    expect(approved!['version'], frozen['version']);
+    expect(approved!['definition_revision'], frozen['definitionRevision']);
+    expect(approved!['conditions'], frozen['conditions']);
+    expect(frozen['conditions']['loras'], [
+      {'id': 'detail', 'strength_model': .6, 'strength_clip': .5},
+    ]);
+    expect(computer.canvas.conditions.loras.single.model, .9);
+    expect(frozen['inputs']['text_1'], 'first canvas prompt');
+    expect(
+      container.read(generationParamsNotifierProvider).prompt,
+      'second canvas prompt',
+    );
+    expect(result.details['task_id'], task.id);
   });
 
   test('普通助手检测到用户并发改词时拒绝提交且保留用户状态', () async {
@@ -409,13 +535,13 @@ void main() {
     final ref = _makeRef(container);
     final computer =
         container.read(localGenerationProvider) as _SharedCanvasComputer;
+    await _connectSharedCanvas(computer);
     computer.externalPromptDuringLookup = '用户并发提示词';
     final run =
         LocalGenerationToolbox(
           ref,
           activeSessionId: () => 'shared-canvas-test',
-          deliveries: AgentDeliveryRetryStore(),
-          onPairingRejected: (_) {},
+          onPairingRejected: (_) async {},
           resolver: AgentResourceResolver(ref),
           readAttachedImage: (_) => null,
           readContract: GenerationImageReadContract(
@@ -449,13 +575,13 @@ void main() {
     final ref = _makeRef(container);
     final computer =
         container.read(localGenerationProvider) as _SharedCanvasComputer;
+    await _connectSharedCanvas(computer);
     computer.failSubmission = true;
     final run =
         LocalGenerationToolbox(
           ref,
           activeSessionId: () => 'shared-canvas-test',
-          deliveries: AgentDeliveryRetryStore(),
-          onPairingRejected: (_) {},
+          onPairingRejected: (_) async {},
           resolver: AgentResourceResolver(ref),
           readAttachedImage: (_) => null,
           readContract: GenerationImageReadContract(
@@ -485,12 +611,17 @@ void main() {
     );
     addTearDown(container.dispose);
     final operations = container.read(canvasModelOperationsProvider);
-    final outcome = await operations.editCanvasForAgent(
+    final plan = operations.planCanvasAgentEdit(
       baseline: operations.beginEdit(),
       request: const ModelSwitchRequest(modelId: '#standalone'),
+    );
+    expect(plan, isA<PreparedCanvasAgentEdit>());
+    final result = await operations.applyPreparedCanvasEdit(
+      plan as PreparedCanvasAgentEdit,
       current: () => true,
     );
 
+    final outcome = result.outcome;
     expect(outcome.ok, isTrue, reason: outcome.message);
     expect(outcome.modelId, '#standalone');
     expect(outcome.workflowId, 'standalone');
@@ -548,10 +679,17 @@ void main() {
     final blocked = await action.execute('locked', {'model': 'illustrious'});
     expect(blocked.isError, isTrue);
     expect(pc.canvas.selection, 'seeded');
-    final switched = await action.execute('explicit', {
+    const desired = {
       'model': 'illustrious',
       'explicit_locked': ['model'],
-    });
+    };
+    expect((await action.execute('forged', desired)).isError, isTrue);
+    expect(pc.canvas.selection, 'seeded');
+    final switched = await executeApprovedAgentTool(
+      action,
+      'explicit',
+      desired,
+    );
     expect(switched.isError, isFalse, reason: switched.details.toString());
     expect(command.context['model'], 'illustrious');
     expect(pc.canvas.selection, 'illustrious');
@@ -1261,7 +1399,8 @@ class _History extends ImageGenerationNotifier {
   );
 }
 
-class _ShowroomComputer extends LocalGenerationController {
+class _ShowroomComputer extends LocalGenerationController
+    with FixtureComputerConnection {
   _ShowroomComputer(super.ref);
   final _model = LocalImageModel.fromJson({
     'id': 'illustration',
@@ -1370,13 +1509,19 @@ class _ShowroomComputer extends LocalGenerationController {
   });
   LocalWorkflowRequest? last;
   @override
-  Future<GenerationOutcome> generateFromArtwork(
-    LocalWorkflowRequest Function() prepare, {
-    required LocalImageOrigin origin,
+  Future<GenerationOutcome> submitPrepared(
+    PreparedComputerGeneration prepared, {
     GenerationTask? task,
     bool agent = false,
+    bool Function()? stillCurrent,
+    String? owner,
+    ComputerSettlement? settle,
+    ({int count, double interval})? statusRetry,
   }) async {
-    last = prepare();
+    if (stillCurrent?.call() == false) {
+      return const GenerationCancelledBeforeStart();
+    }
+    last = prepared.request;
     task?.start(id: 'artwork-job');
     return const GenerationRunCompleted();
   }
@@ -1415,6 +1560,42 @@ class _ShowroomComputer extends LocalGenerationController {
   Future<void> persistCanvasSelection(String selection) async {}
 }
 
+Future<void> _connectSharedCanvas(_SharedCanvasComputer computer) async {
+  FlutterSecureStorage.setMockInitialValues({});
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  addTearDown(() => server.close(force: true));
+  server.listen((request) async {
+    request.response.headers.contentType = ContentType.json;
+    request.response.write(
+      jsonEncode({
+        'models': [for (final model in computer.models) model.toJson()],
+      }),
+    );
+    await request.response.close();
+  });
+  await HttpOverrides.runWithHttpOverrides(
+    () => computer.connect('http://127.0.0.1:${server.port}', 'test'),
+    _ShowroomLoopback(),
+  );
+}
+
+class _ShowroomLoopback extends HttpOverrides {}
+
+class _CaptureAgentQueue extends ReplicationQueueNotifier {
+  final accepted = <PreparedQueueCanvas>[];
+
+  @override
+  ReplicationQueueState build() => const ReplicationQueueState();
+
+  @override
+  Future<EnqueueResult> enqueuePreparedCanvas(
+    PreparedQueueCanvas prepared,
+  ) async {
+    accepted.add(prepared);
+    return EnqueueResult.saved([prepared.task.id]);
+  }
+}
+
 class _SharedCanvasComputer extends _ShowroomComputer {
   _SharedCanvasComputer(this.testRef) : super(testRef);
 
@@ -1424,10 +1605,44 @@ class _SharedCanvasComputer extends _ShowroomComputer {
   bool failSubmission = false;
 
   final submissions = <Map<String, dynamic>>[];
+  final independentInputs = <Map<String, dynamic>>[];
   final deliveries = <(String, List<String>)>[];
+  final _stored =
+      <
+        (String, String, String),
+        ({List<String> resources, Map<String, dynamic> metadata})
+      >{};
 
   @override
-  String get pairingTarget => 'shared-canvas-test-computer';
+  Future<void> rememberAgentDelivery({
+    required String sessionId,
+    required String expectedTarget,
+    required String deliveryId,
+    required List<String> resources,
+    Map<String, dynamic> metadata = const {},
+  }) async {
+    _stored[(sessionId, expectedTarget, deliveryId)] = (
+      resources: resources,
+      metadata: metadata,
+    );
+  }
+
+  @override
+  Future<({List<String> resources, Map<String, dynamic> metadata})?>
+  findAgentDelivery({
+    required String sessionId,
+    required String expectedTarget,
+    required String deliveryId,
+  }) async => _stored[(sessionId, expectedTarget, deliveryId)];
+
+  @override
+  Future<void> finishAgentDelivery({
+    required String sessionId,
+    required String expectedTarget,
+    required String deliveryId,
+  }) async {
+    _stored.remove((sessionId, expectedTarget, deliveryId));
+  }
 
   @override
   Future<List<GeneratedImage>> deliverAgentImages(
@@ -1438,8 +1653,12 @@ class _SharedCanvasComputer extends _ShowroomComputer {
   }) async {
     expect(expectedTarget, pairingTarget);
     deliveries.add((deliveryId, List.of(resources)));
-    if (deliveries.length == 1) throw const FileSystemException('Simulated save failure');
-    final bytes = Uint8List.fromList(img.encodePng(img.Image(width: 2, height: 2)));
+    if (deliveries.length == 1) {
+      throw const FileSystemException('Simulated save failure');
+    }
+    final bytes = Uint8List.fromList(
+      img.encodePng(img.Image(width: 2, height: 2)),
+    );
     return [
       for (final id in resources)
         GeneratedImage(id: id, bytes: bytes, width: 2, height: 2),
@@ -1447,26 +1666,48 @@ class _SharedCanvasComputer extends _ShowroomComputer {
   }
 
   @override
-  Future<List<LocalImageModel>> agentModels() async {
+  Future<({String target, Object connection, List<LocalImageModel> models})>
+  agentCatalog() async {
+    final catalog = await HttpOverrides.runWithHttpOverrides(
+      super.agentCatalog,
+      _ShowroomLoopback(),
+    );
     if (externalPromptDuringLookup case final prompt?) {
-      testRef.read(generationParamsNotifierProvider.notifier).updatePrompt(prompt);
+      testRef
+          .read(generationParamsNotifierProvider.notifier)
+          .updatePrompt(prompt);
       externalPromptDuringLookup = null;
     }
-    return models;
+    return catalog;
+  }
+
+  @override
+  Future<String> agentSubmitPrepared(
+    PreparedComputerGeneration prepared, {
+    String? sessionId,
+    bool Function()? stillCurrent,
+  }) async {
+    if (failSubmission) throw const FormatException('simulated timeout');
+    submissions.add(Map<String, dynamic>.from(prepared.request.inputs));
+    return 'shared-canvas-job';
   }
 
   @override
   Future<String> agentSubmit(
     LocalImageModel model,
     Map<String, dynamic> inputs, {
+    required String expectedTarget,
+    required Object expectedConnection,
     List<String>? outputs,
     LocalConditions conditions = const LocalConditions(),
     bool strictMask = false,
-    String? expectedTarget,
+    String? sessionId,
+    bool Function()? stillCurrent,
   }) async {
-    if (failSubmission) throw const FormatException('simulated timeout');
-    submissions.add(Map<String, dynamic>.from(inputs));
-    return 'shared-canvas-job';
+    expect(expectedTarget, pairingTarget);
+    expect(stillCurrent?.call(), isTrue);
+    independentInputs.add(inputs);
+    return 'independent-job';
   }
 
   @override

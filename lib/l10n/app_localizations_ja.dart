@@ -747,15 +747,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get showroom_empty => '該当するモデルはありません';
 
   @override
-  String get showroom_lora => 'LoRA 対応';
-
-  @override
-  String get showroom_loraHint => 'LoRA の指定ベースとバージョンを確認してください。検証済みの一覧はありません。';
-
-  @override
-  String get showroom_noLoader => 'このワークフローには LoRA 読み込み設定がありません。';
-
-  @override
   String get showroom_unmeasured => '未計測';
 
   @override
@@ -960,9 +951,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get creation_precision => '微調整';
-
-  @override
-  String get creation_referenceShort => '参照';
 
   @override
   String get creation_chatHint => '何を描くか、どう変えるか…';

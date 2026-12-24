@@ -6,7 +6,6 @@ import '../../../agent/agent_chat/services/defined_agent_tool.dart';
 import '../../../agent/agent_chat/services/generation_image_read_contract.dart';
 import '../../../agent/agent_chat/services/generation_save_path_exporter.dart';
 import '../../../agent/agent_chat/services/generation_save_path_validator.dart';
-import '../../providers/generation/local_generation_controller.dart';
 import 'agent_delivery_retry.dart';
 import 'image_upscale_service.dart';
 
@@ -32,7 +31,7 @@ final class ImageUpscaleToolbox {
     required GenerationSavePathValidator savePathValidator,
     required GenerationSavePathExporter exporter,
     required GenerationImageReadContract readContract,
-    required void Function(String) onPairingRejected,
+    required Future<void> Function(String) onPairingRejected,
   }) {
     _service = ImageUpscaleService(
       _ref,
@@ -103,21 +102,7 @@ final class ImageUpscaleToolbox {
         'additionalProperties': false,
       },
       executionModeOverride: ToolExecutionMode.sequential,
-      prepare: (args) {
-        final retryId = args['retry_delivery_id'];
-        if (retryId is! String || args.containsKey('save_path')) return args;
-        final pending = _deliveries.find(
-          activeSessionId(),
-          _ref.read(localGenerationProvider).pairingTarget,
-          retryId,
-        );
-        return {
-          ...args,
-          if (pending?.savePath case final path?) 'save_path': path,
-        };
-      },
-      executeWithControl: (callId, args, signal, onUpdate) =>
-          _configured.upscale(args, signal, onUpdate, callId: callId),
+      plan: _configured.plan,
     ),
   ];
 }

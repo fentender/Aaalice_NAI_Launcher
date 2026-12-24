@@ -102,6 +102,7 @@ class ModelChange {
     if (p == null) return null;
     return switch (key) {
       'mode' => p.mode,
+      'seed' => p.values[p.definition.seedField],
       'ratio' =>
         p.ratio ??
             (p.width != null && p.height != null
@@ -124,7 +125,8 @@ class ModelChange {
         if (!target.fixedSize) 'allowed_ratios': target.sizes.keys.toList(),
       };
     }
-    final field = target.fields[key];
+    final id = key == 'seed' ? target.definition.seedField : key;
+    final field = target.parameterFields[id];
     if (field == null) return {'supported': false};
     return {
       if (field['type'] != null) 'type': field['type'],
@@ -146,7 +148,9 @@ class ModelChange {
     ModelSwitchRequest? request,
     bool omitsCharacters = false,
   }) {
-    final explicitLocked = request?.explicitLocked ?? const <String>{};
+    final explicitLocked =
+        request?.explicitLocked.map(destination.lockKey).toSet() ??
+        const <String>{};
     final effectiveFrom = from?.withLocks(locks);
     final base = prepare(
       effectiveFrom,
@@ -159,11 +163,11 @@ class ModelChange {
     final explicitFieldKeys = <String>{
       if (request?.tier != null) 'mode',
       if (request?.aspect != null) 'ratio',
-      if (request != null) ...request.patch.keys,
+      if (request != null) ...request.patch.keys.map(destination.lockKey),
     };
 
     for (final key in base.conflicts) {
-      final lockKey = CreationParameters.lockFor(key);
+      final lockKey = destination.lockKey(key);
       final isLocked =
           locks.contains(lockKey) && !explicitLocked.contains(lockKey);
       if (isLocked) {
@@ -175,7 +179,7 @@ class ModelChange {
           'target_default': _parameterValue(base.parameters, key),
           ..._fieldConstraints(destination, key),
         });
-      } else if (!explicitFieldKeys.contains(key)) {
+      } else if (!explicitFieldKeys.contains(lockKey)) {
         autoAdjusted.add({
           'field': key,
           'from': _parameterValue(effectiveFrom, key),
@@ -200,7 +204,7 @@ class ModelChange {
         );
       } on FormatException catch (e) {
         final key = e.message;
-        final lockKey = CreationParameters.lockFor(key);
+        final lockKey = destination.lockKey(key);
         final isLocked =
             locks.contains(lockKey) && !explicitLocked.contains(lockKey);
         final requestedValue = switch (key) {
@@ -250,19 +254,30 @@ class ModelChange {
     CreationParameters destination, {
     bool omitsCharacters = false,
   }) {
-    final conflicts = <String>{if (omitsCharacters) 'characters'};
+    final conflicts = <String>{
+      if (omitsCharacters) 'characters',
+      ...?from?.conflicts,
+      ...destination.conflicts,
+    };
     if (from == null) return ModelChange(destination, conflicts, false);
     final fields = <String, Object>{};
-    final locks = from.locks;
+    final locks = from.locks.map(from.lockKey).toSet();
     var target = destination.withLocks(const {});
-    if (from.mode case final String mode) {
+    if (from.mode case final String mode
+        when (from.modeEdited || locks.contains('mode')) &&
+            !from.conflicts.contains('mode')) {
       if (target.modes.containsKey(mode)) {
         target = target.change(const {}, tier: mode);
       } else if (mode != 'daily' || locks.contains('mode')) {
         conflicts.add('mode');
       }
     }
-    if (!from.fixedSize && from.width != null && from.height != null) {
+    if (!from.fixedSize &&
+        !from.conflicts.contains('ratio') &&
+        from.width != null &&
+        from.height != null &&
+        (from.editedFields.any(CreationParameters.dimensions.contains) ||
+            locks.contains('ratio'))) {
       final w = from.width!, h = from.height!;
       final recommended = target.sizes[from.ratio];
       // 原来使用推荐画幅时，按相同比例取新工作流的推荐像素。自定义和锁定尺寸优先保留。
@@ -289,18 +304,21 @@ class ModelChange {
     }
     const shared = {'batch_size', 'seed', 'strength', 'denoise', 'noise'};
     for (final entry in from.values.entries) {
-      final key = entry.key;
-      if (CreationParameters.dimensions.contains(key)) continue;
+      final id = entry.key;
+      final key = from.lockKey(id);
+      if (CreationParameters.dimensions.contains(id)) continue;
+      if (from.conflicts.contains(key)) continue;
+      if (!from.editedFields.contains(id) && !locks.contains(key)) continue;
       // 同名的工作流专属字段未必有相同语义。只迁移跨模型共用的画面选择。
-      if (!shared.contains(key) && from.fields[key]?['random_seed'] != true) {
-        if (locks.contains(key) && entry.value != target.values[key]) {
+      if (!shared.contains(key)) {
+        if (locks.contains(key) && entry.value != target.values[id]) {
           conflicts.add(key);
         }
         continue;
       }
       if (target.valid(key, entry.value)) {
         fields[key] = entry.value;
-      } else if (locks.contains(key) || entry.value != from.defaults[key]) {
+      } else if (locks.contains(key) || entry.value != from.defaults[id]) {
         conflicts.add(key);
       }
     }

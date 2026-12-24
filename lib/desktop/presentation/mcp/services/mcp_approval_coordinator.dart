@@ -18,7 +18,7 @@ class McpApprovalRequest {
   final String clientLabel;
   final DateTime expiresAt;
 
-  String get toolCallId => request.toolCallId;
+  String get toolCallId => request.responseId;
 }
 
 /// 把聊天端的权限门用于外部 MCP 调用：补上发起方标签，并给每次授权加上

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:nai_launcher/infrastructure/storage/secure_storage_service.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
@@ -6,16 +7,19 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/features/agent/agent/agent_types.dart';
 import 'package:nai_launcher/features/agent/agent/permissions/permissions.dart';
+import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_state.dart';
 import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference.dart';
 import 'package:nai_launcher/features/agent/agent/resources/agent_chat_resource_reference_codec.dart';
 import 'package:nai_launcher/infrastructure/gateway/local_image_api.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
+import 'package:nai_launcher/features/creation/application/image_workflow_controller.dart';
 import 'package:nai_launcher/features/library/data/services/metadata/unified_metadata_parser.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_image_source_loader.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/agent_prepared_file_targets.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/defined_agent_tool.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/generated_image_export_writer.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_read_contract.dart';
@@ -26,11 +30,11 @@ import 'package:nai_launcher/features/agent/agent_chat/services/generation_works
 import 'package:nai_launcher/features/agent/agent_chat/services/image_resource_action_service.dart';
 import 'package:nai_launcher/features/generation/agent_chat/services/image_upscale_toolbox.dart';
 import 'package:nai_launcher/features/generation/agent_chat/services/local_generation_toolbox.dart';
-import 'package:nai_launcher/features/generation/agent_chat/services/agent_delivery_retry.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 
 import '../../../helpers/memory_local_storage.dart';
+import '../../../helpers/approve_agent_tool.dart';
 
 final _refProvider = Provider<Ref>((ref) => ref);
 
@@ -75,9 +79,17 @@ void main() {
         'resource_ref': _sourceRef,
         'save_path': 'up-{seed}.png',
       },
+      'invalid_workflow_request': {
+        'resource_ref': _sourceRef,
+        'inputs': {512: 'tile'},
+      },
     };
     for (final MapEntry(key: code, value: args) in cases.entries) {
-      expect(_json(await harness.upscale(args))['code'], code, reason: code);
+      expect(
+        _json(await harness.upscale(args, useGate: false))['code'],
+        code,
+        reason: code,
+      );
     }
   });
 
@@ -116,7 +128,13 @@ void main() {
             'agent': true,
           },
           {'id': 'scale', 'name': 'Scale', 'type': 'number', 'agent': true},
-          {'id': 'tile', 'name': 'Tile', 'type': 'integer', 'agent': false},
+          {'id': 'tile', 'name': 'Tile', 'type': 'integer', 'agent': true},
+          {
+            'id': 'manual_tile',
+            'name': 'Manual tile',
+            'type': 'integer',
+            'agent': false,
+          },
         ],
         'outputs': [
           {'id': 'result', 'name': 'Result', 'type': 'image', 'default': true},
@@ -181,19 +199,104 @@ void main() {
         'workflow': 'anime',
         'scale': 2,
         'save_path': 'out/pc.png',
+        'inputs': {'tile': 512},
       };
+      final targetPath =
+          '${h.workspace.absolute.path.replaceAll(r'\', '/')}/out/pc.png';
       final denied = await h.upscale({
         ...args,
-        'inputs': {'tile': 512},
+        'inputs': {'manual_tile': 512},
       });
       expect(_json(denied)['code'], 'invalid_workflow_request');
       expect(submitted, isEmpty);
+      expect(h.sourceResolver.reads, 0);
+
+      final pendingTarget = pc.pairingTarget;
+      var staleApprovals = 0;
+      final stale = await h.upscale(
+        args,
+        fullAccess: false,
+        onApproval: (request) async {
+          staleApprovals++;
+          expect(request.args['computer'], pendingTarget);
+          expect(request.fileTargets, [targetPath]);
+          expect(h.sourceResolver.reads, 0);
+          await pc.connect(
+            'http://127.0.0.1:${server.port}',
+            'new-pairing-before-approval',
+          );
+        },
+      );
+      expect(staleApprovals, 1);
+      expect(pc.pairingTarget, isNot(pendingTarget));
+      expect(_json(stale)['code'], 'permission_denied');
+      expect(submitted, isEmpty);
+      expect(h.sourceResolver.reads, 0);
+
+      final reading = Completer<void>();
+      final finishRead = Completer<void>();
+      h.sourceResolver.beforeResolve = () {
+        reading.complete();
+        return finishRead.future;
+      };
+      final readingTarget = pc.pairingTarget;
+      var readApprovals = 0;
+      final pendingRead = h.upscale(
+        args,
+        fullAccess: false,
+        onApproval: (request) {
+          readApprovals++;
+          expect(request.args['computer'], readingTarget);
+          expect(h.sourceResolver.reads, 0);
+        },
+      );
+      try {
+        await Future.any([
+          reading.future,
+          pendingRead.then(
+            (result) => throw StateError(
+              'Upscale returned before reading the source: ${_json(result)}',
+            ),
+          ),
+        ]);
+        expect(readApprovals, 1);
+        expect(h.sourceResolver.reads, 1);
+        await pc.connect(
+          'http://127.0.0.1:${server.port}',
+          'new-pairing-during-read',
+        );
+        expect(pc.pairingTarget, isNot(readingTarget));
+      } finally {
+        h.sourceResolver.beforeResolve = null;
+        finishRead.complete();
+      }
+      expect(_json(await pendingRead)['code'], 'target_changed');
+      expect(h.sourceResolver.reads, 1);
+      expect(submitted, isEmpty);
+
       h.registrar.failNextRegistration = true;
-      final failed = _json(await h.upscale(args));
+      var approvals = 0;
+      final failed = _json(
+        await h.upscale(
+          args,
+          fullAccess: false,
+          onApproval: (request) {
+            approvals++;
+            expect(request.args['computer'], pc.pairingTarget);
+            expect(request.args['workflow'], 'anime');
+            expect(request.args['inputs'], {'tile': 512});
+            expect(request.fileTargets, [targetPath]);
+            expect(h.sourceResolver.reads, 1);
+          },
+        ),
+      );
+      expect(approvals, 1);
+      expect(h.sourceResolver.reads, 2);
       expect(failed['code'], 'image_save_failed');
       expect(failed['resources'], ['r1']);
       final retry = {'retry_delivery_id': failed['retry_delivery_id']};
       expect(retry['retry_delivery_id'], isA<String>());
+      await Hive.close();
       h.reconfigure();
       h.setSessionId('other-session');
       expect(
@@ -202,9 +305,9 @@ void main() {
       );
       h.setSessionId('upscale-test');
       final prepared = h.toolbox.tools().single.prepareArguments(retry);
-      expect(preparedFileTargets('upscale_image', prepared), [
-        '${h.workspace.absolute.path.replaceAll(r'\', '/')}/out/pc.png',
-      ]);
+      final planned = await (h.toolbox.tools().single as DefinedAgentTool)
+          .plan!('preview', prepared, null);
+      expect(planned!.fileTargets, [targetPath]);
       expect(
         _json(await h.upscale({...retry, 'resource_ref': _sourceRef}))['code'],
         'invalid_delivery_retry',
@@ -219,6 +322,7 @@ void main() {
       expect(payload['task_id'], 'job', reason: payload.toString());
       expect(submitted.single['mode'], 'agent');
       expect(submitted.single['inputs']['original'], contains('base64'));
+      expect(submitted.single['inputs']['tile'], 512);
       expect(h.registrar.receipts.single?.inputs['scale'], 2);
       expect(h.registrar.receipts.single?.source?['prompt'], '1girl, smile');
       expect(h.registrar.receipts.single?.source?['seed'], 42);
@@ -228,13 +332,19 @@ void main() {
         _json(await h.upscale(retry))['code'],
         'delivery_retry_unavailable',
       );
-      final published = (await pc.agentModels()).single;
+      final catalog = await pc.agentCatalog();
+      final published = catalog.models.single;
       expect(published.toJson()['canvas']['operation'], 'upscale');
       expect(
         published.agentInputs.keys,
-        unorderedEquals(['original', 'scale']),
+        unorderedEquals(['original', 'scale', 'tile']),
       );
-      await pc.agentSubmit(published, {'original': h.registrar.output!.bytes});
+      await pc.agentSubmit(
+        published,
+        {'original': h.registrar.output!.bytes},
+        expectedTarget: catalog.target,
+        expectedConnection: catalog.connection,
+      );
       expect(submitted.last['inputs']['original'], {'resource': 'r1'});
       expect(
         File(
@@ -244,10 +354,9 @@ void main() {
       );
       expect(pc.watching, isEmpty);
       h.registrar.failNextRegistration = true;
-      final second = _json(await h.upscale({
-        ...args,
-        'save_path': 'out/second-pc.png',
-      }));
+      final second = _json(
+        await h.upscale({...args, 'save_path': 'out/second-pc.png'}),
+      );
       expect(second['code'], 'image_save_failed');
       expect(second['retry_delivery_id'], isNot(retry['retry_delivery_id']));
       expect(
@@ -276,8 +385,8 @@ void main() {
       final toolbox = LocalGenerationToolbox(
         ref,
         activeSessionId: () => 'composition',
-        deliveries: AgentDeliveryRetryStore<AgentDeliveryAttempt>(),
-        onPairingRejected: h.toolbox.forgetDeliveryTarget,
+        onPairingRejected: (target) async =>
+            h.toolbox.forgetDeliveryTarget(target),
         resolver: _BytesResolver(ref, source),
         readAttachedImage: (index) => index == 2 ? source : null,
         readContract: GenerationImageReadContract(
@@ -292,6 +401,7 @@ void main() {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(() => server.close(force: true));
       final requests = <Map>[];
+      var publishedRevision = 'v2';
       const canvas = {
         'model': 'illustration',
         'name': 'Illustration',
@@ -306,6 +416,12 @@ void main() {
       };
       const reference = {'id': '画风-1', 'role': 'style', 'strength': 0.6};
       const lora = {'id': 'detail', 'strength_model': 0, 'strength_clip': 0.5};
+      const secondReference = {
+        'id': 'a-subject',
+        'role': 'style',
+        'strength': 0.8,
+      };
+      const secondLora = {'id': 'contrast', 'strength_model': 0.4};
       const upscaleCanvas = {
         'model': 'anime',
         'operation': 'upscale',
@@ -366,7 +482,7 @@ void main() {
                       },
                     ],
                     'composition': {
-                      'revision': 'v2',
+                      'revision': publishedRevision,
                       'family': 'sdxl',
                       'references': {
                         'max_count': 2,
@@ -397,6 +513,12 @@ void main() {
                             'min': -2,
                             'max': 2,
                             'clip': true,
+                            'agent': true,
+                          },
+                          {
+                            'id': 'contrast',
+                            'name': 'Contrast',
+                            ...range,
                             'agent': true,
                           },
                         ],
@@ -542,8 +664,12 @@ void main() {
             ...reference,
             'image': {'attachment_index': 2},
           },
+          {
+            ...secondReference,
+            'image': {'attachment_index': 2},
+          },
         ],
-        'loras': [lora],
+        'loras': [lora, secondLora],
         'upscale_inputs': {'scale': 3},
         'outputs': ['result'],
       };
@@ -572,7 +698,39 @@ void main() {
         'invalid_workflow_request',
       );
       expect(requests, isEmpty);
-      expect((await call(run, args))['task_id'], 'job');
+      final flow = h.container.read(imageWorkflowControllerProvider.notifier);
+      flow.useForImageToImage(source);
+      final stale = await executeApprovedAgentTool(
+        tools[run]!,
+        'stale-composition',
+        args,
+        onApproval: (approval) {
+          expect(approval.args['operation_revision'], 'v2');
+          expect(approval.args['conditions']['references'], [
+            reference,
+            secondReference,
+          ]);
+          expect(approval.args['conditions']['loras'], [lora, secondLora]);
+          publishedRevision = 'v3';
+        },
+      );
+      expect(_json(stale)['code'], 'target_changed');
+      expect(requests, isEmpty);
+      expect(
+        h.container.read(imageWorkflowControllerProvider).sourceSuspended,
+        isFalse,
+      );
+      publishedRevision = 'v2';
+      final submitted = await executeApprovedAgentTool(
+        tools[run]!,
+        'approved-composition',
+        args,
+      );
+      expect(_json(submitted)['task_id'], 'job');
+      expect(
+        h.container.read(imageWorkflowControllerProvider).sourceSuspended,
+        isTrue,
+      );
       expect(requests.single, {
         ...selected,
         'request_id': startsWith('req-'),
@@ -583,8 +741,12 @@ void main() {
             ...reference,
             'image': {'base64': base64Encode(source)},
           },
+          {
+            ...secondReference,
+            'image': {'base64': base64Encode(source)},
+          },
         ],
-        'loras': [lora],
+        'loras': [lora, secondLora],
         'upscale_inputs': {'scale': 3},
         'outputs': ['result'],
       });
@@ -612,18 +774,20 @@ void main() {
 final class _Harness {
   _Harness._({
     required this.container,
-    required this.toolbox,
+    required ImageUpscaleToolbox Function() currentToolbox,
     required this.registrar,
     required this.workspace,
     required this.reconfigure,
     required this.setSessionId,
-  });
+    required this.sourceResolver,
+  }) : _currentToolbox = currentToolbox;
 
   static Future<_Harness> create({
     required Uint8List source,
     ImageResourceExportPreparer? prepareExport,
   }) async {
     final workspace = await Directory.systemTemp.createTemp('agent-upscale-');
+    Hive.init(workspace.path);
     final registrar = _Registrar(workspace);
     final container = ProviderContainer(
       overrides: [
@@ -633,44 +797,53 @@ final class _Harness {
       ],
     );
     final ref = container.read(_refProvider);
+    final sourceResolver = _BytesResolver(ref, _withComment(source));
     final pathResolver = GenerationWorkspacePathResolver(
       workspaceDir: workspace.path,
     );
     final writer = GeneratedImageExportWriter(env: pathResolver.env);
     var sessionId = 'upscale-test';
-    final toolbox = ImageUpscaleToolbox(ref, activeSessionId: () => sessionId);
-    void configure() => toolbox.configure(
-      sourceLoader: AgentImageSourceLoader(
-        resolver: _BytesResolver(ref, _withComment(source)),
-        pathResolver: pathResolver,
-      ),
-      savePathValidator: GenerationSavePathValidator(
-        pathResolver: pathResolver,
-        exportWriter: writer,
-      ),
-      exporter: GenerationSavePathExporter(
-        writer: writer,
-        prepareExport: prepareExport,
-      ),
-      readContract: GenerationImageReadContract(pathResolver),
-      onPairingRejected: toolbox.forgetDeliveryTarget,
-    );
+    late ImageUpscaleToolbox toolbox;
+    void configure() {
+      toolbox = ImageUpscaleToolbox(ref, activeSessionId: () => sessionId);
+      toolbox.configure(
+        sourceLoader: AgentImageSourceLoader(
+          resolver: sourceResolver,
+          pathResolver: pathResolver,
+        ),
+        savePathValidator: GenerationSavePathValidator(
+          pathResolver: pathResolver,
+          exportWriter: writer,
+        ),
+        exporter: GenerationSavePathExporter(
+          writer: writer,
+          prepareExport: prepareExport,
+        ),
+        readContract: GenerationImageReadContract(pathResolver),
+        onPairingRejected: (target) async =>
+            toolbox.forgetDeliveryTarget(target),
+      );
+    }
+
     configure();
     return _Harness._(
       container: container,
-      toolbox: toolbox,
+      currentToolbox: () => toolbox,
       registrar: registrar,
       workspace: workspace,
       reconfigure: configure,
       setSessionId: (id) => sessionId = id,
+      sourceResolver: sourceResolver,
     );
   }
 
   final ProviderContainer container;
-  final ImageUpscaleToolbox toolbox;
+  final ImageUpscaleToolbox Function() _currentToolbox;
+  ImageUpscaleToolbox get toolbox => _currentToolbox();
   final _Registrar registrar;
   final Directory workspace;
   final void Function(String) setSessionId;
+  final _BytesResolver sourceResolver;
   int _nextCall = 0;
 
   /// 权限档切换重建注册表时会重新配置同一个工具箱。
@@ -679,8 +852,21 @@ final class _Harness {
   Future<AgentToolResult> upscale(
     Map<String, dynamic> args, {
     AbortSignal? signal,
+    bool useGate = true,
+    bool fullAccess = true,
+    FutureOr<void> Function(AgentToolApprovalRequest)? onApproval,
   }) {
     final tool = toolbox.tools().single;
+    if (useGate) {
+      return executeApprovedAgentTool(
+        tool,
+        'upscale-${_nextCall++}',
+        args,
+        signal: signal,
+        fullAccess: fullAccess,
+        onApproval: onApproval,
+      );
+    }
     return tool.execute(
       'upscale-${_nextCall++}',
       tool.prepareArguments(args),
@@ -690,6 +876,7 @@ final class _Harness {
 
   Future<void> dispose() async {
     container.dispose();
+    await Hive.close();
     await workspace.delete(recursive: true);
   }
 
@@ -813,13 +1000,19 @@ final class _BytesResolver extends AgentResourceResolver {
   _BytesResolver(super.ref, this._bytes);
 
   final Uint8List _bytes;
+  int reads = 0;
+  Future<void> Function()? beforeResolve;
 
   @override
   Future<ResolvedAgentResource?> resolve(
     AgentChatResourceReference requested,
-  ) async => ResolvedAgentResource(
-    reference: requested,
-    label: 'source',
-    bytes: _bytes,
-  );
+  ) async {
+    reads++;
+    await beforeResolve?.call();
+    return ResolvedAgentResource(
+      reference: requested,
+      label: 'source',
+      bytes: _bytes,
+    );
+  }
 }
