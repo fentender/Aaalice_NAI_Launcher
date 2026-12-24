@@ -142,9 +142,9 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
     final l = context.l10n;
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: _paper,
+      backgroundColor: colors.surface,
       appBar: AppBar(
-        backgroundColor: _paper,
+        backgroundColor: colors.surface,
         foregroundColor: colors.onSurface,
         titleSpacing: 0,
         title: Text(
@@ -161,7 +161,7 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
               tooltip: l.studioPicker_show,
               icon: Icon(
                 reveal ? Icons.visibility : Icons.visibility_off_outlined,
-                color: reveal ? _gold : _muted,
+                color: reveal ? colors.primary : colors.onSurfaceVariant,
               ),
               onPressed: () => setState(() {
                 reveal = !reveal;
@@ -195,6 +195,7 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
 
   Widget body() {
     final l = context.l10n;
+    final colors = Theme.of(context).colorScheme;
     final query = PromptAudit.normalize(input.text);
     final names = [
       for (final section in groups)
@@ -267,7 +268,7 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
                 Center(
                   child: Text(
                     l.studioPicker_empty,
-                    style: const TextStyle(color: _muted),
+                    style: TextStyle(color: colors.onSurfaceVariant),
                   ),
                 ),
             ],
@@ -309,29 +310,32 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
     );
   }
 
-  Widget search() => TextField(
-    controller: input,
-    onChanged: (_) => setState(() {}),
-    textInputAction: TextInputAction.search,
-    onSubmitted: (_) => FocusScope.of(context).unfocus(),
-    decoration: InputDecoration(
-      filled: true,
-      fillColor: _surface,
-      hintText: context.l10n.studioPicker_hint,
-      hintStyle: const TextStyle(fontSize: 13, color: _muted),
-      prefixIcon: const Icon(Icons.search, color: _muted),
-      suffixIcon: input.text.isEmpty
-          ? null
-          : IconButton(
-              icon: const Icon(Icons.clear),
-              onPressed: () => setState(input.clear),
-            ),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(15),
-        borderSide: BorderSide.none,
+  Widget search() {
+    final colors = Theme.of(context).colorScheme;
+    return TextField(
+      controller: input,
+      onChanged: (_) => setState(() {}),
+      textInputAction: TextInputAction.search,
+      onSubmitted: (_) => FocusScope.of(context).unfocus(),
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: controlSurfaceColor(colors),
+        hintText: context.l10n.studioPicker_hint,
+        hintStyle: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
+        prefixIcon: Icon(Icons.search, color: colors.onSurfaceVariant),
+        suffixIcon: input.text.isEmpty
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.clear),
+                onPressed: () => setState(input.clear),
+              ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(15),
+          borderSide: BorderSide.none,
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Map<String, String> candidates(String query) {
     final entries = <String, String>{};
@@ -463,7 +467,10 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
                         e.key,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, color: _muted),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                   ],
                 ),
@@ -471,7 +478,10 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
               if (fixed)
                 Text(
                   context.l10n.studioPicker_current,
-                  style: const TextStyle(fontSize: 11, color: _muted),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: colors.onSurfaceVariant,
+                  ),
                 )
               else
                 Icon(
@@ -488,6 +498,7 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
 
   Widget footer() {
     final l = context.l10n;
+    final colors = Theme.of(context).colorScheme;
     final values = selection.picks.values;
     final enabled =
         values.isNotEmpty &&
@@ -495,9 +506,9 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
         (selection.insertion.isNotEmpty || selection.deletions.isNotEmpty);
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
-      decoration: const BoxDecoration(
-        color: Color(0xff1b1c21),
-        border: Border(top: BorderSide(color: Colors.white12)),
+      decoration: BoxDecoration(
+        color: sectionSurfaceColor(colors),
+        border: Border(top: BorderSide(color: colors.outlineVariant)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -527,7 +538,7 @@ class _StudioPickerState extends ConsumerState<_StudioPicker> {
                 child: SingleChildScrollView(
                   child: Text(
                     '${l.studioPicker_remove} · ${selection.deletions.map((w) => w.label).join(', ')}',
-                    style: const TextStyle(color: _muted),
+                    style: TextStyle(color: colors.onSurfaceVariant),
                   ),
                 ),
               ),

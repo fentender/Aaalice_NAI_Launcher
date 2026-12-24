@@ -34,9 +34,8 @@ class CreationParameters {
     bool strict = false,
   }) {
     final fields = {
-      for (final field in model.inputs)
-        if (field['display'] != 'hidden' &&
-            field['count'] == null &&
+      for (final field in model.formInputs)
+        if (field['count'] == null &&
             !{'image', 'video', 'mask'}.contains(field['type']) &&
             !(model.canvas?.bindings.containsValue(field['id']) ?? false) &&
             !(model.canvas?.operation == 'txt2img' &&
@@ -51,11 +50,17 @@ class CreationParameters {
           if ((current[e.key] ?? e.value['default']) case final Object value)
             e.key: value,
       },
-      model.creationModes.isEmpty ? null : mode ?? 'daily',
+      mode ?? model.defaultCreationMode,
       locks,
       strict || !fields.containsKey('width') || !fields.containsKey('height'),
     );
   }
+
+  /// 方案和任务只保存档位标识，不复制电脑端的推理设置。
+  Map<String, Object> get workflowValues => {
+    ...values,
+    if (mode != null) 'creation_mode': mode!,
+  };
 
   Map<String, Object> encode() => {
     'values': values,
@@ -181,15 +186,9 @@ class CreationParameters {
   };
 
   Map<String, Object> get recommended {
-    final preset = modes[mode];
-    final pixels = preset?.sizes[ratio];
-    return {
-      ...?preset?.parameters,
-      if (!fixedSize && pixels != null) ...{
-        'width': pixels.$1,
-        'height': pixels.$2,
-      },
-    };
+    final pixels = modes[mode]?.sizes[ratio];
+    if (fixedSize || pixels == null) return const {};
+    return {'width': pixels.$1, 'height': pixels.$2};
   }
 
   bool get adjusted =>
@@ -217,16 +216,12 @@ class CreationParameters {
     final nextMode = tier ?? mode;
     final preset = modes[nextMode];
     final updates = <String, Object>{};
-    if (tier != null) {
-      if (preset == null ||
-          locks.contains('mode') &&
-              !explicit.contains('mode') &&
-              tier != mode) {
-        throw const FormatException('mode');
-      }
-      for (final e in preset.parameters.entries) {
-        if (!locks.contains(e.key)) updates[e.key] = e.value;
-      }
+    if (tier != null &&
+        (preset == null ||
+            locks.contains('mode') &&
+                !explicit.contains('mode') &&
+                tier != mode)) {
+      throw const FormatException('mode');
     }
     if (aspect != null ||
         tier != null && !fixedSize && !locks.contains('ratio')) {

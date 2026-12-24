@@ -10,7 +10,7 @@ import 'package:nai_launcher/features/generation/services/image_workflow_launche
 import '../../helpers/memory_local_storage.dart';
 
 void main() {
-  test('助手从服务打开既有放大和增强工作流时请求呈现专业面板', () {
+  test('助手可打开原图放大，未提供增强工作流时保留当前面板', () {
     final container = ProviderContainer(
       overrides: [
         localStorageServiceProvider.overrideWith((ref) => MemoryLocalStorage()),
@@ -29,7 +29,7 @@ void main() {
     );
     container.read(launch).upscale();
     expect(container.read(workflowPanelRevealProvider), 1);
-    container.read(launch).enhance();
-    expect(container.read(workflowPanelRevealProvider), 2);
+    expect(container.read(launch).enhance, throwsFormatException);
+    expect(container.read(workflowPanelRevealProvider), 1);
   });
 }

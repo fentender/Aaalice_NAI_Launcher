@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/model_capabilities.dart';
 import '../prompt/data/models/prompt/random_preset.dart';
@@ -11,7 +13,9 @@ import '../prompt/data/services/official_wordlist_errata.dart';
 import '../prompt/data/services/wordlist_service.dart';
 import '../prompt/providers/random_preset_provider.dart';
 import '../prompt/utils/prompt_edit_document.dart';
+import '../prompt/widgets/prompt/tag_editor_session.dart';
 import 'studio_draft.dart';
+import 'studio_selection.dart';
 
 typedef LibraryTarget = ({String? library, String? model});
 final studioLibraryProvider = FutureProvider.autoDispose
@@ -150,6 +154,7 @@ class StudioLibrary implements StudioGroups {
     StudioDraft doc,
     int field, {
     int? group,
+    int? seed,
     required Set<String> hidden,
   }) async {
     final selected = {
@@ -160,11 +165,15 @@ class StudioLibrary implements StudioGroups {
     if (selected.isEmpty) return [];
     final result = <String>[];
     if (official case final recipe?) {
-      final output = await recipe.generate(profile: profile!);
+      final output = await recipe.generate(profile: profile!, seed: seed);
       final role = field < 2
           ? null
           : output.characters.elementAtOrNull(field ~/ 2 - 1);
-      final prompt = field < 2 ? output.mainPrompt : role?.prompt ?? '';
+      final prompt = doc.fields.length == 2
+          ? output.mergedPrompt
+          : field < 2
+          ? output.mainPrompt
+          : role?.prompt ?? '';
       result.addAll(PromptEditDocument.parse(prompt).map((s) => s.raw));
     } else {
       final context = RandomPresetGenerationContext(
@@ -186,6 +195,7 @@ class StudioLibrary implements StudioGroups {
           preset,
           categories: {for (final i in selected) groups[i].key},
           context: context,
+          seed: seed,
           scope: doc.fields.length == 2
               ? TagScope.all
               : field < 2
@@ -202,10 +212,80 @@ class StudioLibrary implements StudioGroups {
                 s.complete &&
                 s.leaves.every((leaf) {
                   final key = PromptAudit.normalize(leaf.label);
+                  final category = locate(key);
                   return !hidden.contains(key) &&
-                      selected.contains(locate(key));
+                      (selected.contains(category) ||
+                          group == null &&
+                              category == other &&
+                              !doc.groupLocked(field, other));
                 }),
           );
     }).toList();
+  }
+
+  /// 只替换确有新结果的分类。解析失败、锁校验失败或原文未变化时不提交。
+  StudioDraft? applyDraw(
+    StudioDraft doc,
+    int field,
+    List<String> tags, {
+    required Set<String> fixed,
+  }) {
+    if (tags.isEmpty) return null;
+    final current = doc.words.where((w) => w.field == field);
+    final replaceable = <StudioWord>{
+      for (final w in current)
+        if (!doc.locked(w) &&
+            !fixed.contains(w.normalized) &&
+            w.span.complete &&
+            w.wrapper.isEmpty &&
+            !w.span.disabled &&
+            w.span.raw == w.label &&
+            locate(w.normalized) != other)
+          w,
+    };
+    final kept = {
+      ...fixed,
+      for (final w in current)
+        if (!replaceable.contains(w)) w.normalized,
+    };
+    final add = <String>[];
+    final drawnGroups = <int>{};
+    for (final raw in tags) {
+      final keys = StudioSelection.keys(raw).toSet();
+      if (keys.isEmpty || keys.any(kept.contains)) continue;
+      add.add(raw);
+      kept.addAll(keys);
+      drawnGroups.addAll(keys.map(locate).where((index) => index != other));
+    }
+    if (add.isEmpty) return null;
+    final remove = replaceable
+        .where((w) => drawnGroups.contains(doc.group(w)))
+        .toList();
+    if (listEquals(remove.map((w) => w.span.raw).toList(), add)) return null;
+
+    final text = TextEditingController(text: doc.fields[field]);
+    final editor = TagEditorSession(text);
+    try {
+      final starts = remove.map((w) => w.span.start).toSet();
+      final ids = editor.leaves
+          .where((tag) => starts.contains(tag.span.start))
+          .map((tag) => tag.id)
+          .toList();
+      if (ids.length != starts.length) return null;
+      editor.setSelection(ids);
+      editor.deleteSelected();
+      editor.insert(add.join(', '));
+      if (text.text == doc.fields[field]) return null;
+      return doc.checkFieldEdit(
+        field,
+        text.text,
+        matchGroup: doc.group,
+        fixedTerms: (_) => fixed,
+        protectIncomplete: true,
+      ).draft;
+    } finally {
+      editor.dispose();
+      text.dispose();
+    }
   }
 }

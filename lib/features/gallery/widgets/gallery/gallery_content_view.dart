@@ -450,8 +450,6 @@ const _leavesGallery = {
   LocalImageContextAction.importMetadata,
   LocalImageContextAction.sendToImg2Img,
   LocalImageContextAction.sendToReversePrompt,
-  LocalImageContextAction.sendToStyleTransfer,
-  LocalImageContextAction.sendToPreciseReference,
   LocalImageContextAction.upscale,
 };
 
@@ -607,6 +605,7 @@ class LocalGalleryContentView extends ConsumerWidget {
                   hasImportableMetadata: metadata?.hasData == true,
                   hasPrompt: hasGalleryPositivePrompt(metadata),
                   hasSchemePrompt: hasGallerySchemePrompt(metadata),
+                  hasTransferablePrompt: hasGalleryMainPrompt(metadata),
                   hasSeed: metadata?.seed != null,
                   isKritaConnected: isKritaConnected,
                 ).where((action) => !_hiddenInViewer.contains(action.id)),

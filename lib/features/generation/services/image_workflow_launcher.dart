@@ -14,6 +14,7 @@ import '../../gallery/data/models/gallery/nai_image_metadata.dart';
 import '../../gallery/data/models/metadata/metadata_import_options.dart';
 import '../../gallery/data/services/image_metadata_service.dart';
 import '../providers/generation/image_workflow_controller.dart';
+import '../providers/generation/local_generation_controller.dart';
 import '../screens/generation/handlers/generation_action_handlers.dart';
 import '../providers/generation/image_workflow_geometry_helpers.dart';
 import '../providers/generation/workflow_panel_reveal_provider.dart';
@@ -246,6 +247,9 @@ class ImageWorkflowLauncher {
       _openEnhance(ref.read, imageBytes);
 
   static void _openEnhance(_ImageWorkflowRead read, Uint8List imageBytes) {
+    if (read(localGenerationProvider).canvasWorkflows('enhance').isEmpty) {
+      throw const FormatException('当前工作流不支持增强');
+    }
     final workflowNotifier = read(imageWorkflowControllerProvider.notifier);
     workflowNotifier.replaceSourceImage(imageBytes);
     workflowNotifier.enterEnhanceMode();

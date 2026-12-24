@@ -50,17 +50,15 @@ class LeftPanel extends ConsumerWidget {
           );
 
     return RasterCacheBoundary(
-      // 拖拽时不使用动画，避免粘滞感
-      child: isResizing
-          ? Container(width: width, decoration: decoration, child: child)
-          : AnimatedContainer(
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 200),
-              width: width,
-              decoration: decoration,
-              child: child,
-            ),
+      // 拖拽时只停用动画，保留参数面板及其输入草稿。
+      child: AnimatedContainer(
+        duration: isResizing || MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 200),
+        width: width,
+        decoration: decoration,
+        child: child,
+      ),
     );
   }
 }

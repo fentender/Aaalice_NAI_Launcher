@@ -13,27 +13,14 @@ class ApiConstants {
   /// 图像生成 API 基础 URL
   static const String imageBaseUrl = 'https://image.novelai.net';
 
-  /// 密码重置 URL (NovelAI 官网的登录页面，提供密码重置功能)
-  static const String passwordResetUrl = 'https://novelai.net/login';
-
   /// API 端点
-  static const String loginEndpoint = '/user/login';
   static const String generateImageEndpoint = '/ai/generate-image';
   static const String generateImageStreamEndpoint = '/ai/generate-image-stream';
-  static const String userDataEndpoint = '/user/data';
   static const String suggestTagsEndpoint = '/ai/generate-image/suggest-tags';
   static const String upscaleEndpoint = '/ai/upscale';
-  static const String userSubscriptionEndpoint = '/user/subscription';
   static const String encodeVibeEndpoint = '/ai/encode-vibe';
   static const String augmentImageEndpoint = '/ai/augment-image';
   static const String annotateImageEndpoint = '/ai/annotate-image';
-
-  /// Access Key 生成的后缀
-  static const String accessKeySuffix = 'novelai_data_access_key';
-  static const String encryptionKeySuffix = 'novelai_data_encryption_key';
-
-  /// Token 有效期 (30天)
-  static const Duration tokenValidityDuration = Duration(days: 30);
 
   /// HTTP 请求超时
   static const Duration connectTimeout = Duration(seconds: 30);

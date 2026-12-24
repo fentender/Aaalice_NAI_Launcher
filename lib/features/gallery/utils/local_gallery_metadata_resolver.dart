@@ -17,6 +17,11 @@ bool hasGalleryPositivePrompt(NaiImageMetadata? metadata) {
 bool hasGallerySchemePrompt(NaiImageMetadata? metadata) =>
     metadata != null && hasSchemePrompt(StudioDraft.record(null, metadata));
 
+bool hasGalleryMainPrompt(NaiImageMetadata? metadata) =>
+    metadata != null &&
+    (metadata.prompt.trim().isNotEmpty ||
+        metadata.negativePrompt.trim().isNotEmpty);
+
 typedef LocalGalleryMetadataLoader =
     Future<NaiImageMetadata?> Function(String path);
 

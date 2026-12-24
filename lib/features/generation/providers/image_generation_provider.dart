@@ -16,16 +16,15 @@ import '../data/datasources/remote/local_image_api.dart';
 import '../data/models/image/image_params.dart';
 import '../../gallery/data/repositories/gallery_folder_repository.dart';
 import '../../gallery/data/services/gallery/gallery_image_file_deleter.dart';
+import '../../gallery/data/services/gallery/gallery_path_utils.dart';
 import '../../gallery/data/services/statistics_cache_service.dart';
 import '../../gallery/services/generation_history_storage_service.dart';
-import '../../prompt/services/prompt_formatting_policy.dart';
+import '../../artwork/canvas_prompt_state.dart';
 import '../../prompt/providers/fixed_tags_provider.dart';
 import 'generation/generation_models.dart';
-import 'generation/generation_params_notifier.dart';
 import 'generation/generation_result_lifecycle_service.dart';
 import '../../settings/providers/image_save_settings_provider.dart';
 import '../../gallery/providers/local_gallery_provider.dart';
-import '../../prompt/providers/prompt_config_provider.dart';
 
 export 'generation/generation_models.dart';
 export 'generation/generation_outcome.dart';
@@ -45,8 +44,9 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
   bool _hasRestoredHistory = false;
   final Map<String, String?> _persistedHistoryFilePaths = <String, String?>{};
 
-  // 清空历史或超出上限只移出记录、保留文件；只有用户删过的结果，晚到的保存要连文件一起清掉。
+  // 删除过的结果不能因保存晚到而重新出现；从历史移出不等同于删除。
   final Set<String> _deletedImageIds = <String>{};
+  final Map<String, String?> _confirmedDeletionPaths = <String, String?>{};
   bool _isDisposed = false;
   int _lifecycleEpoch = 0;
 
@@ -445,25 +445,32 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
     );
     if (!_isCurrentLifecycle(epoch)) return const GenerationSaveResult([], []);
     final replacements = <String, GeneratedImage>{};
-    final orphanedPaths = <String>[];
+    final removedPaths = <String>{};
+    final orphanedPaths = <String, String>{};
     for (final image in result.images) {
       final path = image.filePath;
       if (path == null) continue;
       if (_deletedImageIds.contains(image.id)) {
-        orphanedPaths.add(path);
+        removedPaths.add(path);
+        if (_canDeleteImagePath(image.id, path)) {
+          orphanedPaths[galleryFilePathKey(path)] = path;
+        }
       } else {
         replacements[image.id] = image;
       }
     }
     if (replacements.isNotEmpty) _replaceImages(replacements);
-    if (orphanedPaths.isNotEmpty) {
-      await lifecycle.deleteSavedFiles(orphanedPaths);
+    final unreferencedPaths = orphanedPaths.values
+        .where((path) => !_isImagePathReferenced(path))
+        .toList();
+    if (unreferencedPaths.isNotEmpty) {
+      await lifecycle.deleteSavedFiles(unreferencedPaths);
     }
     return GenerationSaveResult(
       result.images
           .where((image) => !_deletedImageIds.contains(image.id))
           .toList(),
-      result.savedPaths.where((path) => !orphanedPaths.contains(path)).toList(),
+      result.savedPaths.where((path) => !removedPaths.contains(path)).toList(),
       systemGalleryExportFailureCount: result.systemGalleryExportFailureCount,
     );
   }
@@ -507,7 +514,17 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
     _retainShareHistoryCache();
   }
 
-  /// 从当前批次、历史与中央预览移除这些结果，并永久删除它们关联的图库文件。
+  /// 从历史交互删除结果，仅删除确认时与各结果关联的图库文件。
+  Future<GeneratedImageRemovalResult> removeConfirmedImages(
+    Map<String, String?> confirmedPaths,
+  ) {
+    for (final MapEntry(key: id, value: path) in confirmedPaths.entries) {
+      if (state.findImageById(id) != null) _confirmedDeletionPaths[id] = path;
+    }
+    return removeImages(confirmedPaths.keys);
+  }
+
+  /// 从当前批次、历史与中央预览移除这些结果，并删除范围内的图库文件。
   ///
   /// 仍被其他结果引用的文件不会删除。
   Future<GeneratedImageRemovalResult> removeImages(
@@ -542,27 +559,40 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
     );
     _retainHistoryCaches();
 
-    final referencedPaths = <String?>{
-      for (final image in [
-        ...state.currentImages,
-        ...state.history,
-        ...state.displayImages,
-      ])
-        image.filePath,
-    };
-    final paths = <String>[
+    final paths = <String, String>{
       for (final image in removed.values)
         if (image.filePath case final String path
-            when path.isNotEmpty && !referencedPaths.contains(path))
-          path,
-    ];
+            when _canDeleteImagePath(image.id, path) &&
+                !_isImagePathReferenced(path))
+          galleryFilePathKey(path): path,
+    };
     final files = paths.isEmpty
         ? const SavedFileDeletionResult()
-        : await _lifecycle().deleteSavedFiles(paths);
+        : await _lifecycle().deleteSavedFiles(paths.values);
     return GeneratedImageRemovalResult(
       removedCount: removed.length,
       files: files,
     );
+  }
+
+  bool _canDeleteImagePath(String imageId, String path) {
+    if (path.isEmpty) return false;
+    if (!_confirmedDeletionPaths.containsKey(imageId)) return true;
+    final confirmedPath = _confirmedDeletionPaths[imageId];
+    return confirmedPath != null &&
+        galleryFilePathKey(confirmedPath) == galleryFilePathKey(path);
+  }
+
+  bool _isImagePathReferenced(String path) {
+    final key = galleryFilePathKey(path);
+    bool referencesPath(GeneratedImage image) {
+      final filePath = image.filePath;
+      return filePath != null && galleryFilePathKey(filePath) == key;
+    }
+
+    return state.currentImages.any(referencesPath) ||
+        state.history.any(referencesPath) ||
+        state.displayImages.any(referencesPath);
   }
 
   void updateDisplayImages(List<GeneratedImage> images) {
@@ -571,7 +601,10 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
 
   void updateImageFilePath(String imageId, String filePath) {
     if (_deletedImageIds.contains(imageId)) {
-      unawaited(_lifecycle().deleteSavedFiles([filePath]));
+      if (_canDeleteImagePath(imageId, filePath) &&
+          !_isImagePathReferenced(filePath)) {
+        unawaited(_lifecycle().deleteSavedFiles([filePath]));
+      }
       return;
     }
     final image = state.findImageById(imageId);
@@ -584,21 +617,17 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
   Future<String> generateAndApplyRandomPrompt({
     int? seed,
     String? model,
+    bool Function()? current,
   }) async {
     if (_isDisposed) return '';
     final epoch = _lifecycleEpoch;
-    final params = ref.read(generationParamsNotifierProvider);
-    final selectedModel = model ?? params.model;
-    final result = await ref
-        .read(promptConfigNotifierProvider.notifier)
-        .generateRandomPrompt(model: selectedModel, seed: seed);
-    if (!_isCurrentLifecycle(epoch)) return result.mainPrompt;
-    final policy = ref.read(promptFormattingPolicyProvider);
-    String format(String prompt) =>
-        policy.apply(prompt, convertSdSyntax: false);
-    final formatted = format(result.mainPrompt);
-    ref.read(generationParamsNotifierProvider.notifier).updatePrompt(formatted);
-    return formatted;
+    return await ref.read(canvasPromptProvider.notifier).drawRandom(
+          seed: seed,
+          model: model,
+          current: () =>
+              _isCurrentLifecycle(epoch) && (current == null || current()),
+        ) ??
+        '';
   }
 
 

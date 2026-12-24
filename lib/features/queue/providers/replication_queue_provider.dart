@@ -153,6 +153,12 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
       liveState: () => (tasks: state.tasks, failedTasks: state.failedTasks),
     );
     ref.onDispose(_persistence.dispose);
+    ref.listen(localGenerationProvider, (_, computer) {
+      final owner = computer.queueTask;
+      if (owner != null && state.tasks.any((task) => task.id == owner)) {
+        setExecutionLock(owner);
+      }
+    });
     // 同步加载持久化数据（Hive Box 已在启动 Splash 阶段打开并完成快照迁移）
     return _loadFromStorageSync();
   }
@@ -161,29 +167,28 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
   ReplicationQueueState _loadFromStorageSync() {
     try {
       final (:tasks, :failedTasks) = _persistence.load();
-      final lockedTaskId = ref
+      final savedTaskId = ref
           .read(queueStateStorageProvider)
           .loadExecutionState()
           .currentTaskId;
-
-      // 加载时将所有 running 状态的任务重置为 pending
-      // （因为应用重启后实际上没有任务在运行）
-      final restoredTasks = tasks.map((task) {
-        if (task.status == ReplicationTaskStatus.running) {
-          return task.copyWith(status: ReplicationTaskStatus.pending);
-        }
-        return task;
-      }).toList();
+      final computerTaskId = ref.read(localGenerationProvider).queueTask;
+      final lockedTaskId = [
+        computerTaskId,
+        savedTaskId,
+        tasks
+            .where((task) => task.status == ReplicationTaskStatus.running)
+            .firstOrNull
+            ?.id,
+      ].whereType<String>().where(
+        (id) => tasks.any((task) => task.id == id),
+      ).firstOrNull;
 
       return ReplicationQueueState(
-        tasks: restoredTasks,
+        tasks: tasks,
         failedTasks: failedTasks,
         isLoading: false,
-        // 与执行引擎恢复当前任务的条件一致：任务仍在队列里才算被持有
-        executionLockedTaskId:
-            restoredTasks.any((task) => task.id == lockedTaskId)
-            ? lockedTaskId
-            : null,
+        // 本地进程退出时电脑可能仍在执行，恢复后继续锁定原快照。
+        executionLockedTaskId: lockedTaskId,
       );
     } on AssertionError {
       rethrow;
@@ -411,13 +416,18 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
 
   /// 执行引擎持有的任务变化时由引擎同步。
   void setExecutionLock(String? taskId) {
-    if (state.executionLockedTaskId == taskId) return;
+    final computerTaskId = ref.read(localGenerationProvider).queueTask;
+    final lockedTaskId = computerTaskId != null &&
+            state.tasks.any((task) => task.id == computerTaskId)
+        ? computerTaskId
+        : taskId;
+    if (state.executionLockedTaskId == lockedTaskId) return;
     state = state.copyWith(
-      executionLockedTaskId: taskId,
-      clearExecutionLock: taskId == null,
-      selectedTaskIds: taskId == null
+      executionLockedTaskId: lockedTaskId,
+      clearExecutionLock: lockedTaskId == null,
+      selectedTaskIds: lockedTaskId == null
           ? null
-          : state.selectedTaskIds.difference({taskId}),
+          : state.selectedTaskIds.difference({lockedTaskId}),
     );
   }
 

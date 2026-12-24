@@ -31,12 +31,13 @@ final class Img2ImgPanelCoordinator {
   Future<void> pickSource(BuildContext context) async {
     try {
       final result = await pickImageFiles();
-      if (result == null || result.files.isEmpty) return;
+      if (!context.mounted || result == null || result.files.isEmpty) return;
       final file = result.files.first;
-      final bytes =
-          file.bytes ??
-          (file.path == null ? null : await File(file.path!).readAsBytes());
-      if (bytes != null) await replaceSource(bytes);
+      await _workflow.loadSourceImage((_) async {
+        if (file.bytes != null) return file.bytes;
+        if (file.path == null) return null;
+        return File(file.path!).readAsBytes();
+      });
     } catch (error) {
       if (context.mounted) {
         AppToast.error(context, context.l10n.img2img_selectFailed('$error'));

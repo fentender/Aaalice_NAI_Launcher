@@ -60,10 +60,10 @@ void main() {
       await tester.pump();
       expect(selected, isNull);
       expect(find.byType(ProContextMenu), findsOneWidget);
-      await tester.ensureVisible(find.text('Send to Vibe Transfer'));
-      await tester.tap(find.text('Send to Vibe Transfer'));
+      await tester.ensureVisible(find.text('Send to Reverse Prompt'));
+      await tester.tap(find.text('Send to Reverse Prompt'));
       await tester.pumpAndSettle();
-      expect(selected, LocalImageContextAction.sendToStyleTransfer);
+      expect(selected, LocalImageContextAction.sendToReversePrompt);
     },
   );
 
@@ -110,17 +110,13 @@ void main() {
           ImageCardActionId.sendToGeneration.name,
           ImageCardActionId.imageToImage.name,
           ImageCardActionId.reversePrompt.name,
-          ImageCardActionId.vibeTransfer.name,
-          ImageCardActionId.preciseReference.name,
-          ImageCardActionId.saveToPreciseRefLibrary.name,
           ImageCardActionId.sendToKrita.name,
           ImageCardActionId.upscale.name,
           ImageCardActionId.dlssEnhance.name,
-          ImageCardActionId.shareDiscord.name,
           ImageCardActionId.createWatermark.name,
         ]),
       );
-      expect(ids.length, 11);
+      expect(ids.length, 7);
     },
   );
 
@@ -134,16 +130,18 @@ void main() {
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Save as scheme'),
-      140,
+      find.text('Save as scheme').hitTestable(),
+      100,
       scrollable: find.byType(Scrollable).last,
     );
+    await tester.pumpAndSettle();
     expect(find.text('Save as scheme').hitTestable(), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Save to photo gallery'),
-      250,
+      find.text('Save to photo gallery').hitTestable(),
+      100,
       scrollable: find.byType(Scrollable).last,
     );
+    await tester.pumpAndSettle();
     expect(
       tester
           .widget<ListTile>(

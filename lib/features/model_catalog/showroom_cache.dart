@@ -19,6 +19,17 @@ class CachedCatalogSnapshot {
   final String version;
   final List<LocalImageModel> models;
   final Map<String, Map<String, dynamic>> showcase;
+
+  Iterable<String> get referencedResources sync* {
+    for (final card in showcase.values) {
+      for (final key in ['samples', 'featured']) {
+        for (final slot in (card[key] as List? ?? const []).whereType<Map>()) {
+          if (slot['image'] case final String id) yield id;
+          if (slot['thumbnail'] case final String id) yield id;
+        }
+      }
+    }
+  }
 }
 
 /// 模型展厅本地持久化缓存（目录快照 + 内容寻址样片/展图字节）。
@@ -66,17 +77,19 @@ class ShowroomCache {
   String _catalogFileName(String peerKey) =>
       'catalog_${sha256.convert(utf8.encode(peerKey)).toString().substring(0, 24)}.json';
 
-  Future<void> _writeAtomic(File target, List<int> bytes) async {
+  Future<bool> _writeAtomic(File target, List<int> bytes) async {
     final temp = File(
       '${target.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
     );
     try {
       await temp.writeAsBytes(bytes, flush: true);
       await temp.rename(target.path);
+      return true;
     } on FileSystemException {
       if (await temp.exists()) {
         await temp.delete().catchError((_) => temp);
       }
+      return false;
     }
   }
 
@@ -84,7 +97,10 @@ class ShowroomCache {
     if (peerKey.isEmpty) return null;
     final root = await _ensureRoot();
     if (root == null) return null;
-    final file = File(p.join(root.path, _catalogFileName(peerKey)));
+    return _readCatalog(File(p.join(root.path, _catalogFileName(peerKey))));
+  }
+
+  Future<CachedCatalogSnapshot?> _readCatalog(File file) async {
     try {
       if (!await file.exists()) return null;
       final decoded = jsonDecode(await file.readAsString());
@@ -130,7 +146,9 @@ class ShowroomCache {
       'models': [for (final m in models) m.toJson()],
       'showcase': showcase,
     });
-    await _writeAtomic(file, utf8.encode(payload));
+    if (await _writeAtomic(file, utf8.encode(payload))) {
+      await _pruneSamples(root);
+    }
   }
 
   Future<Uint8List?> readSample(String resource) async {
@@ -155,11 +173,22 @@ class ShowroomCache {
     await _writeAtomic(file, bytes);
   }
 
-  /// 后台清理不再被有效模型目录引用的过期展图/样片缓存文件。
-  Future<void> pruneSamples(Set<String> keep) async {
+  /// 样片按内容在电脑间共享，所有目录快照都不再引用时才能清理。
+  Future<void> _pruneSamples(Directory root) async {
     final dir = await _ensureSamplesDir();
     if (dir == null) return;
     try {
+      final keep = <String>{};
+      await for (final file in root.list(followLinks: false)) {
+        if (file is! File ||
+            !p.basename(file.path).startsWith('catalog_') ||
+            !file.path.endsWith('.json')) {
+          continue;
+        }
+        final snapshot = await _readCatalog(file);
+        if (snapshot == null) return;
+        keep.addAll(snapshot.referencedResources);
+      }
       await for (final entity in dir.list(followLinks: false)) {
         if (entity is! File) continue;
         final name = p.basename(entity.path);

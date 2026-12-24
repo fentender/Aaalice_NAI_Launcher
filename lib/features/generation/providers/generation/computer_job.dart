@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
+
 import '../../../../core/storage/secure_storage_service.dart';
 import '../../data/datasources/remote/local_image_api.dart';
 import 'local_workflow_draft.dart';
 
-/// 关联和网关编号分别写入。缺少编号时只能放弃，不能重发可能已受理的请求。
+/// 提交前持久化请求别名，收到回执后换成网关编号。两者均可用于收取和取消。
 final class ComputerJob {
   ComputerJob(this.storage);
   final SecureStorageService storage;
@@ -32,10 +34,10 @@ final class ComputerJob {
     }
   }
 
-  Future<void> _save() => storage.write(
+  Future<void> _save(String lookupId) => storage.write(
     _key,
     jsonEncode({
-      'job': id,
+      'job': lookupId,
       if (sourceInfo != null) 'upscaleSource': sourceInfo,
       'queue': owner,
       if (origin != null) 'origin': origin!.toJson(),
@@ -56,32 +58,76 @@ final class ComputerJob {
     origin = parent;
     sourceInfo = source;
     comparison = null;
-    if (owner != null) await _save();
     if (canvas?.operation == 'inpaint' ||
         canvas?.operation == 'img2img' ||
         canvas?.operation == 'upscale') {
       comparison = request.inputs[canvas!.bindings['image']] as Uint8List?;
     }
-    id = await api.submit(
-      model: request.workflow,
-      strictMask: request.strictMask,
-      mode: agent ? 'agent' : 'manual',
-      inputs: resource == null
-          ? request.inputs
-          : {
-              ...request.inputs,
-              canvas!.bindings['image']!: {'resource': resource},
-            },
-      outputs: request.outputs,
-    );
+    final requestId = LocalImageApi.newRequestId();
+    await _save(requestId);
+    try {
+      id = await api.submit(
+        requestId: requestId,
+        model: request.workflow,
+        strictMask: request.strictMask,
+        mode: agent ? 'agent' : 'manual',
+        inputs: resource == null
+            ? request.inputs
+            : {
+                ...request.inputs,
+                canvas!.bindings['image']!: {'resource': resource},
+              },
+        outputs: request.outputs,
+      );
+    } on UnconfirmedImageSubmission catch (pending) {
+      id = pending.requestId;
+      rethrow;
+    }
   }
 
-  Future<void> persistAccepted() => _save();
+  Future<void> persistAccepted() => _save(id!);
 
-  Stream<Map<String, dynamic>> track(LocalImageApi api) async* {
+  Stream<Map<String, dynamic>> track(
+    LocalImageApi api, {
+    required ({int count, double interval})? retry,
+    required bool Function() canRetry,
+  }) async* {
     final remote = id!;
+    var retries = 0;
     while (id == remote) {
-      final result = await api.status(remote);
+      final Map<String, dynamic> result;
+      try {
+        result = await api.status(remote);
+      } on DioException catch (error) {
+        // 只重复查询原编号。权限拒绝、任务已丢失等需要用户处理。
+        final transient = switch (error.type) {
+          DioExceptionType.connectionTimeout ||
+          DioExceptionType.receiveTimeout ||
+          DioExceptionType.sendTimeout ||
+          DioExceptionType.connectionError => true,
+          DioExceptionType.badResponse => const {
+            408,
+            429,
+            502,
+            503,
+            504,
+          }.contains(error.response?.statusCode),
+          _ => false,
+        };
+        if (retry == null ||
+            !transient ||
+            retries >= retry.count ||
+            !canRetry()) {
+          rethrow;
+        }
+        retries++;
+        await Future<void>.delayed(
+          Duration(milliseconds: (retry.interval * 1000).round()),
+        );
+        if (!canRetry()) rethrow;
+        continue;
+      }
+      retries = 0;
       yield result;
       if (result['status'] != 'pending' && result['status'] != 'in_progress') {
         return;

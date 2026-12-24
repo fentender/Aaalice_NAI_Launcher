@@ -213,7 +213,11 @@ extension _StudioAgent on _StudioEditorState {
               }
               return finish();
             case 'random':
-              if (index != field || !await randomize(group, current)) {
+              if (!await randomize(
+                group: group,
+                targetField: index,
+                currentTarget: current,
+              )) {
                 return rejected();
               }
               return finish();

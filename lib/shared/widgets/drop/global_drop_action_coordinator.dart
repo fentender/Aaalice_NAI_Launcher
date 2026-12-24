@@ -14,7 +14,6 @@ import '../../../features/queue/data/models/queue/replication_task.dart';
 import '../../../features/gallery/data/services/image_metadata_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../features/generation/providers/generation/image_workflow_controller.dart';
-import '../../../features/generation/providers/image_generation_provider.dart';
 import '../../../features/queue/providers/replication_queue_provider.dart';
 import '../../../features/queue/widgets/queue/enqueue_result_toast.dart';
 import '../../../features/prompt/providers/reverse_prompt_provider.dart';
@@ -71,7 +70,6 @@ class GlobalDropActionCoordinator {
   Future<void> processDroppedFile(DroppedFileData fileData) async {
     if (!context.mounted) return;
     final fileName = fileData.fileName;
-    
 
     final currentPath = GoRouter.of(
       context,
@@ -105,22 +103,10 @@ class GlobalDropActionCoordinator {
     );
     if (destination == null || !context.mounted) return;
 
-    var destinationBytes = inspection.previewBytes;
-    if (fileData.imageBytesArePreview &&
-        imageDestinationRequiresOriginalBytes(destination)) {
-      final originalBytes = await _resolveOriginalImageBytes(fileData);
-      if (originalBytes == null || !context.mounted) return;
-      destinationBytes = originalBytes;
-    }
-
     final actionCompleted = await _handleDestination(
       destination,
-      fileName,
-      destinationBytes,
-      inspection.detectedVibe,
-      inspection.detectedVibes,
-      detectedMetadata,
-      ref.read(generationParamsNotifierProvider.notifier),
+      fileData,
+      inspection,
       l10n,
     );
     if (actionCompleted &&
@@ -159,20 +145,32 @@ class GlobalDropActionCoordinator {
 
   Future<bool> _handleDestination(
     ImageDestination destination,
-    String fileName,
-    Uint8List bytes,
-    Object? detectedVibe,
-    List<Object> detectedVibes,
-    NaiImageMetadata? detectedMetadata,
-    GenerationParamsNotifier notifier,
+    DroppedFileData fileData,
+    DroppedImageInspection inspection,
     AppLocalizations l10n,
   ) async {
+    Future<Uint8List?> readBytes() async {
+      if (fileData.imageBytesArePreview &&
+          imageDestinationRequiresOriginalBytes(destination)) {
+        return _resolveOriginalImageBytes(fileData);
+      }
+      return inspection.previewBytes;
+    }
+
+    final detectedMetadata = inspection.metadataDetection.metadata;
     switch (destination) {
       case ImageDestination.img2img:
-        await _handleImg2Img(bytes, l10n);
-        return true;
+        final committed = await ref
+            .read(imageWorkflowControllerProvider.notifier)
+            .loadSourceImage((_) => readBytes());
+        if (committed && context.mounted) {
+          AppToast.success(context, l10n.drop_addedToImg2Img);
+        }
+        return committed;
       case ImageDestination.reversePrompt:
-        await _handleReversePrompt(fileName, bytes, l10n);
+        final bytes = await readBytes();
+        if (bytes == null || !context.mounted) return false;
+        await _handleReversePrompt(fileData.fileName, bytes, l10n);
         return true;
       case ImageDestination.vibeTransfer:
       case ImageDestination.vibeTransferReuse:
@@ -181,18 +179,19 @@ class GlobalDropActionCoordinator {
       case ImageDestination.characterReference:
         return false;
       case ImageDestination.extractMetadata:
-        return _handleExtractMetadata(detectedMetadata, bytes, l10n);
+        return _handleExtractMetadata(
+          detectedMetadata,
+          inspection.previewBytes,
+          l10n,
+        );
       case ImageDestination.addToQueue:
-        await _handleAddToQueue(detectedMetadata, bytes, l10n);
+        await _handleAddToQueue(
+          detectedMetadata,
+          inspection.previewBytes,
+          l10n,
+        );
         return false;
     }
-  }
-
-  Future<void> _handleImg2Img(Uint8List bytes, AppLocalizations l10n) async {
-    await ref
-        .read(imageWorkflowControllerProvider.notifier)
-        .replaceSourceImageAsync(bytes);
-    if (context.mounted) AppToast.success(context, l10n.drop_addedToImg2Img);
   }
 
   Future<void> _handleReversePrompt(

@@ -1627,6 +1627,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_generationRetrySection => '失敗時リトライ';
 
   @override
+  String get settings_generationRetryDescription =>
+      '通信が一時的に途切れた場合、以下の設定でパソコンのキューにある元のタスクの状態を再確認します。生成は再送信しません。生成に失敗した場合は「失敗」一覧から手動で再試行できます。';
+
+  @override
   String get settings_generationFeedbackSection => '完了通知';
 
   @override
@@ -6675,6 +6679,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get localGallery_importImageMetadata => '画像メタデータをインポート';
 
   @override
+  String get localGallery_sendPromptsOnly => 'プロンプトのみ送信';
+
+  @override
+  String get localGallery_promptsSent => '正と負のプロンプトを送信しました。モデルと設定はそのままです。';
+
+  @override
+  String get localGallery_restoreWorkflow => '元のワークフローと設定を復元';
+
+  @override
   String get localGallery_copyPrompt => 'プロンプトのコピー';
 
   @override
@@ -8688,7 +8701,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settings_proxyTrafficDisclosure =>
-      'プロキシを有効にすると、認証リクエストを含む NovelAI API トラフィックはシステムまたは手動プロキシ経由で送信されます。信頼できるプロキシのみを使用してください。';
+      '有効にすると、オンラインギャラリーの認証リクエストなどはシステムまたは手動設定のプロキシを経由します。この端末と LAN 内の画像生成用 PC には直接接続します。信頼できるプロキシのみを使用してください。';
 
   @override
   String get settings_proxyMode => 'プロキシ モード';

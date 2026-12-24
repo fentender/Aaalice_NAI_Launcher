@@ -517,6 +517,7 @@ class _LocalImageCard3DState extends ConsumerState<LocalImageCard3D> {
           hasPrompt: !PlatformCapabilities.current.isMobile ||
               hasGalleryPositivePrompt(metadata),
           hasSchemePrompt: hasGallerySchemePrompt(metadata),
+          hasTransferablePrompt: hasGalleryMainPrompt(metadata),
           hasSeed: metadata?.seed != null,
           isKritaConnected: widget.isKritaConnected,
           inAlbum: widget.inAlbum,

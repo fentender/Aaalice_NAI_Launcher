@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../gallery/data/models/gallery/nai_image_metadata.dart';
 import '../../gallery/data/services/image_metadata_service.dart';
+import '../../gallery/data/services/metadata/comfy_generation_metadata.dart';
 import '../../generation/providers/generation/generation_models.dart';
 import '../../generation/providers/generation/local_workflow_draft.dart';
 import '../../artwork/studio_draft.dart';
@@ -31,17 +32,18 @@ class PromptSchemeSource {
     List<GeneratedImage> batch = const [],
     String name = '',
   }) async {
-    final record =
-        image.metadata ??
-        await ImageMetadataService().getMetadataFromBytes(image.bytes);
+    final receipt = image.computerReceipt;
+    final record = receipt != null
+        ? ComfyGenerationMetadata.fromReceipt(receipt)
+        : image.metadata ??
+              await ImageMetadataService().getMetadataFromBytes(image.bytes);
     if (record == null) return null;
-    final draft = image.computerReceipt == null
+    final draft = receipt == null
         ? StudioDraft.record(image, record)
         : StudioDraft([record.prompt, record.negativePrompt]);
     if (!hasSchemePrompt(draft)) return null;
     final candidates = batch.where((item) => item.canSave).toList();
     final cover = candidates.indexOf(image);
-    final receipt = image.computerReceipt;
     return PromptSchemeSource(
       draft: draft,
       suggestedName: name,

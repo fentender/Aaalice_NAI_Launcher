@@ -114,7 +114,13 @@ class _PreviewGeneratorPanelState extends ConsumerState<PreviewGeneratorPanel> {
               preset &&
           _model == model;
       setState(() {
-        if (sourceUnchanged) _result = result;
+        if (sourceUnchanged) {
+          final hasPrompt =
+              result.mainPrompt.trim().isNotEmpty ||
+              result.characters.any((role) => role.prompt.trim().isNotEmpty);
+          _result = hasPrompt ? result : null;
+          _error = hasPrompt ? null : context.l10n.randomManager_noTags;
+        }
         _isGenerating = false;
       });
     } catch (error) {

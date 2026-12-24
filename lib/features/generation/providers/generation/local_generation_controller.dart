@@ -11,6 +11,8 @@ import 'package:hive_ce/hive.dart' show HiveError;
 
 import '../../../../core/services/file_export_service.dart';
 import '../../../../core/storage/secure_storage_service.dart';
+import '../../../artwork/studio_library.dart';
+import '../../../gallery/data/services/metadata/comfy_generation_metadata.dart';
 import '../../../prompt/utils/prompt_effective_params.dart';
 import '../../data/datasources/remote/image_peer.dart';
 import '../../data/datasources/remote/local_image_api.dart';
@@ -18,10 +20,10 @@ import '../../data/models/image/image_params.dart';
 import '../image_generation_provider.dart';
 import '../../../prompt/providers/alias_resolver_service.dart';
 import '../../../prompt/providers/fixed_tags_provider.dart';
+import '../../../prompt/providers/prompt_config_provider.dart';
 import '../../../prompt/providers/studio_presets.dart';
 import 'image_workflow_controller.dart';
 import '../../../gallery/data/services/metadata/unified_metadata_parser.dart';
-import '../../../gallery/data/services/metadata/comfy_generation_metadata.dart';
 import 'computer_connection.dart';
 import 'computer_job.dart';
 import 'computer_delivery.dart';
@@ -74,6 +76,10 @@ enum LocalPhase {
 typedef LocalVideoOutput = ({String resource, String filename});
 typedef ComputerSettlement =
     Future<void> Function(String owner, GenerationOutcome outcome);
+
+class CanvasParameterLockException extends FormatException {
+  const CanvasParameterLockException(super.message);
+}
 
 GenerationOutcome localGenerationFallbackOutcome({
   required String? jobId,
@@ -218,7 +224,7 @@ class LocalGenerationController extends ChangeNotifier {
       if (operation == 'upscale'
           ? model.canvas?.operation == 'upscale'
           : model.canvas == null
-          ? selection == '#${model.id}'
+          ? operation == 'txt2img' && selection == '#${model.id}'
           : model.canvas!.model == selection &&
                 model.canvas!.operation == operation)
         model,
@@ -260,15 +266,49 @@ class LocalGenerationController extends ChangeNotifier {
         (!needsNegative || canvas.bindings.containsKey('negative_prompt'));
   }
 
+  String? _seedField(LocalWorkflowDraft draft, CreationParameters parameters) {
+    final marked = draft.model.inputs
+        .where((field) => field['random_seed'] == true)
+        .firstOrNull;
+    final id = marked == null ? 'seed' : marked['id'] as String;
+    return parameters.fields.containsKey(id) ? id : null;
+  }
+
+  bool applyCanvasSeed(int seed) {
+    if (seed < 0) throw const FormatException('seed');
+    if (_canvasLocks.contains('seed')) {
+      throw const CanvasParameterLockException('seed');
+    }
+    // 未选择电脑模型时，预览对应的是生成页自身的参数。
+    if (selection == null && !connected && models.isEmpty) {
+      final notifier = _ref.read(generationParamsNotifierProvider.notifier);
+      if (notifier.isSeedLocked) {
+        throw const CanvasParameterLockException('seed');
+      }
+      notifier.updateSeed(seed);
+      return true;
+    }
+    final params = _ref.read(generationParamsNotifierProvider);
+    final flow = _ref.read(imageWorkflowControllerProvider);
+    final draft = canvasDraft(canvasOperation(flow, params));
+    if (draft == null) return false;
+    final current = draft.parameters.withLocks(_canvasLocks);
+    final field = _seedField(draft, current);
+    if (field == null) return false;
+    if (_canvasLocks.contains(field)) {
+      throw CanvasParameterLockException(field);
+    }
+    applyParameters(draft, current.change({field: seed}));
+    return true;
+  }
+
   LocalWorkflowParameters? get canvasTextParameters {
     final draft = canvasDraft('txt2img');
     if (draft == null || draft.model.canvas == null) return null;
     final model = draft.model;
-    final values = draft.parameters.values;
-    final seeds = draft.parameters.fields.entries.where(
-      (entry) => entry.value['random_seed'] == true || entry.key == 'seed',
-    );
-    final seed = values[seeds.singleOrNull?.key];
+    final parameters = draft.parameters;
+    final values = parameters.workflowValues;
+    final seed = values[_seedField(draft, parameters)];
     return (
       id: model.id,
       name: model.canvas!.name,
@@ -282,36 +322,59 @@ class LocalGenerationController extends ChangeNotifier {
     );
   }
 
-  /// 从方案恢复当前可编辑的文生图参数，媒体输入仍由画布单独管理。
-  Future<void> restoreSchemeParameters(
-    LocalWorkflowParameters snapshot, {
+  /// 先检查提示词和参数，再将方案一起应用到文生图画布。
+  Future<void> applyPromptScheme({
+    required String positive,
+    required String negative,
+    required LocalWorkflowParameters? snapshot,
     required int? seed,
   }) async {
     if (busy || hasJob) throw const FormatException('电脑任务仍在进行');
+    final resolved = _ref.read(resolvedCanvasPromptProvider.notifier);
+    resolved.checkReplacement(positive: positive, negative: negative);
+    final draft = snapshot == null ? null : _prepareSchemeDraft(snapshot, seed);
+    final destination = draft ?? canvasDraft('txt2img');
+    if (destination != null) _checkRestoredParameters(destination);
+
+    _ref.read(imageWorkflowControllerProvider.notifier).clearSourceImage();
+    resolved.usePrompt(positive: positive, negative: negative, resolved: true);
+    if (draft != null) {
+      final model = draft.model;
+      final canvas = model.canvas!;
+      _drafts[model] = draft;
+      _variantByOperation[canvas.operation] = model.id;
+      await selectCanvas(canvas.model);
+    }
+  }
+
+  LocalWorkflowDraft _prepareSchemeDraft(
+    LocalWorkflowParameters snapshot,
+    int? seed,
+  ) {
     final model = models.firstWhere((model) => model.id == snapshot.id);
-    final canvas = model.canvas!;
     final draft = LocalWorkflowDraft(model);
     final parameters = draft.parameters;
-    final seedFields = parameters.fields.entries
-        .where(
-          (entry) => entry.value['random_seed'] == true || entry.key == 'seed',
-        )
-        .map((entry) => entry.key)
-        .toList();
-    if (seed != null && seedFields.length != 1) {
+    final seedField = _seedField(draft, parameters);
+    if (seed != null && (seedField == null || seed < 0)) {
       throw const FormatException('seed');
     }
+    final savedSeed = seed ?? _drafts[model]?.parameters.values[seedField];
     final values = <String, Object>{
       for (final entry in snapshot.values.entries)
         if (parameters.fields.containsKey(entry.key) &&
-            !seedFields.contains(entry.key) &&
+            entry.key != seedField &&
             entry.key != 'batch_size' &&
             entry.value != null)
           entry.key: entry.value as Object,
-      for (final field in seedFields) field: seed ?? -1,
+      if (seedField != null && savedSeed != null) seedField: savedSeed,
     };
-    final next = parameters.change(values);
-    draft.applyParameters(next);
+    final tier = snapshot.values['creation_mode'];
+    draft.applyParameters(
+      parameters.change(
+        values,
+        tier: parameters.modes.containsKey(tier) ? tier as String : null,
+      ),
+    );
     final outputs = snapshot.outputs.toSet();
     if (outputs.isEmpty ||
         !outputs.every(
@@ -323,38 +386,88 @@ class LocalGenerationController extends ChangeNotifier {
       final id = output['id'] as String;
       draft.selectOutput(id, outputs.contains(id));
     }
-    _drafts[model] = draft;
-    _variantByOperation[canvas.operation] = model.id;
-    await selectCanvas(canvas.model);
+    return draft;
   }
 
   Future<void> restoreReceipt(LocalGenerationReceipt receipt) async {
-    if (busy || hasJob) throw const FormatException('电脑任务仍在进行');
-    if (_api == null) await restore();
+    if (busy || hasJob || restoringConnection) {
+      throw const FormatException('电脑任务仍在进行');
+    }
     final model = models.where((m) => m.id == receipt.workflow).firstOrNull;
     if (model == null) throw FormatException(receipt.workflow);
     final canvas = model.canvas;
     final draft = LocalWorkflowDraft(model)..restore(receipt);
+    if (!model.outputs.any(
+      (output) => draft.includesOutput(output['id'] as String),
+    )) {
+      // 目录更新移除了旧输出时，使用该工作流现在声明的默认输出。
+      for (final output in model.outputs) {
+        if (output['default'] == true) {
+          draft.selectOutput(output['id'] as String, true);
+        }
+      }
+    }
+    final parameters = draft.parameters;
+    if (receipt.seed case final seed? when seed >= 0) {
+      if (_seedField(draft, parameters) case final field?) {
+        draft.applyParameters(parameters.change({field: seed}));
+      }
+    }
+    final prompts = ComfyGenerationMetadata.boundPrompts(receipt);
+    final hasPrompts = prompts.positive != null || prompts.negative != null;
+    final resolved = _ref.read(resolvedCanvasPromptProvider.notifier);
+    if (hasPrompts) {
+      resolved.checkReplacement(
+        positive: prompts.positive,
+        negative: prompts.negative,
+      );
+    }
+    _checkRestoredParameters(draft);
+
     _drafts[model] = draft;
     if (canvas != null) {
       _variantByOperation[canvas.operation] = model.id;
-      final editor = _ref.read(generationParamsNotifierProvider.notifier);
-      if (receipt.inputs[canvas.bindings['prompt']] case final String prompt) {
-        editor.updatePrompt(prompt);
-      }
-      if (receipt.inputs[canvas.bindings['negative_prompt']]
-          case final String prompt) {
-        editor.updateNegativePrompt(prompt);
-      }
+    }
+    if (hasPrompts) {
+      resolved.usePrompt(
+        positive: prompts.positive,
+        negative: prompts.negative,
+        resolved: true,
+      );
     }
     if (canvas?.operation == 'upscale') {
       notifyListeners();
     } else {
-      await selectCanvas(
-        canvas?.operation == 'upscale'
-            ? canvasChoices.keys.firstOrNull ?? '#${model.id}'
-            : canvas?.model ?? '#${model.id}',
-      );
+      await selectCanvas(canvas?.model ?? '#${model.id}');
+    }
+  }
+
+  void _checkRestoredParameters(LocalWorkflowDraft draft) {
+    final model = draft.model;
+    final canvas = model.canvas;
+    final params = _ref.read(generationParamsNotifierProvider);
+    final flow = _ref.read(imageWorkflowControllerProvider);
+    final selectsModel = canvas?.operation != 'upscale';
+    final operation = !selectsModel
+        ? 'upscale'
+        : canvasOperation(flow, params);
+    final currentDraft = canvasDraft(operation);
+    final current = currentDraft?.parameters;
+    final next = draft.parameters;
+    final currentSeed = current == null
+        ? null
+        : current.values[_seedField(currentDraft!, current)];
+    for (final lock in _canvasLocks) {
+      final changed = switch (lock) {
+        'model' =>
+            selectsModel &&
+            selection != (canvas?.model ?? '#${model.id}'),
+        'mode' => current?.mode != next.mode,
+        'ratio' => current?.width != next.width || current?.height != next.height,
+        'seed' => currentSeed != next.values[_seedField(draft, next)],
+        _ => current?.values[lock] != next.values[lock],
+      };
+      if (changed) throw CanvasParameterLockException(lock);
     }
   }
 
@@ -408,11 +521,16 @@ class LocalGenerationController extends ChangeNotifier {
 
   void _resetCatalog() {
     _watching.clear();
-    _drafts.clear();
+    _reconcileDrafts();
+    _results = const {};
+  }
+
+  void _reconcileDrafts() {
+    final current = models.toSet();
+    _drafts.removeWhere((model, _) => !current.contains(model));
     if (_selection == null || _selection!.isEmpty) {
       _selection = canvasChoices.keys.firstOrNull;
     }
-    _results = const {};
   }
 
   Future<void> connect(String address, String code) async {
@@ -422,6 +540,7 @@ class LocalGenerationController extends ChangeNotifier {
       final changed = await _connection.connect(address, code);
       _resetCatalog();
       if (changed) {
+        _variantByOperation.clear();
         _canvasLocks = const {};
         _pins.clear();
       }
@@ -430,19 +549,10 @@ class LocalGenerationController extends ChangeNotifier {
   }
 
   Future<void> refresh() async {
-    if (busy || hasJob) return;
-    final previousVersion = _connection.catalog?.version;
+    if (busy || hasJob || !connected) return;
     await _run(LocalPhase.connecting, () async {
       await _connection.refresh();
-      final nextVersion = _connection.catalog?.version;
-      if (previousVersion == null ||
-          previousVersion.isEmpty ||
-          nextVersion != previousVersion) {
-        _drafts.clear();
-      }
-      if (_selection == null || _selection!.isEmpty) {
-        _selection = canvasChoices.keys.firstOrNull;
-      }
+      _reconcileDrafts();
       _setPhase(LocalPhase.idle);
     });
   }
@@ -452,8 +562,10 @@ class LocalGenerationController extends ChangeNotifier {
     LocalImageModel? workflow,
   }) {
     final resolved = _ref.read(resolvedCanvasPromptProvider);
-    if (resolved != null && resolved == ResolvedCanvasPrompt.textOf(params)) {
-      return resolved;
+    final keepPositive = resolved.positive == params.prompt;
+    final keepNegative = resolved.negative == params.negativePrompt;
+    if (keepPositive && keepNegative) {
+      return (positive: params.prompt, negative: params.negativePrompt);
     }
     final effective = effectivePromptParams(params);
     final current =
@@ -467,21 +579,25 @@ class LocalGenerationController extends ChangeNotifier {
       studioModel(current?.canvas?.model, workflow: current?.id),
     );
     final aliases = _ref.read(aliasResolverServiceProvider.notifier);
-    String expand(List<String> parts) => parts
-        .where((part) => part.trim().isNotEmpty)
-        .map(aliases.resolveAliases)
-        .join(', ');
-    final positive = expand([
-      effective.prompt,
-      ...pinnedTerms.where(
-        (term) =>
-            !effective.prompt.split(',').map((s) => s.trim()).contains(term),
-      ),
-    ]);
-    final negative = expand([effective.negativePrompt]);
+    String expand(List<String> parts, int side) {
+      final text = parts
+          .where((part) => part.trim().isNotEmpty)
+          .map(aliases.resolveAliases)
+          .join(', ');
+      return fixedTags.expand(text, side);
+    }
+
+    final present = effective.prompt.split(',').map((s) => s.trim()).toSet();
     return (
-      positive: fixedTags.expand(positive, 0),
-      negative: fixedTags.expand(negative, 1),
+      positive: keepPositive
+          ? params.prompt
+          : expand([
+              effective.prompt,
+              ...pinnedTerms.where((term) => !present.contains(term)),
+            ], 0),
+      negative: keepNegative
+          ? params.negativePrompt
+          : expand([effective.negativePrompt], 1),
     );
   }
 
@@ -516,10 +632,35 @@ class LocalGenerationController extends ChangeNotifier {
       if (!agent &&
           draft.model.canvas?.bindings.containsKey('prompt') == true &&
           _ref.read(randomPromptModeProvider)) {
-        final prompt = await _ref
-            .read(imageGenerationNotifierProvider.notifier)
-            .generateAndApplyRandomPrompt();
-        if (prompt.isNotEmpty) params = params.copyWith(prompt: prompt);
+        final initialWorkflow = _ref.read(imageWorkflowControllerProvider);
+        final String prompt;
+        try {
+          prompt = await _ref
+              .read(imageGenerationNotifierProvider.notifier)
+              .generateAndApplyRandomPrompt(
+                model: params.model,
+                current: () =>
+                    task?.cancellationRequested != true &&
+                    _ref.read(imageWorkflowControllerProvider) ==
+                        initialWorkflow &&
+                    canvasDraft(canvasOperation(workflow, params))?.model.id ==
+                        draft.model.id &&
+                    _ref.read(randomPromptModeProvider),
+              );
+        } on LibraryUnavailable {
+          throw const FormatException('当前随机词库不可用');
+        } on UnsupportedRandomPromptModelException {
+          throw const FormatException('当前模型没有匹配的随机词库');
+        }
+        if (prompt.isEmpty) {
+          throw const FormatException('抽词没有应用新的提示词');
+        }
+        params = params.copyWith(
+          prompt: prompt,
+          negativePrompt: _ref
+              .read(generationParamsNotifierProvider)
+              .negativePrompt,
+        );
       }
       return prepareCanvas(workflow, params);
     },
@@ -560,10 +701,11 @@ class LocalGenerationController extends ChangeNotifier {
       _results = const {};
       final request = await prepare();
       if (run.cancellationRequested) return false;
-      final canvas = models
+      final model = models
           .where((m) => m.id == request.workflow)
-          .firstOrNull
-          ?.canvas;
+          .firstOrNull;
+      if (model == null) throw FormatException(request.workflow);
+      final canvas = model.canvas;
       final source = canvas?.operation == 'upscale'
           ? request.inputs[canvas!.bindings['image']] as Uint8List?
           : null;
@@ -575,7 +717,7 @@ class LocalGenerationController extends ChangeNotifier {
       }
       await _job.submit(
         _api!,
-        request,
+        agent ? request.forAgent(model) : request,
         canvas,
         association?.id,
         origin,
@@ -615,7 +757,7 @@ class LocalGenerationController extends ChangeNotifier {
     bool resuming = false,
   }) async {
     GenerationOutcome? terminal;
-    await _run(resuming ? LocalPhase.pending : LocalPhase.submitting, () async {
+    await _run(resuming ? LocalPhase.connecting : LocalPhase.submitting, () async {
       final submitted = await begin();
       if (!_ref.mounted) return;
       if (!submitted) {
@@ -638,7 +780,14 @@ class LocalGenerationController extends ChangeNotifier {
         await cancellation;
       }
       run.start(id: id);
-      await for (final result in _job.track(_api!)) {
+      final updates = _job.track(
+        _api!,
+        retry: association == null
+            ? null
+            : _ref.read(queueStatusRetrySettingsProvider),
+        canRetry: () => _ref.mounted && !run.cancellationRequested,
+      );
+      await for (final result in updates) {
         if (!_ref.mounted) return;
         final status = result['status'] as String;
         progress!.update(result);
@@ -820,12 +969,19 @@ class LocalGenerationController extends ChangeNotifier {
         }
       }
     }
-    final id = await api.submit(
-      model: model.id,
-      mode: 'agent',
-      inputs: data,
-      outputs: outputs,
-    );
+    final String id;
+    try {
+      id = await api.submit(
+        requestId: LocalImageApi.newRequestId(),
+        model: model.id,
+        mode: 'agent',
+        inputs: data,
+        outputs: outputs,
+      );
+    } on UnconfirmedImageSubmission catch (pending) {
+      if (api == _api) _connection.agentJobs[pending.requestId] = source;
+      rethrow;
+    }
     if (api != _api) throw const FormatException('已更换电脑连接');
     _connection.agentJobs[id] = source;
     return id;
@@ -927,6 +1083,8 @@ class LocalGenerationController extends ChangeNotifier {
     _setPhase(phase);
     try {
       await action();
+    } on UnconfirmedImageSubmission {
+      _setPhase(LocalPhase.failed, '未确认电脑是否已受理，请继续获取结果，勿重复提交');
     } on DioException catch (e) {
       if (e.error is ComputerOffline) {
         _setPhase(LocalPhase.offline);

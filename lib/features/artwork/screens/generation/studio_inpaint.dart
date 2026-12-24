@@ -135,6 +135,7 @@ class _RetouchState extends ConsumerState<_Retouch> {
   List<String> suggestions = const [];
   int selectionRevision = 0;
   bool Function()? canAdopt;
+  VoidCallback? _releaseArtworkChat;
 
   void selectionChanged() {
     selectionRevision++;
@@ -150,6 +151,7 @@ class _RetouchState extends ConsumerState<_Retouch> {
 
   @override
   void dispose() {
+    _releaseArtworkChat?.call();
     input.dispose();
     super.dispose();
   }
@@ -214,7 +216,16 @@ class _RetouchState extends ConsumerState<_Retouch> {
     return false;
   }
 
-  void chat() => openCanvasChat(context);
+  void chat() {
+    _releaseArtworkChat?.call();
+    _releaseArtworkChat = ref
+        .read(agentChatNotifierProvider.notifier)
+        .bindArtworkChat(artworkTarget(image.id), () {
+          if (!mounted || !widget.current() || task != null) return null;
+          return suggestionCommand('');
+        });
+    openCanvasChat(context);
+  }
 
   Future<void> editPrompt() async {
     final result = await Navigator.of(context).push<StudioDraft>(
@@ -233,12 +244,18 @@ class _RetouchState extends ConsumerState<_Retouch> {
   Future<void> ask() async {
     final goal = input.text.trim();
     final revision = selectionRevision;
+    final original = prompt;
     if (asking || goal.isEmpty || task != null) return;
     final l = context.l10n;
     setState(() => asking = true);
     try {
       if (!await activateChat(ref, artworkTarget(image.id))) return;
-      if (!mounted) return;
+      if (!mounted ||
+          selectionRevision != revision ||
+          prompt != original ||
+          !widget.current()) {
+        return;
+      }
       final state = ref.read(agentChatNotifierProvider);
       if (!state.routeReady ||
           state.status == AgentChatRunStatus.running ||
@@ -249,60 +266,13 @@ class _RetouchState extends ConsumerState<_Retouch> {
         );
         return;
       }
-      final original = prompt;
-      bool current() =>
-          mounted &&
-          revision == selectionRevision &&
-          original == prompt &&
-          widget.current() &&
-          ref.read(agentChatNotifierProvider).activeSessionId ==
-              state.activeSessionId;
-      final command = CreationCommand(
-        instruction: [
-          'Suggest changes to the selected region only. Call suggest_local_prompts with short candidate positive prompts. Never submit.',
-          'Image: ${image.id}, draft: ${jsonEncode(prompt.effectiveFields)}',
-          goal,
-        ].join('\n'),
-        current: current,
-        onlyTools: [
-          DefinedAgentTool(
-            name: 'suggest_local_prompts',
-            label: l.studio_adopt,
-            description: 'Offer alternatives for the user to choose from.',
-            parameters: toolboxObject(
-              properties: {
-                'prompts': {
-                  'type': 'array',
-                  'items': {'type': 'string'},
-                },
-              },
-              required: ['prompts'],
-            ),
-            executeFn: (_, args) async {
-              if (!current()) {
-                return agentToolError('target_changed', 'Selection changed');
-              }
-              final values = (args['prompts'] as List).cast<String>();
-              setState(() {
-                canAdopt = current;
-                suggestions = values.where((s) => s.trim().isNotEmpty).toList();
-              });
-              return agentToolJsonResult({'suggested': suggestions.length});
-            },
-          ),
-        ],
-        describe: () => {'image': image.id},
-        parameters: () => parameters,
-        apply: (_) async => false,
-        editPrompt: (_, _) async => false,
-        generate: (_) async => const GenerationCancelledBeforeStart(),
-      );
+      final command = suggestionCommand(goal);
       setState(() {
         suggestions = const [];
         reply = l.creation_working;
       });
       final failure = await dispatchCreation(ref, command);
-      if (!current()) return;
+      if (!command.current()) return;
       final last = ref
           .read(agentChatNotifierProvider)
           .messages
@@ -315,6 +285,60 @@ class _RetouchState extends ConsumerState<_Retouch> {
     } finally {
       if (mounted) setState(() => asking = false);
     }
+  }
+
+  CreationCommand suggestionCommand(String goal) {
+    final original = prompt;
+    final revision = selectionRevision;
+    final session = ref.read(agentChatNotifierProvider).activeSessionId;
+    bool current() =>
+        mounted &&
+        revision == selectionRevision &&
+        original == prompt &&
+        task == null &&
+        widget.current() &&
+        ref.read(agentChatNotifierProvider).activeSessionId == session;
+
+    return CreationCommand(
+      instruction: goal,
+      scopedInstructions:
+          'Suggest changes to the selected region only. Call suggest_local_prompts '
+          'with short candidate positive prompts. Never submit.\n'
+          'Image: ${image.id}, draft: ${jsonEncode(original.effectiveFields)}\n',
+      current: current,
+      onlyTools: [
+        DefinedAgentTool(
+          name: 'suggest_local_prompts',
+          label: context.l10n.studio_adopt,
+          description: 'Offer alternatives for the user to choose from.',
+          parameters: toolboxObject(
+            properties: {
+              'prompts': {
+                'type': 'array',
+                'items': {'type': 'string'},
+              },
+            },
+            required: ['prompts'],
+          ),
+          executeFn: (_, args) async {
+            if (!current()) {
+              return agentToolError('target_changed', 'Selection changed');
+            }
+            final values = (args['prompts'] as List).cast<String>();
+            setState(() {
+              canAdopt = current;
+              suggestions = values.where((s) => s.trim().isNotEmpty).toList();
+            });
+            return agentToolJsonResult({'suggested': suggestions.length});
+          },
+        ),
+      ],
+      describe: () => {'image': image.id},
+      parameters: () => parameters,
+      apply: (_) async => false,
+      editPrompt: (_, _) async => false,
+      generate: (_) async => const GenerationCancelledBeforeStart(),
+    );
   }
 
   Widget options(CreationParameters p) {

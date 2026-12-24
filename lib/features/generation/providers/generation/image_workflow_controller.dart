@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/storage/local_storage_service.dart';
 import '../../../../core/utils/app_logger.dart';
+import '../../../agent/agent/abort_signal.dart';
 import '../../utils/nai_resolution_adapter.dart';
 import '../../data/models/image/image_params.dart';
 import 'generation_panel_expansion_provider.dart';
@@ -24,17 +25,12 @@ final imageWorkflowControllerProvider =
     );
 
 class ImageWorkflowController extends Notifier<ImageWorkflowState> {
-  int _sourceImageRequestId = 0;
-  bool _isDisposed = false;
+  AbortController? _sourceImageRequest;
   ImageWorkflowParamsSyncService? _paramsSyncService;
 
   @override
   ImageWorkflowState build() {
-    _isDisposed = false;
-    ref.onDispose(() {
-      _isDisposed = true;
-      _sourceImageRequestId++;
-    });
+    ref.onDispose(_cancelSourceImageRequest);
     ref.listen<String>(
       generationParamsNotifierProvider.select((params) => params.model),
       (previous, next) {
@@ -90,7 +86,7 @@ class ImageWorkflowController extends Notifier<ImageWorkflowState> {
     int? sourceHeight,
     bool autoAdapt = true,
   }) {
-    _sourceImageRequestId++;
+    _cancelSourceImageRequest();
 
     int? effectiveWidth = sourceWidth;
     int? effectiveHeight = sourceHeight;
@@ -120,7 +116,7 @@ class ImageWorkflowController extends Notifier<ImageWorkflowState> {
   /// 异步设置源图像，用于拖入/文件选择等用户交互入口。
   ///
   /// 大图的尺寸解析会在后台 isolate 中执行；Lanczos3 重采样延迟到请求阶段。
-  Future<void> replaceSourceImageAsync(
+  Future<bool> replaceSourceImageAsync(
     Uint8List imageBytes, {
     int? sourceWidth,
     int? sourceHeight,
@@ -133,26 +129,65 @@ class ImageWorkflowController extends Notifier<ImageWorkflowState> {
         sourceHeight: sourceHeight,
         autoAdapt: false,
       );
-      return;
+      return true;
     }
 
-    final requestId = ++_sourceImageRequestId;
-    final params = _params;
-    final importInfo = await describeWorkflowSourceForImportAsync(
-      imageBytes,
-      currentWidth: params.width,
-      currentHeight: params.height,
-      model: params.model,
+    return loadSourceImage(
+      (_) async => imageBytes,
+      sourceWidth: sourceWidth,
+      sourceHeight: sourceHeight,
     );
+  }
 
-    if (_isDisposed || requestId != _sourceImageRequestId) return;
+  /// 在读取前登记换图请求，只有仍有效的请求可以提交并展开面板。
+  Future<bool> loadSourceImage(
+    Future<Uint8List?> Function(AbortSignal) load, {
+    int? sourceWidth,
+    int? sourceHeight,
+    bool expandPanel = false,
+    AbortSignal? signal,
+  }) async {
+    throwIfAborted(signal);
+    _cancelSourceImageRequest();
+    final request = _sourceImageRequest = AbortController();
+    final cancelled = Completer<bool>();
+    void onCancel(String? _) => cancelled.complete(false);
+    request.signal.addListener(onCancel);
+    signal?.addListener(request.abort);
 
-    _commitSourceImage(
-      imageBytes,
-      effectiveWidth: importInfo?.width ?? sourceWidth,
-      effectiveHeight: importInfo?.height ?? sourceHeight,
-      importInfo: importInfo,
-    );
+    Future<bool> readAndCommit() async {
+      final imageBytes = await load(request.signal);
+      if (imageBytes == null || request.signal.aborted) return false;
+      final params = _params;
+      final importInfo = await describeWorkflowSourceForImportAsync(
+        imageBytes,
+        currentWidth: params.width,
+        currentHeight: params.height,
+        model: params.model,
+      );
+      if (request.signal.aborted) return false;
+      _commitSourceImage(
+        imageBytes,
+        effectiveWidth: importInfo?.width ?? sourceWidth,
+        effectiveHeight: importInfo?.height ?? sourceHeight,
+        importInfo: importInfo,
+      );
+      if (expandPanel) setPanelExpanded(true);
+      return true;
+    }
+
+    try {
+      return await Future.any([readAndCommit(), cancelled.future]);
+    } finally {
+      signal?.removeListener(request.abort);
+      request.signal.removeListener(onCancel);
+      if (identical(_sourceImageRequest, request)) _sourceImageRequest = null;
+    }
+  }
+
+  void _cancelSourceImageRequest() {
+    _sourceImageRequest?.abort();
+    _sourceImageRequest = null;
   }
 
   void _commitSourceImage(
@@ -216,6 +251,7 @@ class ImageWorkflowController extends Notifier<ImageWorkflowState> {
   }
 
   void clearSourceImage() {
+    _cancelSourceImageRequest();
     _paramsSync.clearSourceParams(state, restoreBaseParams: _restoreBaseParams);
     state = ImageWorkflowState(
       enhance: state.enhance,
@@ -333,6 +369,7 @@ class ImageWorkflowController extends Notifier<ImageWorkflowState> {
 
     NaiImportImageInfo? importInfo;
     if (hasReplacementSource) {
+      _cancelSourceImageRequest();
       _paramsNotifier.setSourceImage(sourceImage);
       if (requestSize == null) {
         importInfo = describeWorkflowSourceForImport(

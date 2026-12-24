@@ -464,7 +464,7 @@ class RandomPromptGenerator {
       }
 
       // 类别概率检查
-      if (random.nextDouble() > category.probability) continue;
+      if (random.nextDouble() >= category.probability) continue;
 
       // 生成类别内的标签
       final categoryTags = await _generateFromCategory(
@@ -573,8 +573,11 @@ class RandomPromptGenerator {
 
     final results = <String>[];
     for (final group in selectedGroups) {
-      // 词组概率检查
-      if (random.nextDouble() > group.probability) continue;
+      // 多选概率模式已在选择词组时判断。
+      if (category.groupSelectionMode != SelectionMode.multipleProb &&
+          random.nextDouble() >= group.probability) {
+        continue;
+      }
 
       // 从词组生成标签
       final tags = await _generateFromGroup(
@@ -611,7 +614,7 @@ class RandomPromptGenerator {
 
   /// 从单个词组生成标签（支持递归嵌套）
   ///
-  /// [targetScope] 为本轮的目标作用域，分支输出的同类别词组按它筛选；
+  /// [targetScope] 为本轮的目标作用域，嵌套与分支输出都按它筛选；
   /// [selectionCount] 为依赖给出的抽取数量，覆盖选择模式的数量；
   /// [branchPath] 为正在经由分支展开的词组，分支不会再输出它们
   Future<List<String>> _generateFromGroup(
@@ -860,13 +863,11 @@ class RandomPromptGenerator {
     int? selectionCount,
     Set<String> branchPath = const {},
   }) async {
-    final enabledChildren = [
-      ...children.where((child) => rules.isGroupEligible(child, context)),
-      ...siblings.where(
-        (sibling) =>
-            rules.isGroupEligible(sibling, context, scope: targetScope),
-      ),
-    ];
+    final enabledChildren = [...children, ...siblings]
+        .where(
+          (child) => rules.isGroupEligible(child, context, scope: targetScope),
+        )
+        .toList();
     if (enabledChildren.isEmpty) return [];
 
     // 根据 selectionMode 选择子词组
@@ -880,10 +881,15 @@ class RandomPromptGenerator {
       countOverride: selectionCount,
     );
 
+    final probabilityApplied =
+        group.selectionMode == SelectionMode.multipleProb &&
+        selectionCount == null;
     final results = <String>[];
     for (final child in selectedChildren) {
-      // 子词组概率检查
-      if (random.nextDouble() > child.probability) continue;
+      // 数量覆盖绕过模式本身，仍须对已选子组应用一次概率。
+      if (!probabilityApplied && random.nextDouble() >= child.probability) {
+        continue;
+      }
 
       // 递归生成
       final childTags = await _generateFromGroup(

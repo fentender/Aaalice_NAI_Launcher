@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:collection/collection.dart';
+
 import '../../data/datasources/remote/local_image_api.dart';
 import 'creation_parameters.dart';
 
@@ -9,6 +11,35 @@ typedef LocalWorkflowRequest = ({
   Map<String, dynamic> inputs,
   List<String> outputs,
 });
+
+extension AgentWorkflowRequest on LocalWorkflowRequest {
+  /// 草稿包含手动参数的默认值。助手只能让网关补默认值，不能丢弃用户的改动。
+  LocalWorkflowRequest forAgent(LocalImageModel model) {
+    final allowed = model.agentInputs;
+    final filtered = <String, dynamic>{};
+    for (final entry in inputs.entries) {
+      if (allowed.containsKey(entry.key)) {
+        filtered[entry.key] = entry.value;
+        continue;
+      }
+      final field = model.inputs.where((f) => f['id'] == entry.key).firstOrNull;
+      if (field == null ||
+          field['required'] == true ||
+          !const DeepCollectionEquality().equals(
+            entry.value,
+            field['default'],
+          )) {
+        throw FormatException('智能体不能设置参数 ${entry.key}，请手动生成');
+      }
+    }
+    return (
+      workflow: workflow,
+      strictMask: strictMask,
+      inputs: Map.unmodifiable(filtered),
+      outputs: outputs,
+    );
+  }
+}
 
 /// 文生图的可复用参数快照。回执和未提交的画布都可提供这一组值。
 typedef LocalWorkflowParameters = ({
@@ -22,17 +53,13 @@ typedef LocalWorkflowParameters = ({
 /// 保留在画布上编辑的工作流字段，收起参数面板不会丢失草稿。
 class LocalWorkflowDraft {
   LocalWorkflowDraft(this.model)
-    : fields = List.unmodifiable(
-        model.inputs
-            .where((field) => field['display'] != 'hidden')
-            .map(LocalWorkflowField.new),
-      ),
+    : fields = List.unmodifiable(model.formInputs.map(LocalWorkflowField.new)),
       _outputs = {
         for (final output in model.outputs)
           if (output['default'] == true) output['id'] as String,
       } {
-    if (model.creationModes.isNotEmpty) {
-      applyParameters(parameters.change(const {}, tier: 'daily'));
+    if (model.defaultCreationMode case final tier?) {
+      applyParameters(parameters.change(const {}, tier: tier));
     }
   }
 
@@ -92,26 +119,11 @@ class LocalWorkflowDraft {
     }
   }
 
-  static String? matchedMode(
-    LocalImageModel model,
-    LocalGenerationReceipt receipt,
-  ) => model.creationModes.entries
-      .where(
-        (e) =>
-            e.value.parameters.entries.every(
-              (p) => receipt.inputs[p.key] == p.value,
-            ) &&
-            (e.value.sizes.isEmpty ||
-                e.value.sizes.values.contains((
-                  receipt.inputs['width'],
-                  receipt.inputs['height'],
-                ))),
-      )
-      .firstOrNull
-      ?.key;
-
   void restore(LocalGenerationReceipt receipt) {
-    _mode = matchedMode(model, receipt);
+    final tier = receipt.inputs['creation_mode'];
+    _mode = model.creationModes.containsKey(tier)
+        ? tier as String
+        : model.defaultCreationMode;
     for (final field in editableFields) {
       final value = receipt.inputs[field.id];
       for (var index = 0; index < field.count; index++) {
@@ -152,7 +164,7 @@ class LocalWorkflowDraft {
 
   LocalWorkflowRequest snapshot(Map<String, Object?> canvasValues) {
     if (_outputs.isEmpty) throw const FormatException('缺少工作流输出');
-    final inputs = <String, dynamic>{};
+    final inputs = <String, dynamic>{if (_mode != null) 'creation_mode': _mode};
     final rolesByField = {
       for (final entry
           in (model.canvas?.bindings ?? const <String, String>{}).entries)

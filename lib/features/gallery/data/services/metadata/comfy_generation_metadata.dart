@@ -10,6 +10,18 @@ import 'local_generation_metadata.dart';
 abstract final class ComfyGenerationMetadata {
   static const directKey = 'TheWorld-ComfyUI';
 
+  static ({String? positive, String? negative}) boundPrompts(
+    LocalGenerationReceipt receipt,
+  ) {
+    final bindings = receipt.canvas?.bindings;
+    String? text(String role) {
+      final value = receipt.inputs[bindings?[role]];
+      return value is String ? value : null;
+    }
+
+    return (positive: text('prompt'), negative: text('negative_prompt'));
+  }
+
   static NaiImageMetadata fromReceipt(LocalGenerationReceipt receipt) {
     final inputs = receipt.inputs;
     final canvas = receipt.canvas;
@@ -17,13 +29,13 @@ abstract final class ComfyGenerationMetadata {
       // 放大参数保存在独立回执中，不把超分的种子和倍率当成源图采样参数。
       return _project({'workflow': receipt.workflowName, ...?receipt.source});
     }
-    final bindings = canvas?.bindings;
+    final prompts = boundPrompts(receipt);
     return _project({
       ...inputs,
-      if (bindings != null) ...{
-        'prompt': inputs[bindings['prompt']],
+      if (canvas != null) ...{
+        'prompt': prompts.positive,
         'positive_prompt': null,
-        'negative_prompt': inputs[bindings['negative_prompt']],
+        'negative_prompt': prompts.negative,
       },
       if (receipt.seed != null) 'seed': receipt.seed,
       if (canvas != null) 'model': canvas.model,

@@ -7,10 +7,8 @@ import '../../../shared/router/app_routes.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../../../shared/widgets/common/app_toast.dart';
 import '../../artwork/screens/generation/creation_actions.dart';
-import '../../generation/data/models/image/image_params.dart';
-import '../../generation/providers/generation/image_workflow_controller.dart';
+import '../../artwork/studio_draft.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';
-import '../../generation/providers/generation/resolved_canvas_prompt_provider.dart';
 import '../../generation/providers/image_generation_provider.dart';
 import '../providers/prompt_maximize_provider.dart';
 import 'prompt_scheme_sheet.dart';
@@ -95,34 +93,26 @@ Future<void> openSchemeCanvas(
     AppToast.warning(context, l.scheme_incompatible);
     return;
   }
-  if (workflow != null) {
-    try {
-      await computer.restoreSchemeParameters(
-        workflow,
-        seed: options.seed ? scheme.seed : null,
-      );
-    } on FormatException {
-      if (context.mounted) AppToast.warning(context, l.scheme_unsupported);
-      return;
-    }
-    if (!context.mounted) return;
+  try {
+    await computer.applyPromptScheme(
+      positive: fields[0],
+      negative: fields[1],
+      snapshot: workflow,
+      seed: options.seed ? scheme.seed : null,
+    );
+  } on LockedTermsException {
+    if (context.mounted) AppToast.warning(context, l.studio_protected);
+    return;
+  } on CanvasParameterLockException {
+    if (context.mounted) AppToast.warning(context, l.studio_protected);
+    return;
+  } on FormatException {
+    if (context.mounted) AppToast.warning(context, l.scheme_unsupported);
+    return;
   }
-  ref.read(imageWorkflowControllerProvider.notifier).enterBaseMode();
+  if (!context.mounted) return;
   if (disableRandom) ref.read(randomPromptModeProvider.notifier).set(false);
   ref.read(promptMaximizeNotifierProvider.notifier).setMaximized(false);
-  final params = ref.read(generationParamsNotifierProvider);
-  ref
-      .read(resolvedCanvasPromptProvider.notifier)
-      .useResolved(
-        params.copyWith(
-          prompt: fields[0],
-          negativePrompt: fields[1],
-          sourceImage: null,
-          maskImage: null,
-          action: ImageGenerationAction.generate,
-          isOutpaint: false,
-        ),
-      );
   final router = GoRouter.of(context);
   Navigator.pop(context);
   router.go(AppRoutes.generation);

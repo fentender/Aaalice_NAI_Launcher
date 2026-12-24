@@ -19,6 +19,7 @@ import '../../../../../shared/widgets/common/ink_host.dart';
 import '../../../../../shared/widgets/common/owned_scroll_controller.dart';
 import '../../../../../shared/widgets/common/resizable_split.dart';
 import '../../../../gallery/widgets/raster_cache/raster_cache_boundary.dart';
+import '../../../../settings/screens/settings/settings_screen.dart';
 import 'collapsed_panel.dart';
 import 'generation_workspace_row.dart';
 import 'history_panel.dart';
@@ -66,6 +67,7 @@ class _RightPanelState extends ConsumerState<RightPanel>
     child: RasterCacheBoundary(
       child: AgentChatPanel(
         onClose: () => unawaited(_dock.collapsePane(AgentChatDockPane.chat)),
+        onOpenSettings: () => SettingsScreen.openAgentSection(context),
         onPopOut: () => unawaited(_dock.popOut()),
         focusRequest: _surfaces.dockedFocus,
       ),

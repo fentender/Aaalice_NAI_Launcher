@@ -143,6 +143,7 @@ class LauncherMcpToolExecutor implements McpToolExecutor {
           ..remove('include_display_url'),
         request.signal,
       );
+      throwIfAborted(request.signal);
       final result = await _imageResponses.prepare(
         tool.name,
         rawResult,
@@ -151,6 +152,7 @@ class LauncherMcpToolExecutor implements McpToolExecutor {
         includeDisplayUrl: args['include_display_url'] as bool?,
         style: McpImageResponseService.styleForClient(request.clientLabel),
       );
+      throwIfAborted(request.signal);
       // 记的是 prepare 之后的结果：外部客户端收到的是原图，不是工具原始返回的缩略图。
       _observeResult?.call(request.sessionId, result);
       await _writeAudit(

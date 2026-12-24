@@ -220,10 +220,10 @@ void main() {
     }
 
     await setCount(2);
-    for (final (title, width, height, steps, sampler) in const [
-      ('快速', 672, 896, 16, 'euler'),
-      ('日常', 888, 1184, 22, 'euler'),
-      ('精细', 1008, 1344, 28, 'dpmpp_2m'),
+    for (final (title, width, height, tier) in const [
+      ('快速', 672, 896, 'fast'),
+      ('日常', 888, 1184, 'daily'),
+      ('精细', 1008, 1344, 'fine'),
     ]) {
       await choose(mode, title);
       await tap(ratio);
@@ -238,12 +238,11 @@ void main() {
         [
           input['width'],
           input['height'],
-          input['steps'],
-          input['sampler'],
+          input['creation_mode'],
           input['batch_size'],
           input['prompt'],
         ],
-        [width, height, steps, sampler, 2, 'black coat'],
+        [width, height, tier, 2, 'black coat'],
       );
     }
     final queuedBefore = queued();
@@ -330,9 +329,9 @@ void main() {
     expect((await tool.execute('lock', {'batch_size': 1})).isError, isTrue);
     expect((await tool.execute('mode', {'mode': 'fast'})).isError, isFalse);
     await tester.pumpAndSettle();
-    expect(queued().inputs['steps'], 16);
+    expect(queued().inputs['creation_mode'], 'fast');
     expect(queued().inputs['batch_size'], 2);
-    expect(queuedBefore.inputs['steps'], 28);
+    expect(queuedBefore.inputs['creation_mode'], 'fine');
     expect(snapshot['computer']['inputs'], queuedBefore.inputs);
     expect(pc.request, isNull);
     expect(
@@ -380,7 +379,7 @@ void main() {
     await tap(find.widgetWithText(FilledButton, '生成'));
     expect(find.byType(StudioEditor), findsOneWidget);
     expect(pc.versions, 1);
-    expect(pc.request!.inputs['steps'], 28);
+    expect(pc.request!.inputs['creation_mode'], 'fine');
     final emptySubmission = pc.origin!;
     await tap(find.byKey(const ValueKey('creation-precision')));
     await tap(find.text('沿用原图'));
@@ -390,19 +389,9 @@ void main() {
     await tester.pumpAndSettle();
     await tap(find.text('每次随机'));
     expect(seed, findsNothing);
-    final steps = find.byKey(const ValueKey('creation-field-steps'));
-    await tester.ensureVisible(steps);
-    await tester.enterText(steps, '30');
-    await tester.pumpAndSettle();
-    await tap(find.byKey(const ValueKey('creation-reset-steps')));
-    expect(
-      find.descendant(of: steps, matching: find.text('28')),
-      findsOneWidget,
-    );
-    await tester.enterText(steps, '31');
-    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('creation-field-steps')), findsNothing);
     await tap(find.text('确定'));
-    expect(work.version(work.draft, pc).parameters!.adjusted, isTrue);
+    expect(work.version(work.draft, pc).parameters!.adjusted, isFalse);
     await setCount(2);
     await tester.longPress(count);
     await tester.pumpAndSettle();
@@ -428,7 +417,7 @@ void main() {
     await tap(find.widgetWithText(FilledButton, '生成'));
     expect(pc.versions, 2);
     expect(pc.request!.inputs['prompt'], 'black coat');
-    expect(pc.request!.inputs['steps'], 31);
+    expect(pc.request!.inputs['creation_mode'], 'fine');
     expect(pc.request!.inputs.values, isNot(contains(pending)));
     expect(agent.command, same(command));
     expect(tester.widget<TextField>(artworkInput).controller!.text, pending);
@@ -464,7 +453,7 @@ void main() {
       (await commands.first.execute('cfg', {
         'values': {'cfg': 6.1},
       })).isError,
-      isFalse,
+      isTrue,
     );
     await tester.pumpAndSettle();
     await store.append(image.id, before.token, manual, [
@@ -478,13 +467,13 @@ void main() {
     expect(
       [
         request['prompt'],
-        request['steps'],
+        request['creation_mode'],
         request['cfg'],
         request['width'],
         request['height'],
         request['batch_size'],
       ],
-      ['white coat', 31, 6.1, 1008, 1344, 2],
+      ['white coat', 'fine', null, 1008, 1344, 2],
     );
     expect(queued().inputs, selected.inputs);
     final reopened = await container
@@ -494,8 +483,8 @@ void main() {
     final config = reopened.version(reopened.draft, pc).parameters!;
     expect(config.mode, 'fine');
     expect(config.locks, contains('batch_size'));
-    expect(config.values['steps'], 31);
-    expect(config.values['cfg'], 6.1);
+    expect(config.values, isNot(contains('steps')));
+    expect(config.values, isNot(contains('cfg')));
     await choose(mode, '快速');
     await store.append(image.id, pc.origin!.project!, pc.origin!.revision!, [
       GeneratedImage(id: 'late2', bytes: image.bytes, width: 72, height: 96),
@@ -2198,8 +2187,6 @@ class _ModeComputer extends _CanvasComputer {
 
 LocalImageModel _workflowModel() {
   Map<String, Object> tier(
-    int steps,
-    String sampler,
     List<int> square,
     List<int> portrait,
     List<int> tall,
@@ -2211,7 +2198,6 @@ LocalImageModel _workflowModel() {
       '16:9': tall.reversed.toList(),
       '4:3': portrait.reversed.toList(),
     },
-    'parameters': {'steps': steps, 'sampler': sampler, 'cfg': 5.5},
   };
   return LocalImageModel.fromJson({
     'id': 'illustration',
@@ -2224,9 +2210,9 @@ LocalImageModel _workflowModel() {
       'bindings': {'prompt': 'prompt', 'negative_prompt': 'negative_prompt'},
     },
     'creation_modes': {
-      'fast': tier(16, 'euler', [768, 768], [672, 896], [576, 1024]),
-      'daily': tier(22, 'euler', [1024, 1024], [888, 1184], [792, 1408]),
-      'fine': tier(28, 'dpmpp_2m', [1152, 1152], [1008, 1344], [864, 1536]),
+      'fast': tier([768, 768], [672, 896], [576, 1024]),
+      'daily': tier([1024, 1024], [888, 1184], [792, 1408]),
+      'fine': tier([1152, 1152], [1008, 1344], [864, 1536]),
     },
     'inputs': [
       for (final id in ['prompt', 'negative_prompt'])
@@ -2272,28 +2258,11 @@ LocalImageModel _workflowModel() {
         'agent': true,
       },
       {
-        'id': 'steps',
-        'type': 'integer',
-        'name': 'steps',
-        'default': 22,
-        'required': false,
-        'agent': true,
-      },
-      {
-        'id': 'cfg',
-        'type': 'number',
-        'name': 'CFG',
-        'default': 5.5,
-        'step': 0.1,
-        'required': false,
-        'agent': true,
-      },
-      {
-        'id': 'sampler',
+        'id': 'creation_mode',
         'type': 'choice',
-        'name': 'sampler',
-        'choices': ['euler', 'dpmpp_2m'],
-        'default': 'euler',
+        'name': '创作档位',
+        'choices': ['fast', 'daily', 'fine'],
+        'default': 'daily',
         'required': false,
         'agent': true,
       },

@@ -103,21 +103,23 @@ class StudioDock extends ConsumerWidget {
             ),
             Row(
               children: [
-                SizedBox.square(
-                  dimension: 48,
-                  child: IconButton.filledTonal(
-                    key: const ValueKey('canvas-shuffle'),
-                    tooltip: l.studio_shuffle,
-                    onPressed: controlsLocked ? null : onShuffle,
-                    style: IconButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                if (data.showRandomTools) ...[
+                  SizedBox.square(
+                    dimension: 48,
+                    child: IconButton.filledTonal(
+                      key: const ValueKey('canvas-shuffle'),
+                      tooltip: l.studio_shuffle,
+                      onPressed: controlsLocked ? null : onShuffle,
+                      style: IconButton.styleFrom(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
+                      icon: const Icon(Icons.casino_outlined),
                     ),
-                    icon: const Icon(Icons.casino_outlined),
                   ),
-                ),
-                const SizedBox(width: 8),
+                  const SizedBox(width: 8),
+                ],
                 Expanded(
                   child: CanvasParameters.action(
                     busy: controlsLocked,

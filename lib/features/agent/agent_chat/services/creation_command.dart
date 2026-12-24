@@ -11,6 +11,11 @@ import '../../../generation/providers/image_generation_provider.dart';
 import 'defined_agent_tool.dart';
 import 'toolbox_json.dart';
 
+const _artworkTargetPrefix = 'artwork:';
+String artworkTarget(String id) => '$_artworkTargetPrefix$id';
+bool isArtworkTarget(String? target) =>
+    target?.startsWith(_artworkTargetPrefix) == true;
+
 AgentToolResult lockedTermsError(StudioLockViolation violation) =>
     agentToolError(
       'locked_terms_violation',
@@ -42,10 +47,12 @@ class CreationCommand {
     this.onlyTools,
     this.fixedOperation,
     this.promptTools,
+    this.scopedInstructions,
   }) : references = List.unmodifiable(references);
 
   /// 专用操作面板只允许确认当前方案，不能改动其他画布参数。
   final String? fixedOperation;
+  final String? scopedInstructions;
   final List<AgentTool>? onlyTools;
   final List<AgentTool> Function(bool Function() available)? promptTools;
   final ModelOptions? options;
@@ -63,7 +70,60 @@ class CreationCommand {
   bool _submitted = false;
   bool _advice = false;
   bool _modelRejected = false;
+  final _failedEdits = <String>{};
+  final _batchFailedEdits = <String>{};
+  Set<String> _editScopes = const {};
   bool get available => !_submitted && !_advice && current();
+
+  // 执行结束事件同时覆盖参数校验、权限拒绝和工具自身的失败。
+  void observeEdit(AgentEvent event) {
+    switch (event) {
+      case AgentEventTurnStart():
+        _batchFailedEdits.clear();
+      case AgentEventToolExecutionStart(:final toolName, :final args):
+        _editScopes = switch (toolName) {
+          'update_generation_target' => {
+            for (final key in ['model', 'mode', 'ratio', 'batch_size'])
+              if (args is Map && args.containsKey(key)) '$toolName:$key',
+            if (args is Map && args['values'] is Map)
+              for (final key in (args['values'] as Map).keys) '$toolName:$key',
+          },
+          'set_creation_prompt' => {
+            for (final key in ['positive', 'negative'])
+              if (args is Map && args.containsKey(key)) '$toolName:$key',
+          },
+          'edit_creation_tags' => {
+            if (args is Map && args['action'] is String)
+              '$toolName:${args['action']}',
+          },
+          _ => const {},
+        };
+        if (_editScopes.isEmpty &&
+            const {
+              'update_generation_target',
+              'set_creation_prompt',
+              'edit_creation_tags',
+            }.contains(toolName)) {
+          _editScopes = {toolName};
+        }
+      case AgentEventToolExecutionEnd(:final toolName, :final isError):
+        if (isError) {
+          _failedEdits.addAll(_editScopes);
+          _batchFailedEdits.addAll(_editScopes);
+        } else if (_editScopes.isNotEmpty) {
+          _failedEdits.removeAll(
+            {..._editScopes, toolName}.difference(_batchFailedEdits),
+          );
+        }
+      default:
+        break;
+    }
+  }
+
+  String? get submissionBlock => _failedEdits.isEmpty
+      ? null
+      : 'A requested edit failed or was declined. Correct the specific edit '
+            'before generating, or stop and ask the user how to proceed.';
 
   Map<String, Object?> get context {
     final p = parameters();
@@ -86,7 +146,8 @@ class CreationCommand {
     };
   }
 
-  String? get contextPrefix => onlyTools != null ? null : _contextText;
+  String? get contextPrefix =>
+      scopedInstructions ?? (onlyTools == null ? _contextText : null);
   String get message => '${contextPrefix ?? ''}$instruction';
 
   String get _contextText => fixedOperation != null
@@ -104,6 +165,7 @@ class CreationCommand {
             'Use get_creation_tags for current IDs, roles, presets and dictionary. For explicit tag edits use edit_creation_tags, never rewrite unrelated text. Check conflicts only on request. Use save_creation_preset or create_creation_library only when requested.',
           'For explicit edits use the relevant edit tool, update_generation_target or set_creation_prompt. '
               'If generation is requested, submit_generation_target once after editing. No extra approval message. '
+              'If an edit fails or is declined, do not submit with the previous settings. Correct only the failed edit or ask the user. '
               'If the user only wants changes, stop before submitting. '
               'Respect locked_terms (locked_positive_terms / locked_negative_terms) and never remove or modify locked or protected terms verbatim; violations return locked_terms_violation. '
               'Do not change unrelated content. '
@@ -419,6 +481,9 @@ class CreationCommand {
     executionModeOverride: ToolExecutionMode.sequential,
     executeWithControl: (_, args, signal, _) async {
       if (!available) return stale;
+      if (submissionBlock case final reason?) {
+        return agentToolError('edit_not_applied', reason);
+      }
       if (_modelRejected || fixedOperation == null && parameters() == null) {
         return agentToolError(
           'model',

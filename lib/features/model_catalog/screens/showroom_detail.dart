@@ -332,7 +332,17 @@ extension _ModelPages on _ShowroomState {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(field['name'] as String),
-                      subtitle: SelectableText(value.toString()),
+                      subtitle: SelectableText(
+                        field['id'] == 'creation_mode' &&
+                                workflow.creationModes.isNotEmpty
+                            ? switch (value) {
+                                'fast' => l.creation_fast,
+                                'daily' => l.creation_daily,
+                                'fine' => l.creation_fine,
+                                _ => value.toString(),
+                              }
+                            : value.toString(),
+                      ),
                     ),
                 AdaptiveFormFooter(
                   primary: FilledButton(
@@ -601,17 +611,7 @@ extension _ModelPages on _ShowroomState {
     ),
   );
   Widget defaults(LocalImageModel model) {
-    const keys = {
-      'width',
-      'height',
-      'steps',
-      'cfg',
-      'sampler',
-      'scheduler',
-      'guidance',
-      'shift',
-      'denoise',
-    };
+    const keys = {'width', 'height', 'strength', 'denoise'};
     final fields = model.inputs.where(
       (f) =>
           keys.contains(f['id']) &&

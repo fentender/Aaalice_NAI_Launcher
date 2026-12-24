@@ -19,6 +19,13 @@ class SystemProxyHttpOverrides extends HttpOverrides {
   /// [proxyString] 格式为 "PROXY host:port" 或 "DIRECT"
   SystemProxyHttpOverrides(this._proxyString);
 
+  static String? get appliedProxyAddress {
+    final overrides = HttpOverrides.current;
+    if (overrides is! SystemProxyHttpOverrides) return null;
+    final route = overrides._proxyString;
+    return route == 'DIRECT' ? null : route.substring(6);
+  }
+
   /// 启动与设置修改共用同一个路由对象，让已有客户端的新请求也跟随设置。
   static void applyProxyAddress(String? proxyAddress) {
     final address = proxyAddress?.trim();
@@ -38,32 +45,23 @@ class SystemProxyHttpOverrides extends HttpOverrides {
 
   @override
   HttpClient createHttpClient(SecurityContext? context) {
-    // 调用父类方法创建默认客户端
     final client = super.createHttpClient(context);
-
-    // 设置代理配置
-    // findProxy 回调接收请求 URI，返回代理字符串
     client.findProxy = (uri) {
+      final proxy = _proxyString;
       final route = '${uri.host}:${uri.port}';
-      if (_loggedRoutes.add(route)) {
+      if (_loggedRoutes.add('${uri.scheme}://$route')) {
         AppLogger.d(() {
-          final destination = _proxyString == 'DIRECT'
+          final destination = proxy == 'DIRECT'
               ? 'DIRECT'
-              : 'PROXY ${formatProxyAddressForLog(_proxyString.substring(6))}';
+              : 'PROXY ${formatProxyAddressForLog(proxy.substring(6))}';
           return 'Proxy route: $route -> $destination';
         }, 'PROXY');
         if (_loggedRoutes.length > 64) {
           _loggedRoutes.remove(_loggedRoutes.first);
         }
       }
-      return _proxyString;
+      return proxy;
     };
-
-    // 可选：处理代理服务器的证书验证问题
-    // 对于某些本地代理工具（如 Fiddler、Charles），可能需要忽略证书验证
-    // 注意：这会降低安全性，仅在开发环境使用
-    // client.badCertificateCallback = (cert, host, port) => true;
-
     return client;
   }
 }

@@ -76,14 +76,14 @@ class _GenerationSettingsSectionState
     final storage = ref.read(localStorageServiceProvider);
     final clampedValue = value.clamp(1, 30);
     await storage.setSetting(StorageKeys.queueRetryCount, clampedValue);
-    ref.invalidate(localStorageServiceProvider);
+    if (mounted) ref.invalidate(queueStatusRetrySettingsProvider);
   }
 
   void _updateRetryInterval(double value) async {
     final storage = ref.read(localStorageServiceProvider);
     final clampedValue = value.clamp(0.5, 10.0);
     await storage.setSetting(StorageKeys.queueRetryInterval, clampedValue);
-    ref.invalidate(localStorageServiceProvider);
+    if (mounted) ref.invalidate(queueStatusRetrySettingsProvider);
   }
 
   Future<void> _selectCustomSound(NotificationSettingsNotifier notifier) async {
@@ -126,7 +126,7 @@ class _GenerationSettingsSectionState
     final streamPreviewEnabled = ref.watch(
       generationStreamPreviewSettingsProvider,
     );
-    final storage = ref.watch(localStorageServiceProvider);
+    final retry = ref.watch(queueStatusRetrySettingsProvider);
     final notificationSettings = ref.watch(
       notificationSettingsNotifierProvider,
     );
@@ -134,18 +134,8 @@ class _GenerationSettingsSectionState
       notificationSettingsNotifierProvider.notifier,
     );
 
-    final retryCount =
-        storage.getSetting<int>(
-          StorageKeys.queueRetryCount,
-          defaultValue: 10,
-        ) ??
-        10;
-    final retryInterval =
-        storage.getSetting<double>(
-          StorageKeys.queueRetryInterval,
-          defaultValue: 1.0,
-        ) ??
-        1.0;
+    final retryCount = retry.count;
+    final retryInterval = retry.interval;
 
     if (_retryCountController.text != '$retryCount') {
       _retryCountController.text = '$retryCount';
@@ -279,6 +269,7 @@ class _GenerationSettingsSectionState
         ),
         SettingsCard(
           title: l10n.settings_generationRetrySection,
+          description: l10n.settings_generationRetryDescription,
           child: _buildRetryRows(theme, [
             _RetrySlider(
               label: l10n.settings_queueRetryCount,

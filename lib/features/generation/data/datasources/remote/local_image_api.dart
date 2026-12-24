@@ -1,8 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
+import 'package:uuid/uuid.dart';
 
 import 'image_peer.dart';
 
@@ -17,6 +20,7 @@ class LocalImageModel {
     this.canvas,
     this.fixedScale,
     this.creationModes,
+    this.defaultCreationMode,
   );
 
   factory LocalImageModel.fromJson(Object? json) {
@@ -27,11 +31,27 @@ class LocalImageModel {
       'inputs': final List inputs,
       'outputs': final List outputs,
     }) {
+      final fields = _fields(inputs);
+      final modes = {
+        for (final entry
+            in (json['creation_modes'] as Map? ?? const {}).entries)
+          entry.key as String: CreationMode.fromJson(entry.value as Map),
+      };
+      String? defaultMode;
+      if (modes.isNotEmpty) {
+        final selector = fields
+            .where((f) => f['id'] == 'creation_mode')
+            .firstOrNull;
+        if (selector == null || !modes.containsKey(selector['default'])) {
+          throw const FormatException('电脑未提供工作流默认档位，请更新生图网关并刷新模型');
+        }
+        defaultMode = selector['default'] as String;
+      }
       return LocalImageModel._(
         id,
         name,
         description,
-        _fields(inputs),
+        fields,
         _fields(outputs),
         json['canvas'] == null
             ? null
@@ -43,11 +63,8 @@ class LocalImageModel {
                     )
                 ? 2
                 : null),
-        {
-          for (final entry
-              in (json['creation_modes'] as Map? ?? const {}).entries)
-            entry.key as String: CreationMode.fromJson(entry.value as Map),
-        },
+        modes,
+        defaultMode,
       );
     }
     throw const FormatException('Invalid /models entry');
@@ -56,11 +73,19 @@ class LocalImageModel {
   final String id;
   final num? fixedScale;
   final Map<String, CreationMode> creationModes;
+  final String? defaultCreationMode;
   final String name;
   final String description;
   final List<Map<String, dynamic>> inputs;
   final List<Map<String, dynamic>> outputs;
   final LocalCanvasOperation? canvas;
+
+  /// 画布单独选择创作档位，通用字段表单只展示其余可编辑项。
+  Iterable<Map<String, dynamic>> get formInputs => inputs.where(
+    (field) =>
+        field['display'] != 'hidden' &&
+        (creationModes.isEmpty || field['id'] != 'creation_mode'),
+  );
 
   bool get agentRunnable => !inputs.any(
     (field) => field['required'] == true && field['agent'] != true,
@@ -95,21 +120,18 @@ class LocalImageModel {
   };
 }
 
-/// 一档推荐只属于发布它的工作流。实际请求仍使用 inputs。
+/// 客户端只需要各档可选的画幅。采样参数由电脑在执行时展开。
 class CreationMode {
   CreationMode.fromJson(Map json)
     : sizes = {
         for (final entry in (json['sizes'] as Map).entries)
           entry.key as String: (entry.value[0] as int, entry.value[1] as int),
-      },
-      parameters = Map<String, Object>.unmodifiable(json['parameters'] as Map);
+      };
 
   final Map<String, (int, int)> sizes;
-  final Map<String, Object> parameters;
 
   Map<String, Object> toJson() => {
     'sizes': sizes.map((ratio, size) => MapEntry(ratio, [size.$1, size.$2])),
-    'parameters': parameters,
   };
 }
 
@@ -217,7 +239,13 @@ class CatalogResponse {
   final String? version;
 }
 
-/// 使用独立连接，避免携带 NovelAI 的认证信息。
+/// 请求可能已被受理，只能按原编号查询或取消，不能视作提交失败而重发。
+final class UnconfirmedImageSubmission implements Exception {
+  const UnconfirmedImageSubmission(this.requestId);
+  final String requestId;
+}
+
+/// 电脑生图独立管理连接码和本地网络路由。
 class LocalImageApi {
   LocalImageApi(String address, String code) {
     final paired = address.startsWith('theworld://');
@@ -235,6 +263,10 @@ class LocalImageApi {
       final pair = ImagePair.parse('$address/$code');
       if (pair == null) throw const FormatException('Invalid pairing');
       _dio.httpClientAdapter = ImagePeer(pair);
+    } else if (_isLocalGateway(Uri.parse(address))) {
+      _dio.httpClientAdapter = IOHttpClientAdapter(
+        createHttpClient: () => HttpClient()..findProxy = (_) => 'DIRECT',
+      );
     }
   }
 
@@ -246,6 +278,28 @@ class LocalImageApi {
   }
 
   void close() => _dio.close(force: true);
+
+  static bool _isLocalGateway(Uri uri) {
+    final host = uri.host;
+    if (host == 'localhost' ||
+        host == 'localhost.' ||
+        host.endsWith('.local') ||
+        host.endsWith('.local.')) {
+      return true;
+    }
+    final address = InternetAddress.tryParse(host);
+    if (address == null) return false;
+    if (address.isLoopback || address.isLinkLocal) return true;
+
+    final bytes = address.rawAddress;
+    if (address.type == InternetAddressType.IPv6) {
+      // IPv6 唯一本地地址 fc00::/7。
+      return bytes[0] & 0xfe == 0xfc;
+    }
+    return bytes[0] == 10 ||
+        (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
+        (bytes[0] == 192 && bytes[1] == 168);
+  }
 
   static String _stripEtag(String? raw) {
     if (raw == null) return '';
@@ -331,9 +385,12 @@ class LocalImageApi {
     throw const FormatException('Invalid /showcase response');
   }
 
+  static String newRequestId() => 'req-${const Uuid().v4()}';
+
   Future<String> submit({
     required String model,
     required String mode,
+    required String requestId,
     bool strictMask = false,
     required Map<String, dynamic> inputs,
     List<String>? outputs,
@@ -341,6 +398,7 @@ class LocalImageApi {
     final payload = jsonEncode({
       'model': model,
       'mode': mode,
+      'request_id': requestId,
       if (strictMask) 'strict_mask': true,
       if (inputs.isNotEmpty)
         'inputs': inputs.map((id, value) => MapEntry(id, _encodeInput(value))),
@@ -349,12 +407,29 @@ class LocalImageApi {
     if (utf8.encode(payload).length > 48 * 1024 * 1024) {
       throw const FormatException('请求超过电脑传输上限 48 MiB');
     }
-    final response = await _dio.post<Map<String, dynamic>>(
-      '/generate',
-      data: payload,
-      options: Options(contentType: Headers.jsonContentType),
-    );
-    return response.data!['id'] as String;
+    try {
+      final response = await _dio.post<Object?>(
+        '/generate',
+        data: payload,
+        options: Options(contentType: Headers.jsonContentType),
+      );
+      if (response.data case {
+        'id': final String id,
+      } when _validId.hasMatch(id)) {
+        return id;
+      }
+    } on DioException catch (error, stack) {
+      final status = error.response?.statusCode;
+      final rejected =
+          status != null && status >= 400 && status < 500 && status != 408;
+      if (rejected ||
+          error.type == DioExceptionType.connectionTimeout ||
+          error.error is ComputerOffline) {
+        rethrow;
+      }
+      Error.throwWithStackTrace(UnconfirmedImageSubmission(requestId), stack);
+    }
+    throw UnconfirmedImageSubmission(requestId);
   }
 
   static Object? _encodeInput(Object? value) => switch (value) {
@@ -364,8 +439,10 @@ class LocalImageApi {
   };
 
   // 智能体可传入的任务和资源标识只能占用一个路径段。
+  static final _validId = RegExp(r'^[a-zA-Z0-9_-]+$');
+
   static String _id(String value) {
-    if (!RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(value)) {
+    if (!_validId.hasMatch(value)) {
       throw const FormatException('Invalid task or resource ID');
     }
     return value;

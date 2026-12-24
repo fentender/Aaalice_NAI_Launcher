@@ -40,13 +40,9 @@ class HistoryImageCard extends ConsumerWidget {
     required this.onFullscreen,
     required this.onReversePrompt,
     required this.onImageToImage,
-    required this.onVibeTransfer,
-    required this.onPreciseReference,
-    required this.onSaveToPreciseRefLibrary,
     required this.onEditImage,
     required this.onInpaint,
     required this.onGenerateVariations,
-    required this.onDirectorTools,
     required this.onEnhance,
     required this.onUpscale,
     required this.onSendToKrita,
@@ -77,13 +73,9 @@ class HistoryImageCard extends ConsumerWidget {
   final VoidCallback onFullscreen;
   final VoidCallback onReversePrompt;
   final VoidCallback onImageToImage;
-  final VoidCallback onVibeTransfer;
-  final VoidCallback onPreciseReference;
-  final VoidCallback onSaveToPreciseRefLibrary;
   final VoidCallback onEditImage;
   final VoidCallback onInpaint;
   final VoidCallback onGenerateVariations;
-  final VoidCallback onDirectorTools;
   final VoidCallback onEnhance;
   final VoidCallback onUpscale;
   final VoidCallback onSendToKrita;
@@ -92,11 +84,8 @@ class HistoryImageCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final display = historyModelDisplayAction(
-      context,
-      ref.watch(localGenerationProvider),
-      image,
-    );
+    final pc = ref.watch(localGenerationProvider);
+    final display = historyModelDisplayAction(context, pc, image);
     final isFailedSnapshot = image.isFailedStreamSnapshot;
     return SelectableImageCard(
       key: ValueKey(image.id),
@@ -139,20 +128,15 @@ class HistoryImageCard extends ConsumerWidget {
       shareWarmupEnabled: false,
       onReversePrompt: image.canUseAsGenerationInput ? onReversePrompt : null,
       onImageToImage: image.canUseAsGenerationInput ? onImageToImage : null,
-      onVibeTransfer: image.canUseAsGenerationInput ? onVibeTransfer : null,
-      onPreciseReference: image.canUseAsGenerationInput
-          ? onPreciseReference
-          : null,
-      onSaveToPreciseRefLibrary: image.canUseAsGenerationInput
-          ? onSaveToPreciseRefLibrary
-          : null,
       onEditImage: image.canUseAsGenerationInput ? onEditImage : null,
       onInpaint: image.canUseAsGenerationInput ? onInpaint : null,
       onGenerateVariations: image.canUseAsGenerationInput
           ? onGenerateVariations
           : null,
-      onDirectorTools: image.canUseAsGenerationInput ? onDirectorTools : null,
-      onEnhance: image.canUseAsGenerationInput ? onEnhance : null,
+      onEnhance: image.canUseAsGenerationInput &&
+              pc.canvasWorkflows('enhance').isNotEmpty
+          ? onEnhance
+          : null,
       onUpscale: image.canUseAsGenerationInput ? onUpscale : null,
       // Krita 桥接只在桌面可用，移动端菜单里出现这一项点了只会提示未连接
       onSendToKrita:

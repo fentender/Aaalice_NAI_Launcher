@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/api_constants.dart';
 import '../../gallery/data/models/online_gallery/ai_tag_generation_info.dart';
+import '../providers/generation/resolved_canvas_prompt_provider.dart';
 import '../providers/image_generation_provider.dart';
 import '../../prompt/providers/pending_prompt_provider.dart';
 import '../../prompt/services/prompt_formatting_policy.dart';
@@ -186,6 +187,24 @@ class GenerationPromptTransferService {
   const GenerationPromptTransferService(this._ref);
 
   final Ref _ref;
+
+  /// 仅替换素材里的主提示词，保留目标画布的模式、参考图和参数。
+  void replaceImagePrompts({
+    required String positive,
+    required String negative,
+    required bool resolved,
+  }) {
+    final prompts = _ref.read(resolvedCanvasPromptProvider.notifier);
+    final nextPositive = resolved ? positive : normalize(positive.trim());
+    final nextNegative = resolved ? negative : normalize(negative.trim());
+    prompts.checkReplacement(positive: nextPositive, negative: nextNegative);
+    _ref.read(pendingPromptNotifierProvider.notifier).clear();
+    prompts.usePrompt(
+      positive: nextPositive,
+      negative: nextNegative,
+      resolved: resolved,
+    );
+  }
 
   void replaceMainPrompt({
     required String prompt,

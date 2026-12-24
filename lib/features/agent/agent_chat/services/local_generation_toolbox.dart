@@ -10,11 +10,11 @@ import 'package:hive_ce/hive.dart' show HiveError;
 import '../../agent/agent_types.dart';
 import '../../agent/harness/tools/image.dart';
 import '../../../../core/utils/display_thumbnail_utils.dart';
+import '../../../generation/data/datasources/remote/local_image_api.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
 import '../../../generation/providers/generation/image_workflow_controller.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../../generation/providers/generation/local_workflow_draft.dart';
-import '../../../generation/data/datasources/remote/local_image_api.dart';
 import '../../../artwork/canvas_prompt_state.dart';
 import '../../../prompt/providers/studio_presets.dart';
 import '../../../model_catalog/model_selection.dart';
@@ -71,7 +71,9 @@ final class LocalGenerationToolbox {
       description:
           'Submit one published computer workflow. Use exact field IDs from '
           'list_local_generation_workflows. Omit optional fields to use their '
-          'defaults. Returns task_id when accepted.',
+          'defaults. Returns task_id when accepted. On submission_unconfirmed '
+          'use get_local_generation_task with the returned task_id. '
+          'Do not submit the same request again.',
       parameters: toolboxObject(
         properties: {
           'model': {'type': 'string', 'description': 'Workflow ID.'},
@@ -170,6 +172,13 @@ final class LocalGenerationToolbox {
       return await run();
     } on _SharedCanvasPreparationException catch (error) {
       return agentToolError(error.code, error.message, details: error.details);
+    } on UnconfirmedImageSubmission catch (pending) {
+      return agentToolError(
+        'submission_unconfirmed',
+        'The computer may have accepted the request. Check the original '
+            'task with get_local_generation_task. Do not resubmit.',
+        details: {'task_id': pending.requestId},
+      );
     } on FormatException catch (error) {
       return agentToolError('invalid_workflow_request', error.message);
     } on GenerationImageResourceException catch (error) {
@@ -188,7 +197,7 @@ final class LocalGenerationToolbox {
       final response = error.response;
       final detail = response?.data;
       final message = switch (response?.statusCode) {
-        400 || 502 when detail is String => detail,
+        400 || 409 || 424 || 502 when detail is String => detail,
         404 => 'Task or resource no longer available on the computer.',
         null => 'Unable to reach the computer.',
         final status => 'Computer request failed (HTTP $status).',
@@ -265,7 +274,7 @@ final class LocalGenerationToolbox {
       model = shared.model;
       inputs
         ..clear()
-        ..addAll(shared.request.inputs);
+        ..addAll(shared.request.forAgent(model).inputs);
     }
     throwIfAborted(signal);
     final id = await _computer.agentSubmit(
@@ -395,6 +404,16 @@ final class LocalGenerationToolbox {
         if (!bindings.contains(entry.key) && entry.value is Object)
           entry.key: entry.value as Object,
     };
+    // 档位单独参与画幅联动和锁定校验，不作为普通精调字段写入。
+    String? tier;
+    if (requested.creationModes.isNotEmpty &&
+        inputs.containsKey('creation_mode')) {
+      final value = patch.remove('creation_mode');
+      if (value is! String || !requested.creationModes.containsKey(value)) {
+        throw const FormatException('Invalid creation_mode.');
+      }
+      tier = value;
+    }
     final switched = await selectCanvasModelForAgent(
       pc: computer,
       workflow: initialWorkflow,
@@ -402,7 +421,11 @@ final class LocalGenerationToolbox {
       mounted: () => _ref.mounted,
       currentWorkflow: () => _ref.read(imageWorkflowControllerProvider),
       currentParameters: () => _ref.read(generationParamsNotifierProvider),
-      request: ModelSwitchRequest(modelId: canvas.model, patch: patch),
+      request: ModelSwitchRequest(
+        modelId: canvas.model,
+        tier: tier,
+        patch: patch,
+      ),
       current: targetCurrent,
       preferredWorkflowId: targetWorkflow.id,
     );

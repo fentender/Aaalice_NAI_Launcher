@@ -1661,6 +1661,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings_generationRetrySection => 'Retry on Failure';
 
   @override
+  String get settings_generationRetryDescription =>
+      'After a temporary network error, retry checking the original job in the computer queue without submitting it again. You can retry failed generations manually from the Failed list.';
+
+  @override
   String get settings_generationFeedbackSection => 'Completion Alert';
 
   @override
@@ -6852,6 +6856,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get localGallery_importImageMetadata => 'Import Image Metadata';
 
   @override
+  String get localGallery_sendPromptsOnly => 'Send prompts only';
+
+  @override
+  String get localGallery_promptsSent =>
+      'Prompts sent. Model and settings unchanged.';
+
+  @override
+  String get localGallery_restoreWorkflow =>
+      'Restore original workflow and settings';
+
+  @override
   String get localGallery_copyPrompt => 'Copy Prompt';
 
   @override
@@ -8910,7 +8925,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settings_proxyTrafficDisclosure =>
-      'When proxy is enabled, NovelAI API traffic, including authentication requests, is sent through the system or manual proxy. Use only proxies you trust.';
+      'When enabled, the system or manual proxy handles requests including online gallery authentication. Connections to image generation computers on this device or LAN are direct. Use only proxies you trust.';
 
   @override
   String get settings_proxyMode => 'Proxy Mode';
