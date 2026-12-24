@@ -60,10 +60,11 @@ final class ImageUpscaleToolbox {
       description:
           'Upscale one image and add the result to generation history, like '
           'the canvas. Provide exactly one resource_ref or image_path. '
-          'Use list_local_generation_workflows to find the computer workflow '
-          'ID, available scale and writable fields. If delivery or export fails, '
-          'pass retry_delivery_id without a source to finish the original result. '
-          'Supply save_path only to change the requested export target.',
+          'Use list_local_generation_capabilities with operation=upscale to find '
+          'the available model_id, revision, scale and writable fields. If '
+          'delivery or export fails, pass retry_delivery_id without a source '
+          'to finish the original result. Supply save_path only to change the '
+          'requested export target.',
       parameters: {
         'type': 'object',
         'properties': {
@@ -76,14 +77,18 @@ final class ImageUpscaleToolbox {
             'type': 'string',
             'enum': const ['computer', 'comfyui'],
           },
-          'workflow': const {
+          'model_id': const {
             'type': 'string',
-            'description': 'Published upscale workflow ID.',
+            'description': 'Published upscale model ID.',
+          },
+          'revision': const {
+            'type': 'string',
+            'description': 'Optional capability revision from the catalog.',
           },
           'scale': const {
             'type': 'number',
             'description':
-                'Computer multiplier, constrained by the published workflow.',
+                'Upscale multiplier supported by the selected model.',
           },
           'inputs': const {
             'type': 'object',

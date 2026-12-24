@@ -46,7 +46,9 @@ final class WorkflowDefinition {
   void checkManualAvailability() {
     final hidden = requiredHiddenInputs;
     if (hidden.isNotEmpty) {
-      throw FormatException('当前工作流需要手动模式无法设置的隐藏参数：${hidden.join('、')}');
+      throw FormatException(
+        '当前模型操作需要手动模式无法设置的参数：${hidden.join('、')}',
+      );
     }
   }
 
@@ -89,6 +91,12 @@ final class WorkflowDefinition {
               if (model.composition case final composition?)
                 'composition': {
                   'family': composition.family,
+                  if (composition.modelId != null)
+                    'model_id': composition.modelId,
+                  if (composition.operation != null)
+                    'operation': composition.operation,
+                  if (composition.selectionError != null)
+                    'selection_error': composition.selectionError,
                   'reference_limit': composition.referenceLimit,
                   'lora_limit': composition.loraLimit,
                   'roles': composition.roles.map(

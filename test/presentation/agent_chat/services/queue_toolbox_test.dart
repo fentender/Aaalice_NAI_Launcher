@@ -133,7 +133,8 @@ void main() {
         'error': 'FormatException: Invalid queued image reference',
       });
       final computer = pending[2]['generation_snapshot'] as Map;
-      expect(computer['workflow'], 'txt2img');
+      expect(computer['model_id'], 'fixture-model');
+      expect(computer['operation'], 'txt2img');
       expect(computer['media_count'], 0);
       for (final key in ['model', 'steps', 'target', 'inputs']) {
         expect(computer, isNot(contains(key)));

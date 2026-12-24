@@ -64,9 +64,6 @@ class AppLocalizationsJa extends AppLocalizations {
       '復元した操作の元画像とマスクを選択してください。現在のキャンバス入力を使うにはタップします。';
 
   @override
-  String get composition_chooseWorkflow => 'ワークフローバージョンを選択';
-
-  @override
   String get composition_title => '生成条件';
 
   @override
@@ -200,10 +197,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get scheme_unavailable =>
-      '元のモデルまたはワークフローを利用できません。生成設定をオフにするとプロンプトを使用できます。';
+      '元のモデルまたは機能を利用できません。生成設定をオフにするとプロンプトを使用できます。';
 
   @override
-  String get scheme_incompatible => '現在のワークフローはこの正・負またはキャラクタープロンプトに対応していません。';
+  String get scheme_incompatible => '現在の機能はこの正・負またはキャラクタープロンプトに対応していません。';
 
   @override
   String get scheme_busy => '現在の生成が終了してからキャンバスを開いてください。';
@@ -237,7 +234,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get scheme_unsupported =>
-      '保存した設定は現在の経路またはワークフローに対応していません。設定をオフにすると続行できます。';
+      '保存した設定は現在の経路または機能に対応していません。設定をオフにすると続行できます。';
 
   @override
   String get studioPicker_mine => 'マイ辞書';
@@ -735,7 +732,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get showroom_using => '選択中';
 
   @override
-  String get showroom_defaults => 'ワークフローの初期値';
+  String get showroom_defaults => '機能の初期値';
 
   @override
   String get showroom_noSamples => '公開サンプルなし';
@@ -759,7 +756,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get showroom_search => 'モデル、ベース、作風で検索';
 
   @override
-  String get showroom_other => 'その他のワークフロー';
+  String get showroom_other => 'その他の機能';
 
   @override
   String get showroom_scope => '表示範囲';
@@ -768,8 +765,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get showroom_scopeCommon => 'よく使うモデル';
 
   @override
-  String get showroom_scopeOtherHint =>
-      'その他のワークフローはキャンバスモデルに紐付かないPCの独立ワークフローです';
+  String get showroom_scopeOtherHint => 'その他の機能はキャンバスモデルに紐付かないPCの独立生成機能です';
 
   @override
   String showroom_viewResults(int count) {
@@ -1034,7 +1030,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get studio_resolve => '下書きに適用';
 
   @override
-  String get studio_unavailable => '元のモデルまたはワークフローが利用できません';
+  String get studio_unavailable => '元のモデルまたは機能が利用できません';
 
   @override
   String get studio_composer => '未送信のメッセージがあります';
@@ -1234,8 +1230,7 @@ class AppLocalizationsJa extends AppLocalizations {
       '選択中のモデルでは、この操作がパソコンから公開されていません。';
 
   @override
-  String get localImageQueueMissingWorkflow =>
-      '先頭のタスクに PC ワークフローのスナップショットがありません。';
+  String get localImageQueueMissingWorkflow => '先頭のタスクに PC 生成スナップショットがありません。';
 
   @override
   String get localImageQueueWrongComputer => 'このタスクをキューに追加したときの PC に接続してください。';
@@ -6454,7 +6449,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get localGallery_promptsSent => '正と負のプロンプトを送信しました。モデルと設定はそのままです。';
 
   @override
-  String get localGallery_restoreWorkflow => '元のワークフローと設定を復元';
+  String get localGallery_restoreWorkflow => '元の設定を復元';
 
   @override
   String get localGallery_copyPrompt => 'プロンプトのコピー';

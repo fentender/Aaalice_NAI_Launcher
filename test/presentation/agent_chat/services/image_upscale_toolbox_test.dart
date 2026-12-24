@@ -79,7 +79,7 @@ void main() {
         'resource_ref': _sourceRef,
         'save_path': 'up-{seed}.png',
       },
-      'invalid_workflow_request': {
+      'invalid_generation_request': {
         'resource_ref': _sourceRef,
         'inputs': {512: 'tile'},
       },
@@ -115,10 +115,20 @@ void main() {
         'bindings': {'image': 'original'},
       };
       final model = {
-        'id': 'anime',
+        'id': 'anime:upscale',
+        'model_id': 'anime',
+        'operation': 'upscale',
         'name': 'Anime',
         'description': '',
         'canvas': canvas,
+        'composition': {
+          'revision': 'v1',
+          'model_id': 'anime',
+          'operation': 'upscale',
+          'family': 'sdxl',
+          'references': {'max_count': 0, 'roles': []},
+          'loras': {'max_count': 0, 'items': []},
+        },
         'inputs': [
           {
             'id': 'original',
@@ -196,7 +206,7 @@ void main() {
       final args = {
         'resource_ref': _sourceRef,
         'backend': 'computer',
-        'workflow': 'anime',
+        'model_id': 'anime',
         'scale': 2,
         'save_path': 'out/pc.png',
         'inputs': {'tile': 512},
@@ -207,7 +217,7 @@ void main() {
         ...args,
         'inputs': {'manual_tile': 512},
       });
-      expect(_json(denied)['code'], 'invalid_workflow_request');
+      expect(_json(denied)['code'], 'invalid_generation_request');
       expect(submitted, isEmpty);
       expect(h.sourceResolver.reads, 0);
 
@@ -283,7 +293,7 @@ void main() {
           onApproval: (request) {
             approvals++;
             expect(request.args['computer'], pc.pairingTarget);
-            expect(request.args['workflow'], 'anime');
+            expect(request.args['model_id'], 'anime');
             expect(request.args['inputs'], {'tile': 512});
             expect(request.fileTargets, [targetPath]);
             expect(h.sourceResolver.reads, 1);
@@ -527,9 +537,19 @@ void main() {
                   },
                   {
                     'id': 'upscale',
+                    'model_id': 'anime',
+                    'operation': 'upscale',
                     'name': 'Anime',
                     'description': '',
                     'canvas': upscaleCanvas,
+                    'composition': {
+                      'revision': 'v2',
+                      'model_id': 'anime',
+                      'operation': 'upscale',
+                      'family': 'sdxl',
+                      'references': {'max_count': 0, 'roles': []},
+                      'loras': {'max_count': 0, 'items': []},
+                    },
                     'inputs': [
                       {
                         'id': 'image',
@@ -564,9 +584,19 @@ void main() {
                   },
                   for (var index = 0; index < 12; index++)
                     {
-                      'id': 'workflow-$index',
+                      'id': 'workflow-$index:txt2img',
+                      'model_id': 'workflow-$index',
+                      'operation': 'txt2img',
                       'name': 'Workflow $index',
                       'description': '',
+                      'composition': {
+                        'revision': 'v1',
+                        'model_id': 'workflow-$index',
+                        'operation': 'txt2img',
+                        'family': 'sdxl',
+                        'references': {'max_count': 0, 'roles': []},
+                        'loras': {'max_count': 0, 'items': []},
+                      },
                       'inputs': [],
                       'outputs': [],
                     },
@@ -612,13 +642,13 @@ void main() {
       });
       final pc = h.container.read(localGenerationProvider);
       await pc.connect('http://127.0.0.1:${server.port}', 'test');
-      final summary = await call('list_local_generation_workflows', {});
+      final summary = await call('list_local_generation_capabilities', {});
       expect(summary['total'], 14);
       expect(summary['next_offset'], 12);
       expect(summary['models'], hasLength(12));
       expect((summary['models'] as List).first, isNot(contains('composition')));
       expect(summary, isNot(contains('registry')));
-      final catalog = await call('list_local_generation_workflows', {
+      final catalog = await call('list_local_generation_capabilities', {
         'model_id': 'illustration',
       });
       final models = catalog['models'] as List;
@@ -640,12 +670,12 @@ void main() {
       );
       expect(
         describeAgentToolPermission(
-          'list_local_generation_workflows',
+          'list_local_generation_capabilities',
         ).operation,
         AgentPermissionOperation.read,
       );
       for (final name in [
-        'run_local_generation_workflow',
+        'run_local_generation',
         'cancel_local_generation_task',
         'deliver_local_generation_images',
       ]) {
@@ -655,7 +685,7 @@ void main() {
         );
       }
 
-      const run = 'run_local_generation_workflow';
+      const run = 'run_local_generation';
       const args = {
         ...selected,
         'inputs': {'prompt': 'finished prompt', 'post_upscale': 'anime'},
@@ -675,14 +705,14 @@ void main() {
       };
       expect(
         (await call(run, {...args, 'revision': 'v1'}))['code'],
-        'workflow_unavailable',
+        'capability_unavailable',
       );
       expect(
         (await call(run, {
           ...args,
           'upscale_inputs': {'tile': 512},
         }))['code'],
-        'invalid_workflow_request',
+        'invalid_generation_request',
       );
       expect(
         (await call(run, {
@@ -695,7 +725,7 @@ void main() {
             },
           ],
         }))['code'],
-        'invalid_workflow_request',
+        'invalid_generation_request',
       );
       expect(requests, isEmpty);
       final flow = h.container.read(imageWorkflowControllerProvider.notifier);

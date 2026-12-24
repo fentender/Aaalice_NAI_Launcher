@@ -6,18 +6,86 @@ typedef LocalOperationVersion = ({
   String revision,
 });
 
+class LocalCompositionCombination {
+  LocalCompositionCombination.fromJson(Map json)
+    : inputs = Set.unmodifiable((json['inputs'] as List? ?? const []).cast<String>()),
+      outputs = Set.unmodifiable((json['outputs'] as List? ?? const []).cast<String>()),
+      referenceLimit = json['references']?['max_count'] as int? ?? 0,
+      roles = Set.unmodifiable(
+        (json['references']?['roles'] as List? ?? const []).cast<String>(),
+      ),
+      loraLimit = json['loras']?['max_count'] as int? ?? 0,
+      loras = Set.unmodifiable(
+        (json['loras']?['items'] as List? ?? const []).cast<String>(),
+      ),
+      agentInputs = Set.unmodifiable(
+        (json['agent_inputs'] as List? ?? const []).cast<String>(),
+      ),
+      agentRoles = Set.unmodifiable(
+        (json['agent_roles'] as List? ?? const []).cast<String>(),
+      ),
+      agentLoras = Set.unmodifiable(
+        (json['agent_loras'] as List? ?? const []).cast<String>(),
+      ),
+      ambiguous = json['ambiguous'] == true;
+
+  final Set<String> inputs, outputs, roles, loras;
+  final Set<String> agentInputs, agentRoles, agentLoras;
+  final int referenceLimit, loraLimit;
+  final bool ambiguous;
+
+  bool supports(LocalConditions conditions, {bool agent = false}) {
+    if (conditions.references.length > referenceLimit) return false;
+    if (conditions.loras.length > loraLimit) return false;
+    final allowedRoles = agent ? agentRoles : roles;
+    final allowedLoras = agent ? agentLoras : loras;
+    if (conditions.references.any((r) => !allowedRoles.contains(r.role))) {
+      return false;
+    }
+    if (conditions.loras.any((l) => !allowedLoras.contains(l.id))) {
+      return false;
+    }
+    if (conditions.upscaler != null) {
+      final allowedInputs = agent ? agentInputs : inputs;
+      if (!allowedInputs.contains('post_upscale')) return false;
+    }
+    return true;
+  }
+
+  Map<String, Object> toJson() => {
+    'inputs': inputs.toList(),
+    'outputs': outputs.toList(),
+    'references': {'max_count': referenceLimit, 'roles': roles.toList()},
+    'loras': {'max_count': loraLimit, 'items': loras.toList()},
+    'agent_inputs': agentInputs.toList(),
+    'agent_roles': agentRoles.toList(),
+    'agent_loras': agentLoras.toList(),
+    'ambiguous': ambiguous,
+  };
+}
+
 class LocalComposition {
   LocalComposition.fromJson(Map json)
     : revision = json['revision'] as String,
       family = json['family'] as String,
+      modelId = json['model_id'] as String?,
+      operation = json['operation'] as String?,
+      selectionError = json['selection_error'] as String?,
       referenceLimit = json['references']['max_count'] as int,
       loraLimit = json['loras']['max_count'] as int,
       roles = _options(json['references']['roles'] as List),
-      loras = _options(json['loras']['items'] as List);
+      loras = _options(json['loras']['items'] as List),
+      combinations = List.unmodifiable(
+        (json['combinations'] as List? ?? const []).cast<Map>().map(
+          LocalCompositionCombination.fromJson,
+        ),
+      );
 
   final String revision, family;
+  final String? modelId, operation, selectionError;
   final int referenceLimit, loraLimit;
   final Map<String, LocalConditionOption> roles, loras;
+  final List<LocalCompositionCombination> combinations;
 
   static Map<String, LocalConditionOption> _options(List items) =>
       Map.unmodifiable({
@@ -28,6 +96,11 @@ class LocalComposition {
   Map<String, Object> toJson({bool agent = false}) => {
     'revision': revision,
     'family': family,
+    if (modelId != null) 'model_id': modelId!,
+    if (operation != null) 'operation': operation!,
+    if (selectionError != null) 'selection_error': selectionError!,
+    if (combinations.isNotEmpty)
+      'combinations': combinations.map((c) => c.toJson()).toList(),
     'references': {
       'max_count': referenceLimit,
       'roles': [
@@ -212,6 +285,17 @@ class LocalConditions {
               : lora.clip != null) ||
           (lora.model == 0 && (lora.clip ?? 0) == 0)) {
         return 'LoRA 强度无效：${choice.name}';
+      }
+    }
+    if (capability.combinations.isNotEmpty) {
+      final matching = capability.combinations
+          .where((combo) => combo.supports(this, agent: agent))
+          .toList();
+      if (matching.isEmpty) {
+        return '当前条件组合不可同时使用，请调整参考图、LoRA 或放大选项';
+      }
+      if (matching.every((combo) => combo.ambiguous)) {
+        return '当前操作存在多个同等满足的实现，缺少服务端唯一执行策略';
       }
     }
     return null;

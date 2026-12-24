@@ -83,12 +83,16 @@ Future<void> openSchemeCanvas(
     return;
   }
   if (workflow != null &&
-      !computer.models.any((model) => model.id == workflow.id)) {
+      !computer.models.any(
+        (model) =>
+            model.canvas?.model == (workflow.modelId ?? workflow.id) &&
+            model.canvas?.operation == (workflow.operation ?? 'txt2img'),
+      )) {
     AppToast.warning(context, l.scheme_unavailable);
     return;
   }
   if (!computer.canvas.acceptsSchemePrompt(
-    workflow?.id,
+    workflow?.modelId ?? workflow?.id,
     needsNegative: fields[1].isNotEmpty,
   )) {
     AppToast.warning(context, l.scheme_incompatible);

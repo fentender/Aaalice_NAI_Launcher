@@ -57,8 +57,8 @@ class PromptSchemeSource {
       workflow: receipt == null
           ? null
           : (
-              id: receipt.workflow,
-              name: receipt.canvas?.name ?? receipt.workflowName,
+              id: receipt.modelId ?? receipt.canvas?.model ?? '',
+              name: receipt.canvas?.name ?? receipt.modelId ?? '',
               values: {
                 for (final entry in receipt.inputs.entries)
                   if (receipt.canvas?.bindings.containsValue(entry.key) !=
@@ -70,6 +70,10 @@ class PromptSchemeSource {
               },
               outputs: receipt.outputs,
               seed: receipt.seed,
+              modelId: receipt.operationVersion?.model ?? receipt.modelId,
+              operation:
+                  receipt.operationVersion?.operation ?? receipt.operation,
+              revision: receipt.operationVersion?.revision,
             ),
       characters: record.characterInfos,
       useCoords: record.characterUseCoords ?? false,

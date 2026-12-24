@@ -26,7 +26,8 @@ abstract final class LocalGenerationMetadata {
   static LocalGenerationReceipt decode(String raw) {
     final data = jsonDecode(raw);
     if (data is! Map<String, dynamic> ||
-        data['workflow'] is! String ||
+        ((data['model_id'] is! String || data['operation'] is! String) &&
+            data['workflow'] is! String) ||
         data['inputs'] is! Map ||
         data['output_names'] is! Map) {
       throw const FormatException('Invalid TheWorld generation metadata');

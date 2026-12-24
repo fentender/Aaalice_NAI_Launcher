@@ -79,10 +79,10 @@ void main() {
       matching: find.byType(GenerationSummary),
     );
     expect(summary, findsOneWidget);
-    expect(tester.widget<GenerationSummary>(summary).data.workflow, '离线工作流');
+    expect(tester.widget<GenerationSummary>(summary).data.workflow, isNull);
     expect(
       find.descendant(
-        of: summary,
+        of: find.byType(DetailMetadataPanel),
         matching: find.textContaining('离线工作流', findRichText: true),
       ),
       findsOneWidget,

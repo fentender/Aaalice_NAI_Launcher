@@ -764,7 +764,12 @@ void main() {
     expect(task.applyNegativePrompt, isFalse);
     final snapshot = queuedComputerSnapshot(task.generationSnapshot)!;
     expect(snapshot['target'], 'queue-test-computer');
-    expect(snapshot['workflow'], 'illustration');
+    expect(snapshot.containsKey('workflow'), isFalse);
+    expect(snapshot['version'], {
+      'model': 'test-model',
+      'operation': 'txt2img',
+      'revision': 'v1',
+    });
     expect(snapshot['inputs'], {'positive': 'solo', 'negative': 'low quality'});
     params.updateNegativePrompt('out of focus');
     expect(
@@ -1110,7 +1115,9 @@ class _QueueComputer extends LocalGenerationController {
   final _testApi = LocalImageApi('http://127.0.0.1', 'test');
 
   final _model = LocalImageModel.fromJson({
-    'id': 'illustration',
+    'id': 'test-model:txt2img',
+    'model_id': 'test-model',
+    'operation': 'txt2img',
     'name': 'Illustration',
     'description': '',
     'canvas': {
@@ -1118,6 +1125,14 @@ class _QueueComputer extends LocalGenerationController {
       'name': 'Illustration',
       'operation': 'txt2img',
       'bindings': {'prompt': 'positive', 'negative_prompt': 'negative'},
+    },
+    'composition': {
+      'revision': 'v1',
+      'model_id': 'test-model',
+      'operation': 'txt2img',
+      'family': 'sdxl',
+      'references': {'max_count': 0, 'roles': []},
+      'loras': {'max_count': 0, 'items': []},
     },
     'inputs': [
       {'id': 'positive', 'name': 'Prompt', 'type': 'text', 'required': true},

@@ -513,7 +513,10 @@ class CreationStore extends ChangeNotifier {
         };
         changes['$_progress${result.id}'] = CreationProgress(
           recordedStudioDraft(result, null).encoded,
-          binding: (model: receipt.canvas!.model, workflow: receipt.workflow),
+          binding: (
+            model: receipt.modelId ?? receipt.canvas!.model,
+            workflow: null,
+          ),
           operationVersion: receipt.operationVersion,
           references: [
             if (materials['image'] case final Uint8List bytes) bytes,

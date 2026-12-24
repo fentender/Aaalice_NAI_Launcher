@@ -147,17 +147,12 @@ class CanvasModelEdit {
         before?.encode(),
       );
 
-  List<LocalImageModel> _workflowsFor(String model, {String? preferred}) {
-    final operation = canvas.canvasOperation(flow, input, model: model);
+  List<LocalImageModel> _workflowsFor(String model, {String? operation}) {
+    final op = operation ?? canvas.canvasOperation(flow, input, model: model);
     if (!model.startsWith('#')) {
-      return workflowChoices(
-        computer.models,
-        model,
-        operation,
-        preferred: preferred,
-      );
+      return workflowChoices(computer.models, model, op);
     }
-    if (operation != 'txt2img' || !computer.canvasChoices.containsKey(model)) {
+    if (op != 'txt2img' || !computer.canvasChoices.containsKey(model)) {
       return const [];
     }
     return computer.models
@@ -235,7 +230,7 @@ class CanvasModelOperations {
     }
     final draft = baseline.original;
     if (draft == null) {
-      return run.finish(const GenerationRejected('当前工作流不支持画布操作'));
+      return run.finish(const GenerationRejected('当前模型不支持所选画布操作'));
     }
     try {
       final binding = computer.captureWorkflow(draft.model);
@@ -289,7 +284,6 @@ class CanvasModelOperations {
   Future<CanvasSelectionResult> selectModel({
     required String modelId,
     required bool Function() current,
-    required Future<LocalImageModel?> Function(List<LocalImageModel>) choose,
     required Future<bool> Function(ModelChange) confirm,
     DisplayRecipe? recipe,
     void Function()? onApplied,
@@ -303,19 +297,14 @@ class CanvasModelOperations {
         edit.locks.contains('model')) {
       return CanvasSelectionResult.locked;
     }
-    final choices = edit._workflowsFor(
-      modelId,
-      preferred: recipe?.workflow.id ?? edit.original?.model.id,
-    );
-    if (choices.isEmpty ||
+    final choices = edit._workflowsFor(modelId);
+    if (choices.length != 1 ||
+        choices.single.selectionError != null ||
         edit.flow.focusedInpaintEnabled ||
         edit.flow.isOutpaint) {
       return CanvasSelectionResult.unavailable;
     }
-    final model = choices.length == 1 ? choices.single : await choose(choices);
-    if (model == null || !current() || !edit.current) {
-      return CanvasSelectionResult.abandoned;
-    }
+    final model = choices.single;
     final migration = ModelChange.prepare(
       edit.before,
       edit.canvas.previewDraft(model).parameters.withLocks(edit.locks),
@@ -355,13 +344,11 @@ class CanvasModelOperations {
   CanvasAgentPreparation planCanvasAgentEdit({
     required CanvasModelEdit baseline,
     required ModelSwitchRequest request,
-    String? preferredWorkflowId,
     String? positive,
     String? negative,
   }) => _planAgentEdit(
     edit: baseline,
     request: request,
-    preferredWorkflowId: preferredWorkflowId,
     positive: positive,
     negative: negative,
   );
@@ -378,7 +365,7 @@ class CanvasModelOperations {
     if (canvas == null || canvas.operation != 'txt2img') {
       return _reject(
         'unsupported_target',
-        'The workflow does not generate text on the shared canvas.',
+        'This operation does not support text-to-image on the shared canvas.',
       );
     }
     if (baseline.operation != 'txt2img' && baseline.operation != 'img2img') {
@@ -423,7 +410,10 @@ class CanvasModelOperations {
             outputs.any(
               (id) => !workflow.outputs.any((field) => field['id'] == id),
             ))) {
-      return _reject('invalid_input', 'Invalid workflow outputs.');
+      return _reject(
+        'invalid_input',
+        'This operation does not support the selected outputs.',
+      );
     }
     return _planAgentEdit(
       edit: baseline,
@@ -433,7 +423,7 @@ class CanvasModelOperations {
         patch: patch,
         explicitLocked: requestedLocked,
       ),
-      preferredWorkflowId: workflow.id,
+      capability: workflow,
       positive: positive as String?,
       negative: negative as String?,
       generate: true,
@@ -446,9 +436,9 @@ class CanvasModelOperations {
   CanvasAgentPreparation _planAgentEdit({
     required CanvasModelEdit edit,
     required ModelSwitchRequest request,
-    required String? preferredWorkflowId,
     required String? positive,
     required String? negative,
+    LocalImageModel? capability,
     bool generate = false,
     List<String>? outputs,
     LocalConditions? composition,
@@ -493,20 +483,19 @@ class CanvasModelOperations {
         : selection == edit.selection
         ? edit.operation
         : edit.canvas.canvasOperation(flow, edit.input, model: selection);
-    final workflowId =
-        preferredWorkflowId ??
-        (selection == edit.selection ? edit.original?.model.id : null);
-    final model = workflowId == null
-        ? edit._workflowsFor(selection).singleOrNull
-        : edit.canvas.publishedWorkflow(workflowId);
+    final model =
+        capability ??
+        edit._workflowsFor(selection, operation: targetOperation).singleOrNull;
     if (model == null ||
+        model.selectionError != null ||
         (model.canvas?.model ?? '#${model.id}') != selection ||
         (model.canvas?.operation ?? 'txt2img') != targetOperation ||
         (!selection.startsWith('#') && !model.agentRunnable) ||
         (generate && workflowDefinitionVersion(model) != expectedDefinition)) {
       return _reject(
         'model_unavailable',
-        'The model is unavailable for the current operation.',
+        model?.selectionError ??
+            'The model is unavailable for the current operation.',
         details: {'model': selection, 'operation': targetOperation},
       );
     }

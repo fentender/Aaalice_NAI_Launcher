@@ -466,7 +466,12 @@ class CreationCommand {
           : {
               'target': describe(),
               'locked_changes': changedLocks,
-              'workflow': next.definition.model.id,
+              'model': model,
+              if (next.definition.model.operationVersion
+                  case final version?) ...{
+                'operation': version.operation,
+                'operation_revision': version.revision,
+              },
               'definition_revision': next.definition.revision,
               'inputs': {
                 ...next.values,

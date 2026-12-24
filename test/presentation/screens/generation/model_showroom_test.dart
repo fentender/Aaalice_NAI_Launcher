@@ -222,7 +222,7 @@ void main() {
     final saved = await storage.creations.progress(photo.id);
     final reopened = StudioWork(photo, null, draft, draft, progress: saved);
     final version = reopened.version(draft, pc);
-    expect(version.workflow!.id, 'redraw');
+    expect(version.workflow!.id, 'illustrious:img2img');
     expect(reopened.model, isEmpty);
     expect(reopened.image.computerReceipt, isNull);
     var accepted = 0;
@@ -230,7 +230,8 @@ void main() {
         version.submit(container, onSubmitted: () => accepted++);
     expect(await submit(), isA<GenerationRunCompleted>());
     expect(accepted, 1);
-    expect(pc.last!.workflow, 'redraw');
+    expect(pc.last!.version?.model, 'illustrious');
+    expect(pc.last!.version?.operation, 'img2img');
     expect(pc.last!.inputs['image'], photo.bytes);
     expect(pc.last!.inputs['text_1'], 'trees');
     expect(pc.canvas.selection, isNull);
@@ -247,7 +248,7 @@ void main() {
     final unavailable = reopened.version(draft, pc);
     expect(unavailable.workflow, isNull);
     expect(unavailable.available(pc), isFalse);
-    expect(pc.last!.workflow, 'redraw');
+    expect(pc.last!.version?.operation, 'img2img');
     expect(pc.canvas.selection, isNull);
   });
 
@@ -370,7 +371,7 @@ void main() {
       ),
     );
     final run = toolbox.tools().firstWhere(
-      (tool) => tool.name == 'run_local_generation_workflow',
+      (tool) => tool.name == 'run_local_generation',
     );
 
     const inputs = {
@@ -437,7 +438,9 @@ void main() {
     expect(computer.deliveries.last.$2, candidates);
     expect(computer.submissions, hasLength(1));
     final independent = await run.execute('independent-redraw', {
-      'model': 'redraw',
+      'model_id': 'illustrious',
+      'operation': 'img2img',
+      'revision': 'example',
       'target': 'independent',
       'inputs': {
         'text_1': '处理候选',
@@ -505,7 +508,7 @@ void main() {
     expect(result.isError, isFalse, reason: result.details.toString());
     final task = queue.accepted.single.task;
     final frozen = queuedComputerSnapshot(task.generationSnapshot)!;
-    expect(approved!['workflow'], 'illustration');
+    expect(approved!.containsKey('workflow'), isFalse);
     expect(approved!['model'], 'Illustrious');
     expect(approved!['computer'], computer.pairingTarget);
     expect(approved!['inputs'], frozen['inputs']);
@@ -548,7 +551,7 @@ void main() {
             GenerationWorkspacePathResolver(),
           ),
         ).tools().firstWhere(
-          (tool) => tool.name == 'run_local_generation_workflow',
+          (tool) => tool.name == 'run_local_generation',
         );
 
     final result = await run.execute('shared-canvas-race', {
@@ -588,7 +591,7 @@ void main() {
             GenerationWorkspacePathResolver(),
           ),
         ).tools().firstWhere(
-          (tool) => tool.name == 'run_local_generation_workflow',
+          (tool) => tool.name == 'run_local_generation',
         );
 
     final result = await run.execute('shared-canvas-timeout', {
@@ -791,7 +794,7 @@ void main() {
     await tap(find.text('模型'));
     await tap(find.text('使用').first);
     final saved = await repo.load(await store.image('A'));
-    expect(saved.progress?.binding, (model: 'illustrious', workflow: 'redraw'));
+    expect(saved.progress?.binding, (model: 'illustrious', workflow: null));
     expect(saved.draft.encoded, work.record.encoded);
     expect(saved.model, isEmpty);
     expect(store.find('A')!.revision, greaterThan(initial.revision));
@@ -822,14 +825,14 @@ void main() {
     expect(find.text('支持原图重绘'), findsOneWidget);
     expect(await store.progress('B'), isNull);
     await tap(find.text('使用'));
-    expect((await store.progress('B'))?.binding?.workflow, 'redraw');
+    expect((await store.progress('B'))?.binding?.workflow, isNull);
     await previewVersion('原图');
     await tap(find.widgetWithText(FilledButton, '编辑'));
     await tap(find.byTooltip('更多操作'));
     await tap(find.text('放弃修改'));
     await tap(find.text('确定'));
     expect((await repo.load(original)).selected, isNull);
-    expect((await store.progress('B'))?.binding?.workflow, 'redraw');
+    expect((await store.progress('B'))?.binding?.workflow, isNull);
     final command = await send('使用 Illustrious 重绘');
     final actions = {for (final t in command.tools()) t.name: t};
     expect(
@@ -847,7 +850,8 @@ void main() {
       isFalse,
     );
     expect(pc.last!.inputs['image'], original.bytes);
-    expect(pc.last!.workflow, 'redraw');
+    expect(pc.last!.version?.model, 'illustrious');
+    expect(pc.last!.version?.operation, 'img2img');
     expect(pc.canvas.selection, isNull);
     expect(container.read(generationParamsNotifierProvider), config);
     await tester.pumpAndSettle();
@@ -1135,16 +1139,16 @@ void main() {
     expect(find.byType(SwitchListTile), findsNothing);
     expect(find.text('显示范围'), findsOneWidget);
     expect(find.text('常用模型'), findsOneWidget);
-    expect(find.text('其他工作流'), findsOneWidget);
-    expect(find.text('其他工作流为未绑定画布模型的电脑独立工作流'), findsOneWidget);
+    expect(find.text('其他能力'), findsOneWidget);
+    expect(find.text('其他能力为未绑定画布模型的电脑独立生成能力'), findsOneWidget);
     expect(find.text('查看 2 个模型'), findsOneWidget);
 
     // 未筛选时重置禁用。
     final resetFinder = find.widgetWithText(OutlinedButton, '重置');
     expect(tester.widget<OutlinedButton>(resetFinder).onPressed, isNull);
 
-    // 切换到「其他工作流」后数量与重置状态更新。
-    final otherChip = find.widgetWithText(ChoiceChip, '其他工作流');
+    // 切换到「其他能力」后数量与重置状态更新。
+    final otherChip = find.widgetWithText(ChoiceChip, '其他能力');
     await tester.ensureVisible(otherChip);
     await tester.pumpAndSettle();
     await tester.tap(otherChip);
@@ -1489,8 +1493,17 @@ class _ShowroomComputer extends LocalGenerationController
   bool get connected => true;
   late final _redraw = LocalImageModel.fromJson({
     ..._model.toJson(),
-    'id': 'redraw',
-    'composition': null,
+    'id': 'illustrious:img2img',
+    'model_id': 'illustrious',
+    'operation': 'img2img',
+    'composition': {
+      'revision': 'example',
+      'model_id': 'illustrious',
+      'operation': 'img2img',
+      'family': 'sdxl',
+      'references': {'max_count': 0, 'roles': []},
+      'loras': {'max_count': 0, 'items': []},
+    },
     'canvas': {
       ..._model.canvas!.toJson(),
       'operation': 'img2img',

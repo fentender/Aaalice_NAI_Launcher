@@ -59,12 +59,13 @@ final class LocalGenerationToolbox {
 
   List<AgentTool> tools() => [
     DefinedAgentTool(
-      name: 'list_local_generation_workflows',
-      label: 'List Computer Workflows',
+      name: 'list_local_generation_capabilities',
+      label: 'List Computer Capabilities',
       description:
-          'Discover runnable computer workflows. Filter by name or operation, '
-          'then use the exact model_id (or standalone workflow ID) to see '
-          'writable inputs, available references and LoRAs, and named outputs.',
+          'Discover runnable computer generation capabilities. Filter by name, '
+          'operation or model_id, then use model_id and operation to inspect '
+          'writable inputs, available references and LoRAs, combination '
+          'constraints, and named outputs.',
       parameters: toolboxObject(
         properties: {
           'query': {'type': 'string'},
@@ -76,20 +77,19 @@ final class LocalGenerationToolbox {
       executeFn: (_, args) => _request(() => _list(args)),
     ),
     DefinedAgentTool(
-      name: 'run_local_generation_workflow',
-      label: 'Run Computer Workflow',
+      name: 'run_local_generation',
+      label: 'Run Computer Generation',
       description:
-          'Submit a model_id, operation and revision from the directory, or a '
-          'standalone workflow by model. Explicitly bind each reference image. '
-          'Use exact field IDs from '
-          'list_local_generation_workflows. Omit optional fields to use their '
-          'defaults. Returns task_id when accepted. On submission_unconfirmed '
-          'use get_local_generation_task with the returned task_id. '
+          'Submit a generation request using model_id, operation and revision '
+          'from list_local_generation_capabilities. Explicitly bind each reference '
+          'image, LoRA and post-upscale option. Use exact field IDs from the '
+          'capability catalog. Omit optional fields to use their defaults. '
+          'Returns task_id when accepted. On submission_unconfirmed use '
+          'get_local_generation_task with the returned task_id. '
           'Do not submit the same request again.',
       parameters: toolboxObject(
         properties: {
-          'model': {'type': 'string', 'description': 'Standalone workflow ID.'},
-          'model_id': {'type': 'string', 'description': 'Canvas model ID.'},
+          'model_id': {'type': 'string', 'description': 'Business model ID.'},
           'operation': {'type': 'string'},
           'revision': {'type': 'string'},
           'strict_mask': {'type': 'boolean'},
@@ -149,6 +149,7 @@ final class LocalGenerationToolbox {
             'description': 'Output IDs. Omit to use the default selection.',
           },
         },
+        required: const ['model_id', 'operation', 'revision'],
       ),
       executionModeOverride: ToolExecutionMode.sequential,
       plan: (_, args, signal) async {
@@ -336,7 +337,7 @@ final class LocalGenerationToolbox {
         details: {'task_id': pending.requestId},
       );
     } on FormatException catch (error) {
-      return agentToolError('invalid_workflow_request', error.message);
+      return agentToolError('invalid_generation_request', error.message);
     } on GenerationImageResourceException catch (error) {
       return agentToolError(error.code, error.message);
     } on FileSystemException {
@@ -382,21 +383,21 @@ final class LocalGenerationToolbox {
     final operation = args['operation'] as String?;
     final query = (args['query'] as String? ?? '').trim().toLowerCase();
     final offset = args['offset'] as int? ?? 0;
-    final matches = models
-        .where(
-          (model) =>
-              (id == null || id == (model.canvas?.model ?? model.id)) &&
-              (operation == null || operation == model.canvas?.operation) &&
-              [
-                model.id,
-                model.name,
-                model.canvas?.name,
-                model.composition?.family,
-              ].whereType<String>().any(
-                (text) => text.toLowerCase().contains(query),
-              ),
-        )
-        .toList();
+    final matches = models.where((model) {
+      final version = model.operationVersion;
+      final modelId = version?.model ?? model.canvas?.model;
+      final op = version?.operation ?? model.canvas?.operation;
+      return (id == null || id == modelId) &&
+          (operation == null || operation == op) &&
+          [
+            modelId,
+            model.canvas?.name ?? model.name,
+            op,
+            model.composition?.family,
+          ].whereType<String>().any(
+            (text) => text.toLowerCase().contains(query),
+          );
+    }).toList();
     const pageSize = 12;
     final details = id != null || models.length <= pageSize;
     return agentToolJsonResult({
@@ -405,35 +406,37 @@ final class LocalGenerationToolbox {
       if (offset + pageSize < matches.length) 'next_offset': offset + pageSize,
       'models': [
         for (final model in matches.skip(offset).take(pageSize))
-          {
-            if (details) ...{
-              ...model.toJson(),
-              'inputs': model.agentInputs.values.toList(),
-            } else ...{
-              'id': model.id,
-              'name': model.canvas?.name ?? model.name,
-              if (model.canvas case final canvas?)
-                'operation': canvas.operation,
-              if (model.composition case final capability?)
-                'family': capability.family,
-            },
-            if (model.operationVersion case final version?) ...{
+          if (model.operationVersion case final version?)
+            {
               'model_id': version.model,
               'operation': version.operation,
               'revision': version.revision,
+              'name': model.canvas?.name ?? model.name,
+              if (model.composition case final capability?)
+                'family': capability.family,
+              if (model.selectionError case final error?)
+                'selection_error': error,
+              if (details) ...{
+                'description': model.description,
+                'inputs': model.agentInputs.values.toList(),
+                'outputs': model.outputs,
+                if (model.fixedScale != null) 'fixed_scale': model.fixedScale,
+                if (model.creationModes.isNotEmpty)
+                  'creation_modes': model.creationModes.map(
+                    (k, v) => MapEntry(k, v.toJson()),
+                  ),
+                'composition': model.composition!.toJson(agent: true),
+                'post_upscalers': [
+                  for (final option in postUpscalers(model, models, agent: true))
+                    {
+                      'model_id':
+                          option.canvas?.model ?? option.composition!.modelId,
+                      'name': option.canvas?.name ?? option.name,
+                      'inputs': postUpscaleFields(option, agent: true).toList(),
+                    },
+                ],
+              },
             },
-            if (details && model.operationVersion != null) ...{
-              'composition': model.composition!.toJson(agent: true),
-              'post_upscalers': [
-                for (final option in postUpscalers(model, models, agent: true))
-                  {
-                    'id': option.canvas!.model,
-                    'name': option.canvas!.name,
-                    'inputs': postUpscaleFields(option, agent: true).toList(),
-                  },
-              ],
-            },
-          },
       ],
     });
   }
@@ -449,9 +452,12 @@ final class LocalGenerationToolbox {
     final model = _model(catalog.models, args);
     if (model == null) {
       return AgentToolPlan.rejected(
-        'workflow_unavailable',
-        'The specified workflow or operation revision is unavailable. Refresh the list.',
+        'capability_unavailable',
+        'The specified capability or operation revision is unavailable. Refresh the list.',
       );
+    }
+    if (model.selectionError case final error?) {
+      return AgentToolPlan.rejected('capability_unavailable', error);
     }
     final shared = canvas != null && model.canvas?.operation == 'txt2img';
     final supplied = args['inputs'] as Map<String, dynamic>? ?? const {};
@@ -520,13 +526,13 @@ final class LocalGenerationToolbox {
         requestedTarget != (shared ? 'canvas' : 'independent')) {
       return AgentToolPlan.rejected(
         'unsupported_target',
-        'This workflow cannot use the requested creation target.',
+        'This generation operation cannot use the requested creation target.',
       );
     }
     if (!shared && requestedLocks.isNotEmpty) {
       return AgentToolPlan.rejected(
         'invalid_value',
-        'Independent workflows have no canvas locks to override.',
+        'Independent generation has no canvas parameter locks to override.',
       );
     }
     bool current() =>
@@ -591,32 +597,24 @@ final class LocalGenerationToolbox {
   }
 
   LocalImageModel? _model(List<LocalImageModel> models, Map args) {
-    if (args['model'] case final String id) {
-      if ([
-        'model_id',
-        'operation',
-        'revision',
-        'references',
-        'loras',
-        'upscale_inputs',
-      ].any(args.containsKey)) {
-        throw const FormatException(
-          'Standalone workflow and versioned operation fields are mutually exclusive.',
-        );
-      }
-      return models
-          .where((item) => item.id == id && item.operationVersion == null)
-          .firstOrNull;
+    if (args.containsKey('model')) {
+      throw const FormatException(
+        'Use model_id, operation and the matching revision from the capability list.',
+      );
+    }
+    final modelId = args['model_id'];
+    final operation = args['operation'];
+    final revision = args['revision'];
+    if (modelId is! String || operation is! String || revision is! String) {
+      throw const FormatException(
+        'model_id, operation and revision are required.',
+      );
     }
     return models
         .where(
           (item) =>
               item.operationVersion ==
-              (
-                model: args['model_id'],
-                operation: args['operation'],
-                revision: args['revision'],
-              ),
+              (model: modelId, operation: operation, revision: revision),
         )
         .singleOrNull;
   }
@@ -745,8 +743,20 @@ final class LocalGenerationToolbox {
         }),
       ),
     );
-    return agentToolJsonResult({'ok': true, 'task_id': id, ...task});
+    return agentToolJsonResult({'ok': true, 'task_id': id, ..._sanitizeTask(task)});
   }
+
+  Map<String, dynamic> _sanitizeTask(Map<String, dynamic> task) => {
+    for (final entry in task.entries)
+      if (entry.key != 'workflow' && entry.key != 'workflow_name')
+        entry.key: entry.value is Map<String, dynamic> && entry.key == 'upscale'
+            ? {
+                for (final sub in (entry.value as Map<String, dynamic>).entries)
+                  if (sub.key != 'workflow' && sub.key != 'workflow_name')
+                    sub.key: sub.value,
+              }
+            : entry.value,
+  };
 
   List<String> _resources(Map<String, dynamic> args) {
     final ids = (args['resources'] as List).cast<String>();

@@ -63,9 +63,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get composition_restoreMedia => '请为恢复的操作重选原图或蒙版。点按改用当前画布输入。';
 
   @override
-  String get composition_chooseWorkflow => '选择工作流版本';
-
-  @override
   String get composition_title => '生成条件';
 
   @override
@@ -197,10 +194,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scheme_categories => '管理分类';
 
   @override
-  String get scheme_unavailable => '原模型或工作流不可用。关闭生成参数后可带入提示词。';
+  String get scheme_unavailable => '原模型或能力不可用。关闭生成参数后可带入提示词。';
 
   @override
-  String get scheme_incompatible => '当前工作流无法接收这套正负向或角色提示词。';
+  String get scheme_incompatible => '当前模型能力无法接收这套正负向或角色提示词。';
 
   @override
   String get scheme_busy => '当前有生成任务，请完成后再进入画布。';
@@ -233,7 +230,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scheme_removeImage => '移除当前图';
 
   @override
-  String get scheme_unsupported => '原参数与当前渠道或工作流不兼容。关闭生成参数后可继续。';
+  String get scheme_unsupported => '原参数与当前渠道或能力不兼容。关闭生成参数后可继续。';
 
   @override
   String get studioPicker_mine => '我的词库';
@@ -730,7 +727,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get showroom_using => '当前模型';
 
   @override
-  String get showroom_defaults => '工作流默认参数';
+  String get showroom_defaults => '能力默认参数';
 
   @override
   String get showroom_noSamples => '电脑尚未发布样片';
@@ -754,7 +751,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get showroom_search => '搜索模型、底模或画风';
 
   @override
-  String get showroom_other => '其他工作流';
+  String get showroom_other => '其他能力';
 
   @override
   String get showroom_scope => '显示范围';
@@ -763,7 +760,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get showroom_scopeCommon => '常用模型';
 
   @override
-  String get showroom_scopeOtherHint => '其他工作流为未绑定画布模型的电脑独立工作流';
+  String get showroom_scopeOtherHint => '其他能力为未绑定画布模型的电脑独立生成能力';
 
   @override
   String showroom_viewResults(int count) {
@@ -1028,7 +1025,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get studio_resolve => '确认修改草稿';
 
   @override
-  String get studio_unavailable => '原模型或工作流暂不可用';
+  String get studio_unavailable => '原模型或能力暂不可用';
 
   @override
   String get studio_composer => '已有未发送的消息，请先处理';
@@ -1226,7 +1223,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get localImageUnsupportedOperation => '电脑没有为当前模型发布此操作。';
 
   @override
-  String get localImageQueueMissingWorkflow => '队首任务缺少电脑工作流快照，无法执行。';
+  String get localImageQueueMissingWorkflow => '队首任务缺少电脑生成快照，无法执行。';
 
   @override
   String get localImageQueueWrongComputer => '请连接该任务入队时使用的电脑。';
@@ -6356,7 +6353,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get localGallery_promptsSent => '已发送正负提示词，模型和参数未变';
 
   @override
-  String get localGallery_restoreWorkflow => '恢复原图工作流和参数';
+  String get localGallery_restoreWorkflow => '恢复原图参数';
 
   @override
   String get localGallery_copyPrompt => '复制 Prompt';
@@ -14313,9 +14310,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get composition_restoreMedia => '請為還原的操作重選原圖或遮罩。點按改用目前的畫布輸入。';
 
   @override
-  String get composition_chooseWorkflow => '選擇工作流程版本';
-
-  @override
   String get composition_title => '生成條件';
 
   @override
@@ -14447,10 +14441,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get scheme_categories => '管理分類';
 
   @override
-  String get scheme_unavailable => '原模型或工作流程無法使用。關閉生成參數後可帶入提示詞。';
+  String get scheme_unavailable => '原模型或能力無法使用。關閉生成參數後可帶入提示詞。';
 
   @override
-  String get scheme_incompatible => '目前的工作流程無法接收這組正負向或角色提示詞。';
+  String get scheme_incompatible => '目前的模型能力無法接收這組正負向或角色提示詞。';
 
   @override
   String get scheme_busy => '目前有生成任務，請完成後再進入畫布。';
@@ -14483,7 +14477,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get scheme_removeImage => '移除目前圖片';
 
   @override
-  String get scheme_unsupported => '原參數與目前管道或工作流程不相容。關閉生成參數後可繼續。';
+  String get scheme_unsupported => '原參數與目前管道或能力不相容。關閉生成參數後可繼續。';
 
   @override
   String get studioPicker_mine => '我的詞庫';
@@ -14980,7 +14974,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get showroom_using => '目前模型';
 
   @override
-  String get showroom_defaults => '工作流程預設參數';
+  String get showroom_defaults => '能力預設參數';
 
   @override
   String get showroom_noSamples => '電腦尚未發佈樣片';
@@ -15004,7 +14998,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get showroom_search => '搜尋模型、底模或畫風';
 
   @override
-  String get showroom_other => '其他工作流程';
+  String get showroom_other => '其他能力';
 
   @override
   String get showroom_scope => '顯示範圍';
@@ -15013,7 +15007,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get showroom_scopeCommon => '常用模型';
 
   @override
-  String get showroom_scopeOtherHint => '其他工作流程為未綁定畫布模型的電腦獨立工作流程';
+  String get showroom_scopeOtherHint => '其他能力為未綁定畫布模型的電腦獨立生成能力';
 
   @override
   String showroom_viewResults(int count) {
@@ -15278,7 +15272,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get studio_resolve => '確認修改草稿';
 
   @override
-  String get studio_unavailable => '原模型或工作流程暫時無法使用';
+  String get studio_unavailable => '原模型或能力暫時無法使用';
 
   @override
   String get studio_composer => '已有未傳送的訊息，請先處理';
@@ -15475,7 +15469,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get localImageUnsupportedOperation => '電腦沒有為目前的模型發佈此操作。';
 
   @override
-  String get localImageQueueMissingWorkflow => '隊首任務缺少電腦工作流快照，無法執行。';
+  String get localImageQueueMissingWorkflow => '隊首任務缺少電腦生成快照，無法執行。';
 
   @override
   String get localImageQueueWrongComputer => '請連線至該任務加入佇列時使用的電腦。';
@@ -20606,7 +20600,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get localGallery_promptsSent => '已傳送正負提示詞，模型和參數未變';
 
   @override
-  String get localGallery_restoreWorkflow => '還原原圖工作流程與參數';
+  String get localGallery_restoreWorkflow => '還原原圖參數';
 
   @override
   String get localGallery_copyPrompt => '複製 Prompt';

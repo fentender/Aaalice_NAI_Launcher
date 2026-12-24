@@ -374,13 +374,13 @@ AgentToolRegistration describeAgentToolPermission(
       _Effect.query,
       _Target.sharedCanvas,
     ),
-    'list_local_generation_workflows' => const _ToolDeclaration(
+    'list_local_generation_capabilities' => const _ToolDeclaration(
       _Domain.generation,
       _Operation.read,
       _Effect.query,
       _Target.computerWorkflow,
     ),
-    'run_local_generation_workflow' => const _ToolDeclaration(
+    'run_local_generation' => const _ToolDeclaration(
       _Domain.generation,
       _Operation.execute,
       _Effect.generationAndQueue,

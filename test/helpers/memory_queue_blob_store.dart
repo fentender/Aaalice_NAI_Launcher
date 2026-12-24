@@ -79,32 +79,35 @@ ReplicationQueueBlobStore memoryQueueBlobStore([
 );
 
 /// 构造与电脑入队入口一致的索引和待落盘媒体。
-Map<String, dynamic> computerQueueSnapshotFixture(ImageParams params) =>
-    encodeComputerQueueSnapshot(
-      LocalWorkflowRequest(
-        workflow: params.maskImage != null
-            ? 'inpaint'
-            : params.sourceImage != null
-            ? 'img2img'
-            : 'txt2img',
-        strictMask: false,
-        inputs: {
-          'positive': params.prompt,
-          'negative': params.negativePrompt,
-          if (params.sourceImage case final image?) 'image': image,
-          if (params.maskImage case final mask?) 'mask': mask,
-          if (params.sourceImage != null) 'strength': params.strength,
-          if (params.sourceImage != null) 'noise': params.noise,
-        },
-        outputs: ['result'],
-      ),
-      'pc',
-      ImageParams(
-        prompt: params.prompt,
-        negativePrompt: params.negativePrompt,
-      ).toJson(),
-      const {'prompt': 'positive', 'negative_prompt': 'negative'},
-    );
+Map<String, dynamic> computerQueueSnapshotFixture(ImageParams params) {
+  final operation = params.maskImage != null
+      ? 'inpaint'
+      : params.sourceImage != null
+      ? 'img2img'
+      : 'txt2img';
+  return encodeComputerQueueSnapshot(
+    LocalWorkflowRequest(
+      workflow: operation,
+      version: (model: 'fixture-model', operation: operation, revision: 'v1'),
+      strictMask: false,
+      inputs: {
+        'positive': params.prompt,
+        'negative': params.negativePrompt,
+        if (params.sourceImage case final image?) 'image': image,
+        if (params.maskImage case final mask?) 'mask': mask,
+        if (params.sourceImage != null) 'strength': params.strength,
+        if (params.sourceImage != null) 'noise': params.noise,
+      },
+      outputs: ['result'],
+    ),
+    'pc',
+    ImageParams(
+      prompt: params.prompt,
+      negativePrompt: params.negativePrompt,
+    ).toJson(),
+    const {'prompt': 'positive', 'negative_prompt': 'negative'},
+  );
+}
 
 ReplicationTask computerQueueTask({
   required String prompt,

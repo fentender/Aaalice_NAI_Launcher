@@ -933,7 +933,6 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         conditions: version.conditions,
         catalog: pc.models,
         computer: boundWorkflow.pairing,
-        definitionRevision: boundWorkflow.revision,
         operation: version.work.operation,
         strictMask: version.progress?.strict,
       );

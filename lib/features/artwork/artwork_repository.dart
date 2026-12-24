@@ -192,7 +192,7 @@ final class ArtworkEditingDraft {
     final actual = work.version(doc, computer, candidate: binding);
     final parameters = parametersFor(actual);
     if (binding != target.binding ||
-        actual.workflow?.id != target.workflow.id ||
+        actual.workflow?.operationVersion != target.workflow.operationVersion ||
         parameters == null ||
         !const DeepCollectionEquality().equals(
           parameters.encode(),
@@ -305,7 +305,7 @@ class StudioWork {
 
   String? get selected {
     final binding = progress?.binding;
-    if (binding != null) return binding.workflow == null ? null : binding.model;
+    if (binding != null) return binding.model;
     return image.computerReceipt?.canvas?.model;
   }
 
@@ -318,13 +318,7 @@ class StudioWork {
     final canvas = receipt?.canvas;
     if (!computer.connected) return null;
     if (binding != null) {
-      if (binding.workflow == null) return null;
-      final selected = matchWorkflow(
-        computer.models,
-        binding.model,
-        operation,
-        preferred: binding.workflow,
-      );
+      final selected = matchWorkflow(computer.models, binding.model, operation);
       final stored = progress?.operationVersion;
       if (candidate == null &&
           stored?.operation == operation &&
@@ -334,17 +328,9 @@ class StudioWork {
       return selected;
     }
     if (canvas == null) return null;
-    final model = matchWorkflow(
-      computer.models,
-      canvas.model,
-      operation,
-      preferred: receipt!.workflow,
-    );
-    if (operation == canvas.operation && model?.id != receipt.workflow) {
-      return null;
-    }
-    if (operation == canvas.operation && receipt.composition != null) {
-      return computer.canvas.receiptWorkflow(receipt);
+    final model = matchWorkflow(computer.models, canvas.model, operation);
+    if (operation == canvas.operation && receipt?.composition != null) {
+      return computer.canvas.receiptWorkflow(receipt!);
     }
     return model;
   }
@@ -363,19 +349,13 @@ class StudioWork {
   ArtworkModelTarget? modelTarget(
     StudioDraft changes,
     LocalGenerationController computer,
-    String id, {
-    String? preferredWorkflow,
-  }) {
+    String id,
+  ) {
     if (changes.fields.length > 2) return null;
     final previous = version(changes, computer);
-    final workflow = matchWorkflow(
-      computer.models,
-      id,
-      operation,
-      preferred: preferredWorkflow ?? previous.workflow?.id,
-    );
-    if (workflow == null) return null;
-    final binding = (model: id, workflow: workflow.id);
+    final workflow = matchWorkflow(computer.models, id, operation);
+    if (workflow == null || workflow.selectionError != null) return null;
+    final binding = (model: id, workflow: null as String?);
     return ArtworkModelTarget(
       workflow,
       binding,
@@ -402,7 +382,8 @@ final class ArtworkModelTarget {
   bool isPublishedManually(LocalGenerationController computer) =>
       computer.models.any(
         (model) =>
-            model.id == workflow.id &&
+            model.operationVersion == workflow.operationVersion &&
+            model.selectionError == null &&
             workflowDefinitionVersion(model) ==
                 workflowDefinitionVersion(workflow),
       );
@@ -474,7 +455,17 @@ final class ArtworkVersion {
   LocalWorkflowDraft _computerDraft() {
     final draft = LocalWorkflowDraft(workflow!);
     final receipt = work.image.computerReceipt;
-    if (receipt != null && receipt.workflow == workflow!.id) {
+    final receiptModel = receipt?.modelId ?? receipt?.canvas?.model;
+    final receiptOp = receipt?.operation ?? receipt?.canvas?.operation;
+    final targetModel =
+        workflow!.operationVersion?.model ?? workflow!.canvas?.model;
+    final targetOp =
+        workflow!.operationVersion?.operation ?? workflow!.canvas?.operation;
+    if (receipt != null &&
+        receiptModel != null &&
+        receiptOp != null &&
+        receiptModel == targetModel &&
+        receiptOp == targetOp) {
       draft.restore(receipt);
     }
     if (progress?.mask != null) draft.strictMask = progress!.strict;
@@ -491,6 +482,7 @@ final class ArtworkVersion {
 
   bool available(LocalGenerationController computer) =>
       workflow != null &&
+      workflow!.selectionError == null &&
       (progress?.references.length ?? 0) <= 1 &&
       computer.canvas.conditionConflict(workflow, conditions) == null &&
       computer.canPrepareForeground &&
@@ -500,7 +492,7 @@ final class ArtworkVersion {
     final published = work.versionWorkflow(computer);
     return workflow != null &&
         published != null &&
-        published.id == workflow!.id &&
+        published.operationVersion == workflow!.operationVersion &&
         workflowDefinitionVersion(published) ==
             workflowDefinitionVersion(workflow!);
   }

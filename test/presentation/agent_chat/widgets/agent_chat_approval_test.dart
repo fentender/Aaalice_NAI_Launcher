@@ -242,6 +242,12 @@ void main() {
         'model': 'approved-model',
         'workflow': 'approved-workflow',
         'operation_revision': 'approved-version',
+        'definition_revision': 'approved-definition',
+        'version': {
+          'model': 'approved-model',
+          'operation': 'txt2img',
+          'revision': 'queued-approval-revision',
+        },
         'inputs': {'batch_size': 3, 'steps': 27},
         'conditions': {
           'references': [
@@ -286,8 +292,6 @@ void main() {
     for (final value in [
       'approved-computer',
       'approved-model',
-      'approved-workflow',
-      'approved-version',
       'style · ${l.composition_strength} 0.6',
       'subject · ${l.composition_strength} 0.8',
       'lora-first · ${l.composition_modelStrength} 0.7',
@@ -297,6 +301,14 @@ void main() {
       '${l.batchSize_title} · 3',
     ]) {
       expect(find.textContaining(value, findRichText: true), findsWidgets);
+    }
+    for (final hidden in [
+      'approved-workflow',
+      'approved-version',
+      'approved-definition',
+      'queued-approval-revision',
+    ]) {
+      expect(find.textContaining(hidden, findRichText: true), findsNothing);
     }
     final firstLora = find.textContaining('lora-first ·', findRichText: true);
     final secondLora = find.textContaining('lora-second ·', findRichText: true);

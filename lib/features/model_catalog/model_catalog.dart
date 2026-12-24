@@ -44,18 +44,23 @@ final class ModelCatalog {
   final LinkedHashMap<String, Uint8List> _bytes;
   final _pending = <String, Future<Uint8List>>{};
 
+  static (String, String) _capabilityKey(LocalImageModel model) => (
+    model.canvas?.model ?? model.composition?.modelId ?? '#${model.id}',
+    model.canvas?.operation ?? model.composition?.operation ?? 'custom',
+  );
+
   static List<LocalImageModel> _reuseDefinitions(
     List<LocalImageModel> all, {
     ModelCatalog? existing,
   }) {
-    // 展图和其他工作流的变动也会改变目录版本。未变更的工作流继续持有原草稿。
+    // 展图和其他模型的变动也会改变目录版本。未变更的能力继续持有原草稿。
     final previous = {
       for (final m in existing?.definitions ?? const <LocalImageModel>[])
-        m.id: m,
+        _capabilityKey(m): m,
     };
     final definitions = <LocalImageModel>[];
     for (final model in all) {
-      final old = previous[model.id];
+      final old = previous[_capabilityKey(model)];
       final unchanged =
           old != null &&
           const DeepCollectionEquality().equals(old.toJson(), model.toJson());
@@ -260,7 +265,9 @@ class ShowroomModel {
         .toSet();
     final times = [
       for (final item in samples)
-        if (sources.contains(item['workflow']) &&
+        if (((item['model_id'] == id && item['operation'] == 'txt2img') ||
+                (item['workflow'] != null &&
+                    sources.contains(item['workflow']))) &&
             item['source'] == 'standard' &&
             item['scope'] == 'general')
           if (item['elapsed_ms'] case final num ms when ms.isFinite && ms > 0)
@@ -317,9 +324,12 @@ class ShowroomModel {
       workflows.map((w) => w.canvas?.operation).whereType<String>().toSet();
   String get family =>
       [architecture, profile['series']].whereType<String>().join(' · ');
-  String? get architecture =>
-      profile['family'] as String? ??
-      workflows.firstOrNull?.composition?.family;
+  String? get architecture {
+    final raw =
+        profile['family'] as String? ??
+        workflows.firstOrNull?.composition?.family;
+    return raw == null || raw.isEmpty || raw == 'workflow' ? null : raw;
+  }
   Set<String> get styles => {
     if (profile['style'] case final String style) style,
     for (final s in samples)

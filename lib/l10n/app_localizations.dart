@@ -209,12 +209,6 @@ abstract class AppLocalizations {
   /// **'Select the source image and mask for the restored operation. Tap to use the current canvas inputs instead.'**
   String get composition_restoreMedia;
 
-  /// No description provided for @composition_chooseWorkflow.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose workflow version'**
-  String get composition_chooseWorkflow;
-
   /// No description provided for @composition_title.
   ///
   /// In en, this message translates to:
@@ -476,13 +470,13 @@ abstract class AppLocalizations {
   /// No description provided for @scheme_unavailable.
   ///
   /// In en, this message translates to:
-  /// **'The original model or workflow is unavailable. Turn off generation settings to use the prompts.'**
+  /// **'The original model or capability is unavailable. Turn off generation settings to use the prompts.'**
   String get scheme_unavailable;
 
   /// No description provided for @scheme_incompatible.
   ///
   /// In en, this message translates to:
-  /// **'The current workflow cannot accept these positive, negative or character prompts.'**
+  /// **'The current capability cannot accept these positive, negative or character prompts.'**
   String get scheme_incompatible;
 
   /// No description provided for @scheme_busy.
@@ -548,7 +542,7 @@ abstract class AppLocalizations {
   /// No description provided for @scheme_unsupported.
   ///
   /// In en, this message translates to:
-  /// **'The saved settings are incompatible with the current channel or workflow. Turn them off to continue.'**
+  /// **'The saved settings are incompatible with the current channel or capability. Turn them off to continue.'**
   String get scheme_unsupported;
 
   /// No description provided for @studioPicker_mine.
@@ -1502,7 +1496,7 @@ abstract class AppLocalizations {
   /// No description provided for @showroom_defaults.
   ///
   /// In en, this message translates to:
-  /// **'Workflow defaults'**
+  /// **'Capability defaults'**
   String get showroom_defaults;
 
   /// No description provided for @showroom_noSamples.
@@ -1550,7 +1544,7 @@ abstract class AppLocalizations {
   /// No description provided for @showroom_other.
   ///
   /// In en, this message translates to:
-  /// **'Other workflows'**
+  /// **'Other capabilities'**
   String get showroom_other;
 
   /// No description provided for @showroom_scope.
@@ -1568,7 +1562,7 @@ abstract class AppLocalizations {
   /// No description provided for @showroom_scopeOtherHint.
   ///
   /// In en, this message translates to:
-  /// **'Other workflows are standalone PC workflows not bound to a canvas model'**
+  /// **'Other capabilities are standalone PC capabilities not bound to a canvas model'**
   String get showroom_scopeOtherHint;
 
   /// No description provided for @showroom_viewResults.
@@ -2090,7 +2084,7 @@ abstract class AppLocalizations {
   /// No description provided for @studio_unavailable.
   ///
   /// In en, this message translates to:
-  /// **'Original model or workflow unavailable'**
+  /// **'Original model or capability unavailable'**
   String get studio_unavailable;
 
   /// No description provided for @studio_composer.
@@ -2480,7 +2474,7 @@ abstract class AppLocalizations {
   /// No description provided for @localImageQueueMissingWorkflow.
   ///
   /// In en, this message translates to:
-  /// **'The first queued task has no computer workflow snapshot.'**
+  /// **'The first queued task has no computer generation snapshot.'**
   String get localImageQueueMissingWorkflow;
 
   /// No description provided for @localImageQueueWrongComputer.
@@ -11860,7 +11854,7 @@ abstract class AppLocalizations {
   /// No description provided for @localGallery_restoreWorkflow.
   ///
   /// In en, this message translates to:
-  /// **'Restore original workflow and settings'**
+  /// **'Restore original settings'**
   String get localGallery_restoreWorkflow;
 
   /// No description provided for @localGallery_copyPrompt.

@@ -32,7 +32,7 @@ AgentToolPlan canvasAgentToolPlan(
       'target': 'current_canvas',
       'computer': edit.baseline.pairingTarget,
       'model': edit.modelId,
-      'workflow': edit.model.id,
+      if (version != null) 'operation': version.operation,
       'definition_revision': edit.definitionRevision,
       'inputs': edit.approvalInputs,
       if (edit.approvalOutputs case final outputs?) 'outputs': outputs,

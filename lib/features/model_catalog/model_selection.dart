@@ -3,7 +3,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/utils/localization_extension.dart';
-import '../../infrastructure/gateway/local_image_api.dart';
 import '../creation/application/canvas_model_operations.dart';
 import '../generation/providers/generation/local_generation_controller.dart';
 import 'display_recipe.dart';
@@ -12,22 +11,13 @@ import 'model_compatibility.dart';
 export 'display_recipe.dart';
 export 'model_compatibility.dart';
 
-/// 原图使用工作流的 image 输入，参考条件由组合面板单独管理。
-int referenceLimit(
-  LocalGenerationController computer,
-  String? model, {
-  String? preferred,
-}) {
+/// 原图使用当前模型的 image 输入，参考条件由组合面板单独管理。
+int referenceLimit(LocalGenerationController computer, String? model) {
   if (model == null || model.isEmpty) return 0;
   if (!computer.connected) return 0;
-  final workflows = workflowChoices(
-    computer.models,
-    model,
-    'img2img',
-    preferred: preferred,
-  );
-  if (workflows.isNotEmpty) {
-    return workflows.any((item) => item.canvas!.bindings['image'] != null)
+  final capabilities = workflowChoices(computer.models, model, 'img2img');
+  if (capabilities.isNotEmpty) {
+    return capabilities.any((item) => item.canvas!.bindings['image'] != null)
         ? 1
         : 0;
   }
@@ -39,26 +29,6 @@ int referenceLimit(
       )
       ? 1
       : 0;
-}
-
-Future<LocalImageModel?> chooseWorkflowVersion(
-  BuildContext? context,
-  List<LocalImageModel> choices,
-) async {
-  if (choices.length < 2 || context == null) return choices.singleOrNull;
-  return showDialog<LocalImageModel>(
-    context: context,
-    builder: (dialog) => SimpleDialog(
-      title: Text(dialog.l10n.composition_chooseWorkflow),
-      children: [
-        for (final choice in choices)
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(dialog, choice),
-            child: Text(choice.name),
-          ),
-      ],
-    ),
-  );
 }
 
 extension ModelChangeConfirmation on ModelChange {
@@ -134,7 +104,6 @@ Future<bool> selectCanvasModel(
       .selectModel(
         modelId: id,
         current: current,
-        choose: (choices) => chooseWorkflowVersion(context, choices),
         confirm: (change) => change.confirm(context),
         recipe: recipe,
         onApplied: onApplied,

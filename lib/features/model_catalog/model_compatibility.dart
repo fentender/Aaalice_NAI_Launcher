@@ -1,31 +1,22 @@
 import '../../infrastructure/gateway/local_image_api.dart';
 import '../creation/domain/creation_parameters.dart';
 
-/// 已指定的工作流仍可用时沿用它，否则保留全部候选，不能擅自选择另一版本。
+/// 按业务模型 ID 和操作匹配已发布能力，不再按工作流 ID 挑选变体。
 List<LocalImageModel> workflowChoices(
   Iterable<LocalImageModel> models,
   String id,
-  String operation, {
-  String? preferred,
-}) {
-  final choices = <LocalImageModel>[];
-  for (final workflow in models) {
-    if (workflow.canvas?.model != id ||
-        workflow.canvas?.operation != operation) {
-      continue;
-    }
-    if (workflow.id == preferred) return [workflow];
-    choices.add(workflow);
-  }
-  return choices;
-}
+  String operation,
+) => [
+  for (final model in models)
+    if (model.canvas?.model == id && model.canvas?.operation == operation)
+      model,
+];
 
 LocalImageModel? matchWorkflow(
   Iterable<LocalImageModel> models,
   String id,
-  String operation, {
-  String? preferred,
-}) => workflowChoices(models, id, operation, preferred: preferred).singleOrNull;
+  String operation,
+) => workflowChoices(models, id, operation).singleOrNull;
 
 /// Agent 切换模型请求。`explicitLocked` 仅包含用户本轮明确要求覆盖的锁字段；
 /// `tier`/`aspect`/`patch` 表示 Agent 在本轮显式传入的目标参数，不兼容时必须拒绝并请求用户确认。

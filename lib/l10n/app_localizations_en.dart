@@ -64,9 +64,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Select the source image and mask for the restored operation. Tap to use the current canvas inputs instead.';
 
   @override
-  String get composition_chooseWorkflow => 'Choose workflow version';
-
-  @override
   String get composition_title => 'Generation conditions';
 
   @override
@@ -201,11 +198,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scheme_unavailable =>
-      'The original model or workflow is unavailable. Turn off generation settings to use the prompts.';
+      'The original model or capability is unavailable. Turn off generation settings to use the prompts.';
 
   @override
   String get scheme_incompatible =>
-      'The current workflow cannot accept these positive, negative or character prompts.';
+      'The current capability cannot accept these positive, negative or character prompts.';
 
   @override
   String get scheme_busy =>
@@ -240,7 +237,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scheme_unsupported =>
-      'The saved settings are incompatible with the current channel or workflow. Turn them off to continue.';
+      'The saved settings are incompatible with the current channel or capability. Turn them off to continue.';
 
   @override
   String get studioPicker_mine => 'My library';
@@ -742,7 +739,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showroom_using => 'Selected';
 
   @override
-  String get showroom_defaults => 'Workflow defaults';
+  String get showroom_defaults => 'Capability defaults';
 
   @override
   String get showroom_noSamples => 'No published samples yet';
@@ -766,7 +763,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showroom_search => 'Search models, bases or styles';
 
   @override
-  String get showroom_other => 'Other workflows';
+  String get showroom_other => 'Other capabilities';
 
   @override
   String get showroom_scope => 'Display scope';
@@ -776,7 +773,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showroom_scopeOtherHint =>
-      'Other workflows are standalone PC workflows not bound to a canvas model';
+      'Other capabilities are standalone PC capabilities not bound to a canvas model';
 
   @override
   String showroom_viewResults(int count) {
@@ -1047,7 +1044,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studio_resolve => 'Apply to draft';
 
   @override
-  String get studio_unavailable => 'Original model or workflow unavailable';
+  String get studio_unavailable => 'Original model or capability unavailable';
 
   @override
   String get studio_composer => 'Finish your unsent message first';
@@ -1257,7 +1254,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get localImageQueueMissingWorkflow =>
-      'The first queued task has no computer workflow snapshot.';
+      'The first queued task has no computer generation snapshot.';
 
   @override
   String get localImageQueueWrongComputer =>
@@ -6627,8 +6624,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Prompts sent. Model and settings unchanged.';
 
   @override
-  String get localGallery_restoreWorkflow =>
-      'Restore original workflow and settings';
+  String get localGallery_restoreWorkflow => 'Restore original settings';
 
   @override
   String get localGallery_copyPrompt => 'Copy Prompt';

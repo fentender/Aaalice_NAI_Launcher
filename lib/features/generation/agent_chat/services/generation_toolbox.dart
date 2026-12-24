@@ -65,7 +65,10 @@ class GenerationToolbox {
           'operation': operation,
           'connected': computer.connected,
           'model': computer.canvas.selection,
-          'workflow': draft?.model.id,
+          if (draft?.model.operationVersion case final version?)
+            'revision': version.revision,
+          if (draft?.model.selectionError case final error?)
+            'selection_error': error,
           'parameters': draft?.parameters
               .withLocks(computer.canvas.canvasLocks)
               .encode(),

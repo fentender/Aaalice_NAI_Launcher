@@ -192,7 +192,9 @@ void main() {
       },
     });
     final upscaler = LocalImageModel.fromJson({
-      'id': 'super-resolution',
+      'id': 'super-resolution:upscale',
+      'model_id': 'super-resolution',
+      'operation': 'upscale',
       'name': '通用超分',
       'description': '',
       'canvas': {
@@ -205,6 +207,12 @@ void main() {
         {'id': 'scale', 'type': 'number', 'name': '放大倍率', 'default': 2},
       ],
       'outputs': [],
+      'composition': {
+        'revision': 'up-v1',
+        'family': '',
+        'references': {'max_count': 0, 'roles': []},
+        'loras': {'max_count': 0, 'items': []},
+      },
     });
     await tester.pumpWidget(
       ProviderScope(
@@ -291,6 +299,8 @@ void main() {
     final data = GenerationSummaryData.fromSnapshot({
       'target': 'current_canvas',
       'computer': 'workstation-a',
+      'model_id': 'selected-model',
+      'operation': 'txt2img',
       'workflow': 'illustration',
       'operation_revision': 'operation-r2',
       'definition_revision': 'definition-r4',
@@ -341,22 +351,31 @@ void main() {
         ),
       ),
     );
+    final l = AppLocalizations.of(
+      tester.element(find.byType(GenerationSummary)),
+    )!;
     for (final text in [
       'shape',
       'style',
       '0.25',
-      'operation-r2',
-      'definition-r4',
+      'current_canvas',
+      'selected-model',
+      l.studio_labels.split(',').first,
+      '${l.studio_locked} · batch_size',
       'super-resolution',
       'workstation-a',
       'steps · 18',
     ]) {
       expect(find.textContaining(text, findRichText: true), findsOneWidget);
     }
-    expect(
-      find.textContaining('frozen-prompt', findRichText: true),
-      findsNothing,
-    );
+    for (final hidden in [
+      'frozen-prompt',
+      'operation-r2',
+      'definition-r4',
+      l.currentVersion,
+    ]) {
+      expect(find.textContaining(hidden, findRichText: true), findsNothing);
+    }
     expect(tester.takeException(), isNull);
   });
 
@@ -769,7 +788,8 @@ void main() {
     await tap(confirmGeneration);
     expect(find.byType(StudioEditor), findsOneWidget);
     expect(pc.versions, 1);
-    expect(pc.request!.workflow, pc.model.id);
+    expect(pc.request!.version?.model, pc.model.canvas!.model);
+    expect(pc.request!.version?.operation, pc.model.canvas!.operation);
     expect(pc.request!.inputs['creation_mode'], 'fine');
     final emptySubmission = pc.origin!;
     await tap(find.byKey(const ValueKey('creation-precision')));
@@ -1569,7 +1589,8 @@ void main() {
       await tester.tap(find.widgetWithText(StudioButton, 'Upscale'));
       await tester.pumpAndSettle();
       final pc = container.read(localGenerationProvider) as _CanvasComputer;
-      expect(pc.request!.workflow, 'anime');
+      expect(pc.request!.version?.model, 'anime');
+      expect(pc.request!.version?.operation, 'upscale');
       expect(pc.request!.inputs, {'original': selected.bytes, 'scale': 3});
       expect(
         images.history.last,
@@ -1615,7 +1636,8 @@ void main() {
       find.byKey(const ValueKey('studio-generate')).hitTestable(),
     );
     await tester.pump();
-    expect(computer.request?.workflow, 'illustration');
+    expect(computer.request?.version?.model, 'illustrious');
+    expect(computer.request?.version?.operation, 'txt2img');
     expect(computer.request?.inputs, {
       'text_1': 'blue lake',
       'text_2': 'letters',
@@ -2670,6 +2692,12 @@ LocalImageModel _workflowModel() {
     'outputs': [
       {'id': 'result', 'type': 'image', 'name': 'Image', 'default': true},
     ],
+    'composition': {
+      'revision': 'v1',
+      'family': 'sdxl',
+      'references': {'max_count': 0, 'roles': []},
+      'loras': {'max_count': 0, 'items': []},
+    },
   });
 }
 
@@ -2685,8 +2713,10 @@ class _CanvasComputer extends LocalGenerationController
   Future<void> persistCanvasSelection(String selection) async {}
 
   final _model = LocalImageModel.fromJson({
-    'id': 'illustration',
-    'name': 'Illustration',
+    'id': 'illustrious:txt2img',
+    'model_id': 'illustrious',
+    'operation': 'txt2img',
+    'name': 'Illustrious',
     'description': '',
     'canvas': {
       'model': 'illustrious',
@@ -2701,10 +2731,18 @@ class _CanvasComputer extends LocalGenerationController
     'outputs': [
       {'id': 'result', 'name': 'Image', 'type': 'image', 'default': true},
     ],
+    'composition': {
+      'revision': 'v1',
+      'family': 'sdxl',
+      'references': {'max_count': 0, 'roles': []},
+      'loras': {'max_count': 0, 'items': []},
+    },
   });
 
   final _upscale = LocalImageModel.fromJson({
-    'id': 'anime',
+    'id': 'anime:upscale',
+    'model_id': 'anime',
+    'operation': 'upscale',
     'name': 'Anime',
     'description': '',
     'canvas': {
@@ -2737,6 +2775,12 @@ class _CanvasComputer extends LocalGenerationController
     'outputs': [
       {'id': 'result', 'name': 'Image', 'type': 'image', 'default': true},
     ],
+    'composition': {
+      'revision': 'up-v1',
+      'family': '',
+      'references': {'max_count': 0, 'roles': []},
+      'loras': {'max_count': 0, 'items': []},
+    },
   });
 
   LocalWorkflowRequest? request;

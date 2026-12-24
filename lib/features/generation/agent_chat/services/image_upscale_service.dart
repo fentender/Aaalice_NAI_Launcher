@@ -89,7 +89,7 @@ final class ImageUpscaleService {
     )) {
       return AgentToolPlan.rejected(
         'invalid_delivery_retry',
-        'A delivery retry cannot change the source or workflow inputs.',
+        'A delivery retry cannot change the source image or upscale parameters.',
       );
     }
     final computer = _ref.read(localGenerationProvider);
@@ -127,7 +127,8 @@ final class ImageUpscaleService {
       deliveryId: id,
       resources: stored.resources,
       taskId: stored.metadata['task_id'] as String,
-      workflow: stored.metadata['workflow'] as String,
+      workflow: (stored.metadata['model_id'] ?? stored.metadata['workflow'])
+          as String,
       sourceSize: stored.metadata['source_size'] as String?,
       source: previous?.source,
       savePath: approvedPath,
@@ -155,8 +156,10 @@ final class ImageUpscaleService {
     final computer = _ref.read(localGenerationProvider);
     final initialTarget = computer.pairingTarget;
     final initialConnection = computer.agentConnectionIdentity;
-    final workflow =
-        args['workflow'] ?? computer.canvas.canvasDraft('upscale')?.model.id;
+    final modelId =
+        args['model_id'] as String? ??
+        computer.canvas.canvasDraft('upscale')?.model.canvas?.model;
+    final revision = args['revision'] as String?;
     final backend = args['backend'];
     if (backend != null && backend != 'computer' && backend != 'comfyui') {
       return AgentToolPlan.rejected(
@@ -177,8 +180,8 @@ final class ImageUpscaleService {
     final rawInputs = args['inputs'];
     if (rawInputs != null && rawInputs is! Map<String, dynamic>) {
       return AgentToolPlan.rejected(
-        'invalid_workflow_request',
-        'Expected an object of agent-writable workflow inputs.',
+        'invalid_generation_request',
+        'Expected an object with upscale parameters writable by the assistant.',
       );
     }
     final inputs = Map<String, dynamic>.unmodifiable(
@@ -216,20 +219,40 @@ final class ImageUpscaleService {
             'The computer or session changed during preparation.',
           );
         }
-        final model = catalog.models
-            .where(
-              (item) =>
-                  item.canvas?.operation == 'upscale' &&
-                  (workflow == null || item.id == workflow),
-            )
-            .firstOrNull;
+        final matches = catalog.models
+            .where((item) {
+              final op = item.operationVersion?.operation ?? item.canvas?.operation;
+              final id = item.operationVersion?.model ?? item.canvas?.model;
+              return op == 'upscale' &&
+                  (modelId == null || id == modelId) &&
+                  (revision == null ||
+                      item.operationVersion?.revision == revision);
+            })
+            .toList();
+        final model = matches.singleOrNull;
         if (model == null) {
           return agentToolError(
-            'invalid_workflow_request',
-            'No matching published upscale workflow. List computer workflows first.',
+            'invalid_upscale_request',
+            matches.length > 1
+                ? 'Multiple upscale models are available. Specify model_id from list_local_generation_capabilities.'
+                : 'No matching published upscale model. List computer capabilities first.',
           );
         }
-        final imageKey = model.canvas!.bindings['image']!;
+        if (model.selectionError case final error?) {
+          return agentToolError('invalid_upscale_request', error);
+        }
+        final imageKey =
+            model.canvas?.bindings['image'] ??
+            model.inputs
+                .where((field) => field['type'] == 'image')
+                .map((field) => field['id'] as String)
+                .singleOrNull;
+        if (imageKey == null) {
+          return agentToolError(
+            'invalid_upscale_request',
+            'The selected upscale capability has no unique image input.',
+          );
+        }
         final fields = model.agentInputs;
         if (inputs.containsKey(imageKey) || inputs.containsKey('scale')) {
           throw const FormatException('Use the source and scale arguments.');
@@ -241,14 +264,17 @@ final class ImageUpscaleService {
         if (scale is num &&
             !fields.containsKey('scale') &&
             model.fixedScale != scale) {
-          throw const FormatException('Unsupported scale for this workflow.');
+          throw const FormatException('Unsupported scale for this upscaler.');
         }
         planned = AgentToolPlan(
           current: current,
           requiresApproval: false,
           approvalArgs: {
             ...frozenArgs,
-            'workflow': model.id,
+            'model_id': model.operationVersion?.model ?? model.canvas!.model,
+            'operation': 'upscale',
+            if (model.operationVersion case final version?)
+              'operation_revision': version.revision,
             'computer': catalog.target,
             'save_path': savePath,
           },
@@ -367,7 +393,7 @@ final class ImageUpscaleService {
     if (ids.length != 1) {
       return agentToolError(
         'unexpected_output_count',
-        'The upscale workflow did not return exactly one image.',
+        'The upscale operation did not return exactly one image.',
         details: {'task_id': id, 'resources': ids},
       );
     }
@@ -378,7 +404,7 @@ final class ImageUpscaleService {
         callId: callId,
         resources: ids,
         taskId: id,
-        workflow: model.id,
+        workflow: model.canvas!.model,
         source: source,
         savePath: savePath,
       ),
@@ -416,7 +442,7 @@ final class ImageUpscaleService {
           metadata: {
             'kind': 'upscale',
             'task_id': attempt.taskId,
-            'workflow': attempt.workflow,
+            'model_id': attempt.workflow,
             if (attempt.savePath != null) 'save_path': attempt.savePath,
             if (attempt.sourceSize != null) 'source_size': attempt.sourceSize,
           },

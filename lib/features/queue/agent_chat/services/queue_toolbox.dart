@@ -190,7 +190,6 @@ class QueueToolbox {
               'model':
                   prepared.workflow.model.canvas?.name ??
                   prepared.workflow.model.name,
-              'workflow': snapshot['workflow'],
               if (snapshot.containsKey('version'))
                 'version': snapshot['version'],
               if (snapshot.containsKey('definitionRevision'))

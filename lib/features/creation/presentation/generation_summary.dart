@@ -15,8 +15,6 @@ final class GenerationSummaryData {
     this.computer,
     this.model,
     this.workflow,
-    this.version,
-    this.definitionRevision,
     this.operation,
     this.strictMask,
     this.batchSize,
@@ -48,9 +46,6 @@ final class GenerationSummaryData {
         (computer['inputs'] as Map?)?.cast<String, Object?>() ??
         const <String, Object?>{};
     final operationVersion = computer['version'];
-    final version = operationVersion is Map
-        ? operationVersion['revision']
-        : operationVersion;
     final pairing = computer['computer'] as String?;
     final scope = target ?? computer['target'] as String?;
     return GenerationSummaryData(
@@ -58,15 +53,12 @@ final class GenerationSummaryData {
       computer: pairing ?? scope,
       model:
           model ??
+          computer['model_id'] as String? ??
           computer['model'] as String? ??
           (operationVersion is Map
               ? operationVersion['model'] as String?
               : null),
       workflow: computer['workflow'] as String?,
-      version: version as String? ?? computer['operation_revision'] as String?,
-      definitionRevision:
-          computer['definitionRevision'] as String? ??
-          computer['definition_revision'] as String?,
       operation:
           computer['operation'] as String? ??
           (operationVersion is Map
@@ -97,10 +89,8 @@ final class GenerationSummaryData {
 
   factory GenerationSummaryData.fromReceipt(LocalGenerationReceipt receipt) =>
       GenerationSummaryData(
-        model: receipt.canvas?.name,
-        workflow: receipt.workflowName,
-        version: receipt.operationVersion?.revision,
-        operation: receipt.canvas?.operation,
+        model: receipt.canvas?.name ?? receipt.modelId,
+        operation: receipt.operation ?? receipt.canvas?.operation,
         batchSize: switch (receipt.inputs['batch_size']) {
           final int value => value,
           _ => null,
@@ -116,8 +106,7 @@ final class GenerationSummaryData {
         outputs: receipt.outputs,
       );
 
-  final String? target, computer, model, workflow, version;
-  final String? definitionRevision, operation;
+  final String? target, computer, model, workflow, operation;
   final bool? strictMask;
   final int? batchSize;
   final Map<String, Object?> parameters;
@@ -172,7 +161,6 @@ class GenerationSummary extends StatelessWidget {
     required LocalConditions conditions,
     required List<LocalImageModel> catalog,
     String? computer,
-    String? definitionRevision,
     String? operation,
     bool? strictMask,
     bool showWorkflowName = true,
@@ -193,9 +181,9 @@ class GenerationSummary extends StatelessWidget {
       showParameters: showParameters,
       data: GenerationSummaryData(
         computer: computer,
-        workflow: showWorkflowName ? workflow.name : null,
-        version: workflow.operationVersion?.revision,
-        definitionRevision: definitionRevision,
+        model: showWorkflowName
+            ? (workflow.canvas?.name ?? workflow.name)
+            : null,
         operation: operation ?? workflow.canvas?.operation,
         strictMask: strictMask,
         batchSize: parameters.values['batch_size'] as int?,
@@ -250,8 +238,6 @@ class GenerationSummary extends StatelessWidget {
         if (data.target case final target?) ('', target),
         if (data.computer case final computer?) (l.localImage_pc, computer),
         if (data.model case final model?) (l.generation_model, model),
-        if (data.workflow case final workflow? when workflow != data.model)
-          (l.composition_chooseWorkflow, workflow),
         if (data.operation case final operation?)
           (
             '',
@@ -265,10 +251,6 @@ class GenerationSummary extends StatelessWidget {
               _ => operation,
             },
           ),
-        if (data.version case final version?) (l.currentVersion, version),
-        if (data.definitionRevision case final revision?
-            when revision != data.version)
-          (l.currentVersion, revision),
         if (data.operation == 'inpaint' && data.strictMask != null)
           ('', data.strictMask! ? l.studio_strict : l.studio_blend),
         if (data.batchSize case final count?) (l.batchSize_title, '$count'),

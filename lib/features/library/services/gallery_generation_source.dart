@@ -9,7 +9,9 @@ import '../data/services/metadata/local_generation_metadata.dart';
 import '../database/datasources/gallery_data_source.dart';
 
 String galleryReceiptModelId(LocalGenerationReceipt receipt) =>
-    receipt.canvas?.model ?? '#${receipt.workflow}';
+    receipt.modelId ??
+    receipt.canvas?.model ??
+    (receipt.workflow != null ? '#${receipt.workflow}' : receipt.operation ?? '');
 
 /// 从现有图库索引寻找候选文件，再以生成回执核实归属。
 Future<List<GalleryImageRecord>> findGalleryModelOutputs(

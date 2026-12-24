@@ -69,7 +69,7 @@ class ShowroomDisplayMaterial {
         material.sample?['image'] == fallback['image'];
   }
 
-  /// 展图必须能用当前模型的原工作流重放。浏览作品仍按生成归属判断。
+  /// 展图必须能用当前模型的对应能力重放，并保持版本约束；浏览作品仍按生成归属判断。
   static bool accepts(ShowroomModel model, GeneratedImage image) =>
       _sourceFor(model, image) != null;
 
@@ -78,17 +78,27 @@ class ShowroomDisplayMaterial {
     if (!image.canUseAsGenerationInput) return null;
     final receipt = image.computerReceipt;
     final canvas = receipt?.canvas;
+    final opModel = receipt?.modelId ?? canvas?.model;
+    final op = receipt?.operation ?? canvas?.operation;
     if (receipt == null ||
-        canvas == null ||
-        canvas.model != model.id ||
-        canvas.operation == 'upscale') {
+        opModel != model.id ||
+        op == null ||
+        op == 'upscale') {
       return null;
     }
+    final expectedVersion = receipt.operationVersion;
     for (final workflow in model.workflows) {
-      if (workflow.id == receipt.workflow &&
-          workflow.canvas?.operation == canvas.operation) {
-        return (receipt: receipt, workflow: workflow);
+      if (workflow.canvas?.operation != op) continue;
+      if (expectedVersion != null &&
+          workflow.operationVersion != expectedVersion) {
+        continue;
       }
+      if (expectedVersion == null &&
+          receipt.workflow != null &&
+          workflow.id != receipt.workflow) {
+        continue;
+      }
+      return (receipt: receipt, workflow: workflow);
     }
     return null;
   }
@@ -125,9 +135,12 @@ class ShowroomDisplayMaterial {
     final recipe = DisplayRecipe.fromReceipt(receipt, workflow, code);
     // 先在设备上只导出缩放后的像素，避免把源 PNG 的提示词、工作流和路径带到电脑。
     final data = await _displayPng(image.bytes);
+    final version = workflow.operationVersion;
     return {
       ...offset,
-      'workflow': workflow.id,
+      'model_id': version?.model ?? model.id,
+      'operation': version?.operation ?? workflow.canvas!.operation,
+      if (version != null) 'revision': version.revision,
       'inputs': recipe.inputs,
       'data': base64Encode(data),
     };

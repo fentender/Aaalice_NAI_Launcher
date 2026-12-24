@@ -106,6 +106,7 @@ void main() {
             'operation': 'txt2img',
             'revision': 'queued-version',
           },
+          'definitionRevision': 'queued-definition',
           'promptField': 'positive',
           'negativeField': 'negative',
           'inputs': {
@@ -153,8 +154,7 @@ void main() {
       'frozen negative prompt',
       'queued-computer',
       'queued-model',
-      'queued-workflow',
-      'queued-version',
+      l10n.studio_labels.split(',').first,
       'style · ${l10n.composition_strength} 0.6',
       'subject · ${l10n.composition_strength} 0.8',
       'queued-lora-1 · ${l10n.composition_modelStrength} 0.7',
@@ -163,6 +163,13 @@ void main() {
       '${l10n.batchSize_title} · 3',
     ]) {
       expect(find.textContaining(value, findRichText: true), findsWidgets);
+    }
+    for (final hidden in [
+      'queued-workflow',
+      'queued-version',
+      'queued-definition',
+    ]) {
+      expect(find.textContaining(hidden, findRichText: true), findsNothing);
     }
     expect(find.textContaining('media'), findsNothing);
   });

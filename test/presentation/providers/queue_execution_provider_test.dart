@@ -68,9 +68,19 @@ _ComputerStorage _memorySecureStorage([Map<String, String>? initial]) {
 }
 
 const _workflow = {
-  'id': 'published',
+  'id': 'published:txt2img',
+  'model_id': 'published',
+  'operation': 'txt2img',
   'name': 'published',
   'description': '',
+  'composition': {
+    'revision': 'v1',
+    'model_id': 'published',
+    'operation': 'txt2img',
+    'family': 'sdxl',
+    'references': {'max_count': 0, 'roles': <Object>[]},
+    'loras': {'max_count': 0, 'items': <Object>[]},
+  },
   'inputs': [
     {
       'id': 'hidden',
@@ -85,9 +95,19 @@ const _workflow = {
 };
 
 const _assistantOnlyWorkflow = {
-  'id': 'assistant-only',
+  'id': 'assistant-only:txt2img',
+  'model_id': 'assistant-only',
+  'operation': 'txt2img',
   'name': 'Assistant only',
   'description': '',
+  'composition': {
+    'revision': 'v1',
+    'model_id': 'assistant-only',
+    'operation': 'txt2img',
+    'family': 'sdxl',
+    'references': {'max_count': 0, 'roles': <Object>[]},
+    'loras': {'max_count': 0, 'items': <Object>[]},
+  },
   'inputs': [
     {
       'id': 'hidden',
@@ -338,13 +358,14 @@ void main() {
     final pc = container.read(localGenerationProvider);
     final address = 'http://127.0.0.1:${server.port}';
     await pc.connect(address, 'first');
-    expect(pc.models.map((model) => model.id), ['published']);
+    expect(pc.models.map((model) => model.id), ['published:txt2img']);
     final assistantBinding = pc.captureWorkflow(
-      pc.publishedWorkflow('assistant-only')!,
+      pc.publishedWorkflow('assistant-only:txt2img')!,
     );
     final assistantRequest = pc.prepareGeneration(
       LocalWorkflowRequest(
         workflow: 'assistant-only',
+        version: assistantBinding.model.operationVersion,
         strictMask: false,
         inputs: {'hidden': 12},
         outputs: [],
@@ -361,6 +382,7 @@ void main() {
     PreparedComputerGeneration prepare() => pc.prepareGeneration(
       LocalWorkflowRequest(
         workflow: 'published',
+        version: pc.models.single.operationVersion,
         strictMask: false,
         inputs: {},
         outputs: [],
@@ -374,11 +396,16 @@ void main() {
     expect(await pc.submitPrepared(stale), isA<GenerationRejected>());
     expect(requests, isEmpty);
 
-    final legacy = pc.captureQueuedWorkflow(pc.target, 'published');
+    final legacy = pc.captureQueuedWorkflow(
+      pc.target,
+      'published',
+      version: pc.models.single.operationVersion,
+    );
     expect(
       () => pc.validateManualRequest(
         LocalWorkflowRequest(
           workflow: 'published',
+          version: legacy.model.operationVersion,
           strictMask: false,
           inputs: {'hidden': 11},
           outputs: [],

@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../infrastructure/gateway/local_composition.dart';
 import '../storage/replication_queue_blob_store_provider.dart';
 import '../storage/replication_queue_storage.dart';
 import '../storage/queue_state_storage.dart';
@@ -237,6 +238,14 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
     final computer = ref.read(localGenerationProvider);
     final snapshot = computer.prepareQueuedCanvas(workflow, params);
     final frozen = queuedComputerSnapshot(snapshot)!;
+    final rawVersion = frozen['version'] as Map?;
+    final LocalOperationVersion? version = rawVersion == null
+        ? null
+        : (
+            model: rawVersion['model'] as String,
+            operation: rawVersion['operation'] as String,
+            revision: rawVersion['revision'] as String,
+          );
     return PreparedQueueCanvas._(
       _freezeTask(
         ReplicationTask.create(
@@ -249,8 +258,9 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
       ),
       computer.captureQueuedWorkflow(
         frozen['target'] as String,
-        frozen['workflow'] as String,
+        frozen['workflow'] as String? ?? '',
         revision: frozen['definitionRevision'] as String,
+        version: version,
       ),
     );
   }
@@ -279,7 +289,7 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
       null,
       needsNegative: task.negativePrompt.trim().isNotEmpty,
     )) {
-      throw const FormatException('当前电脑工作流不接受此提示词');
+      throw const FormatException('当前模型操作不接受此提示词');
     }
     final negative = task.applyNegativePrompt
         ? task.negativePrompt
@@ -319,7 +329,7 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
     if (tasks.any(
       (task) => queuedComputerSnapshot(task.generationSnapshot) == null,
     )) {
-      throw const FormatException('队列任务缺少电脑工作流快照');
+      throw const FormatException('队列任务缺少已冻结的电脑生成请求');
     }
     final frozen = tasks.map(_freezeTask).toList();
     if (!ReplicationQueuePersistence.needsIntern(frozen)) {
@@ -1005,8 +1015,10 @@ extension ComputerQueueSnapshot on LocalGenerationController {
   ) {
     if (!connected) throw const FormatException('电脑未连接');
     final request = canvas.prepareCanvas(workflow, params);
-    // 使用快照实际选中的工作流，避免再次按当前画布解析选型。
-    final model = models.firstWhere((model) => model.id == request.workflow);
+    final version = request.version;
+    final model = models.firstWhere(
+      (model) => version != null && model.operationVersion == version,
+    );
     final binding = captureWorkflow(model);
     return encodeComputerQueueSnapshot(
       validateManualRequest(request, binding),

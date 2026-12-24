@@ -46,7 +46,9 @@ class LocalImageModel {
             .where((f) => f['id'] == 'creation_mode')
             .firstOrNull;
         if (selector == null || !modes.containsKey(selector['default'])) {
-          throw const FormatException('电脑未提供工作流默认档位，请更新生图网关并刷新模型');
+          throw const FormatException(
+            '电脑未提供此模型操作的默认创作档位，请更新生图网关并刷新模型',
+          );
         }
         defaultMode = selector['default'] as String;
       }
@@ -59,13 +61,7 @@ class LocalImageModel {
         json['canvas'] == null
             ? null
             : LocalCanvasOperation.fromJson(json['canvas'] as Map),
-        json['fixed_scale'] as num? ??
-            (id == 'upscale' &&
-                    !inputs.any(
-                      (field) => field is Map && field['id'] == 'scale',
-                    )
-                ? 2
-                : null),
+        json['fixed_scale'] as num?,
         Map.unmodifiable(modes),
         defaultMode,
         json['composition'] == null
@@ -88,7 +84,8 @@ class LocalImageModel {
   final LocalComposition? composition;
 
   Map<String, dynamic>? get postUpscaleField {
-    if (operationVersion == null || canvas!.operation == 'img2video') {
+    final op = operationVersion;
+    if (op == null || op.operation == 'img2video') {
       return null;
     }
     // 自定义工作流可以使用同名字段。网关的生成后放大选项带有原尺寸默认项。
@@ -103,16 +100,30 @@ class LocalImageModel {
   }
 
   LocalOperationVersion? get operationVersion {
-    final operation = canvas;
     final capability = composition;
-    return operation == null || capability == null
-        ? null
-        : (
-            model: operation.model,
-            operation: operation.operation,
-            revision: capability.revision,
-          );
+    if (capability == null) return null;
+    if (canvas case final operation?) {
+      return (
+        model: operation.model,
+        operation: operation.operation,
+        revision: capability.revision,
+      );
+    }
+    if ((capability.modelId, capability.operation) case (
+      final String modelId,
+      final String operation,
+    )) {
+      return (
+        model: modelId,
+        operation: operation,
+        revision: capability.revision,
+      );
+    }
+    return null;
   }
+
+  /// 当前能力对应的服务端唯一策略错误；非空时表示存在未消解的多实现歧义。
+  String? get selectionError => composition?.selectionError;
 
   bool get agentRunnable => !inputs.any(
     (field) => field['required'] == true && field['agent'] != true,
@@ -226,16 +237,25 @@ class LocalImageOrigin {
   };
 }
 
-/// 电脑返回的已执行参数。历史只保存可公开的参数和输出名称。
+/// 电脑返回的已执行参数。新回执仅保存业务身份与公开参数，旧历史保留只读兼容。
 class LocalGenerationReceipt {
   LocalGenerationReceipt.fromJson(Map<String, dynamic> json)
     : source = json['upscaleSource'] as Map<String, dynamic>?,
       origin = json['studioOrigin'] == null
           ? null
           : LocalImageOrigin.fromJson(json['studioOrigin'] as Map),
-      workflow = json['workflow'] as String,
+      workflow = json['workflow'] as String?,
       workflowName =
-          json['workflow_name'] as String? ?? json['workflow'] as String,
+          json['workflow_name'] as String? ?? json['workflow'] as String?,
+      modelId =
+          json['model_id'] as String? ??
+          (json['canvas'] as Map?)?['model'] as String? ??
+          (json['composition'] as Map?)?['model_id'] as String?,
+      operation =
+          json['operation'] as String? ??
+          (json['canvas'] as Map?)?['operation'] as String? ??
+          (json['composition'] as Map?)?['operation'] as String?,
+      operationName = json['operation_name'] as String?,
       canvas = json['canvas'] == null
           ? null
           : LocalCanvasOperation.fromJson(json['canvas'] as Map),
@@ -245,8 +265,11 @@ class LocalGenerationReceipt {
       inputs = Map<String, dynamic>.unmodifiable(json['inputs'] as Map),
       outputs = List<String>.unmodifiable((json['output_names'] as Map).keys);
 
-  final String workflow;
-  final String workflowName;
+  final String? workflow;
+  final String? workflowName;
+  final String? modelId;
+  final String? operation;
+  final String? operationName;
   final LocalImageOrigin? origin;
   final Map<String, dynamic>? source;
   final LocalCanvasOperation? canvas;
@@ -256,15 +279,21 @@ class LocalGenerationReceipt {
   final Map<String, Object?>? composition, upscale;
 
   LocalOperationVersion? get operationVersion {
-    if ((canvas, composition) case (
-      final operation?,
-      {'revision': final String revision},
-    )) {
-      return (
-        model: operation.model,
-        operation: operation.operation,
-        revision: revision,
-      );
+    final capability = composition;
+    if (capability case {'revision': final String revision}) {
+      if (canvas case final operation?) {
+        return (
+          model: operation.model,
+          operation: operation.operation,
+          revision: revision,
+        );
+      }
+      if (capability case {
+        'model_id': final String modelId,
+        'operation': final String operation,
+      }) {
+        return (model: modelId, operation: operation, revision: revision);
+      }
     }
     return null;
   }
@@ -272,6 +301,12 @@ class LocalGenerationReceipt {
   LocalConditions get conditions => LocalConditions.fromJson({
     ...?composition,
     if (upscale case {
+      'model_id': final String id,
+      'inputs': final Map inputs,
+    }) ...{
+      'upscaler': id,
+      'upscale_inputs': inputs,
+    } else if (upscale case {
       'canvas': {'model': final String id},
       'inputs': final Map inputs,
     }) ...{
@@ -281,9 +316,12 @@ class LocalGenerationReceipt {
   });
 
   Map<String, dynamic> toJson() => {
-    'workflow': workflow,
+    if (workflow != null) 'workflow': workflow,
+    if (workflowName != null) 'workflow_name': workflowName,
+    if (modelId != null) 'model_id': modelId,
+    if (operation != null) 'operation': operation,
+    if (operationName != null) 'operation_name': operationName,
     if (source != null) 'upscaleSource': source,
-    'workflow_name': workflowName,
     if (origin != null) 'studioOrigin': origin!.toJson(),
     if (canvas case final operation?) 'canvas': operation.toJson(),
     'seed': seed,
@@ -472,26 +510,21 @@ class LocalImageApi {
   static String newRequestId() => 'req-${const Uuid().v4()}';
 
   Future<String> submit({
-    required String model,
     required String mode,
     required String requestId,
     bool strictMask = false,
     required Map<String, dynamic> inputs,
     List<String>? outputs,
-    LocalOperationVersion? version,
+    required LocalOperationVersion? version,
     LocalConditions conditions = const LocalConditions(),
   }) async {
-    if (version == null && !conditions.isEmpty) {
-      throw const FormatException('组合条件需要明确的模型操作版本');
+    if (version == null) {
+      throw const FormatException('缺少模型操作版本，请刷新模型能力');
     }
     final payload = jsonEncode({
-      if (version == null)
-        'model': model
-      else ...{
-        'model_id': version.model,
-        'operation': version.operation,
-        'revision': version.revision,
-      },
+      'model_id': version.model,
+      'operation': version.operation,
+      'revision': version.revision,
       'mode': mode,
       'request_id': requestId,
       if (strictMask) 'strict_mask': true,

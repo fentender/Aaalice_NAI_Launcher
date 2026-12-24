@@ -43,12 +43,25 @@ class _AgentChatApprovalCardState extends State<AgentChatApprovalCard> {
   }
 
   String _details(Map<String, Object?> sanitized) {
-    if (sanitized.isEmpty) return '';
+    final visible = Map<String, Object?>.of(sanitized);
+    if (widget.request.hasPreparedArguments) {
+      visible
+        ..remove('workflow')
+        ..remove('operation_revision')
+        ..remove('definition_revision');
+      if (visible['version'] case final Map version
+          when version.containsKey('model') &&
+              version.containsKey('operation') &&
+              version.containsKey('revision')) {
+        visible['version'] = Map.of(version)..remove('revision');
+      }
+    }
+    if (visible.isEmpty) return '';
     late String encoded;
     try {
-      encoded = const JsonEncoder.withIndent('  ').convert(sanitized);
+      encoded = const JsonEncoder.withIndent('  ').convert(visible);
     } on JsonUnsupportedObjectError {
-      encoded = sanitized.toString();
+      encoded = visible.toString();
     }
     return '${context.l10n.generation_params}\n$encoded';
   }
@@ -57,7 +70,10 @@ class _AgentChatApprovalCardState extends State<AgentChatApprovalCard> {
     if (!widget.request.hasPreparedArguments) return null;
     final target = args['target'];
     final lockedChanges = args['locked_changes'] as Map?;
-    if (args['workflow'] is! String && lockedChanges == null) {
+    if (args['workflow'] is! String &&
+        args['operation_revision'] is! String &&
+        args['definition_revision'] is! String &&
+        lockedChanges == null) {
       return null;
     }
     final operation = args['operation'];

@@ -189,7 +189,6 @@ final class ComputerJob {
         requestId: record.requestId!,
         version: version,
         conditions: conditions,
-        model: model,
         strictMask: strictMask,
         mode: mode,
         inputs: inputs,
@@ -296,8 +295,12 @@ final class ComputerJob {
   }
 
   LocalGenerationReceipt? receiptFor(Map<String, dynamic> result) {
-    if (!result.containsKey('workflow') ||
-        (result['canvas'] as Map?)?['operation'] == 'img2video') {
+    final hasIdentity =
+        (result['model_id'] is String && result['operation'] is String) ||
+        result.containsKey('workflow');
+    final operation =
+        result['operation'] ?? (result['canvas'] as Map?)?['operation'];
+    if (!hasIdentity || operation == 'img2video') {
       return null;
     }
     final record = _foreground!;

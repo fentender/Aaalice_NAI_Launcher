@@ -38,7 +38,6 @@ final computerCanvasProvider = ChangeNotifierProvider<ComputerCanvas>((ref) {
 
 class _CanvasPreferences {
   String? selection;
-  final variants = <(String?, String), String>{};
   final pins = <String, Set<String>>{};
   Set<String> locks = const {};
   LocalConditions conditions = const LocalConditions();
@@ -196,7 +195,7 @@ final class ComputerCanvas extends ChangeNotifier {
   List<LocalImageModel> canvasWorkflows(String operation) {
     final anyUpscaler =
         operation == 'upscale' && _dedicatedOperation(selection) != 'upscale';
-    return [
+    final manual = [
       for (final model in models)
         if (model.canvas case final canvas?
             when canvas.operation == operation &&
@@ -207,22 +206,18 @@ final class ComputerCanvas extends ChangeNotifier {
             selection == '#${model.id}')
           model,
     ];
+    if (manual.isNotEmpty) return manual;
+    // 助手提交过仅限助手的能力后，保留其业务能力以便刷新展示并让手动/入队给出明确拒绝。
+    return [
+      for (final model in _definitions())
+        if (model.canvas case final canvas?
+            when canvas.operation == operation && canvas.model == selection)
+          model,
+    ];
   }
 
   LocalWorkflowDraft? canvasDraft(String operation) {
-    final variant =
-        _current.variants[_operationSelection(selection, operation)];
-    final anyUpscaler =
-        operation == 'upscale' && _dedicatedOperation(selection) != 'upscale';
-    final model = variant == null
-        ? canvasWorkflows(operation).singleOrNull
-        : publishedWorkflow(variant);
-    if (model != null &&
-        ((model.canvas?.operation ?? 'txt2img') != operation ||
-            (!anyUpscaler &&
-                (model.canvas?.model ?? '#${model.id}') != selection))) {
-      return null;
-    }
+    final model = canvasWorkflows(operation).singleOrNull;
     return model == null
         ? null
         : _drafts.resolve(
@@ -256,18 +251,6 @@ final class ComputerCanvas extends ChangeNotifier {
     pairing: _draftPairing,
     target: _canvasTarget,
     model: model,
-  );
-
-  void selectWorkflow(String operation, String id) {
-    _current.variants[_operationSelection(selection, operation)] = id;
-    notifyListeners();
-  }
-
-  (String?, String) _operationSelection(String? model, String operation) => (
-    operation == 'upscale' && _dedicatedOperation(model) != 'upscale'
-        ? null
-        : model,
-    operation,
   );
 
   void clearReceiptOperation() {
@@ -309,11 +292,6 @@ final class ComputerCanvas extends ChangeNotifier {
     _selection = selection;
     _current.receiptOperation = null;
     if (conditions != null) _current.conditions = conditions.frozen();
-    _current.variants[_operationSelection(
-          selection,
-          model.canvas?.operation ?? 'txt2img',
-        )] =
-        model.id;
     if (suspendSource) {
       _ref
           .read(imageWorkflowControllerProvider.notifier)
@@ -330,18 +308,33 @@ final class ComputerCanvas extends ChangeNotifier {
     if (receipt.operationVersion case final version?) {
       return models
           .where((model) => model.operationVersion == version)
-          .firstOrNull;
+          .singleOrNull;
     }
-    return models.where((model) => model.id == receipt.workflow).firstOrNull;
+    if (receipt.canvas case final operation?) {
+      return models
+          .where(
+            (model) =>
+                model.canvas?.model == operation.model &&
+                model.canvas?.operation == operation.operation,
+          )
+          .singleOrNull;
+    }
+    return null;
   }
 
   bool hasReceiptWorkflow(LocalGenerationReceipt receipt) =>
       receiptWorkflow(receipt) != null;
 
-  bool acceptsSchemePrompt(String? workflow, {required bool needsNegative}) {
-    final model = workflow == null
+  bool acceptsSchemePrompt(String? modelId, {required bool needsNegative}) {
+    final model = modelId == null
         ? canvasDraft('txt2img')?.model
-        : models.where((model) => model.id == workflow).firstOrNull;
+        : models
+              .where(
+                (item) =>
+                    item.canvas?.operation == 'txt2img' &&
+                    (item.canvas?.model == modelId || '#${item.id}' == modelId),
+              )
+              .singleOrNull;
     final canvas = model?.canvas;
     return canvas?.operation == 'txt2img' &&
         canvas!.bindings.containsKey('prompt') &&
@@ -385,8 +378,9 @@ final class ComputerCanvas extends ChangeNotifier {
     final parameters = draft.parameters;
     final values = parameters.workflowValues;
     final seed = values[parameters.definition.seedField];
+    final version = model.operationVersion;
     return (
-      id: model.id,
+      id: model.canvas!.model,
       name: model.canvas!.name,
       values: Map.unmodifiable(values),
       outputs: [
@@ -395,6 +389,9 @@ final class ComputerCanvas extends ChangeNotifier {
             output['id'] as String,
       ],
       seed: seed is int && seed >= 0 ? seed : null,
+      modelId: version?.model ?? model.canvas!.model,
+      operation: version?.operation ?? model.canvas!.operation,
+      revision: version?.revision,
     );
   }
 
@@ -432,7 +429,6 @@ final class ComputerCanvas extends ChangeNotifier {
         target: _canvasTarget,
         draft: draft,
       );
-      _current.variants[(canvas.model, canvas.operation)] = model.id;
       await selectCanvas(canvas.model);
     }
   }
@@ -441,7 +437,13 @@ final class ComputerCanvas extends ChangeNotifier {
     LocalWorkflowParameters snapshot,
     int? seed,
   ) {
-    final model = models.firstWhere((model) => model.id == snapshot.id);
+    final modelKey = snapshot.modelId ?? snapshot.id;
+    final operation = snapshot.operation ?? 'txt2img';
+    final model = models.firstWhere(
+      (model) =>
+          model.canvas?.model == modelKey &&
+          model.canvas?.operation == operation,
+    );
     final draft = LocalWorkflowDraft(model);
     final parameters = draft.parameters;
     final seedField = _editableSeedField(parameters);
@@ -484,7 +486,9 @@ final class ComputerCanvas extends ChangeNotifier {
       throw const FormatException('电脑任务仍在进行');
     }
     final model = receiptWorkflow(receipt);
-    if (model == null) throw FormatException(receipt.workflow);
+    if (model == null) {
+      throw FormatException(receipt.modelId ?? receipt.operation ?? '模型能力不可用');
+    }
     final canvas = model.canvas;
     final draft = LocalWorkflowDraft(model)..restore(receipt);
     if (!model.outputs.any(
@@ -529,13 +533,6 @@ final class ComputerCanvas extends ChangeNotifier {
       if (canvas.operation == 'img2img' || canvas.operation == 'inpaint') {
         _current.receiptOperation = canvas.operation;
       }
-    }
-    if (canvas != null) {
-      final selection = canvas.operation == 'upscale'
-          ? this.selection
-          : canvas.model;
-      _current.variants[_operationSelection(selection, canvas.operation)] =
-          model.id;
     }
     if (nextPrompt != null) {
       prompts.commit(
@@ -638,7 +635,7 @@ final class ComputerCanvas extends ChangeNotifier {
     required bool agent,
   }) {
     if (workflow.focusedInpaintEnabled || workflow.isOutpaint) {
-      throw const FormatException('电脑工作流仅支持整张原图与等尺寸蒙版');
+      throw const FormatException('电脑重绘仅支持整张原图与等尺寸蒙版');
     }
     final prompts = _ref
         .read(canvasPromptProvider.notifier)

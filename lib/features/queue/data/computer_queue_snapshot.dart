@@ -9,7 +9,7 @@ Map? queuedComputerSnapshot(Map<String, dynamic>? snapshot) {
   final computer = snapshot['computer'];
   if (computer is! Map ||
       computer['target'] is! String ||
-      computer['workflow'] is! String ||
+      (computer['version'] is! Map && computer['workflow'] is! String) ||
       computer['inputs'] is! Map ||
       computer['outputs'] is! List ||
       snapshot[SnapshotBlobSlots.computerMedia] is! List) {
@@ -53,7 +53,6 @@ Map<String, dynamic> encodeComputerQueueSnapshot(
     'params': params,
     'computer': {
       'target': target,
-      'workflow': request.workflow,
       if (request.version case final version?)
         'version': {
           'model': version.model,
@@ -79,7 +78,7 @@ Future<LocalWorkflowRequest> decodeComputerQueueSnapshot(
 ) async {
   final computer = queuedComputerSnapshot(snapshot);
   if (computer == null) {
-    throw const FormatException('队列任务缺少电脑工作流快照');
+    throw const FormatException('队列任务缺少已冻结的电脑生成请求');
   }
   final refs = [
     for (final item in snapshot[SnapshotBlobSlots.computerMedia] as List)
@@ -101,11 +100,13 @@ Future<LocalWorkflowRequest> decodeComputerQueueSnapshot(
   final outputs = computer['outputs'] as List;
   if (inputs.keys.any((key) => key is! String) ||
       outputs.any((output) => output is! String)) {
-    throw const FormatException('无效的队列工作流字段');
+    throw const FormatException('队列中的生成参数或输出字段无效');
   }
   final version = computer['version'] as Map?;
   return LocalWorkflowRequest(
-    workflow: computer['workflow'] as String,
+    workflow: computer['workflow'] as String? ??
+        version?['model'] as String? ??
+        '',
     strictMask: computer['strictMask'] == true,
     inputs: Map<String, dynamic>.from(
       inputs,

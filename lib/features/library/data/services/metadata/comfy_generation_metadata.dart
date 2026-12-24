@@ -25,9 +25,17 @@ abstract final class ComfyGenerationMetadata {
   static NaiImageMetadata fromReceipt(LocalGenerationReceipt receipt) {
     final inputs = receipt.inputs;
     final canvas = receipt.canvas;
-    if (canvas?.operation == 'upscale') {
+    final displayName =
+        receipt.operationName ??
+        receipt.workflowName ??
+        canvas?.name ??
+        receipt.modelId;
+    if (canvas?.operation == 'upscale' || receipt.operation == 'upscale') {
       // 放大参数保存在独立回执中，不把超分的种子和倍率当成源图采样参数。
-      return _project({'workflow': receipt.workflowName, ...?receipt.source});
+      return _project({
+        if (displayName != null) 'workflow': displayName,
+        ...?receipt.source,
+      });
     }
     final prompts = boundPrompts(receipt);
     return _project({
@@ -38,9 +46,9 @@ abstract final class ComfyGenerationMetadata {
         'negative_prompt': prompts.negative,
       },
       if (receipt.seed != null) 'seed': receipt.seed,
-      if (canvas != null) 'model': canvas.model,
-      'workflow': receipt.workflowName,
-      'operation': canvas?.operation,
+      if (receipt.modelId ?? canvas?.model case final model?) 'model': model,
+      if (displayName != null) 'workflow': displayName,
+      'operation': receipt.operation ?? canvas?.operation,
     });
   }
 

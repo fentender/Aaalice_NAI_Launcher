@@ -23,6 +23,7 @@ import 'package:nai_launcher/features/generation/providers/image_generation_prov
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_workflow_draft.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
+import 'package:nai_launcher/infrastructure/gateway/local_composition.dart';
 import 'package:nai_launcher/infrastructure/gateway/local_image_api.dart';
 
 import '../../../helpers/approve_agent_tool.dart';
@@ -142,11 +143,16 @@ void main() {
       await operations.submitCanvas(baseline: retry, current: () => true);
       final queued =
           pc.prepareQueuedCanvas(retry.flow, retry.input)['computer'] as Map;
-      expect(queued['workflow'], 'fixture-text');
+      expect(queued.containsKey('workflow'), isFalse);
+      expect(queued['version'], {
+        'model': 'fixture',
+        'operation': 'txt2img',
+        'revision': 'v1',
+      });
       expect(queued['inputs'], {'prompt': 'new canvas prompt'});
-      expect(pc.sent.map((item) => item.request.workflow), [
-        'fixture-text',
-        'fixture-text',
+      expect(pc.sent.map((item) => item.request.version?.operation), [
+        'txt2img',
+        'txt2img',
       ]);
       expect(pc.sent.last.request.inputs, queued['inputs']);
       expect(
@@ -167,7 +173,19 @@ void main() {
       );
       final special = LocalImageModel.fromJson({
         ...manual.toJson(),
-        'id': 'fixture-special',
+        'id': 'fixture-special:txt2img',
+        'canvas': {
+          ...manual.canvas!.toJson(),
+          'model': 'fixture-special',
+        },
+        'composition': {
+          'revision': 'v1',
+          'model_id': 'fixture-special',
+          'operation': 'txt2img',
+          'family': 'sdxl',
+          'references': {'max_count': 0, 'roles': []},
+          'loras': {'max_count': 0, 'items': []},
+        },
         'inputs': [
           ...manual.inputs,
           {
@@ -213,7 +231,7 @@ void main() {
         final pc = container.read(localGenerationProvider);
         await pc.connect('http://127.0.0.1:${server.port}', 'test-code');
         expect(pc.models.map((item) => item.id), ['fixture-manual']);
-        expect(pc.publishedWorkflow('fixture-special'), isNotNull);
+        expect(pc.publishedWorkflow('fixture-special:txt2img'), isNotNull);
         final toolbox = LocalGenerationToolbox(
           ref,
           resolver: AgentResourceResolver(ref),
@@ -225,17 +243,21 @@ void main() {
           onPairingRejected: (_) async {},
         );
         final run = toolbox.tools().singleWhere(
-          (tool) => tool.name == 'run_local_generation_workflow',
+          (tool) => tool.name == 'run_local_generation',
         );
         final result = await executeApprovedAgentTool(run, 'special', {
-          'model': 'fixture-special',
+          'model_id': 'fixture-special',
+          'operation': 'txt2img',
+          'revision': 'v1',
           'target': 'canvas',
           'inputs': {'prompt': 'agent portrait', 'agent_style': 7},
         });
         expect(result.isError, isFalse, reason: result.details.toString());
         expect(result.details['task_id'], 'agent-special-task');
         final post = submitted.single;
-        expect(post['model'], 'fixture-special');
+        expect(post['model_id'], 'fixture-special');
+        expect(post['operation'], 'txt2img');
+        expect(post['revision'], 'v1');
         expect(post['mode'], 'agent');
         expect(post['inputs'], {'prompt': 'agent portrait', 'agent_style': 7});
 
@@ -243,7 +265,7 @@ void main() {
         await pc.refresh();
         final operations = container.read(canvasModelOperationsProvider);
         final edited = operations.beginEdit();
-        expect(edited.original!.model.id, 'fixture-special');
+        expect(edited.original!.model.id, 'fixture-special:txt2img');
         expect(edited.original!.model.description, description);
         expect(edited.original!.parameters.values['agent_style'], 7);
         final manualResult = await operations.submitCanvas(
@@ -1727,6 +1749,15 @@ class _CanvasWorkflowComputer extends LocalGenerationController {
   }
 
   @override
+  Future<void> confirmPublishedWorkflow(
+    ComputerWorkflowTarget workflow, {
+    bool agent = false,
+    LocalConditions conditions = const LocalConditions(),
+  }) async {
+    checkWorkflow(workflow);
+  }
+
+  @override
   Future<GenerationOutcome> submitPrepared(
     PreparedComputerGeneration prepared, {
     GenerationTask? task,
@@ -1754,6 +1785,8 @@ class _CanvasWorkflowComputer extends LocalGenerationController {
   static LocalImageModel _model(String id, String operation) =>
       LocalImageModel.fromJson({
         'id': id,
+        'model_id': 'fixture',
+        'operation': operation,
         'name': 'Fixture',
         'description': '',
         'canvas': {
@@ -1764,6 +1797,14 @@ class _CanvasWorkflowComputer extends LocalGenerationController {
             'prompt': 'prompt',
             if (operation == 'img2img') 'image': 'image',
           },
+        },
+        'composition': {
+          'revision': 'v1',
+          'model_id': 'fixture',
+          'operation': operation,
+          'family': 'sdxl',
+          'references': {'max_count': 0, 'roles': []},
+          'loras': {'max_count': 0, 'items': []},
         },
         'inputs': [
           {

@@ -66,7 +66,7 @@ class LocalWorkflowRequest {
 extension WorkflowRequestSource on LocalWorkflowRequest {
   /// 草稿包含手动参数的默认值。助手只能让网关补默认值，不能丢弃用户的改动。
   LocalWorkflowRequest forAgent(LocalImageModel model) {
-    if (workflow != model.id) throw const FormatException('工作流请求与定义不匹配');
+    if (!_matchesModel(model)) throw const FormatException('生成请求与模型能力不匹配');
     final definition = WorkflowDefinition.fromModel(model);
     final filtered = <String, dynamic>{};
     for (final entry in inputs.entries) {
@@ -89,13 +89,13 @@ extension WorkflowRequestSource on LocalWorkflowRequest {
 
   /// 手动和队列不发送隐藏项，省略须与网关实际采用的默认值等价。
   LocalWorkflowRequest forManual(LocalImageModel model) {
-    if (workflow != model.id) throw const FormatException('工作流请求与定义不匹配');
+    if (!_matchesModel(model)) throw const FormatException('生成请求与模型能力不匹配');
     final definition = WorkflowDefinition.fromModel(model);
     definition.checkManualAvailability();
     final filtered = <String, dynamic>{};
     for (final entry in inputs.entries) {
       final field = definition.inputs[entry.key];
-      if (field == null) throw FormatException('工作流不支持参数 ${entry.key}');
+      if (field == null) throw FormatException('当前模型操作不支持参数 ${entry.key}');
       if (definition.canManualWrite(entry.key)) {
         filtered[entry.key] = entry.value;
       } else if (!const DeepCollectionEquality().equals(
@@ -109,6 +109,13 @@ extension WorkflowRequestSource on LocalWorkflowRequest {
     }
     return LocalWorkflowRequest._project(this, filtered);
   }
+
+  bool _matchesModel(LocalImageModel model) {
+    if (version case final expected?) {
+      return model.operationVersion == expected;
+    }
+    return workflow == model.id;
+  }
 }
 
 /// 文生图的可复用参数快照。回执和未提交的画布都可提供这一组值。
@@ -118,18 +125,27 @@ typedef LocalWorkflowParameters = ({
   Map<String, Object?> values,
   List<String> outputs,
   int? seed,
+  String? modelId,
+  String? operation,
+  String? revision,
 });
 
-/// 按配对电脑、工作流和编辑目标保存本次运行中的草稿。
+/// 按配对电脑、模型操作和编辑目标保存本次运行中的草稿。
 class WorkflowDraftStore {
-  final _drafts = <(String, String, String), LocalWorkflowDraft>{};
+  final _drafts = <(String, String, String, String), LocalWorkflowDraft>{};
+
+  static (String, String) _identity(LocalImageModel model) => (
+    model.canvas?.model ?? model.composition?.modelId ?? '#${model.id}',
+    model.canvas?.operation ?? model.composition?.operation ?? 'custom',
+  );
 
   LocalWorkflowDraft resolve({
     required String pairing,
     required String target,
     required LocalImageModel model,
   }) {
-    final key = (pairing, model.id, target);
+    final (modelId, operation) = _identity(model);
+    final key = (pairing, modelId, operation, target);
     final draft = _drafts.putIfAbsent(key, () => LocalWorkflowDraft(model));
     draft._rebind(model);
     return draft;
@@ -140,7 +156,8 @@ class WorkflowDraftStore {
     required String target,
     required LocalImageModel model,
   }) {
-    final draft = _drafts[(pairing, model.id, target)];
+    final (modelId, operation) = _identity(model);
+    final draft = _drafts[(pairing, modelId, operation, target)];
     if (draft == null) return LocalWorkflowDraft(model);
     return draft._copy().._rebind(model);
   }
@@ -150,7 +167,8 @@ class WorkflowDraftStore {
     required String target,
     required LocalWorkflowDraft draft,
   }) {
-    final key = (pairing, draft.model.id, target);
+    final (modelId, operation) = _identity(draft.model);
+    final key = (pairing, modelId, operation, target);
     final previous = _drafts[key];
     if (previous != null &&
         !identical(previous, draft) &&
@@ -164,11 +182,13 @@ class WorkflowDraftStore {
     required String pairing,
     required Iterable<LocalImageModel> models,
   }) {
-    final byId = {for (final model in models) model.id: model};
+    final byCapability = {
+      for (final model in models) _identity(model): model,
+    };
     for (final entry in _drafts.entries) {
-      final (owner, workflow, _) = entry.key;
+      final (owner, modelId, operation, _) = entry.key;
       if (owner != pairing) continue;
-      if (byId[workflow] case final model?) {
+      if (byCapability[(modelId, operation)] case final model?) {
         entry.value._rebind(model);
       } else {
         entry.value._markUnavailable();
@@ -359,7 +379,7 @@ class LocalWorkflowDraft {
 
   void selectOutput(String id, bool selected) {
     if (!_definition.outputs.containsKey(id)) {
-      throw ArgumentError.value(id, 'id', '未知工作流输出');
+      throw ArgumentError.value(id, 'id', '当前操作不支持此输出');
     }
     if (_outputEdits[id] != selected) {
       _outputEdits[id] = selected;
@@ -428,15 +448,15 @@ class LocalWorkflowDraft {
         agent: agent,
       );
     }
-    if (!available) throw const FormatException('工作流已暂时下架');
+    if (!available) throw const FormatException('此模型操作暂不可用');
     if (!agent) _definition.checkManualAvailability();
     final effective = this.parameters;
     final blocked = {...effective.conflicts, ...conflicts};
     if (blocked.isNotEmpty) {
-      throw FormatException('工作流的锁定参数不再兼容：${blocked.join('、')}');
+      throw FormatException('此模型操作已不兼容锁定参数：${blocked.join('、')}');
     }
     final outputs = _definition.outputs.keys.where(includesOutput).toList();
-    if (outputs.isEmpty) throw const FormatException('缺少工作流输出');
+    if (outputs.isEmpty) throw const FormatException('请至少选择一项输出');
     final mode = effective.mode;
     final composition = conditions ?? this.conditions;
     if (composition.conflict(model.composition, agent: agent)

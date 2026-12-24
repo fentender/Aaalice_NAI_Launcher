@@ -5,7 +5,6 @@ import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../creation/application/image_workflow_controller.dart';
 import '../../../providers/generation/local_generation_controller.dart';
 import '../../../providers/image_generation_provider.dart';
-import '../../../../../design_system/components/themed_dropdown.dart';
 import '../../../../../design_system/components/elevated_card.dart';
 import '../../../../model_catalog/screens/model_showroom.dart';
 
@@ -121,38 +120,20 @@ class LocalCanvasParameters extends ConsumerWidget {
     final workflow = ref.watch(imageWorkflowControllerProvider);
     final operation = computer.canvas.canvasOperation(workflow, params);
     final draft = computer.canvas.canvasDraft(operation);
-    final alternatives = computer.canvas.canvasWorkflows(operation);
-    final chooseVersion =
-        alternatives.isNotEmpty && (alternatives.length > 1 || draft == null);
+    final selectionError = draft?.model.selectionError;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
         ParamSectionTitle(context.l10n.localImage_pc),
-        if (chooseVersion)
-          ThemedDropdown<String>(
-            value: draft?.model.id,
-            hintText: context.l10n.composition_chooseWorkflow,
-            items: [
-              for (final model in alternatives)
-                DropdownMenuItem(
-                  value: model.id,
-                  child: Text(model.name, overflow: TextOverflow.ellipsis),
-                ),
-            ],
-            onChanged: computer.busy || computer.hasJob
-                ? null
-                : (id) => computer.canvas.selectWorkflow(operation, id!),
-          ),
         if (draft == null)
           Text(
             computer.connected
-                ? alternatives.isEmpty
-                      ? context.l10n.localImageUnsupportedOperation
-                      : context.l10n.composition_chooseWorkflow
+                ? context.l10n.localImageUnsupportedOperation
                 : context.l10n.localImage_offline,
           )
         else ...[
+          if (selectionError != null) Text(selectionError),
           GenerationSummary.fromWorkflow(
             workflow: draft.model,
             parameters: draft.parameters.withLocks(computer.canvas.canvasLocks),
@@ -162,7 +143,7 @@ class LocalCanvasParameters extends ConsumerWidget {
             catalog: computer.models,
             operation: operation,
             strictMask: draft.strictMask,
-            showWorkflowName: !chooseVersion,
+            showWorkflowName: false,
             showParameters: !draft.needsWorkflowForm,
           ),
           if (draft.needsWorkflowForm)

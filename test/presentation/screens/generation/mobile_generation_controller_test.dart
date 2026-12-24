@@ -178,7 +178,12 @@ void main() {
     final snapshot = task.generationSnapshot!;
     final computer = snapshot['computer'] as Map;
     expect(computer['target'], 'pc');
-    expect(computer['workflow'], 'test-txt2img');
+    expect(computer.containsKey('workflow'), isFalse);
+    expect(computer['version'], {
+      'model': 'test-model',
+      'operation': 'txt2img',
+      'revision': 'v1',
+    });
     expect(computer['inputs'], containsPair('prompt', expected.prompt));
     expect(
       computer['inputs'],
@@ -485,7 +490,9 @@ class _QueueTestComputer extends LocalGenerationController
   final models = [
     for (final op in ['txt2img', 'img2img'])
       LocalImageModel.fromJson({
-        'id': 'test-$op',
+        'id': 'test-model:$op',
+        'model_id': 'test-model',
+        'operation': op,
         'name': 'Test $op',
         'description': '',
         'canvas': {
@@ -497,6 +504,14 @@ class _QueueTestComputer extends LocalGenerationController
             'negative_prompt': 'negative_prompt',
             if (op == 'img2img') 'image': 'image',
           },
+        },
+        'composition': {
+          'revision': 'v1',
+          'model_id': 'test-model',
+          'operation': op,
+          'family': 'sdxl',
+          'references': {'max_count': 0, 'roles': []},
+          'loras': {'max_count': 0, 'items': []},
         },
         'inputs': [
           {'id': 'prompt', 'name': 'Prompt', 'type': 'text', 'required': false},

@@ -23,8 +23,8 @@ abstract final class McpExternalToolSurface {
   static const Set<String> excludedToolNames = {
     'ask_user_question',
     'enqueue_current_canvas',
-    'list_local_generation_workflows',
-    'run_local_generation_workflow',
+    'list_local_generation_capabilities',
+    'run_local_generation',
     'get_local_generation_task',
     'cancel_local_generation_task',
     'inspect_local_generation_images',

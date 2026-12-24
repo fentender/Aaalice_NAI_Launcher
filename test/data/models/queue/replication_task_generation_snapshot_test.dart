@@ -41,12 +41,14 @@ void main() {
         as Map<String, dynamic>;
   }
 
-  test('电脑队列冻结工作流和媒体，编辑提示词时只更新公开字段', () async {
+  test('电脑队列冻结能力版本和媒体，编辑提示词时只更新公开字段', () async {
     final image = Uint8List.fromList([0, 130, 255]);
     final mask = Uint8List.fromList([10, 20, 30]);
+    const version = (model: 'illustrious', operation: 'inpaint', revision: 'v1');
     final encoded = encodeComputerQueueSnapshot(
       LocalWorkflowRequest(
         workflow: 'retouch',
+        version: version,
         strictMask: true,
         inputs: {
           'text_1': '原提示词',
@@ -72,7 +74,8 @@ void main() {
     );
     final request = await decodeComputerQueueSnapshot(edited, store);
     expect((edited['computer'] as Map)['target'], 'computer-1');
-    expect(request.workflow, 'retouch');
+    expect((edited['computer'] as Map).containsKey('workflow'), isFalse);
+    expect(request.version, version);
     expect(request.strictMask, isTrue);
     expect(request.outputs, ['result']);
     expect(request.inputs, {

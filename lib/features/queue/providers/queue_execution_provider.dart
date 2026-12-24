@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_ce/hive.dart' show HiveError;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../infrastructure/gateway/local_composition.dart';
 import '../../../infrastructure/platform/platform_capabilities.dart';
 import '../storage/queue_state_storage.dart';
 import '../storage/replication_queue_blob_store.dart';
@@ -519,10 +520,19 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       return;
     }
     try {
+      final rawVersion = snapshot['version'] as Map?;
+      final LocalOperationVersion? version = rawVersion == null
+          ? null
+          : (
+              model: rawVersion['model'] as String,
+              operation: rawVersion['operation'] as String,
+              revision: rawVersion['revision'] as String,
+            );
       final workflow = computer.captureQueuedWorkflow(
         snapshot['target'] as String,
-        snapshot['workflow'] as String,
+        snapshot['workflow'] as String? ?? '',
         revision: snapshot['definitionRevision'] as String?,
+        version: version,
       );
       final request = await decodeComputerQueueSnapshot(
         task.generationSnapshot!,

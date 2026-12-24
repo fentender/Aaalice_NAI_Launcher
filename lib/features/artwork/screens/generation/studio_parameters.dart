@@ -40,26 +40,16 @@ extension _StudioParameters on _StudioEditorState {
     if (!current() || saving || writing != null) return false;
     final pc = ref.read(localGenerationProvider);
     if (pc.busy || pc.hasJob) return false;
-    final choices = workflowChoices(
-      pc.models,
-      id,
-      work.operation,
-      preferred: recipe?.workflow.id ?? work.versionWorkflow(pc)?.id,
-    );
-    if (choices.isEmpty) return showUnavailableModel(page);
-    final workflow = choices.length == 1
-        ? choices.single
-        : await chooseWorkflowVersion(page, choices);
+    final choices = workflowChoices(pc.models, id, work.operation);
+    if (choices.length != 1 || choices.single.selectionError != null) {
+      return showUnavailableModel(page, choices.singleOrNull?.selectionError);
+    }
+    final workflow = choices.single;
     if (page != null && !page.mounted) return false;
-    if (workflow == null || !current() || !pc.models.contains(workflow)) {
+    if (!current() || !pc.models.contains(workflow)) {
       return false;
     }
-    final target = work.modelTarget(
-      doc,
-      pc,
-      id,
-      preferredWorkflow: workflow.id,
-    );
+    final target = work.modelTarget(doc, pc, id);
     if (target == null) return showUnavailableModel(page);
     final change = target.change;
     final nextDoc = target.reconcile(
@@ -181,7 +171,10 @@ extension _StudioParameters on _StudioEditorState {
               'target': artworkTarget(source.image.id),
               'computer': pairing,
               'model': modelId,
-              'workflow': target.workflow.id,
+              if (target.workflow.operationVersion case final version?) ...{
+                'operation': version.operation,
+                'operation_revision': version.revision,
+              },
               'definition_revision': workflowDefinitionVersion(target.workflow),
               'inputs': {
                 ...next.values,

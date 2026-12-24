@@ -304,28 +304,52 @@ class LocalGenerationController extends ChangeNotifier {
     String pairing,
     String workflow, {
     String? revision,
+    LocalOperationVersion? version,
   }) {
     if (pairingTarget != pairing || !connected) {
       throw const FormatException('队列任务需要连接入队时使用的电脑');
     }
-    final model = models
-        .where((candidate) => candidate.id == workflow)
-        .firstOrNull;
-    if (model == null) throw FormatException('工作流不可用：$workflow');
+    final LocalImageModel? model;
+    if (version != null) {
+      model = models
+          .where((candidate) => candidate.operationVersion == version)
+          .singleOrNull;
+      if (model == null) {
+        throw const FormatException('队列任务对应的模型能力已更新或不可用，请刷新后重新入队');
+      }
+    } else {
+      throw const FormatException('队列任务缺少新协议版本凭据，请刷新后重新入队');
+    }
     final binding = captureWorkflow(model);
     if (revision != null && binding.revision != revision) {
-      throw FormatException('队列工作流已变更：$workflow');
+      throw const FormatException('队列任务的模型能力约束已变更，请重新确认');
     }
     return binding;
   }
 
   void checkWorkflow(ComputerWorkflowTarget workflow) {
     _checkConnection(workflow);
-    final current = publishedWorkflow(workflow.model.id);
+    final current = _currentFor(workflow.model);
     if (current == null ||
         WorkflowDefinition.fromModel(current).revision != workflow.revision) {
-      throw FormatException('工作流已变更：${workflow.model.id}');
+      throw const FormatException('模型能力已变更，请刷新后重新确认');
     }
+  }
+
+  LocalImageModel? _currentFor(LocalImageModel model) {
+    final version = model.operationVersion;
+    if (version != null) {
+      return _connection.activeCatalog?.definitions
+          .where(
+            (item) =>
+                item.operationVersion?.model == version.model &&
+                item.operationVersion?.operation == version.operation,
+          )
+          .singleOrNull;
+    }
+    return _connection.activeCatalog?.definitions
+        .where((item) => item.id == model.id)
+        .singleOrNull;
   }
 
   /// 创作业务可查询全量发布定义，手动列表仍使用 models 的投影。
@@ -366,10 +390,10 @@ class LocalGenerationController extends ChangeNotifier {
       final valid = count == null
           ? accepted(value)
           : value is List && value.length == count && value.every(accepted);
-      if (!valid) throw FormatException('工作流参数不兼容：$key');
+      if (!valid) throw FormatException('当前模型操作不接受参数 $key 的值');
     }
     if (!manual.outputs.every(definition.outputs.containsKey)) {
-      throw FormatException('工作流输出已变更：${request.workflow}');
+      throw const FormatException('此模型操作已不支持选定的输出，请重新选择');
     }
     return manual;
   }
@@ -380,18 +404,28 @@ class LocalGenerationController extends ChangeNotifier {
     LocalConditions conditions = const LocalConditions(),
   }) async {
     final catalog = await workflow._api.models();
-    final current = catalog
-        .where((model) => model.id == workflow.model.id)
-        .firstOrNull;
+    final expected = workflow.model.operationVersion;
+    final current = expected == null
+        ? null
+        : catalog
+              .where(
+                (model) =>
+                    model.operationVersion?.model == expected.model &&
+                    model.operationVersion?.operation == expected.operation,
+              )
+              .singleOrNull;
     _checkConnection(workflow);
     if (current == null ||
         (agent && !current.agentRunnable) ||
         WorkflowDefinition.fromModel(current).revision != workflow.revision) {
-      throw FormatException('工作流已变更：${workflow.model.id}');
+      throw const FormatException('模型能力已变更，请刷新后重新确认');
+    }
+    if (current.selectionError case final error?) {
+      throw FormatException(error);
     }
     _validateComposition(
       current,
-      current.operationVersion,
+      expected,
       conditions,
       catalog,
       agent: agent,
@@ -405,8 +439,7 @@ class LocalGenerationController extends ChangeNotifier {
     Iterable<LocalImageModel> catalog, {
     required bool agent,
   }) {
-    if (model.operationVersion != version &&
-        (version != null || !conditions.isEmpty)) {
+    if (version == null || model.operationVersion != version) {
       throw const FormatException('模型操作版本已更新或不可用，请刷新模型能力');
     }
     final conflict =
@@ -422,8 +455,9 @@ class LocalGenerationController extends ChangeNotifier {
     LocalImageOrigin? origin,
   }) {
     checkWorkflow(workflow);
-    if (request.workflow != workflow.model.id) {
-      throw const FormatException('生成请求与工作流身份不一致');
+    if (request.version == null ||
+        request.version != workflow.model.operationVersion) {
+      throw const FormatException('生成请求与模型能力版本不一致');
     }
     final canvas = workflow.model.canvas;
     return PreparedComputerGeneration._(

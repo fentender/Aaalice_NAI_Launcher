@@ -20,7 +20,7 @@ void main() {
     expect(prompt, contains('E:/exports'));
     expect(prompt, contains('CURRENT_SKILL'));
     expect(prompt, contains('Web access is disabled'));
-    expect(prompt, contains('list_local_generation_workflows'));
+    expect(prompt, contains('list_local_generation_capabilities'));
     expect(prompt, contains('application permission gate is authoritative'));
   });
 

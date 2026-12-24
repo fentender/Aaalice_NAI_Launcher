@@ -208,7 +208,8 @@ class _ImageOperationState extends ConsumerState<_ImageOperation> {
       current: current,
       describe: () => {
         'source': source.id,
-        'workflow': model?.id,
+        'model': model?.canvas?.model,
+        'operation': operation,
         'parameters': parameters?.values,
       },
       parameters: () => parameters,

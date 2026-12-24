@@ -179,7 +179,10 @@ final class ComputerAgentJobs {
         }
         if (candidates.isNotEmpty) {
           data['candidates'] = candidates;
-          if (!data.containsKey('receipt') && result.containsKey('workflow')) {
+          final hasIdentity =
+              (result['model_id'] is String && result['operation'] is String) ||
+              result.containsKey('workflow');
+          if (!data.containsKey('receipt') && hasIdentity) {
             data['receipt'] = LocalGenerationReceipt.fromJson({
               ...result,
               if (source != null) 'upscaleSource': source,

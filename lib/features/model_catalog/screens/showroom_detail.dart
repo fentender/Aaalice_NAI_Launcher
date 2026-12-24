@@ -257,9 +257,13 @@ extension _ModelPages on _ShowroomState {
   Widget? recipeButton(BuildContext viewer, ShowroomModel model, Map sample) {
     final inputs = sample['inputs'] as Map?;
     if (inputs == null || inputs.isEmpty) return null;
-    final workflow = model.workflows
-        .where((w) => w.id == sample['workflow'])
-        .firstOrNull;
+    final workflow = model.workflows.where((w) {
+      if (sample['model_id'] is String && sample['operation'] is String) {
+        return w.canvas?.model == sample['model_id'] &&
+            w.canvas?.operation == sample['operation'];
+      }
+      return sample['workflow'] != null && w.id == sample['workflow'];
+    }).firstOrNull;
     if (workflow == null) return null;
     final recipe = DisplayRecipe(workflow, Map<String, Object>.from(inputs));
     final l = context.l10n;
@@ -527,7 +531,15 @@ extension _ModelPages on _ShowroomState {
             style: TextStyle(color: colors.onSurfaceVariant),
           ),
         for (final model in m.workflows) ...[
-          section(model.name),
+          section(switch (model.canvas?.operation ?? model.composition?.operation) {
+            'txt2img' => l.studio_labels.split(',')[0],
+            'img2img' => l.studio_labels.split(',')[1],
+            'inpaint' => l.studio_labels.split(',')[2],
+            'upscale' => l.studio_labels.split(',')[3],
+            'img2video' => l.registry_imageToVideo,
+            final op? => op,
+            null => model.canvas?.name ?? m.name,
+          }),
           if (model.description.isNotEmpty)
             Text(
               model.description.replaceFirst(RegExp(r'^底模 .*?\n'), ''),

@@ -402,11 +402,7 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
   ) =>
       workflow.mode == ImageWorkflowMode.base ||
           workflow.mode == ImageWorkflowMode.inpaint
-      ? referenceLimit(
-          pc,
-          pc.canvas.selection,
-          preferred: pc.canvas.canvasDraft('img2img')?.model.id,
-        )
+      ? referenceLimit(pc, pc.canvas.selection)
       : 0;
 
   Future<void> reference() async {

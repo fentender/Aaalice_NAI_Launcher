@@ -220,11 +220,17 @@ abstract final class ReplicationTaskGenerationSnapshot {
         if (computer == null) {
           throw const FormatException('Invalid computer workflow snapshot');
         }
+        final version = computer['version'] as Map?;
         return {
           'schema_version': snapshot['schemaVersion'],
           'index_valid': true,
           'images_verified': false,
-          'workflow': computer['workflow'],
+          if (version != null) ...{
+            'model_id': version['model'],
+            'operation': version['operation'],
+            'revision': version['revision'],
+          } else if (computer['workflow'] != null)
+            'workflow': computer['workflow'],
           'input_count': (computer['inputs'] as Map).length,
           'output_count': (computer['outputs'] as List).length,
           'media_count':
