@@ -163,15 +163,19 @@ class CreationStatus extends ConsumerWidget {
     final state = ref.watch(agentChatNotifierProvider);
     final chat = ref.read(agentChatNotifierProvider.notifier);
     if (!chat.viewingTarget(target)) return const SizedBox.shrink();
-    final last = state.messages.whereType<AssistantMessage>().lastOrNull;
-    final busy = state.status == AgentChatRunStatus.running;
+    final related = chat.hasOperationForTarget(target);
+    final last = related
+        ? state.messages.whereType<AssistantMessage>().lastOrNull
+        : null;
+    final busy = related && state.status == AgentChatRunStatus.running;
     final needsInput =
-        state.approvalRequest != null || state.questionRequest != null;
+        related &&
+        (state.approvalRequest != null || state.questionRequest != null);
     final text = needsInput
         ? context.l10n.common_confirm
         : busy
         ? message
-        : state.error.isNotEmpty
+        : related && state.error.isNotEmpty
         ? state.error
         : last?.text.trim() ?? message;
     return Column(

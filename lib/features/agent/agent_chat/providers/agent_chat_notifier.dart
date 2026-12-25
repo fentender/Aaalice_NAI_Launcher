@@ -59,7 +59,6 @@ import '../../../queue/agent_chat/services/queue_toolbox.dart';
 import '../services/agent_tool_permission_controller.dart';
 import '../services/agent_tool_registry_builder.dart';
 import '../services/agent_user_question_controller.dart';
-import 'agent_chat_session_view.dart';
 import 'agent_chat_state.dart';
 import 'agent_chat_composer_images.dart';
 import '../models/pending_agent_chat_image.dart';
@@ -403,9 +402,9 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
   CreationCommand? _creationCommand;
   bool _artworkConversation = false;
   ({String target, CreationCommand? Function() create})? _artworkBinding;
-  // 目标映射只在本次运行有效。会话与未发消息仍由原会话控制器保存。
-  final _sessionTargets = <String, String?>{};
-  bool _changingTarget = false;
+  // 操作目标属于当前工作区，聊天记录和未发草稿独立归当前会话所有。
+  String? _activeTarget;
+  ({String sessionId, String? target})? _lastOperationScope;
 
   List<AgentTool> _buildTools() {
     final chatSettings =
@@ -1111,32 +1110,23 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     return _draftController.resolveResourcePreview(reference);
   }
 
-  String? get activeTarget => _sessionTargets[state.activeSessionId];
+  String? get activeTarget => _activeTarget;
 
   bool Function() captureComposerRoute() {
     final route = _resolveRoute();
     return () => ref.mounted && _resolveRoute() == route;
   }
 
-  bool hasComposerDraftForTarget(String target) {
-    final session = activeTarget == target
-        ? state.activeSessionId
-        : _sessionTargets.entries
-              .where((entry) => entry.value == target)
-              .lastOrNull
-              ?.key;
-    if (session == null || session.isEmpty) return false;
-    if (ref.read(agentChatComposerImagesProvider)[session]?.isNotEmpty ==
-        true) {
-      return true;
-    }
-    if (session == state.activeSessionId) {
-      return state.composerText.trim().isNotEmpty ||
-          state.pendingResources.isNotEmpty;
-    }
-    return _draftController.readComposerText(session).trim().isNotEmpty ||
-        _draftController.hasResourceDraft(session);
-  }
+  bool get hasComposerDraft =>
+      state.composerText.trim().isNotEmpty ||
+      state.pendingResources.isNotEmpty ||
+      ref
+              .read(agentChatComposerImagesProvider)[state.activeSessionId]
+              ?.isNotEmpty ==
+          true;
+
+  bool hasComposerDraftForTarget(String target) =>
+      activeTarget == target && hasComposerDraft;
 
   Future<void> consumeComposerDraft(
     String session,
@@ -1159,60 +1149,27 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
   ) {
     final binding = _artworkBinding = (target: target, create: create);
     return () {
-      if (_artworkBinding == binding) clearArtworkBinding();
+      if (_artworkBinding == binding) _artworkBinding = null;
     };
-  }
-
-  void clearArtworkBinding() => _artworkBinding = null;
-
-  List<AgentChatSessionSummary> get sessionsForActiveTarget {
-    final target = activeTarget;
-    return state.sessions
-        .where((session) => _sessionTargets[session.id] == target)
-        .toList(growable: false);
   }
 
   bool viewingTarget(String? target) =>
       state.activeSessionId.isEmpty || activeTarget == target;
 
-  Future<bool> activateTarget(String? target, {bool fresh = false}) async {
+  bool hasOperationForTarget(String target) =>
+      _lastOperationScope == (sessionId: state.activeSessionId, target: target);
+
+  Future<bool> activateTarget(String? target) async {
     if (!state.initialized) await ensureInitialized();
-    if (!ref.mounted || _changingTarget || state.sessionTransitioning) {
+    if (!ref.mounted || state.sessionTransitioning) {
       return false;
     }
-    final active = state.activeSessionId;
-    if (active.isEmpty) return !fresh;
-    _sessionTargets.removeWhere(
-      (id, _) => !state.sessions.any((s) => s.id == id),
-    );
-    final previous = _sessionTargets.remove(active);
-    _sessionTargets[active] = previous;
-    if (!fresh && viewingTarget(target)) return true;
-    if (!canManageAgentChatSessions(state)) return false;
-    _changingTarget = true;
-    try {
-      final existing = fresh
-          ? null
-          : _sessionTargets.entries
-                .where((entry) => entry.value == target)
-                .lastOrNull
-                ?.key;
-      if (existing == null) {
-        await newSession();
-      } else {
-        await switchSession(existing);
-      }
-      if (!ref.mounted ||
-          state.activeSessionId == active ||
-          existing != null && existing != state.activeSessionId) {
-        return false;
-      }
-      _sessionTargets[state.activeSessionId] = target;
-      state = state.copyWith();
-      return true;
-    } finally {
-      _changingTarget = false;
-    }
+    if (activeTarget == target) return true;
+    if (_runActive) return false;
+    _activeTarget = target;
+    _artworkBinding = null;
+    state = state.copyWith();
+    return true;
   }
 
   Future<void> newSession() async {
@@ -1220,12 +1177,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     await _pendingThinking[_sessionController.session];
     final route = _routeCache;
     final inheritedThinkingLevel = state.thinkingLevel;
-    final target = activeTarget;
     await _sessionController.newSession();
-    if (!_changingTarget && target != null) {
-      _sessionTargets[state.activeSessionId] = target;
-      state = state.copyWith();
-    }
     _refreshRoute();
     final next = _routeCache;
     if (inheritedThinkingLevel == null ||
@@ -1269,18 +1221,10 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     return _sessionController.loadEarlierHistory();
   }
 
-  /// 删除当前会话后，打开同一目标的最近会话，没有则在该目标下新建。
+  /// 删除当前会话后打开最近的剩余会话，列表为空时才新建。
   Future<void> deleteSession(String sessionId) async {
     await ensureInitialized();
-    final target = activeTarget;
-    await _sessionController.deleteSession(
-      sessionId,
-      canActivate: (id) => _sessionTargets[id] == target,
-      onCreated: (id) => _sessionTargets[id] = target,
-    );
-    if (sessionId != state.activeSessionId &&
-        !state.sessions.any((session) => session.id == sessionId)) {
-      _sessionTargets.remove(sessionId);
+    if (await _sessionController.deleteSession(sessionId)) {
       ref
           .read(agentChatComposerImagesProvider.notifier)
           .setImages(sessionId, const []);
@@ -1440,11 +1384,13 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       throw CreationImageError.vision;
     }
     final session = state.activeSessionId;
+    final target = activeTarget;
     // 图片解码、排队、读取服务配置期间，用户都可能更换会话或编辑目标。
     bool current() =>
         ref.mounted &&
         !state.sessionTransitioning &&
         state.activeSessionId == session &&
+        activeTarget == target &&
         _resolveRoute() == route &&
         command.available;
     final images = await creationImages(command.references);
@@ -1485,10 +1431,11 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     bool followUp = false,
     Future<void> Function()? onAccepted,
   }) async {
-    if (_changingTarget || state.sessionTransitioning) {
+    if (state.sessionTransitioning) {
       return false;
     }
     final initialSession = state.activeSessionId;
+    final target = activeTarget;
     await ensureInitialized();
     final dispatchSessionId = state.activeSessionId;
     if (initialSession.isNotEmpty && initialSession != dispatchSessionId) {
@@ -1504,13 +1451,12 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
 
     try {
       await previousDispatch;
-      if (_changingTarget ||
-          state.sessionTransitioning ||
+      if (state.sessionTransitioning ||
           state.activeSessionId != dispatchSessionId ||
+          activeTarget != target ||
           imageTargetCurrent?.call() == false) {
         return false;
       }
-      final target = activeTarget;
       final artwork = isArtworkTarget(target);
       if (creation != null &&
           (_runActive ||
@@ -1522,9 +1468,9 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       if (!await validatePendingResourcesForSend()) return false;
       await _pendingThinking[_sessionController.session];
       if (creation != null && !creation.available) return false;
-      if (_changingTarget ||
-          state.sessionTransitioning ||
+      if (state.sessionTransitioning ||
           state.activeSessionId != dispatchSessionId ||
+          activeTarget != target ||
           imageTargetCurrent?.call() == false) {
         return false;
       }
@@ -1552,7 +1498,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       final creationContext =
           command?.contextPrefix ??
           (artwork && creation == null && !_runActive
-              ? 'This conversation is about ${target!}. The artwork editor is '
+              ? 'The current request targets ${target!}. The artwork editor is '
                     'unavailable. Ask the user to reopen the same artwork for edits.'
               : null);
       final promptMessage =
@@ -1588,6 +1534,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       }
 
       ownsRun = true;
+      _lastOperationScope = (sessionId: dispatchSessionId, target: target);
       _creationCommand = command;
       _artworkConversation = artwork && creation == null;
       _preparingRun = true;

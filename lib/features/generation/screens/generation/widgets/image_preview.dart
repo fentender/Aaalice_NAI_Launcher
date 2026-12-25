@@ -3,6 +3,7 @@ import '../../../../../design_system/components/card_selection_scope.dart';
 import '../../../../library/widgets/image_card/image_card_batch_scope.dart';
 import '../../../../library/widgets/image_card/image_card_context_menu.dart';
 import '../../../../artwork/screens/generation/studio_dock.dart';
+import '../../../../artwork/screens/generation/artwork_viewport.dart';
 import '../../../../library/widgets/bulk_action_bar.dart';
 import '../../../../library/services/generated_image_file_link.dart';
 import '../../../../../app/composition/workflows/generation_image_batch_actions.dart';
@@ -122,10 +123,12 @@ class ImagePreviewWidget extends ConsumerStatefulWidget {
   const ImagePreviewWidget({
     super.key,
     this.immersive = false,
+    this.previewOnly = false,
     this.canvas = false,
     this.openChat,
   });
   final bool immersive;
+  final bool previewOnly;
   final bool canvas;
   final VoidCallback? openChat;
 
@@ -211,7 +214,7 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
           )
         : null;
     final images = panelImages.displayImages;
-    final overview = identical(_overview, images);
+    final overview = !widget.previewOnly && identical(_overview, images);
     final shown = overview
         ? null
         : selected ??
@@ -226,6 +229,18 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
           ),
         );
 
+    if (widget.previewOnly) {
+      if (previewVisible && shown != null) return CanvasAgentPreview(shown);
+      // 保留空画布、流式预览和错误反馈，不挂载图片的手动操作和批选快捷键。
+      return Consumer(
+        builder: (context, ref, _) => _buildContent(
+          context,
+          ref,
+          ref.watch(imageGenerationNotifierProvider),
+          theme,
+        ),
+      );
+    }
     final actions =
         previewVisible &&
             !selection.isActive &&
@@ -675,6 +690,7 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
     WidgetRef ref,
   ) {
     final offline =
+        !widget.previewOnly &&
         canvas &&
         ref.watch(
           localGenerationProvider.select(
@@ -962,7 +978,8 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
     final isFailedSnapshot = image.isFailedStreamSnapshot;
     final transparencyStyle = ref.watch(previewTransparencyNotifierProvider);
     final cardSelection = ref.watch(generationImageCardSelectionProvider);
-    final canSelect = image.canBulkSelect && !comparisonEnabled;
+    final canSelect =
+        !widget.previewOnly && image.canBulkSelect && !comparisonEnabled;
 
     final card = SelectableImageCard(
       menuAnchor: canvas && !showIndex ? _menu : null,
@@ -999,7 +1016,7 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
       selectionMode: cardSelection.isActive,
       isSelected: cardSelection.isSelected(image.id),
       allowRepeatedModifierTaps: true,
-      onSelectionChanged: image.canBulkSelect
+      onSelectionChanged: canSelect
           ? (selected) {
               final selection = ref.read(
                 generationImageCardSelectionProvider.notifier,

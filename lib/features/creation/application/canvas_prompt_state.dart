@@ -233,12 +233,13 @@ class CanvasPromptNotifier extends Notifier<CanvasPromptSnapshot> {
   StudioDraft? randomUndoFor(StudioDraft draft) =>
       _randomEdit?.after == draft ? _randomEdit?.before : null;
 
-  /// 面板、骰子和抽卡共用画布选库。未选库时使用生成页的全局配方。
+  /// 优先使用画布词库，首次抽词时可由入口指定默认词库。
   Future<String?> drawRandom({
     int field = 0,
     int? group,
     int? seed,
     String? model,
+    String? defaultLibrary,
     bool Function()? current,
     void Function()? onCommitted,
   }) async {
@@ -248,6 +249,7 @@ class CanvasPromptNotifier extends Notifier<CanvasPromptSnapshot> {
       group: group,
       seed: seed,
       model: model,
+      defaultLibrary: defaultLibrary,
       current: current,
     );
     if (draft == null ||
@@ -262,7 +264,11 @@ class CanvasPromptNotifier extends Notifier<CanvasPromptSnapshot> {
         applied == baseline.published[field]) {
       return null;
     }
-    _randomEdit = (before: baseline.draft, after: draft);
+    // 首次成功抽词才绑定词库，撤销标签时保留这次使用的词库。
+    final before = baseline.draft.libraryId == null && draft.library != null
+        ? baseline.draft.useLibrary(draft.library!)
+        : baseline.draft;
+    _randomEdit = (before: before, after: draft);
     onCommitted?.call();
     return applied;
   }
@@ -273,6 +279,7 @@ class CanvasPromptNotifier extends Notifier<CanvasPromptSnapshot> {
     int? group,
     int? seed,
     String? model,
+    String? defaultLibrary,
     bool Function()? current,
   }) async {
     if (!ref.read(randomPromptToolsVisibilityProvider)) return null;
@@ -286,7 +293,7 @@ class CanvasPromptNotifier extends Notifier<CanvasPromptSnapshot> {
     if (!ref.mounted) return null;
     final hidden = terms.hidden;
 
-    final recipe = draft.libraryId;
+    final recipe = draft.libraryId ?? defaultLibrary;
     final StudioLibrary? library;
     final StudioDraft drawSource;
     final List<String> tags;

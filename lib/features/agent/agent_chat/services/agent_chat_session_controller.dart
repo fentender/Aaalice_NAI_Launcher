@@ -9,8 +9,7 @@ import '../../agent/harness/harness_messages.dart';
 import '../../agent/harness/session/session.dart';
 import '../../agent/harness/session/session_context.dart';
 import '../../agent/harness/session/session_jsonl.dart';
-import '../../agent/harness/session/session_types.dart'
-    as session_types;
+import '../../agent/harness/session/session_types.dart' as session_types;
 import '../../agent/resources/agent_chat_resource_reference.dart';
 import '../../agent/resources/agent_chat_resource_reference_codec.dart';
 import '../../../../core/constants/storage_keys.dart';
@@ -42,7 +41,6 @@ class AgentChatRewindCheckpoint {
 }
 
 class AgentChatSessionController {
-  static const sessionSummaryLimit = 100;
   // The durable session and Agent context remain complete. The UI restores a
   // bounded window and prepends further pages on demand so a large JSONL does
   // not become one synchronous transcript projection/frame.
@@ -111,27 +109,21 @@ class AgentChatSessionController {
       _openOperation?.intent.kind == session_types.RunIntentKind.run;
 
   Future<void> restoreLastSession() async {
-    final sessions = await listSessions();
-    final savedId = _localStorage.getSetting<String>(
-      StorageKeys.agentChatActiveSession,
-    );
-    final target = sessions.any((item) => item.metadata.id == savedId)
-        ? savedId!
-        : sessions.isNotEmpty
-        ? sessions.first.metadata.id
-        : '';
-    if (target.isEmpty) {
+    final sessions = await _repository.list();
+    if (sessions.isEmpty) {
       await _createAndActivateSession();
       return;
     }
-    await activateSession(target);
+    final savedId = _localStorage.getSetting<String>(
+      StorageKeys.agentChatActiveSession,
+    );
+    final selected = sessions.where((item) => item.id == savedId).firstOrNull;
+    await _activateSession(await _repository.open(selected ?? sessions.first));
   }
 
   Future<List<AgentChatSessionSummary>> listSessions() async {
     try {
-      return (await _summaryCache.list())
-          .take(sessionSummaryLimit)
-          .toList(growable: false);
+      return await _summaryCache.list();
     } catch (error) {
       AppLogger.w('list sessions failed: $error', 'AgentChat');
       return const [];
@@ -139,15 +131,21 @@ class AgentChatSessionController {
   }
 
   Future<void> activateSession(String sessionId) async {
-    await agent?.waitForIdle();
     final metadata = (await _repository.list())
         .where((item) => item.id == sessionId)
         .firstOrNull;
-    final nextSession = metadata == null
-        ? await _repository.create(
-            session_types.SessionCreateOptions(id: sessionId),
-          )
-        : await _repository.open(metadata);
+    if (metadata == null) {
+      throw session_types.SessionError(
+        session_types.SessionErrorCode.notFound,
+        'Session not found: $sessionId',
+      );
+    }
+    await _activateSession(await _repository.open(metadata));
+  }
+
+  Future<void> _activateSession(Session nextSession) async {
+    await agent?.waitForIdle();
+    final sessionId = (await nextSession.getMetadata()).id;
     final suspendedOperations = await nextSession.findOpenOperations(
       'main',
       limit: 2,
@@ -695,9 +693,7 @@ class AgentChatSessionController {
   }
 
   Future<void> _createAndActivateSession() async {
-    final created = await _repository.create();
-    final metadata = await created.getMetadata();
-    await activateSession(metadata.id);
+    await _activateSession(await _repository.create());
   }
 
   Future<T> _mutateOperation<T>(Future<T> Function() action) async {
@@ -861,33 +857,24 @@ class AgentChatSessionController {
     await _draftController.refreshPendingResourceAvailability();
   }
 
-  Future<void> deleteSession(
-    String sessionId, {
-    bool Function(String id)? canActivate,
-    void Function(String id)? onCreated,
-  }) {
-    if (sessionId.isEmpty) return Future.value();
+  Future<bool> deleteSession(String sessionId) async {
+    if (sessionId.isEmpty) return false;
     final deletesActive = sessionId == _readState().activeSessionId;
-    return _runTransition(() async {
-      _repository.deleteById(sessionId);
+    var deleted = false;
+    await _runTransition(() async {
+      final sessions = await _repository.list();
+      final target = sessions.where((item) => item.id == sessionId).firstOrNull;
+      if (target == null) return;
+      await _repository.delete(target);
       await _draftController.deleteSession(sessionId);
       if (!deletesActive) {
         _writeState(_readState().copyWith(sessions: await listSessions()));
-        return;
-      }
-      final remaining = (await listSessions())
-          .where(
-            (item) =>
-                item.id != sessionId && (canActivate?.call(item.id) ?? true),
-          )
-          .firstOrNull;
-      if (remaining != null) {
-        await activateSession(remaining.id);
       } else {
-        await _createAndActivateSession();
-        onCreated?.call(_readState().activeSessionId);
+        await restoreLastSession();
       }
+      deleted = true;
     }, loadsContent: deletesActive);
+    return deleted;
   }
 
   Future<void> renameSession(String sessionId, String name) {

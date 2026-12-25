@@ -52,6 +52,7 @@ import 'package:nai_launcher/features/generation/providers/image_generation_prov
 import 'package:nai_launcher/features/model_catalog/screens/model_showroom.dart';
 import '../../../helpers/memory_local_storage.dart';
 import '../../../helpers/approve_agent_tool.dart';
+import '../../../helpers/artwork_chat_capture.dart';
 import '../../../helpers/image_generation_test_environment.dart'
     show FixtureComputerConnection;
 
@@ -721,6 +722,7 @@ void main() {
   });
 
   testWidgets('无回执图从展厅或助手选型只保存来源版本，切版后旧指令失效，放弃后恢复未知', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
@@ -774,13 +776,13 @@ void main() {
     }
 
     Future<CreationCommand> send(String text) async {
-      final input = find.descendant(
-        of: find.byKey(const ValueKey('studio-instruction')),
-        matching: find.byType(TextField),
+      await tap(find.byKey(const ValueKey('generation-assistant-action')));
+      await tester.enterText(
+        find.byKey(const ValueKey('agent-chat-input')),
+        text,
       );
-      await tester.enterText(input, text);
-      await tap(find.byKey(const ValueKey('creation-send')));
-      await tester.pumpAndSettle();
+      await tap(find.byKey(const ValueKey('agent-chat-send')));
+      await tap(find.byKey(const ValueKey('generation-manual-action')));
       return (container.read(agentChatNotifierProvider.notifier) as _ModelAgent)
           .command!;
     }
@@ -1338,11 +1340,13 @@ void main() {
   });
 }
 
-class _ModelAgent extends AgentChatNotifier {
-  CreationCommand? command;
+class _ModelAgent extends AgentChatNotifier with ArtworkChatCapture {
   @override
-  AgentChatState build() =>
-      const AgentChatState(initialized: true, routeReady: true);
+  AgentChatState build() => const AgentChatState(
+    initialized: true,
+    routeReady: true,
+    activeSessionId: 'artwork-session',
+  );
   @override
   Future<void> ensureInitialized() async {}
   @override

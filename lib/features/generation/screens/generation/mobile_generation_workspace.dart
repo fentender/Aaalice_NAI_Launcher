@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../design_system/theme/theme_extension.dart';
 import '../../../../shared/widgets/common/keyboard_dismiss_region.dart';
-import 'mobile_generation_controller.dart';
+import '../../../artwork/screens/generation/studio_canvas_modes.dart';
 import '../../../artwork/screens/generation/studio_dock.dart';
-import '../../../artwork/screens/generation/studio_canvas_layout.dart';
 import '../../../artwork/screens/generation/studio_editor.dart';
+import '../../../prompt/screens/generation/widgets/prompt_input_coordinator.dart';
+import '../../../prompt/screens/generation/widgets/prompt_input_controller.dart';
+import 'mobile_generation_controller.dart';
 import 'mobile_generation_gestures.dart';
 import 'mobile_generation_view_data.dart';
 import 'widgets/image_preview.dart';
-import '../../../prompt/screens/generation/widgets/prompt_input_coordinator.dart';
-import '../../../prompt/screens/generation/widgets/prompt_input_controller.dart';
 
 export '../../../artwork/screens/generation/studio_canvas_task_status.dart'
     show MobileGenerationProgressBar;
@@ -38,8 +37,9 @@ class MobileGenerationWorkspace extends ConsumerStatefulWidget {
 class _MobileGenerationWorkspaceState
     extends ConsumerState<MobileGenerationWorkspace> {
   late final PromptInputCoordinator _coordinator;
-  final GlobalKey _collapsedPromptLauncherKey = GlobalKey();
+  final GlobalKey _controlsKey = GlobalKey();
   final GlobalKey _previewKey = GlobalKey();
+  bool _chatOpened = false;
 
   @override
   void initState() {
@@ -81,108 +81,69 @@ class _MobileGenerationWorkspaceState
   Widget buildWorkspace(Widget? panel) {
     final controller = widget.controller;
     final data = widget.data;
+    if (controller.agentMode) _chatOpened = true;
     return KeyboardDismissRegion(
-      child: MobileWorkspaceMotion(
-        active: !controller.agentFullScreen,
-        hiddenOffset: const Offset(0, -0.08),
-        child: TickerMode(
-          enabled: !controller.agentFullScreen,
-          child: data.isPromptMaximized
-              ? SafeArea(
-                  key: const ValueKey('maximized-prompt'),
-                  bottom: !data.keyboardVisible,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: KeyedSubtree(
-                      key: const ValueKey('generation_prompt_mobile_workbench'),
-                      child: panel!,
-                    ),
-                  ),
-                )
-              : MobileGenerationGestures(
-                  onPointerDown: (event) =>
-                      controller.handleWorkspacePointerDown(context, event),
-                  onPointerMove: controller.handleWorkspacePointerMove,
-                  onPointerUp: controller.handleWorkspacePointerUp,
-                  onPointerCancel: controller.handleWorkspacePointerCancel,
-                  onScrollNotification:
-                      controller.handleWorkspaceScrollNotification,
-                  onDragClaimNotification:
-                      controller.handleWorkspaceDragClaimNotification,
-                  pointerExclusionKeys: [_collapsedPromptLauncherKey],
-                  pointerActive: controller.workspacePointerActive,
-                  dragOffset: controller.workspaceDragFeedback,
-                  child: LayoutBuilder(
-                    key: const ValueKey('generation-workspace'),
-                    builder: (context, _) {
-                      return StudioCanvasLayout(
-                        minimumPreviewHeight:
-                            ImagePreviewWidget.minimumHeightFor,
-                        preview: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            ImagePreviewWidget(
-                              key: _previewKey,
-                              immersive: true,
-                              openChat: controller.openAgentChat,
-                            ),
-                            MobileGenerationGestureFeedback(
-                              dragOffset: controller.workspaceDragFeedback,
-                              showHint:
-                                  !data.keyboardVisible &&
-                                  controller.showGestureHint,
-                            ),
-                          ],
-                        ),
-                        composer: StudioDock(
-                          data: data,
-                          key: _collapsedPromptLauncherKey,
-                          controller: controller,
-                        ),
-                      );
-                    },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (!data.isPromptMaximized || _chatOpened)
+            Visibility(
+              visible: !data.isPromptMaximized,
+              maintainState: true,
+              child: MobileGenerationGestures(
+                onPointerDown: (event) =>
+                    controller.handleWorkspacePointerDown(context, event),
+                onPointerMove: controller.handleWorkspacePointerMove,
+                onPointerUp: controller.handleWorkspacePointerUp,
+                onPointerCancel: controller.handleWorkspacePointerCancel,
+                onScrollNotification:
+                    controller.handleWorkspaceScrollNotification,
+                onDragClaimNotification:
+                    controller.handleWorkspaceDragClaimNotification,
+                pointerExclusionKeys: [_controlsKey],
+                pointerActive: controller.workspacePointerActive,
+                dragOffset: controller.workspaceDragFeedback,
+                child: StudioCanvasModes(
+                  key: const ValueKey('generation-workspace'),
+                  controlsKey: _controlsKey,
+                  agent: controller.agentMode,
+                  keyboard: data.keyboardVisible,
+                  minimumPreviewHeight: ImagePreviewWidget.minimumHeightFor,
+                  manual: StudioDock(data: data, controller: controller),
+                  preview: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ImagePreviewWidget(
+                        key: _previewKey,
+                        immersive: true,
+                        previewOnly: controller.agentMode,
+                        openChat: controller.openAgentChat,
+                      ),
+                      MobileGenerationGestureFeedback(
+                        dragOffset: controller.workspaceDragFeedback,
+                        showHint:
+                            !controller.agentMode &&
+                            !data.keyboardVisible &&
+                            controller.showGestureHint,
+                      ),
+                    ],
                   ),
                 ),
-        ),
-      ),
-    );
-  }
-}
-
-class MobileWorkspaceMotion extends StatelessWidget {
-  const MobileWorkspaceMotion({
-    super.key,
-    required this.active,
-    required this.hiddenOffset,
-    required this.child,
-  });
-
-  final bool active;
-  final Offset hiddenOffset;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
-    final appTheme = Theme.of(context).appTheme;
-    final duration = disableAnimations
-        ? Duration.zero
-        : appTheme.normalDuration;
-    return IgnorePointer(
-      ignoring: !active,
-      child: ExcludeSemantics(
-        excluding: !active,
-        child: AnimatedSlide(
-          offset: active || disableAnimations ? Offset.zero : hiddenOffset,
-          duration: duration,
-          curve: appTheme.standardCurve,
-          child: AnimatedOpacity(
-            opacity: active ? 1 : 0,
-            duration: duration,
-            curve: appTheme.standardCurve,
-            child: child,
-          ),
-        ),
+              ),
+            ),
+          if (data.isPromptMaximized)
+            SafeArea(
+              key: const ValueKey('maximized-prompt'),
+              bottom: !data.keyboardVisible,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: KeyedSubtree(
+                  key: const ValueKey('generation_prompt_mobile_workbench'),
+                  child: panel!,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

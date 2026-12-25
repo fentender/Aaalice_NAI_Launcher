@@ -107,11 +107,11 @@ void main() {
         await gesture.up();
         await tester.pump();
 
-        expect(state.controller.agentFullScreen, isFalse);
+        expect(state.controller.agentMode, isFalse);
         expect(chat.targets, childClaimsDrag ? isEmpty : [newImageTarget]);
         chat.activation.complete();
         await tester.pump();
-        expect(state.controller.agentFullScreen, !childClaimsDrag);
+        expect(state.controller.agentMode, !childClaimsDrag);
         expect(state.controller.workspaceDragFeedback, 0);
       },
     );
@@ -326,7 +326,7 @@ class _DeferredGestureChat extends AgentChatNotifier {
   AgentChatState build() => const AgentChatState(initialized: true);
 
   @override
-  Future<bool> activateTarget(String? target, {bool fresh = false}) async {
+  Future<bool> activateTarget(String? target) async {
     targets.add(target);
     await activation.future;
     return true;

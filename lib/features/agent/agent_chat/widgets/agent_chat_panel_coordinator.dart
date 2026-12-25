@@ -14,7 +14,6 @@ import '../../../../infrastructure/platform/image_file_picker.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../core/utils/token_count_format.dart';
 import '../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
-import '../../../creation/application/canvas_model_operations.dart';
 import '../../../generation/utils/asset_protection_guard.dart';
 import 'package:nai_launcher/shared/providers/layout_state_provider.dart';
 
@@ -44,6 +43,7 @@ class AgentChatPanelCoordinator {
     required WidgetRef ref,
     required AgentChatPanelController controller,
     required bool Function() isMounted,
+    this.prepareCanvas,
     bool restoreInputFocusAfterSending = true,
   }) : _ref = ref,
        _controller = controller,
@@ -53,13 +53,12 @@ class AgentChatPanelCoordinator {
   final WidgetRef _ref;
   final AgentChatPanelController _controller;
   final bool Function() _isMounted;
+  final Future<bool> Function()? prepareCanvas;
   final bool _restoreInputFocusAfterSending;
 
   AgentChatResourceReference? _currentCanvasReference;
   bool _clipboardPasteInFlight = false;
   Object? _dispatchingDraft;
-  ValueChanged<CanvasReply?>? canvasStatus;
-  ValueChanged<CanvasCreationChange>? canvasChanged;
 
   set currentCanvasReference(AgentChatResourceReference? reference) =>
       _currentCanvasReference = reference;
@@ -133,6 +132,14 @@ class AgentChatPanelCoordinator {
   AgentChatNotifier get _notifier =>
       _ref.read(agentChatNotifierProvider.notifier);
 
+  Future<bool> _prepareTarget() async {
+    final prepare = prepareCanvas;
+    if (prepare == null) return true;
+    final session = _ref.read(agentChatNotifierProvider).activeSessionId;
+    if (!await prepare() || !_isMounted()) return false;
+    return _ref.read(agentChatNotifierProvider).activeSessionId == session;
+  }
+
   Future<void> _send(BuildContext context, {bool followUp = false}) async {
     if (_dispatchingDraft != null) return;
     final call = _dispatchingDraft = Object();
@@ -141,6 +148,7 @@ class AgentChatPanelCoordinator {
     }
 
     try {
+      if (!await _prepareTarget() || !context.mounted) return;
       await _sendDraft(context, followUp: followUp, release: release);
     } finally {
       release();
@@ -155,11 +163,13 @@ class AgentChatPanelCoordinator {
     final chat = _notifier;
     final starting = _ref.read(agentChatNotifierProvider);
     final session = starting.activeSessionId;
+    final target = chat.activeTarget;
     final draft = _controller.inputController.text;
     final images = _controller.pendingImages;
     bool sessionCurrent() =>
         _isMounted() &&
         context.mounted &&
+        chat.activeTarget == target &&
         _ref.read(agentChatNotifierProvider).activeSessionId == session;
     bool current() =>
         sessionCurrent() &&
@@ -195,10 +205,10 @@ class AgentChatPanelCoordinator {
       return;
     }
     final entryId = _controller.editingUserMessageEntryId;
-    final status = canvasStatus;
     final state = _ref.read(agentChatNotifierProvider);
     final imageCount = content.whereType<UserImageContent>().length;
-    if (chat.activeTarget == newImageTarget && imageCount != 0) {
+    if ((prepareCanvas != null || chat.activeTarget == newImageTarget) &&
+        imageCount != 0) {
       final routeCurrent = chat.captureComposerRoute();
       final approved = await AssetProtectionGuard.confirmExternalImageSend(
         context: context,
@@ -219,18 +229,18 @@ class AgentChatPanelCoordinator {
       release();
     }
 
-    if (status != null &&
-        chat.activeTarget == newImageTarget &&
+    if (target == newImageTarget &&
         !followUp &&
         entryId == null &&
         state.status != AgentChatRunStatus.running &&
         !text.startsWith('/')) {
       _controller.followLatest();
+      final replies = _ref.read(canvasAssistantRepliesProvider.notifier);
       final handled = await sendCanvasInstruction(
         _ref,
         text,
         content,
-        status: status,
+        status: (reply) => replies.setReply(session, reply),
         scopeCurrent: sessionCurrent,
         stillCurrent: () =>
             sessionCurrent() &&
@@ -241,16 +251,23 @@ class AgentChatPanelCoordinator {
                       state.pendingResources,
                     )),
         onAccepted: accept,
-        onChanged: canvasChanged,
+        onChanged: (change) => replies.setChange(session, change),
       );
       if (handled || !current()) return;
     }
     AgentChatRewindCheckpoint? checkpoint;
     if (entryId != null && entryId == _notifier.lastVisibleUserEntry?.id) {
       if (await _notifier.prepareEditedSend() && _isMounted()) {
+        if (!current()) return;
         checkpoint = await _notifier.beginEditedMessageRewind(entryId);
       }
       if (!_isMounted()) return;
+      if (!sessionCurrent()) {
+        if (checkpoint != null) {
+          await _notifier.restoreEditedMessageRewind(checkpoint);
+        }
+        return;
+      }
       if (checkpoint == null && entryId == _notifier.lastVisibleUserEntry?.id) {
         return;
       }
@@ -275,6 +292,7 @@ class AgentChatPanelCoordinator {
 
   Future<void> _pickImages(BuildContext context) async {
     final session = _ref.read(agentChatNotifierProvider).activeSessionId;
+    final target = _notifier.activeTarget;
     final result = await pickImageFiles(allowMultiple: true, withData: true);
     if (result == null || !_isMounted()) return;
     final files = <DroppedFileData>[];
@@ -295,6 +313,7 @@ class AgentChatPanelCoordinator {
       files.add(DroppedFileData(fileName: file.name, bytes: bytes));
     }
     if (!context.mounted ||
+        _notifier.activeTarget != target ||
         _ref.read(agentChatNotifierProvider).activeSessionId != session) {
       return;
     }
@@ -306,6 +325,7 @@ class AgentChatPanelCoordinator {
     if (_clipboardPasteInFlight) return false;
     _clipboardPasteInFlight = true;
     final session = _ref.read(agentChatNotifierProvider).activeSessionId;
+    final target = _notifier.activeTarget;
     try {
       final file = await _ref.read(clipboardFileReaderProvider)(
         logTag: 'AgentChatPaste',
@@ -314,6 +334,7 @@ class AgentChatPanelCoordinator {
       if (file == null) return false;
       if (_isMounted() &&
           context.mounted &&
+          _notifier.activeTarget == target &&
           _ref.read(agentChatNotifierProvider).activeSessionId == session) {
         _admitImages(context, [file]);
       }
@@ -370,6 +391,7 @@ class AgentChatPanelCoordinator {
     AgentChatResourceReference? reference,
   ) async {
     if (reference == null) return;
+    final session = _ref.read(agentChatNotifierProvider).activeSessionId;
     final unavailableMessage = context.l10n.agentChat_resourceUnavailable;
     final canvasLabel = context.l10n.agentChat_currentCanvas;
     try {
@@ -377,6 +399,11 @@ class AgentChatPanelCoordinator {
           .resolveResourcePreview(reference)
           .then((value) => value?.bytes?.isNotEmpty == true)) {
         throw StateError(unavailableMessage);
+      }
+      if (!_isMounted() ||
+          _currentCanvasReference?.resourceId != reference.resourceId ||
+          _ref.read(agentChatNotifierProvider).activeSessionId != session) {
+        return;
       }
       await _notifier.addPendingResource(
         AgentChatResourceReference(
@@ -501,6 +528,7 @@ class AgentChatPanelCoordinator {
   }
 
   Future<void> _retryLastMessage() async {
+    if (!await _prepareTarget() || !_isMounted()) return;
     _controller.followLatest();
     await _notifier.retryLastMessage();
   }

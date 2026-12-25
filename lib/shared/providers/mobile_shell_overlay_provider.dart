@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Mobile workspaces that temporarily own the full screen and hide shell chrome.
-enum MobileShellOverlay { promptEditor, agentChat }
+enum MobileShellOverlay { promptEditor, canvasConversation }
 
 class MobileShellOverlayNotifier extends Notifier<Set<MobileShellOverlay>> {
   @override

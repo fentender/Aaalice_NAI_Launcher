@@ -59,7 +59,9 @@ class AgentChatMessages extends StatelessWidget {
       return _setupHint(context, theme);
     }
     if (viewData.isEmpty) {
-      return _hero(context, theme);
+      return viewData.generationCanvas
+          ? const SizedBox.shrink()
+          : _hero(context, theme);
     }
     final lastAssistantMessageIndex = state.messages.lastIndexWhere(
       (message) =>
@@ -343,41 +345,44 @@ class AgentChatMessages extends StatelessWidget {
 
   Widget _setupHint(BuildContext context, ThemeData theme) {
     final compact = viewData.compactHeight;
+    final canvas = viewData.generationCanvas;
     return Center(
       child: SingleChildScrollView(
         padding: EdgeInsets.symmetric(
           horizontal: compact ? 20 : 28,
-          vertical: compact ? 12 : 24,
+          vertical: canvas ? 4 : (compact ? 12 : 24),
         ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: compact ? 52 : 64,
-                height: compact ? 52 : 64,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer.withValues(
-                    alpha: 0.7,
+              if (!canvas) ...[
+                Container(
+                  width: compact ? 52 : 64,
+                  height: compact ? 52 : 64,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primaryContainer.withValues(
+                      alpha: 0.7,
+                    ),
+                    borderRadius: BorderRadius.circular(compact ? 16 : 20),
                   ),
-                  borderRadius: BorderRadius.circular(compact ? 16 : 20),
+                  child: Icon(
+                    Icons.auto_awesome,
+                    size: compact ? 26 : 32,
+                    color: theme.colorScheme.onPrimaryContainer,
+                  ),
                 ),
-                child: Icon(
-                  Icons.auto_awesome,
-                  size: compact ? 26 : 32,
-                  color: theme.colorScheme.onPrimaryContainer,
+                SizedBox(height: compact ? 12 : 18),
+                Text(
+                  context.l10n.creation_ai,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-              ),
-              SizedBox(height: compact ? 12 : 18),
-              Text(
-                context.l10n.creation_ai,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
+                const SizedBox(height: 8),
+              ],
               Text(
                 context.l10n.agentChat_needSetup,
                 style: theme.textTheme.bodyMedium?.copyWith(
@@ -386,7 +391,7 @@ class AgentChatMessages extends StatelessWidget {
                 ),
                 textAlign: TextAlign.center,
               ),
-              SizedBox(height: compact ? 14 : 22),
+              SizedBox(height: canvas ? 8 : (compact ? 14 : 22)),
               FilledButton.icon(
                 key: const ValueKey('agent-chat-open-settings'),
                 onPressed: () => openAgentChatSettings(context, viewData),

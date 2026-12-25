@@ -2254,6 +2254,7 @@ class _QueueRandomPrompt extends CanvasPromptNotifier {
     int? group,
     int? seed,
     String? model,
+    String? defaultLibrary,
     bool Function()? current,
   }) async => current?.call() == false
       ? null

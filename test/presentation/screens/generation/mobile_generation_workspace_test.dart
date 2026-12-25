@@ -149,7 +149,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('画布输入框在键盘反复开合时保持焦点和中文编辑状态', (tester) async {
+  testWidgets('共用画板切到智能体后，键盘反复开合保持焦点和中文编辑状态', (tester) async {
     FlutterSecureStorage.setMockInitialValues({});
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 760);
@@ -185,7 +185,7 @@ void main() {
     expect(pc.restoringConnection, isFalse);
     expect(find.byType(MobileGenerationProgressBar), findsNothing);
     final field = find.descendant(
-      of: find.byKey(const ValueKey('canvas-assistant-input')),
+      of: find.byKey(const ValueKey('agent-chat-input')),
       matching: find.byType(EditableText),
     );
     final shortcutKeys = [
@@ -201,6 +201,12 @@ void main() {
       expect(rectFor(key).width, closeTo(first.width, .01));
       expect(rectFor(key).center.dy, closeTo(first.center.dy, 1));
     }
+    expect(field, findsNothing);
+    expect(find.byKey(const ValueKey('studio-generate')), findsOneWidget);
+    final preview = tester.state(find.byType(ImagePreviewWidget));
+    await tester.tap(find.byKey(const ValueKey('generation-assistant-action')));
+    await tester.pumpAndSettle();
+    expect(tester.state(find.byType(ImagePreviewWidget)), same(preview));
     await tester.tap(field);
     await tester.pump();
     final editor = tester.state<EditableTextState>(field);
@@ -210,7 +216,9 @@ void main() {
       composing: TextRange(start: 0, end: 3),
     );
     tester.testTextInput.updateEditingValue(value);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     for (final inset in [400.0, 0.0, 400.0]) {
+      if (inset == 0) tester.platformDispatcher.textScaleFactorTestValue = 3;
       final before = editor.widget.controller.value;
       tester.view.viewInsets = FakeViewPadding(bottom: inset);
       await tester.pumpAndSettle();
@@ -218,14 +226,23 @@ void main() {
         find.byKey(const ValueKey('generation-agent-fullscreen')),
         findsNothing,
       );
-      expect(find.byKey(const ValueKey('studio-generate')), findsOneWidget);
+      expect(find.byKey(const ValueKey('studio-generate')), findsNothing);
       expect(tester.state<EditableTextState>(field), same(editor));
+      expect(
+        find.byKey(const ValueKey('agent-chat-send')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('generation-manual-action')).hitTestable(),
+        findsOneWidget,
+      );
       expect(editor.widget.focusNode.hasFocus, isTrue);
       expect(editor.widget.controller.value, before);
       expect(before.text, value.text);
       expect(before.selection.extentOffset, 3);
       expect(before.composing, value.composing);
-      if (inset == 0) await tester.tap(field);
+      // 模拟重新唤起键盘；在三倍字号下点字段正中会主动移动光标。
+      if (inset == 0) await tester.showKeyboard(field);
     }
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -542,7 +559,7 @@ class _WorkspaceChat extends AgentChatNotifier {
 
 class _WorkspaceController extends Mock implements MobileGenerationController {
   @override
-  bool get agentFullScreen => false;
+  bool get agentMode => false;
   @override
   bool get workspacePointerActive => false;
 

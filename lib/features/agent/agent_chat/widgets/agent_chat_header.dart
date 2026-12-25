@@ -11,6 +11,7 @@ import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../../prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../settings/screens/settings/settings_screen.dart';
 import '../../../../design_system/components/workspace_panel_header.dart';
+import 'agent_chat_model_picker.dart';
 import 'agent_chat_panel_view_data.dart';
 
 class AgentChatHeader extends StatelessWidget {
@@ -18,14 +19,17 @@ class AgentChatHeader extends StatelessWidget {
     super.key,
     required this.viewData,
     required this.commands,
+    this.inputFocus,
   });
 
   final AgentChatPanelViewData viewData;
   final AgentChatPanelCommands commands;
+  final FocusNode? inputFocus;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    if (viewData.generationCanvas) return _generationCanvasHeader(context);
     final fullScreenLayout = viewData.fullScreen;
     final expand = viewData.onExpand;
     final collapseButton = _HeaderIconButton(
@@ -92,18 +96,7 @@ class AgentChatHeader extends StatelessWidget {
             tooltip: windowAction.label,
             onPressed: windowAction.onPressed,
           ),
-        _HeaderIconButton(
-          key: ValueKey(
-            fullScreenLayout
-                ? 'agent-chat-mobile-new-session'
-                : 'agent-chat-new-session',
-          ),
-          icon: Icons.add,
-          tooltip: l10n.agentChat_newChat,
-          onPressed: viewData.sessionActionsEnabled
-              ? commands.newSession
-              : null,
-        ),
+        _newSessionButton(context, mobile: fullScreenLayout),
         _moreMenu(
           context,
           l10n,
@@ -139,6 +132,43 @@ class AgentChatHeader extends StatelessWidget {
           );
     return viewData.headerWrapper?.call(chrome) ?? chrome;
   }
+
+  Widget _generationCanvasHeader(BuildContext context) => Padding(
+    key: const ValueKey('agent-chat-mobile-header'),
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    child: TextFieldTapRegion(
+      child: Row(
+        children: [
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AgentChatConfigurationControl.forPanel(
+                viewData: viewData,
+                commands: commands,
+                inputFocus: inputFocus,
+                showModelName: true,
+              ),
+            ),
+          ),
+          SizedBox(
+            width: context.interactionPolicy.minimumControlExtent,
+            child: _sessionSelector(context),
+          ),
+          _newSessionButton(context, mobile: true),
+        ],
+      ),
+    ),
+  );
+
+  Widget _newSessionButton(BuildContext context, {required bool mobile}) =>
+      _HeaderIconButton(
+        key: ValueKey(
+          mobile ? 'agent-chat-mobile-new-session' : 'agent-chat-new-session',
+        ),
+        icon: Icons.add,
+        tooltip: context.l10n.agentChat_newChat,
+        onPressed: viewData.sessionActionsEnabled ? commands.newSession : null,
+      );
 
   _WindowAction? _windowAction(AppLocalizations l10n) {
     if (viewData.onDock case final onDock?) {

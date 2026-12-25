@@ -58,7 +58,8 @@ class MobileShell extends ConsumerWidget {
         keyboardVisible ||
         coveredByRootRoute ||
         branchHasNestedRoute ||
-        shellOverlayActive ||
+        (shellOverlayActive &&
+            navigationShell.currentIndex == AppBranch.generation.index) ||
         activePanel != null;
 
     void closePanel() {

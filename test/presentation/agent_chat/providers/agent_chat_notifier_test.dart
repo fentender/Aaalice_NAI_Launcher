@@ -2174,40 +2174,28 @@ User instructions.
       expect(usage.available, isTrue);
     });
 
-    test('通用、新图、两个版本切换复用各自会话和未发草稿', () async {
+    test('切换操作目标时共用当前会话、列表和未发草稿', () async {
       final chat = container.read(provider.notifier);
-      final drafts = <String?, String>{
-        null: '如何配对电脑',
-        'generation': '雪夜街灯',
-        'artwork:A': '外套换成白色',
-        'artwork:B': '围巾换成酒红色',
-      };
-      final sessions = <String?, String>{};
-      for (final entry in drafts.entries) {
-        expect(await chat.activateTarget(entry.key), isTrue);
-        expect(container.read(provider).composerText, isEmpty);
-        sessions[entry.key] = container.read(provider).activeSessionId;
-        chat.setComposerText(entry.value);
-      }
-      expect(sessions.values.toSet(), hasLength(drafts.length));
-      for (final target in drafts.keys) {
+      final firstSession = container.read(provider).activeSessionId;
+      chat.setComposerText('如何配对电脑');
+      await chat.newSession();
+      final current = container.read(provider);
+      chat.setComposerText('雪夜街灯');
+
+      for (final target in [null, 'generation', 'artwork:A', 'artwork:B']) {
         expect(await chat.activateTarget(target), isTrue);
-        expect(container.read(provider).activeSessionId, sessions[target]);
-        expect(container.read(provider).composerText, drafts[target]);
-        expect(container.read(provider).pendingResources, isEmpty);
+        final state = container.read(provider);
+        expect(chat.activeTarget, target);
+        expect(state.activeSessionId, current.activeSessionId);
+        expect(state.sessions, current.sessions);
+        expect(state.composerText, '雪夜街灯');
       }
-      expect(await chat.activateTarget('artwork:B', fresh: true), isTrue);
-      expect(
-        container.read(provider).activeSessionId,
-        isNot(sessions['artwork:B']),
-      );
-      expect(container.read(provider).composerText, isEmpty);
-      await chat.switchSession(sessions['artwork:B']!);
+      await chat.switchSession(firstSession);
       expect(chat.activeTarget, 'artwork:B');
-      expect(container.read(provider).composerText, drafts['artwork:B']);
-      await chat.switchSession(sessions['artwork:A']!);
-      expect(chat.viewingTarget('artwork:A'), isTrue);
-      expect(container.read(provider).composerText, drafts['artwork:A']);
+      expect(container.read(provider).composerText, '如何配对电脑');
+      await chat.switchSession(current.activeSessionId);
+      expect(chat.activeTarget, 'artwork:B');
+      expect(container.read(provider).composerText, '雪夜街灯');
       expect(requests, isEmpty);
     });
 
@@ -2221,16 +2209,20 @@ User instructions.
       expect(container.read(provider).sessionTransitioning, isFalse);
     });
 
-    test('deleting the active session creates a valid replacement', () async {
+    test('删除当前会话优先打开剩余会话，仅在清空时新建', () async {
       final notifier = container.read(provider.notifier);
+      final remainingId = container.read(provider).activeSessionId;
+      await notifier.newSession();
       final deletedId = container.read(provider).activeSessionId;
 
       await notifier.deleteSession(deletedId);
+      expect(container.read(provider).activeSessionId, remainingId);
+      expect((await sessionRepo.list()).single.id, remainingId);
 
+      await notifier.deleteSession(remainingId);
       final state = container.read(provider);
-      expect(state.activeSessionId, isNot(deletedId));
-      final repo = JsonlSessionRepo(tempDir);
-      final metadata = (await repo.list()).single;
+      expect(state.activeSessionId, isNot(remainingId));
+      final metadata = (await sessionRepo.list()).single;
       expect(metadata.id, state.activeSessionId);
       final file = File(
         '${tempDir.path}${Platform.pathSeparator}agent_chat'

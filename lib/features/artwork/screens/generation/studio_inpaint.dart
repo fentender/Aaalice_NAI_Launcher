@@ -281,14 +281,18 @@ class _RetouchState extends ConsumerState<_Retouch> {
     return false;
   }
 
-  void chat() {
+  Future<void> chat() async {
+    final target = artworkTarget(image.id);
+    final chat = ref.read(agentChatNotifierProvider.notifier);
+    if (!await activateChat(ref, target) || !mounted || !widget.current()) {
+      return;
+    }
+    if (chat.activeTarget != target) return;
     _releaseArtworkChat?.call();
-    _releaseArtworkChat = ref
-        .read(agentChatNotifierProvider.notifier)
-        .bindArtworkChat(artworkTarget(image.id), () {
-          if (!mounted || !widget.current() || task != null) return null;
-          return suggestionCommand('');
-        });
+    _releaseArtworkChat = chat.bindArtworkChat(target, () {
+      if (!mounted || !widget.current() || task != null) return null;
+      return suggestionCommand('');
+    });
     openCanvasChat(context);
   }
 
@@ -314,8 +318,11 @@ class _RetouchState extends ConsumerState<_Retouch> {
     final l = context.l10n;
     setState(() => asking = true);
     try {
-      if (!await activateChat(ref, artworkTarget(image.id))) return;
+      final target = artworkTarget(image.id);
+      final chat = ref.read(agentChatNotifierProvider.notifier);
+      if (!await activateChat(ref, target)) return;
       if (!mounted ||
+          chat.activeTarget != target ||
           selectionRevision != revision ||
           prompt != original ||
           !widget.current()) {
@@ -324,7 +331,7 @@ class _RetouchState extends ConsumerState<_Retouch> {
       final state = ref.read(agentChatNotifierProvider);
       if (!state.routeReady ||
           state.status == AgentChatRunStatus.running ||
-          state.composerText.isNotEmpty) {
+          chat.hasComposerDraft) {
         AppToast.warning(
           context,
           state.routeReady ? l.studio_composer : l.studio_localOnly,

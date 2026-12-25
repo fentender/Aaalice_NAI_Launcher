@@ -19,10 +19,12 @@ class AgentChatStatus extends StatelessWidget {
     super.key,
     required this.viewData,
     required this.commands,
+    this.showComputerProgress = true,
   });
 
   final AgentChatPanelViewData viewData;
   final AgentChatPanelCommands commands;
+  final bool showComputerProgress;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +34,7 @@ class AgentChatStatus extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const AgentComputerProgress(),
+        if (showComputerProgress) const AgentComputerProgress(),
         if (state.retryStatus case final retryStatus?)
           AgentChatRetryNotice(status: retryStatus),
         if (state.error.isNotEmpty)

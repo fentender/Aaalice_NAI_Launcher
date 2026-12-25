@@ -24,6 +24,7 @@ class AgentChatPanelViewData {
     required this.onClose,
     required this.onOpenSettings,
     required this.headerWrapper,
+    this.generationCanvas = false,
     this.onExpand,
     this.onPopOut,
     this.onDock,
@@ -36,6 +37,7 @@ class AgentChatPanelViewData {
   final AgentSettingsState agentSettings;
   final WebAccessConfigState webAccess;
   final bool fullScreen;
+  final bool generationCanvas;
   final bool compactHeight;
   final double width;
   final double height;
@@ -70,6 +72,10 @@ class AgentChatPanelViewData {
       AgentChatLayoutContract.assistantMaxWidth(width);
   bool get sessionActionsEnabled => canManageAgentChatSessions(state);
   bool get controlsLocked => running || state.sessionTransitioning;
+  bool get agentSettingsInteractive =>
+      agentSettings.initialized &&
+      agentSettings.error.isEmpty &&
+      !controlsLocked;
   bool get canSend =>
       state.routeReady && state.initialized && !state.sessionTransitioning;
   bool get isEmpty =>

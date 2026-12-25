@@ -185,10 +185,11 @@ class _ImageOperationState extends ConsumerState<_ImageOperation> {
       return;
     }
     final chat = ref.read(agentChatNotifierProvider);
+    final notifier = ref.read(agentChatNotifierProvider.notifier);
     final l = context.l10n;
     if (!chat.routeReady ||
         chat.status == AgentChatRunStatus.running ||
-        chat.composerText.isNotEmpty) {
+        notifier.hasComposerDraft) {
       AppToast.warning(
         context,
         chat.routeReady ? l.studio_composer : l.studio_localOnly,
@@ -199,6 +200,7 @@ class _ImageOperationState extends ConsumerState<_ImageOperation> {
         mounted &&
         !running &&
         selection == (model, parameters, enhance, prompts.text) &&
+        notifier.activeTarget == target &&
         ref.read(agentChatNotifierProvider).activeSessionId ==
             chat.activeSessionId;
     if (!current() || goal != input.text.trim()) return;

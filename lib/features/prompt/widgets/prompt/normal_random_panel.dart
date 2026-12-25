@@ -23,6 +23,73 @@ Future<void> showNormalRandomPanel(BuildContext context, WidgetRef ref) {
   );
 }
 
+Future<void> drawNormalCanvasRandom(
+  BuildContext context,
+  WidgetRef ref, {
+  required bool Function() current,
+}) async {
+  final canvas = ref.read(canvasPromptProvider.notifier);
+  final draft = canvas.document;
+  final model = ref.read(dictionaryModelProvider);
+  await ref.read(randomPresetNotifierProvider.notifier).whenLoaded;
+  if (!context.mounted ||
+      !current() ||
+      !identical(canvas.document, draft) ||
+      ref.read(dictionaryModelProvider) != model) {
+    return;
+  }
+  final presets = ref.read(randomPresetNotifierProvider);
+  await _drawCanvasRandom(
+    context,
+    canvas,
+    (library: _libraryId(draft, presets, model), model: model),
+    current: current,
+    onCommitted: () {
+      final l = context.l10n;
+      AppToast.success(
+        context,
+        '${l.canvasRandom_title} · ${l.prompt_appliedToMainPrompt}',
+      );
+    },
+  );
+}
+
+String _libraryId(StudioDraft draft, RandomPresetState presets, String? model) {
+  final selected = presets.selectedPreset;
+  final global =
+      selected != null &&
+          (!selected.isDefault || supportsOfficialDictionary(model))
+      ? selected
+      : StudioLibrary.template;
+  return draft.libraryId ?? global.id;
+}
+
+Future<void> _drawCanvasRandom(
+  BuildContext context,
+  CanvasPromptNotifier canvas,
+  LibraryTarget target, {
+  required bool Function() current,
+  VoidCallback? onCommitted,
+  int? group,
+}) async {
+  try {
+    final result = await canvas.drawRandom(
+      group: group,
+      model: target.model,
+      defaultLibrary: target.library,
+      current: current,
+      onCommitted: onCommitted,
+    );
+    if (context.mounted && current() && result == null) {
+      AppToast.warning(context, context.l10n.canvasRandom_noDraw);
+    }
+  } on LibraryUnavailable {
+    if (context.mounted && current()) {
+      AppToast.warning(context, context.l10n.studioPicker_failed);
+    }
+  }
+}
+
 class _NormalRandomPanel extends ConsumerStatefulWidget {
   const _NormalRandomPanel(this.controller);
   final ScrollController controller;
@@ -59,35 +126,31 @@ class _NormalRandomPanelState extends ConsumerState<_NormalRandomPanel> {
   void _setAutomatic(
     bool enabled,
     StudioDraft current,
-    StudioDraft classified,
+    StudioLibrary? library,
   ) {
     if (enabled &&
         current.libraryId == null &&
-        !_canvas.commitEditorEdit(current, classified)) {
+        !_canvas.commitEditorEdit(current, current.useLibrary(library!))) {
       return;
     }
     ref.read(randomPromptModeProvider.notifier).set(enabled);
   }
 
   Future<void> _draw(
-    StudioLibrary library,
+    LibraryTarget target,
     StudioDraft current, {
     int? group,
   }) async {
     if (!identical(_canvas.document, current)) return;
-    if (current.libraryId == null &&
-        !_canvas.commitEditorEdit(current, current.useLibrary(library))) {
-      return;
-    }
     setState(() => _working = true);
     try {
-      final result = await _canvas.drawRandom(
+      await _drawCanvasRandom(
+        context,
+        _canvas,
+        target,
         group: group,
         current: () => mounted,
       );
-      if (mounted && result == null) {
-        AppToast.warning(context, context.l10n.canvasRandom_noDraw);
-      }
     } finally {
       if (mounted) setState(() => _working = false);
     }
@@ -100,15 +163,10 @@ class _NormalRandomPanelState extends ConsumerState<_NormalRandomPanel> {
     final current = ref.watch(canvasPromptProvider).draft;
     final presets = ref.watch(randomPresetNotifierProvider);
     final automatic = ref.watch(randomPromptModeProvider);
-    final selected = presets.selectedPreset;
-    final globalLibrary =
-        selected != null &&
-            (!selected.isDefault || supportsOfficialDictionary(model))
-        ? selected
-        : StudioLibrary.template;
-    final libraryId = current.libraryId ?? globalLibrary.id;
+    final libraryId = _libraryId(current, presets, model);
     final target = (library: libraryId, model: model);
     final library = ref.watch(studioLibraryProvider(target));
+    final words = library.asData?.value;
     final presetOptions = [
       for (final preset in dictionaryLibraries(presets))
         if (!preset.isDefault || supportsOfficialDictionary(model)) preset,
@@ -119,7 +177,7 @@ class _NormalRandomPanelState extends ConsumerState<_NormalRandomPanel> {
       child: ListView(
         controller: widget.controller,
         shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        padding: const EdgeInsets.all(12),
         children: [
           InputDecorator(
             decoration: InputDecoration(labelText: l.canvasRandom_library),
@@ -160,21 +218,14 @@ class _NormalRandomPanelState extends ConsumerState<_NormalRandomPanel> {
                     : () => ref.invalidate(studioLibraryProvider(target)),
               ),
             ),
-          if (library.asData?.value case final words?) ...[
-            ..._groups(words, current),
-            const Divider(),
-            SwitchListTile(
-              title: Text(l.canvasRandom_auto),
-              value: automatic,
-              onChanged: _working
-                  ? null
-                  : (enabled) => _setAutomatic(
-                      enabled,
-                      current,
-                      current.useLibrary(words),
-                    ),
-            ),
-          ],
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l.canvasRandom_auto),
+            value: automatic,
+            onChanged: _working || (!automatic && words == null)
+                ? null
+                : (enabled) => _setAutomatic(enabled, current, words),
+          ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 8,
@@ -193,17 +244,25 @@ class _NormalRandomPanelState extends ConsumerState<_NormalRandomPanel> {
                 child: ThemedButton(
                   compact: true,
                   label: Text(l.studio_shuffle),
-                  onPressed: _working ? null : _drawAll(library, current),
+                  onPressed: _working
+                      ? null
+                      : _drawAll(library, current, target),
                 ),
               ),
             ],
           ),
+          const Divider(),
+          if (words != null) ..._groups(words, current, target),
         ],
       ),
     );
   }
 
-  List<Widget> _groups(StudioLibrary library, StudioDraft current) {
+  List<Widget> _groups(
+    StudioLibrary library,
+    StudioDraft current,
+    LibraryTarget target,
+  ) {
     final l = context.l10n;
     final draft = current.useLibrary(library);
     return [
@@ -236,7 +295,7 @@ class _NormalRandomPanelState extends ConsumerState<_NormalRandomPanel> {
               icon: Icons.casino_outlined,
               tooltip: l.canvasRandom_redraw,
               onPressed: !_working && library.canDrawGroup(draft, 0, index)
-                  ? () => _draw(library, current, group: index)
+                  ? () => _draw(target, current, group: index)
                   : null,
             ),
           ],
@@ -247,6 +306,7 @@ class _NormalRandomPanelState extends ConsumerState<_NormalRandomPanel> {
   VoidCallback? _drawAll(
     AsyncValue<StudioLibrary> source,
     StudioDraft current,
+    LibraryTarget target,
   ) {
     final words = source.asData?.value;
     if (words == null) return null;
@@ -254,7 +314,7 @@ class _NormalRandomPanelState extends ConsumerState<_NormalRandomPanel> {
     return words.groups.indexed.any(
           (entry) => words.canDrawGroup(draft, 0, entry.$1),
         )
-        ? () => _draw(words, current)
+        ? () => _draw(target, current)
         : null;
   }
 }

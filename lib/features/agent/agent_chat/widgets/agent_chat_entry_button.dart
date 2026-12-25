@@ -10,15 +10,12 @@ class AgentChatEntryButton extends ConsumerWidget {
     super.key,
     required this.onPressed,
     this.labeled = false,
-    this.target,
   });
   const AgentChatEntryButton.indicator({super.key})
     : labeled = false,
-      target = null,
       onPressed = null;
 
   final bool labeled;
-  final String? target;
 
   final VoidCallback? onPressed;
 
@@ -38,15 +35,7 @@ class AgentChatEntryButton extends ConsumerWidget {
     );
     final l10n = context.l10n;
     final colors = Theme.of(context).colorScheme;
-    final active = ref.watch(
-      agentChatNotifierProvider.select((s) => s.activeSessionId),
-    );
-    final here = onPressed == null || active.isEmpty
-        ? !labeled
-        : ref.read(agentChatNotifierProvider.notifier).viewingTarget(target);
-    final status = !here
-        ? null
-        : state.question
+    final status = state.question
         ? l10n.userQuestion_waiting
         : state.approval
         ? l10n.agentChat_phaseAwaitingApproval
@@ -57,9 +46,7 @@ class AgentChatEntryButton extends ConsumerWidget {
         : state.error
         ? l10n.common_error
         : null;
-    final icon = !here
-        ? const Icon(Icons.auto_awesome)
-        : state.question
+    final icon = state.question
         ? Icon(
             Icons.help_rounded,
             key: const ValueKey('agent-chat-entry-question'),

@@ -33,6 +33,7 @@ import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_settings.
 import 'package:nai_launcher/features/prompt/autocomplete/tag_translation_lookup.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/features/agent/agent/llm_types.dart';
+import '../../../helpers/artwork_chat_capture.dart';
 import 'package:nai_launcher/features/library/services/generation_history_storage_service.dart';
 import 'package:nai_launcher/features/library/storage/generation_history_box_storage.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/creation_home.dart';
@@ -45,6 +46,7 @@ import 'package:nai_launcher/features/generation/screens/generation/widgets/crea
 import 'package:nai_launcher/features/prompt/domain/studio_draft.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/studio_editor.dart';
+import 'package:nai_launcher/features/artwork/screens/generation/artwork_viewport.dart';
 import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
 import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
 import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
@@ -504,6 +506,7 @@ void main() {
         localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
         generationHistoryStorageServiceProvider.overrideWithValue(history),
         localGenerationProvider.overrideWith(_ModeComputer.new),
+        imageGenerationNotifierProvider.overrideWith(_PreviewImages.new),
         agentChatNotifierProvider.overrideWith(_ModeAgent.new),
         shortcutConfigNotifierProvider.overrideWith(
           _FakeShortcutConfigNotifier.new,
@@ -517,9 +520,12 @@ void main() {
         container.read(agentChatNotifierProvider.notifier) as _ModeAgent;
     final editor = container.read(generationParamsNotifierProvider.notifier);
     editor.updatePrompt('black coat');
+    const systemBar = EdgeInsets.only(bottom: 24);
     await _pumpGeneration(
       tester,
       container: container,
+      padding: systemBar,
+      viewPadding: systemBar,
       locale: const Locale('zh'),
       interactionPolicy: InteractionPolicy.touchFirst,
     );
@@ -668,19 +674,40 @@ void main() {
     await tester.longPress(ratio);
     await tester.pumpAndSettle();
     expect(pc.canvas.canvasLocks, containsAll(['batch_size', 'ratio']));
-    final prompt = find.byKey(const ValueKey('canvas-assistant-input'));
+    await tap(find.byKey(const ValueKey('generation-assistant-action')));
+    expect(find.byKey(const ValueKey('creation-image-edit')), findsNothing);
+    expect(find.byKey(const ValueKey('generation-batch-second')), findsNothing);
+    expect(find.byType(ModelSwitcher), findsNothing);
+    expect(
+      find.byKey(const ValueKey('generation-history-drawer-action')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('studio-tools')), findsNothing);
+    final header = find.byKey(const ValueKey('agent-chat-mobile-header'));
+    final generationHeader = tester.getRect(header);
+    final zoomable = find.descendant(
+      of: find.byType(InteractiveViewer),
+      matching: find.byType(ArtworkViewport),
+    );
+    expect(tester.widget<ArtworkViewport>(zoomable).image.id, 'first');
+    final prompt = find.byKey(const ValueKey('agent-chat-input'));
     const pending = '把外套换成白色';
     await tester.enterText(prompt, pending);
     await tester.pumpAndSettle();
     expect(agent.command, isNull);
     FocusManager.instance.primaryFocus?.unfocus();
+    await tap(find.byKey(const ValueKey('generation-manual-action')));
     await tap(find.byKey(const ValueKey('studio-generate')));
     expect(pc.request?.inputs, queuedBefore.inputs);
     expect(agent.command, isNull);
     expect(find.text('尚未发送的内容不会用于这次生成。'), findsOneWidget);
+    // 等待草稿提示退出，避免它遮住顶部模式切换按钮。
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    await tap(find.byKey(const ValueKey('generation-assistant-action')));
     expect(tester.widget<TextField>(prompt).controller!.text, pending);
     pc.request = null;
-    await tap(find.byKey(const ValueKey('canvas-assistant-send')));
+    await tap(find.byKey(const ValueKey('agent-chat-send')));
     final command = agent.command!;
     expect(command.instruction, pending);
     final tool = command.tools().first;
@@ -723,6 +750,7 @@ void main() {
       isTrue,
     );
     expect([queued().inputs['width'], queued().inputs['height']], lockedSize);
+    await tap(find.byKey(const ValueKey('generation-manual-action')));
     await tester.longPress(count);
     await tester.longPress(ratio);
     await tester.pumpAndSettle();
@@ -750,6 +778,8 @@ void main() {
       tester,
       container: container,
       locale: const Locale('zh'),
+      padding: systemBar,
+      viewPadding: systemBar,
       home: StudioEditor(work: work, openChat: () {}),
     );
     await tester.pumpAndSettle();
@@ -811,13 +841,24 @@ void main() {
     expect(store.find(image.id)!.current, image.id);
     final before = store.find(image.id)!;
     final manual = before.revision;
-    final artworkInput = find.descendant(
-      of: find.byKey(const ValueKey('studio-instruction')),
-      matching: find.byType(TextField),
+    expect(find.byKey(const ValueKey('studio-instruction')), findsNothing);
+    expect(find.text('放大'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('generation-assistant-action')));
+    expect(
+      find.byKey(const ValueKey('generation-agent-resize')),
+      findsOneWidget,
     );
-    await tester.enterText(artworkInput, pending);
-    await tester.testTextInput.receiveAction(TextInputAction.send);
+    expect(tester.getRect(header), generationHeader);
+    expect(tester.widget<ArtworkViewport>(zoomable).image.id, 'parent');
+    expect(find.byKey(const ValueKey('studio-generate')), findsNothing);
+    expect(find.text('放大'), findsNothing);
+    expect(find.text('重绘'), findsNothing);
+    expect(find.text('版本'), findsNothing);
+    expect(find.byIcon(Icons.favorite_border), findsNothing);
+    expect(agent.activeTarget, 'artwork:parent');
+    await tester.enterText(prompt, pending);
     await tester.pumpAndSettle();
+    await tap(find.byKey(const ValueKey('generation-manual-action')));
     expect(agent.command, same(command));
     await tap(find.text('生成'));
     await tap(confirmGeneration);
@@ -826,10 +867,22 @@ void main() {
     expect(pc.request!.inputs['creation_mode'], 'fine');
     expect(pc.request!.inputs.values, isNot(contains(pending)));
     expect(agent.command, same(command));
-    expect(tester.widget<TextField>(artworkInput).controller!.text, pending);
-    await tap(find.byKey(const ValueKey('creation-send')));
+    await tap(find.byKey(const ValueKey('generation-assistant-action')));
+    expect(tester.widget<TextField>(prompt).controller!.text, pending);
+    await agent.activateTarget('generation');
+    await tester.pumpAndSettle();
+    agent.allowSwitch = false;
+    await tap(find.byKey(const ValueKey('agent-chat-send')));
+    expect(agent.activeTarget, 'generation');
+    expect(agent.command, same(command));
+    expect(agent.sentText, isNull);
+    expect(tester.widget<TextField>(prompt).controller!.text, pending);
+    agent.allowSwitch = true;
+    await tester.pump(const Duration(seconds: 3));
+    await tap(find.byKey(const ValueKey('agent-chat-send')));
+    expect(agent.activeTarget, 'artwork:parent');
     final change = agent.command!;
-    expect(change.instruction, pending);
+    expect(agent.sentText, pending);
     expect(change, isNot(same(command)));
     final commands = change.tools();
     final tags = commands.singleWhere(
@@ -891,6 +944,9 @@ void main() {
     expect(config.locks, contains('batch_size'));
     expect(config.values, isNot(contains('steps')));
     expect(config.values, isNot(contains('cfg')));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('放大'), findsOneWidget);
     await choose(mode, '快速');
     await store.append(image.id, pc.origin!.project!, pc.origin!.revision!, [
       GeneratedImage(id: 'late2', bytes: image.bytes, width: 72, height: 96),
@@ -1810,14 +1866,15 @@ void main() {
               launcher: launcher,
               preview: preview,
               expectWorkspaceOpen: () {
-                expect(controller.agentFullScreen, isFalse);
+                expect(controller.agentMode, isFalse);
                 expect(container.read(promptMaximizeNotifierProvider), isFalse);
               },
             );
           } else {
             final dock = tester.getRect(find.byType(StudioDock));
-            final assistant = tester.getRect(
+            expect(
               find.byKey(const ValueKey('canvas-assistant-input')),
+              findsNothing,
             );
             final shortcuts = tester.getRect(launcher);
             expect(
@@ -1825,7 +1882,7 @@ void main() {
               closeTo(viewport.top, 0.01),
               reason:
                   'preview=${tester.getRect(preview)} viewport=$viewport dock=$dock '
-                  'shortcuts=$shortcuts assistantInput=$assistant',
+                  'shortcuts=$shortcuts',
             );
             expect(
               tester.getBottomLeft(preview).dy,
@@ -1838,7 +1895,7 @@ void main() {
             await tester.pumpAndSettle();
             await tester.dragFrom(start, const Offset(0, -120));
             await tester.pumpAndSettle();
-            expect(controller.agentFullScreen, isTrue);
+            expect(controller.agentMode, isTrue);
             controller.closeAgentChat();
             await tester.pumpAndSettle();
             await tester.dragFrom(start, const Offset(0, 120));
@@ -2652,7 +2709,7 @@ class _PreviewImages extends ImageGenerationNotifier {
   }
 }
 
-class _ModeAgent extends _ReviewAgent {
+class _ModeAgent extends _ReviewAgent with ArtworkChatCapture {
   @override
   AgentChatState build() => const AgentChatState(
     initialized: true,
@@ -2661,19 +2718,16 @@ class _ModeAgent extends _ReviewAgent {
   );
 
   String? _target = 'generation';
-  CreationCommand? command;
+  bool allowSwitch = true;
 
   @override
   String? get activeTarget => _target;
 
   @override
-  Future<bool> activateTarget(String? target, {bool fresh = false}) async {
+  Future<bool> activateTarget(String? target) async {
+    if (!allowSwitch) return false;
     _target = target;
-    state = state.copyWith(
-      activeSessionId: target == 'generation'
-          ? 'canvas-session'
-          : 'artwork-session',
-    );
+    state = state.copyWith();
     return true;
   }
 

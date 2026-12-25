@@ -61,12 +61,7 @@ class MobileGenerationController extends ChangeNotifier
   final MobileShellOverlayNotifier shellOverlayNotifier;
   late final ProviderSubscription<bool> _promptMaximizeSubscription;
   final GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>();
-  final FocusScopeNode agentFocusScope = FocusScopeNode(
-    debugLabel: 'Mobile agent chat',
-  );
-
-  bool agentFullScreen = false;
-  bool agentHasOpened = false;
+  bool agentMode = false;
   bool showGestureHint = false;
   bool keyboardVisible = false;
   bool workspacePointerActive = false;
@@ -94,7 +89,6 @@ class MobileGenerationController extends ChangeNotifier
 
   void openPromptEditor() {
     FocusManager.instance.primaryFocus?.unfocus();
-    _setOverlay(MobileShellOverlay.agentChat, false);
     _setOverlay(MobileShellOverlay.promptEditor, true);
     unawaited(
       ref.read(promptMaximizeNotifierProvider.notifier).setMaximized(true),
@@ -110,30 +104,25 @@ class MobileGenerationController extends ChangeNotifier
   }
 
   Future<void> openAgentChat() async {
-    if (agentFullScreen ||
-        !await activateChat(ref, newImageTarget) ||
-        _disposed ||
-        agentFullScreen) {
-      return;
-    }
+    if (!await activateChat(ref, newImageTarget) || _disposed) return;
+    if (ref.read(promptMaximizeNotifierProvider)) closePromptEditor();
     FocusManager.instance.primaryFocus?.unfocus();
-    _setOverlay(MobileShellOverlay.agentChat, true);
-    agentHasOpened = true;
-    agentFullScreen = true;
+    agentMode = true;
+    _setOverlay(MobileShellOverlay.canvasConversation, true);
     notifyListeners();
   }
 
   void closeAgentChat() {
     FocusManager.instance.primaryFocus?.unfocus();
-    _setOverlay(MobileShellOverlay.agentChat, false);
-    agentFullScreen = false;
+    agentMode = false;
+    _setOverlay(MobileShellOverlay.canvasConversation, false);
     notifyListeners();
   }
 
   bool canPopRoute(MobileGenerationViewData data) =>
       !data.keyboardVisible &&
       !data.isFixedTagsOverlayVisible &&
-      !agentFullScreen &&
+      !agentMode &&
       !data.isPromptMaximized &&
       !_hasOpenDrawer &&
       !data.isSelectionMode;
@@ -148,8 +137,6 @@ class MobileGenerationController extends ChangeNotifier
             .read(layoutStateNotifierProvider.notifier)
             .setFixedTagsSidebarExpanded(false),
       );
-    } else if (agentFullScreen) {
-      handleAgentBack();
     } else if (data.isPromptMaximized) {
       closePromptEditor();
     } else if (scaffoldKey.currentState?.isDrawerOpen ?? false) {
@@ -160,13 +147,7 @@ class MobileGenerationController extends ChangeNotifier
       ref.read(generationImageCardSelectionProvider.notifier).exit();
     } else if (scaffoldKey.currentState?.isEndDrawerOpen ?? false) {
       closeHistoryDrawer();
-    }
-  }
-
-  void handleAgentBack() {
-    if (keyboardVisible) {
-      agentFocusScope.unfocus();
-    } else {
+    } else if (agentMode) {
       closeAgentChat();
     }
   }
@@ -196,7 +177,7 @@ class MobileGenerationController extends ChangeNotifier
     PointerDownEvent event,
   ) {
     return !keyboardVisible &&
-        !agentFullScreen &&
+        !agentMode &&
         !ref.read(promptMaximizeNotifierProvider) &&
         ref.read(mobileShellOverlayNotifierProvider).isEmpty &&
         (ModalRoute.of(context)?.isCurrent ?? true) &&
@@ -367,7 +348,6 @@ class MobileGenerationController extends ChangeNotifier
   @override
   void dispose() {
     _promptMaximizeSubscription.close();
-    agentFocusScope.dispose();
     _disposed = true;
     gestureHintTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);

@@ -18,6 +18,7 @@ import 'agent_chat_composer_binding.dart';
 import 'agent_chat_header.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
+import '../../../generation/screens/generation/widgets/computer_progress.dart';
 import '../../../generation/screens/generation/widgets/local_generation_panel.dart';
 import 'workspace_assistant.dart';
 import 'agent_chat_messages.dart';
@@ -29,11 +30,15 @@ import 'agent_resource_drop_region.dart';
 import 'agent_chat_status.dart';
 import 'agent_chat_question_card.dart';
 import 'creation_status.dart';
+import 'agent_chat_canvas_change_actions.dart';
 import 'agent_chat_tool_resource_preview.dart';
 
 final _agentChatViewportStoreProvider = Provider<AgentChatViewportStore>(
   (ref) => AgentChatViewportStore(),
 );
+
+/// The editor validates and binds the displayed version before each operation.
+typedef ArtworkChatTarget = ({String imageId, Future<bool> Function() prepare});
 
 /// Stable shell for the AI chat workspace.
 ///
@@ -48,6 +53,8 @@ class AgentChatPanel extends ConsumerStatefulWidget {
     this.onOpenSettings,
     this.fullScreen = false,
     this.generationCanvas = false,
+    this.artwork,
+    this.artworkStatus,
     this.onExpand,
     this.headerWrapper,
     this.onPopOut,
@@ -59,7 +66,11 @@ class AgentChatPanel extends ConsumerStatefulWidget {
   final VoidCallback? onClose;
   final VoidCallback? onOpenSettings;
   final bool fullScreen;
+
+  /// 由生成或作品画布在图片下方提供有界空间。
   final bool generationCanvas;
+  final ArtworkChatTarget? artwork;
+  final Widget? artworkStatus;
   final VoidCallback? onExpand;
   final Widget Function(Widget child)? headerWrapper;
   final VoidCallback? onPopOut;
@@ -80,15 +91,6 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
   late final AgentChatPanelController _controller;
   late final AgentChatPanelCoordinator _coordinator;
   late final AgentChatComposerBinding _composerBinding;
-  bool _showResult(String id) {
-    final image = ref.read(imageGenerationNotifierProvider).findImageById(id);
-    if (image == null || image.kind != GeneratedImageKind.completed) {
-      return false;
-    }
-    ref.read(generationPreviewSelectionProvider.notifier).select(id);
-    return true;
-  }
-
   late final AgentChatPanelCommands _commands = _coordinator.commands(context);
 
   @override
@@ -103,6 +105,7 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
       ref: ref,
       controller: _controller,
       isMounted: () => mounted,
+      prepareCanvas: widget.generationCanvas ? _prepareCanvas : null,
     );
     widget.focusRequest?.addListener(_scheduleRequestedFocus);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -148,6 +151,29 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
     super.dispose();
   }
 
+  Future<bool> _prepareCanvas() async {
+    final artwork = widget.artwork;
+    if (artwork != null) {
+      return await artwork.prepare() &&
+          mounted &&
+          widget.artwork?.imageId == artwork.imageId;
+    }
+    return ref.read(agentChatNotifierProvider.notifier).activeTarget ==
+            newImageTarget ||
+        await activateChat(ref, newImageTarget);
+  }
+
+  bool _selectCanvasResult(String id) {
+    // 作品版本由编辑器管理，其他会话图片只打开详情，不修改新图画板。
+    if (widget.artwork != null) return false;
+    final image = ref.read(imageGenerationNotifierProvider).findImageById(id);
+    if (image == null || image.kind != GeneratedImageKind.completed) {
+      return false;
+    }
+    ref.read(generationPreviewSelectionProvider.notifier).select(id);
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(agentChatNotifierProvider);
@@ -155,11 +181,18 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
     final agentSettings = ref.watch(agentSettingsProvider);
     final webAccess = ref.watch(webAccessConfigProvider);
     final chat = ref.read(agentChatNotifierProvider.notifier);
-    final target = chat.activeTarget;
-    final selectedId = target == newImageTarget
+    final canvas = widget.generationCanvas;
+    final artwork = widget.artwork;
+    final target = !canvas
+        ? chat.activeTarget
+        : artwork == null
+        ? newImageTarget
+        : artworkTarget(artwork.imageId);
+    final usesGenerationImage = target == newImageTarget;
+    final selectedId = usesGenerationImage
         ? ref.watch(generationPreviewSelectionProvider)
         : null;
-    final currentCanvasId = target == newImageTarget
+    final currentCanvasId = usesGenerationImage
         ? ref.watch(
             imageGenerationNotifierProvider.select(
               (state) => selectCurrentCanvasImageId(state, selectedId),
@@ -180,34 +213,26 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
       ..observe(state);
     _composerBinding.sync(state);
     _coordinator.currentCanvasReference = currentCanvasReference;
-    final canvas = widget.generationCanvas && target == newImageTarget;
     final session = state.activeSessionId;
-    final reply = ref.watch(
-      canvasAssistantRepliesProvider.select(
-        (replies) => replies[session]?.reply,
-      ),
-    );
-    _coordinator.canvasStatus = target != newImageTarget
-        ? null
-        : (reply) => ref
-              .read(canvasAssistantRepliesProvider.notifier)
-              .setReply(session, reply);
-    _coordinator.canvasChanged = target != newImageTarget
-        ? null
-        : (change) => ref
-              .read(canvasAssistantRepliesProvider.notifier)
-              .setChange(session, change);
+    final feedback = canvas && usesGenerationImage
+        ? ref.watch(
+            canvasAssistantRepliesProvider.select(
+              (replies) => replies[session],
+            ),
+          )
+        : null;
     final commands = _commands;
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
         final viewData = AgentChatPanelViewData(
-          state: state.copyWith(sessions: chat.sessionsForActiveTarget),
+          state: state,
           config: config,
           agentSettings: agentSettings,
           webAccess: webAccess,
           fullScreen: widget.fullScreen,
+          generationCanvas: canvas,
           compactHeight: constraints.maxHeight <= 520 || keyboardVisible,
           width: constraints.maxWidth,
           height: constraints.maxHeight,
@@ -221,6 +246,7 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
           target: target,
         );
         final useStackedLayout =
+            canvas ||
             widget.fullScreen ||
             constraints.maxWidth < 600 ||
             viewData.compactHeight;
@@ -233,7 +259,15 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
                   viewData: viewData,
                   commands: commands,
                   controller: _controller,
-                  canvasStatus: canvas ? _CanvasActivity(reply: reply) : null,
+                  canvasStatus: artwork != null
+                      ? widget.artworkStatus
+                      : canvas
+                      ? _CanvasActivity(
+                          feedback: feedback,
+                          sessionId: session,
+                          controlsLocked: viewData.controlsLocked,
+                        )
+                      : null,
                   backgroundColor:
                       widget.backgroundColor ??
                       Theme.of(context).colorScheme.surface,
@@ -253,11 +287,11 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
             _ => false,
           },
           child: SafeArea(
-            top: widget.onExpand == null,
+            top: !canvas && widget.onExpand == null,
             child: canvas
                 ? CanvasResultPreview(
-                    select: _showResult,
-                    compact: widget.onExpand != null,
+                    select: _selectCanvasResult,
+                    compact: true,
                     selectedId: currentCanvasId,
                     child: panel,
                   )
@@ -312,22 +346,42 @@ class _EmbeddedAgentChatLayout extends StatelessWidget {
 }
 
 class _CanvasActivity extends ConsumerWidget {
-  const _CanvasActivity({required this.reply});
-  final CanvasReply? reply;
+  const _CanvasActivity({
+    required this.feedback,
+    required this.sessionId,
+    required this.controlsLocked,
+  });
+
+  final CanvasAssistantFeedback? feedback;
+  final String sessionId;
+  final bool controlsLocked;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pc = ref.watch(localGenerationProvider);
-    final state = ref.watch(imageGenerationNotifierProvider);
-    final choices = reply?.candidates;
+    final progress = ref.watch(
+      imageGenerationNotifierProvider.select(
+        (state) => state.isGenerating ? state.progress : null,
+      ),
+    );
+    final choices = feedback?.reply?.candidates;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (choices != null && choices.current()) choices,
         if (pc.busy || pc.hasJob || pc.trackingAgent)
           const LocalCanvasTaskStatus()
-        else if (state.isGenerating)
-          LinearProgressIndicator(
-            value: state.progress > 0 ? state.progress : null,
+        else ...[
+          const AgentComputerProgress(),
+          if (progress != null)
+            LinearProgressIndicator(value: progress > 0 ? progress : null),
+        ],
+        if (choices != null && choices.current()) choices,
+        if (feedback?.change case final change?)
+          AgentChatCanvasChangeActions(
+            key: ObjectKey(change),
+            sessionId: sessionId,
+            change: change,
+            controlsLocked: controlsLocked,
           ),
       ],
     );
@@ -357,17 +411,25 @@ class _MobileAgentChatLayout extends StatelessWidget {
       child: InkHost(
         child: Column(
           children: [
-            AgentChatHeader(viewData: viewData, commands: commands),
-            if (!viewData.compactHeight &&
+            AgentChatHeader(
+              viewData: viewData,
+              commands: commands,
+              inputFocus: controller.inputFocus,
+            ),
+            if (!viewData.generationCanvas &&
+                !viewData.compactHeight &&
                 viewData.target == null &&
                 viewData.isEmpty)
               const _ServiceStatus(),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  // Keep decisions adjacent to the composer without allowing a
-                  // long approval or error to displace input on an IME viewport.
-                  final statusFraction = viewData.compactHeight ? 0.24 : 0.38;
+                  // 审批和错误在输入区上方独立滚动，软键盘打开时仍给输入留空间。
+                  final statusFraction = viewData.generationCanvas
+                      ? 0.4
+                      : viewData.compactHeight
+                      ? 0.24
+                      : 0.38;
                   final statusMaxHeight =
                       (constraints.maxHeight * statusFraction).clamp(
                         0.0,
@@ -402,7 +464,9 @@ class _MobileAgentChatLayout extends StatelessWidget {
                       else if (viewData.state.routeReady)
                         ConstrainedBox(
                           constraints: BoxConstraints(
-                            maxHeight: constraints.maxHeight * 0.82,
+                            maxHeight:
+                                constraints.maxHeight *
+                                (viewData.generationCanvas ? 0.58 : 0.82),
                           ),
                           child: _composer(),
                         ),
@@ -476,8 +540,12 @@ class _AgentChatStatusViewport extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          AgentChatStatus(
+            viewData: viewData,
+            commands: commands,
+            showComputerProgress: canvasStatus == null,
+          ),
           ?canvasStatus,
-          AgentChatStatus(viewData: viewData, commands: commands),
         ],
       ),
     ),

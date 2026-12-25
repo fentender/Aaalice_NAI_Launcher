@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../design_system/feedback/app_toast.dart';
 import '../../../library/widgets/image_card/card_action_buttons.dart';
@@ -56,13 +55,7 @@ class StudioDock extends ConsumerWidget {
               onEditPrompt: controller.openPromptEditor,
               showRandomTools: data.showRandomTools,
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: CanvasAssistantInput(
-                open: controller.openAgentChat,
-                prepareImageUse: () => prepareCanvasImageUse(ref),
-              ),
-            ),
+            const SizedBox(height: 8),
             CanvasParameters.action(
               busy: controlsLocked,
               action: _CanvasSubmit(controller: controller, data: data),
@@ -324,6 +317,26 @@ class CanvasContext extends ConsumerStatefulWidget {
 }
 
 class _CanvasContextState extends ConsumerState<CanvasContext> {
+  bool _drawingRandom = false;
+
+  Future<void> _drawRandom() async {
+    if (_drawingRandom) return;
+    setState(() => _drawingRandom = true);
+    try {
+      await drawNormalCanvasRandom(
+        context,
+        ref,
+        current: () {
+          if (!mounted) return false;
+          final pc = ref.read(localGenerationProvider);
+          return !pc.busy && !pc.hasJob && !pc.restoringConnection;
+        },
+      );
+    } finally {
+      if (mounted) setState(() => _drawingRandom = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -375,15 +388,6 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
             )
           : null,
     );
-    final random = CreationShortcut(
-      key: const ValueKey('canvas-shuffle'),
-      label: l.canvasRandom_title,
-      icon: const Icon(Icons.casino_outlined, size: 20),
-      onPressed: editing && widget.showRandomTools
-          ? () => showNormalRandomPanel(context, ref)
-          : null,
-    );
-
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -399,7 +403,7 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
                 onPressed: editPrompt,
               ),
               loras,
-              random,
+              _randomShortcut(editing),
             ],
           )
         else ...[
@@ -408,7 +412,16 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
             children: [
               Expanded(child: images),
               Expanded(child: loras),
-              Expanded(child: random),
+              Expanded(
+                child: CreationShortcut(
+                  key: const ValueKey('canvas-shuffle'),
+                  label: l.canvasRandom_title,
+                  icon: const Icon(Icons.casino_outlined, size: 20),
+                  onPressed: editing && widget.showRandomTools
+                      ? () => showNormalRandomPanel(context, ref)
+                      : null,
+                ),
+              ),
               if (draft?.model.postUpscaleField != null)
                 Expanded(
                   child: CreationShortcut(
@@ -455,6 +468,27 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
             child: Text(draft.strictMask ? l.studio_strict : l.studio_blend),
           ),
       ],
+    );
+  }
+
+  Widget _randomShortcut(bool editing) {
+    final l = context.l10n;
+    final automatic =
+        widget.showRandomTools && ref.watch(randomPromptModeProvider);
+    return CreationShortcut(
+      key: const ValueKey('canvas-shuffle'),
+      label: automatic
+          ? '${l.canvasRandom_title} · ${l.canvasRandom_auto} · ${l.common_enabled}'
+          : l.canvasRandom_title,
+      shortLabel: automatic ? l.settings_auto : null,
+      icon: Icon(
+        Icons.casino_outlined,
+        size: 20,
+        color: automatic ? Theme.of(context).colorScheme.primary : null,
+      ),
+      onPressed: editing && widget.showRandomTools && !_drawingRandom
+          ? _drawRandom
+          : null,
     );
   }
 }

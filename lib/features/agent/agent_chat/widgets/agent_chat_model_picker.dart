@@ -21,6 +21,7 @@ import '../../../model_catalog/widgets/searchable_model_picker.dart';
 import '../../../model_catalog/widgets/model_family_icon.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/provider_icon.dart';
 import '../providers/agent_chat_notifier.dart';
+import 'agent_chat_panel_view_data.dart';
 
 double _agentChatControlExtent(BuildContext context) => math.max(
   context.interactionPolicy.minimumControlExtent,
@@ -43,6 +44,26 @@ class AgentChatConfigurationControl extends StatefulWidget {
     this.restoreFocusNode,
     this.showModelName = true,
   });
+
+  factory AgentChatConfigurationControl.forPanel({
+    required AgentChatPanelViewData viewData,
+    required AgentChatPanelCommands commands,
+    required bool showModelName,
+    FocusNode? inputFocus,
+  }) => AgentChatConfigurationControl(
+    config: viewData.config,
+    agentSettings: viewData.agentSettings,
+    routeLabel: viewData.state.routeLabel,
+    routeError: viewData.state.routeError,
+    thinkingLevel: viewData.state.thinkingLevel,
+    availableThinkingLevels: viewData.state.availableThinkingLevels,
+    enabled:
+        viewData.sessionActionsEnabled && viewData.agentSettingsInteractive,
+    onModelSelected: commands.selectModel,
+    onThinkingSelected: commands.selectThinkingLevel,
+    restoreFocusNode: inputFocus,
+    showModelName: showModelName,
+  );
 
   final PromptAssistantConfigState config;
   final AgentSettingsState agentSettings;

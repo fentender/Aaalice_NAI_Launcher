@@ -10,11 +10,11 @@ import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/widgets/app_branch_visibility.dart';
 import '../../../../design_system/layouts/window_size_class.dart';
 import 'widgets/creation_controls.dart';
+import '../../../prompt/widgets/prompt/normal_random_panel.dart';
 import '../../../settings/providers/image_save_settings_provider.dart';
 import '../../../../shared/widgets/common/owned_scroll_controller.dart';
 import 'mobile_generation_controller.dart';
-import '../../../agent/agent_chat/widgets/agent_chat_entry_button.dart';
-import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
+import '../../../artwork/screens/generation/studio_canvas_modes.dart';
 import '../../../model_catalog/screens/model_showroom.dart';
 import '../../providers/image_generation_provider.dart';
 import 'mobile_generation_view_data.dart';
@@ -40,18 +40,21 @@ class MobileGenerationChrome extends ConsumerWidget {
   final Widget body;
 
   PreferredSizeWidget? _buildAppBar(BuildContext context, double width) {
-    if (controller.agentFullScreen || data.isPromptMaximized) return null;
+    if (data.isPromptMaximized) return null;
+    if (controller.agentMode) {
+      return canvasAgentBar(
+        context,
+        title: context.l10n.nav_generate,
+        close: controller.closeAgentChat,
+      );
+    }
     return PageTopBar.workspace(
       context: context,
       titleSpacing: 12,
       automaticallyImplyLeading: false,
       title: ModelSwitcher(openChat: controller.openAgentChat, compact: true),
       actions: [
-        AgentChatEntryButton(
-          key: const ValueKey('generation-assistant-action'),
-          onPressed: controller.openAgentChat,
-          target: newImageTarget,
-        ),
+        CanvasModeSwitch(agent: false, onSwitch: controller.openAgentChat),
         CompactIconButton(
           key: const ValueKey('generation-history-drawer-action'),
           icon: Icons.history_rounded,
@@ -75,7 +78,7 @@ class MobileGenerationChrome extends ConsumerWidget {
   }
 
   Widget? _buildParameterDrawer(BuildContext context) {
-    if (data.isPromptMaximized || controller.agentFullScreen) return null;
+    if (data.isPromptMaximized) return null;
     return Drawer(
       key: const ValueKey('generation-parameters-drawer'),
       width: precisionPanelWidth(context),
@@ -86,7 +89,7 @@ class MobileGenerationChrome extends ConsumerWidget {
   }
 
   Widget? _buildHistoryDrawer(BuildContext context) {
-    if (data.isPromptMaximized || controller.agentFullScreen) return null;
+    if (data.isPromptMaximized) return null;
     return Drawer(
       key: const ValueKey('generation-history-drawer'),
       width: (AdaptiveWindowMetrics.of(context).usableSize.width * 0.9).clamp(
@@ -180,19 +183,11 @@ class MobileGenerationChrome extends ConsumerWidget {
         },
       ),
       if (data.showRandomTools)
-        Consumer(
-          builder: (context, ref, _) {
-            final enabled = ref.watch(randomPromptModeProvider);
-            final toggle = ref.read(randomPromptModeProvider.notifier).toggle;
-            return MenuItemButton(
-              key: const ValueKey('generation-random-mode'),
-              closeOnActivate: false,
-              leadingIcon: const Icon(Icons.casino_outlined),
-              trailingIcon: Switch(value: enabled, onChanged: (_) => toggle()),
-              onPressed: toggle,
-              child: Text(l.randomMode_title),
-            );
-          },
+        MenuItemButton(
+          key: const ValueKey('canvas-random-settings'),
+          leadingIcon: const Icon(Icons.casino_outlined),
+          onPressed: () => showNormalRandomPanel(context, ref),
+          child: Text(l.shortcut_context_random_config),
         ),
     ];
   }
@@ -209,14 +204,22 @@ class MobileGenerationChrome extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, box) => Scaffold(
         key: controller.scaffoldKey,
-        drawer: _buildParameterDrawer(context),
+        drawer: controller.agentMode ? null : _buildParameterDrawer(context),
         onDrawerChanged: controller.handleDrawerChanged,
         drawerEnableOpenDragGesture: canTune && !data.keyboardVisible,
         drawerEdgeDragWidth: precisionDrawerDragWidth(context),
-        endDrawer: _buildHistoryDrawer(context),
+        endDrawer: controller.agentMode ? null : _buildHistoryDrawer(context),
         onEndDrawerChanged: controller.handleDrawerChanged,
         appBar: _buildAppBar(context, box.maxWidth),
-        body: body,
+        // The shell already handles the top and sides. In chat it also hides
+        // its navigation bar, so reserve the same bottom inset as StudioEditor.
+        body: SafeArea(
+          top: false,
+          left: false,
+          right: false,
+          bottom: controller.agentMode,
+          child: body,
+        ),
       ),
     );
   }

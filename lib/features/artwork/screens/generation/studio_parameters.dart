@@ -688,8 +688,18 @@ extension _StudioParameters on _StudioEditorState {
       await requestCanvasTool(goal, only!);
       return;
     }
-    final command = artworkCommand(goal, only: only);
+    final target = work;
+    final operationTarget = artworkTarget(target.image.id);
+    final chat = ref.read(agentChatNotifierProvider.notifier);
     final id = commandId;
+    if (!await activateChat(ref, operationTarget) ||
+        !mounted ||
+        chat.activeTarget != operationTarget ||
+        work != target ||
+        commandId != id) {
+      return;
+    }
+    final command = artworkCommand(goal, only: only);
     final l = context.l10n;
     refreshParameters(() {
       candidates = null;

@@ -90,7 +90,8 @@ import '../../../agent/agent_chat/widgets/creation_status.dart';
 import '../../../../design_system/feedback/app_toast.dart';
 import '../../../prompt/widgets/prompt/add_to_library_dialog.dart';
 import 'studio_canvas_task_status.dart';
-import 'studio_canvas_layout.dart';
+import 'studio_canvas_modes.dart';
+import '../../../../design_system/layouts/window_size_class.dart';
 import '../../../../design_system/components/themed_slider.dart';
 import 'artwork_viewport.dart';
 import '../../../prompt/widgets/prompt/prompt_weight_editing.dart';
@@ -406,6 +407,14 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   CreationEdit get edit => artworkDraft.edit;
   set edit(CreationEdit value) => artworkDraft.edit = value;
   bool get mainEditor => !isPreset && !checking && !detail;
+  bool _agentMode = false;
+  bool get _useCanvasModes =>
+      mainEditor &&
+      !isCanvas &&
+      !widget.promptOnly &&
+      (_agentMode ||
+          PlatformCapabilities.current.isMobile ||
+          !AdaptiveWindowMetrics.of(context).sizeClass.isExpandedOrWider);
   AppLifecycleListener? lifecycle;
   bool get moved {
     final saved = _work?.progress;
@@ -689,6 +698,14 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     // 编辑器拦截系统返回时，先让当前路由的参数菜单收起。
     if (ModalRoute.of(context)!.willHandlePopInternally) {
       Navigator.pop(context);
+      return;
+    }
+    if (_agentMode) {
+      if (MediaQuery.viewInsetsOf(context).bottom > 0) {
+        FocusScope.of(context).unfocus();
+        return;
+      }
+      _closeArtworkChat();
       return;
     }
     if (editingWord != null) {
@@ -1040,16 +1057,42 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
       if (await activateChat(ref, newImageTarget) && mounted) widget.openChat();
       return;
     }
-    if (!flush()) return;
-    final target = work;
-    if (!await activateChat(ref, artworkTarget(target.image.id)) ||
-        !mounted ||
-        work != target ||
-        switching) {
+    if (expanded && _useCanvasModes) {
+      expandEditor(false);
+      if (expanded) return;
+    }
+    if (!await _prepareArtworkChat() || !mounted) return;
+    if (!_useCanvasModes) {
+      widget.openChat();
       return;
     }
+    FocusScope.of(context).unfocus();
+    setState(() => _agentMode = true);
+  }
+
+  void _closeArtworkChat() {
+    FocusScope.of(context).unfocus();
+    setState(() => _agentMode = false);
+  }
+
+  Future<bool> _prepareArtworkChat() async {
+    if (switching || saving || !flush()) return false;
+    final target = work;
+    final operationTarget = artworkTarget(target.image.id);
+    final chat = ref.read(agentChatNotifierProvider.notifier);
+    if (!await persist() ||
+        !mounted ||
+        work != target ||
+        switching ||
+        !await activateChat(ref, operationTarget) ||
+        !mounted ||
+        chat.activeTarget != operationTarget ||
+        work != target ||
+        switching) {
+      return false;
+    }
     bindArtworkAssistant(target);
-    widget.openChat();
+    return true;
   }
 
   void bindArtworkAssistant(StudioWork target) {
@@ -1067,16 +1110,18 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   Future<void> ask(String goal, {bool command = false}) async {
     if (!flush()) return;
     final target = work;
+    final operationTarget = artworkTarget(target.image.id);
     final turn = commandId;
     final images = references;
     final originalMask = mask;
+    final chat = ref.read(agentChatNotifierProvider.notifier);
     bool current() =>
+        chat.activeTarget == operationTarget &&
         work == target &&
         turn == commandId &&
         references == images &&
         mask == originalMask;
-    final chat = ref.read(agentChatNotifierProvider.notifier);
-    if (!await activateChat(ref, artworkTarget(target.image.id))) return;
+    if (!await activateChat(ref, operationTarget)) return;
     if (!mounted || !current()) return;
     final l = context.l10n;
     final state = ref.read(agentChatNotifierProvider);
@@ -1084,7 +1129,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
       AppToast.info(context, l.studio_localOnly);
       return;
     }
-    if (state.composerText.isNotEmpty ||
+    if (chat.hasComposerDraft ||
         command && state.status == AgentChatRunStatus.running) {
       AppToast.warning(context, l.studio_composer);
       return;
@@ -1450,16 +1495,24 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     ],
   );
 
-  Widget artworkCanvas(ColorScheme colors, bool keyboard) => StudioCanvasLayout(
+  Widget artworkCanvas(ColorScheme colors, bool keyboard) => StudioCanvasModes(
+    agent: _agentMode,
+    keyboard: keyboard,
+    artwork: (imageId: work.image.id, prepare: _prepareArtworkChat),
+    artworkStatus: _agentMode && candidates?.current() == true
+        ? candidates
+        : null,
     minimumPreviewHeight: (context, width) =>
         112 + MediaQuery.textScalerOf(context).scale(44),
-    preview: Column(
-      children: [
-        Expanded(child: hero(double.infinity, colors)),
-        versionActions(),
-      ],
-    ),
-    composer: Material(
+    preview: _agentMode
+        ? CanvasAgentPreview(work.image)
+        : Column(
+            children: [
+              Expanded(child: hero(double.infinity, colors)),
+              versionActions(),
+            ],
+          ),
+    manual: Material(
       key: const ValueKey('studio-composer'),
       color: controlSurfaceColor(colors),
       borderRadius: BorderRadius.circular(18),
@@ -1471,7 +1524,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
             child: parameterControls(),
           ),
-          if (candidates?.current() == true) candidates!,
+          if (!_agentMode && candidates?.current() == true) candidates!,
           actions(colors, compact: true, singleLinePreview: !keyboard),
         ],
       ),
@@ -1573,14 +1626,16 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (commandStatus != null)
+          if (!_useCanvasModes && commandStatus != null)
             CreationStatus(
               message: commandStatus!,
               target: artworkTarget(work.image.id),
               open: openArtworkAssistant,
             ),
-          assistant(singleLinePreview: singleLinePreview),
-          const SizedBox(height: 8),
+          if (!_useCanvasModes) ...[
+            assistant(singleLinePreview: singleLinePreview),
+            const SizedBox(height: 8),
+          ],
           CreationActionRow(
             parameters: canvasParameters(version),
             onChanged: editCanvasParameters(version),
@@ -1680,7 +1735,10 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     }
     final studio = Theme.of(context);
     final colors = studio.colorScheme;
-    final showPrecisionDrawer = mainEditor && !expanded;
+    final showPrecisionDrawer = mainEditor && !expanded && !_agentMode;
+    final workTitle = project?.name.isNotEmpty == true
+        ? project!.name
+        : l.studio_work;
     final precise =
         showPrecisionDrawer &&
         canvasParameters(
@@ -1689,6 +1747,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
             true;
     return PopScope(
       canPop:
+          !_agentMode &&
           !saving &&
           (!mainEditor ||
               (!expanded && !dirty && !moved && !failed && writing == null)),
@@ -1709,111 +1768,119 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
                       top: false,
                       child: SingleChildScrollView(child: actions(colors)),
                     ),
-              appBar: PageTopBar.workspace(
-                context: context,
-                bottom: mainEditor && !expanded && !keyboard
-                    ? PreferredSize(
-                        preferredSize: const Size.fromHeight(44),
-                        child: canvasModel(),
-                      )
-                    : null,
-                centerTitle: true,
-                leading: BackButton(
-                  onPressed: () => Navigator.maybePop(context),
-                ),
-                title: mainEditor
-                    ? TextButton(
-                        onPressed: versions,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                project?.name.isNotEmpty == true
-                                    ? project!.name
-                                    : l.studio_work,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: colors.onSurface,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w600,
-                                ),
+              appBar: _agentMode
+                  ? canvasAgentBar(
+                      context,
+                      title: workTitle,
+                      close: _closeArtworkChat,
+                    )
+                  : PageTopBar.workspace(
+                      context: context,
+                      bottom: mainEditor && !expanded && !keyboard
+                          ? PreferredSize(
+                              preferredSize: const Size.fromHeight(44),
+                              child: canvasModel(),
+                            )
+                          : null,
+                      centerTitle: true,
+                      leading: BackButton(
+                        onPressed: () => Navigator.maybePop(context),
+                      ),
+                      title: mainEditor
+                          ? TextButton(
+                              onPressed: versions,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      workTitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: colors.onSurface,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.keyboard_arrow_down,
+                                    color: colors.onSurfaceVariant,
+                                    size: 18,
+                                  ),
+                                ],
                               ),
+                            )
+                          : PageTitle(
+                              checking
+                                  ? l.studio_check
+                                  : groupName(widget.group!),
                             ),
-                            Icon(
-                              Icons.keyboard_arrow_down,
+                      actions: [
+                        if (mainEditor && isCanvas)
+                          GeneralAssistant(open: widget.openChat),
+                        if (_useCanvasModes)
+                          CanvasModeSwitch(
+                            agent: false,
+                            onSwitch: openArtworkAssistant,
+                          )
+                        else if (mainEditor && !isCanvas)
+                          AgentChatEntryButton(onPressed: openArtworkAssistant),
+                        if (!mainEditor)
+                          IconButton(
+                            tooltip: l.studio_record,
+                            onPressed: record,
+                            icon: Icon(
+                              Icons.info_outline,
                               color: colors.onSurfaceVariant,
-                              size: 18,
                             ),
-                          ],
-                        ),
-                      )
-                    : PageTitle(
-                        checking ? l.studio_check : groupName(widget.group!),
-                      ),
-                actions: [
-                  if (mainEditor && isCanvas)
-                    GeneralAssistant(open: widget.openChat),
-                  if (mainEditor && !isCanvas)
-                    AgentChatEntryButton(
-                      target: artworkTarget(work.image.id),
-                      onPressed: openArtworkAssistant,
-                    ),
-                  if (!mainEditor)
-                    IconButton(
-                      tooltip: l.studio_record,
-                      onPressed: record,
-                      icon: Icon(
-                        Icons.info_outline,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  if (mainEditor)
-                    PopupMenuButton<_EditAction>(
-                      key: ValueKey(work.image.id),
-                      tooltip: l.common_moreActions,
-                      enabled: !saving,
-                      onSelected: action,
-                      itemBuilder: (_) => [
-                        PopupMenuItem(
-                          value: _EditAction.record,
-                          child: Text(l.studio_record),
-                        ),
-                        PopupMenuItem(
-                          value: _EditAction.versions,
-                          child: Text(l.creation_versions),
-                        ),
-                        if (references.isEmpty)
-                          PopupMenuItem(
-                            value: _EditAction.mask,
-                            child: Text(l.studio_local),
                           ),
-                        if (mask != null)
-                          PopupMenuItem(
-                            value: _EditAction.removeMask,
-                            child: Text(l.creation_clearMask),
+                        if (mainEditor)
+                          PopupMenuButton<_EditAction>(
+                            key: ValueKey(work.image.id),
+                            tooltip: l.common_moreActions,
+                            enabled: !saving,
+                            onSelected: action,
+                            itemBuilder: (_) => [
+                              PopupMenuItem(
+                                value: _EditAction.record,
+                                child: Text(l.studio_record),
+                              ),
+                              PopupMenuItem(
+                                value: _EditAction.versions,
+                                child: Text(l.creation_versions),
+                              ),
+                              if (references.isEmpty)
+                                PopupMenuItem(
+                                  value: _EditAction.mask,
+                                  child: Text(l.studio_local),
+                                ),
+                              if (mask != null)
+                                PopupMenuItem(
+                                  value: _EditAction.removeMask,
+                                  child: Text(l.creation_clearMask),
+                                ),
+                              if (work.progress != null || dirty)
+                                PopupMenuItem(
+                                  value: _EditAction.discard,
+                                  child: Text(l.creation_discard),
+                                ),
+                              if (displayTarget(
+                                    ref.read(localGenerationProvider),
+                                    work.image,
+                                  ) !=
+                                  null) ...[
+                                const PopupMenuDivider(),
+                                PopupMenuItem(
+                                  value: _EditAction.display,
+                                  child: Text(l.showroom_setDisplay),
+                                ),
+                              ],
+                            ],
                           ),
-                        if (work.progress != null || dirty)
-                          PopupMenuItem(
-                            value: _EditAction.discard,
-                            child: Text(l.creation_discard),
-                          ),
-                        if (displayTarget(
-                              ref.read(localGenerationProvider),
-                              work.image,
-                            ) !=
-                            null) ...[
-                          const PopupMenuDivider(),
-                          PopupMenuItem(
-                            value: _EditAction.display,
-                            child: Text(l.showroom_setDisplay),
-                          ),
-                        ],
                       ],
                     ),
-                ],
-              ),
               body: SafeArea(
                 top: false,
                 child: mainEditor && !expanded

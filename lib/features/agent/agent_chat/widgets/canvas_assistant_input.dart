@@ -8,22 +8,20 @@ import '../../../../design_system/components/compact_icon_button.dart';
 import '../../../../design_system/components/local_menu_anchor.dart';
 import '../../../../design_system/components/themed_button.dart';
 import '../../../../design_system/feedback/app_toast.dart';
-import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../design_system/layouts/window_size_class.dart';
 import '../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../design_system/theme/theme_extension.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/utils/clipboard_image.dart';
-import '../../../../infrastructure/gateway/local_composition.dart';
 import '../../../artwork/screens/generation/normal_image_picker.dart';
 import '../../../creation/application/canvas_model_operations.dart';
-import '../../../creation/presentation/generation_summary.dart';
 import '../../../library/widgets/image_picker_card/image_picker_result.dart';
 import '../../agent/agent_types.dart';
 import '../../agent/resources/agent_chat_resource_reference_codec.dart';
 import '../providers/agent_chat_notifier.dart';
 import '../providers/agent_chat_composer_images.dart';
 import '../services/agent_chat_inline_image_policy.dart';
+import 'agent_chat_canvas_change_actions.dart';
 import 'agent_chat_composer_binding.dart';
 import 'agent_chat_composer_image_input.dart';
 import 'agent_chat_panel_controller.dart';
@@ -117,7 +115,6 @@ class _CanvasAssistantInputState extends ConsumerState<CanvasAssistantInput> {
   late final _commands = _coordinator.commands(context);
   Future<bool>? _activation;
   bool _sending = false;
-  bool _undoing = false;
 
   @override
   void initState() {
@@ -128,6 +125,7 @@ class _CanvasAssistantInputState extends ConsumerState<CanvasAssistantInput> {
       ref: ref,
       controller: _controller,
       isMounted: () => mounted,
+      prepareCanvas: _activate,
       restoreInputFocusAfterSending: false,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -173,6 +171,10 @@ class _CanvasAssistantInputState extends ConsumerState<CanvasAssistantInput> {
   }) async {
     if (!await _activate() || !mounted) return;
     final session = ref.read(agentChatNotifierProvider).activeSessionId;
+    bool current() =>
+        ref.read(agentChatNotifierProvider.notifier).activeTarget ==
+            newImageTarget &&
+        ref.read(agentChatNotifierProvider).activeSessionId == session;
     final prepared = widget.prepareImageUse?.call();
     final images = <ImagePickerResult>[
       if (existing != null)
@@ -182,10 +184,7 @@ class _CanvasAssistantInputState extends ConsumerState<CanvasAssistantInput> {
       final file = await ref.read(clipboardFileReaderProvider)(
         logTag: 'CanvasAssistantPaste',
       );
-      if (!mounted ||
-          ref.read(agentChatNotifierProvider).activeSessionId != session) {
-        return;
-      }
+      if (!mounted || !current()) return;
       if (file == null) {
         AppToast.info(context, context.l10n.imagePicker_fileDataUnavailable);
         return;
@@ -199,17 +198,10 @@ class _CanvasAssistantInputState extends ConsumerState<CanvasAssistantInput> {
       images: images,
       allowMultiple: existing == null,
     );
-    if (selection == null ||
-        !mounted ||
-        ref.read(agentChatNotifierProvider).activeSessionId != session) {
-      return;
-    }
+    if (selection == null || !mounted || !current()) return;
     final applied =
         selection.generationUse != null && await prepared!.apply(selection);
-    if (!mounted ||
-        ref.read(agentChatNotifierProvider).activeSessionId != session) {
-      return;
-    }
+    if (!mounted || !current()) return;
     if (existing != null && applied && !selection.sendToAssistant) {
       final index = _controller.pendingImages.indexOf(existing);
       if (index >= 0) _controller.removePendingImage(index);
@@ -254,12 +246,6 @@ class _CanvasAssistantInputState extends ConsumerState<CanvasAssistantInput> {
         (replies) => active ? replies[session] : null,
       ),
     );
-    _coordinator.canvasStatus = (reply) => ref
-        .read(canvasAssistantRepliesProvider.notifier)
-        .setReply(session, reply);
-    _coordinator.canvasChanged = (change) => ref
-        .read(canvasAssistantRepliesProvider.notifier)
-        .setChange(session, change);
     final theme = Theme.of(context);
     final l10n = context.l10n;
     final running = active && state.status == AgentChatRunStatus.running;
@@ -503,121 +489,12 @@ class _CanvasAssistantInputState extends ConsumerState<CanvasAssistantInput> {
     );
     if (change == null) return open;
 
-    final changes = ThemedButton(
-      compact: true,
-      style: ThemedButtonStyle.text,
-      onPressed: () => _showChanges(change),
-      label: Text(l10n.canvasAssistant_showChanges),
-    );
-    final undo = ThemedButton(
-      compact: true,
-      style: ThemedButtonStyle.text,
-      isLoading: _undoing,
-      onPressed: running ? null : () => _undo(sessionId, change),
-      label: Text(l10n.canvasAssistant_undo),
-    );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final minimumRowWidth =
-            300 * (MediaQuery.textScalerOf(context).scale(14) / 14);
-        if (constraints.maxWidth < minimumRowWidth) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [changes, undo, open],
-          );
-        }
-        return Row(
-          spacing: 4,
-          children: [
-            Expanded(flex: 4, child: changes),
-            Expanded(flex: 3, child: undo),
-            Expanded(flex: 5, child: open),
-          ],
-        );
-      },
-    );
-  }
-
-  Future<void> _undo(String session, CanvasCreationChange change) async {
-    if (_undoing) return;
-    setState(() => _undoing = true);
-    final replies = ref.read(canvasAssistantRepliesProvider.notifier);
-    try {
-      if (await change.undo()) {
-        replies.finishUndo(session, change);
-      } else if (mounted) {
-        AppToast.warning(context, context.l10n.canvasAssistant_undoConflict);
-      }
-    } finally {
-      if (mounted) setState(() => _undoing = false);
-    }
-  }
-
-  Future<void> _showChanges(CanvasCreationChange change) =>
-      AdaptivePresenter.showPanel<void>(
-        context: context,
-        title: context.l10n.canvasAssistant_showChanges,
-        builder: (context, scrollController) => ListView(
-          controller: scrollController,
-          padding: const EdgeInsets.all(16),
-          children: [
-            _CanvasChangeSnapshot(
-              title: context.l10n.editor_original,
-              snapshot: change.before,
-            ),
-            const SizedBox(height: 16),
-            _CanvasChangeSnapshot(
-              title: context.l10n.creation_updated,
-              snapshot: change.after,
-            ),
-          ],
-        ),
-      );
-}
-
-class _CanvasChangeSnapshot extends StatelessWidget {
-  const _CanvasChangeSnapshot({required this.title, required this.snapshot});
-
-  final String title;
-  final CanvasCreationSnapshot snapshot;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final fields = snapshot.prompt.effectiveFields;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
-      children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
-        GenerationSummary(
-          data: GenerationSummaryData(
-            model: snapshot.modelId,
-            operation: snapshot.operation,
-            parameters: snapshot.parameters?.values ?? const {},
-            locks: snapshot.parameters?.locks,
-            conditions: LocalConditions(
-              references: snapshot.conditions.references,
-              upscaler: snapshot.conditions.upscaler,
-              upscaleInputs: snapshot.conditions.upscaleInputs,
-            ),
-          ),
-        ),
-        if (fields.isNotEmpty)
-          SelectableText('${l10n.prompt_positivePrompt} · ${fields.first}'),
-        if (fields.length > 1)
-          SelectableText('${l10n.prompt_negativePrompt} · ${fields[1]}'),
-        for (final lora in snapshot.loras)
-          Text(
-            [
-              lora.id,
-              '${l10n.composition_modelStrength} ${lora.modelStrength}',
-              if (lora.clipStrength case final strength?)
-                '${l10n.composition_clipStrength} $strength',
-              if (!lora.enabled) l10n.common_disabled,
-            ].join(' · '),
-          ),
-      ],
+    return AgentChatCanvasChangeActions(
+      key: ObjectKey(change),
+      sessionId: sessionId,
+      change: change,
+      controlsLocked: running,
+      openConversation: open,
     );
   }
 }

@@ -1275,13 +1275,14 @@ void main() {
   });
 
   testWidgets(
-    'mobile generation opens the full assistant from the toolbar and returns to the composer',
+    'mobile generation switches the shared canvas between conversation and manual controls',
     (tester) async {
+      FlutterSecureStorage.setMockInitialValues({});
       tester.view.physicalSize = const Size(360, 720);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final tempDir = Directory.systemTemp.createTempSync(
-        'agent_chat_generation_fullscreen_test_',
+        'agent_chat_generation_panel_test_',
       );
       late ProviderContainer container;
       addTearDown(() {
@@ -1343,7 +1344,7 @@ void main() {
       final compactInput = find.byKey(const ValueKey('canvas-assistant-input'));
       expect(entry.hitTestable(), findsOneWidget);
       expect(tester.getSize(entry).shortestSide, greaterThanOrEqualTo(44));
-      expect(compactInput.hitTestable(), findsOneWidget);
+      expect(compactInput, findsNothing);
       expect(find.byKey(const ValueKey('canvas-agent-menu')), findsNothing);
       expect(
         find.byKey(const ValueKey('studio-generate')).hitTestable(),
@@ -1382,11 +1383,16 @@ void main() {
       });
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 240));
-      final fullScreen = find.byKey(
-        const ValueKey('generation-agent-fullscreen'),
+      final conversation = find.byKey(
+        const ValueKey('generation-agent-chat-panel'),
       );
-      expect(fullScreen, findsOneWidget);
-      expect(tester.getSize(fullScreen), const Size(360, 720));
+      expect(conversation, findsOneWidget);
+      expect(tester.getSize(conversation).height, lessThan(360));
+      expect(
+        tester.getBottomLeft(find.byType(ImagePreviewWidget)).dy,
+        lessThanOrEqualTo(tester.getTopLeft(conversation).dy),
+      );
+      expect(find.byKey(const ValueKey('studio-generate')), findsNothing);
       expect(
         find.byKey(const ValueKey('generation-agent-drawer')),
         findsNothing,
@@ -1395,22 +1401,19 @@ void main() {
         find.byKey(const ValueKey('agent-chat-mobile-header')),
         findsOneWidget,
       );
-      expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
-      expect(
-        container.read(mobileShellOverlayNotifierProvider),
-        contains(MobileShellOverlay.agentChat),
-      );
+      expect(entry.hitTestable(), findsOneWidget);
+      expect(container.read(mobileShellOverlayNotifierProvider), isNotEmpty);
 
       await tester.binding.handlePopRoute();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 240));
 
-      expect(fullScreen.hitTestable(), findsNothing);
-      expect(compactInput.hitTestable(), findsOneWidget);
+      expect(conversation.hitTestable(), findsNothing);
+      expect(compactInput, findsNothing);
       expect(container.read(mobileShellOverlayNotifierProvider), isEmpty);
       await tester.tap(entry);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('agent-chat-mobile-close')));
+      await tester.tap(find.byKey(const ValueKey('generation-manual-action')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 240));
       expect(entry, findsOneWidget);
@@ -1465,8 +1468,8 @@ void main() {
         );
         await _waitForGenerationTarget(container);
       });
-      await tester.pump();
-      expect(fullScreen, findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(conversation, findsOneWidget);
       expect(hapticCount, 2);
       expect(
         storage.getSetting<bool>(
@@ -1474,10 +1477,7 @@ void main() {
         ),
         isTrue,
       );
-      expect(
-        container.read(mobileShellOverlayNotifierProvider),
-        contains(MobileShellOverlay.agentChat),
-      );
+      expect(container.read(mobileShellOverlayNotifierProvider), isNotEmpty);
 
       final notifier =
           container.read(agentChatNotifierProvider.notifier)
@@ -1499,31 +1499,11 @@ void main() {
       tester.view.resetViewInsets();
       await tester.pump();
       expect(inputFocus.hasFocus, isFalse);
-      expect(
-        container.read(mobileShellOverlayNotifierProvider),
-        contains(MobileShellOverlay.agentChat),
-      );
+      expect(container.read(mobileShellOverlayNotifierProvider), isNotEmpty);
 
       await tester.tap(chatInput);
       await tester.pump();
-      expect(inputFocus.hasFocus, isTrue);
-      tester.view.viewInsets = const FakeViewPadding(bottom: 210);
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('agent-chat-mobile-close')));
-      await tester.pump();
-      tester.view.resetViewInsets();
-      await tester.pump();
-      expect(inputFocus.hasFocus, isFalse);
-      expect(
-        container.read(mobileShellOverlayNotifierProvider),
-        contains(MobileShellOverlay.agentChat),
-      );
-
-      await tester.tap(chatInput);
-      await tester.pump();
-      await tester.tapAt(
-        tester.getTopLeft(fullScreen) + const Offset(180, 200),
-      );
+      await tester.tapAt(previewEdge());
       await tester.pump();
       expect(inputFocus.hasFocus, isFalse);
       expect(tester.widget<TextField>(chatInput).controller!.text, '保留的会话草稿');
@@ -1533,19 +1513,23 @@ void main() {
         const Duration(milliseconds: 500),
       );
       await tester.pump();
-      expect(fullScreen, findsOneWidget);
+      expect(conversation, findsOneWidget);
 
-      final agentCloseHandle = find.byKey(
-        const ValueKey('generation-agent-close-drag-handle'),
+      final beforeDrag = tester.getSize(conversation).height;
+      final resizeHandle = find.byKey(
+        const ValueKey('generation-agent-resize'),
       );
       await tester.timedDrag(
-        agentCloseHandle,
+        resizeHandle,
         const Offset(0, 120),
         const Duration(milliseconds: 500),
       );
       await tester.pump(const Duration(milliseconds: 220));
       expect(entry, findsOneWidget);
-      expect(hapticCount, 3);
+      expect(tester.getSize(conversation).height, lessThan(beforeDrag));
+      await tester.tap(find.byKey(const ValueKey('generation-manual-action')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('studio-generate')), findsOneWidget);
 
       await tester.timedDragFrom(
         previewEdge(),
@@ -1553,7 +1537,7 @@ void main() {
         const Duration(milliseconds: 500),
       );
       await tester.pump(const Duration(milliseconds: 220));
-      expect(fullScreen, findsOneWidget);
+      expect(conversation, findsOneWidget);
       final editable = tester.widget<EditableText>(
         find.descendant(of: chatInput, matching: find.byType(EditableText)),
       );
@@ -1594,7 +1578,10 @@ void main() {
       await tester.pump();
       expect(runningIndicator, findsNothing);
       expect(
-        find.descendant(of: entry, matching: find.byIcon(Icons.auto_awesome)),
+        find.descendant(
+          of: entry,
+          matching: find.byIcon(Icons.auto_awesome_outlined),
+        ),
         findsOneWidget,
       );
 
@@ -1611,10 +1598,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
       final maximizedPrompt = find.byKey(const ValueKey('maximized-prompt'));
       expect(maximizedPrompt, findsOneWidget);
-      expect(
-        container.read(mobileShellOverlayNotifierProvider),
-        isNot(contains(MobileShellOverlay.agentChat)),
-      );
       expect(
         container.read(mobileShellOverlayNotifierProvider),
         contains(MobileShellOverlay.promptEditor),
@@ -1730,13 +1713,11 @@ void main() {
       );
       await tester.pump();
       expect(
-        find.byKey(const ValueKey('generation-agent-fullscreen')),
+        find.byKey(const ValueKey('generation-agent-chat-panel')),
         findsNothing,
       );
       expect(chat.activeTarget, isNull);
-      // 画布上已有可输入的紧凑助手，即使全屏助手没打开也要在首帧后加载。
-      expect(chat.firstInitialization, SchedulerPhase.postFrameCallbacks);
-      chat.firstInitialization = null;
+      expect(chat.firstInitialization, isNull);
 
       tester.view.viewInsets = const FakeViewPadding();
       await tester.pumpWidget(app(keyboardInset: 0));
@@ -1744,13 +1725,12 @@ void main() {
       final hint = tester.widget<AnimatedOpacity>(find.byKey(hintKey));
       expect(hint.opacity, 0);
       expect(hint.duration, Duration.zero);
-      final motionWidgets = tester.widgetList<AnimatedSlide>(
-        find.byType(AnimatedSlide),
-      );
-      expect(motionWidgets, isNotEmpty);
       expect(
-        motionWidgets.every((widget) => widget.duration == Duration.zero),
-        isTrue,
+        find.ancestor(
+          of: find.byKey(const ValueKey('studio-composer')),
+          matching: find.byType(AnimatedSize),
+        ),
+        findsNothing,
       );
 
       final gestureArea = tester.getRect(shortcuts);
@@ -1767,7 +1747,7 @@ void main() {
       expect(chat.activeTarget, 'generation');
       expect(chat.firstInitialization, SchedulerPhase.postFrameCallbacks);
       expect(
-        find.byKey(const ValueKey('generation-agent-fullscreen')),
+        find.byKey(const ValueKey('generation-agent-chat-panel')),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -1938,7 +1918,7 @@ class _ReadyGestureChat extends AgentChatNotifier {
   }
 
   @override
-  Future<bool> activateTarget(String? target, {bool fresh = false}) async {
+  Future<bool> activateTarget(String? target) async {
     _target = target;
     return true;
   }

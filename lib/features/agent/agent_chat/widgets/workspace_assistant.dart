@@ -56,7 +56,6 @@ Future<bool> activateChat(WidgetRef ref, String? target) async {
   final chat = ref.read(agentChatNotifierProvider.notifier);
   final active = await chat.activateTarget(target);
   if (!context.mounted) return false;
-  if (active) chat.clearArtworkBinding();
   if (!active) AppToast.info(context, context.l10n.studio_composer);
   return active;
 }
@@ -84,7 +83,6 @@ class CanvasAssistant extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => AgentChatEntryButton(
     labeled: true,
-    target: target,
     onPressed: () async {
       if (await activateChat(ref, target) && context.mounted) open();
     },

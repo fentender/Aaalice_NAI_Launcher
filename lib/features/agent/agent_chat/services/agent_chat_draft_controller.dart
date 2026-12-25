@@ -49,18 +49,16 @@ class AgentChatDraftController {
 
   Future<void>? _composerDraftSaveFuture;
   final _pendingComposerWrites = <String, String>{};
-  final _sessionsWithResources = <String>{};
 
   Future<AgentChatSessionDraft> loadSession(String sessionId) async {
     final resources = await _resourceStore.load(sessionId);
-    _observeResourceDraft(sessionId, resources);
     return AgentChatSessionDraft(
       resources: resources,
-      composerText: readComposerText(sessionId),
+      composerText: _readComposerText(sessionId),
     );
   }
 
-  String readComposerText(String sessionId) =>
+  String _readComposerText(String sessionId) =>
       _pendingComposerWrites[sessionId] ??
       _localStorage.getSetting<String>(
         'agent_chat_composer_draft:$sessionId',
@@ -68,32 +66,13 @@ class AgentChatDraftController {
       ) ??
       '';
 
-  bool hasResourceDraft(String sessionId) =>
-      _sessionsWithResources.contains(sessionId);
-
-  Future<void> deleteSession(String sessionId) {
-    _sessionsWithResources.remove(sessionId);
-    return _resourceStore.deleteSession(sessionId);
-  }
+  Future<void> deleteSession(String sessionId) =>
+      _resourceStore.deleteSession(sessionId);
 
   Future<void> savePendingResources(
     String sessionId,
     List<AgentChatResourceReference> resources,
-  ) {
-    _observeResourceDraft(sessionId, resources);
-    return _resourceStore.save(sessionId, resources);
-  }
-
-  void _observeResourceDraft(
-    String sessionId,
-    List<AgentChatResourceReference> resources,
-  ) {
-    if (resources.isEmpty) {
-      _sessionsWithResources.remove(sessionId);
-    } else {
-      _sessionsWithResources.add(sessionId);
-    }
-  }
+  ) => _resourceStore.save(sessionId, resources);
 
   Future<void> addPendingResource(AgentChatResourceReference reference) async {
     AgentChatResourceReferenceCodec.encodeJson(reference);
