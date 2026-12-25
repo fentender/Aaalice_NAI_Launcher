@@ -124,7 +124,6 @@ class _MobileGenerationWorkspaceState
                             ImagePreviewWidget(
                               key: _previewKey,
                               immersive: true,
-                              showOfflineReason: false,
                               openChat: controller.openAgentChat,
                             ),
                             MobileGenerationGestureFeedback(

@@ -1100,6 +1100,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studio_offline => 'PC disconnected';
 
   @override
+  String get studio_connectComputer => 'Connect to PC';
+
+  @override
+  String get studio_connectHint =>
+      'Start TheWorld on your PC, then scan its QR code or connect manually.';
+
+  @override
   String get studio_maskHint => 'Paint a mask or fill the selection first';
 
   @override

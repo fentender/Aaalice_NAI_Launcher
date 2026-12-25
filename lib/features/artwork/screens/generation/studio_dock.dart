@@ -37,24 +37,6 @@ class StudioDock extends ConsumerWidget {
   final MobileGenerationViewData data;
   final MobileGenerationController controller;
 
-  void _showOfflineDetails(BuildContext context) {
-    final l = context.l10n;
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l.localImage_title),
-        content: Text(l.localImage_offline),
-        scrollable: true,
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(l.common_close),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pc = ref.watch(localGenerationProvider);
@@ -85,12 +67,12 @@ class StudioDock extends ConsumerWidget {
               busy: controlsLocked,
               action: _CanvasSubmit(controller: controller, data: data),
             ),
-            CanvasTaskStatus(
-              busy: executing,
-              computer: pc,
-              waitingForConnection: pc.restoringConnection,
-              onOfflineDetails: () => _showOfflineDetails(context),
-            ),
+            if (controlsLocked || !pc.needsConnection)
+              CanvasTaskStatus(
+                busy: executing,
+                computer: pc,
+                waitingForConnection: pc.restoringConnection,
+              ),
             if (pc.trackingAgent) const AgentComputerProgress(),
           ],
         ),

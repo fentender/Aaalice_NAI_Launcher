@@ -402,6 +402,8 @@
   "studio_after": "修改后",
   "studio_connected": "电脑已连接",
   "studio_offline": "电脑未连接",
+  "studio_connectComputer": "连接电脑",
+  "studio_connectHint": "在电脑上启动 TheWorld 服务，再扫码或手动连接。",
   "studio_maskHint": "请先绘制蒙版，或把选区填入蒙版",
   "studio_record": "作品记录",
   "studio_preflight": "生成前提醒",

@@ -402,6 +402,8 @@
   "studio_after": "編集後",
   "studio_connected": "PC 接続済み",
   "studio_offline": "PC 未接続",
+  "studio_connectComputer": "PC に接続",
+  "studio_connectHint": "PC で TheWorld を起動し、QR コードを読み取るか手動で接続してください。",
   "studio_maskHint": "先にマスクを描画または選択範囲を塗りつぶしてください",
   "studio_record": "作品の記録",
   "studio_preflight": "生成前に確認",

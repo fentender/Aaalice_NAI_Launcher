@@ -279,6 +279,7 @@ class LocalGenerationController extends ChangeNotifier {
   List<LocalModelResource> get registry =>
       _connection.activeCatalog?.registry ?? const [];
   bool get connected => _api != null;
+  bool get needsConnection => !connected || phase == LocalPhase.offline;
   Object? get agentConnectionIdentity => _api;
   bool get restoringConnection => _restoring != null;
   bool get _foregroundBlocked =>

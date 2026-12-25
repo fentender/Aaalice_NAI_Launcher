@@ -1081,6 +1081,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get studio_offline => 'PC 未接続';
 
   @override
+  String get studio_connectComputer => 'PC に接続';
+
+  @override
+  String get studio_connectHint =>
+      'PC で TheWorld を起動し、QR コードを読み取るか手動で接続してください。';
+
+  @override
   String get studio_maskHint => '先にマスクを描画または選択範囲を塗りつぶしてください';
 
   @override

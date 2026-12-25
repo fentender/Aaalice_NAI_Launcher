@@ -46,6 +46,7 @@ import '../../../../settings/providers/shortcuts_provider.dart';
 import '../../../../../app/composition/workflows/image_workflow_launcher.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/image_operation.dart';
 import '../../../../../design_system/feedback/app_toast.dart';
+import '../../../../../design_system/feedback/app_state_view.dart';
 import '../../../../library/widgets/image_card/draggable_memory_image.dart';
 import '../../../../library/widgets/image_detail/image_detail_viewer.dart';
 import '../../../../library/widgets/image_detail/components/detail_image_page.dart';
@@ -63,6 +64,7 @@ import '../../../../../design_system/components/image_card_size.dart';
 import '../../../../../design_system/components/image_comparison_toolbar.dart';
 import '../../../../library/widgets/image_card/image_comparison_view.dart';
 import 'preview_info_bar.dart';
+import 'local_generation_panel.dart';
 
 class PreviewNavShortcuts extends ConsumerWidget {
   const PreviewNavShortcuts({required this.child, super.key});
@@ -121,12 +123,10 @@ class ImagePreviewWidget extends ConsumerStatefulWidget {
     super.key,
     this.immersive = false,
     this.canvas = false,
-    this.showOfflineReason = true,
     this.openChat,
   });
   final bool immersive;
   final bool canvas;
-  final bool showOfflineReason;
   final VoidCallback? openChat;
 
   static EdgeInsets _paddingFor(double width) => EdgeInsets.fromLTRB(
@@ -482,7 +482,7 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
     }
 
     // 空状态
-    return _buildEmptyState(theme, context);
+    return _buildEmptyState(theme, context, ref);
   }
 
   List<StreamPreviewSlot> _visibleStreamPreviewSlots(
@@ -669,16 +669,22 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
     );
   }
 
-  Widget _buildEmptyState(ThemeData theme, BuildContext context) {
+  Widget _buildEmptyState(
+    ThemeData theme,
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final offline =
-        widget.showOfflineReason &&
         canvas &&
         ref.watch(
           localGenerationProvider.select(
-            (pc) => (!pc.connected || pc.phase == LocalPhase.offline),
+            (pc) =>
+                pc.needsConnection &&
+                (!widget.immersive ||
+                    !pc.busy && !pc.restoringConnection && !pc.hasJob),
           ),
         );
-    // 短横屏或预览区高度紧张（如大字号+离线提示）时采用紧凑态，避免空态滚动吞掉上滑手势。
+    // 短横屏和大字号下优先保证操作可见，避免空态滚动吞掉上滑手势。
     final screenCompact =
         widget.immersive && MediaQuery.sizeOf(context).height < 420;
     return LayoutBuilder(
@@ -688,12 +694,17 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
             (widget.immersive &&
                 constraints.hasBoundedHeight &&
                 constraints.maxHeight < 220);
-        if (widget.immersive &&
-            canvas &&
-            !widget.showOfflineReason &&
-            (constraints.maxHeight < 120 ||
-                constraints.maxWidth < 400 &&
-                    MediaQuery.textScalerOf(context).scale(16) >= 32)) {
+        final largeText =
+            constraints.maxWidth < 400 &&
+            MediaQuery.textScalerOf(context).scale(16) >= 32;
+        if (widget.immersive && offline) {
+          return _buildConnectionPrompt(
+            context,
+            ref,
+            compact: compact || largeText,
+          );
+        }
+        if (widget.immersive && (constraints.maxHeight < 120 || largeText)) {
           return Center(
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -761,6 +772,31 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
             ? Align(alignment: Alignment.bottomCenter, child: content)
             : content;
       },
+    );
+  }
+
+  Widget _buildConnectionPrompt(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool compact,
+  }) {
+    final l = context.l10n;
+    void connect() => LocalGenerationButton.open(context, ref);
+    if (compact) {
+      return Center(
+        child: FilledButton(
+          onPressed: connect,
+          child: Text(l.studio_connectComputer, textAlign: TextAlign.center),
+        ),
+      );
+    }
+    return AppStateView.empty(
+      icon: Icons.desktop_windows_rounded,
+      title: l.studio_offline,
+      message: l.studio_connectHint,
+      actionLabel: l.studio_connectComputer,
+      actionIcon: Icons.link_rounded,
+      onAction: connect,
     );
   }
 

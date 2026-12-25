@@ -1076,6 +1076,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get studio_offline => '电脑未连接';
 
   @override
+  String get studio_connectComputer => '连接电脑';
+
+  @override
+  String get studio_connectHint => '在电脑上启动 TheWorld 服务，再扫码或手动连接。';
+
+  @override
   String get studio_maskHint => '请先绘制蒙版，或把选区填入蒙版';
 
   @override
@@ -15466,6 +15472,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get studio_offline => '電腦未連線';
+
+  @override
+  String get studio_connectComputer => '連接電腦';
+
+  @override
+  String get studio_connectHint => '在電腦上啟動 TheWorld 服務，再掃碼或手動連線。';
 
   @override
   String get studio_maskHint => '請先繪製蒙版，或把選區填入蒙版';

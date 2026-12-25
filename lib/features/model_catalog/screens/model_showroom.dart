@@ -135,7 +135,21 @@ class ModelSwitcher extends ConsumerWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ModelThumbnail(id: selected),
+          if (compact && selected.isEmpty)
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                Icons.layers_rounded,
+                color: Theme.of(context).colorScheme.onPrimaryContainer,
+              ),
+            )
+          else
+            ModelThumbnail(id: selected),
           const SizedBox(width: 7),
           Flexible(
             child: Column(
@@ -143,7 +157,7 @@ class ModelSwitcher extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  name,
+                  name.isEmpty ? context.l10n.studio_models : name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -151,21 +165,23 @@ class ModelSwitcher extends ConsumerWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                if (!compact || !pc.connected)
+                if (!compact || pc.needsConnection)
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.circle,
                         size: 8,
-                        color: pc.connected ? Colors.greenAccent : Colors.grey,
+                        color: pc.needsConnection
+                            ? Colors.grey
+                            : Colors.greenAccent,
                       ),
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
-                          pc.connected
-                              ? context.l10n.studio_connected
-                              : context.l10n.studio_offline,
+                          pc.needsConnection
+                              ? context.l10n.studio_offline
+                              : context.l10n.studio_connected,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 11),
@@ -176,7 +192,7 @@ class ModelSwitcher extends ConsumerWidget {
               ],
             ),
           ),
-          if (compact && pc.connected)
+          if (compact && !pc.needsConnection)
             Padding(
               padding: const EdgeInsets.only(left: 6),
               child: Icon(

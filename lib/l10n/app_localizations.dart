@@ -2183,6 +2183,18 @@ abstract class AppLocalizations {
   /// **'PC disconnected'**
   String get studio_offline;
 
+  /// No description provided for @studio_connectComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to PC'**
+  String get studio_connectComputer;
+
+  /// No description provided for @studio_connectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start TheWorld on your PC, then scan its QR code or connect manually.'**
+  String get studio_connectHint;
+
   /// No description provided for @studio_maskHint.
   ///
   /// In en, this message translates to:

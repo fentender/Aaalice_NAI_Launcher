@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,7 +13,6 @@ class CanvasTaskStatus extends ConsumerWidget {
     this.idleMessage,
     this.idleConfirmation,
     this.busyMessage,
-    this.onOfflineDetails,
   });
 
   final bool busy;
@@ -24,7 +21,6 @@ class CanvasTaskStatus extends ConsumerWidget {
   final String? idleMessage;
   final String? idleConfirmation;
   final String? busyMessage;
-  final VoidCallback? onOfflineDetails;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -33,8 +29,6 @@ class CanvasTaskStatus extends ConsumerWidget {
     final colors = Theme.of(context).colorScheme;
     final task = pc?.progress;
     final recoveryPending = pc != null && pc.hasJob && !pc.busy;
-    final offline =
-        pc != null && (pc.phase == LocalPhase.offline || !pc.connected);
     final String? message = task != null
         ? [
             switch (task.stage) {
@@ -63,7 +57,7 @@ class CanvasTaskStatus extends ConsumerWidget {
                       : l.comfyWorkflow_submitting,
                 _ => l.generation_generating,
               }
-        : offline
+        : pc?.needsConnection == true
         ? l.localImage_offline
         : pc?.error ??
               (pc?.phase == LocalPhase.failed ? l.localImage_failed : null) ??
@@ -71,33 +65,15 @@ class CanvasTaskStatus extends ConsumerWidget {
               idleMessage;
     final progress = task?.total != null ? task!.step! / task.total! : null;
     final style = Theme.of(context).textTheme.labelSmall!;
-    final details = message == l.localImage_offline ? onOfflineDetails : null;
-    final label = message == null
+    final status = message == null
         ? null
-        : Text(
-            message,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style.copyWith(color: colors.onSurfaceVariant),
-          );
-    final status = label == null
-        ? null
-        : details == null
-        ? Tooltip(message: message!, child: label)
-        : InkWell(
-            key: const ValueKey('canvas-offline-details'),
-            borderRadius: BorderRadius.circular(8),
-            onTap: details,
-            child: Row(
-              spacing: 6,
-              children: [
-                Expanded(child: label),
-                Icon(
-                  Icons.info_outline,
-                  size: 18,
-                  color: colors.onSurfaceVariant,
-                ),
-              ],
+        : Tooltip(
+            message: message,
+            child: Text(
+              message,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: style.copyWith(color: colors.onSurfaceVariant),
             ),
           );
     final confirmation =
@@ -105,10 +81,8 @@ class CanvasTaskStatus extends ConsumerWidget {
         ? null
         : idleConfirmation;
     return SizedBox(
-      height: math.max(
-        MediaQuery.textScalerOf(context).scale(style.fontSize!) * 1.25 + 6,
-        details == null ? 0 : kMinInteractiveDimension + 4,
-      ),
+      height:
+          MediaQuery.textScalerOf(context).scale(style.fontSize!) * 1.25 + 6,
       child: Stack(
         fit: StackFit.expand,
         children: [

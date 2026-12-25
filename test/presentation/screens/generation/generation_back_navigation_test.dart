@@ -86,27 +86,25 @@ void main() {
     await _disposeGeneration(tester);
   });
 
-  testWidgets('手机空画布只显示一次离线原因并可打开完整详情', (tester) async {
+  testWidgets('手机空画布直接打开电脑连接面板，返回后仍可从菜单进入', (tester) async {
     await _pumpGeneration(
       tester,
       const Size(360, 760),
       computer: _ConnectionRefusedComputer.new,
       expectedPhase: LocalPhase.failed,
     );
-    const reason = 'PC offline. Start TheWorld on your PC and try again.';
-    expect(find.text(reason), findsOneWidget);
-    expect(find.textContaining('Connection refused'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('canvas-offline-details')));
-    await tester.pumpAndSettle();
+    final connect = find.text('Connect to PC');
+    expect(connect.hitTestable(), findsOneWidget);
     expect(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.text(reason),
-      ),
-      findsOneWidget,
+      find.text('PC offline. Start TheWorld on your PC and try again.'),
+      findsNothing,
     );
+    expect(find.textContaining('Connection refused'), findsNothing);
+    await tester.tap(connect);
+    await tester.pumpAndSettle();
+    expect(find.text('Connect and load models'), findsOneWidget);
     expect(await _systemBack(tester), isTrue);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Connect and load models'), findsNothing);
     await tester.tap(find.byTooltip('More actions'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Local generation'));
@@ -120,24 +118,21 @@ void main() {
     await _disposeGeneration(tester);
   });
 
-  testWidgets('320 宽三倍字号空态完整显示，并保留提示词与离线详情入口', (tester) async {
+  testWidgets('320 宽三倍字号下连接电脑和提示词入口均可操作', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 3;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await _pumpGeneration(tester, const Size(320, 625));
-    final placeholder = find.text('No image');
+    final connect = find.text('Connect to PC');
     final launcher = find.byKey(
       const ValueKey('generation-collapsed-prompt-launcher'),
     );
-    expect(placeholder.hitTestable(), findsOneWidget);
+    expect(connect.hitTestable(), findsOneWidget);
     expect(
-      tester.getBottomLeft(placeholder).dy,
+      tester.getBottomLeft(connect).dy,
       lessThan(tester.getTopLeft(launcher).dy),
     );
     expect(launcher.hitTestable(), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('canvas-offline-details')).hitTestable(),
-      findsOneWidget,
-    );
+    expect(find.text('Model gallery').hitTestable(), findsOneWidget);
     await _disposeGeneration(tester);
   });
 

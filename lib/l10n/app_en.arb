@@ -402,6 +402,8 @@
   "studio_after": "Edited",
   "studio_connected": "PC connected",
   "studio_offline": "PC disconnected",
+  "studio_connectComputer": "Connect to PC",
+  "studio_connectHint": "Start TheWorld on your PC, then scan its QR code or connect manually.",
   "studio_maskHint": "Paint a mask or fill the selection first",
   "studio_record": "Recorded settings",
   "studio_preflight": "Check before generating",
