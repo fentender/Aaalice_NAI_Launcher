@@ -13,7 +13,7 @@ void main() {
       '${limits.profile.name} profile respects production object limits',
       () async {
         const itemBytes = maxCloudTransferItemBytes;
-        final gate = Completer<void>();
+        final saturated = Completer<void>();
         var peakItems = 0;
         var peakReservedBytes = 0;
         final scheduler = BoundedTransferScheduler(
@@ -27,15 +27,19 @@ void main() {
               const BoundedTransferItem(value: 0, bytes: itemBytes),
           ],
           token: OperationToken(),
-          transfer: (_) => gate.future,
+          transfer: (_) => saturated.future.timeout(const Duration(seconds: 2)),
           onReservationChanged: (activeItems, reservedBytes) {
+            if (activeItems == limits.maxConcurrentItems &&
+                !saturated.isCompleted) {
+              saturated.complete();
+            }
             if (activeItems > peakItems) peakItems = activeItems;
             if (reservedBytes > peakReservedBytes) {
               peakReservedBytes = reservedBytes;
             }
           },
         );
-        await Future<void>.delayed(Duration.zero);
+        await future;
 
         expect(peakItems, limits.maxConcurrentItems);
         expect(
@@ -43,8 +47,6 @@ void main() {
           limits.maxConcurrentItems * maxCloudTransferItemBytes,
         );
         expect(peakReservedBytes, lessThanOrEqualTo(limits.maxBytesInFlight));
-        gate.complete();
-        await future;
       },
     );
   }
@@ -63,6 +65,8 @@ void main() {
       var peakBytes = 0;
       final started = <int>[];
       final sizes = [6, 2, 2, 5, 1];
+      final secondDone = Completer<void>();
+      final finished = <int>[];
 
       final results = await scheduler.run<int, String>(
         items: [
@@ -76,9 +80,12 @@ void main() {
           activeBytes += sizes[index];
           peakActive = active > peakActive ? active : peakActive;
           peakBytes = activeBytes > peakBytes ? activeBytes : peakBytes;
-          await Future<void>.delayed(
-            Duration(milliseconds: index == 0 ? 15 : 2),
-          );
+          // 首个大对象必须等到第二个小对象完成，强制制造乱序。
+          if (index == 0) {
+            await secondDone.future.timeout(const Duration(seconds: 2));
+          }
+          finished.add(index);
+          if (index == 1) secondDone.complete();
           active--;
           activeBytes -= sizes[index];
           return 'result-$index';
@@ -86,6 +93,7 @@ void main() {
       );
 
       expect(started, [0, 1, 2, 3, 4]);
+      expect(finished.first, 1);
       expect(results, [
         'result-0',
         'result-1',
@@ -118,7 +126,6 @@ void main() {
   test('cancellation prevents queued transfers from starting', () async {
     const scheduler = BoundedTransferScheduler(maxConcurrentItems: 2);
     final token = OperationToken();
-    final gate = Completer<void>();
     var started = 0;
     final future = scheduler.run<int, void>(
       items: [
@@ -127,14 +134,10 @@ void main() {
       ],
       token: token,
       transfer: (_) async {
-        started++;
-        await gate.future;
+        if (++started == 2) token.cancel();
+        await token.whenCancelled.timeout(const Duration(seconds: 2));
       },
     );
-    await Future<void>.delayed(Duration.zero);
-    token.cancel();
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-    gate.complete();
 
     await expectLater(future, throwsA(isA<OperationCancelledException>()));
     expect(started, 2);
@@ -142,7 +145,7 @@ void main() {
 
   test('failure stops queued work and waits for started transfers', () async {
     const scheduler = BoundedTransferScheduler(maxConcurrentItems: 2);
-    final gate = Completer<void>();
+    final bothStarted = Completer<void>();
     var started = 0;
     var secondFinished = false;
     final future = scheduler.run<int, void>(
@@ -153,15 +156,16 @@ void main() {
       token: OperationToken(),
       transfer: (index) async {
         started++;
-        if (index == 0) throw StateError('original');
-        await gate.future;
+        if (index == 0) {
+          await bothStarted.future.timeout(const Duration(seconds: 2));
+          throw StateError('original');
+        }
+        bothStarted.complete();
+        // 让错误先传给调度器，再结束仍在途的传输。
+        await Future<void>(() {});
         secondFinished = true;
       },
     );
-    await Future<void>.delayed(Duration.zero);
-    expect(started, 2);
-    expect(secondFinished, isFalse);
-    gate.complete();
 
     await expectLater(
       future,

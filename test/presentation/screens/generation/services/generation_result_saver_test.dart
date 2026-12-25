@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:analyzer/dart/ast/ast.dart' show MethodInvocation;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
@@ -20,6 +21,8 @@ import 'package:nai_launcher/features/generation/providers/generation/generation
 import 'package:nai_launcher/features/library/services/generation_result_saver.dart';
 import 'package:nai_launcher/features/library/widgets/image_detail/image_detail_data.dart';
 import 'package:path/path.dart' as p;
+
+import '../../../../helpers/dart_structure.dart';
 
 void main() {
   late Directory hiveDirectory;
@@ -453,25 +456,6 @@ void main() {
       'lib/features/generation/screens/generation/widgets/image_preview.dart',
       'lib/features/generation/screens/generation/widgets/history_panel.dart',
     ];
-    for (final page in pages) {
-      final source = File(page).readAsStringSync();
-      expect(
-        source,
-        contains('GenerationSaveService.saveImageFromDetail('),
-        reason: page,
-      );
-      expect(
-        source,
-        contains('GenerationSaveService.saveImages('),
-        reason: page,
-      );
-      expect(
-        source,
-        contains('GeneratedImageFileLink.ensureSaved('),
-        reason: page,
-      );
-    }
-
     const entries = [
       ...pages,
       'lib/features/library/presentation/generation_save_service.dart',
@@ -480,14 +464,31 @@ void main() {
       'lib/features/library/widgets/image_card/image_card_actions.dart',
     ];
     for (final entry in entries) {
-      final source = File(entry).readAsStringSync();
-      for (final bypass in const [
-        'saveResultImage(',
-        'saveBytesToGallery(',
-        'rebuildImageBytesWithMetadata(',
-      ]) {
-        expect(source, isNot(contains(bypass)), reason: '$entry: $bypass');
+      final calls = nodes<MethodInvocation>(dartUnit(entry)).toList();
+      if (pages.contains(entry)) {
+        final targets = {
+          for (final call in calls)
+            (call.target?.toSource(), call.methodName.name),
+        };
+        expect(
+          targets,
+          containsAll([
+            ('GenerationSaveService', 'saveImageFromDetail'),
+            ('GenerationSaveService', 'saveImages'),
+            ('GeneratedImageFileLink', 'ensureSaved'),
+          ]),
+          reason: entry,
+        );
       }
+      const bypass = {
+        'saveResultImage',
+        'saveBytesToGallery',
+        'rebuildImageBytesWithMetadata',
+      };
+      final direct = calls
+          .map((call) => call.methodName.name)
+          .where(bypass.contains);
+      expect(direct, isEmpty, reason: entry);
     }
   });
 }

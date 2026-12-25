@@ -104,7 +104,13 @@ void main() {
 
   for (final scenario in scenarios) {
     final touch = scenario.policy.touchAvailable;
-    testWidgets('view controls are reachable and change the view '
+    // 每种布局都检查操作可达和画布适配。完整动作链覆盖触屏、鼠标、窄屏、
+    // 短横屏、桌面二级菜单与大字号，避免按相同菜单重复执行所有命令。
+    final fullActions =
+        touch ||
+        (scenario.textScale == 3 &&
+            const [320, 780, 840].contains(scenario.size.width));
+    testWidgets('${fullActions ? "视图操作与状态" : "视图入口与画布适配"} '
         '${scenario.size} x${scenario.textScale}${touch ? ' touch' : ''}', (
       tester,
     ) async {
@@ -120,7 +126,11 @@ void main() {
       await driver.expectAllEntriesReachable(
         scenario.policy.minimumControlExtent,
       );
-      await driver.expectActionsChangeView();
+      if (fullActions) {
+        await driver.expectActionsChangeView();
+      } else {
+        await driver.expectViewFitsCanvas();
+      }
       expect(tester.takeException(), isNull);
     });
   }
@@ -151,14 +161,13 @@ void main() {
   testWidgets('desktop view buttons stay pinned when the toolbar has room', (
     tester,
   ) async {
-    for (final scenario
-        in const <({Size size, InteractionPolicy policy, bool pinned})>[
-          (size: Size(840, 760), policy: _pointerPolicy, pinned: true),
-          (size: Size(1600, 900), policy: _pointerPolicy, pinned: true),
-          (size: Size(1180, 760), policy: _touchPolicy, pinned: true),
-          (size: Size(1180, 500), policy: _pointerPolicy, pinned: true),
-          (size: Size(1180, 480), policy: _touchPolicy, pinned: true),
-        ]) {
+    for (final scenario in const <({Size size, InteractionPolicy policy})>[
+      (size: Size(840, 760), policy: _pointerPolicy),
+      (size: Size(1600, 900), policy: _pointerPolicy),
+      (size: Size(1180, 760), policy: _touchPolicy),
+      (size: Size(1180, 500), policy: _pointerPolicy),
+      (size: Size(1180, 480), policy: _touchPolicy),
+    ]) {
       await pumpEditorWorkspace(
         tester,
         viewSize: scenario.size,
@@ -167,27 +176,35 @@ void main() {
       final reason = '${scenario.size} touch=${scenario.policy.touchAvailable}';
       expect(find.byType(DesktopToolbar), findsOneWidget, reason: reason);
 
-      for (final (name, control) in [
+      final controls = [
         for (final action in _desktopButtonActions)
           (action.name, _desktopButton(action)),
         ('orientation', _orientationSlot),
-      ]) {
-        final scrolled = find.ancestor(
-          of: control,
-          matching: find.byType(SingleChildScrollView),
+      ];
+      final positions = [
+        for (final (_, control) in controls) tester.getCenter(control),
+      ];
+      final toolbar = tester.getRect(find.byType(DesktopToolbar));
+      final start = Offset(toolbar.center.dx, toolbar.top + 60);
+      if (scenario.policy.touchAvailable) {
+        await tester.dragFrom(start, const Offset(0, -160));
+      } else {
+        await tester.sendEventToBinding(
+          PointerScrollEvent(position: start, scrollDelta: const Offset(0, 160)),
+        );
+      }
+      await tester.pumpAndSettle();
+      for (final (i, (name, control)) in controls.indexed) {
+        expect(
+          tester.getCenter(control),
+          positions[i],
+          reason: '滚动工具时固定 $name $reason',
         );
         expect(
-          scrolled,
-          scenario.pinned ? findsNothing : findsOneWidget,
-          reason: '$name $reason',
+          control.hitTestable(),
+          findsOneWidget,
+          reason: '无需滚动即可点到 $name $reason',
         );
-        if (scenario.pinned) {
-          expect(
-            control.hitTestable(),
-            findsOneWidget,
-            reason: '固定时无需滚动即可点到 $name $reason',
-          );
-        }
       }
       expect(tester.takeException(), isNull, reason: reason);
     }
@@ -492,6 +509,19 @@ class _ViewControlDriver {
     expect(controller.rotation, 0);
     expect(controller.isMirroredHorizontally, isTrue);
 
+    await expectViewFitsCanvas();
+
+    await perform(EditorViewAction.rotateLeft);
+    await perform(EditorViewAction.actualSize);
+    await perform(EditorViewAction.resetView);
+    expect(controller.rotation, 0);
+    expect(controller.isMirroredHorizontally, isFalse);
+    expect(controller.scale, closeTo(_expectedFitToWindow(state), 1e-9));
+  }
+
+  Future<void> expectViewFitsCanvas() async {
+    final state = _editorState(tester);
+    final controller = _controller;
     await perform(EditorViewAction.fitWidth);
     expect(controller.scale, closeTo(_expectedFitWidth(state), 1e-9));
     expect(controller.scale, isNot(1), reason: '确认下一步的 100% 确实改变了缩放');
@@ -501,13 +531,6 @@ class _ViewControlDriver {
     expect(controller.scale, closeTo(_expectedFitHeight(state), 1e-9));
     await perform(EditorViewAction.actualSize);
     await perform(EditorViewAction.fitToWindow);
-    expect(controller.scale, closeTo(_expectedFitToWindow(state), 1e-9));
-
-    await perform(EditorViewAction.rotateLeft);
-    await perform(EditorViewAction.actualSize);
-    await perform(EditorViewAction.resetView);
-    expect(controller.rotation, 0);
-    expect(controller.isMirroredHorizontally, isFalse);
     expect(controller.scale, closeTo(_expectedFitToWindow(state), 1e-9));
   }
 

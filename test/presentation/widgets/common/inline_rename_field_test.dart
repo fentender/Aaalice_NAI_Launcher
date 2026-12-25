@@ -177,7 +177,9 @@ void main() {
         expect(_field(), findsOneWidget);
         expect(host.cancels, 0);
 
-        await tester.tap(find.byKey(_outsideKey), kind: kind);
+        final outside = tester.getCenter(find.byKey(_outsideKey));
+        expect(tester.getRect(_field()).contains(outside), isFalse);
+        await tester.tapAt(outside, kind: kind);
         await tester.pumpAndSettle();
 
         expect(host.submits, isEmpty);

@@ -5,7 +5,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/agent/agent/agent_types.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
-import 'package:nai_launcher/features/agent/agent_chat/services/agent_api_client.dart';
+// 经原有公开入口构造客户端，兼容性由实际发请求的用例覆盖。
+import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart'
+    show AgentApiClient;
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_stream_bridge.dart';
 import 'package:nai_launcher/features/agent/prompt_assistant/models/agent_protocol.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/models/assistant_model_capability.dart';

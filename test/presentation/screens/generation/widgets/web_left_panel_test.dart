@@ -126,7 +126,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(toggle);
     await tester.pumpAndSettle();
-    final capsule = find.byType(TagEditorCapsule).first;
+    final capsule = find.widgetWithText(TagEditorCapsule, 'dog');
     await tester.ensureVisible(capsule);
     await tester.tap(capsule);
     await tester.pumpAndSettle();
@@ -143,6 +143,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(tester.element(expanded), same(element));
       expect(tester.state(find.byType(TagEditorView)), same(editorState));
+      expect(tester.widget<TagEditorCapsule>(capsule).selected, isTrue);
       expect(toolbar, findsOneWidget);
     }
     await tester.pumpWidget(const SizedBox.shrink());

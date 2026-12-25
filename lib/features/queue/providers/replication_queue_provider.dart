@@ -6,6 +6,7 @@ import '../storage/replication_queue_storage.dart';
 import '../storage/queue_state_storage.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../generation/data/models/image/image_params.dart';
+import '../../creation/application/canvas_model_operations.dart';
 import '../../creation/application/image_workflow_controller.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';
 import '../../generation/providers/image_generation_provider.dart';
@@ -26,9 +27,10 @@ part 'replication_queue_provider.g.dart';
 const int kMaxQueueCapacity = 50;
 
 final class PreparedQueueCanvas {
-  const PreparedQueueCanvas._(this.task, this.workflow);
+  const PreparedQueueCanvas._(this.task, this.workflow, this.conditions);
   final ReplicationTask task;
   final ComputerWorkflowTarget workflow;
+  final LocalConditions conditions;
 }
 
 /// [ReplicationQueueNotifier.duplicateTask] 的结果。
@@ -229,39 +231,37 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
           );
   }
 
-  Future<EnqueueResult> addCurrentCanvas() =>
-      enqueuePreparedCanvas(prepareCurrentCanvas());
+  Future<EnqueueResult> addCurrentCanvas() async =>
+      enqueuePreparedCanvas(await prepareCurrentCanvas());
 
-  PreparedQueueCanvas prepareCurrentCanvas() {
-    final params = ref.read(generationParamsNotifierProvider);
-    final workflow = ref.read(imageWorkflowControllerProvider);
-    final computer = ref.read(localGenerationProvider);
-    final snapshot = computer.prepareQueuedCanvas(workflow, params);
-    final frozen = queuedComputerSnapshot(snapshot)!;
-    final rawVersion = frozen['version'] as Map?;
-    final LocalOperationVersion? version = rawVersion == null
-        ? null
-        : (
-            model: rawVersion['model'] as String,
-            operation: rawVersion['operation'] as String,
-            revision: rawVersion['revision'] as String,
-          );
+  Future<PreparedQueueCanvas> prepareCurrentCanvas({
+    bool Function()? current,
+  }) async {
+    final prepared = await ref
+        .read(canvasModelOperationsProvider)
+        .prepareCanvasForQueue(current: current);
+    final snapshot = encodeComputerQueueSnapshot(
+      prepared.request,
+      prepared.workflow.pairing,
+      ImageParams(
+        prompt: prepared.input.prompt,
+        negativePrompt: prepared.input.negativePrompt,
+      ).toJson(),
+      prepared.workflow.model.canvas?.bindings,
+      definitionRevision: prepared.workflow.revision,
+    );
     return PreparedQueueCanvas._(
       _freezeTask(
         ReplicationTask.create(
-          prompt: params.prompt,
-          negativePrompt: params.negativePrompt,
+          prompt: prepared.input.prompt,
+          negativePrompt: prepared.input.negativePrompt,
           applyNegativePrompt: true,
           source: ReplicationTaskSource.local,
           generationSnapshot: snapshot,
         ),
       ),
-      computer.captureQueuedWorkflow(
-        frozen['target'] as String,
-        frozen['workflow'] as String? ?? '',
-        revision: frozen['definitionRevision'] as String,
-        version: version,
-      ),
+      prepared.workflow,
+      prepared.request.conditions,
     );
   }
 
@@ -273,7 +273,10 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
     check();
     if (state.isFull) return const EnqueueResult.saved([]);
     if (prepared.workflow.model.operationVersion != null) {
-      await computer.confirmPublishedWorkflow(prepared.workflow);
+      await computer.confirmPublishedWorkflow(
+        prepared.workflow,
+        conditions: prepared.conditions,
+      );
       check();
     }
     return _enqueue([prepared.task], ensureCurrent: check);

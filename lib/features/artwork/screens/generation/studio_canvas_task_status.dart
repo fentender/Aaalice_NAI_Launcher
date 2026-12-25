@@ -33,6 +33,8 @@ class CanvasTaskStatus extends ConsumerWidget {
     final colors = Theme.of(context).colorScheme;
     final task = pc?.progress;
     final recoveryPending = pc != null && pc.hasJob && !pc.busy;
+    final offline =
+        pc != null && (pc.phase == LocalPhase.offline || !pc.connected);
     final String? message = task != null
         ? [
             switch (task.stage) {
@@ -61,11 +63,10 @@ class CanvasTaskStatus extends ConsumerWidget {
                       : l.comfyWorkflow_submitting,
                 _ => l.generation_generating,
               }
-        : pc?.phase == LocalPhase.offline
+        : offline
         ? l.localImage_offline
         : pc?.error ??
               (pc?.phase == LocalPhase.failed ? l.localImage_failed : null) ??
-              (pc != null && !pc.connected ? l.localImage_offline : null) ??
               (recoveryPending ? l.queue_pending : null) ??
               idleMessage;
     final progress = task?.total != null ? task!.step! / task.total! : null;

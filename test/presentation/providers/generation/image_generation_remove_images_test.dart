@@ -143,7 +143,10 @@ void main() {
     final latePath = await savedFile('late.png');
 
     notifier.updateImageFilePath('a', latePath);
-    await _eventually(() async => !await File(latePath).exists());
+    final removed = await gallery.firstRemoval.future.timeout(
+      const Duration(seconds: 2),
+    );
+    expect(removed, [latePath]);
 
     final state = container.read(imageGenerationNotifierProvider);
     expect(state.findImageById('a'), isNull);
@@ -189,14 +192,6 @@ final _pngBytes = Uint8List.fromList(
 GeneratedImage _image(String id) =>
     GeneratedImage(id: id, bytes: _pngBytes, width: 2, height: 2);
 
-Future<void> _eventually(Future<bool> Function() condition) async {
-  for (var attempt = 0; attempt < 100; attempt++) {
-    if (await condition()) return;
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-  }
-  fail('condition was not met');
-}
-
 class _SeededImageGenerationNotifier extends ImageGenerationNotifier {
   _SeededImageGenerationNotifier(this.initial);
 
@@ -212,6 +207,7 @@ class _SeededImageGenerationNotifier extends ImageGenerationNotifier {
 class _RecordingGalleryNotifier extends LocalGalleryNotifier {
   var refreshCount = 0;
   final removals = <List<String>>[];
+  final firstRemoval = Completer<List<String>>();
 
   @override
   LocalGalleryState build() => const LocalGalleryState(isInitialized: true);
@@ -220,8 +216,10 @@ class _RecordingGalleryNotifier extends LocalGalleryNotifier {
   Future<void> refresh({bool scan = true}) async => refreshCount++;
 
   @override
-  Future<void> removeDeletedImages(List<String> filePaths) async =>
-      removals.add(filePaths);
+  Future<void> removeDeletedImages(List<String> filePaths) async {
+    removals.add(filePaths);
+    if (!firstRemoval.isCompleted) firstRemoval.complete(filePaths);
+  }
 
   @override
   Future<GalleryIndexAdmission> addNewlySavedImages(

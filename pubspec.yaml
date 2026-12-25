@@ -143,6 +143,7 @@ dependencies:
   flutter_webrtc: ^1.7.0
   mobile_scanner: ^7.5.1
 dev_dependencies:
+  analyzer: ^14.7.0
   fake_async: ^1.3.3
   flutter_test:
     sdk: flutter

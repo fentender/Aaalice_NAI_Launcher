@@ -292,7 +292,9 @@ AgentToolRegistration describeAgentToolPermission(
       _Effect.query,
       _Target.boundCreation,
     ),
-    'set_creation_prompt' || 'edit_creation_tags' => const _ToolDeclaration(
+    'set_creation_prompt' ||
+    'edit_creation_tags' ||
+    'draw_canvas_random_tags' => const _ToolDeclaration(
       _Domain.prompt,
       _Operation.update,
       _Effect.editCreation,
@@ -318,13 +320,14 @@ AgentToolRegistration describeAgentToolPermission(
       _Effect.query,
       _Target.boundCreation,
     ),
-    'preview_generation_models' => const _ToolDeclaration(
+    'preview_generation_models' ||
+    'list_canvas_loras' => const _ToolDeclaration(
       _Domain.generation,
       _Operation.read,
       _Effect.query,
       _Target.boundCreation,
     ),
-    'update_generation_target' => const _ToolDeclaration(
+    'update_generation_target' || 'set_canvas_loras' => const _ToolDeclaration(
       _Domain.generation,
       _Operation.update,
       _Effect.editCreation,

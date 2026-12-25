@@ -127,7 +127,7 @@ class ParameterButton extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 3),
-      _caption(context, colors),
+      Flexible(child: _caption(context, colors)),
     ],
   );
 

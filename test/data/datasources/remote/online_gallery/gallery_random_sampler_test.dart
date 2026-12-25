@@ -18,11 +18,6 @@ void main() {
       );
     });
 
-    test('stores and retrieves values', () {
-      cache.put('key1', 'value1');
-      expect(cache.get('key1'), equals('value1'));
-    });
-
     test('returns null for non-existent keys', () {
       expect(cache.get('nonexistent'), isNull);
     });
@@ -39,7 +34,7 @@ void main() {
       expect(cache.get('key4'), equals('value4'));
     });
 
-    test('expires entries after TTL', () async {
+    test('reads a stored value until its TTL expires', () async {
       cache.put('key1', 'value1');
       expect(cache.get('key1'), equals('value1'));
 

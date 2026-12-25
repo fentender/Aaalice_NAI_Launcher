@@ -53,6 +53,22 @@ void main() {
     final reopened = StudioDraft.decode(locked.encoded).useLibrary(library);
     expect(await library.draw(reopened, 0, group: 1, hidden: {}), isEmpty);
     expect(reopened.fields, initial.fields);
+    final configured = reopened.setRandomGroupEnabled(0, false);
+    expect(configured.groupLocked(0, 0), isFalse);
+    expect(await library.draw(configured, 0, group: 0, hidden: {}), isEmpty);
+    final restored = StudioDraft.decode(configured.encoded).useLibrary(library);
+    expect(await library.draw(restored, 0, hidden: {}), ['表情']);
+    final otherLibrary = StudioLibrary(preset.copyWith(id: 'other'), [
+      ...library.groups,
+    ], generator: generator);
+    expect(restored.useLibrary(otherLibrary).randomGroupEnabled(0), isTrue);
+    expect(
+      restored
+          .useLibrary(otherLibrary)
+          .useLibrary(library)
+          .randomGroupEnabled(0),
+      isFalse,
+    );
   });
 
   test('全部随机按分类继承预设来源，抽取顺序与原文相反时场景仍独立', () {

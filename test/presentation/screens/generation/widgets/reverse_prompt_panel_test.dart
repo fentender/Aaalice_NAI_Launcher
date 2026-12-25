@@ -13,6 +13,7 @@ import 'package:nai_launcher/features/prompt/screens/generation/widgets/reverse_
 
 import '../../../../helpers/labeled_rows_expectations.dart';
 import '../../../../helpers/light_theme_contrast.dart';
+import '../../../../helpers/text_layout_expectations.dart';
 
 void main() {
   testWidgets('删除最后一张反推图后隐藏图像数量徽标', (tester) async {
@@ -84,7 +85,7 @@ void main() {
     for (final width in labeledRowWidths) {
       for (final scale in labeledRowTextScales) {
         final scenario = '$locale ${width.toInt()} ${scale}x';
-        testWidgets('$scenario 下阈值滑块标签完整且可达', (tester) async {
+        testWidgets('$scenario 下阈值滑块和操作按钮完整且可达', (tester) async {
           final container = createStorageFreeContainer(
             overrides: [
               localOnnxModelServiceProvider.overrideWith(
@@ -118,8 +119,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          // 底部操作按钮行在窄屏大字号下的既有溢出不属于滑块行，行内越界由逐项边界断言覆盖
-          tester.takeException();
+          expect(tester.takeException(), isNull, reason: scenario);
 
           final l10n = lookupAppLocalizations(Locale(locale));
           await expectLabeledSliderRows(
@@ -132,7 +132,21 @@ void main() {
             readouts: const ['0.35'],
             reason: scenario,
           );
-          tester.takeException();
+          for (final label in [
+            l10n.reversePrompt_start,
+            l10n.reversePrompt_sendToPrompt,
+          ]) {
+            final action = find.text(label);
+            await tester.ensureVisible(action);
+            await tester.pumpAndSettle();
+            expectFullyVisible(tester, action, reason: scenario);
+            expect(
+              tester.getCenter(action).dy,
+              inInclusiveRange(0, 1200),
+              reason: scenario,
+            );
+          }
+          expect(tester.takeException(), isNull, reason: scenario);
         });
       }
     }

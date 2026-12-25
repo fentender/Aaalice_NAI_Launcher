@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_models.dart';
 import 'package:nai_launcher/features/generation/providers/generation/pending_failed_snapshots.dart';
@@ -91,34 +92,47 @@ void main() {
     expect(pending.take(id), isNull);
   });
 
-  test('settled waits for every tracked landing', () async {
-    final pending = PendingFailedSnapshots();
-    final landing = Completer<void>();
-    pending.track(landing.future);
+  test('失败快照乱序落地时，最后一项完成才能结束等待', () {
+    fakeAsync((clock) {
+      final pending = PendingFailedSnapshots();
+      final first = Completer<void>();
+      final second = Completer<void>();
+      pending.track(first.future);
+      pending.track(second.future);
 
-    var settled = false;
-    final wait = pending.settled().then((_) => settled = true);
-    await pumpEventQueue();
-    expect(settled, isFalse);
-
-    landing.complete();
-    await wait;
-    expect(settled, isTrue);
+      var settled = false;
+      unawaited(pending.settled().then((_) => settled = true));
+      clock.flushMicrotasks();
+      expect(settled, isFalse);
+      second.complete();
+      clock.flushMicrotasks();
+      expect(settled, isFalse);
+      first.complete();
+      clock.flushMicrotasks();
+      expect(settled, isTrue);
+    });
   });
 
   test(
     'a failed landing is reported once and does not break settled',
     () async {
       final errors = <Object>[];
-      await runZonedGuarded(() async {
-        final pending = PendingFailedSnapshots();
-        pending.track(Future<void>.error(StateError('landing failed')));
-        await pending.settled();
-        await pumpEventQueue();
-      }, (error, _) => errors.add(error));
+      final reported = Completer<void>();
+      final failure = StateError('landing failed');
+      await runZonedGuarded(
+        () async {
+          final pending = PendingFailedSnapshots();
+          pending.track(Future<void>.error(failure));
+          await pending.settled();
+        },
+        (error, _) {
+          errors.add(error);
+          if (!reported.isCompleted) reported.complete();
+        },
+      );
 
-      expect(errors, hasLength(1));
-      expect(errors.single, isA<StateError>());
+      await reported.future.timeout(const Duration(seconds: 2));
+      expect(errors, [failure]);
     },
   );
 }

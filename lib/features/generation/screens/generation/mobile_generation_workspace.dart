@@ -57,7 +57,8 @@ class _MobileGenerationWorkspaceState
 
   @override
   Widget build(BuildContext context) {
-    _coordinator.listenForChanges();
+    // 画布编辑器从草稿同步原文，避免文本投影再次触发编辑写入。
+    _coordinator.listenForPendingPrompt();
     return StudioEditor.canvas(
       key: widget.promptInputKey,
       openChat: widget.controller.openAgentChat,
@@ -77,7 +78,7 @@ class _MobileGenerationWorkspaceState
     );
   }
 
-  Widget buildWorkspace(Widget? panel, VoidCallback shuffle) {
+  Widget buildWorkspace(Widget? panel) {
     final controller = widget.controller;
     final data = widget.data;
     return KeyboardDismissRegion(
@@ -114,14 +115,6 @@ class _MobileGenerationWorkspaceState
                   child: LayoutBuilder(
                     key: const ValueKey('generation-workspace'),
                     builder: (context, _) {
-                      if (controller.agentHalfScreen) {
-                        return ImagePreviewWidget(
-                          immersive: true,
-                          key: _previewKey,
-                          previewOnly: true,
-                          openChat: controller.openAgentChat,
-                        );
-                      }
                       return StudioCanvasLayout(
                         minimumPreviewHeight:
                             ImagePreviewWidget.minimumHeightFor,
@@ -143,7 +136,6 @@ class _MobileGenerationWorkspaceState
                           ],
                         ),
                         composer: StudioDock(
-                          onShuffle: shuffle,
                           data: data,
                           key: _collapsedPromptLauncherKey,
                           controller: controller,

@@ -36,6 +36,8 @@ String agentToolLabel(BuildContext context, String toolName) {
     'update_generation_settings' => l10n.agentChat_toolUpdateGenerationSettings,
     'list_generation_models' => l10n.agentChat_toolListGenerationModels,
     'switch_generation_model' => l10n.agentChat_toolSwitchGenerationModel,
+    'list_canvas_loras' || 'set_canvas_loras' => l10n.resourceShowroom_lora,
+    'draw_canvas_random_tags' => l10n.randomMode_title,
     'get_generation_source_image' =>
       l10n.agentChat_toolGetGenerationSourceImage,
     'set_generation_source_image' =>
@@ -93,7 +95,8 @@ String agentToolLabel(BuildContext context, String toolName) {
 
 IconData agentToolIcon(String toolName) => switch (toolName) {
   'generate_image' || 'submit_generation' => Icons.auto_awesome_outlined,
-  'queue_image_task' || 'enqueue_current_canvas' => Icons.schedule_send_outlined,
+  'queue_image_task' ||
+  'enqueue_current_canvas' => Icons.schedule_send_outlined,
   'upscale_image' => Icons.zoom_out_map_rounded,
   'interrogate_image' ||
   'get_recent_images' ||

@@ -1495,13 +1495,21 @@ void main() {
     );
     await tester.pump();
 
-    final wrapper = tester.widget<WeightAdjustToolbarWrapper>(
-      find.byType(WeightAdjustToolbarWrapper).first,
+    final wrappers = find.byType(WeightAdjustToolbarWrapper);
+    expect(wrappers, findsWidgets);
+    for (final wrapper in tester.widgetList<WeightAdjustToolbarWrapper>(
+      wrappers,
+    )) {
+      expect(wrapper.enableWheelAdjustment, isFalse);
+    }
+    final fields = find.descendant(
+      of: wrappers,
+      matching: find.byType(ThemedInput),
     );
-    final input = tester.widget<ThemedInput>(find.byType(ThemedInput).first);
-
-    expect(wrapper.enableWheelAdjustment, isFalse);
-    expect(input.scrollPhysics, isNull);
+    expect(fields, findsWidgets);
+    for (final input in tester.widgetList<ThemedInput>(fields)) {
+      expect(input.scrollPhysics, isNull);
+    }
   });
 
   testWidgets('自动补全关闭时权重工具栏的改动进入生成参数', (tester) async {

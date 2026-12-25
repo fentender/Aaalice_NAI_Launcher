@@ -26,6 +26,8 @@ class PendingDerivativeCopySaver {
   final bool holdGalleryRoot;
   final bool holdWrites;
   final String? galleryRootPath;
+  final rootRequested = Completer<void>();
+  final writeRequested = Completer<void>();
   final resolvingRoot = Completer<void>();
   final writing = Completer<void>();
   final registering = Completer<void>();
@@ -34,12 +36,16 @@ class PendingDerivativeCopySaver {
   final indexing = Completer<GalleryIndexAdmission>();
   final writeRequests = <String>[];
   final writes = <String>[];
+  final writtenBytes = <Uint8List>[];
   final admissions = <List<String>>[];
 
   late final DerivativeCopySaver saver = DerivativeCopySaver(
     kind: kind,
     resolveGalleryRootPath: () async {
-      if (holdGalleryRoot) await resolvingRoot.future;
+      if (holdGalleryRoot) {
+        rootRequested.complete();
+        await resolvingRoot.future;
+      }
       return galleryRootPath;
     },
     resolveNaming: () => ImageSaveNaming.standard,
@@ -83,7 +89,11 @@ class PendingDerivativeCopySaver {
       preferredFileName ?? 'copy${context.fileNameSuffix}',
     );
     writeRequests.add(path);
-    if (holdWrites) await writing.future;
+    if (holdWrites) {
+      writeRequested.complete();
+      await writing.future;
+    }
+    writtenBytes.add(Uint8List.fromList(bytes));
     writes.add(path);
     return path;
   }

@@ -36,8 +36,12 @@ Future<void> _openInputDialog(
       ),
     ),
   );
-  await tester.tap(find.text('open'));
+  final open = find.text('open');
+  expect(find.byType(ThemedInputDialog), findsNothing);
+  expect(open.hitTestable(), findsOneWidget);
+  await tester.tap(open);
   await tester.pumpAndSettle();
+  expect(find.byType(ThemedInputDialog), findsOneWidget);
 }
 
 void main() {
@@ -74,6 +78,14 @@ void main() {
               await revealOnScreen(tester, target);
               expectReachable(tester, target, reason: '$reason $label');
             }
+            final cancel = buttonLabeled(l10n.common_cancel);
+            await revealOnScreen(tester, cancel);
+            await tapVisiblePart(tester, cancel);
+            expect(
+              find.byType(ThemedInputDialog),
+              findsNothing,
+              reason: reason,
+            );
             expect(tester.takeException(), isNull, reason: reason);
           }
         },

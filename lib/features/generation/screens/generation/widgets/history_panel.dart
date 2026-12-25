@@ -13,6 +13,7 @@ import '../../../providers/copy_drag_watermark_provider.dart';
 import '../../../providers/generation/generation_params_selectors.dart';
 import '../../../providers/generation/local_generation_controller.dart';
 import '../../../presentation/providers/image_card_selection_provider.dart';
+import '../../../presentation/generation_lora_sample_action.dart';
 import '../../../providers/generation/preview_selection_provider.dart';
 import '../../../../settings/providers/history_click_behavior_provider.dart';
 import '../../../providers/image_generation_provider.dart';
@@ -625,10 +626,12 @@ class _HistoryPanelState extends ConsumerState<HistoryPanel> {
             String label,
             VoidCallback run,
           ) => ImageCardAction(id: id, icon: icon, label: label, invoke: run);
-          final display = historyModelDisplayAction(viewer, ref.read(localGenerationProvider), image);
+          final computer = ref.read(localGenerationProvider);
+          final display = historyModelDisplayAction(viewer, computer, image);
           return [
             ...creationMaterialActions(viewer, ref, generated: image),
-            if (display != null) display,
+            ?display,
+            ?generationLoraSampleAction(viewer, computer, image),
             if (image.canUseAsGenerationInput) ...[
               action(
                 ImageCardActionId.reversePrompt,

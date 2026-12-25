@@ -44,70 +44,75 @@ void main() {
     publish: (latest) => published.add((value, latest)),
   );
 
-  test('slow decodes publish monotonically despite newer arrivals', () async {
+  // idle 只排空受控解码的异步通知，不推进帧，保留对帧间资源上限的验证。
+  testWidgets('slow decodes publish monotonically despite newer arrivals', (
+    tester,
+  ) async {
     add(1);
     add(2);
     add(3);
     expect(images.requests, hasLength(2));
     images.complete(0);
-    await pumpEventQueue();
+    await tester.idle();
     expect(published, [(1, true)]);
     expect(images.requests, hasLength(3));
     add(4);
     for (var index = 1; index < 4; index++) {
       images.complete(index);
-      await pumpEventQueue();
+      await tester.idle();
       expect(published.last, (index + 1, true));
       expect(images.listeners, lessThanOrEqualTo(3));
     }
     expect(published.map((entry) => entry.$1), [1, 2, 3, 4]);
   });
 
-  test(
+  testWidgets(
     'out of order completion discards only already superseded decodes',
-    () async {
+    (tester) async {
       add(1);
       add(2);
       images.complete(1);
-      await pumpEventQueue();
+      await tester.idle();
       images.complete(0);
-      await pumpEventQueue();
+      await tester.idle();
       expect(published, [(2, true)]);
       expect(images.listeners, 1);
     },
   );
 
-  test('slot and global published sequence advance independently', () async {
+  testWidgets('slot and global published sequence advance independently', (
+    tester,
+  ) async {
     add(1);
     add(2, slot: 1);
     images.complete(1);
-    await pumpEventQueue();
+    await tester.idle();
     images.complete(0);
-    await pumpEventQueue();
+    await tester.idle();
     expect(published, [(2, true), (1, false)]);
     expect(images.listeners, 2);
   });
 
-  test(
+  testWidgets(
     'newer non-preview global state cannot be rolled back by pending decodes',
-    () async {
+    (tester) async {
       add(1);
       add(2, slot: 1);
       owner.markGlobalPublished();
       images.complete(0);
       images.complete(1);
-      await pumpEventQueue();
+      await tester.idle();
       expect(published, [(1, false), (2, false)]);
       add(3);
       images.complete(2);
-      await pumpEventQueue();
+      await tester.idle();
       expect(published.last, (3, true));
     },
   );
 
-  test(
+  testWidgets(
     'thirty queued chunks retain at most three decodes without frames',
-    () async {
+    (tester) async {
       for (var value = 1; value <= 30; value++) {
         add(value);
         expect(images.listeners, lessThanOrEqualTo(3));
@@ -115,7 +120,7 @@ void main() {
       expect(images.requests, hasLength(2));
       for (var index = 0; index < 3; index++) {
         images.complete(index);
-        await pumpEventQueue();
+        await tester.idle();
         expect(images.listeners, lessThanOrEqualTo(3));
       }
       expect(images.requests.last.single, 30);
@@ -125,13 +130,13 @@ void main() {
     },
   );
 
-  test(
+  testWidgets(
     'thirty published chunks retain only the latest decode without frames',
-    () async {
+    (tester) async {
       for (var value = 1; value <= 30; value++) {
         add(value);
         images.complete(value - 1);
-        await pumpEventQueue();
+        await tester.idle();
         expect(images.listeners, 1);
       }
       owner.closeSlot(0);
@@ -141,14 +146,14 @@ void main() {
       owner.clear();
       add(32);
       images.complete(30);
-      await pumpEventQueue();
+      await tester.idle();
       expect(published.last, (32, true));
     },
   );
 
-  test(
+  testWidgets(
     'focused previews hold at most nine images per slot without frames',
-    () async {
+    (tester) async {
       for (var value = 1; value <= 30; value++) {
         owner.add(
           slot: 0,
@@ -173,7 +178,7 @@ void main() {
         for (var image = 0; image < 3; image++) {
           images.complete(frame * 3 + image);
         }
-        await pumpEventQueue();
+        await tester.idle();
         expect(images.listeners, lessThanOrEqualTo(9));
       }
       expect(published, [(1, true), (2, true), (30, true)]);
@@ -183,9 +188,9 @@ void main() {
     },
   );
 
-  test(
+  testWidgets(
     'clear releases pending listeners and cannot publish into reused slots',
-    () async {
+    (tester) async {
       add(1);
       add(2);
       add(3);
@@ -194,16 +199,18 @@ void main() {
       add(4);
       images.complete(0);
       images.complete(1);
-      await pumpEventQueue();
+      await tester.idle();
       expect(published, isEmpty);
       expect(images.requests, hasLength(3));
       images.complete(2);
-      await pumpEventQueue();
+      await tester.idle();
       expect(published, [(4, true)]);
     },
   );
 
-  test('invalid current request never starts or publishes decoding', () async {
+  testWidgets('invalid current request never starts or publishes decoding', (
+    tester,
+  ) async {
     current = false;
     add(1);
     expect(images.requests, isEmpty);
@@ -211,7 +218,7 @@ void main() {
     add(2);
     current = false;
     images.complete(0);
-    await pumpEventQueue();
+    await tester.idle();
     expect(published, isEmpty);
     expect(images.listeners, 0);
   });
@@ -221,9 +228,9 @@ void main() {
     AppLifecycleState.paused,
     AppLifecycleState.detached,
   ]) {
-    test(
+    testWidgets(
       '$state publishes immediately and resumes predecoding when visible',
-      () async {
+      (tester) async {
         lifecycle = state;
         add(1);
         expect(published, [(1, true)]);
@@ -233,26 +240,26 @@ void main() {
         expect(published, [(1, true)]);
         expect(images.requests, hasLength(1));
         images.complete(0);
-        await pumpEventQueue();
+        await tester.idle();
         expect(published, [(1, true), (2, true)]);
       },
     );
   }
 
   for (final state in [null, AppLifecycleState.inactive]) {
-    test('$state remains eligible for predecoding', () async {
+    testWidgets('$state remains eligible for predecoding', (tester) async {
       lifecycle = state;
       add(1);
       expect(published, isEmpty);
       images.complete(0);
-      await pumpEventQueue();
+      await tester.idle();
       expect(published, [(1, true)]);
     });
   }
 
-  test(
+  testWidgets(
     'hidden publication supersedes in-flight and queued visible chunks',
-    () async {
+    (tester) async {
       add(1);
       add(2);
       add(3);
@@ -261,24 +268,26 @@ void main() {
       expect(published, [(4, true)]);
       images.complete(0);
       images.complete(1);
-      await pumpEventQueue();
+      await tester.idle();
       expect(published, [(4, true)]);
       expect(images.requests, hasLength(2));
       expect(images.listeners, 0);
     },
   );
 
-  test('queued work rechecks visibility before starting a decode', () async {
+  testWidgets('queued work rechecks visibility before starting a decode', (
+    tester,
+  ) async {
     add(1);
     add(2);
     add(3);
     lifecycle = AppLifecycleState.paused;
     images.complete(0);
-    await pumpEventQueue();
+    await tester.idle();
     expect(published, [(1, true), (3, true)]);
     expect(images.requests, hasLength(2));
     images.complete(1);
-    await pumpEventQueue();
+    await tester.idle();
     expect(images.listeners, 0);
   });
 

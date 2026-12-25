@@ -94,6 +94,18 @@ Future<void> pumpEditor(
   ),
 );
 
+// 跟随标签本身，编辑文字或调整排列后仍能找到同一项。
+Finder _capsule(WidgetTester tester, String label) {
+  final tag = tester
+      .widget<TagEditorView>(find.byType(TagEditorView))
+      .session
+      .leaves
+      .singleWhere((entry) => entry.span.label == label);
+  return find.byWidgetPredicate(
+    (widget) => widget is TagEditorCapsule && widget.tag.id == tag.id,
+  );
+}
+
 void main() {
   for (final fromMenu in [false, true]) {
     testWidgets('delete selected tags with undo from menu=$fromMenu', (
@@ -107,11 +119,15 @@ void main() {
       final session = tester
           .widget<TagEditorView>(find.byType(TagEditorView))
           .session;
-      session.setSelection(session.leaves.take(2).map((tag) => tag.id));
+      session.setSelection(
+        session.leaves
+            .where((tag) => const {'cat', 'dog'}.contains(tag.span.label))
+            .map((tag) => tag.id),
+      );
       await tester.pumpAndSettle();
       if (fromMenu) {
         await tester.tap(
-          find.byType(TagEditorCapsule).first,
+          _capsule(tester, 'cat'),
           buttons: kSecondaryMouseButton,
         );
         await tester.pumpAndSettle();
@@ -403,7 +419,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('tag-mode-button')));
         await tester.pumpAndSettle();
         for (final outside in [false, true]) {
-          final capsule = find.byType(TagEditorCapsule).first;
+          final capsule = _capsule(tester, outside ? 'kitten' : 'cat');
           await tester.tap(capsule);
           await tester.pumpAndSettle();
           await tester.tap(capsule);
@@ -445,7 +461,7 @@ void main() {
       await pumpEditor(tester, source);
       await tester.tap(find.byKey(const ValueKey('tag-mode-button')));
       await tester.pumpAndSettle();
-      final capsule = find.byType(TagEditorCapsule).first;
+      final capsule = _capsule(tester, 'cat');
       final before = tester.getSize(capsule);
       final badge = find.byKey(const ValueKey('tag-editing-badge-0'));
       expect(badge, findsNothing);
@@ -613,7 +629,7 @@ void main() {
     await tester.pumpAndSettle();
     final add = find.byKey(const ValueKey('tag-add-button'));
     final field = find.byKey(const ValueKey('tag-add-input'));
-    final lastTag = find.byType(TagEditorCapsule).last;
+    final lastTag = _capsule(tester, 'dog');
     expect(field, findsNothing);
     expect(
       tester.getRect(add).left,
@@ -698,7 +714,7 @@ void main() {
       final area = tester.getRect(find.byType(TagEditorView));
       final cat = tester.getRect(
         find.descendant(
-          of: find.byType(TagEditorCapsule).first,
+          of: _capsule(tester, 'cat'),
           matching: find.text('cat'),
         ),
       );
@@ -1242,7 +1258,7 @@ void main() {
       );
       expect(toolbar.left, greaterThanOrEqualTo(0));
       expect(toolbar.right, lessThanOrEqualTo(width));
-      final capsule = find.byType(TagEditorCapsule).first;
+      final capsule = _capsule(tester, 'cat');
       final beforeHeight = tester.getSize(capsule).height;
       await tester.tap(find.text('cat'));
       await tester.pumpAndSettle();

@@ -144,6 +144,7 @@ class StudioLibrary implements StudioGroups {
     final source = groups.elementAtOrNull(group);
     return source != null &&
         source.enabled &&
+        doc.randomGroupEnabled(group) &&
         !doc.groupLocked(field, group) &&
         source.sections.any((section) => section.terms.isNotEmpty);
   }
@@ -160,6 +161,10 @@ class StudioLibrary implements StudioGroups {
         if ((group == null || group == i) && canDrawGroup(doc, field, i)) i,
     };
     if (selected.isEmpty) return [];
+    final includesUnclassified =
+        group == null &&
+        !doc.groupLocked(field, other) &&
+        groups.indexed.every((entry) => doc.randomGroupEnabled(entry.$1));
     final result = <String>[];
     if (official case final recipe?) {
       final output = await recipe.generate(profile: profile!, seed: seed);
@@ -212,9 +217,7 @@ class StudioLibrary implements StudioGroups {
                   final category = locate(key);
                   return !hidden.contains(key) &&
                       (selected.contains(category) ||
-                          group == null &&
-                              category == other &&
-                              !doc.groupLocked(field, other));
+                          category == other && includesUnclassified);
                 }),
           );
     }).toList();

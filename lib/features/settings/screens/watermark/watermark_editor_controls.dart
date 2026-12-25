@@ -358,6 +358,9 @@ class WatermarkEditorControls extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<WatermarkAnchor>(
+          isExpanded: true,
+          isDense: false,
+          itemHeight: null,
           initialValue: selectedPlacement.anchor,
           decoration: _controlDecoration(
             context,
@@ -399,6 +402,9 @@ class WatermarkEditorControls extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         DropdownButtonFormField<WatermarkLayerArrangement>(
+          isExpanded: true,
+          isDense: false,
+          itemHeight: null,
           initialValue: settings.composition.arrangement,
           decoration: _controlDecoration(
             context,

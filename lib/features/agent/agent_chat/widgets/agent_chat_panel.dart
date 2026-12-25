@@ -14,6 +14,7 @@ import '../../../../design_system/components/ink_host.dart';
 import '../providers/agent_chat_notifier.dart';
 import '../providers/agent_chat_surface_registry.dart';
 import 'agent_chat_composer.dart';
+import 'agent_chat_composer_binding.dart';
 import 'agent_chat_header.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
@@ -78,8 +79,7 @@ class AgentChatPanel extends ConsumerStatefulWidget {
 class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
   late final AgentChatPanelController _controller;
   late final AgentChatPanelCoordinator _coordinator;
-  CanvasReply? _reply;
-  String? _replySession;
+  late final AgentChatComposerBinding _composerBinding;
   bool _showResult(String id) {
     final image = ref.read(imageGenerationNotifierProvider).findImageById(id);
     if (image == null || image.kind != GeneratedImageKind.completed) {
@@ -98,7 +98,7 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
       viewportStore: ref.read(_agentChatViewportStoreProvider),
       initialSessionId: ref.read(agentChatNotifierProvider).activeSessionId,
     )..addListener(_refresh);
-    _controller.inputController.addListener(_syncComposerDraft);
+    _composerBinding = AgentChatComposerBinding(ref, _controller);
     _coordinator = AgentChatPanelCoordinator(
       ref: ref,
       controller: _controller,
@@ -128,12 +128,6 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
     if (mounted) setState(() {});
   }
 
-  void _syncComposerDraft() {
-    ref
-        .read(agentChatNotifierProvider.notifier)
-        .setComposerText(_controller.inputController.text);
-  }
-
   // Hosts request focus in the frame that reveals them; waiting for layout
   // lets focus land on a composer that is already visible.
   void _scheduleRequestedFocus() {
@@ -149,7 +143,7 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
   void dispose() {
     widget.focusRequest?.removeListener(_scheduleRequestedFocus);
     _controller.removeListener(_refresh);
-    _controller.inputController.removeListener(_syncComposerDraft);
+    _composerBinding.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -183,19 +177,26 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
           );
     _controller
       ..attachOverlayContext(context)
-      ..observe(state)
-      ..syncComposerText(state.composerText);
+      ..observe(state);
+    _composerBinding.sync(state);
     _coordinator.currentCanvasReference = currentCanvasReference;
     final canvas = widget.generationCanvas && target == newImageTarget;
-    _coordinator.canvasStatus = !canvas
+    final session = state.activeSessionId;
+    final reply = ref.watch(
+      canvasAssistantRepliesProvider.select(
+        (replies) => replies[session]?.reply,
+      ),
+    );
+    _coordinator.canvasStatus = target != newImageTarget
         ? null
-        : (reply) {
-            if (!mounted) return;
-            setState(() {
-              _reply = reply;
-              _replySession = state.activeSessionId;
-            });
-          };
+        : (reply) => ref
+              .read(canvasAssistantRepliesProvider.notifier)
+              .setReply(session, reply);
+    _coordinator.canvasChanged = target != newImageTarget
+        ? null
+        : (change) => ref
+              .read(canvasAssistantRepliesProvider.notifier)
+              .setChange(session, change);
     final commands = _commands;
 
     return LayoutBuilder(
@@ -232,13 +233,7 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
                   viewData: viewData,
                   commands: commands,
                   controller: _controller,
-                  canvasStatus: canvas
-                      ? _CanvasActivity(
-                          reply: _replySession == state.activeSessionId
-                              ? _reply
-                              : null,
-                        )
-                      : null,
+                  canvasStatus: canvas ? _CanvasActivity(reply: reply) : null,
                   backgroundColor:
                       widget.backgroundColor ??
                       Theme.of(context).colorScheme.surface,

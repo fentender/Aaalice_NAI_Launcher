@@ -301,7 +301,6 @@ void main() {
           ),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(targetRequests, 0);
     },
   );

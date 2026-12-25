@@ -170,27 +170,24 @@ void main() {
 
     final segmentedButton = find.byType(SegmentedButton<IntegrationPanel>);
     final modelServicesWidth = tester.getSize(segmentedButton).width;
-
-    await tester.tap(find.text('Prompt Assistant'));
-    await tester.pumpAndSettle();
-    final promptAssistantWidth = tester.getSize(segmentedButton).width;
-
-    await tester.tap(find.text('Krita'));
-    await tester.pumpAndSettle();
-    final kritaWidth = tester.getSize(segmentedButton).width;
-
-    await tester.tap(find.text('MCP'));
-    await tester.pumpAndSettle();
-    final mcpWidth = tester.getSize(segmentedButton).width;
-
-    expect(
-      [promptAssistantWidth, kritaWidth, mcpWidth],
-      everyElement(modelServicesWidth),
-      reason:
-          'Model services=$modelServicesWidth, '
-          'Prompt Assistant=$promptAssistantWidth, '
-          'Krita=$kritaWidth, MCP=$mcpWidth',
-    );
+    expectOnlyPanel(_modelServicesPanelKey);
+    for (final (name, panel) in [
+      ('Prompt Assistant', _promptAssistantPanelKey),
+      ('Krita', _kritaPanelKey),
+      ('MCP', _mcpPanelKey),
+    ]) {
+      final target = find.text(name);
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target.hitTestable());
+      await tester.pumpAndSettle();
+      expectOnlyPanel(panel);
+      expect(
+        tester.getSize(segmentedButton).width,
+        modelServicesWidth,
+        reason: name,
+      );
+    }
   });
 
   testWidgets('Android 仅保留可用集成入口', (tester) async {

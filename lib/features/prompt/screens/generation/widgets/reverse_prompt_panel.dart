@@ -496,28 +496,28 @@ class _ReversePromptPanelState extends ConsumerState<ReversePromptPanel> {
   }
 
   Widget _buildActions(ReversePromptState state) {
-    return Row(
+    return OverflowBar(
+      alignment: MainAxisAlignment.spaceBetween,
+      spacing: 8,
+      overflowSpacing: 8,
       children: [
-        Expanded(
-          child: FilledButton.icon(
-            onPressed: state.isProcessing || !state.canRun
-                ? null
-                : () => _runChainWithProtection(state),
-            icon: state.isProcessing
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.play_arrow_rounded, size: 18),
-            label: Text(
-              state.processingStage == null
-                  ? context.l10n.reversePrompt_start
-                  : _localizedProcessingStage(state.processingStage!),
-            ),
+        FilledButton.icon(
+          onPressed: state.isProcessing || !state.canRun
+              ? null
+              : () => _runChainWithProtection(state),
+          icon: state.isProcessing
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.play_arrow_rounded, size: 18),
+          label: Text(
+            state.processingStage == null
+                ? context.l10n.reversePrompt_start
+                : _localizedProcessingStage(state.processingStage!),
           ),
         ),
-        const SizedBox(width: 8),
         FilledButton.tonalIcon(
           onPressed: state.finalPrompt.trim().isEmpty
               ? null

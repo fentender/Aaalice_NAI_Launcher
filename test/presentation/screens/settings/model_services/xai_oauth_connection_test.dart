@@ -252,12 +252,22 @@ void main() {
     expect(secure.keys['xai'], 'xai-static-key');
     expect(secure.xaiOAuthSessions['xai'], isNotNull);
 
-    // 退出登录应清理 OAuth 会话并保留原有静态 API Key。
-    await tester.tap(
-      find.byKey(const ValueKey('model-services-xai-oauth-signout')),
+    final signOut = find.byKey(
+      const ValueKey('model-services-xai-oauth-signout'),
     );
+    final labels = AppLocalizations.of(tester.element(signOut))!;
+    final session = secure.xaiOAuthSessions['xai'];
+    await tester.tap(signOut);
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FilledButton).last);
+    await tester.tap(find.text(labels.common_cancel));
+    await tester.pumpAndSettle();
+    expect(secure.xaiOAuthSessions['xai'], session);
+    expect(find.textContaining('alice@example.com'), findsOneWidget);
+
+    // 退出登录应清理 OAuth 会话并保留原有静态 API Key。
+    await tester.tap(signOut);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(labels.common_delete));
     await tester.pumpAndSettle();
 
     expect(secure.xaiOAuthSessions['xai'], isNull);

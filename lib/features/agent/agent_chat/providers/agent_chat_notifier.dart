@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:path_provider/path_provider.dart';
@@ -60,6 +61,8 @@ import '../services/agent_tool_registry_builder.dart';
 import '../services/agent_user_question_controller.dart';
 import 'agent_chat_session_view.dart';
 import 'agent_chat_state.dart';
+import 'agent_chat_composer_images.dart';
+import '../models/pending_agent_chat_image.dart';
 
 export 'agent_chat_state.dart';
 export '../services/agent_api_client.dart';
@@ -1110,6 +1113,46 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
 
   String? get activeTarget => _sessionTargets[state.activeSessionId];
 
+  bool Function() captureComposerRoute() {
+    final route = _resolveRoute();
+    return () => ref.mounted && _resolveRoute() == route;
+  }
+
+  bool hasComposerDraftForTarget(String target) {
+    final session = activeTarget == target
+        ? state.activeSessionId
+        : _sessionTargets.entries
+              .where((entry) => entry.value == target)
+              .lastOrNull
+              ?.key;
+    if (session == null || session.isEmpty) return false;
+    if (ref.read(agentChatComposerImagesProvider)[session]?.isNotEmpty ==
+        true) {
+      return true;
+    }
+    if (session == state.activeSessionId) {
+      return state.composerText.trim().isNotEmpty ||
+          state.pendingResources.isNotEmpty;
+    }
+    return _draftController.readComposerText(session).trim().isNotEmpty ||
+        _draftController.hasResourceDraft(session);
+  }
+
+  Future<void> consumeComposerDraft(
+    String session,
+    String text,
+    List<PendingAgentChatImage> images,
+  ) async {
+    if (session != state.activeSessionId || state.composerText != text) return;
+    final current =
+        ref.read(agentChatComposerImagesProvider)[session] ?? const [];
+    if (!listEquals(current, images)) return;
+    ref
+        .read(agentChatComposerImagesProvider.notifier)
+        .setImages(session, const []);
+    await clearComposerText();
+  }
+
   void Function() bindArtworkChat(
     String target,
     CreationCommand? Function() create,
@@ -1238,6 +1281,9 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     if (sessionId != state.activeSessionId &&
         !state.sessions.any((session) => session.id == sessionId)) {
       _sessionTargets.remove(sessionId);
+      ref
+          .read(agentChatComposerImagesProvider.notifier)
+          .setImages(sessionId, const []);
       _toolRegistryBuilder.forgetDeliverySession(sessionId);
       await ref.read(localGenerationProvider).forgetAgentSession(sessionId);
     }
@@ -1295,7 +1341,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       for (final block in content)
         if (block is! UserTextContent || block.text.trim().isNotEmpty) block,
     ];
-    if (normalized.isEmpty) {
+    if (normalized.isEmpty && state.pendingResources.isEmpty) {
       return false;
     }
     return _sendMessage(
@@ -1410,18 +1456,44 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     );
   }
 
+  /// 画布助手只发送显式选择的聊天附件，创作原图仍属于生成请求。
+  Future<bool> sendCanvasComposerContent(
+    CreationCommand command,
+    List<UserContent> content, {
+    required bool Function() current,
+    required Future<void> Function() onAccepted,
+  }) async {
+    final route = _resolveRoute();
+    if (content.any((block) => block is UserImageContent) &&
+        (route == null || !acceptsCreationImages(route.$1, route.$2))) {
+      throw CreationImageError.vision;
+    }
+    return _sendMessage(
+      UserMessage(content: content),
+      creation: command,
+      imageTargetCurrent: () => current() && _resolveRoute() == route,
+      allowCreationResources: true,
+      onAccepted: onAccepted,
+    );
+  }
+
   Future<bool> _sendMessage(
     UserMessage message, {
     CreationCommand? creation,
     bool Function()? imageTargetCurrent,
+    bool allowCreationResources = false,
     bool followUp = false,
     Future<void> Function()? onAccepted,
   }) async {
     if (_changingTarget || state.sessionTransitioning) {
       return false;
     }
+    final initialSession = state.activeSessionId;
     await ensureInitialized();
     final dispatchSessionId = state.activeSessionId;
+    if (initialSession.isNotEmpty && initialSession != dispatchSessionId) {
+      return false;
+    }
     final previousDispatch = _sendDispatch;
     final dispatchDone = Completer<void>();
     _sendDispatch = dispatchDone.future;
@@ -1444,7 +1516,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
           (_runActive ||
               !creation.available ||
               _sessionController.hasSuspendedRun ||
-              state.pendingResources.isNotEmpty)) {
+              !allowCreationResources && state.pendingResources.isNotEmpty)) {
         return false;
       }
       if (!await validatePendingResourcesForSend()) return false;
@@ -1452,7 +1524,8 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       if (creation != null && !creation.available) return false;
       if (_changingTarget ||
           state.sessionTransitioning ||
-          state.activeSessionId != dispatchSessionId) {
+          state.activeSessionId != dispatchSessionId ||
+          imageTargetCurrent?.call() == false) {
         return false;
       }
       final agent = _sessionController.agent;

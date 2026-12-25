@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
@@ -18,6 +19,8 @@ import 'package:nai_launcher/features/prompt/providers/prompt_token_counter_prov
 import 'package:nai_launcher/features/prompt/providers/quality_preset_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/uc_preset_provider.dart';
 import 'package:nai_launcher/features/prompt/utils/prompt_preset_import_utils.dart';
+
+import '../../helpers/memory_local_storage.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -43,7 +46,6 @@ void main() {
   tearDown(() async {
     await Hive.box(StorageKeys.settingsBox).clear();
     await Hive.box(StorageKeys.fixedTagsBox).clear();
-    _FakePromptTokenEncoder.callCount = 0;
   });
 
   group('buildPromptTokenCountPayload', () {
@@ -291,10 +293,8 @@ void main() {
   });
 
   test('Enhance 请求状态变化会触发正面 token 重新计算', () async {
-    _FakePromptTokenEncoder.callCount = 0;
-    final service = PromptTokenCounterService(
-      encoder: _FakePromptTokenEncoder(),
-    );
+    final encoder = _FakePromptTokenEncoder();
+    final service = PromptTokenCounterService(encoder: encoder);
     final container = ProviderContainer(
       overrides: [
         localStorageServiceProvider.overrideWith((ref) {
@@ -308,7 +308,7 @@ void main() {
     await container.read(
       promptTokenUsageProvider(PromptTokenCountTarget.positive).future,
     );
-    final initialCallCount = _FakePromptTokenEncoder.callCount;
+    final initialCallCount = encoder.inputs.length;
 
     container
         .read(generationParamsNotifierProvider.notifier)
@@ -317,48 +317,69 @@ void main() {
       promptTokenUsageProvider(PromptTokenCountTarget.positive).future,
     );
 
-    expect(_FakePromptTokenEncoder.callCount, greaterThan(initialCallCount));
+    expect(encoder.inputs.length, greaterThan(initialCallCount));
   });
 
-  test('连续输入期间不重复计数，停顿后只算一次', () async {
-    _FakePromptTokenEncoder.callCount = 0;
-    final service = PromptTokenCounterService(
-      encoder: _FakePromptTokenEncoder(),
-    );
-    final container = ProviderContainer(
-      overrides: [
-        localStorageServiceProvider.overrideWith((ref) {
-          return _TestLocalStorageService();
-        }),
-        promptTokenCounterServiceProvider.overrideWith((ref) async => service),
-      ],
-    );
-    addTearDown(container.dispose);
-    final usage = promptTokenUsageProvider(PromptTokenCountTarget.positive);
-    container.listen(usage, (_, _) {});
-    final params = container.read(generationParamsNotifierProvider.notifier);
+  test('连续输入期间不重复计数，最后一次修改停顿 400ms 才计数', () {
+    fakeAsync((time) {
+      final encoder = _FakePromptTokenEncoder();
+      final service = PromptTokenCounterService(encoder: encoder);
+      final container = ProviderContainer(
+        overrides: [
+          localStorageServiceProvider.overrideWith((ref) {
+            // 虚拟时钟只驱动输入和计数，提示词持久化也使用内存。
+            return MemoryLocalStorage()
+              ..values[StorageKeys.defaultModel] =
+                  api.ImageModels.animeDiffusionV45Full
+              ..values[StorageKeys.lastPrompt] = '1girl';
+          }),
+          promptTokenCounterServiceProvider.overrideWith(
+            (ref) async => service,
+          ),
+        ],
+      );
+      try {
+        final usage = promptTokenUsageProvider(PromptTokenCountTarget.positive);
+        container.listen(usage, (_, _) {});
+        final params = container.read(
+          generationParamsNotifierProvider.notifier,
+        );
 
-    // updatePrompt 经 microtask 写入状态，先让出一次再读取计数结果
-    Future<void> settle() async {
-      await Future<void>.delayed(Duration.zero);
-      await container.read(usage.future);
-    }
+        void type(String value) {
+          params.updatePrompt(value);
+          expect(
+            container.read(generationParamsNotifierProvider).prompt,
+            value,
+          );
+        }
 
-    await settle();
-    final beforeSingle = _FakePromptTokenEncoder.callCount;
-    params.updatePrompt('1girl, solo');
-    await settle();
-    final singleComputation = _FakePromptTokenEncoder.callCount - beforeSingle;
-    expect(singleComputation, greaterThan(0));
+        const debounce = Duration(milliseconds: 400);
+        time.elapse(debounce);
+        expect(container.read(usage).requireValue, isNotNull);
+        final beforeSingle = encoder.inputs.length;
+        type('1girl, solo');
+        time.elapse(debounce);
+        expect(container.read(usage).requireValue, isNotNull);
+        final singleComputation = encoder.inputs.length - beforeSingle;
+        expect(singleComputation, greaterThan(0));
 
-    final beforeBurst = _FakePromptTokenEncoder.callCount;
-    for (final prompt in const ['1boy', '1boy, s', '1boy, so']) {
-      params.updatePrompt(prompt);
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    }
-    await settle();
+        final beforeBurst = encoder.inputs.length;
+        for (final prompt in const ['1boy', '1boy, s', '1boy, so']) {
+          type(prompt);
+          time.elapse(const Duration(milliseconds: 100));
+        }
+        time.elapse(const Duration(milliseconds: 299));
+        expect(encoder.inputs.length, beforeBurst);
+        time.elapse(const Duration(milliseconds: 1));
+        expect(container.read(usage).requireValue, isNotNull);
 
-    expect(_FakePromptTokenEncoder.callCount - beforeBurst, singleComputation);
+        final counted = encoder.inputs.skip(beforeBurst);
+        expect(counted, hasLength(singleComputation));
+        expect(counted, contains(contains('1boy, so')));
+      } finally {
+        container.dispose();
+      }
+    });
   });
 
   group('buildPromptTokenCountPayload effort and furry mode', () {
@@ -438,11 +459,11 @@ String _resolveAliases(String text) {
 }
 
 class _FakePromptTokenEncoder implements PromptTokenEncoder {
-  static int callCount = 0;
+  final inputs = <String>[];
 
   @override
   Future<int> countTokens(String text) async {
-    callCount++;
+    inputs.add(text);
     return text.isEmpty ? 0 : 1;
   }
 }

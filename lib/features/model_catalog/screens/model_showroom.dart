@@ -4,11 +4,13 @@ import 'dart:typed_data';
 import '../../library/providers/gallery_album_provider.dart';
 import '../../library/widgets/gallery/album_select_dialog.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/gestures.dart' show DragStartBehavior, PointerDeviceKind;
+import 'package:flutter/gestures.dart'
+    show DragStartBehavior, PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/utils/decoded_image_size.dart';
 import '../../../design_system/collection_controls.dart';
@@ -23,6 +25,8 @@ import '../../../app/composition/database/database_providers.dart';
 import '../../../design_system/feedback/app_toast.dart';
 import '../../../design_system/feedback/app_state_view.dart';
 import '../../../design_system/components/compact_icon_button.dart';
+import '../../../design_system/components/image_card_frame.dart';
+import '../../../design_system/components/themed_slider.dart';
 import '../../../design_system/components/local_menu_anchor.dart';
 import '../../../design_system/components/horizontal_action_strip.dart';
 import '../../../design_system/components/themed_confirm_dialog.dart';
@@ -38,18 +42,27 @@ import '../../prompt/schemes/prompt_scheme_sheet.dart';
 import '../../../shared/utils/localization_extension.dart';
 import '../../../design_system/components/image_viewport_surface.dart';
 import '../../../infrastructure/gateway/local_image_api.dart';
+import '../../../infrastructure/gateway/local_composition.dart';
+import '../../../infrastructure/gateway/local_model_resource.dart';
+import '../../../infrastructure/platform/image_file_picker.dart';
+import '../../creation/application/canvas_model_operations.dart';
+import '../../creation/presentation/condition_feedback.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';
 import '../../generation/providers/generation/local_workflow_draft.dart';
 import '../../generation/providers/image_generation_provider.dart';
 import '../../generation/providers/generation/preview_selection_provider.dart';
 import '../model_catalog.dart';
+import '../lora_catalog.dart';
 import '../model_selection.dart';
 import '../showroom_display_material.dart';
 import 'showroom_sample.dart';
 import 'model_registry.dart';
+import 'lora_recommendations.dart';
 
 part 'showroom_detail.dart';
 part 'showroom_display.dart';
+part 'lora_showroom.dart';
+part 'lora_sample_editor.dart';
 
 class ModelThumbnail extends ConsumerWidget {
   const ModelThumbnail({super.key, required this.id, this.size = 38});
@@ -90,7 +103,8 @@ class ModelSwitcher extends ConsumerWidget {
     final pc = ref.watch(localGenerationProvider);
     final locked = pc.canvas.canvasLocks.contains('model');
     final selected = pc.canvas.selection ?? '';
-    final name = pc.showcase(selected)?['profile']?['name'] as String? ??
+    final name =
+        pc.showcase(selected)?['profile']?['name'] as String? ??
         pc.canvasChoices[selected] ??
         selected;
     return InkWell(
@@ -99,6 +113,13 @@ class ModelSwitcher extends ConsumerWidget {
         context,
         current: selected,
         openChat: openChat,
+        applyLora: (page, modelId, loraId) => _applyCanvasShowroomLora(
+          page,
+          ref.read(canvasModelOperationsProvider),
+          modelId,
+          loraId,
+          current: () => context.mounted && page.mounted,
+        ),
         apply: (page, id, {recipe}) => selectCanvasModel(
           ref,
           id,
@@ -200,21 +221,23 @@ Future<void> openModelShowroom(
   required String? current,
   required ApplyModel apply,
   VoidCallback? openChat,
+  ApplyShowroomLora? applyLora,
 }) async {
   final chat = await Navigator.push<bool>(
     context,
     MaterialPageRoute<bool>(
-      builder: (_) => _Showroom(current, apply, openChat != null),
+      builder: (_) => _Showroom(current, apply, openChat != null, applyLora),
     ),
   );
   if (chat == true && context.mounted) openChat!();
 }
 
 class _Showroom extends ConsumerStatefulWidget {
-  const _Showroom(this.current, this.apply, this.canChat);
+  const _Showroom(this.current, this.apply, this.canChat, this.applyLora);
   final String? current;
   final ApplyModel apply;
   final bool canChat;
+  final ApplyShowroomLora? applyLora;
   @override
   ConsumerState<_Showroom> createState() => _ShowroomState();
 }
@@ -245,12 +268,13 @@ extension ShowroomLabels on AppLocalizations {
   }
 }
 
-class _ShowroomState extends ConsumerState<_Showroom> {
+class _ShowroomState extends ConsumerState<_Showroom> with _LoraShowroom {
   final search = TextEditingController();
   bool compact = false, other = false, choosing = false;
   _Group group = _Group.all;
   _Order order = _Order.original;
   String base = '', usage = '', style = '', operation = '', theme = '';
+  @override
   SharedPreferences? prefs;
   List<String> favorites = [], recent = [];
   ColorScheme get colors => Theme.of(context).colorScheme;
@@ -278,21 +302,33 @@ class _ShowroomState extends ConsumerState<_Showroom> {
     super.dispose();
   }
 
-  Future<void> choose(
-    ShowroomModel model, {
-    DisplayRecipe? recipe,
-  }) async {
+  @override
+  Future<void> openLoraModel(String id) async {
+    final computer = ref.read(localGenerationProvider);
+    final name = computer.canvasChoices[id];
+    if (name == null || !mounted) return;
+    final model = ShowroomModel(
+      id,
+      name,
+      computer.showcase(id),
+      computer.models,
+    );
+    final works = ref
+        .read(imageGenerationNotifierProvider)
+        .mergedPanelImages
+        .where((work) => showroomMatches(work, id))
+        .toList();
+    await openDetails(model, works);
+  }
+
+  Future<void> choose(ShowroomModel model, {DisplayRecipe? recipe}) async {
     final pc = ref.read(localGenerationProvider);
     if (choosing || pc.busy || pc.hasJob) return;
     setState(() => choosing = true);
     try {
       final id = model.id;
       final room = ModalRoute.of(context)!;
-      final ok = await widget.apply(
-        context,
-        id,
-        recipe: recipe,
-      );
+      final ok = await widget.apply(context, id, recipe: recipe);
       if (!ok) return;
       await recordModelUse(id);
       if (!mounted || !room.isActive) return;
@@ -352,6 +388,16 @@ class _ShowroomState extends ConsumerState<_Showroom> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(localGenerationProvider.select((pc) => pc.pairingTarget), (
+      _,
+      _,
+    ) {
+      setState(() {
+        loraBase = loraCategory = null;
+        loraGroup = _Group.all;
+        loraSearch.clear();
+      });
+    });
     final pc = ref.watch(localGenerationProvider);
     final all = [
       for (final entry in pc.canvasChoices.entries)
@@ -366,86 +412,93 @@ class _ShowroomState extends ConsumerState<_Showroom> {
     final history = ref.watch(
       imageGenerationNotifierProvider.select((s) => s.mergedPanelImages),
     );
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _contentWidth),
-            child: CustomScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              slivers: [
-                header(),
-                SliverToBoxAdapter(child: controls(pc, all)),
-                if (search.text.isEmpty && pc.registry.isNotEmpty)
-                  SliverToBoxAdapter(
-                    child: ListTile(
-                      leading: const Icon(Icons.storage_outlined),
-                      title: Text(context.l10n.registry_title),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: openRegistry,
-                    ),
-                  ),
-                if (!pc.connected && all.isNotEmpty)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                      child: Row(
-                        spacing: 6,
-                        children: [
-                          Icon(
-                            Icons.offline_bolt_outlined,
-                            size: 15,
-                            color: colors.onSurfaceVariant,
-                          ),
-                          Flexible(
-                            child: Text(
-                              context.l10n.showroom_cachedOffline,
-                              style: TextStyle(
-                                fontSize: 12.5,
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _contentWidth),
+              child: CustomScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                slivers: [
+                  header(),
+                  if (showingLoras)
+                    ...loraSlivers(pc)
+                  else ...[
+                    SliverToBoxAdapter(child: controls(pc, all)),
+                    if (search.text.isEmpty && pc.registry.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: ListTile(
+                          leading: const Icon(Icons.storage_outlined),
+                          title: Text(context.l10n.registry_title),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: openRegistry,
+                        ),
+                      ),
+                    if (!pc.connected && all.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                          child: Row(
+                            spacing: 6,
+                            children: [
+                              Icon(
+                                Icons.offline_bolt_outlined,
+                                size: 15,
                                 color: colors.onSurfaceVariant,
                               ),
-                            ),
+                              Flexible(
+                                child: Text(
+                                  context.l10n.showroom_cachedOffline,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
+                      ),
+                    if (models.isEmpty)
+                      SliverToBoxAdapter(
+                        child: AppStateView.empty(
+                          title: context.l10n.showroom_empty,
+                          message: pc.connected
+                              ? null
+                              : context.l10n.studio_offline,
+                          icon: pc.connected
+                              ? Icons.layers_outlined
+                              : Icons.cloud_off_outlined,
+                        ),
+                      ),
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                      sliver: SliverList.builder(
+                        itemCount: models.length,
+                        itemBuilder: (context, i) {
+                          final m = models[i];
+                          final works = history
+                              .where((item) => showroomMatches(item, m.id))
+                              .toList();
+                          return card(
+                            m,
+                            works,
+                            enabled:
+                                prefs != null &&
+                                pc.connected &&
+                                !choosing &&
+                                !pc.busy &&
+                                !pc.hasJob,
+                          );
+                        },
                       ),
                     ),
-                  ),
-                if (models.isEmpty)
-                  SliverToBoxAdapter(
-                    child: AppStateView.empty(
-                      title: context.l10n.showroom_empty,
-                      message: pc.connected ? null : context.l10n.studio_offline,
-                      icon: pc.connected
-                          ? Icons.layers_outlined
-                          : Icons.cloud_off_outlined,
-                    ),
-                  ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-                  sliver: SliverList.builder(
-                    itemCount: models.length,
-                    itemBuilder: (context, i) {
-                      final m = models[i];
-                      final works = history
-                          .where(
-                            (item) =>
-                                showroomMatches(item, m.id),
-                          )
-                          .toList();
-                      return card(
-                        m,
-                        works,
-                        enabled:
-                            prefs != null &&
-                            pc.connected &&
-                            !choosing &&
-                            !pc.busy &&
-                            !pc.hasJob,
-                      );
-                    },
-                  ),
-                ),
-              ],
+                  ],
+                ],
+              ),
             ),
           ),
         ),
@@ -460,7 +513,17 @@ class _ShowroomState extends ConsumerState<_Showroom> {
     titleSpacing: 0,
     pinned: true,
     toolbarHeight: PageTopBar.heightOf(context),
-    title: PageTopBar.scaleTitle(context, PageTitle(context.l10n.studio_models)),
+    title: PageTopBar.scaleTitle(
+      context,
+      PageTitle(context.l10n.resourceShowroom_title),
+    ),
+    bottom: TabBar(
+      onTap: (index) => setState(() => showingLoras = index == 1),
+      tabs: [
+        Tab(text: context.l10n.resourceShowroom_baseModels),
+        Tab(text: context.l10n.resourceShowroom_lora),
+      ],
+    ),
   );
 
   Widget controls(LocalGenerationController pc, List<ShowroomModel> all) {
@@ -745,8 +808,8 @@ class _ShowroomState extends ConsumerState<_Showroom> {
                           OutlinedButton(
                             onPressed: filtered
                                 ? () => update(() {
-                                    base =
-                                        usage = style = operation = theme = '';
+                                    base = usage = style = operation = theme =
+                                        '';
                                     other = false;
                                     order = _Order.original;
                                   })
@@ -971,8 +1034,10 @@ class _ShowroomState extends ConsumerState<_Showroom> {
     final thumbnails = [
       if (theme.isEmpty && recentCover != null)
         personalImage(m, works, MemoryImage(recentCover.bytes))
-      else if (theme.isEmpty && cover != null &&
-          File(cover).isAbsolute && File(cover).existsSync())
+      else if (theme.isEmpty &&
+          cover != null &&
+          File(cover).isAbsolute &&
+          File(cover).existsSync())
         personalImage(m, works, FileImage(File(cover))),
       ...published,
     ];
@@ -1003,16 +1068,15 @@ class _ShowroomState extends ConsumerState<_Showroom> {
               ),
             Padding(
               padding: const EdgeInsets.all(10),
-              child:
-                fullSeries
-                    ? Stack(
+              child: fullSeries
+                  ? Stack(
                       children: [
                         SizedBox(width: double.infinity, child: info),
                         PositionedDirectional(top: 0, end: 0, child: shortcuts),
                         PositionedDirectional(bottom: 0, end: 0, child: select),
                       ],
                     )
-                    : IntrinsicHeight(
+                  : IntrinsicHeight(
                       child: Row(
                         crossAxisAlignment: inline
                             ? CrossAxisAlignment.center

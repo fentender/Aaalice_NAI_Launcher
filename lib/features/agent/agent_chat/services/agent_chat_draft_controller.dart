@@ -48,29 +48,52 @@ class AgentChatDraftController {
   final bool Function() _isMounted;
 
   Future<void>? _composerDraftSaveFuture;
-  bool _composerDraftDirty = false;
+  final _pendingComposerWrites = <String, String>{};
+  final _sessionsWithResources = <String>{};
 
   Future<AgentChatSessionDraft> loadSession(String sessionId) async {
     final resources = await _resourceStore.load(sessionId);
-    final composerText =
-        _localStorage.getSetting<String>(
-          'agent_chat_composer_draft:$sessionId',
-          defaultValue: '',
-        ) ??
-        '';
+    _observeResourceDraft(sessionId, resources);
     return AgentChatSessionDraft(
       resources: resources,
-      composerText: composerText,
+      composerText: readComposerText(sessionId),
     );
   }
 
-  Future<void> deleteSession(String sessionId) =>
-      _resourceStore.deleteSession(sessionId);
+  String readComposerText(String sessionId) =>
+      _pendingComposerWrites[sessionId] ??
+      _localStorage.getSetting<String>(
+        'agent_chat_composer_draft:$sessionId',
+        defaultValue: '',
+      ) ??
+      '';
+
+  bool hasResourceDraft(String sessionId) =>
+      _sessionsWithResources.contains(sessionId);
+
+  Future<void> deleteSession(String sessionId) {
+    _sessionsWithResources.remove(sessionId);
+    return _resourceStore.deleteSession(sessionId);
+  }
 
   Future<void> savePendingResources(
     String sessionId,
     List<AgentChatResourceReference> resources,
-  ) => _resourceStore.save(sessionId, resources);
+  ) {
+    _observeResourceDraft(sessionId, resources);
+    return _resourceStore.save(sessionId, resources);
+  }
+
+  void _observeResourceDraft(
+    String sessionId,
+    List<AgentChatResourceReference> resources,
+  ) {
+    if (resources.isEmpty) {
+      _sessionsWithResources.remove(sessionId);
+    } else {
+      _sessionsWithResources.add(sessionId);
+    }
+  }
 
   Future<void> addPendingResource(AgentChatResourceReference reference) async {
     AgentChatResourceReferenceCodec.encodeJson(reference);
@@ -81,7 +104,7 @@ class AgentChatDraftController {
     }
     final resources = [...current.pendingResources, reference];
     _writeState(current.copyWith(pendingResources: resources));
-    await _resourceStore.save(current.activeSessionId, resources);
+    await savePendingResources(current.activeSessionId, resources);
   }
 
   Future<void> removePendingResource(int index) async {
@@ -99,56 +122,52 @@ class AgentChatDraftController {
         unavailableResourceKeys: unavailable,
       ),
     );
-    await _resourceStore.save(current.activeSessionId, resources);
+    await savePendingResources(current.activeSessionId, resources);
   }
 
   Future<void> clearPendingResources() async {
     final current = _readState();
     if (current.pendingResources.isEmpty) return;
-    _writeState(current.copyWith(pendingResources: const []));
-    await _resourceStore.save(current.activeSessionId, const []);
-    _writeState(_readState().copyWith(unavailableResourceKeys: const {}));
+    _writeState(
+      current.copyWith(
+        pendingResources: const [],
+        unavailableResourceKeys: const {},
+      ),
+    );
+    await savePendingResources(current.activeSessionId, const []);
   }
 
   void setComposerText(String value) {
     final current = _readState();
     if (value == current.composerText) return;
     _writeState(current.copyWith(composerText: value));
-    _composerDraftDirty = true;
+    final session = current.activeSessionId;
+    if (session.isEmpty) return;
+    _pendingComposerWrites[session] = value;
     _composerDraftSaveFuture ??= _saveComposerDraftLoop();
   }
 
   Future<void> _saveComposerDraftLoop() async {
     try {
-      while (_composerDraftDirty) {
-        _composerDraftDirty = false;
-        final current = _readState();
-        if (current.activeSessionId.isNotEmpty) {
-          await _localStorage.setSetting(
-            'agent_chat_composer_draft:${current.activeSessionId}',
-            current.composerText,
-          );
+      while (_pendingComposerWrites.isNotEmpty) {
+        final MapEntry(key: session, value: text) =
+            _pendingComposerWrites.entries.first;
+        await _localStorage.setSetting(
+          'agent_chat_composer_draft:$session',
+          text,
+        );
+        if (_pendingComposerWrites[session] == text) {
+          _pendingComposerWrites.remove(session);
         }
       }
     } finally {
       _composerDraftSaveFuture = null;
-      if (_composerDraftDirty) {
-        _composerDraftSaveFuture = _saveComposerDraftLoop();
-      }
     }
   }
 
   Future<void> clearComposerText() async {
-    _composerDraftDirty = false;
+    setComposerText('');
     await _composerDraftSaveFuture;
-    final current = _readState();
-    _writeState(current.copyWith(composerText: ''));
-    if (current.activeSessionId.isNotEmpty) {
-      await _localStorage.setSetting(
-        'agent_chat_composer_draft:${current.activeSessionId}',
-        '',
-      );
-    }
   }
 
   Future<void> refreshPendingResourceAvailability({
@@ -183,13 +202,23 @@ class AgentChatDraftController {
       }
     }
     if (_isMounted()) {
-      _writeState(_readState().copyWith(unavailableResourceKeys: unavailable));
+      final latest = _readState();
+      if (latest.activeSessionId == current.activeSessionId &&
+          identical(latest.pendingResources, current.pendingResources)) {
+        _writeState(latest.copyWith(unavailableResourceKeys: unavailable));
+      }
     }
   }
 
   Future<bool> validatePendingResourcesForSend() async {
+    final started = _readState();
     await refreshPendingResourceAvailability(resolveExternal: true);
+    if (!_isMounted()) return false;
     final current = _readState();
+    if (current.activeSessionId != started.activeSessionId ||
+        !identical(current.pendingResources, started.pendingResources)) {
+      return false;
+    }
     if (current.unavailableResourceKeys.isEmpty) return true;
     _writeState(
       current.copyWith(
@@ -291,6 +320,6 @@ class AgentChatDraftController {
         }.intersection(current.unavailableResourceKeys),
       ),
     );
-    await _resourceStore.save(current.activeSessionId, remaining);
+    await savePendingResources(current.activeSessionId, remaining);
   }
 }

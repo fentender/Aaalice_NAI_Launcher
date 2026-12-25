@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -42,6 +43,8 @@ void main() {
     final limit = ComputeGate().maxConcurrentTasks;
     var active = 0;
     var peak = 0;
+    final saturated = Completer<void>();
+    final release = Completer<void>();
     final resources = [
       for (var i = 0; i < limit * 3; i++)
         CardDragResource(
@@ -49,7 +52,8 @@ void main() {
           fileName: '$i.png',
           prepare: () async {
             peak = math.max(peak, ++active);
-            await Future<void>.delayed(const Duration(milliseconds: 5));
+            if (active == limit && !saturated.isCompleted) saturated.complete();
+          await release.future;
             active--;
             return Uint8List.fromList([i]);
           },
@@ -57,8 +61,17 @@ void main() {
     ];
     final session = CardDragPreparation(resources);
 
-    final results = await session.prepare();
-
+    final preparing = session.prepare();
+    try {
+      await saturated.future.timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => fail('未达到约定的并行数 $limit，实际峰值 $peak'),
+      );
+    } finally {
+      release.complete();
+    }
+    final results = await preparing;
+    expect(active, 0);
     expect(peak, limit);
     expect(results, [
       for (var i = 0; i < limit * 3; i++) Uint8List.fromList([i]),

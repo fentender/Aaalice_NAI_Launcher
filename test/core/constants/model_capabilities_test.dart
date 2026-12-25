@@ -471,97 +471,66 @@ void main() {
     final v45 = ModelCapabilityRegistry.of(ImageModels.animeDiffusionV45Full);
     final v5 = ModelCapabilityRegistry.of(ImageModels.v5StagingKey);
 
-    test('follows the new defaults when the user has not touched them', () {
-      final followUps = resolveModelSwitchFollowUps(
+    test('只对仍处于旧默认值的参数使用新默认值', () {
+      final next = resolveModelSwitchFollowUps(
         from: v4,
         to: v45,
         currentScale: v4.defaultScale,
         currentSteps: v4.defaultSteps,
         currentNoiseSchedule: NoiseSchedules.karras,
-        currentVarietyPlus: false,
+        currentVarietyPlus: true,
       );
-
-      expect(followUps.scale, v45.defaultScale);
-      expect(followUps.steps, isNull, reason: '两者步数默认值相同，不需要改动');
+      expect(next.scale, v45.defaultScale);
+      expect(next.steps, isNull, reason: '两者步数默认值相同');
+      expect(next.varietyPlus, isNull, reason: '目标支持已开启的 Variety+');
     });
 
-    test('keeps values the user adjusted', () {
-      final followUps = resolveModelSwitchFollowUps(
-        from: v4,
-        to: v45,
-        currentScale: 7.5,
-        currentSteps: 40,
-        currentNoiseSchedule: NoiseSchedules.karras,
-        currentVarietyPlus: false,
-      );
-
-      expect(followUps.isEmpty, isTrue);
+    test('切换到 V5 时分别判断 CFG、步数和 Variety+，不覆盖手调项', () {
+      for (final (scale, steps, expectedScale, expectedSteps) in [
+        (v45.defaultScale, v45.defaultSteps, v5.defaultScale, v5.defaultSteps),
+        (v45.defaultScale + 0.0000001, 40, v5.defaultScale, null),
+        (7.5, v45.defaultSteps, null, v5.defaultSteps),
+        (7.5, 40, null, null),
+      ]) {
+        for (final enabled in [true, false]) {
+          final next = resolveModelSwitchFollowUps(
+            from: v45,
+            to: v5,
+            currentScale: scale,
+            currentSteps: steps,
+            currentNoiseSchedule: NoiseSchedules.karras,
+            currentVarietyPlus: enabled,
+          );
+          expect(
+            (next.scale, next.steps, next.varietyPlus, next.noiseSchedule),
+            (expectedScale, expectedSteps, enabled ? false : null, null),
+            reason: 'CFG=$scale, steps=$steps, Variety+=$enabled',
+          );
+        }
+      }
     });
 
-    test('follows V5 defaults when the V4.5 values are untouched', () {
-      final followUps = resolveModelSwitchFollowUps(
-        from: v45,
-        to: v5,
-        currentScale: v45.defaultScale,
-        currentSteps: v45.defaultSteps,
-        currentNoiseSchedule: NoiseSchedules.karras,
-        currentVarietyPlus: false,
-      );
-
-      expect(followUps.scale, v5.defaultScale);
-      expect(followUps.steps, v5.defaultSteps);
-    });
-
-    test('keeps adjusted values when switching from V4.5 to V5', () {
-      final followUps = resolveModelSwitchFollowUps(
-        from: v45,
-        to: v5,
-        currentScale: 7.5,
-        currentSteps: 40,
-        currentNoiseSchedule: NoiseSchedules.karras,
-        currentVarietyPlus: false,
-      );
-
-      expect(followUps.isEmpty, isTrue);
-    });
-
-    test('is empty when both models share the same defaults', () {
-      final followUps = resolveModelSwitchFollowUps(
-        from: v45,
-        to: ModelCapabilityRegistry.of(ImageModels.animeDiffusionV45Curated),
-        currentScale: v45.defaultScale,
-        currentSteps: v45.defaultSteps,
-        currentNoiseSchedule: NoiseSchedules.karras,
-        currentVarietyPlus: false,
-      );
-
-      expect(followUps.isEmpty, isTrue);
-    });
-
-    test('does nothing when the defaults are identical', () {
-      final followUps = resolveModelSwitchFollowUps(
-        from: v45,
-        to: v45,
-        currentScale: v45.defaultScale,
-        currentSteps: v45.defaultSteps,
-        currentNoiseSchedule: NoiseSchedules.karras,
-        currentVarietyPlus: false,
-      );
-
-      expect(followUps.isEmpty, isTrue);
-    });
-
-    test('tolerates float noise on the current scale', () {
-      final followUps = resolveModelSwitchFollowUps(
-        from: v45,
-        to: v5,
-        currentScale: v45.defaultScale + 0.0000001,
-        currentSteps: v45.defaultSteps,
-        currentNoiseSchedule: NoiseSchedules.karras,
-        currentVarietyPlus: false,
-      );
-
-      expect(followUps.scale, v5.defaultScale);
+    test('手调参数、同默认值机型及原机型无需联动', () {
+      for (final (from, to, scale, steps) in [
+        (v4, v45, 7.5, 40),
+        (
+          v45,
+          ModelCapabilityRegistry.of(ImageModels.animeDiffusionV45Curated),
+          v45.defaultScale,
+          v45.defaultSteps,
+        ),
+        (v45, v45, v45.defaultScale, v45.defaultSteps),
+      ]) {
+        final next = resolveModelSwitchFollowUps(
+          from: from,
+          to: to,
+          currentScale: scale,
+          currentSteps: steps,
+          currentNoiseSchedule: NoiseSchedules.karras,
+          currentVarietyPlus: false,
+        );
+        expect(next.isEmpty, isTrue, reason: '${from.id} → ${to.id}');
+      }
     });
 
     test('drops a leftover Native schedule when the target hides it', () {
@@ -606,45 +575,6 @@ void main() {
       );
 
       expect(followUps.noiseSchedule, isNull);
-    });
-
-    test('turns Variety+ off when switching to V5', () {
-      final followUps = resolveModelSwitchFollowUps(
-        from: v45,
-        to: v5,
-        currentScale: v45.defaultScale,
-        currentSteps: v45.defaultSteps,
-        currentNoiseSchedule: NoiseSchedules.karras,
-        currentVarietyPlus: true,
-      );
-
-      expect(followUps.varietyPlus, isFalse);
-    });
-
-    test('keeps Variety+ on when the target model recommends it', () {
-      final followUps = resolveModelSwitchFollowUps(
-        from: v4,
-        to: v45,
-        currentScale: v4.defaultScale,
-        currentSteps: v4.defaultSteps,
-        currentNoiseSchedule: NoiseSchedules.karras,
-        currentVarietyPlus: true,
-      );
-
-      expect(followUps.varietyPlus, isNull);
-    });
-
-    test('does not report a Variety+ change when it is already off', () {
-      final followUps = resolveModelSwitchFollowUps(
-        from: v45,
-        to: v5,
-        currentScale: v45.defaultScale,
-        currentSteps: v45.defaultSteps,
-        currentNoiseSchedule: NoiseSchedules.karras,
-        currentVarietyPlus: false,
-      );
-
-      expect(followUps.varietyPlus, isNull);
     });
   });
 

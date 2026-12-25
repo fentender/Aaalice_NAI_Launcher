@@ -26,6 +26,7 @@ import 'package:nai_launcher/features/settings/screens/settings/widgets/settings
 import 'package:nai_launcher/features/settings/screens/settings/widgets/settings_page_layout.dart';
 
 import '../../../helpers/fake_save_file_picker.dart';
+import '../../../helpers/agent_provider_wait.dart';
 
 class _MemoryLocalStorage extends LocalStorageService {
   final Map<String, Object?> _values = {};
@@ -152,30 +153,23 @@ void main() {
           )
           .encode(),
     );
+    // 在组件测试的时钟里创建设置对象，只有启动时的目录检查使用真实 I/O。
+    final settings = AgentSettingsNotifier(
+      supportDirectory: root,
+      workspaceDirectory: root,
+      environment: const {},
+      skillCatalogService: const _EmptySkillCatalogService(),
+    );
     final container = ProviderContainer(
       overrides: [
         localStorageServiceProvider.overrideWithValue(storage),
         secureStorageServiceProvider.overrideWithValue(_MemorySecureStorage()),
-        agentSettingsProvider.overrideWith(
-          () => AgentSettingsNotifier(
-            supportDirectory: root,
-            workspaceDirectory: root,
-            environment: const {},
-            skillCatalogService: const _EmptySkillCatalogService(),
-          ),
-        ),
+        agentSettingsProvider.overrideWith(() => settings),
       ],
     );
 
     try {
-      await tester.runAsync(() async {
-        container.read(agentSettingsProvider);
-        for (var attempt = 0; attempt < 100; attempt++) {
-          if (container.read(agentSettingsProvider).initialized) return;
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-        }
-        fail('Agent settings did not initialize.');
-      });
+      await tester.runAsync(() => waitForAgentSettings(container));
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
@@ -240,24 +234,18 @@ void main() {
             .selected,
         {AgentChatDensity.comfortable},
       );
-      tester
-          .widget<SegmentedButton<double>>(textScaleControl)
-          .onSelectionChanged!({1.15});
-      await tester.pumpAndSettle();
-      tester
-          .widget<SegmentedButton<AgentChatDensity>>(densityControl)
-          .onSelectionChanged!({AgentChatDensity.compact});
-      await tester.runAsync(() async {
-        for (var attempt = 0; attempt < 50; attempt++) {
-          final chat = container.read(agentSettingsProvider).settings.chat;
-          if (chat.readingTextScale == 1.15 &&
-              chat.density == AgentChatDensity.compact) {
-            return;
-          }
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-        }
-      });
-      await tester.pumpAndSettle();
+      final l10n = AppLocalizations.of(tester.element(densityControl))!;
+      for (final (control, label) in [
+        (textScaleControl, '115%'),
+        (densityControl, l10n.agentSettings_densityCompact),
+      ]) {
+        final option = find.descendant(of: control, matching: find.text(label));
+        await tester.ensureVisible(option);
+        await tester.pumpAndSettle();
+        expect(option.hitTestable(), findsOneWidget, reason: label);
+        await tester.tap(option);
+        await tester.pumpAndSettle();
+      }
       expect(
         container.read(agentSettingsProvider).settings.chat.readingTextScale,
         1.15,
@@ -302,8 +290,8 @@ void main() {
       expect(skillsTab, findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      await tester.ensureVisible(skillsTab.first);
-      await tester.tap(skillsTab.first);
+      await tester.ensureVisible(skillsTab);
+      await tester.tap(skillsTab);
       await tester.pumpAndSettle();
       expect(tester.widget<SegmentedButton<int>>(panelSelector).selected, {1});
       expect(find.text('已启用 0/0'), findsOneWidget);
@@ -312,8 +300,8 @@ void main() {
         of: panelSelector,
         matching: find.text('系统提示词'),
       );
-      await tester.ensureVisible(promptTab.first);
-      await tester.tap(promptTab.first);
+      await tester.ensureVisible(promptTab);
+      await tester.tap(promptTab);
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('agent-custom-system-prompt')),
@@ -339,10 +327,7 @@ void main() {
       await tester.pumpAndSettle();
       const builtInIntroduction =
           'You are the assistant inside TheWorld, a local image-generation client.';
-      expect(
-        promptField.controller!.text,
-        startsWith(builtInIntroduction),
-      );
+      expect(promptField.controller!.text, startsWith(builtInIntroduction));
       expect(
         promptField.controller!.text,
         isNot(contains('<aaalice_runtime_context>')),
@@ -393,10 +378,7 @@ void main() {
       await tester.tap(savePrompt);
       await tester.pumpAndSettle();
       final restoredChat = container.read(agentSettingsProvider).settings.chat;
-      expect(
-        restoredChat.customSystemPrompt,
-        startsWith(builtInIntroduction),
-      );
+      expect(restoredChat.customSystemPrompt, startsWith(builtInIntroduction));
       expect(
         restoredChat.customSystemPrompt,
         isNot(contains('<aaalice_runtime_context>')),
@@ -528,14 +510,7 @@ void main() {
       ],
     );
     try {
-      await tester.runAsync(() async {
-        container.read(agentSettingsProvider);
-        for (var attempt = 0; attempt < 100; attempt++) {
-          if (container.read(agentSettingsProvider).initialized) return;
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-        }
-        fail('Agent settings did not initialize.');
-      });
+      await tester.runAsync(() => waitForAgentSettings(container));
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
@@ -557,8 +532,8 @@ void main() {
         of: panelSelector,
         matching: find.text('Skills'),
       );
-      await tester.ensureVisible(skillsTab.first);
-      await tester.tap(skillsTab.first);
+      await tester.ensureVisible(skillsTab);
+      await tester.tap(skillsTab);
       await tester.pumpAndSettle();
 
       expect(find.text('已启用 100/100'), findsOneWidget);
@@ -592,14 +567,7 @@ void main() {
       ],
     );
     try {
-      await tester.runAsync(() async {
-        container.read(agentSettingsProvider);
-        for (var attempt = 0; attempt < 100; attempt++) {
-          if (container.read(agentSettingsProvider).initialized) return;
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-        }
-        fail('Agent settings did not initialize.');
-      });
+      await tester.runAsync(() => waitForAgentSettings(container));
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
@@ -700,14 +668,7 @@ void main() {
     );
 
     try {
-      await tester.runAsync(() async {
-        container.read(agentSettingsProvider);
-        for (var attempt = 0; attempt < 100; attempt++) {
-          if (container.read(agentSettingsProvider).initialized) return;
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-        }
-        fail('Agent settings did not initialize.');
-      });
+      await tester.runAsync(() => waitForAgentSettings(container));
       await tester.pumpWidget(buildApp(const Size(360, 640)));
       await tester.pumpAndSettle();
 
@@ -808,14 +769,7 @@ void main() {
     );
 
     try {
-      await tester.runAsync(() async {
-        container.read(agentSettingsProvider);
-        for (var attempt = 0; attempt < 100; attempt++) {
-          if (container.read(agentSettingsProvider).initialized) return;
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-        }
-        fail('Agent settings did not initialize.');
-      });
+      await tester.runAsync(() => waitForAgentSettings(container));
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
@@ -1015,14 +969,7 @@ void main() {
     );
 
     try {
-      await tester.runAsync(() async {
-        container.read(agentSettingsProvider);
-        for (var attempt = 0; attempt < 100; attempt++) {
-          if (container.read(agentSettingsProvider).initialized) return;
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-        }
-        fail('Agent settings did not initialize.');
-      });
+      await tester.runAsync(() => waitForAgentSettings(container));
       for (final scenario in <({Size size, double scale, String surface})>[
         (
           size: const Size(360, 480),

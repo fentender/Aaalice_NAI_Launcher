@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/document_transaction.dart';
-import 'package:nai_launcher/features/generation/widgets/image_editor/image_editor_controller.dart';
 
 void main() {
   test(
@@ -28,17 +27,4 @@ void main() {
       expect(restored!.values, {'width': 3, 'focused': true});
     },
   );
-
-  test('ImageEditorController rejects superseded and disposed operations', () {
-    final controller = ImageEditorController();
-    final first = controller.beginOperation();
-    expect(controller.accepts(first), isTrue);
-
-    final second = controller.beginOperation();
-    expect(controller.accepts(first), isFalse);
-    expect(controller.accepts(second), isTrue);
-
-    controller.dispose();
-    expect(controller.accepts(second), isFalse);
-  });
 }

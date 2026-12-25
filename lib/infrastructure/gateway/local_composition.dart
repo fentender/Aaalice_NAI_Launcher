@@ -132,6 +132,8 @@ class LocalConditionOption {
   bool get clip => definition['clip'] == true;
   String? get stage => definition['stage'] as String?;
   String? get requiredRole => definition['requires_role'] as String?;
+  String? get resourceId => definition['resource_id'] as String?;
+  String? get resourceVersion => definition['resource_version'] as String?;
   bool get agent => definition['agent'] == true;
   bool accepts(num value) => value.isFinite && value >= min && value <= max;
 }
@@ -159,22 +161,37 @@ class LocalReference {
 }
 
 class LocalLora {
-  const LocalLora(this.id, this.model, this.clip);
+  const LocalLora(
+    this.id,
+    this.model,
+    this.clip, {
+    this.resourceId,
+    this.resourceVersion,
+  });
   LocalLora.fromJson(Map data)
     : this(
         data['id'] as String,
         data['strength_model'] as num,
         data['strength_clip'] as num?,
+        resourceId: data['resource_id'] as String?,
+        resourceVersion: data['resource_version'] as String?,
       );
 
   final String id;
   final num model;
   final num? clip;
+  final String? resourceId, resourceVersion;
 
-  Map<String, Object> toJson() => {
+  Map<String, Object> toRequestJson() => {
     'id': id,
     'strength_model': model,
     if (clip case final value?) 'strength_clip': value,
+    if (resourceVersion case final value?) 'resource_version': value,
+  };
+
+  Map<String, Object> toJson() => {
+    ...toRequestJson(),
+    if (resourceId case final value?) 'resource_id': value,
   };
 }
 

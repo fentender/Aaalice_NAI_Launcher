@@ -5,10 +5,10 @@ import '../../../creation/agent_chat/services/canvas_command.dart';
 import 'workspace_assistant.dart';
 import '../../../creation/agent_chat/services/creation_command.dart';
 import '../services/creation_images.dart';
+import '../services/canvas_assistant_tools.dart';
 import '../services/agent_chat_inline_image_policy.dart';
-import '../../../creation/application/image_workflow_controller.dart';
+import '../../../creation/application/canvas_model_operations.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
-import '../../../generation/providers/image_generation_provider.dart';
 import '../../../model_catalog/screens/model_candidates.dart';
 import '../../../model_catalog/model_selection.dart';
 import '../../agent/llm_types.dart';
@@ -16,6 +16,35 @@ import '../providers/agent_chat_notifier.dart';
 import '../../../../shared/utils/localization_extension.dart';
 
 typedef CanvasReply = ({String message, ModelCandidates? candidates});
+typedef CanvasAssistantFeedback = ({
+  CanvasReply? reply,
+  CanvasCreationChange? change,
+});
+
+final canvasAssistantRepliesProvider =
+    NotifierProvider<
+      CanvasAssistantReplies,
+      Map<String, CanvasAssistantFeedback>
+    >(CanvasAssistantReplies.new);
+
+class CanvasAssistantReplies
+    extends Notifier<Map<String, CanvasAssistantFeedback>> {
+  @override
+  Map<String, CanvasAssistantFeedback> build() => const {};
+
+  void setReply(String session, CanvasReply? reply) {
+    state = {...state, session: (reply: reply, change: state[session]?.change)};
+  }
+
+  void setChange(String session, CanvasCreationChange change) {
+    state = {...state, session: (reply: state[session]?.reply, change: change)};
+  }
+
+  void finishUndo(String session, CanvasCreationChange change) {
+    if (!identical(state[session]?.change, change)) return;
+    state = {...state}..remove(session);
+  }
+}
 
 Future<String?> dispatchCreation(WidgetRef ref, CreationCommand command) async {
   final l = ref.context.l10n;
@@ -36,24 +65,31 @@ Future<String?> dispatchCreation(WidgetRef ref, CreationCommand command) async {
   }
 }
 
-Future<void> sendCanvasInstruction(
+/// 返回是否由画布命令处理。无可编辑工作流时交回普通问答。
+Future<bool> sendCanvasInstruction(
   WidgetRef ref,
-  TextEditingController input,
-  ValueChanged<CanvasReply?> status, {
-  required void Function(String) fallback,
-  bool fromComposer = false,
+  String instruction,
+  List<UserContent> content, {
+  required ValueChanged<CanvasReply?> status,
+  required bool Function() stillCurrent,
+  required bool Function() scopeCurrent,
+  required Future<void> Function() onAccepted,
+  void Function(CanvasCreationChange change)? onChanged,
 }) async {
   final context = ref.context;
-  final draft = input.value;
-  final goal = draft.text.trim();
   final l = context.l10n;
   void updated() => status((message: l.creation_updated, candidates: null));
   late final CreationCommand? command;
   command = canvasCommand(
     ref,
-    goal,
-    mounted: () => context.mounted,
+    instruction,
+    mounted: scopeCurrent,
     updated: updated,
+    onChanged: onChanged,
+    buildCanvasTools: (edits) => buildCanvasAssistantTools(
+      ref.read(canvasModelOperationsProvider),
+      edits,
+    ),
     recommend: (items) {
       final current = command!.current;
       status((
@@ -76,41 +112,33 @@ Future<void> sendCanvasInstruction(
       ));
     },
   );
-  if (command == null || goal.isEmpty) {
-    if (ref.read(imageWorkflowControllerProvider).mode ==
-            ImageWorkflowMode.base &&
-        ref.read(generationParamsNotifierProvider).sourceImage != null) {
-      if (goal.isNotEmpty) AppToast.warning(context, l.studio_unavailable);
-      return;
-    }
-    fallback(goal);
-    return;
-  }
-  if (!fromComposer && !await activateChat(ref, newImageTarget)) return;
-  if (!context.mounted || input.text != draft.text) return;
+  if (command == null) return false;
   final state = ref.read(agentChatNotifierProvider);
   if (!state.routeReady || !command.available) {
     AppToast.info(context, l.studio_localOnly);
-    return;
+    return true;
   }
-  if (state.status == AgentChatRunStatus.running ||
-      !fromComposer && state.composerText.isNotEmpty) {
-    AppToast.warning(context, l.studio_composer);
-    return;
+  if (state.status == AgentChatRunStatus.running) return true;
+
+  final chat = ref.read(agentChatNotifierProvider.notifier);
+  final bool sent;
+  try {
+    sent = await chat.sendCanvasComposerContent(
+      command,
+      content,
+      current: stillCurrent,
+      onAccepted: onAccepted,
+    );
+  } on CreationImageError catch (error) {
+    if (context.mounted && error == CreationImageError.vision) {
+      AppToast.warning(context, l.creation_noVision);
+    }
+    return true;
   }
-  input.clear();
-  status((message: l.creation_working, candidates: null));
-  final failure = await dispatchCreation(ref, command);
-  if (!context.mounted ||
-      failure == null ||
-      (fromComposer &&
-          ref.read(agentChatNotifierProvider).activeSessionId !=
-              state.activeSessionId)) {
-    return;
+  if (!sent && context.mounted && stillCurrent()) {
+    AppToast.warning(context, l.studio_unavailable);
   }
-  if (input.text.isEmpty) input.value = draft;
-  status(null);
-  AppToast.warning(context, failure);
+  return true;
 }
 
 class CreationStatus extends ConsumerWidget {

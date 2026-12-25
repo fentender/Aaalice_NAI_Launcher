@@ -141,6 +141,7 @@ void main() {
       );
 
       notifier.selectNext();
+      expect(container.read(generationPreviewSelectionProvider), isNull);
       notifier.selectPrevious();
       expect(container.read(generationPreviewSelectionProvider), isNull);
     });
@@ -162,9 +163,8 @@ void main() {
     );
 
     test('new display result clears a stale history selection', () {
-      final notifier = container.read(
-        generationPreviewSelectionProvider.notifier,
-      )..select('c');
+      container.read(generationPreviewSelectionProvider.notifier).select('c');
+      expect(container.read(generationPreviewSelectionProvider), 'c');
       final result = _image('x');
 
       generationNotifier.replace(
@@ -176,7 +176,6 @@ void main() {
       );
 
       expect(container.read(generationPreviewSelectionProvider), isNull);
-      expect(notifier, isNotNull);
     });
 
     test('unrelated updates preserve the selected history image', () {
@@ -204,9 +203,8 @@ void main() {
     });
 
     test('deleting the selected image clears the selection', () {
-      final notifier = container.read(
-        generationPreviewSelectionProvider.notifier,
-      )..select('c');
+      container.read(generationPreviewSelectionProvider.notifier).select('c');
+      expect(container.read(generationPreviewSelectionProvider), 'c');
 
       generationNotifier.replace(
         ImageGenerationState(
@@ -216,7 +214,6 @@ void main() {
       );
 
       expect(container.read(generationPreviewSelectionProvider), isNull);
-      expect(notifier, isNotNull);
     });
 
     test('deleting another image keeps the selection', () {

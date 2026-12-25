@@ -75,6 +75,129 @@ void main() {
     await cache.persisted;
   });
 
+  test('LoRA 展示资料在目录和保存回执中保留权重版本及样例出处', () async {
+    final original = {
+      'resource_id': 'lora-resource',
+      'resource_version': 'weight-v1',
+      'version': 'display-v1',
+      'display_name': 'Watercolor',
+      'description': null,
+      'categories': ['style'],
+      'tags': ['watercolor'],
+      'cover_id': null,
+      'samples': [],
+    };
+    final sample = {
+      'id': 'photo',
+      'resource_version': 'weight-v1',
+      'image': 'lora_original',
+      'thumbnail': 'lora_thumbnail',
+      'x': 0.3,
+      'y': 0,
+      'attribution': {
+        'model_id': 'illustrious',
+        'operation': 'txt2img',
+        'base_resources': [
+          {'resource_id': 'base-resource', 'resource_version': 'base-v1'},
+        ],
+        'loras': [
+          {
+            'id': 'alias',
+            'resource_id': 'lora-resource',
+            'resource_version': 'weight-v1',
+            'strength_model': 0.5,
+          },
+        ],
+      },
+    };
+    final saved = {
+      ...original,
+      'version': 'display-v2',
+      'cover_id': 'photo',
+      'samples': [sample],
+    };
+    final bodies = <Map>[];
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      final response = request.response;
+      response.headers.contentType = ContentType.json;
+      if (request.uri.path == '/lora-showcase') {
+        bodies.add(jsonDecode(await utf8.decoder.bind(request).join()) as Map);
+        response.write(jsonEncode(saved));
+      } else {
+        response.write(
+          jsonEncode({
+            'models': [],
+            'registry': [
+              {
+                ..._registryEntry(''),
+                'id': 'lora-resource',
+                'kind': 'lora',
+                'resource_version': 'weight-v1',
+                'profile': original,
+              },
+            ],
+          }),
+        );
+      }
+      await response.close();
+    });
+    final api = LocalImageApi('http://127.0.0.1:${server.port}', 'fixture');
+    addTearDown(api.close);
+    final registry = (await api.fetchModels()).registry.single;
+    expect(registry.resourceVersion, 'weight-v1');
+    expect(registry.loraProfile!.version, 'display-v1');
+    expect(LocalModelResource.fromJson(registry.toJson()).loraProfile!.tags, [
+      'watercolor',
+    ]);
+    final savedProfile = await api.updateLoraProfile(
+      registry.loraProfile!,
+      samples: [
+        LoraSampleEdit(
+          id: 'photo',
+          x: 0.3,
+          bytes: Uint8List.fromList([1, 2]),
+          imageProofs: ['proof'],
+        ),
+      ],
+    );
+    expect(bodies.single['samples'], [
+      {
+        'id': 'photo',
+        'x': 0.3,
+        'y': 0,
+        'data': 'AQI=',
+        'image_proofs': ['proof'],
+      },
+    ]);
+    expect(savedProfile.version, 'display-v2');
+    expect(savedProfile.toJson(), saved);
+    final lora = savedProfile.samples.single.attribution!.loras.single;
+    expect(lora.resourceId, 'lora-resource');
+    expect(lora.toRequestJson(), {
+      'id': 'alias',
+      'strength_model': 0.5,
+      'resource_version': 'weight-v1',
+    });
+    final receipt = LocalGenerationReceipt.fromJson({
+      'model_id': 'illustrious',
+      'operation': 'txt2img',
+      'inputs': <String, Object>{},
+      'output_names': <String, Object>{},
+      'image_proofs': ['proof'],
+    });
+    expect(LocalGenerationReceipt.fromJson(receipt.toJson()).imageProofs, [
+      'proof',
+    ]);
+    expect(
+      LocalGenerationReceipt.fromJson(
+        {...receipt.toJson()}..remove('image_proofs'),
+      ).imageProofs,
+      isEmpty,
+    );
+  });
+
   test('图生视频沿用模型操作和素材绑定，视频完成后作为下载结果', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));

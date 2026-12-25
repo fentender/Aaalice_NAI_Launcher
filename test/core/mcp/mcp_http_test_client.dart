@@ -41,6 +41,7 @@ class McpHttpTestClient {
   final HttpClient _client = HttpClient();
 
   String? sessionId;
+  void Function(String line)? onEventLine;
 
   Future<McpHttpResponse> post(
     Object? message, {
@@ -191,9 +192,26 @@ class McpHttpTestClient {
     response.headers.forEach((name, values) {
       headers[name.toLowerCase()] = values.join(', ');
     });
+    final text = response.transform(utf8.decoder);
+    final observe = onEventLine;
+    final String content;
+    if (observe == null || !acceptEventStream) {
+      content = await text.join();
+    } else {
+      // 保留原始响应，同时按完整行观察到达时机，避免把网络分片当作事件。
+      final buffer = StringBuffer();
+      await text
+          .map((chunk) {
+            buffer.write(chunk);
+            return chunk;
+          })
+          .transform(const LineSplitter())
+          .forEach(observe);
+      content = buffer.toString();
+    }
     return McpHttpResponse(
       statusCode: response.statusCode,
-      body: await response.transform(utf8.decoder).join(),
+      body: content,
       headers: headers,
     );
   }

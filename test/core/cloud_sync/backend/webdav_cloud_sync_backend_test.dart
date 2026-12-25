@@ -505,12 +505,16 @@ void main() {
   });
 
   test('coalesces concurrent collection creation', () async {
+    final entered = Completer<void>();
     final firstMkcol = Completer<void>();
     var mkcols = 0;
     final adapter = RecordingAdapter((request) async {
       if (request.method == 'MKCOL') {
         mkcols++;
-        if (mkcols == 1) await firstMkcol.future;
+        if (mkcols == 1) {
+          entered.complete();
+          await firstMkcol.future;
+        }
         return const TestHttpResponse(201);
       }
       if (request.method == 'PUT') {
@@ -528,11 +532,18 @@ void main() {
       backend.putObject('concurrent-a', bytes, sha256: hash),
       backend.putObject('concurrent-b', bytes, sha256: hash),
     ];
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-    expect(mkcols, 1);
+    await entered.future;
+    final beforeRelease = adapter.requests.map((r) => r.method).toList();
     firstMkcol.complete();
     await Future.wait(uploads);
 
+    expect(beforeRelease, ['MKCOL']);
+    expect(
+      adapter.requests
+          .where((request) => request.method == 'PUT')
+          .map((request) => request.uri.pathSegments.last),
+      unorderedEquals(['concurrent-a', 'concurrent-b']),
+    );
     expect(
       adapter.requests.where((request) => request.method == 'MKCOL'),
       hasLength(2),

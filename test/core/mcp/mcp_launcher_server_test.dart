@@ -230,6 +230,7 @@ void main() {
   );
 
   test('tools/call passes the abort signal for its call id', () async {
+    final listening = Completer<void>();
     final observed = Completer<String?>();
     buildServer(
       FakeMcpToolExecutor([
@@ -238,6 +239,7 @@ void main() {
           label: 'Context',
           handler: (callId, params, signal) async {
             signal!.addListener(observed.complete);
+            listening.complete();
             await observed.future;
             return AgentToolResult(
               content: [const ToolResultTextContent('aborted')],
@@ -258,7 +260,7 @@ void main() {
         '_meta': {McpServerDefaults.callIdMetaKey: 'call-5'},
       },
     });
-    await Future<void>.delayed(Duration.zero);
+    await listening.future.timeout(const Duration(seconds: 5));
     abortControllers['call-5']!.abort('cancelled by client');
 
     await pending;

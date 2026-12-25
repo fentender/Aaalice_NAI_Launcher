@@ -15,6 +15,7 @@ import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/library/services/generation_history_storage_service.dart';
 import 'package:nai_launcher/features/library/storage/generation_history_box_storage.dart';
 import 'package:nai_launcher/infrastructure/gateway/local_image_api.dart';
+import 'package:nai_launcher/infrastructure/gateway/local_model_resource.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_workflow_draft.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
@@ -160,6 +161,44 @@ GeneratedImage _work(String id, {String model = 'm1'}) => GeneratedImage(
     },
   }),
 );
+
+// 目录在后台写入。保留真实文件操作，离线重开前只等待已发起的写入。
+class _DiskCache extends ShowroomCache {
+  _DiskCache(Directory root) : super(directoryProvider: () async => root);
+
+  final _writes = <Future<void>>[];
+
+  @override
+  Future<void> saveCatalog(
+    String peerKey, {
+    required String version,
+    required List<LocalImageModel> models,
+    required Map<String, Map<String, dynamic>> showcase,
+    List<LocalModelResource> registry = const [],
+  }) {
+    final write = super.saveCatalog(
+      peerKey,
+      version: version,
+      models: models,
+      showcase: showcase,
+      registry: registry,
+    );
+    _writes.add(write);
+    return write;
+  }
+
+  @override
+  Future<void> writeSample(String resource, Uint8List bytes) {
+    final write = super.writeSample(resource, bytes);
+    _writes.add(write);
+    return write;
+  }
+
+  Future<void> flush() async {
+    await Future.wait(_writes);
+    _writes.clear();
+  }
+}
 
 class _FakeLocalApi extends LocalImageApi {
   _FakeLocalApi({required this.handler, this.resourceHandler})
@@ -521,17 +560,75 @@ void main() {
 
   group('ShowroomCache & ModelCatalog persistence / ETag 304', () {
     late Directory tempDir;
-    late ShowroomCache cache;
+    late _DiskCache cache;
 
     setUp(() async {
       tempDir = await Directory.systemTemp.createTemp('showroom_cache_test_');
-      cache = ShowroomCache(directoryProvider: () async => tempDir);
+      cache = _DiskCache(tempDir);
     });
 
     tearDown(() async {
+      await cache.flush();
       if (await tempDir.exists()) {
         await tempDir.delete(recursive: true);
       }
+    });
+
+    test('LoRA 样例缓存随配对和展示版本隔离，工作流刷新仍可离线读取', () async {
+      LocalModelResource resource(String display) => LocalModelResource.fromJson({
+        'id': 'texture',
+        'name': 'Texture',
+        'family': 'SDXL',
+        'kind': 'lora',
+        'state': 'ready',
+        'reason': '',
+        'models': ['m1'],
+        'resource_version': 'weights-v1',
+        'profile': {
+          'resource_id': 'texture',
+          'resource_version': 'weights-v1',
+          'version': display,
+          'display_name': 'Texture',
+          'categories': [],
+          'tags': [],
+          'samples': [
+            {
+              'id': 'sample',
+              'image': 'full',
+              'thumbnail': 'thumb',
+              'resource_version': 'weights-v1',
+              'x': 0,
+              'y': 0,
+            },
+          ],
+        },
+      });
+      Future<void> publish(String peer, String workflow, LocalModelResource item) =>
+          cache.saveCatalog(peer, version: workflow, models: [_workflow()],
+            showcase: {}, registry: [item]);
+
+      final original = resource('display-v1');
+      final profile = original.loraProfile!;
+      final sample = profile.samples.single;
+      await publish('peer-a', 'workflow-v1', original);
+      await publish('peer-b', 'workflow-v1', original);
+      final key = loraSampleCacheKey(showroomPeerScope('peer-a'), profile, sample, sample.thumbnail);
+      await cache.writeSample(key, _testPng);
+      await publish('peer-a', 'workflow-v2', original);
+      final fromA = (await ModelCatalog.fromCache(cache, 'peer-a'))!;
+      expect(await fromA.loraSample(profile, sample, thumbnail: true), _testPng);
+      final fromB = (await ModelCatalog.fromCache(cache, 'peer-b'))!;
+      await expectLater(fromB.loraSample(profile, sample, thumbnail: true), throwsStateError);
+
+      final edited = resource('display-v2');
+      await publish('peer-a', 'workflow-v2', edited);
+      expect(await cache.readSample(key), isNull);
+      final replaced = (await ModelCatalog.fromCache(cache, 'peer-a'))!;
+      final nextProfile = edited.loraProfile!;
+      await expectLater(
+        replaced.loraSample(nextProfile, nextProfile.samples.single, thumbnail: true),
+        throwsStateError,
+      );
     });
 
     test('目录快照持久化、304/同哈希复用内存缓存、磁盘样片命中与过期清理', () async {
@@ -581,8 +678,7 @@ void main() {
       expect(api.requestedResources, ['p1-thumb']);
       expect(loaded.sampleSync('p1-thumb'), isNotNull);
 
-      // 等待异步落盘完成。
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await cache.flush();
 
       // 新建目录从缓存秒开，无需再访问网络即可读取已落盘样片。
       final restored = await ModelCatalog.fromCache(cache, 'peer-a');
@@ -648,7 +744,7 @@ void main() {
         cache: cache,
         peerKey: 'peer-a',
       );
-      await Future<void>.delayed(const Duration(milliseconds: 80));
+      await cache.flush();
       expect(staleFile.existsSync(), isFalse);
       expect(liveFile.existsSync(), isTrue);
 
@@ -663,8 +759,10 @@ void main() {
       expect(patched.version, isEmpty);
       expect(patched.showcase['m1']?['version'], 'card-v2');
       expect(patched.sampleSync('p1-thumb'), isNotNull);
-      // 等待 unawaited 落盘完成再清理临时目录（避免 Windows 文件句柄占用）。
-      await Future<void>.delayed(const Duration(milliseconds: 120));
+      await cache.flush();
+      final offline = await ModelCatalog.fromCache(cache, 'peer-a');
+      expect(offline!.version, isEmpty);
+      expect(offline.showcase['m1']?['version'], 'card-v2');
     });
   });
 
@@ -797,7 +895,7 @@ void main() {
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
 
-    var rejectMoreThanThree = false;
+    late final Completer<int> rejectedSlots;
     final container = ProviderContainer(
       overrides: [
         localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
@@ -808,7 +906,8 @@ void main() {
           (ref) => _ShowroomTestPc(
             ref,
             onSync: (snapshot, slots) async {
-              if (rejectMoreThanThree && slots.length > 3) {
+              if (slots.length > 3) {
+                rejectedSlots.complete(slots.length);
                 throw DioException(
                   requestOptions: RequestOptions(path: '/showcase'),
                   response: Response(
@@ -909,19 +1008,12 @@ void main() {
     // 此时选中在场景 2，未在该槽位的作品按钮变为「替换」；当前队列仍有 4 位，模拟旧网关 400 拒绝并验证友好提示。
     expect(find.text('替换'), findsOneWidget);
     expect(find.text('展图 4'), findsOneWidget);
-    rejectMoreThanThree = true;
-    await tester.tap(find.widgetWithText(FilledButton, '同步到电脑'));
-    await tester.pump();
-    for (
-      var i = 0;
-      i < 40 && find.textContaining('仅支持 3 张展图').evaluate().isEmpty;
-      i++
-    ) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 25)),
-      );
-      await tester.pump();
-    }
+    await tester.runAsync(() async {
+      rejectedSlots = Completer<int>();
+      await tester.tap(find.text('同步到电脑'));
+      expect(await rejectedSlots.future.timeout(const Duration(seconds: 3)), 4);
+    });
+    await tester.pumpAndSettle();
     expect(find.textContaining('仅支持 3 张展图'), findsOneWidget);
     expect(tester.takeException(), isNull);
 

@@ -21,6 +21,17 @@ import 'package:nai_launcher/features/settings/screens/watermark/watermark_edito
 import '../../../helpers/adaptive_panel_expectations.dart';
 import '../../../helpers/derivative_copy_save_scenarios.dart';
 import '../../../helpers/labeled_rows_expectations.dart';
+import '../../../helpers/text_layout_expectations.dart';
+
+Finder _controlsScroll() => find.descendant(
+  of: find.byType(WatermarkEditorControls),
+  matching: find.byElementPredicate((element) {
+    final widget = element.widget;
+    return widget is Scrollable &&
+        widget.axisDirection == AxisDirection.down &&
+        element.findAncestorWidgetOfExactType<EditableText>() == null;
+  }),
+);
 
 void main() {
   late Directory directory;
@@ -310,7 +321,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Color Picker'),
       300,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: _controlsScroll(),
     );
     await tester.tap(find.text('Color Picker'));
     await tester.pumpAndSettle();
@@ -411,7 +422,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Opacity'),
       200,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: _controlsScroll(),
     );
     await tester.pumpAndSettle();
 
@@ -443,7 +454,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Auto placement'),
       200,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: _controlsScroll(),
     );
     await tester.tap(find.text('Auto placement'));
     await tester.pump();
@@ -474,7 +485,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Auto grayscale'),
       200,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: _controlsScroll(),
     );
     await tester.tap(find.text('Auto grayscale'));
     await tester.pump();
@@ -520,7 +531,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Auto grayscale'),
       200,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: _controlsScroll(),
     );
     await tester.tap(find.text('Auto grayscale'));
     await tester.pump();
@@ -534,60 +545,74 @@ void main() {
     for (final width in labeledRowWidths) {
       for (final scale in labeledRowTextScales) {
         final scenario = '$locale ${width.toInt()} ${scale}x';
-        testWidgets('$scenario ratio sliders keep labels whole and reachable', (
-          tester,
-        ) async {
-          const settings = WatermarkSettings();
-          await tester.binding.setSurfaceSize(Size(width, 900));
-          addTearDown(() => tester.binding.setSurfaceSize(null));
-          await tester.pumpWidget(
-            MaterialApp(
-              locale: Locale(locale),
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: TextScaler.linear(scale)),
-                child: child!,
-              ),
-              home: Scaffold(
-                body: WatermarkEditorControls(
-                  settings: settings,
-                  layout: settings.universalLayout,
-                  selectedLayer: WatermarkEditableLayer.text,
-                  logoAvailable: false,
-                  preserveMetadata: false,
-                  onOpenMetadataSettings: () {},
-                  onSettingsChanged: (_) {},
-                  onLayoutChanged: (_) {},
-                  onSelectedLayerChanged: (_) {},
-                  onChooseLogo: () {},
+        testWidgets(
+          '$scenario watermark sliders and selected options stay readable and reachable',
+          (tester) async {
+            const settings = WatermarkSettings();
+            await tester.binding.setSurfaceSize(Size(width, 900));
+            addTearDown(() => tester.binding.setSurfaceSize(null));
+            await tester.pumpWidget(
+              MaterialApp(
+                locale: Locale(locale),
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(textScaler: TextScaler.linear(scale)),
+                  child: child!,
+                ),
+                home: Scaffold(
+                  body: WatermarkEditorControls(
+                    settings: settings,
+                    layout: settings.universalLayout,
+                    selectedLayer: WatermarkEditableLayer.text,
+                    logoAvailable: false,
+                    preserveMetadata: false,
+                    onOpenMetadataSettings: () {},
+                    onSettingsChanged: (_) {},
+                    onLayoutChanged: (_) {},
+                    onSelectedLayerChanged: (_) {},
+                    onChooseLogo: () {},
+                  ),
                 ),
               ),
-            ),
-          );
-          // 字体与锚点下拉框在窄屏大字号下的既有溢出不属于滑块行，行内越界由逐项边界断言覆盖
-          tester.takeException();
+            );
+            expect(tester.takeException(), isNull, reason: scenario);
 
-          final l10n = lookupAppLocalizations(Locale(locale));
-          await expectLabeledSliderRows(
-            tester,
-            labels: [
-              l10n.watermark_letterSpacing,
-              l10n.watermark_stroke,
-              l10n.watermark_shadow,
-              l10n.watermark_opacity,
-              l10n.watermark_size,
-              l10n.watermark_margin,
-            ],
-            labelsSingleLine: locale != 'en',
-            readouts: const ['82%'],
-            lazyScrollable: find.byType(Scrollable).first,
-            reason: scenario,
-          );
-          tester.takeException();
-        });
+            final l10n = lookupAppLocalizations(Locale(locale));
+            await expectLabeledSliderRows(
+              tester,
+              labels: [
+                l10n.watermark_letterSpacing,
+                l10n.watermark_stroke,
+                l10n.watermark_shadow,
+                l10n.watermark_opacity,
+                l10n.watermark_size,
+                l10n.watermark_margin,
+              ],
+              labelsSingleLine: locale != 'en',
+              readouts: const ['82%'],
+              lazyScrollable: _controlsScroll(),
+              reason: scenario,
+            );
+            for (final value in [
+              l10n.watermark_anchorBottomRight,
+              l10n.watermark_arrangementIndependent,
+            ]) {
+              final label = find.text(value);
+              await tester.scrollUntilVisible(
+                label,
+                250,
+                scrollable: _controlsScroll(),
+              );
+              await tester.pumpAndSettle();
+              expectFullyVisible(tester, label, reason: scenario);
+              expect(label.hitTestable(), findsOneWidget, reason: scenario);
+            }
+            expect(tester.takeException(), isNull, reason: scenario);
+          },
+        );
       }
     }
   }

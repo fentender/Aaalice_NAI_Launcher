@@ -13,27 +13,36 @@ import 'package:nai_launcher/infrastructure/network/critical_network_activity.da
 
 import '../../helpers/unreachable_loopback.dart';
 
+// 只发送图片的前半段，等实际取消后再让服务端完成响应。
+Future<HttpRequest> _sendPartialImage(HttpServer server, String subtype) {
+  addTearDown(() => server.close(force: true));
+  final sent = Completer<HttpRequest>();
+  server.listen((request) async {
+    request.response.headers.contentType = ContentType('image', subtype);
+    request.response.add(List<int>.filled(1024, 1));
+    await request.response.flush();
+    sent.complete(request);
+  });
+  return sent.future.timeout(const Duration(seconds: 2));
+}
+
+Future<void> _finishCancelledResponse(HttpRequest request) async {
+  try {
+    request.response.add(List<int>.filled(1024, 2));
+    await request.response.close();
+  } on SocketException {
+    // 客户端取消后，连接可能已关闭。
+  } on HttpException {
+    // 对端关闭也可能由 HTTP 层报告。
+  }
+}
+
 void main() {
   test(
     'cancel aborts an unfinished transfer without publishing cache',
     () async {
-      final requestArrived = Completer<void>();
-      final finishResponse = Completer<void>();
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      addTearDown(() => server.close(force: true));
-      server.listen((request) async {
-        request.response.headers.contentType = ContentType('image', 'png');
-        request.response.add(List<int>.filled(1024, 1));
-        await request.response.flush();
-        requestArrived.complete();
-        await finishResponse.future;
-        try {
-          request.response.add(List<int>.filled(1024, 2));
-          await request.response.close();
-        } on Object {
-          // The expected peer abort closes the response while the server waits.
-        }
-      });
+      final requestArrived = _sendPartialImage(server, 'png');
 
       final url = 'http://${server.address.host}:${server.port}/slow.png';
       final request = GalleryImageRequest(
@@ -47,12 +56,11 @@ void main() {
       addTearDown(loader.dispose);
 
       final operation = loader.start(request);
-      await requestArrived.future.timeout(const Duration(seconds: 2));
+      final pending = await requestArrived;
       operation.cancel();
 
       await expectLater(operation.future, throwsA(isA<Exception>()));
-      finishResponse.complete();
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await _finishCancelledResponse(pending);
       expect(cache.putCalled, isFalse);
     },
   );
@@ -110,23 +118,8 @@ void main() {
   test(
     'cancel aborts a gallery transfer routed through a slow proxy',
     () async {
-      final requestArrived = Completer<Uri>();
-      final finishResponse = Completer<void>();
       final proxy = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      addTearDown(() => proxy.close(force: true));
-      proxy.listen((request) async {
-        requestArrived.complete(request.uri);
-        request.response.headers.contentType = ContentType('image', 'jpeg');
-        request.response.add(List<int>.filled(1024, 1));
-        await request.response.flush();
-        await finishResponse.future;
-        try {
-          request.response.add(List<int>.filled(1024, 2));
-          await request.response.close();
-        } on Object {
-          // The expected peer abort closes the proxied response while it waits.
-        }
-      });
+      final requestArrived = _sendPartialImage(proxy, 'jpeg');
 
       final httpClient = HttpClient()
         ..findProxy = (_) => 'PROXY ${proxy.address.host}:${proxy.port}';
@@ -144,37 +137,19 @@ void main() {
       );
 
       final operation = loader.start(request);
-      final proxyUri = await requestArrived.future.timeout(
-        const Duration(seconds: 2),
-      );
-      expect(proxyUri.host, 'gallery.invalid');
+      final pending = await requestArrived;
+      expect(pending.uri.host, 'gallery.invalid');
       operation.cancel();
 
       await expectLater(operation.future, throwsA(isA<Exception>()));
-      finishResponse.complete();
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await _finishCancelledResponse(pending);
       expect(cache.putCalled, isFalse);
     },
   );
 
   test('generation activity aborts an in-flight slow-proxy image', () async {
-    final requestArrived = Completer<void>();
-    final finishResponse = Completer<void>();
     final proxy = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    addTearDown(() => proxy.close(force: true));
-    proxy.listen((request) async {
-      request.response.headers.contentType = ContentType('image', 'jpeg');
-      request.response.add(List<int>.filled(1024, 1));
-      await request.response.flush();
-      requestArrived.complete();
-      await finishResponse.future;
-      try {
-        request.response.add(List<int>.filled(1024, 2));
-        await request.response.close();
-      } on Object {
-        // The generation lease is expected to abort the gallery peer.
-      }
-    });
+    final requestArrived = _sendPartialImage(proxy, 'jpeg');
 
     final httpClient = HttpClient()
       ..findProxy = (_) => 'PROXY ${proxy.address.host}:${proxy.port}';
@@ -204,7 +179,7 @@ void main() {
       request,
       priority: GalleryImagePriority.visible,
     );
-    await requestArrived.future.timeout(const Duration(seconds: 2));
+    final pending = await requestArrived;
     final generation = critical.acquire(
       CriticalNetworkActivityType.imageGeneration,
     );
@@ -213,8 +188,7 @@ void main() {
     expect(cache.putCalled, isFalse);
 
     generation.release();
-    finishResponse.complete();
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await _finishCancelledResponse(pending);
     expect(cache.putCalled, isFalse);
   });
 

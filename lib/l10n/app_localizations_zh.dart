@@ -927,9 +927,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspace_askMask => '描述选区的修改内容…';
 
   @override
-  String get creation_newHint => '告诉 AI 你想画什么…';
-
-  @override
   String creation_generateCount(Object count) {
     return '生成 $count 张';
   }
@@ -942,12 +939,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get creation_precision => '精调';
-
-  @override
-  String get creation_chatHint => '想画什么，或者想怎么改？';
-
-  @override
-  String get creation_generationSettings => '生成设置';
 
   @override
   String get creation_autoSave => '自动入库';
@@ -14249,6 +14240,160 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settings_selectDarkTheme => '选择深色主题';
+
+  @override
+  String get canvasQuick_images => '图片';
+
+  @override
+  String get canvasQuick_tags => '标签';
+
+  @override
+  String get canvasQuick_unsentMessage => '尚未发送的内容不会用于这次生成。';
+
+  @override
+  String get canvasImage_assistant => '发给 AI';
+
+  @override
+  String get canvasImage_assistantDescription => '用于对话中的图片理解与分析。';
+
+  @override
+  String get canvasImage_generation => '用于生成';
+
+  @override
+  String get canvasImage_unsupported => '当前模型没有可用的图片输入。';
+
+  @override
+  String get canvasImage_source => '原图';
+
+  @override
+  String get canvasImage_style => '画风参考';
+
+  @override
+  String get canvasImage_character => '人物参考';
+
+  @override
+  String get canvasImage_composition => '构图参考';
+
+  @override
+  String get canvasImage_localEdit => '局部修改';
+
+  @override
+  String get canvasImage_select => '选择图片';
+
+  @override
+  String get canvasImage_selectMask => '选择蒙版';
+
+  @override
+  String get canvasImage_maskHint => '局部修改需要一张图及其蒙版。';
+
+  @override
+  String get canvasRandom_title => '随机标签';
+
+  @override
+  String get canvasRandom_library => '当前词库';
+
+  @override
+  String get canvasRandom_redraw => '重新随机';
+
+  @override
+  String get canvasRandom_locked => '已锁定';
+
+  @override
+  String get canvasRandom_auto => '每次生成时自动随机';
+
+  @override
+  String get canvasRandom_undo => '撤销上次随机';
+
+  @override
+  String get canvasRandom_noDraw => '没有抽到可用标签。';
+
+  @override
+  String get canvasAssistant_hint => '想画什么，或者想怎么改？';
+
+  @override
+  String get canvasAssistant_showChanges => '查看修改';
+
+  @override
+  String get canvasAssistant_undo => '撤销';
+
+  @override
+  String get canvasAssistant_openConversation => '展开对话';
+
+  @override
+  String get canvasAssistant_undoConflict => '画布已发生变化，无法撤销这次修改。';
+
+  @override
+  String get resourceShowroom_title => '资源展厅';
+
+  @override
+  String get resourceShowroom_baseModels => '底模';
+
+  @override
+  String get resourceShowroom_lora => 'LoRA';
+
+  @override
+  String get loraSearch_hint => '搜索名称、画风或触发词';
+
+  @override
+  String get loraFilter_baseModel => '底模';
+
+  @override
+  String get loraFilter_category => '分类';
+
+  @override
+  String loraPicker_selectedCount(int selected, int enabled) {
+    return '已选 $selected 项 · 启用 $enabled 项';
+  }
+
+  @override
+  String get loraPicker_addSubject => '补充人物参考图';
+
+  @override
+  String get loraPicker_unavailable => 'LoRA 不可用';
+
+  @override
+  String get loraPicker_resourceChanged => '已选的 LoRA 有更新，请重新选择或停用。';
+
+  @override
+  String loraPicker_namedResourceChanged(String name) {
+    return '「$name」有更新，请重新选择或停用。';
+  }
+
+  @override
+  String get loraSample_add => '添加样例图';
+
+  @override
+  String get loraSample_manage => '管理样例图';
+
+  @override
+  String get loraSample_sync => '同步样例图';
+
+  @override
+  String get loraSample_manualSource => '手动添加';
+
+  @override
+  String get loraSample_generatedSource => '来自生成记录';
+
+  @override
+  String get loraSample_conflict => '电脑上的样例图已变更，请刷新后重试。';
+
+  @override
+  String get loraSample_combinations => '搭配使用的 LoRA';
+
+  @override
+  String get loraSample_focus => '设置焦点';
+
+  @override
+  String get canvasImage_sourceHint => '请选择一张原图。';
+
+  @override
+  String get loraSample_previousWeights => '此样例来自旧版权重';
+
+  @override
+  String get loraSample_tooLarge => '单张图片上限为 12 MiB，单次请求上限为 48 MiB。';
+
+  @override
+  String get loraSample_invalidImage => '图片格式或样例数据无效。请使用单帧 PNG、JPEG 或 WebP。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -15174,9 +15319,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get workspace_askMask => '描述選區的修改內容…';
 
   @override
-  String get creation_newHint => '告訴 AI 你想畫什麼…';
-
-  @override
   String creation_generateCount(Object count) {
     return '生成 $count 張';
   }
@@ -15189,12 +15331,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get creation_precision => '精調';
-
-  @override
-  String get creation_chatHint => '想畫什麼，或是想怎麼改？';
-
-  @override
-  String get creation_generationSettings => '生成設定';
 
   @override
   String get creation_autoSave => '自動入庫';
@@ -28498,4 +28634,158 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settings_selectDarkTheme => '選擇深色主題';
+
+  @override
+  String get canvasQuick_images => '圖片';
+
+  @override
+  String get canvasQuick_tags => '標籤';
+
+  @override
+  String get canvasQuick_unsentMessage => '尚未傳送的內容不會用於這次生成。';
+
+  @override
+  String get canvasImage_assistant => '傳給 AI';
+
+  @override
+  String get canvasImage_assistantDescription => '用於對話中的圖片理解與分析。';
+
+  @override
+  String get canvasImage_generation => '用於生成';
+
+  @override
+  String get canvasImage_unsupported => '目前模型沒有可用的圖片輸入。';
+
+  @override
+  String get canvasImage_source => '原圖';
+
+  @override
+  String get canvasImage_style => '畫風參考';
+
+  @override
+  String get canvasImage_character => '人物參考';
+
+  @override
+  String get canvasImage_composition => '構圖參考';
+
+  @override
+  String get canvasImage_localEdit => '局部修改';
+
+  @override
+  String get canvasImage_select => '選擇圖片';
+
+  @override
+  String get canvasImage_selectMask => '選擇遮罩';
+
+  @override
+  String get canvasImage_maskHint => '局部修改需要一張圖片及其遮罩。';
+
+  @override
+  String get canvasRandom_title => '隨機標籤';
+
+  @override
+  String get canvasRandom_library => '目前詞庫';
+
+  @override
+  String get canvasRandom_redraw => '重新隨機';
+
+  @override
+  String get canvasRandom_locked => '已鎖定';
+
+  @override
+  String get canvasRandom_auto => '每次生成時自動隨機';
+
+  @override
+  String get canvasRandom_undo => '復原上次隨機';
+
+  @override
+  String get canvasRandom_noDraw => '沒有抽到可用標籤。';
+
+  @override
+  String get canvasAssistant_hint => '想畫什麼，或想怎麼改？';
+
+  @override
+  String get canvasAssistant_showChanges => '查看修改';
+
+  @override
+  String get canvasAssistant_undo => '復原';
+
+  @override
+  String get canvasAssistant_openConversation => '展開對話';
+
+  @override
+  String get canvasAssistant_undoConflict => '畫布已發生變化，無法復原這次修改。';
+
+  @override
+  String get resourceShowroom_title => '資源展廳';
+
+  @override
+  String get resourceShowroom_baseModels => '底模';
+
+  @override
+  String get resourceShowroom_lora => 'LoRA';
+
+  @override
+  String get loraSearch_hint => '搜尋名稱、畫風或觸發詞';
+
+  @override
+  String get loraFilter_baseModel => '底模';
+
+  @override
+  String get loraFilter_category => '分類';
+
+  @override
+  String loraPicker_selectedCount(int selected, int enabled) {
+    return '已選 $selected 項 · 啟用 $enabled 項';
+  }
+
+  @override
+  String get loraPicker_addSubject => '補充人物參考圖';
+
+  @override
+  String get loraPicker_unavailable => 'LoRA 無法使用';
+
+  @override
+  String get loraPicker_resourceChanged => '已選的 LoRA 有更新，請重新選擇或停用。';
+
+  @override
+  String loraPicker_namedResourceChanged(String name) {
+    return '「$name」有更新，請重新選擇或停用。';
+  }
+
+  @override
+  String get loraSample_add => '新增範例圖';
+
+  @override
+  String get loraSample_manage => '管理範例圖';
+
+  @override
+  String get loraSample_sync => '同步範例圖';
+
+  @override
+  String get loraSample_manualSource => '手動新增';
+
+  @override
+  String get loraSample_generatedSource => '來自生成記錄';
+
+  @override
+  String get loraSample_conflict => '電腦上的範例圖已變更，請重新整理後再試。';
+
+  @override
+  String get loraSample_combinations => '搭配使用的 LoRA';
+
+  @override
+  String get loraSample_focus => '設定焦點';
+
+  @override
+  String get canvasImage_sourceHint => '請選擇一張原圖。';
+
+  @override
+  String get loraSample_previousWeights => '此範例來自舊版權重';
+
+  @override
+  String get loraSample_tooLarge => '單張圖片上限為 12 MiB，單次請求上限為 48 MiB。';
+
+  @override
+  String get loraSample_invalidImage => '圖片格式或範例資料無效。請使用單幀 PNG、JPEG 或 WebP。';
 }

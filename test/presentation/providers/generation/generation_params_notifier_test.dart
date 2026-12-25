@@ -120,7 +120,7 @@ void main() {
     expect(storage.getLastVarietyPlus(), isTrue);
   });
 
-  test('effort round trip keeps every setting Medium locks', () async {
+  test('effort round trip keeps every setting Medium locks', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     final notifier = container.read(generationParamsNotifierProvider.notifier);
@@ -129,8 +129,10 @@ void main() {
     notifier.updateCfgRescale(0.3);
     notifier.updateNegativePrompt('bad hands');
     notifier.updateVarietyPlus(true);
-    // 负向提示词经 microtask 写入 state。
-    await Future<void>.delayed(Duration.zero);
+    expect(
+      container.read(generationParamsNotifierProvider).negativePrompt,
+      'bad hands',
+    );
 
     notifier.updateEffort(GenerationEffort.medium);
     var params = container.read(generationParamsNotifierProvider);
@@ -207,94 +209,62 @@ void main() {
   });
 
   group('updateModel default follow-up', () {
-    test('should adopt the new model defaults when untouched', () async {
+    for (final (source, target, original, expected) in [
+      (
+        ImageModels.animeDiffusionV4Full,
+        ImageModels.animeDiffusionV45Full,
+        5.5,
+        5.0,
+      ),
+      (ImageModels.animeDiffusionV45Full, ImageModels.v5StagingKey, 5.0, 4.0),
+    ]) {
+      for (final (action, scale, follow, result) in [
+        ('跟随默认值', original, true, expected),
+        ('保留手调值', 7.5, true, 7.5),
+        ('导入时保留原值', original, false, original),
+      ]) {
+        test('$source → $target $action', () {
+          final container = ProviderContainer();
+          addTearDown(container.dispose);
+          final notifier = container.read(
+            generationParamsNotifierProvider.notifier,
+          );
+          notifier.updateModel(source);
+          notifier.updateScale(scale);
+          notifier.updateModel(target, followDefaults: follow);
+
+          final params = container.read(generationParamsNotifierProvider);
+          expect(params.model, target);
+          expect(params.scale, result);
+          if (target == ImageModels.v5StagingKey &&
+              follow &&
+              scale == original) {
+            expect(params.steps, 28);
+          }
+        });
+      }
+    }
+
+    test('V4 到 V4.5 保留 Variety+，切到 V5 Curated 时关闭', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
-
       final notifier = container.read(
         generationParamsNotifierProvider.notifier,
       );
       notifier.updateModel(ImageModels.animeDiffusionV4Full);
-      notifier.updateScale(5.5);
-
-      notifier.updateModel(ImageModels.animeDiffusionV45Full);
-
-      final params = container.read(generationParamsNotifierProvider);
-      expect(params.model, ImageModels.animeDiffusionV45Full);
-      expect(params.scale, 5.0);
-    });
-
-    test('should adopt V5 defaults from V4.5 when untouched', () async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-
-      final notifier = container.read(
-        generationParamsNotifierProvider.notifier,
-      );
-      notifier.updateModel(ImageModels.animeDiffusionV45Full);
-      notifier.updateScale(5.0);
-
-      notifier.updateModel(ImageModels.v5StagingKey);
-
-      final params = container.read(generationParamsNotifierProvider);
-      expect(params.model, ImageModels.v5StagingKey);
-      expect(params.scale, 4.0);
-      expect(params.steps, 28);
-    });
-
-    test('should keep a scale the user adjusted', () async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-
-      final notifier = container.read(
-        generationParamsNotifierProvider.notifier,
-      );
-      notifier.updateModel(ImageModels.animeDiffusionV4Full);
-      notifier.updateScale(7.5);
-
-      notifier.updateModel(ImageModels.animeDiffusionV45Full);
-
-      expect(container.read(generationParamsNotifierProvider).scale, 7.5);
-    });
-
-    test('should turn Variety+ off when switching to V5', () async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-
-      final notifier = container.read(
-        generationParamsNotifierProvider.notifier,
-      );
-      notifier.updateModel(ImageModels.animeDiffusionV45Full);
       notifier.updateVarietyPlus(true);
+      notifier.updateModel(ImageModels.animeDiffusionV45Full);
+      expect(
+        container.read(generationParamsNotifierProvider).varietyPlus,
+        isTrue,
+      );
 
       notifier.updateModel(ImageModels.animeDiffusionV5Curated);
-
       expect(
         container.read(generationParamsNotifierProvider).varietyPlus,
         isFalse,
       );
     });
-
-    test(
-      'should keep Variety+ on when switching between V4 and V4.5',
-      () async {
-        final container = ProviderContainer();
-        addTearDown(container.dispose);
-
-        final notifier = container.read(
-          generationParamsNotifierProvider.notifier,
-        );
-        notifier.updateModel(ImageModels.animeDiffusionV4Full);
-        notifier.updateVarietyPlus(true);
-
-        notifier.updateModel(ImageModels.animeDiffusionV45Full);
-
-        expect(
-          container.read(generationParamsNotifierProvider).varietyPlus,
-          isTrue,
-        );
-      },
-    );
 
     test('should drop a stored Variety+ when restoring a V5 session', () async {
       // 恢复走的是 build 而不是 updateModel，存档里可能留着别的模型开的开关。
@@ -317,54 +287,6 @@ void main() {
       final params = restored.read(generationParamsNotifierProvider);
       expect(params.model, ImageModels.animeDiffusionV5Curated);
       expect(params.varietyPlus, isFalse);
-    });
-
-    test('should keep an adjusted V4.5 scale when switching to V5', () async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-
-      final notifier = container.read(
-        generationParamsNotifierProvider.notifier,
-      );
-      notifier.updateModel(ImageModels.animeDiffusionV45Full);
-      notifier.updateScale(7.5);
-
-      notifier.updateModel(ImageModels.v5StagingKey);
-
-      expect(container.read(generationParamsNotifierProvider).scale, 7.5);
-    });
-
-    test('should skip the follow-up for metadata imports', () async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-
-      final notifier = container.read(
-        generationParamsNotifierProvider.notifier,
-      );
-      notifier.updateModel(ImageModels.animeDiffusionV4Full);
-      notifier.updateScale(5.5);
-
-      notifier.updateModel(
-        ImageModels.animeDiffusionV45Full,
-        followDefaults: false,
-      );
-
-      expect(container.read(generationParamsNotifierProvider).scale, 5.5);
-    });
-
-    test('should skip the V5 follow-up for metadata imports', () async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-
-      final notifier = container.read(
-        generationParamsNotifierProvider.notifier,
-      );
-      notifier.updateModel(ImageModels.animeDiffusionV45Full);
-      notifier.updateScale(5.0);
-
-      notifier.updateModel(ImageModels.v5StagingKey, followDefaults: false);
-
-      expect(container.read(generationParamsNotifierProvider).scale, 5.0);
     });
   });
 
@@ -541,5 +463,3 @@ void main() {
     });
   });
 }
-
-

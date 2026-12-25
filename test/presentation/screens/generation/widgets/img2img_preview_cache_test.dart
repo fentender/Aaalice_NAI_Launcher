@@ -107,8 +107,7 @@ void main() {
       expect(pending.calls, 1);
 
       final overlay = Uint8List.fromList([9]);
-      pending.complete(mask, overlay);
-      await pumpEventQueue();
+      await pending.complete(mask, overlay);
       expect(updates, 1);
 
       expect(
@@ -160,8 +159,7 @@ void main() {
       final secondMask = Uint8List.fromList([5]);
       final firstExtent = AsyncData(_extentOf(const Rect.fromLTWH(0, 0, 8, 8)));
       resolve(source, firstMask, extent: firstExtent);
-      pending.complete(firstMask, Uint8List.fromList([7]));
-      await pumpEventQueue();
+      await pending.complete(firstMask, Uint8List.fromList([7]));
       final first = resolve(source, firstMask, extent: firstExtent);
 
       final decoding = resolve(
@@ -175,8 +173,7 @@ void main() {
       );
       expect(identical(decoding.focusedFrame, first.focusedFrame), isTrue);
 
-      pending.complete(secondMask, Uint8List.fromList([8]));
-      await pumpEventQueue();
+      await pending.complete(secondMask, Uint8List.fromList([8]));
       final second = resolve(
         source,
         secondMask,
@@ -190,8 +187,7 @@ void main() {
       final source = Uint8List.fromList([1]);
       final clearedMask = Uint8List.fromList([4]);
       resolve(source, clearedMask);
-      pending.complete(clearedMask, Uint8List.fromList([7]));
-      await pumpEventQueue();
+      await pending.complete(clearedMask, Uint8List.fromList([7]));
       expect(resolve(source, clearedMask).maskOverlayBytes, [7]);
 
       expect(resolve(source, null).maskOverlayBytes, isNull);
@@ -204,8 +200,7 @@ void main() {
       final firstMask = Uint8List.fromList([4]);
       final firstExtent = AsyncData(_extentOf(const Rect.fromLTWH(0, 0, 8, 8)));
       resolve(Uint8List.fromList([1]), firstMask, extent: firstExtent);
-      pending.complete(firstMask, Uint8List.fromList([7]));
-      await pumpEventQueue();
+      await pending.complete(firstMask, Uint8List.fromList([7]));
 
       final replaced = Uint8List.fromList([2]);
       final secondMask = Uint8List.fromList([5]);
@@ -226,14 +221,12 @@ void main() {
       resolve(source, firstMask);
       resolve(source, secondMask);
 
-      pending.complete(firstMask, Uint8List.fromList([7]));
-      await pumpEventQueue();
+      await pending.complete(firstMask, Uint8List.fromList([7]));
       expect(updates, 0);
       expect(resolve(source, secondMask).maskOverlayBytes, isNull);
 
       cache.dispose();
-      pending.complete(secondMask, Uint8List.fromList([8]));
-      await pumpEventQueue();
+      await pending.complete(secondMask, Uint8List.fromList([8]));
       expect(updates, 0);
     });
 
@@ -328,6 +321,9 @@ class _PendingOverlays {
     return (_overlays[mask] = Completer<Uint8List>()).future;
   }
 
-  void complete(Uint8List mask, Uint8List overlay) =>
-      _overlays[mask]!.complete(overlay);
+  Future<void> complete(Uint8List mask, Uint8List overlay) async {
+    final request = _overlays.remove(mask)!;
+    request.complete(overlay);
+    await request.future;
+  }
 }

@@ -1,16 +1,20 @@
 import 'dart:io';
 
+import 'package:analyzer/dart/ast/ast.dart' show MethodInvocation;
 import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers/dart_structure.dart';
 
 void main() {
   test('desktop startup leaves semantics activation to the platform', () {
-    final source =
-        File('lib/main.dart').readAsStringSync() +
-        File('lib/app/bootstrap/bootstrap.dart').readAsStringSync();
-
+    final forced = [
+      for (final path in ['lib/main.dart', 'lib/app/bootstrap/bootstrap.dart'])
+        for (final call in nodes<MethodInvocation>(dartUnit(path)))
+          if (call.methodName.name == 'ensureSemantics') path,
+    ];
     expect(
-      source,
-      isNot(contains('SemanticsBinding.instance.ensureSemantics()')),
+      forced,
+      isEmpty,
       reason:
           'Forcing semantics at startup exposes every Windows session to '
           'native accessibility-tree updates, even without an assistive client.',

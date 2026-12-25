@@ -166,8 +166,8 @@ void main() {
             find.text('negative-false'),
             120,
             scrollable: find
-                .descendant(
-                  of: find.byType(ReorderableListView).last,
+                .ancestor(
+                  of: find.text('negative-true'),
                   matching: find.byType(Scrollable),
                 )
                 .first,

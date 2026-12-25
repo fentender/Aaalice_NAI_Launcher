@@ -384,6 +384,17 @@ extension _ModelPages on _ShowroomState {
                             ),
                           ),
                           ...modelInfo(m),
+                          for (final resource in LoraCatalog(
+                            ref.read(localGenerationProvider).registry,
+                          ).search(model: m.id))
+                            ListTile(
+                              leading: const Icon(Icons.layers_outlined),
+                              title: Text(
+                                resource.loraProfile?.displayName ?? resource.name,
+                              ),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () => openLora(resource),
+                            ),
                           if (m.operations.isNotEmpty)
                             section(
                               m.operations

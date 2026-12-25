@@ -482,7 +482,7 @@ void main() {
                     input: input,
                     close: () {},
                     wrapTitle: (child) => child,
-                    workspace: (panel, _) => panel ?? const SizedBox.shrink(),
+                    workspace: (panel) => panel ?? const SizedBox.shrink(),
                   ),
                 )
               : const SizedBox.shrink(),

@@ -353,13 +353,10 @@
   "workspace_create": "创作",
   "workspace_recent": "最近生成",
   "workspace_askMask": "描述选区的修改内容…",
-  "creation_newHint": "告诉 AI 你想画什么…",
   "creation_generateCount": "生成 {count} 张",
   "creation_saveImage": "入库",
   "creation_customSize": "自定义尺寸",
   "creation_precision": "精调",
-  "creation_chatHint": "想画什么，或者想怎么改？",
-  "creation_generationSettings": "生成设置",
   "creation_autoSave": "自动入库",
   "creation_batchOverview": "总览",
   "creation_randomSeed": "每次随机",
@@ -7211,5 +7208,72 @@
   "settings_lightTheme": "浅色主题",
   "settings_darkTheme": "深色主题",
   "settings_selectLightTheme": "选择浅色主题",
-  "settings_selectDarkTheme": "选择深色主题"
+  "settings_selectDarkTheme": "选择深色主题",
+  "canvasQuick_images": "图片",
+  "canvasQuick_tags": "标签",
+  "canvasQuick_unsentMessage": "尚未发送的内容不会用于这次生成。",
+  "canvasImage_assistant": "发给 AI",
+  "canvasImage_assistantDescription": "用于对话中的图片理解与分析。",
+  "canvasImage_generation": "用于生成",
+  "canvasImage_unsupported": "当前模型没有可用的图片输入。",
+  "canvasImage_source": "原图",
+  "canvasImage_style": "画风参考",
+  "canvasImage_character": "人物参考",
+  "canvasImage_composition": "构图参考",
+  "canvasImage_localEdit": "局部修改",
+  "canvasImage_select": "选择图片",
+  "canvasImage_selectMask": "选择蒙版",
+  "canvasImage_maskHint": "局部修改需要一张图及其蒙版。",
+  "canvasRandom_title": "随机标签",
+  "canvasRandom_library": "当前词库",
+  "canvasRandom_redraw": "重新随机",
+  "canvasRandom_locked": "已锁定",
+  "canvasRandom_auto": "每次生成时自动随机",
+  "canvasRandom_undo": "撤销上次随机",
+  "canvasRandom_noDraw": "没有抽到可用标签。",
+  "canvasAssistant_hint": "想画什么，或者想怎么改？",
+  "canvasAssistant_showChanges": "查看修改",
+  "canvasAssistant_undo": "撤销",
+  "canvasAssistant_openConversation": "展开对话",
+  "canvasAssistant_undoConflict": "画布已发生变化，无法撤销这次修改。",
+  "resourceShowroom_title": "资源展厅",
+  "resourceShowroom_baseModels": "底模",
+  "resourceShowroom_lora": "LoRA",
+  "loraSearch_hint": "搜索名称、画风或触发词",
+  "loraFilter_baseModel": "底模",
+  "loraFilter_category": "分类",
+  "loraPicker_selectedCount": "已选 {selected} 项 · 启用 {enabled} 项",
+  "@loraPicker_selectedCount": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "enabled": {
+        "type": "int"
+      }
+    }
+  },
+  "loraPicker_addSubject": "补充人物参考图",
+  "loraPicker_unavailable": "LoRA 不可用",
+  "loraPicker_resourceChanged": "已选的 LoRA 有更新，请重新选择或停用。",
+  "loraPicker_namedResourceChanged": "「{name}」有更新，请重新选择或停用。",
+  "@loraPicker_namedResourceChanged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "loraSample_add": "添加样例图",
+  "loraSample_manage": "管理样例图",
+  "loraSample_sync": "同步样例图",
+  "loraSample_manualSource": "手动添加",
+  "loraSample_generatedSource": "来自生成记录",
+  "loraSample_conflict": "电脑上的样例图已变更，请刷新后重试。",
+  "loraSample_combinations": "搭配使用的 LoRA",
+  "loraSample_focus": "设置焦点",
+  "canvasImage_sourceHint": "请选择一张原图。",
+  "loraSample_previousWeights": "此样例来自旧版权重",
+  "loraSample_tooLarge": "单张图片上限为 12 MiB，单次请求上限为 48 MiB。",
+  "loraSample_invalidImage": "图片格式或样例数据无效。请使用单帧 PNG、JPEG 或 WebP。"
 }

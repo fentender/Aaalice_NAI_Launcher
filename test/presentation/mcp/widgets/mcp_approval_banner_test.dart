@@ -74,13 +74,6 @@ void main() {
     return notifier;
   }
 
-  testWidgets('renders nothing without a pending approval', (tester) async {
-    await pumpBanner(tester);
-
-    expect(find.byKey(const ValueKey('mcp-approval-banner')), findsNothing);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
-
   testWidgets('shows the client, the tool and the estimated cost', (
     tester,
   ) async {

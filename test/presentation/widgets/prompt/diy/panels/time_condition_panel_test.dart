@@ -3,9 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt/time_condition.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/design_system/components/surface_ink_well.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/diy/diy_switch_card.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/diy/panels/time_condition_panel.dart';
 
 import '../../../../../helpers/ink_expectations.dart';
+
+Finder _switchFor(String title) => find.descendant(
+  of: find.widgetWithText(DiySwitchRow, title),
+  matching: find.byType(Switch),
+);
 
 void main() {
   testWidgets('节日模板按钮的悬停与按压反馈画在按钮底色之上，点击套用模板', (tester) async {
@@ -69,17 +75,18 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byType(Switch), findsOneWidget);
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    final enable = _switchFor(_l10n.diy_enableTimeCondition);
+    expect(enable, findsOneWidget);
+    expect(tester.widget<Switch>(enable).value, isFalse);
 
-    await tester.tap(find.byType(Switch));
+    await tester.tap(enable);
     await tester.pump();
     expect(emitted.single?.enabled, isTrue);
     expect(emitted.single?.startMonth, 10);
     expect(find.text(_l10n.common_enabled), findsNothing);
-    expect(find.byType(Switch), findsNWidgets(2));
+    expect(_switchFor(_l10n.diy_repeatYearly), findsOneWidget);
 
-    await tester.tap(find.byType(Switch).first);
+    await tester.tap(enable);
     await tester.pump();
     expect(emitted, hasLength(2));
     expect(emitted.last, isNull);
@@ -94,8 +101,9 @@ void main() {
     await tester.pump();
     expect(find.text(_l10n.diy_year), findsNothing);
 
-    await tester.ensureVisible(find.byType(Switch).last);
-    await tester.tap(find.byType(Switch).last);
+    final recurring = _switchFor(_l10n.diy_repeatYearly);
+    await tester.ensureVisible(recurring);
+    await tester.tap(recurring);
     await tester.pump();
     expect(emitted.last?.recurring, isFalse);
     expect(emitted.last?.specificYear, thisYear);
@@ -108,7 +116,7 @@ void main() {
     await tester.ensureVisible(yearField);
     await tester.tap(yearField);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('${thisYear + 1}').last);
+    await tester.tap(find.text('${thisYear + 1}').hitTestable());
     await tester.pumpAndSettle();
     expect(emitted.last?.specificYear, thisYear + 1);
     expect(emitted.last?.isActive(DateTime(thisYear, 12, 25)), isFalse);

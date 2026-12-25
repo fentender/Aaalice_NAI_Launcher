@@ -1313,12 +1313,18 @@ void main() {
       ),
     );
     await tester.pump();
-    final search = tester.widget<EditableText>(find.byType(EditableText).first);
-    search.focusNode.requestFocus();
+    final search = find.descendant(
+      of: find.byKey(const ValueKey('online-gallery-primary-search')),
+      matching: find.byType(EditableText),
+    );
+    await tester.tap(search, kind: PointerDeviceKind.mouse);
     await tester.pump();
+    final focus = tester.widget<EditableText>(search).focusNode;
+    expect(focus.hasFocus, isTrue);
     // 与桌面端点输入框外部的处理一致
-    search.focusNode.unfocus();
+    focus.unfocus();
     await tester.pump();
+    expect(focus.hasFocus, isFalse);
 
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
@@ -1411,10 +1417,12 @@ void main() {
     );
     await tester.pump();
 
-    await tester.tap(find.byType(PopupMenuButton<GallerySourceId>).first);
+    await tester.tap(
+      find.byKey(const ValueKey('online-gallery-source-selector')),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Danbooru').last);
+    await tester.tap(find.text('Danbooru').hitTestable());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -1981,7 +1989,7 @@ void main() {
     await tester.tap(sourceSelector);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Danbooru').last);
+    await tester.tap(find.text('Danbooru').hitTestable());
     await tester.pump();
     expect(
       (container.read(onlineGalleryNotifierProvider.notifier)

@@ -1014,105 +1014,68 @@ void main() {
     // ============================================================
 
     group('batchMarkAsDeleted', () {
-      test('should do nothing when input list is empty', () async {
+      Future<int> addImage(String name) => dataSource.upsertImage(
+        filePath: '/test/$name.png',
+        fileName: '$name.png',
+        fileSize: 1000,
+        createdAt: DateTime.utc(2026),
+        modifiedAt: DateTime.utc(2026),
+      );
+
+      test('空选保留原图，删除最后一张图仍保留软删除记录', () async {
+        final id = await addImage('only');
+
         await dataSource.batchMarkAsDeleted([]);
+        expect(await dataSource.countImages(), 1);
+        expect((await dataSource.getImageById(id))?.filePath, '/test/only.png');
 
-        // 验证数据库仍然正常
-        final count = await dataSource.countImages();
-        expect(count, equals(0));
+        await dataSource.batchMarkAsDeleted(['/test/only.png']);
+        expect(await dataSource.getImageById(id), isNull);
+        expect(await dataSource.countImages(), 0);
+        expect(await dataSource.countImages(includeDeleted: true), 1);
       });
 
-      test('should mark multiple images as deleted', () async {
-        final id1 = await dataSource.upsertImage(
-          filePath: '/test/delete1.png',
-          fileName: 'delete1.png',
-          fileSize: 1000,
-          createdAt: DateTime.now(),
-          modifiedAt: DateTime.now(),
-        );
+      test('大批量选择混有失效路径时仍处理首尾，未选图片保留', () async {
+        final first = await addImage('first');
+        final keep = await addImage('keep');
+        final last = await addImage('last');
 
-        final id2 = await dataSource.upsertImage(
-          filePath: '/test/delete2.png',
-          fileName: 'delete2.png',
-          fileSize: 2000,
-          createdAt: DateTime.now(),
-          modifiedAt: DateTime.now(),
-        );
-
-        final initialCount = await dataSource.countImages();
-        expect(initialCount, equals(2));
-
-        // 批量删除
         await dataSource.batchMarkAsDeleted([
-          '/test/delete1.png',
-          '/test/delete2.png',
+          '/test/first.png',
+          for (var i = 0; i < 1000; i++) '/test/missing-$i.png',
+          '/test/last.png',
         ]);
 
-        // 验证删除后不计入总数
-        final finalCount = await dataSource.countImages();
-        expect(finalCount, equals(0));
-
-        // 验证图片已标记为删除（通过 getImageById）
-        final img1 = await dataSource.getImageById(id1);
-        final img2 = await dataSource.getImageById(id2);
-        expect(img1, isNull);
-        expect(img2, isNull);
+        expect(await dataSource.getImageById(first), isNull);
+        expect(await dataSource.getImageById(last), isNull);
+        expect(
+          (await dataSource.getImageById(keep))?.filePath,
+          '/test/keep.png',
+        );
+        expect(await dataSource.countImages(), 1);
+        expect(await dataSource.countImages(includeDeleted: true), 3);
       });
 
-      test('should handle mix of existing and non-existent paths', () async {
-        final id = await dataSource.upsertImage(
-          filePath: '/test/exists_delete.png',
-          fileName: 'exists_delete.png',
-          fileSize: 1000,
-          createdAt: DateTime.now(),
-          modifiedAt: DateTime.now(),
-        );
+      test('批量删除后已缓存的目标不可读，同批未选图仍可读', () async {
+        final first = await addImage('first');
+        final second = await addImage('second');
+        final keep = await addImage('keep');
+        for (final id in [first, second, keep]) {
+          expect(await dataSource.getImageById(id), isNotNull);
+        }
 
-        // 批量删除，包含存在的和不存在的路径
         await dataSource.batchMarkAsDeleted([
-          '/test/exists_delete.png',
-          '/test/nonexistent.png',
+          '/test/first.png',
+          '/test/second.png',
         ]);
 
-        // 验证存在的被删除
-        final img = await dataSource.getImageById(id);
-        expect(img, isNull);
-      });
-
-      test('should clear cache for deleted images', () async {
-        final id = await dataSource.upsertImage(
-          filePath: '/test/cache_delete.png',
-          fileName: 'cache_delete.png',
-          fileSize: 1000,
-          createdAt: DateTime.now(),
-          modifiedAt: DateTime.now(),
+        expect(await dataSource.getImageById(first), isNull);
+        expect(await dataSource.getImageById(second), isNull);
+        expect(
+          (await dataSource.getImageById(keep))?.filePath,
+          '/test/keep.png',
         );
-
-        // 先查询一次，使其进入缓存
-        final img1 = await dataSource.getImageById(id);
-        expect(img1, isNotNull);
-
-        // 批量删除
-        await dataSource.batchMarkAsDeleted(['/test/cache_delete.png']);
-
-        // 验证缓存已被清除（getImageById 返回 null）
-        final img2 = await dataSource.getImageById(id);
-        expect(img2, isNull);
-      });
-
-      test('should handle single path deletion', () async {
-        final id = await dataSource.upsertImage(
-          filePath: '/test/single_delete.png',
-          fileName: 'single_delete.png',
-          fileSize: 1000,
-          createdAt: DateTime.now(),
-          modifiedAt: DateTime.now(),
-        );
-
-        await dataSource.batchMarkAsDeleted(['/test/single_delete.png']);
-
-        final img = await dataSource.getImageById(id);
-        expect(img, isNull);
+        expect(await dataSource.countImages(), 1);
       });
     });
 

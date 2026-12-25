@@ -124,7 +124,8 @@ class _PromptInputWidgetState extends ConsumerState<PromptInputWidget> {
 
   @override
   Widget build(BuildContext context) {
-    _coordinator.listenForChanges(afterImport: _onControllerChanged);
+    _coordinator.listenForTextChanges();
+    _coordinator.listenForPendingPrompt(afterImport: _onControllerChanged);
 
     final highlight = ref.watch(highlightEmphasisSettingsProvider);
     final numericEmphasis = ImageModels.isV4Model(

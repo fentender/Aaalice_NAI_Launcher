@@ -1889,12 +1889,6 @@ abstract class AppLocalizations {
   /// **'Describe the change to the selection…'**
   String get workspace_askMask;
 
-  /// No description provided for @creation_newHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tell AI what to draw…'**
-  String get creation_newHint;
-
   /// No description provided for @creation_generateCount.
   ///
   /// In en, this message translates to:
@@ -1918,18 +1912,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fine-tune'**
   String get creation_precision;
-
-  /// No description provided for @creation_chatHint.
-  ///
-  /// In en, this message translates to:
-  /// **'What would you like to draw or change?'**
-  String get creation_chatHint;
-
-  /// No description provided for @creation_generationSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Generation settings'**
-  String get creation_generationSettings;
 
   /// No description provided for @creation_autoSave.
   ///
@@ -26184,6 +26166,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select Dark Theme'**
   String get settings_selectDarkTheme;
+
+  /// No description provided for @canvasQuick_images.
+  ///
+  /// In en, this message translates to:
+  /// **'Images'**
+  String get canvasQuick_images;
+
+  /// No description provided for @canvasQuick_tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get canvasQuick_tags;
+
+  /// No description provided for @canvasQuick_unsentMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsent content won’t be used for this generation.'**
+  String get canvasQuick_unsentMessage;
+
+  /// No description provided for @canvasImage_assistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to AI'**
+  String get canvasImage_assistant;
+
+  /// No description provided for @canvasImage_assistantDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Use these images in the conversation.'**
+  String get canvasImage_assistantDescription;
+
+  /// No description provided for @canvasImage_generation.
+  ///
+  /// In en, this message translates to:
+  /// **'Use for generation'**
+  String get canvasImage_generation;
+
+  /// No description provided for @canvasImage_unsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'The current model has no available image input.'**
+  String get canvasImage_unsupported;
+
+  /// No description provided for @canvasImage_source.
+  ///
+  /// In en, this message translates to:
+  /// **'Source image'**
+  String get canvasImage_source;
+
+  /// No description provided for @canvasImage_style.
+  ///
+  /// In en, this message translates to:
+  /// **'Style reference'**
+  String get canvasImage_style;
+
+  /// No description provided for @canvasImage_character.
+  ///
+  /// In en, this message translates to:
+  /// **'Character reference'**
+  String get canvasImage_character;
+
+  /// No description provided for @canvasImage_composition.
+  ///
+  /// In en, this message translates to:
+  /// **'Composition reference'**
+  String get canvasImage_composition;
+
+  /// No description provided for @canvasImage_localEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Local edit'**
+  String get canvasImage_localEdit;
+
+  /// No description provided for @canvasImage_select.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose images'**
+  String get canvasImage_select;
+
+  /// No description provided for @canvasImage_selectMask.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a mask'**
+  String get canvasImage_selectMask;
+
+  /// No description provided for @canvasImage_maskHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Local editing needs one image and its mask.'**
+  String get canvasImage_maskHint;
+
+  /// No description provided for @canvasRandom_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Random tags'**
+  String get canvasRandom_title;
+
+  /// No description provided for @canvasRandom_library.
+  ///
+  /// In en, this message translates to:
+  /// **'Current wordlist'**
+  String get canvasRandom_library;
+
+  /// No description provided for @canvasRandom_redraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Redraw'**
+  String get canvasRandom_redraw;
+
+  /// No description provided for @canvasRandom_locked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get canvasRandom_locked;
+
+  /// No description provided for @canvasRandom_auto.
+  ///
+  /// In en, this message translates to:
+  /// **'Randomize on each generation'**
+  String get canvasRandom_auto;
+
+  /// No description provided for @canvasRandom_undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo last draw'**
+  String get canvasRandom_undo;
+
+  /// No description provided for @canvasRandom_noDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'No eligible tags were drawn.'**
+  String get canvasRandom_noDraw;
+
+  /// No description provided for @canvasAssistant_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'What would you like to draw or change?'**
+  String get canvasAssistant_hint;
+
+  /// No description provided for @canvasAssistant_showChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'View changes'**
+  String get canvasAssistant_showChanges;
+
+  /// No description provided for @canvasAssistant_undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get canvasAssistant_undo;
+
+  /// No description provided for @canvasAssistant_openConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Open conversation'**
+  String get canvasAssistant_openConversation;
+
+  /// No description provided for @canvasAssistant_undoConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The canvas has changed, so this edit can’t be undone.'**
+  String get canvasAssistant_undoConflict;
+
+  /// No description provided for @resourceShowroom_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Resource showroom'**
+  String get resourceShowroom_title;
+
+  /// No description provided for @resourceShowroom_baseModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Base models'**
+  String get resourceShowroom_baseModels;
+
+  /// No description provided for @resourceShowroom_lora.
+  ///
+  /// In en, this message translates to:
+  /// **'LoRA'**
+  String get resourceShowroom_lora;
+
+  /// No description provided for @loraSearch_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name, style, or trigger word'**
+  String get loraSearch_hint;
+
+  /// No description provided for @loraFilter_baseModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Base model'**
+  String get loraFilter_baseModel;
+
+  /// No description provided for @loraFilter_category.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get loraFilter_category;
+
+  /// No description provided for @loraPicker_selectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{selected} selected · {enabled} enabled'**
+  String loraPicker_selectedCount(int selected, int enabled);
+
+  /// No description provided for @loraPicker_addSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Add character reference'**
+  String get loraPicker_addSubject;
+
+  /// No description provided for @loraPicker_unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'LoRA unavailable'**
+  String get loraPicker_unavailable;
+
+  /// No description provided for @loraPicker_resourceChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'A selected LoRA has changed. Select it again or turn it off.'**
+  String get loraPicker_resourceChanged;
+
+  /// No description provided for @loraPicker_namedResourceChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has changed. Select it again or turn it off.'**
+  String loraPicker_namedResourceChanged(String name);
+
+  /// No description provided for @loraSample_add.
+  ///
+  /// In en, this message translates to:
+  /// **'Add sample'**
+  String get loraSample_add;
+
+  /// No description provided for @loraSample_manage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage samples'**
+  String get loraSample_manage;
+
+  /// No description provided for @loraSample_sync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync samples'**
+  String get loraSample_sync;
+
+  /// No description provided for @loraSample_manualSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Manually added'**
+  String get loraSample_manualSource;
+
+  /// No description provided for @loraSample_generatedSource.
+  ///
+  /// In en, this message translates to:
+  /// **'From generation history'**
+  String get loraSample_generatedSource;
+
+  /// No description provided for @loraSample_conflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Samples changed on the computer. Refresh and try again.'**
+  String get loraSample_conflict;
+
+  /// No description provided for @loraSample_combinations.
+  ///
+  /// In en, this message translates to:
+  /// **'LoRAs used together'**
+  String get loraSample_combinations;
+
+  /// No description provided for @loraSample_focus.
+  ///
+  /// In en, this message translates to:
+  /// **'Set focal point'**
+  String get loraSample_focus;
+
+  /// No description provided for @canvasImage_sourceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select one source image.'**
+  String get canvasImage_sourceHint;
+
+  /// No description provided for @loraSample_previousWeights.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample from previous weights'**
+  String get loraSample_previousWeights;
+
+  /// No description provided for @loraSample_tooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The limit is 12 MiB per image and 48 MiB per request.'**
+  String get loraSample_tooLarge;
+
+  /// No description provided for @loraSample_invalidImage.
+  ///
+  /// In en, this message translates to:
+  /// **'The image format or sample data is invalid. Use a single-frame PNG, JPEG, or WebP.'**
+  String get loraSample_invalidImage;
 }
 
 class _AppLocalizationsDelegate

@@ -13,9 +13,12 @@ import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/agent/agent_chat/models/agent_chat_prompt_envelope.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
+import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_composer_images.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_chat_session_controller.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
 import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_panel.dart';
+import 'package:nai_launcher/features/agent/agent_chat/widgets/workspace_assistant.dart';
+import 'package:nai_launcher/features/library/widgets/image_picker_card/image_picker_result.dart';
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/providers/web_access_provider.dart';
@@ -23,6 +26,118 @@ import 'package:nai_launcher/features/generation/providers/image_generation_prov
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('画布和完整助手共享草稿，旧会话的接收回执不清除新草稿', (tester) async {
+    final notifier = _CanvasDraftNotifier();
+    final expanded = ValueNotifier(false);
+    addTearDown(expanded.dispose);
+    late WidgetRef canvasRef;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          localStorageServiceProvider.overrideWithValue(_MemoryStorage()),
+          agentChatNotifierProvider.overrideWith(() => notifier),
+          agentSettingsProvider.overrideWith(_AgentSettings.new),
+          promptAssistantConfigProvider.overrideWith(_AssistantConfig.new),
+          webAccessConfigProvider.overrideWith(_WebAccessConfig.new),
+          imageGenerationNotifierProvider.overrideWith(_IdleGeneration.new),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Consumer(
+              builder: (context, ref, _) {
+                canvasRef = ref;
+                return ValueListenableBuilder(
+                  valueListenable: expanded,
+                  builder: (_, open, _) => open
+                      ? const SizedBox(
+                          width: 420,
+                          height: 560,
+                          child: AgentChatPanel(),
+                        )
+                      : CanvasAssistantInput(open: () => expanded.value = true),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    const compactInput = ValueKey('canvas-assistant-input');
+    const fullInput = ValueKey('agent-chat-input');
+    await tester.enterText(find.byKey(compactInput), 'white jacket');
+    await tester.pump();
+    expect(hasUnsentCanvasAssistantDraft(canvasRef), isTrue);
+    await tester.tap(find.byKey(const ValueKey('canvas-assistant-send')));
+    await tester.pumpAndSettle();
+    expect(notifier.calls, ['send']);
+    expect(
+      tester.widget<TextField>(find.byKey(compactInput)).controller!.text,
+      'white jacket',
+    );
+    notifier.calls.clear();
+    expect(
+      await attachCanvasAssistantImages(canvasRef, [
+        ImagePickerResult(bytes: _pngBytes, fileName: 'reference.png'),
+      ], expectedSessionId: 'edit-session'),
+      isTrue,
+    );
+    await tester.pump();
+    final images = canvasRef.read(
+      agentChatComposerImagesProvider,
+    )['edit-session']!;
+    expect(
+      find.byKey(const ValueKey('agent-chat-pending-image-card')),
+      findsOneWidget,
+    );
+
+    final l10n = AppLocalizations.of(tester.element(find.byKey(compactInput)))!;
+    await tester.tap(find.byTooltip(l10n.canvasAssistant_openConversation));
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(find.byKey(fullInput)).controller!.text,
+      'white jacket',
+    );
+    expect(
+      find.byKey(const ValueKey('agent-chat-pending-image-card')),
+      findsOneWidget,
+    );
+    expect(notifier.calls, isEmpty);
+
+    notifier.switchDraft('other-session', 'other draft');
+    await tester.pump();
+    await notifier.consumeComposerDraft('edit-session', 'white jacket', images);
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(find.byKey(fullInput)).controller!.text,
+      'other draft',
+    );
+    expect(
+      find.byKey(const ValueKey('agent-chat-pending-image-card')),
+      findsNothing,
+    );
+
+    notifier.switchDraft('edit-session', 'white jacket');
+    expanded.value = false;
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(find.byKey(compactInput)).controller!.text,
+      'white jacket',
+    );
+    expect(
+      find.byKey(const ValueKey('agent-chat-pending-image-card')),
+      findsOneWidget,
+    );
+    await notifier.consumeComposerDraft('edit-session', 'white jacket', images);
+    await tester.pump();
+    expect(hasUnsentCanvasAssistantDraft(canvasRef), isFalse);
+    expect(
+      find.byKey(const ValueKey('agent-chat-pending-image-card')),
+      findsNothing,
+    );
+  });
 
   testWidgets('only the last safe user message can enter edit mode', (
     tester,
@@ -327,8 +442,11 @@ class _EditNotifier extends AgentChatNotifier {
   int clearComposerCount = 0;
 
   @override
-  AgentChatState build() =>
-      const AgentChatState(initialized: true, routeReady: true);
+  AgentChatState build() => const AgentChatState(
+    initialized: true,
+    routeReady: true,
+    activeSessionId: 'edit-session',
+  );
 
   @override
   Future<void> ensureInitialized() async {}
@@ -438,6 +556,15 @@ class _EditNotifier extends AgentChatNotifier {
   Future<void> clearComposerText() async {
     clearComposerCount++;
     state = state.copyWith(composerText: '');
+  }
+}
+
+class _CanvasDraftNotifier extends _EditNotifier {
+  @override
+  String get activeTarget => newImageTarget;
+
+  void switchDraft(String session, String text) {
+    state = state.copyWith(activeSessionId: session, composerText: text);
   }
 }
 

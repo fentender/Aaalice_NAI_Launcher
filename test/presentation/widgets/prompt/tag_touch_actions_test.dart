@@ -17,7 +17,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('tag-mode-button')));
     await tester.pumpAndSettle();
     for (final outside in [false, true]) {
-      await tester.tap(find.byType(TagEditorCapsule).first);
+      await tester.tap(find.text('cat'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('tag-action-toolbar')), findsOneWidget);
       await tester.tapAt(
@@ -45,12 +45,12 @@ void main() {
       ) async {
         await tester.binding.setSurfaceSize(Size(width, 800));
         addTearDown(() => tester.binding.setSurfaceSize(null));
-        final source = TextEditingController(text: 'cat, dog');
+        final source = TextEditingController(text: 'dog, cat');
         addTearDown(source.dispose);
         await pumpEditor(tester, source, width: width, scale: scale);
         await tester.tap(find.byKey(const ValueKey('tag-mode-button')));
         await tester.pumpAndSettle();
-        await tester.tap(find.byType(TagEditorCapsule).first);
+        await tester.tap(find.text('cat'));
         await tester.pumpAndSettle();
         await tester.tap(
           find.descendant(
@@ -68,11 +68,18 @@ void main() {
         expect(tester.getSize(edit).height, greaterThanOrEqualTo(48));
         await tester.tap(edit);
         await tester.pumpAndSettle();
-        final input = find.byKey(const ValueKey('tag-input-0'));
+        final input = find.descendant(
+          of: find.byType(TagEditorCapsule),
+          matching: find.byType(TextField),
+        );
         expect(input, findsOneWidget);
+        expect(tester.widget<TextField>(input).controller!.text, 'cat');
+        final weighted = source.text;
+        expect(weighted, startsWith('dog, '));
+        expect(weighted, isNot('dog, cat'));
         await tester.enterText(input, 'kitten');
         await tester.pumpAndSettle();
-        expect(source.text, contains('kitten'));
+        expect(source.text, weighted.replaceFirst('cat', 'kitten'));
         expect(tester.takeException(), isNull);
       });
     }
@@ -95,10 +102,7 @@ void main() {
       kind: PointerDeviceKind.mouse,
     );
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byType(TagEditorCapsule).first,
-      kind: PointerDeviceKind.mouse,
-    );
+    await tester.tap(find.text('cat'), kind: PointerDeviceKind.mouse);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('tag-action-toolbar')), findsOneWidget);
     expect(find.byKey(const ValueKey('tag-edit-button')), findsNothing);

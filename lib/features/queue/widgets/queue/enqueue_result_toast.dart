@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 
 import '../../../../shared/utils/localization_extension.dart';
+import '../../../creation/presentation/condition_feedback.dart';
 import '../../providers/replication_queue_provider.dart';
 import '../../../../design_system/feedback/app_toast.dart';
 
@@ -61,8 +62,10 @@ void showEnqueueResultToast(
 void showEnqueueErrorToast(BuildContext context) =>
     AppToast.error(context, context.l10n.queue_enqueueUnexpectedError);
 
-void showEnqueuePreparationToast(BuildContext context, FormatException error) =>
-    AppToast.warning(
-      context,
-      '${context.l10n.localImage_invalid} · ${error.message}',
-    );
+void showEnqueuePreparationToast(
+  BuildContext context,
+  FormatException error,
+) => AppToast.warning(
+  context,
+  '${context.l10n.localImage_invalid} · ${conditionFeedback(context.l10n, error)}',
+);

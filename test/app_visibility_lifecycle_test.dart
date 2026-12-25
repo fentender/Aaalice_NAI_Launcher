@@ -8,11 +8,12 @@ void main() {
   Future<void> pumpEffects(WidgetTester tester) async {
     await pumpAppBootstrapEffects(tester);
     // 组件树卸载后观察者收不到生命周期，静态调度器要直接还原
-    addTearDown(
-      () => LocalGalleryThumbnailProvider.setAppLifecycleState(
+    addTearDown(() {
+      LocalGalleryThumbnailProvider.setAppLifecycleState(
         AppLifecycleState.resumed,
-      ),
-    );
+      );
+      expect(LocalGalleryThumbnailProvider.decodesAppVisible, isTrue);
+    });
   }
 
   void enter(WidgetTester tester, List<AppLifecycleState> states) {
@@ -57,9 +58,5 @@ void main() {
     await tester.pump();
 
     expect(LocalGalleryThumbnailProvider.decodesAppVisible, isFalse);
-  });
-
-  test('a later test starts with decoding resumed', () {
-    expect(LocalGalleryThumbnailProvider.decodesAppVisible, isTrue);
   });
 }

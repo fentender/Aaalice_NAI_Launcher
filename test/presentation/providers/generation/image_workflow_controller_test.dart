@@ -10,8 +10,14 @@ import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/core/constants/api_constants.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/features/artwork/artwork_repository.dart';
+import 'package:nai_launcher/features/artwork/creation_store.dart';
+import 'package:nai_launcher/features/prompt/domain/studio_draft.dart';
+import 'package:nai_launcher/features/creation/domain/lora_selection.dart'
+    show LoraMemory;
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/creation/application/image_workflow_controller.dart';
+import 'package:nai_launcher/features/creation/application/canvas_prompt_state.dart';
 import 'package:nai_launcher/features/creation/application/canvas_model_operations.dart';
 import 'package:nai_launcher/features/creation/application/model_edit_locks.dart';
 import 'package:nai_launcher/features/model_catalog/model_compatibility.dart';
@@ -60,6 +66,213 @@ void main() {
       container.dispose();
     });
 
+    test('入队审批预备只抽词一次，现场变更与任务冻结彼此独立', () async {
+      final scoped = ProviderContainer(
+        overrides: [
+          localGenerationProvider.overrideWith(_NormalLoraComputer.new),
+          canvasPromptProvider.overrideWith(_QueueRandomPrompt.new),
+          randomPromptModeProvider.overrideWith(_QueueRandomMode.new),
+        ],
+      );
+      addTearDown(scoped.dispose);
+      final computer = scoped.read(localGenerationProvider);
+      await computer.canvas.selectCanvas('fixture');
+      final input = scoped.read(generationParamsNotifierProvider.notifier);
+      input.updatePrompt('manual canvas');
+      final operations = scoped.read(canvasModelOperationsProvider);
+      final prepared = await operations.prepareCanvasForQueue();
+      final prompts =
+          scoped.read(canvasPromptProvider.notifier) as _QueueRandomPrompt;
+      expect(prompts.draws, 1);
+      expect(
+        scoped.read(generationParamsNotifierProvider).prompt,
+        'manual canvas',
+      );
+      expect(prepared.request.inputs['prompt'], 'random draw 1');
+      input.updatePrompt('next canvas');
+      expect(
+        computer
+            .validateManualRequest(prepared.request, prepared.workflow)
+            .inputs['prompt'],
+        'random draw 1',
+      );
+      expect(prompts.draws, 1);
+      final another = await operations.prepareCanvasForQueue();
+      expect(another.request.inputs['prompt'], 'random draw 2');
+      expect(prepared.request.inputs['prompt'], 'random draw 1');
+    });
+
+    test('作品版本重开分别投影配对及底模，回执不会替换已保存的暂停选择', () {
+      final scoped = ProviderContainer(
+        overrides: [
+          localGenerationProvider.overrideWith(_NormalLoraComputer.new),
+        ],
+      );
+      addTearDown(scoped.dispose);
+      final computer =
+          scoped.read(localGenerationProvider) as _NormalLoraComputer;
+      final draft = StudioDraft(['blue sky', '']);
+      final image = GeneratedImage(
+        id: 'artwork-version-a',
+        bytes: _validImageBytes(width: 32, height: 32),
+        width: 32,
+        height: 32,
+        computerReceipt: LocalGenerationReceipt.fromJson({
+          'workflow': computer.models.first.id,
+          'canvas': computer.models.first.canvas!.toJson(),
+          'inputs': {'prompt': 'blue sky'},
+          'output_names': {'result': 'image'},
+          'composition': {
+            'revision': 'v1',
+            'loras': [const LocalLora('wash', .2, .2).toJson()],
+          },
+        }),
+      );
+      final savedMemory = const LoraMemory()
+          .remember(computer.target, 'fixture', const [
+            LoraSelection(LocalLora('wash', .9, .3), enabled: false),
+            LoraSelection(LocalLora('outline', .4, null)),
+          ])
+          .remember(computer.target, 'other', const [
+            LoraSelection(LocalLora('wash', .7, .29)),
+          ]);
+      final saved = CreationProgress.read(
+        CreationProgress(
+          draft.encoded,
+          binding: (model: 'fixture', workflow: null),
+          loraMemory: savedMemory,
+          conditions: const LocalConditions(loras: [LocalLora('wash', .2, .2)]),
+        ).encode(),
+      );
+      final work = StudioWork(image, null, draft, draft, progress: saved);
+      expect(
+        work.version(draft, computer).conditions.loras.map((item) => item.id),
+        ['outline'],
+      );
+      final selected = work.version(
+        draft,
+        computer,
+        candidate: (model: 'other', workflow: null),
+      );
+      expect(selected.conditions.loras.single.model, .7);
+      final editor = ArtworkEditingDraft(draft, saved);
+      final remembered = editor.loraSelectionsFor(
+        work.version(draft, computer),
+      );
+      expect(remembered.first.enabled, isFalse);
+      expect(remembered.first.clipStrength, .3);
+      final independent = StudioWork(image, null, draft, draft);
+      expect(
+        independent
+            .version(
+              draft,
+              computer,
+              candidate: (model: 'fixture', workflow: null),
+            )
+            .conditions
+            .loras,
+        isEmpty,
+      );
+      computer.peer = 'different-workstation';
+      expect(work.version(draft, computer).conditions.loras, isEmpty);
+    });
+
+    test('LoRA 候选预演需要人物图，参考、权限与现用权重一起校验', () {
+      final capability = LocalComposition.fromJson({
+        'revision': 'v1',
+        'family': 'sdxl',
+        'references': {
+          'max_count': 2,
+          'roles': [
+            for (final role in ['subject', 'style'])
+              {
+                'id': role,
+                'name': role,
+                'agent': true,
+                'default': .5,
+                'min': .1,
+                'max': 1.0,
+                'max_count': 1,
+              },
+          ],
+        },
+        'loras': {
+          'max_count': 1,
+          'items': [
+            {
+              'id': 'face',
+              'name': 'Face',
+              'min': .1,
+              'max': 1.0,
+              'default': .5,
+              'agent': true,
+              'requires_role': 'subject',
+              'resource_id': 'face-asset',
+              'resource_version': 'new',
+            },
+          ],
+        },
+        'combinations': [
+          {
+            'references': {
+              'max_count': 1,
+              'roles': ['subject'],
+            },
+            'loras': {
+              'max_count': 1,
+              'items': ['face'],
+            },
+            'agent_roles': ['subject'],
+            'agent_loras': [],
+          },
+          {
+            'references': {
+              'max_count': 1,
+              'roles': ['style'],
+            },
+          },
+        ],
+      });
+      CreationLoraChoice choice(
+        List<LocalReference> references, {
+        bool agent = false,
+        List<LoraSelection> selections = const [],
+      }) => CreationLoraChoice.evaluate(
+        id: 'face',
+        capability: capability,
+        conditions: LocalConditions(references: references),
+        selections: selections,
+        agent: agent,
+      );
+      const subject = LocalReference('s', 'subject', .5, {
+        'resource': 'subject',
+      });
+      const style = LocalReference('d', 'style', .5, {'resource': 'style'});
+      expect(choice([]).availability, CreationLoraAvailability.needsCondition);
+      expect(choice([]).requiredRole, 'subject');
+      expect(choice([subject]).canAdd, isTrue);
+      expect(
+        choice([subject], agent: true).availability,
+        CreationLoraAvailability.incompatible,
+      );
+      expect(
+        choice([subject, style]).availability,
+        CreationLoraAvailability.incompatible,
+      );
+      expect(
+        choice(
+          [subject],
+          selections: const [
+            LoraSelection(
+              LocalLora('face', .5, null, resourceVersion: 'old'),
+              enabled: false,
+            ),
+          ],
+        ).availability,
+        CreationLoraAvailability.incompatible,
+      );
+    });
+
     test('文生图可停用引用而保留原图和蒙版，重新选图后恢复引用', () {
       final controller = container.read(
         imageWorkflowControllerProvider.notifier,
@@ -85,6 +298,205 @@ void main() {
       final imageParams = container.read(generationParamsNotifierProvider);
       expect(imageParams.action, ImageGenerationAction.img2img);
       expect(imageParams.sourceImage, same(source));
+    });
+
+    test('图片管理原子拒绝非法组合，保留暂停原图直到显式恢复', () async {
+      final scoped = ProviderContainer(
+        overrides: [
+          localGenerationProvider.overrideWith(_CanvasWorkflowComputer.new),
+        ],
+      );
+      addTearDown(scoped.dispose);
+      final computer = scoped.read(localGenerationProvider);
+      await computer.canvas.selectCanvas('fixture');
+      final operations = scoped.read(canvasModelOperationsProvider);
+      final flow = scoped.read(imageWorkflowControllerProvider.notifier);
+      final source = _validImageBytes(width: 64, height: 128);
+      final other = _validImageBytes(width: 96, height: 128);
+      flow.useForImageToImage(source);
+      flow.suspendSourceForTextGeneration();
+      final original = operations.beginEdit();
+      expect(operations.imageUses(original).allowsSource, isTrue);
+      expect(original.operation, 'txt2img');
+      final invalid = await operations.applyImages(
+        baseline: original,
+        current: () => true,
+        source: other,
+        mask: null,
+        references: [LocalReference('ref', 'unsupported', .5, source)],
+      );
+      expect(invalid.status, CreationEditStatus.rejected);
+      expect(operations.beginEdit().input.sourceImage, same(source));
+      expect(operations.beginEdit().composition.references, isEmpty);
+      expect(
+        (await operations.applyImages(
+          baseline: original,
+          current: () => true,
+          source: source,
+          mask: null,
+          references: const [],
+        )).applied,
+        isTrue,
+      );
+      final paused = operations.beginEdit();
+      expect(paused.flow.sourceSuspended, isTrue);
+      expect(
+        (await operations.applyImages(
+          baseline: paused,
+          current: () => true,
+          source: source,
+          mask: null,
+          references: const [],
+          activateSource: true,
+        )).applied,
+        isTrue,
+      );
+      expect(operations.beginEdit().operation, 'img2img');
+      expect(
+        (await operations.applyImages(
+          baseline: paused,
+          current: () => true,
+          source: null,
+          mask: null,
+          references: const [],
+        )).status,
+        CreationEditStatus.stale,
+      );
+      expect(operations.beginEdit().input.sourceImage, same(source));
+    });
+
+    test('画布 LoRA 按配对和底模重启恢复，冻结仅采纳启用项', () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      ProviderContainer open() => ProviderContainer(
+        overrides: [
+          localGenerationProvider.overrideWith(_NormalLoraComputer.new),
+        ],
+      );
+      final scoped = open();
+      addTearDown(scoped.dispose);
+      final computer =
+          scoped.read(localGenerationProvider) as _NormalLoraComputer;
+      final operations = scoped.read(canvasModelOperationsProvider);
+      await computer.canvas.restoreLoras();
+      await computer.canvas.selectCanvas('fixture');
+      scoped
+          .read(generationParamsNotifierProvider.notifier)
+          .updatePrompt('landscape');
+      expect(operations.beginEdit().selectedLoras, isEmpty);
+      final skipped = await operations.addLoraFromShowroom(
+        baseline: operations.beginEdit(),
+        modelId: 'other',
+        loraId: 'wash',
+        current: () => true,
+        confirm: (_) async => false,
+      );
+      expect(skipped.applied, isFalse);
+      expect(computer.canvas.selection, 'fixture');
+      expect(computer.canvas.lorasFor('other'), isEmpty);
+      final original = operations.beginEdit();
+      final saved = await operations.applyLoras(
+        baseline: original,
+        selections: const [
+          LoraSelection(LocalLora('wash', .72, .31), enabled: false),
+          LoraSelection(LocalLora('outline', .82, null)),
+        ],
+        current: () => true,
+      );
+      expect(saved.applied, isTrue);
+      expect(operations.beginEdit().activeLoraCount, 1);
+      final frozen = await operations.prepareCanvasForQueue();
+      expect(frozen.request.conditions.loras.map((item) => item.id), [
+        'outline',
+      ]);
+      await computer.canvas.selectCanvas('other');
+      expect(operations.beginEdit().selectedLoras, isEmpty);
+      await computer.canvas.selectCanvas('fixture');
+      expect(
+        (await operations.applyLoras(
+          baseline: original,
+          selections: const [],
+          current: () => true,
+        )).status,
+        CreationEditStatus.stale,
+      );
+      computer.peer = 'another-pair';
+      computer.canvas.reconcileCatalog();
+      expect(operations.beginEdit().selectedLoras, isEmpty);
+      final restored = open();
+      addTearDown(restored.dispose);
+      final fresh = restored.read(localGenerationProvider).canvas;
+      await fresh.restoreLoras();
+      fresh.reconcileCatalog();
+      expect(
+        fresh.selectedLoras.map(
+          (item) =>
+              (item.id, item.enabled, item.modelStrength, item.clipStrength),
+        ),
+        [('wash', false, .72, .31), ('outline', true, .82, null)],
+      );
+      final restoredOperations = restored.read(canvasModelOperationsProvider);
+      await restoredOperations.applyLoras(
+        baseline: restoredOperations.beginEdit(),
+        selections: const [],
+        current: () => true,
+      );
+      final reopened = open();
+      addTearDown(reopened.dispose);
+      final empty = reopened.read(localGenerationProvider).canvas;
+      await empty.restoreLoras();
+      empty.reconcileCatalog();
+      expect(empty.selectedLoras, isEmpty);
+    });
+
+    test('创作撤销只恢复当前成功编辑，与迟到任务和新编辑隔离', () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final scoped = ProviderContainer(
+        overrides: [
+          localGenerationProvider.overrideWith(_NormalLoraComputer.new),
+        ],
+      );
+      addTearDown(scoped.dispose);
+      final computer = scoped.read(localGenerationProvider);
+      await computer.canvas.selectCanvas('fixture');
+      final operations = scoped.read(canvasModelOperationsProvider);
+      final before = operations.beginEdit();
+      const updated = [LoraSelection(LocalLora('outline', .5, null))];
+      expect(
+        (await operations.applyLoras(
+          baseline: before,
+          selections: updated,
+          current: () => true,
+        )).applied,
+        isTrue,
+      );
+      final change = operations.creationChange(
+        before,
+        operations.beginEdit(),
+        attached: () => true,
+      );
+      expect(change.before.loras, isEmpty);
+      expect(change.after.loras.single.id, 'outline');
+      expect(await change.undo(), isTrue);
+      expect(operations.beginEdit().selectedLoras, isEmpty);
+      expect(await change.undo(), isFalse);
+      final again = operations.beginEdit();
+      await operations.applyLoras(
+        baseline: again,
+        selections: updated,
+        current: () => true,
+      );
+      final older = operations.creationChange(
+        again,
+        operations.beginEdit(),
+        attached: () => true,
+      );
+      await operations.applyLoras(
+        baseline: operations.beginEdit(),
+        selections: const [LoraSelection(LocalLora('outline', .9, null))],
+        current: () => true,
+      );
+      expect(await older.undo(), isFalse);
+      expect(operations.beginEdit().selectedLoras.single.modelStrength, .9);
     });
 
     test('确认后的共享文生图在提交失败后仍是手动和队列的当前模式', () async {
@@ -174,10 +586,7 @@ void main() {
       final special = LocalImageModel.fromJson({
         ...manual.toJson(),
         'id': 'fixture-special:txt2img',
-        'canvas': {
-          ...manual.canvas!.toJson(),
-          'model': 'fixture-special',
-        },
+        'canvas': {...manual.canvas!.toJson(), 'model': 'fixture-special'},
         'composition': {
           'revision': 'v1',
           'model_id': 'fixture-special',
@@ -1830,3 +2239,76 @@ class _CanvasWorkflowComputer extends LocalGenerationController {
 }
 
 class _WorkflowLoopback extends HttpOverrides {}
+
+class _QueueRandomMode extends RandomPromptMode {
+  @override
+  bool build() => true;
+}
+
+class _QueueRandomPrompt extends CanvasPromptNotifier {
+  int draws = 0;
+
+  @override
+  Future<StudioDraft?> prepareRandomDraw({
+    int field = 0,
+    int? group,
+    int? seed,
+    String? model,
+    bool Function()? current,
+  }) async => current?.call() == false
+      ? null
+      : StudioDraft(['random draw ${++draws}', '']);
+}
+
+class _NormalLoraComputer extends _CanvasWorkflowComputer {
+  _NormalLoraComputer(super.ref);
+
+  String peer = 'normal-lora-fixture';
+  @override
+  String get target => peer;
+
+  @override
+  List<LocalImageModel> get models => _normalModels;
+
+  final _normalModels = [
+    for (final id in ['fixture', 'other'])
+      LocalImageModel.fromJson(
+        _CanvasWorkflowComputer._model('$id-text', 'txt2img').toJson()
+          ..['model_id'] = id
+          ..['canvas'] = {
+            'model': id,
+            'name': id,
+            'operation': 'txt2img',
+            'bindings': {'prompt': 'prompt'},
+          }
+          ..['composition'] = {
+            'revision': 'v1',
+            'model_id': id,
+            'operation': 'txt2img',
+            'family': 'sdxl',
+            'references': {'max_count': 0, 'roles': []},
+            'loras': {
+              'max_count': 2,
+              'items': [
+                for (final (id, clip) in [('wash', true), ('outline', false)])
+                  {
+                    'id': id,
+                    'name': id,
+                    'min': 0.1,
+                    'max': 1.0,
+                    'default': .5,
+                    'clip': clip,
+                    'agent': true,
+                  },
+              ],
+            },
+          },
+      ),
+  ];
+
+  @override
+  Map<String, String> get canvasChoices => const {
+    'fixture': 'Fixture',
+    'other': 'Other',
+  };
+}

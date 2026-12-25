@@ -11,7 +11,7 @@ import '../../helpers/isolated_app_log_directory.dart';
 /// 测试内容：
 /// 1. 日志文件创建
 /// 2. 日志内容写入
-/// 3. 自动轮换（保留最近3个）
+/// 3. 缺失日志目录的创建
 /// 4. 正式/测试环境区分
 /// 5. 文件命名规则
 void main() {
@@ -28,40 +28,19 @@ void main() {
       await deleteIsolatedAppLogDirectory(tempDir);
     });
 
-    test('正式环境日志文件名格式正确', () async {
-      // 初始化正式环境日志
-      await AppLogger.initialize(isTestEnvironment: false);
+    for (final (testing, prefix) in [(false, 'app'), (true, 'test')]) {
+      test('初始化为 $prefix 环境创建带毫秒时间戳的日志文件', () async {
+        await AppLogger.initialize(isTestEnvironment: testing);
 
-      final logFile = AppLogger.currentLogFile;
-      expect(logFile, isNotNull);
-
-      // 验证文件名格式: app_YYYYMMDD_HHMMSS.log
-      final fileName = logFile!.split(Platform.pathSeparator).last;
-      expect(fileName, startsWith('app_'));
-      expect(fileName, endsWith('.log'));
-      expect(fileName.length, greaterThan(20)); // app_ + 时间戳 + .log
-
-      // 验证文件已创建
-      final file = File(logFile);
-      expect(await file.exists(), isTrue);
-    });
-
-    test('测试环境日志文件名格式正确', () async {
-      // 初始化测试环境日志
-      await AppLogger.initialize(isTestEnvironment: true);
-
-      final logFile = AppLogger.currentLogFile;
-      expect(logFile, isNotNull);
-
-      // 验证文件名格式: test_YYYYMMDD_HHMMSS.log
-      final fileName = logFile!.split(Platform.pathSeparator).last;
-      expect(fileName, startsWith('test_'));
-      expect(fileName, endsWith('.log'));
-
-      // 验证文件已创建
-      final file = File(logFile);
-      expect(await file.exists(), isTrue);
-    });
+        final file = File(AppLogger.currentLogFile!);
+        expect(await file.exists(), isTrue);
+        expect(file.parent.path, tempDir.path);
+        expect(
+          file.uri.pathSegments.last,
+          matches(RegExp('^${prefix}_' r'\d{8}_\d{6}_\d{3}\.log$')),
+        );
+      });
+    }
 
     test('日志内容正确写入文件', () async {
       await AppLogger.initialize(isTestEnvironment: true);
@@ -196,39 +175,6 @@ void main() {
       expect(content, contains('keyLength: 256'));
     });
 
-    test('自动轮换保留最近3个日志文件', () async {
-      // 模拟创建多个日志文件
-      final logDir = tempDir.path;
-
-      // 创建5个旧的日志文件
-      for (int i = 0; i < 5; i++) {
-        final timestamp = DateTime.now().subtract(Duration(days: i + 1));
-        final fileName =
-            'app_${timestamp.year}${_pad(timestamp.month)}${_pad(timestamp.day)}_${_pad(timestamp.hour)}${_pad(timestamp.minute)}${_pad(timestamp.second)}.log';
-        final file = File('$logDir${Platform.pathSeparator}$fileName');
-        await file.writeAsString('旧日志内容 $i');
-        await Future.delayed(const Duration(milliseconds: 10));
-      }
-
-      // 验证创建了5个文件
-      var files = await tempDir.list().where((e) => e is File).toList();
-      expect(files.length, equals(5));
-
-      // 手动触发清理逻辑（模拟初始化时的清理）
-      files.sort(
-          (a, b) => b.statSync().modified.compareTo(a.statSync().modified),);
-      if (files.length >= 3) {
-        final filesToDelete = files.sublist(2); // 保留前2个，删除后面的
-        for (final file in filesToDelete) {
-          await file.delete();
-        }
-      }
-
-      // 验证只剩下2个文件（最新的）
-      files = await tempDir.list().where((e) => e is File).toList();
-      expect(files.length, equals(2));
-    });
-
     test('getLogFiles返回按时间倒序排列', () async {
       // 日志目录已隔离，需预置一个更旧的日志才有可比较的两个文件
       final olderLog = File(
@@ -249,15 +195,17 @@ void main() {
       );
     });
 
-    test('logDirectory返回正确路径', () async {
+    test('首次开启日志会创建缺失的目录并在其中写入文件', () async {
+      final logs = Directory('${tempDir.path}${Platform.pathSeparator}logs');
+      AppLogger.debugSetLogDirectoryForTesting(logs.path);
+      expect(await logs.exists(), isFalse);
+
       await AppLogger.initialize(isTestEnvironment: true);
 
-      final logDir = AppLogger.logDirectory;
-      expect(logDir, tempDir.path);
-
-      // 验证目录存在
-      final dir = Directory(logDir!);
-      expect(await dir.exists(), isTrue);
+      expect(AppLogger.logDirectory, logs.path);
+      final file = File(AppLogger.currentLogFile!);
+      expect(file.parent.path, logs.path);
+      expect(await file.exists(), isTrue);
     });
 
     test('长文本自动截断', () async {
@@ -352,5 +300,3 @@ void main() {
 
 OutputEvent _event(String line) =>
     OutputEvent(LogEvent(Level.info, line), [line]);
-
-String _pad(int number) => number.toString().padLeft(2, '0');

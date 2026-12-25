@@ -28,30 +28,14 @@ void main() {
     generator = createTestGenerator(libraryService: libraryService);
   });
 
-  test('generateFromPreset returns tags from the selected preset', () async {
+  test('生成所选预设的标签，跨组重复项保留第一次出现的位置', () async {
     final preset = testPreset([
       testCategory(
         id: 'scene',
         key: 'scene',
         groups: [
-          testGroup(id: 'scene_group', tags: ['city']),
-        ],
-      ),
-    ]);
-
-    final result = await generator.generateFromPreset(preset: preset, seed: 1);
-
-    expect(result.mainPrompt, contains('city'));
-  });
-
-  test('keeps the first occurrence when generated tags overlap', () async {
-    final preset = testPreset([
-      testCategory(
-        id: 'detail',
-        key: 'detail',
-        groups: [
-          testGroup(id: 'first', tags: ['city']),
-          testGroup(id: 'second', tags: ['city']),
+          testGroup(id: 'first', tags: ['city', 'sunset']),
+          testGroup(id: 'second', tags: ['city', 'bridge']),
         ],
       ),
     ]);
@@ -59,8 +43,10 @@ void main() {
     final result = await generator.generateFromPreset(preset: preset, seed: 1);
 
     expect(
-      result.mainPrompt.split(', ').where((tag) => tag == 'city'),
-      hasLength(1),
+      result.mainPrompt
+          .split(', ')
+          .where(const {'city', 'sunset', 'bridge'}.contains),
+      ['city', 'sunset', 'bridge'],
     );
   });
 

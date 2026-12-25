@@ -19,8 +19,10 @@ class StudioCanvasLayout extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final scale = MediaQuery.textScalerOf(context).scale(1);
+      // 预览的宽度不随字号增长，横向布局只给右侧编辑区增加余量。
+      final minimumSplitWidth = 640 + 300 * (scale - 1).clamp(0.0, 2.0);
       final horizontal =
-          bounds.maxWidth >= 640 * scale &&
+          bounds.maxWidth >= minimumSplitWidth &&
           MediaQuery.orientationOf(context) == Orientation.landscape &&
           bounds.maxHeight >= 320 &&
           bounds.maxWidth > bounds.maxHeight * 1.15;

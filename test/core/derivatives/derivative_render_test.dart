@@ -22,35 +22,36 @@ void main() {
       );
     });
 
-    test('race passes through work that settles first', () async {
+    test('已完成的结果保留原值或异常，不受之后的取消影响', () async {
       final token = DerivativeRenderCancellationToken();
-      expect(await token.race(Future.value(7)), 7);
+      final success = token.race(Future.value(7));
+      expect(await success, 7);
+      final error = StateError('decode');
       await expectLater(
-        token.race(Future<int>.error(StateError('decode'))),
-        throwsA(isA<StateError>()),
+        token.race(Future<int>.error(error)),
+        throwsA(same(error)),
       );
       token.cancel();
+      expect(await success, 7);
     });
 
-    test('cancel ends a pending race without waiting for the work', () async {
+    test('取消后立即结束等待，无需先完成渲染', () async {
       final token = DerivativeRenderCancellationToken();
       final work = Completer<int>();
-      Object? raced;
-      unawaited(
-        token.race(work.future).then<void>((_) {}, onError: (e) => raced = e),
-      );
-
+      final raced = token.race(work.future);
       token.cancel();
-      await pumpEventQueue();
 
-      expect(raced, isA<DerivativeRenderCancelledException>());
+      await expectLater(
+        raced.timeout(const Duration(seconds: 2)),
+        throwsA(isA<DerivativeRenderCancelledException>()),
+      );
       expect(work.isCompleted, isFalse);
       work.complete(1);
     });
 
     test('abandoned work that fails later is not an unhandled error', () async {
       final token = DerivativeRenderCancellationToken();
-      final work = Completer<int>();
+      final work = Completer<int>.sync();
       final raced = token.race(work.future);
 
       token.cancel();
@@ -59,7 +60,6 @@ void main() {
         throwsA(isA<DerivativeRenderCancelledException>()),
       );
       work.completeError(StateError('late failure'));
-      await pumpEventQueue();
     });
 
     test(
@@ -71,18 +71,7 @@ void main() {
           token.race(Future<int>.error(StateError('ignored'))),
           throwsA(isA<DerivativeRenderCancelledException>()),
         );
-        await pumpEventQueue();
       },
     );
-
-    test('work that settles first is not undone by a later cancel', () async {
-      final token = DerivativeRenderCancellationToken();
-      final raced = token.race(Future.value('done'));
-      await expectLater(raced, completion('done'));
-
-      token.cancel();
-      await pumpEventQueue();
-      expect(await raced, 'done');
-    });
   });
 }

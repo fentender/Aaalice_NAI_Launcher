@@ -14,6 +14,7 @@ import 'dart:io';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart' as md;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,12 +46,15 @@ import 'package:nai_launcher/features/library/widgets/gallery/draggable_image_ca
 import 'package:nai_launcher/shared/providers/mobile_shell_overlay_provider.dart';
 import 'package:nai_launcher/features/generation/screens/generation/mobile_layout.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/generation_workspace_row.dart';
+import 'package:nai_launcher/features/generation/screens/generation/widgets/image_preview.dart';
 import 'package:nai_launcher/features/generation/screens/generation/widgets/right_panel.dart';
 import 'package:nai_launcher/design_system/theme/core/layered_surface_style.dart';
 import 'package:nai_launcher/shared/utils/clipboard_image.dart';
 import 'package:nai_launcher/shared/utils/dropped_file_reader.dart';
 
 import '../../../helpers/ink_expectations.dart';
+import '../../../helpers/agent_provider_wait.dart';
+import '../../../helpers/provider_wait.dart';
 
 void main() {
   late Directory hiveDir;
@@ -98,7 +102,6 @@ void main() {
         tempDir.deleteSync(recursive: true);
       });
       await tester.runAsync(() async {
-        container.read(agentChatNotifierProvider);
         await _waitForInitialized(container);
       });
       final notifier =
@@ -189,7 +192,6 @@ void main() {
       ],
     );
     await tester.runAsync(() async {
-      container.read(agentChatNotifierProvider);
       await _waitForInitialized(container);
     });
 
@@ -303,7 +305,6 @@ void main() {
       ],
     );
     await tester.runAsync(() async {
-      container.read(agentChatNotifierProvider);
       await _waitForInitialized(container);
     });
     (container.read(agentChatNotifierProvider.notifier)
@@ -391,10 +392,14 @@ void main() {
       ],
     );
     await tester.runAsync(() async {
-      container.read(agentChatNotifierProvider);
       await _waitForInitialized(container);
-      await _waitForAgentSettingsInitialized(container);
-      await _waitForWebAccessInitialized(container);
+      await waitForAgentSettings(container);
+      await waitForProviderState(
+        container,
+        webAccessConfigProvider,
+        (state) => state.initialized,
+        '联网设置未完成初始化',
+      );
     });
     (container.read(agentChatNotifierProvider.notifier)
             as _TestAgentChatNotifier)
@@ -490,7 +495,6 @@ void main() {
         ],
       );
       await tester.runAsync(() async {
-        container.read(agentChatNotifierProvider);
         await _waitForInitialized(container);
       });
       final notifier =
@@ -747,7 +751,6 @@ void main() {
       ],
     );
     await tester.runAsync(() async {
-      container.read(agentChatNotifierProvider);
       await _waitForInitialized(container);
     });
     final notifier =
@@ -895,7 +898,6 @@ void main() {
       ],
     );
     await tester.runAsync(() async {
-      container.read(agentChatNotifierProvider);
       await _waitForInitialized(container);
     });
     final notifier =
@@ -973,7 +975,6 @@ void main() {
       ],
     );
     await tester.runAsync(() async {
-      container.read(agentChatNotifierProvider);
       await _waitForInitialized(container);
     });
 
@@ -1274,7 +1275,7 @@ void main() {
   });
 
   testWidgets(
-    'mobile generation opens the assistant sheet and expands to full screen',
+    'mobile generation opens the full assistant from the toolbar and returns to the composer',
     (tester) async {
       tester.view.physicalSize = const Size(360, 720);
       tester.view.devicePixelRatio = 1;
@@ -1314,7 +1315,6 @@ void main() {
         ],
       );
       await tester.runAsync(() async {
-        container.read(agentChatNotifierProvider);
         await _waitForInitialized(container);
       });
 
@@ -1339,9 +1339,11 @@ void main() {
       );
       await tester.pump();
 
-      final entry = find.byKey(const ValueKey('canvas-instruction'));
+      final entry = find.byKey(const ValueKey('generation-assistant-action'));
+      final compactInput = find.byKey(const ValueKey('canvas-assistant-input'));
       expect(entry.hitTestable(), findsOneWidget);
       expect(tester.getSize(entry).shortestSide, greaterThanOrEqualTo(44));
+      expect(compactInput.hitTestable(), findsOneWidget);
       expect(find.byKey(const ValueKey('canvas-agent-menu')), findsNothing);
       expect(
         find.byKey(const ValueKey('studio-generate')).hitTestable(),
@@ -1376,20 +1378,10 @@ void main() {
 
       await tester.runAsync(() async {
         await tester.tap(entry);
-        final chat = container.read(agentChatNotifierProvider.notifier);
-        await _waitForGenerationTarget(chat);
+        await _waitForGenerationTarget(container);
       });
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 240));
-      expect(
-        find.byKey(const ValueKey('generation-agent-sheet')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('agent-chat-mobile-close')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('generation-agent-expand')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 240));
-
       final fullScreen = find.byKey(
         const ValueKey('generation-agent-fullscreen'),
       );
@@ -1411,12 +1403,13 @@ void main() {
 
       await tester.binding.handlePopRoute();
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 240));
 
-      expect(find.byKey(const ValueKey('generation-agent-sheet')), findsOneWidget);
-      expect(
-        container.read(mobileShellOverlayNotifierProvider),
-        contains(MobileShellOverlay.agentChat),
-      );
+      expect(fullScreen.hitTestable(), findsNothing);
+      expect(compactInput.hitTestable(), findsOneWidget);
+      expect(container.read(mobileShellOverlayNotifierProvider), isEmpty);
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('agent-chat-mobile-close')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 240));
@@ -1427,9 +1420,16 @@ void main() {
         const ValueKey('generation-vertical-shortcuts'),
       );
       expect(verticalShortcuts, findsOneWidget);
+      Offset previewEdge() {
+        final preview = tester
+            .getRect(find.byType(ImagePreviewWidget))
+            .intersect(tester.getRect(verticalShortcuts));
+        expect(preview.height, greaterThan(0));
+        return Offset(preview.left + 8, preview.center.dy);
+      }
 
-      await tester.timedDrag(
-        verticalShortcuts,
+      await tester.timedDragFrom(
+        previewEdge(),
         const Offset(140, 20),
         const Duration(milliseconds: 300),
       );
@@ -1437,8 +1437,8 @@ void main() {
       expect(entry, findsOneWidget);
       expect(find.byKey(const ValueKey('maximized-prompt')), findsNothing);
 
-      await tester.timedDrag(
-        verticalShortcuts,
+      await tester.timedDragFrom(
+        previewEdge(),
         const Offset(0, -80),
         const Duration(milliseconds: 500),
       );
@@ -1446,9 +1446,7 @@ void main() {
       expect(entry, findsOneWidget);
       expect(hapticCount, 0);
 
-      final reverseDrag = await tester.startGesture(
-        tester.getCenter(verticalShortcuts),
-      );
+      final reverseDrag = await tester.startGesture(previewEdge());
       await reverseDrag.moveBy(const Offset(0, -100));
       await tester.pump();
       await reverseDrag.moveBy(const Offset(0, 100));
@@ -1460,12 +1458,12 @@ void main() {
       final chat = container.read(agentChatNotifierProvider.notifier);
       await tester.runAsync(() async {
         expect(await chat.activateTarget(null), isTrue);
-        await tester.timedDrag(
-          verticalShortcuts,
+        await tester.timedDragFrom(
+          previewEdge(),
           const Offset(0, -48),
           const Duration(milliseconds: 40),
         );
-        await _waitForGenerationTarget(chat);
+        await _waitForGenerationTarget(container);
       });
       await tester.pump();
       expect(fullScreen, findsOneWidget);
@@ -1549,8 +1547,8 @@ void main() {
       expect(entry, findsOneWidget);
       expect(hapticCount, 3);
 
-      await tester.timedDrag(
-        verticalShortcuts,
+      await tester.timedDragFrom(
+        previewEdge(),
         const Offset(0, -120),
         const Duration(milliseconds: 500),
       );
@@ -1596,10 +1594,7 @@ void main() {
       await tester.pump();
       expect(runningIndicator, findsNothing);
       expect(
-        find.descendant(
-          of: entry,
-          matching: find.byIcon(Icons.auto_awesome_outlined),
-        ),
+        find.descendant(of: entry, matching: find.byIcon(Icons.auto_awesome)),
         findsOneWidget,
       );
 
@@ -1608,8 +1603,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump();
       expect(find.text('智能体有问题需要你回答，请打开对话查看。'), findsNothing);
-      await tester.timedDrag(
-        verticalShortcuts,
+      await tester.timedDragFrom(
+        previewEdge(),
         const Offset(0, 120),
         const Duration(milliseconds: 500),
       );
@@ -1739,6 +1734,9 @@ void main() {
         findsNothing,
       );
       expect(chat.activeTarget, isNull);
+      // 画布上已有可输入的紧凑助手，即使全屏助手没打开也要在首帧后加载。
+      expect(chat.firstInitialization, SchedulerPhase.postFrameCallbacks);
+      chat.firstInitialization = null;
 
       tester.view.viewInsets = const FakeViewPadding();
       await tester.pumpWidget(app(keyboardInset: 0));
@@ -1756,13 +1754,18 @@ void main() {
       );
 
       final gestureArea = tester.getRect(shortcuts);
+      final visiblePreview = tester
+          .getRect(find.byType(ImagePreviewWidget))
+          .intersect(gestureArea);
+      expect(visiblePreview.height, greaterThan(0));
       await tester.timedDragFrom(
-        Offset(gestureArea.center.dx, gestureArea.top + gestureArea.height / 3),
+        Offset(visiblePreview.left + 8, visiblePreview.center.dy),
         const Offset(0, -120),
         const Duration(milliseconds: 400),
       );
       await tester.pump();
       expect(chat.activeTarget, 'generation');
+      expect(chat.firstInitialization, SchedulerPhase.postFrameCallbacks);
       expect(
         find.byKey(const ValueKey('generation-agent-fullscreen')),
         findsOneWidget,
@@ -1875,7 +1878,6 @@ Future<_TestAgentChatNotifier> _pumpInkProbe(
     if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
   });
   await tester.runAsync(() async {
-    container.read(agentChatNotifierProvider);
     await _waitForInitialized(container);
   });
   addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
@@ -1902,44 +1904,27 @@ Future<_TestAgentChatNotifier> _pumpInkProbe(
       as _TestAgentChatNotifier;
 }
 
-Future<void> _waitForInitialized(ProviderContainer container) async {
-  for (var attempt = 0; attempt < 200; attempt++) {
-    if (container.read(agentChatNotifierProvider).initialized) {
-      return;
-    }
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-  }
-  fail('AgentChatNotifier did not initialize');
-}
+Future<void> _waitForInitialized(ProviderContainer container) =>
+    waitForProviderState(
+      container,
+      agentChatNotifierProvider,
+      (state) => state.initialized,
+      'Agent 会话未完成初始化',
+    );
 
-Future<void> _waitForWebAccessInitialized(ProviderContainer container) async {
-  for (var attempt = 0; attempt < 200; attempt++) {
-    if (container.read(webAccessConfigProvider).initialized) return;
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-  }
-  fail('WebAccessConfigNotifier did not initialize');
-}
-
-Future<void> _waitForAgentSettingsInitialized(
-  ProviderContainer container,
-) async {
-  for (var attempt = 0; attempt < 200; attempt++) {
-    if (container.read(agentSettingsProvider).initialized) return;
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-  }
-  fail('AgentSettingsNotifier did not initialize');
-}
-
-Future<void> _waitForGenerationTarget(AgentChatNotifier chat) async {
-  for (var attempt = 0; attempt < 200; attempt++) {
-    if (chat.activeTarget == 'generation') return;
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-  }
-  fail('Generation session was not activated');
-}
+Future<void> _waitForGenerationTarget(ProviderContainer container) =>
+    waitForProviderState(
+      container,
+      agentChatNotifierProvider,
+      (_) =>
+          container.read(agentChatNotifierProvider.notifier).activeTarget ==
+          'generation',
+      '没有切换到生成会话',
+    );
 
 class _ReadyGestureChat extends AgentChatNotifier {
   String? _target;
+  SchedulerPhase? firstInitialization;
 
   @override
   AgentChatState build() => const AgentChatState(initialized: true);
@@ -1948,7 +1933,9 @@ class _ReadyGestureChat extends AgentChatNotifier {
   String? get activeTarget => _target;
 
   @override
-  Future<void> ensureInitialized() async {}
+  Future<void> ensureInitialized() async {
+    firstInitialization ??= SchedulerBinding.instance.schedulerPhase;
+  }
 
   @override
   Future<bool> activateTarget(String? target, {bool fresh = false}) async {

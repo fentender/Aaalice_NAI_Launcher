@@ -300,8 +300,7 @@ Future<void> _pumpCard(
   await tester.pumpAndSettle();
 }
 
-/// Width the real dashboard grid gives this card. Only the width is read:
-/// overflow in the other dashboard cards is outside this card's contract.
+/// 在真实仪表盘内测量卡片宽度，并确认布局没有异常。
 Future<double> _dashboardCardWidth(
   WidgetTester tester,
   GalleryStatistics stats,
@@ -315,6 +314,6 @@ Future<double> _dashboardCardWidth(
     textScale: textScale,
   );
   final width = tester.getSize(find.byType(ParameterDistributionCard)).width;
-  tester.takeException();
+  expect(tester.takeException(), isNull, reason: '$size $textScale');
   return width;
 }

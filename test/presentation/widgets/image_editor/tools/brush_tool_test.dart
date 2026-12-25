@@ -39,38 +39,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('拖动画笔大小滑块时滑块值应实时更新', (tester) async {
-    final tool = BrushTool();
-    final state = EditorState();
-
-    addTearDown(state.dispose);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('zh'),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => Material(
-              child: tool.buildSettingsPanel(context, state),
-            ),
-          ),
-        ),
-      ),
+  testWidgets('拖动画笔大小实时改变笔刷，保留透明度和硬度', (tester) async {
+    final tool = await _pumpBrushPanel(tester);
+    final labels = AppLocalizations.of(
+      tester.element(find.byType(ToolSettingRows)),
+    )!;
+    final size = find.byWidgetPredicate(
+      (widget) => widget is Slider && widget.label == labels.editor_size,
     );
+    final before = tool.settings;
+    expect(before.size, 20);
 
-    await tester.pumpAndSettle();
-
-    final sliderFinder = find.byType(Slider).first;
-    final before = tester.widget<Slider>(sliderFinder);
-    expect(before.value, equals(20));
-
-    await tester.drag(sliderFinder, const Offset(160, 0));
+    await tester.drag(size, const Offset(160, 0));
     await tester.pump();
 
-    final after = tester.widget<Slider>(sliderFinder);
-    expect(after.value, greaterThan(20));
+    final after = tool.settings;
+    expect(after.size, greaterThan(before.size));
+    expect(after.opacity, before.opacity);
+    expect(after.hardness, before.hardness);
+    expect(
+      find.semantics.byPredicate(
+        (node) =>
+            node.flagsCollection.isSlider &&
+            node.label == labels.editor_size &&
+            node.value == after.size.round().toString(),
+      ),
+      findsOne,
+    );
   });
 
   for (final viewSize in editorPanelViewSizes) {

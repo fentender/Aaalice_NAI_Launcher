@@ -139,12 +139,13 @@ void main() {
         return db;
       });
 
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await Future<void>(() {});
       expect(completed, isFalse);
 
       await pool.release(first);
       final second = await pending.timeout(const Duration(seconds: 1));
 
+      expect(second, same(first));
       expect(second.isOpen, isTrue);
       expect(pool.inUseCount, 1);
       await pool.release(second);
@@ -160,12 +161,12 @@ void main() {
 
     await pool.initialize();
     final first = await pool.acquire();
-    final pending = pool.acquire();
+    final pending = expectLater(pool.acquire(), throwsA(isA<StateError>()));
 
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await Future<void>(() {});
     await pool.dispose();
 
-    await expectLater(pending, throwsA(isA<StateError>()));
+    await pending;
     await pool.release(first);
   });
 

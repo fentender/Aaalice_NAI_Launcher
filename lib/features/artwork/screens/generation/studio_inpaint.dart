@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../artwork_repository.dart';
 import '../../../../shared/utils/localization_extension.dart';
+import '../../../creation/presentation/condition_feedback.dart';
 import '../../../creation/application/image_workflow_controller.dart';
 import '../../../../core/utils/decoded_image_size.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
@@ -24,6 +25,7 @@ import '../../../creation/agent_chat/services/creation_command.dart';
 import '../../agent_chat/services/inpaint_suggestions_tool.dart';
 import '../../../agent/agent_chat/providers/agent_chat_notifier.dart';
 import '../../../creation/domain/creation_parameters.dart';
+import '../../../creation/domain/lora_selection.dart';
 import '../../../generation/screens/generation/widgets/creation_controls.dart';
 import '../../../generation/screens/generation/widgets/parameter_menu.dart';
 import '../../../generation/utils/inpaint_mask_utils.dart';
@@ -46,8 +48,14 @@ Future<({Uint8List mask, bool strict})?> editStudioImage(
 }) async {
   final pc = ref.read(localGenerationProvider);
   final canvas = studioInpaintDraft(pc);
+  final pairing = pc.pairingTarget;
+  final connection = pc.agentConnectionIdentity;
   final work = project ?? await ref.read(artworkRepositoryProvider).load(image);
-  if (!context.mounted) return null;
+  bool sameComputer() =>
+      pc.pairingTarget == pairing &&
+      identical(pc.agentConnectionIdentity, connection);
+  if (!context.mounted || !sameComputer()) return null;
+  final progress = project?.progress;
   final source = project?.progress?.reference ?? image.bytes;
   final model = project == null
       ? canvas?.model
@@ -66,8 +74,21 @@ Future<({Uint8List mask, bool strict})?> editStudioImage(
   if (project == null && draft != null) {
     draft.applyParameters(canvas!.parameters);
   }
-  if (draft != null) {
-    draft.conditions = project?.conditions ?? pc.canvas.conditions;
+  final canvasConditions = pc.canvas.conditions;
+  if (draft != null && model != null) {
+    final conditions = project == null
+        ? canvasConditions
+        : ArtworkVersion(
+            project,
+            prompt ?? work.draft,
+            model,
+            pairing: pairing,
+          ).conditions;
+    draft.conditions = conditions.loras
+        .map(LoraSelection.new)
+        .withPublishedResources(model.composition)
+        .forConditions(conditions)
+        .frozen();
   }
   final result = await Navigator.of(context, rootNavigator: true)
       .push<ImageEditorResult>(
@@ -83,16 +104,19 @@ Future<({Uint8List mask, bool strict})?> editStudioImage(
             draft: draft,
             current: () =>
                 context.mounted &&
+                sameComputer() &&
                 (project == null
                     ? studioInpaintDraft(pc) == canvas &&
+                          identical(pc.canvas.conditions, canvasConditions) &&
                           ref.read(generationParamsNotifierProvider) == params
-                    : model == null ||
-                          matchWorkflow(
-                                pc.models,
-                                work.selected ?? '',
-                                'inpaint',
-                              ) ==
-                              model),
+                    : identical(project.progress, progress) &&
+                          (model == null ||
+                              matchWorkflow(
+                                    pc.models,
+                                    work.selected ?? '',
+                                    'inpaint',
+                                  ) ==
+                                  model)),
           ),
         ),
       );
@@ -219,7 +243,7 @@ class _RetouchState extends ConsumerState<_Retouch> {
     }
     if (pc.canvas.conditionConflict(draft!.model, draft.conditions)
         case final conflict?) {
-      AppToast.warning(context, conflict);
+      AppToast.warning(context, conditionFeedback(l, conflict));
       return false;
     }
     final LocalWorkflowRequest request;

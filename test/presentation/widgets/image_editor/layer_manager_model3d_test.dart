@@ -41,40 +41,26 @@ void main() {
     expect(await manager.replaceLayerBaseImage('nope', _png1), isNull);
   });
 
-  test('clone() copies model3d metadata', () async {
-    final manager = LayerManager();
-    addTearDown(manager.dispose);
+  test(
+    'clone() copies model3d metadata together with the base image',
+    () async {
+      final manager = LayerManager();
+      addTearDown(manager.dispose);
 
-    final layer = await manager.addLayerFromImage(_png1, name: '3D Layer');
-    expect(layer, isNotNull);
-    layer!.model3d = const Model3dLayerData(
-      modelRef: 'builtin:mannequin',
-      sceneState: {'version': 1},
-    );
+      final layer = await manager.addLayerFromImage(_png1, name: '3D Layer');
+      expect(layer, isNotNull);
+      layer!.model3d = const Model3dLayerData(
+        modelRef: 'builtin:mannequin',
+        sceneState: {'version': 1},
+      );
 
-    final cloned = layer.clone();
-    addTearDown(cloned.dispose);
+      final cloned = layer.clone();
+      addTearDown(cloned.dispose);
 
-    expect(cloned.model3d?.modelRef, 'builtin:mannequin');
-  });
-
-  test('clone() copies model3d metadata together with the base image', () async {
-    final manager = LayerManager();
-    addTearDown(manager.dispose);
-
-    final layer = await manager.addLayerFromImage(_png1, name: '3D Layer');
-    expect(layer, isNotNull);
-    layer!.model3d = const Model3dLayerData(
-      modelRef: 'builtin:mannequin',
-      sceneState: {'version': 1},
-    );
-
-    final cloned = layer.clone();
-    addTearDown(cloned.dispose);
-
-    expect(cloned.model3d?.modelRef, 'builtin:mannequin');
-    // 同步克隆必须带上已解码的底图，否则复制出的图层是空白
-    expect(cloned.hasBaseImage, isTrue);
-    expect(cloned.baseImageOffset, layer.baseImageOffset);
-  });
+      expect(cloned.model3d?.modelRef, 'builtin:mannequin');
+      // 同步克隆必须带上已解码的底图，否则复制出的图层是空白
+      expect(cloned.hasBaseImage, isTrue);
+      expect(cloned.baseImageOffset, layer.baseImageOffset);
+    },
+  );
 }

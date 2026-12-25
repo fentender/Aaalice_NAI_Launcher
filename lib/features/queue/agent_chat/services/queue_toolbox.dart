@@ -166,27 +166,33 @@ class QueueToolbox {
             'separately. Does not request generation or start the queue.',
         parameters: toolboxObject(),
         executionModeOverride: ToolExecutionMode.sequential,
-        plan: (_, _, _) {
+        plan: (_, _, signal) async {
           if (blockedReason?.call() case final reason?) {
             return AgentToolPlan.rejected('canvas_enqueue_blocked', reason);
           }
+          final session = activeSessionId();
+          bool current() =>
+              _ref.mounted &&
+              activeSessionId() == session &&
+              signal?.aborted != true;
           final queue = _ref.read(replicationQueueNotifierProvider.notifier);
           final PreparedQueueCanvas prepared;
           try {
-            prepared = queue.prepareCurrentCanvas();
+            prepared = await queue.prepareCurrentCanvas(current: current);
           } on FormatException catch (error) {
             return AgentToolPlan.rejected('canvas_not_ready', error.message);
           }
           final snapshot = queuedComputerSnapshot(
             prepared.task.generationSnapshot,
           )!;
-          final session = activeSessionId();
           final inputs = snapshot['inputs'] as Map;
           return AgentToolPlan(
-            current: () => _ref.mounted && activeSessionId() == session,
+            current: current,
             approvalArgs: {
               'target': 'current_canvas',
               'computer': snapshot['target'],
+              if (snapshot.containsKey('workflow'))
+                'workflow': snapshot['workflow'],
               'model':
                   prepared.workflow.model.canvas?.name ??
                   prepared.workflow.model.name,

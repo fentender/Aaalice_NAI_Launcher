@@ -1,6 +1,6 @@
-import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:analyzer/dart/ast/ast.dart' show MethodDeclaration;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,10 +12,13 @@ import 'package:nai_launcher/features/generation/widgets/image_editor/core/input
 import 'package:nai_launcher/features/generation/widgets/image_editor/export/image_exporter_new.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/frame/editor_frame_controller.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/image_editor_controller.dart';
-import 'package:nai_launcher/features/generation/widgets/image_editor/image_editor_types.dart';
+// 通过公开兼容入口启动真实重绘会话。
+import 'package:nai_launcher/features/generation/widgets/image_editor/image_editor_screen_types.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/layers/layer_role.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../helpers/dart_structure.dart';
+import '../../../../helpers/live_image_counter.dart';
 import '../layers/layer_pixel_test_helpers.dart';
 
 void main() {
@@ -190,6 +193,8 @@ void main() {
       final (state, controller) = _createController();
       _selectRectangle(state);
       final selection = state.selectionPath;
+      final live = LiveImageCounter()..install();
+      addTearDown(live.restore);
       var mounted = true;
       final pending = controller.applySelectionMask(
         newLayerName: 'Test Mask',
@@ -201,34 +206,58 @@ void main() {
         controller.session.cancelPendingOperations();
       }
       expect(await pending, isNull);
+      expect(live.count, 0, reason: '取消后不能遗留未提交的蒙版图像');
       expect(state.selectionPath, same(selection));
       expect(state.layerManager.maskLayers, isEmpty);
     });
   }
 
-  test('selection mask filling rasterizes directly without PNG or isolates', () {
-    final source = File(
+  test('小选区重绘不分配整幅画布大小的临时图像', () async {
+    final (state, controller) = _createController();
+    _selectRectangle(state);
+    final bounds = state.selectionPath!.getBounds();
+    final previous = ui.Image.onCreate;
+    final allocations = <Size>[];
+    ui.Image.onCreate = (image) {
+      allocations.add(Size(image.width.toDouble(), image.height.toDouble()));
+      previous?.call(image);
+    };
+    try {
+      expect(await _apply(controller), isTrue);
+    } finally {
+      ui.Image.onCreate = previous;
+    }
+    expect(state.layerManager.maskLayers.single.contentBounds, bounds);
+    for (final size in allocations) {
+      expect(
+        size.width * size.height,
+        lessThanOrEqualTo(bounds.width * bounds.height),
+      );
+    }
+  });
+
+  test('选区填充热路径禁止引入图片编解码或跨 isolate 处理', () {
+    final unit = dartUnit(
       'lib/features/generation/widgets/image_editor/controllers/'
       'inpaint_mask_actions_controller.dart',
-    ).readAsStringSync();
-    final start = source.indexOf('applySelectionMask({');
-    final end = source.indexOf('Future<void> loadMaskFile(');
-    final method = source.substring(start, end);
-    expect(method, contains('ui.PictureRecorder()'));
-    expect(method, contains('picture.toImage('));
-    expect(method, contains('state.layerCommands.addMaskPixels('));
-    expect(
-      method,
-      isNot(
-        matches(
-          RegExp(
-            r'ImageExporterNew\s*\.|InpaintMaskUtils\s*\.\s*\w+\s*\(|'
-            r'\b(writeBinaryMask|toByteData|instantiateImageCodec|encodePng|'
-            r'decodePng|ComputeGate|Isolate|compute)\s*[.(]|processingService\s*\.',
-          ),
-        ),
-      ),
     );
+    final method = nodes<MethodDeclaration>(
+      unit,
+    ).singleWhere((node) => node.name.lexeme == 'applySelectionMask');
+    const forbidden = {
+      'ImageExporterNew',
+      'InpaintMaskUtils',
+      'writeBinaryMask',
+      'toByteData',
+      'instantiateImageCodec',
+      'encodePng',
+      'decodePng',
+      'ComputeGate',
+      'Isolate',
+      'compute',
+      'processingService',
+    };
+    expect(references(method.body).intersection(forbidden), isEmpty);
   });
 }
 

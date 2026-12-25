@@ -240,6 +240,40 @@ class CanvasPromptNotifier extends Notifier<CanvasPromptSnapshot> {
     int? seed,
     String? model,
     bool Function()? current,
+    void Function()? onCommitted,
+  }) async {
+    final baseline = state;
+    final draft = await prepareRandomDraw(
+      field: field,
+      group: group,
+      seed: seed,
+      model: model,
+      current: current,
+    );
+    if (draft == null ||
+        !ref.mounted ||
+        !identical(state, baseline) ||
+        current?.call() == false) {
+      return null;
+    }
+    commit(draft);
+    final applied = state.published[field];
+    if (applied != draft.presetFields[field] ||
+        applied == baseline.published[field]) {
+      return null;
+    }
+    _randomEdit = (before: baseline.draft, after: draft);
+    onCommitted?.call();
+    return applied;
+  }
+
+  /// 计算待冻结的抽词草稿，审批取消时无需撤回画布修改。
+  Future<StudioDraft?> prepareRandomDraw({
+    int field = 0,
+    int? group,
+    int? seed,
+    String? model,
+    bool Function()? current,
   }) async {
     if (!ref.read(randomPromptToolsVisibilityProvider)) return null;
     final snapshot = currentSnapshot();
@@ -326,14 +360,7 @@ class CanvasPromptNotifier extends Notifier<CanvasPromptSnapshot> {
         updated.effectiveFields[field] == draft.effectiveFields[field]) {
       return null;
     }
-    commit(updated);
-    final applied = state.published[field];
-    if (applied != updated.presetFields[field] ||
-        applied == snapshot.published[field]) {
-      return null;
-    }
-    _randomEdit = (before: draft, after: updated);
-    return applied;
+    return updated;
   }
 
   /// 校验指定正/负提示词是否违反画布当前锁（不含仅切模型时可能变动的固定词时可传 includeFixed=false）。

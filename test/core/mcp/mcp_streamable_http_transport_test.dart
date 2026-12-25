@@ -109,26 +109,19 @@ void main() {
   });
 
   group('gatekeeping', () {
-    test('rejects a request without a bearer token', () async {
-      final response = await client.post({
-        'jsonrpc': '2.0',
-        'id': 1,
-        'method': 'ping',
-      }, sendAuthorization: false);
+    for (final auth in [null, 'Bearer nope']) {
+      test(auth == null ? '缺少凭据时拒绝请求' : '凭据错误时拒绝请求', () async {
+        final response = await client.post(
+          {'jsonrpc': '2.0', 'id': 1, 'method': 'initialize'},
+          sendAuthorization: auth != null,
+          authorization: auth,
+        );
 
-      expect(response.statusCode, HttpStatus.unauthorized);
-      expect(response.header('www-authenticate'), 'Bearer');
-    });
-
-    test('rejects a wrong bearer token', () async {
-      final response = await client.post({
-        'jsonrpc': '2.0',
-        'id': 1,
-        'method': 'ping',
-      }, authorization: 'Bearer nope');
-
-      expect(response.statusCode, HttpStatus.unauthorized);
-    });
+        expect(response.statusCode, HttpStatus.unauthorized);
+        expect(response.header('www-authenticate'), 'Bearer');
+        expect(registry.summaries, isEmpty);
+      });
+    }
 
     test('rejects a remote Origin', () async {
       final response = await client.post({
@@ -184,18 +177,15 @@ void main() {
       expect(response.statusCode, HttpStatus.notFound);
     });
 
-    test('answers GET with 405 and the supported verbs', () async {
-      final response = await client.get();
-
-      expect(response.statusCode, HttpStatus.methodNotAllowed);
-      expect(response.header('allow'), 'POST, DELETE');
-    });
-
-    test('answers PUT with 405', () async {
-      final response = await client.method('PUT');
-
-      expect(response.statusCode, HttpStatus.methodNotAllowed);
-    });
+    for (final method in ['GET', 'PUT']) {
+      test('$method 不支持时返回 405 和允许的方法', () async {
+        final response = method == 'GET'
+            ? await client.get()
+            : await client.method(method);
+        expect(response.statusCode, HttpStatus.methodNotAllowed);
+        expect(response.header('allow'), 'POST, DELETE');
+      });
+    }
   });
 
   group('request validation', () {
@@ -516,13 +506,18 @@ void main() {
       await startServer(keepAliveInterval: const Duration(milliseconds: 50));
       await client.initialize(acceptEventStream: true);
 
+      final heartbeats = Completer<void>();
+      var count = 0;
+      client.onEventLine = (line) {
+        if (line.startsWith(': ') && ++count == 2) heartbeats.complete();
+      };
       final pending = client.callTool(
         'generate_image',
         id: 11,
         acceptEventStream: true,
       );
       await slowToolStarted.future;
-      await Future<void>.delayed(const Duration(milliseconds: 260));
+      await heartbeats.future.timeout(const Duration(seconds: 5));
       slowToolRelease.complete();
 
       final response = await pending;
@@ -628,6 +623,12 @@ void main() {
       () async {
         await client.initialize(acceptEventStream: true);
 
+        final progress = Completer<void>();
+        client.onEventLine = (line) {
+          if (!line.startsWith('data: ')) return;
+          final event = jsonDecode(line.substring(6)) as Map;
+          if (event['method'] == 'notifications/progress') progress.complete();
+        };
         final pending = client.post({
           'jsonrpc': '2.0',
           'id': 23,
@@ -655,7 +656,7 @@ void main() {
         ]) {
           serverSink.add(jsonEncode({'jsonrpc': '2.0', ...notification}));
         }
-        await Future<void>.delayed(Duration.zero);
+        await progress.future.timeout(const Duration(seconds: 5));
         slowToolRelease.complete();
 
         final response = await pending;

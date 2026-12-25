@@ -29,7 +29,7 @@ void main() {
         '${thumbs.path}${Platform.pathSeparator}'
         'source.small.thumb.jpg',
       );
-      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await source.setLastModified(DateTime.utc(2024, 1, 1));
       await legacy.writeAsBytes(
         img.encodeJpg(img.Image(width: 180, height: 135)),
         flush: true,
@@ -92,7 +92,7 @@ void main() {
         '${thumbs.path}${Platform.pathSeparator}'
         'source.micro.thumb.jpg',
       );
-      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await source.setLastModified(DateTime.utc(2024, 1, 1));
       await legacy.writeAsBytes(
         img.encodeJpg(img.Image(width: 80, height: 60)),
       );
@@ -119,7 +119,7 @@ void main() {
       final legacy = File(
         '${thumbs.path}${Platform.pathSeparator}source.small.thumb.jpg',
       );
-      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await source.setLastModified(DateTime.utc(2024, 1, 1));
       await legacy.writeAsBytes(
         img.encodeJpg(img.Image(width: 180, height: 135)),
       );
@@ -127,7 +127,7 @@ void main() {
         '${nested.path}${Platform.pathSeparator}'
         'source.small.thumb.micro.thumb.jpg',
       );
-      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await legacy.setLastModified(DateTime.utc(2024, 1, 2));
       await nestedLegacy.writeAsBytes(
         img.encodeJpg(img.Image(width: 80, height: 60)),
       );
@@ -175,7 +175,7 @@ void main() {
         '${thumbs.path}${Platform.pathSeparator}'
         'source.small.thumb.jpg',
       );
-      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await source.setLastModified(DateTime.utc(2024, 1, 1));
       await broken.writeAsBytes([0, 1, 2, 3]);
 
       final result = await const LocalGalleryThumbnailMigration().cleanup(

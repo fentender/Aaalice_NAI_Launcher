@@ -9,7 +9,19 @@ import 'package:nai_launcher/features/prompt/widgets/prompt/tag_editor_weight_la
 
 import 'tag_mode_prompt_field_test.dart' show pumpEditor;
 
+Finder _weightedGroup() => find.byWidgetPredicate(
+  (widget) => widget is TagEditorWeightLabel && widget.expandable,
+);
+
 void main() {
+  TagEditorCapsule capsule(WidgetTester tester, String label) =>
+      tester.widget<TagEditorCapsule>(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is TagEditorCapsule && widget.tag.span.label == label,
+        ),
+      );
+
   testWidgets(
     'reducing selected inner tags does not tint unselected siblings or outside tags',
     (tester) async {
@@ -18,10 +30,7 @@ void main() {
       await pumpEditor(tester, source, locale: const Locale('en'));
       await tester.tap(find.byKey(const ValueKey('tag-mode-button')));
       await tester.pumpAndSettle();
-      Color? color(String label) => tester
-          .widgetList<TagEditorCapsule>(find.byType(TagEditorCapsule))
-          .firstWhere((tag) => tag.tag.span.label == label)
-          .emphasisColor;
+      Color? color(String label) => capsule(tester, label).emphasisColor;
       final foxBefore = color('fox');
       expect(color('bird'), isNull);
       await tester.tap(find.text('cat'));
@@ -74,7 +83,7 @@ void main() {
         kind: PointerDeviceKind.mouse,
       );
       await tester.pumpAndSettle();
-      final header = find.byType(TagEditorWeightLabel).first;
+      final header = _weightedGroup();
       expect(tester.getSize(header).height, lessThanOrEqualTo(28));
       final cat = find.ancestor(
         of: find.text('cat'),
@@ -104,9 +113,7 @@ void main() {
         (foregroundLuminance + 0.05) / (backgroundLuminance + 0.05),
         greaterThanOrEqualTo(4.5),
       );
-      final disabled = tester
-          .widgetList<TagEditorCapsule>(find.byType(TagEditorCapsule))
-          .last;
+      final disabled = capsule(tester, 'fox');
       expect(disabled.emphasisColor, isNull);
       expect(tester.takeException(), isNull);
     },
@@ -157,12 +164,10 @@ void main() {
         );
         await tester.tap(find.byKey(const ValueKey('tag-mode-button')));
         await tester.pumpAndSettle();
-        final capsules = tester
-            .widgetList<TagEditorCapsule>(find.byType(TagEditorCapsule))
-            .toList();
-        expect(capsules[0].emphasisColor, isNotNull);
-        expect(capsules[1].emphasisColor, capsules[0].emphasisColor);
-        expect(capsules[2].emphasisColor, isNull);
+        final tint = capsule(tester, 'cat').emphasisColor;
+        expect(tint, isNotNull);
+        expect(capsule(tester, 'dog').emphasisColor, tint);
+        expect(capsule(tester, 'bird').emphasisColor, isNull);
         Color? surface(String tag) => tester
             .widget<Material>(
               find
@@ -177,9 +182,11 @@ void main() {
             )
             .color;
         expect(surface('cat'), isNot(surface('bird')));
-        final header = find.byType(TagEditorWeightLabel).first;
+        final header = _weightedGroup();
         await tester.ensureVisible(header);
-        await tester.tap(find.byIcon(Icons.expand_more).first);
+        await tester.tap(
+          find.descendant(of: header, matching: find.byIcon(Icons.expand_more)),
+        );
         await tester.pumpAndSettle();
         expect(
           find.text('1.3::cat, dog::', findRichText: true),
@@ -187,7 +194,9 @@ void main() {
         );
         expect(source.text, text);
         expect(tester.takeException(), isNull);
-        await tester.tap(find.byIcon(Icons.expand_less).first);
+        await tester.tap(
+          find.descendant(of: header, matching: find.byIcon(Icons.expand_less)),
+        );
         await tester.pumpAndSettle();
         expect(find.text('1.3::cat, dog::', findRichText: true), findsNothing);
         expect(tester.takeException(), isNull);

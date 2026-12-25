@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_cache_database.dart';
 import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_settings.dart';
@@ -10,7 +11,7 @@ import 'package:nai_launcher/features/prompt/autocomplete/danbooru_completion_so
 void main() {
   test(
     'emits local results before delayed API results and merges sources',
-    () async {
+    () => fakeAsync((clock) {
       final remote = _FakeDanbooru();
       final orchestrator = CompletionOrchestrator(
         localSources: [
@@ -22,19 +23,22 @@ void main() {
       );
       addTearDown(orchestrator.dispose);
 
-      await orchestrator.query(_query('blue'), const AutocompleteSettings());
+      unawaited(
+        orchestrator.query(_query('blue'), const AutocompleteSettings()),
+      );
+      clock.flushMicrotasks();
 
       expect(orchestrator.state.candidates.single.canonicalTag, 'blue_eyes');
       expect(orchestrator.state.candidates.single.translation, '蓝眼睛');
       expect(remote.searchCount, 0);
 
-      await Future<void>.delayed(const Duration(milliseconds: 270));
+      clock.flushTimers();
       expect(remote.searchCount, 1);
       remote.complete([
         _candidate('blue_eyes', CompletionSourceKind.danbooruApi),
         _candidate('blue_hair', CompletionSourceKind.danbooruApi),
       ]);
-      await Future<void>.delayed(Duration.zero);
+      clock.flushMicrotasks();
 
       expect(
         orchestrator.state.candidates.map(
@@ -49,7 +53,7 @@ void main() {
           CompletionSourceKind.danbooruApi,
         ]),
       );
-    },
+    }),
   );
 
   test('keeps candidates that have no dictionary translation', () async {
@@ -90,7 +94,7 @@ void main() {
 
   test(
     'appends every online-only tag in exhaustive mode without moving local rows',
-    () async {
+    () => fakeAsync((clock) {
       final remote = _FakeDanbooru();
       final localTags = [
         _candidate('blue_archive', CompletionSourceKind.base),
@@ -106,16 +110,19 @@ void main() {
       );
       addTearDown(orchestrator.dispose);
 
-      await orchestrator.query(
-        _query('blue_archive', limit: CompletionResultLimits.all),
-        const AutocompleteSettings(),
+      unawaited(
+        orchestrator.query(
+          _query('blue_archive', limit: CompletionResultLimits.all),
+          const AutocompleteSettings(),
+        ),
       );
+      clock.flushMicrotasks();
       final initialIds = orchestrator.state.candidates
           .map((candidate) => candidate.stableId)
           .toList(growable: false);
       expect(initialIds, hasLength(localTags.length));
 
-      await Future<void>.delayed(const Duration(milliseconds: 270));
+      clock.flushTimers();
       remote.complete([
         _candidate('blue_archive', CompletionSourceKind.danbooruApi),
         _candidate(
@@ -131,7 +138,7 @@ void main() {
           CompletionSourceKind.danbooruApi,
         ),
       ]);
-      await Future<void>.delayed(Duration.zero);
+      clock.flushMicrotasks();
 
       expect(
         orchestrator.state.candidates
@@ -158,7 +165,7 @@ void main() {
           CompletionSourceKind.danbooruApi,
         ]),
       );
-    },
+    }),
   );
 
   test('rejects late results from an older query', () async {
@@ -212,35 +219,41 @@ void main() {
     expect(orchestrator.state, const CompletionState());
   });
 
-  test('merges offline and online related tags after an empty token', () async {
-    final remote = _FakeDanbooru();
-    final orchestrator = CompletionOrchestrator(
-      localSources: [
-        _Source([_candidate('smile', CompletionSourceKind.cooccurrence)]),
-      ],
-      dictionaryTranslations: _Translations(const {}),
-      llmTranslations: _Translations(const {}),
-      danbooru: remote,
-    );
-    addTearDown(orchestrator.dispose);
+  test(
+    'merges offline and online related tags after an empty token',
+    () => fakeAsync((clock) {
+      final remote = _FakeDanbooru();
+      final orchestrator = CompletionOrchestrator(
+        localSources: [
+          _Source([_candidate('smile', CompletionSourceKind.cooccurrence)]),
+        ],
+        dictionaryTranslations: _Translations(const {}),
+        llmTranslations: _Translations(const {}),
+        danbooru: remote,
+      );
+      addTearDown(orchestrator.dispose);
 
-    await orchestrator.query(
-      _query('', fullText: 'blue_eyes, ', relatedTag: 'blue_eyes'),
-      const AutocompleteSettings(),
-    );
-    expect(orchestrator.state.candidates.single.canonicalTag, 'smile');
+      unawaited(
+        orchestrator.query(
+          _query('', fullText: 'blue_eyes, ', relatedTag: 'blue_eyes'),
+          const AutocompleteSettings(),
+        ),
+      );
+      clock.flushMicrotasks();
+      expect(orchestrator.state.candidates.single.canonicalTag, 'smile');
 
-    await Future<void>.delayed(const Duration(milliseconds: 350));
-    remote.completeRelated([
-      _candidate('grin', CompletionSourceKind.danbooruApi),
-    ]);
-    await Future<void>.delayed(Duration.zero);
+      clock.flushTimers();
+      remote.completeRelated([
+        _candidate('grin', CompletionSourceKind.danbooruApi),
+      ]);
+      clock.flushMicrotasks();
 
-    expect(
-      orchestrator.state.candidates.map((value) => value.canonicalTag),
-      containsAll(['smile', 'grin']),
-    );
-  });
+      expect(
+        orchestrator.state.candidates.map((value) => value.canonicalTag),
+        containsAll(['smile', 'grin']),
+      );
+    }),
+  );
 
   test(
     'falls back to normal completion for a partial translated related tag',
@@ -586,39 +599,48 @@ void main() {
     },
   );
 
-  test('debounces LLM translations and cancels a superseded request', () async {
-    final llm = _CancellableRecordingTranslations();
-    final orchestrator = CompletionOrchestrator(
-      localSources: [_TokenCandidateSource()],
-      dictionaryTranslations: _Translations(const {}),
-      llmTranslations: llm,
-      danbooru: _FakeDanbooru(),
-      llmDebounceDuration: const Duration(milliseconds: 30),
-    );
-    addTearDown(orchestrator.dispose);
-    const settings = AutocompleteSettings(
-      danbooruEnabled: false,
-      llmTranslationEnabled: true,
-    );
+  test(
+    'debounces LLM translations and cancels a superseded request',
+    () => fakeAsync((clock) {
+      final llm = _CancellableRecordingTranslations();
+      final orchestrator = CompletionOrchestrator(
+        localSources: [_TokenCandidateSource()],
+        dictionaryTranslations: _Translations(const {}),
+        llmTranslations: llm,
+        danbooru: _FakeDanbooru(),
+        llmDebounceDuration: const Duration(milliseconds: 30),
+      );
+      addTearDown(orchestrator.dispose);
+      const settings = AutocompleteSettings(
+        danbooruEnabled: false,
+        llmTranslationEnabled: true,
+      );
 
-    await orchestrator.query(_query('first'), settings);
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-    await orchestrator.query(_query('second'), settings);
-    await Future<void>.delayed(const Duration(milliseconds: 40));
+      unawaited(orchestrator.query(_query('first'), settings));
+      clock.flushMicrotasks();
+      clock.elapse(const Duration(milliseconds: 10));
+      unawaited(orchestrator.query(_query('second'), settings));
+      clock.flushMicrotasks();
+      clock.elapse(const Duration(milliseconds: 29));
+      expect(llm.requestedBatches, isEmpty);
+      clock.elapse(const Duration(milliseconds: 1));
 
-    expect(llm.requestedBatches, [
-      ['second_tag'],
-    ]);
-    await orchestrator.query(_query('third'), settings);
-    expect(llm.cancelCount, 1);
-    await Future<void>.delayed(const Duration(milliseconds: 40));
-    expect(llm.requestedBatches.last, ['third_tag']);
+      expect(llm.requestedBatches, [
+        ['second_tag'],
+      ]);
+      unawaited(orchestrator.query(_query('third'), settings));
+      clock.flushMicrotasks();
+      expect(llm.cancelCount, 1);
+      clock.elapse(const Duration(milliseconds: 30));
+      expect(llm.requestedBatches, hasLength(2));
+      expect(llm.requestedBatches.last, ['third_tag']);
 
-    llm.completeActive({'third_tag': '第三个标签'});
-    await Future<void>.delayed(Duration.zero);
-    expect(orchestrator.state.query?.token, 'third');
-    expect(orchestrator.state.candidates.single.translation, '第三个标签');
-  });
+      llm.completeActive({'third_tag': '第三个标签'});
+      clock.flushMicrotasks();
+      expect(orchestrator.state.query?.token, 'third');
+      expect(orchestrator.state.candidates.single.translation, '第三个标签');
+    }),
+  );
 
   test('isolates LLM cancellation between orchestrators', () async {
     final sharedLlm = _ScopedRecordingTranslations();

@@ -37,6 +37,7 @@ void main() {
 
     expect(result.isError, isTrue);
     expect(harness.auditIds, contains('u1.lookup'));
+    expect(harness.executed, isEmpty);
     expect(harness.coordinator.current, isNull);
   });
 
@@ -53,10 +54,9 @@ void main() {
     expect(harness.coordinator.current, isNull);
   });
 
-  test('read tools run without approval while a write waits', () async {
+  test('读取不阻塞待审批的写入，批准后只执行一次并留下审计记录', () async {
     final write = harness.call('w1', 'set_positive_prompt');
-    await pumpEventQueue();
-    expect(harness.coordinator.current?.toolCallId, 'w1');
+    await harness.waitForApproval('w1');
     expect(harness.executed, isEmpty);
 
     final read = await harness.call('r1', 'get_generation_settings');
@@ -66,22 +66,14 @@ void main() {
     expect(harness.coordinator.current?.toolCallId, 'w1');
     expect(harness.auditIds, containsAll(['r1.decision', 'r1.result']));
 
+    expect(harness.coordinator.current?.clientLabel, 'codex 1.0.0');
     harness.coordinator.resolve('w1', true);
-    expect((await write).isError, isNot(isTrue));
+    final result = await write;
     expect(harness.executed, [
       'get_generation_settings',
       'set_positive_prompt',
     ]);
-  });
-
-  test('approved write executes and is audited', () async {
-    final pending = harness.call('w1', 'set_positive_prompt');
-    await pumpEventQueue();
-
-    expect(harness.coordinator.current?.clientLabel, 'codex 1.0.0');
-    harness.coordinator.resolve('w1', true);
-
-    final result = await pending;
+    expect(harness.coordinator.current, isNull);
     expect(result.isError, isNot(isTrue));
     expect(_textOf(result), 'ok:set_positive_prompt');
     expect(
@@ -92,7 +84,7 @@ void main() {
 
   test('declined write never executes', () async {
     final pending = harness.call('w1', 'set_positive_prompt');
-    await pumpEventQueue();
+    await harness.waitForApproval('w1');
 
     harness.coordinator.resolve('w1', false);
 
@@ -119,8 +111,7 @@ void main() {
       'set_positive_prompt',
       signal: controller.signal,
     );
-    await pumpEventQueue();
-    expect(harness.coordinator.current?.toolCallId, 'w1');
+    await harness.waitForApproval('w1');
 
     controller.abort();
 
@@ -133,13 +124,12 @@ void main() {
   test('a write cancelled while queued never asks for approval', () async {
     final controller = AbortController();
     final first = harness.call('w1', 'set_positive_prompt');
-    await pumpEventQueue();
+    await harness.waitForApproval('w1');
     final second = harness.call(
       'w2',
       'delete_fixed_tag',
       signal: controller.signal,
     );
-    await pumpEventQueue();
     expect(harness.coordinator.current?.toolCallId, 'w1');
 
     controller.abort();
@@ -157,17 +147,15 @@ void main() {
 
   test('a second write queues instead of cancelling the first', () async {
     final first = harness.call('w1', 'set_positive_prompt');
-    await pumpEventQueue();
+    await harness.waitForApproval('w1');
     final second = harness.call('w2', 'delete_fixed_tag');
-    await pumpEventQueue();
-
     expect(harness.coordinator.current?.toolCallId, 'w1');
+    expect(harness.executed, isEmpty);
 
     harness.coordinator.resolve('w1', true);
     expect((await first).isError, isNot(isTrue));
-    await pumpEventQueue();
-
-    expect(harness.coordinator.current?.toolCallId, 'w2');
+    await harness.waitForApproval('w2');
+    expect(harness.executed, ['set_positive_prompt']);
     harness.coordinator.resolve('w2', true);
     expect((await second).isError, isNot(isTrue));
     expect(harness.executed, ['set_positive_prompt', 'delete_fixed_tag']);
@@ -190,8 +178,7 @@ void main() {
     ]);
 
     final deletion = full.call('w3', 'delete_fixed_tag');
-    await pumpEventQueue();
-    expect(full.coordinator.current?.toolCallId, 'w3');
+    await full.waitForApproval('w3');
     expect(full.executed, [
       'set_positive_prompt',
       'clear_generation_source_image',
@@ -205,11 +192,15 @@ void main() {
       'upscale_image',
       arguments: const {'save_path': 'upscale-1.png'},
     );
-    await pumpEventQueue();
-    expect(full.coordinator.current?.toolCallId, 'w4');
+    await full.waitForApproval('w4');
     expect(full.coordinator.current?.request.estimatedAnlas, 24);
     full.coordinator.resolve('w4', false);
     expect((await charged).isError, isTrue);
+    expect(full.executed, [
+      'set_positive_prompt',
+      'clear_generation_source_image',
+      'delete_fixed_tag',
+    ]);
   });
 
   test(
@@ -226,9 +217,8 @@ void main() {
         'upscale_image',
         arguments: const {'save_path': 'upscale-1.png'},
       );
-      await pumpEventQueue();
-      expect(autopilot.coordinator.current, isNull);
       expect((await charged).isError, isNot(isTrue));
+      expect(autopilot.coordinator.current, isNull);
       expect(autopilot.executed, ['upscale_image']);
 
       autopilot.chargeConfirmThreshold = 24;
@@ -237,14 +227,13 @@ void main() {
         'upscale_image',
         arguments: const {'save_path': 'upscale-2.png'},
       );
-      await pumpEventQueue();
+      await autopilot.waitForApproval('a2');
       expect(autopilot.coordinator.current?.request.estimatedAnlas, 24);
       autopilot.coordinator.resolve('a2', false);
       expect((await costly).isError, isTrue);
 
       final deletion = autopilot.call('a3', 'delete_fixed_tag');
-      await pumpEventQueue();
-      expect(autopilot.coordinator.current?.toolCallId, 'a3');
+      await autopilot.waitForApproval('a3');
       autopilot.coordinator.resolve('a3', false);
       expect((await deletion).isError, isTrue);
       expect(autopilot.executed, ['upscale_image']);
@@ -599,6 +588,7 @@ void main() {
   test('concurrent read calls each keep their own session in scope', () async {
     final entered = <String?>[];
     final resumed = <String?>[];
+    final bothEntered = Completer<void>();
     final barrier = Completer<void>();
     final pipeline = _Harness(
       toolOverrides: [
@@ -606,6 +596,7 @@ void main() {
           name: 'get_generation_settings',
           runner: (args, signal) async {
             entered.add(McpToolSessionScope.currentSessionId);
+            if (entered.length == 2) bothEntered.complete();
             await barrier.future;
             resumed.add(McpToolSessionScope.currentSessionId);
             return AgentToolResult(
@@ -628,10 +619,12 @@ void main() {
       'get_generation_settings',
       sessionId: 'session-b',
     );
-    await pumpEventQueue();
-    expect(entered, unorderedEquals(['session-a', 'session-b']));
-
-    barrier.complete();
+    try {
+      await bothEntered.future.timeout(const Duration(seconds: 5));
+      expect(entered, unorderedEquals(['session-a', 'session-b']));
+    } finally {
+      barrier.complete();
+    }
     await Future.wait([first, second]);
 
     expect(resumed, unorderedEquals(['session-a', 'session-b']));
@@ -798,6 +791,16 @@ class _Harness {
         clientLabel: clientLabel,
       ),
     );
+  }
+
+  Future<void> waitForApproval(String callId) async {
+    final pending =
+        coordinator.current ??
+        await coordinator.changes
+            .firstWhere((request) => request != null)
+            .timeout(const Duration(seconds: 5));
+    expect(pending?.toolCallId, callId);
+    expect(coordinator.current?.toolCallId, callId);
   }
 
   void dispose() => coordinator.dispose();

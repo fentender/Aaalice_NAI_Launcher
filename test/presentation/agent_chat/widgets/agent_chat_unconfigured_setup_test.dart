@@ -14,6 +14,7 @@ import 'package:nai_launcher/features/settings/screens/settings/settings_section
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/app/routing/app_routes.dart';
+import '../../../helpers/agent_provider_wait.dart';
 
 void main() {
   testWidgets(
@@ -27,6 +28,13 @@ void main() {
           localStorageServiceProvider.overrideWithValue(_MemoryLocalStorage()),
           secureStorageServiceProvider.overrideWithValue(
             _MemorySecureStorage(),
+          ),
+          agentSettingsProvider.overrideWith(
+            () => AgentSettingsNotifier(
+              supportDirectory: supportDir,
+              workspaceDirectory: supportDir,
+              environment: const {},
+            ),
           ),
           agentChatNotifierProvider.overrideWith(
             () => _SpyAgentChatNotifier(
@@ -44,7 +52,7 @@ void main() {
       await tester.runAsync(() async {
         container.read(agentChatNotifierProvider);
         container.read(agentSettingsProvider);
-        await _waitForInitialized(container);
+        await waitForChatAndSettings(container, agentChatNotifierProvider);
       });
       final notifier =
           container.read(agentChatNotifierProvider.notifier)
@@ -160,6 +168,13 @@ void main() {
           secureStorageServiceProvider.overrideWithValue(
             _MemorySecureStorage(),
           ),
+          agentSettingsProvider.overrideWith(
+            () => AgentSettingsNotifier(
+              supportDirectory: supportDir,
+              workspaceDirectory: supportDir,
+              environment: const {},
+            ),
+          ),
           agentChatNotifierProvider.overrideWith(
             () => _SpyAgentChatNotifier(
               supportDir: supportDir,
@@ -176,7 +191,7 @@ void main() {
       await tester.runAsync(() async {
         container.read(agentChatNotifierProvider);
         container.read(agentSettingsProvider);
-        await _waitForInitialized(container);
+        await waitForChatAndSettings(container, agentChatNotifierProvider);
       });
       final notifier =
           container.read(agentChatNotifierProvider.notifier)
@@ -249,17 +264,6 @@ void main() {
       expect(find.text('settings-target'), findsOneWidget);
     },
   );
-}
-
-Future<void> _waitForInitialized(ProviderContainer container) async {
-  for (var attempt = 0; attempt < 200; attempt++) {
-    if (container.read(agentChatNotifierProvider).initialized &&
-        container.read(agentSettingsProvider).initialized) {
-      return;
-    }
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-  }
-  fail('Providers did not initialize in time');
 }
 
 class _SpyAgentChatNotifier extends AgentChatNotifier {

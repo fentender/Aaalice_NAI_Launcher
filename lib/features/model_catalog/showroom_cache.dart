@@ -10,6 +10,17 @@ import 'package:path_provider/path_provider.dart';
 import '../../infrastructure/gateway/local_image_api.dart';
 import '../../infrastructure/gateway/local_model_resource.dart';
 
+String showroomPeerScope(String peerKey) =>
+    sha256.convert(utf8.encode(peerKey)).toString().substring(0, 24);
+
+String loraSampleCacheKey(
+  String peerScope,
+  LoraProfile profile,
+  LoraSample sample,
+  String asset,
+) =>
+    'lora_${sha256.convert(utf8.encode(jsonEncode([peerScope, profile.resourceId, profile.resourceVersion, profile.version, sample.id, sample.resourceVersion, asset])))}';
+
 class CachedCatalogSnapshot {
   const CachedCatalogSnapshot({
     required this.version,
@@ -23,13 +34,22 @@ class CachedCatalogSnapshot {
   final Map<String, Map<String, dynamic>> showcase;
   final List<LocalModelResource> registry;
 
-  Iterable<String> get referencedResources sync* {
+  Iterable<String> referencedResources(String peerScope) sync* {
     for (final card in showcase.values) {
       for (final key in ['samples', 'featured']) {
         for (final slot in (card[key] as List? ?? const []).whereType<Map>()) {
           if (slot['image'] case final String id) yield id;
           if (slot['thumbnail'] case final String id) yield id;
         }
+      }
+    }
+    for (final resource in registry) {
+      final profile = resource.loraProfile;
+      if (profile == null) continue;
+      for (final sample in profile.samples) {
+        if (sample.resourceVersion != profile.resourceVersion) continue;
+        yield loraSampleCacheKey(peerScope, profile, sample, sample.image);
+        yield loraSampleCacheKey(peerScope, profile, sample, sample.thumbnail);
       }
     }
   }
@@ -78,7 +98,7 @@ class ShowroomCache {
   }
 
   String _catalogFileName(String peerKey) =>
-      'catalog_${sha256.convert(utf8.encode(peerKey)).toString().substring(0, 24)}.json';
+      'catalog_${showroomPeerScope(peerKey)}.json';
 
   Future<bool> _writeAtomic(File target, List<int> bytes) async {
     final temp = File(
@@ -198,7 +218,8 @@ class ShowroomCache {
         }
         final snapshot = await _readCatalog(file);
         if (snapshot == null) return;
-        keep.addAll(snapshot.referencedResources);
+        final peerScope = p.basenameWithoutExtension(file.path).substring(8);
+        keep.addAll(snapshot.referencedResources(peerScope));
       }
       await for (final entity in dir.list(followLinks: false)) {
         if (entity is! File) continue;

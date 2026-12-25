@@ -29,9 +29,11 @@ void main() {
         );
         await tester.tap(find.byKey(const ValueKey('tag-mode-button')));
         await tester.pumpAndSettle();
-        final header = find.byType(TagEditorWeightLabel).first;
+        final header = find.byWidgetPredicate(
+          (widget) => widget is TagEditorWeightLabel && widget.expandable,
+        );
         await tester.tap(
-          find.descendant(of: header, matching: find.byType(InkWell)).first,
+          find.descendant(of: header, matching: find.byType(Text)),
         );
         await tester.pumpAndSettle();
 

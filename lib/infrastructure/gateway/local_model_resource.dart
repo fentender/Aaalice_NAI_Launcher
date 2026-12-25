@@ -1,3 +1,7 @@
+import 'lora_showcase.dart';
+
+export 'lora_showcase.dart';
+
 /// 电脑发布的资源说明，与生成请求使用的条件和操作版本分开缓存。
 final class LocalModelResource {
   LocalModelResource.fromJson(Map data)
@@ -8,12 +12,18 @@ final class LocalModelResource {
       state = data['state'] as String,
       reason = data['reason'] as String,
       models = List<String>.unmodifiable(data['models'] as List),
+      resourceVersion = data['resource_version'] as String?,
+      loraProfile = data['profile'] == null
+          ? null
+          : LoraProfile.fromJson(data['profile'] as Map),
       recommendations = data['recommendations'] == null
           ? null
           : LoraRecommendations.fromJson(data['recommendations'] as Map);
 
   final String id, name, kind, family, state, reason;
   final List<String> models;
+  final String? resourceVersion;
+  final LoraProfile? loraProfile;
   final LoraRecommendations? recommendations;
 
   static List<LocalModelResource> readList(Object? data) => List.unmodifiable(
@@ -28,6 +38,8 @@ final class LocalModelResource {
     'state': state,
     'reason': reason,
     'models': models,
+    if (resourceVersion case final value?) 'resource_version': value,
+    if (loraProfile case final profile?) 'profile': profile.toJson(),
     if (recommendations != null) 'recommendations': recommendations!.toJson(),
   };
 }

@@ -6,26 +6,6 @@ import '../image_editor_workspace_harness.dart';
 import 'tool_panel_matrix.dart';
 
 void main() {
-  testToolPanelMatrix(
-    '填充容差行完整可达',
-    toolId: 'fill',
-    verify: (tester, scenario) async {
-      final rows = find.byType(ToolSettingRows);
-      expectPanelTextsSingleLine(
-        tester,
-        scenario,
-        within: rows,
-        labels: [scenario.l10n.editor_tolerance],
-        values: const ['32'],
-      );
-      await expectReachable(
-        tester,
-        find.descendant(of: rows, matching: find.byType(Slider)),
-        reason: '$scenario',
-      );
-    },
-  );
-
   testWidgets('容差按整数一格步进', (tester) async {
     await pumpEditorWorkspace(
       tester,

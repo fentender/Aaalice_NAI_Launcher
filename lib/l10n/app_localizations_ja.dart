@@ -932,9 +932,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get workspace_askMask => '選択範囲の変更を入力…';
 
   @override
-  String get creation_newHint => 'AI に描きたいものを伝える…';
-
-  @override
   String creation_generateCount(Object count) {
     return '$count 枚生成';
   }
@@ -947,12 +944,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get creation_precision => '微調整';
-
-  @override
-  String get creation_chatHint => '何を描くか、どう変えるか…';
-
-  @override
-  String get creation_generationSettings => '生成設定';
 
   @override
   String get creation_autoSave => 'ライブラリに自動保存';
@@ -14493,4 +14484,160 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settings_selectDarkTheme => 'ダークテーマを選択';
+
+  @override
+  String get canvasQuick_images => '画像';
+
+  @override
+  String get canvasQuick_tags => 'タグ';
+
+  @override
+  String get canvasQuick_unsentMessage => '未送信の内容は今回の生成には使われません。';
+
+  @override
+  String get canvasImage_assistant => 'AI に送信';
+
+  @override
+  String get canvasImage_assistantDescription => '会話で画像の内容を読み取り、分析します。';
+
+  @override
+  String get canvasImage_generation => '生成に使用';
+
+  @override
+  String get canvasImage_unsupported => '現在のモデルには利用できる画像入力がありません。';
+
+  @override
+  String get canvasImage_source => '元画像';
+
+  @override
+  String get canvasImage_style => '画風の参照';
+
+  @override
+  String get canvasImage_character => 'キャラクターの参照';
+
+  @override
+  String get canvasImage_composition => '構図の参照';
+
+  @override
+  String get canvasImage_localEdit => '部分編集';
+
+  @override
+  String get canvasImage_select => '画像を選択';
+
+  @override
+  String get canvasImage_selectMask => 'マスクを選択';
+
+  @override
+  String get canvasImage_maskHint => '部分編集には画像1枚とそのマスクが必要です。';
+
+  @override
+  String get canvasRandom_title => 'タグのランダム選択';
+
+  @override
+  String get canvasRandom_library => '現在の単語リスト';
+
+  @override
+  String get canvasRandom_redraw => '引き直す';
+
+  @override
+  String get canvasRandom_locked => 'ロック中';
+
+  @override
+  String get canvasRandom_auto => '生成ごとに自動でランダム選択';
+
+  @override
+  String get canvasRandom_undo => '前回の抽選を取り消す';
+
+  @override
+  String get canvasRandom_noDraw => '利用できるタグを抽選できませんでした。';
+
+  @override
+  String get canvasAssistant_hint => '何を描きたいですか？ どう変えたいですか？';
+
+  @override
+  String get canvasAssistant_showChanges => '変更を確認';
+
+  @override
+  String get canvasAssistant_undo => '取り消す';
+
+  @override
+  String get canvasAssistant_openConversation => '会話を開く';
+
+  @override
+  String get canvasAssistant_undoConflict => 'キャンバスが変更されたため、この編集を取り消せません。';
+
+  @override
+  String get resourceShowroom_title => 'リソース展示室';
+
+  @override
+  String get resourceShowroom_baseModels => 'ベースモデル';
+
+  @override
+  String get resourceShowroom_lora => 'LoRA';
+
+  @override
+  String get loraSearch_hint => '名前、画風、トリガーワードで検索';
+
+  @override
+  String get loraFilter_baseModel => 'ベースモデル';
+
+  @override
+  String get loraFilter_category => 'カテゴリ';
+
+  @override
+  String loraPicker_selectedCount(int selected, int enabled) {
+    return '選択済み $selected 件・有効 $enabled 件';
+  }
+
+  @override
+  String get loraPicker_addSubject => 'キャラクター参照画像を追加';
+
+  @override
+  String get loraPicker_unavailable => 'LoRA を使用できません';
+
+  @override
+  String get loraPicker_resourceChanged =>
+      '選択中の LoRA が更新されました。選び直すか、無効にしてください。';
+
+  @override
+  String loraPicker_namedResourceChanged(String name) {
+    return '「$name」が更新されました。選び直すか、無効にしてください。';
+  }
+
+  @override
+  String get loraSample_add => 'サンプル画像を追加';
+
+  @override
+  String get loraSample_manage => 'サンプル画像を管理';
+
+  @override
+  String get loraSample_sync => 'サンプル画像を同期';
+
+  @override
+  String get loraSample_manualSource => '手動で追加';
+
+  @override
+  String get loraSample_generatedSource => '生成履歴から追加';
+
+  @override
+  String get loraSample_conflict => 'パソコン側のサンプル画像が変更されました。更新してから再試行してください。';
+
+  @override
+  String get loraSample_combinations => '併用した LoRA';
+
+  @override
+  String get loraSample_focus => '焦点を設定';
+
+  @override
+  String get canvasImage_sourceHint => '元画像を1枚選択してください。';
+
+  @override
+  String get loraSample_previousWeights => 'このサンプルは旧バージョンの重みで生成されました';
+
+  @override
+  String get loraSample_tooLarge => '上限は画像1枚あたり12 MiB、1回のリクエストあたり48 MiBです。';
+
+  @override
+  String get loraSample_invalidImage =>
+      '画像形式またはサンプルデータが無効です。単一フレームの PNG、JPEG、WebP のいずれかを使用してください。';
 }

@@ -141,7 +141,7 @@ void main() {
   group('large assets', () {
     final bytes = _storedPng(value: 40);
 
-    test('are large enough to hash in the background', () {
+    setUpAll(() {
       expect(
         bytes.length,
         greaterThanOrEqualTo(FileHashCalculator.backgroundHashMinBytes),

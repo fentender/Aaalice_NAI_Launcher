@@ -8,9 +8,8 @@ import '../../../providers/image_generation_provider.dart';
 import '../../../../../design_system/components/elevated_card.dart';
 import '../../../../model_catalog/screens/model_showroom.dart';
 
-import '../../../../agent/agent_chat/widgets/creation_status.dart';
-import 'creation_controls.dart';
 import '../../../../agent/agent_chat/widgets/workspace_assistant.dart';
+import '../../../../artwork/screens/generation/normal_canvas_images.dart';
 import '../../../../artwork/screens/generation/studio_dock.dart';
 import '../../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../../infrastructure/gateway/local_composition.dart';
@@ -20,66 +19,24 @@ import 'img2img_panel.dart';
 import 'local_generation_panel.dart';
 import 'local_workflow_form.dart';
 
-class DesktopCanvasParameters extends ConsumerStatefulWidget {
+class DesktopCanvasParameters extends ConsumerWidget {
   const DesktopCanvasParameters({super.key});
 
   @override
-  ConsumerState<DesktopCanvasParameters> createState() =>
-      _DesktopCanvasParametersState();
-}
-
-class _DesktopCanvasParametersState
-    extends ConsumerState<DesktopCanvasParameters> {
-  final input = TextEditingController();
-  CanvasReply? status;
-
-  @override
-  void dispose() {
-    input.dispose();
-    super.dispose();
-  }
-
-  void chat() => openCanvasChat(context);
-
-  void send() => sendCanvasInstruction(
-    ref,
-    input,
-    (message) => setState(() => status = message),
-    fallback: (_) async {
-      if (await activateChat(ref, newImageTarget) && mounted) chat();
-    },
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final pc = ref.watch(localGenerationProvider);
-    final workflow = ref.watch(imageWorkflowControllerProvider);
-    final params = ref.watch(generationParamsNotifierProvider);
-    final available =
-        !workflow.isEnhance &&
-        !workflow.isUpscale &&
-        pc.canvas
-                .canvasDraft(pc.canvas.canvasOperation(workflow, params))
-                ?.model
-                .canvas !=
-            null;
+  Widget build(BuildContext context, WidgetRef ref) {
+    void chat() => openCanvasChat(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Expanded(
-              child: ModelSwitcher(
-                openChat: () async {
-                  if (await activateChat(ref, null) && context.mounted) chat();
-                },
-              ),
-            ),
-            const GeneralAssistant(),
+            Expanded(child: ModelSwitcher(openChat: chat)),
+            CanvasAssistant(target: newImageTarget, open: chat),
           ],
         ),
         const SizedBox(height: 8),
         CanvasContext(
+          showRandomTools: ref.watch(randomPromptToolsVisibilityProvider),
           openParameters: () => AdaptivePresenter.showForm<void>(
             context: context,
             title: context.l10n.generation_paramsSettings,
@@ -91,20 +48,10 @@ class _DesktopCanvasParametersState
             ),
           ),
         ),
-        if (status != null) CreationStatus.canvas(status!, open: chat),
-        if (available) ...[
-          CreationInput(
-            controller: input,
-            hint: context.l10n.creation_newHint,
-            send: () {
-              if (input.text.trim().isNotEmpty) send();
-            },
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: CanvasAssistant(target: newImageTarget, open: chat),
-          ),
-        ],
+        CanvasAssistantInput(
+          open: chat,
+          prepareImageUse: () => prepareCanvasImageUse(ref),
+        ),
       ],
     );
   }

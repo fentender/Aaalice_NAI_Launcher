@@ -44,7 +44,11 @@ void main() {
   test('电脑队列冻结能力版本和媒体，编辑提示词时只更新公开字段', () async {
     final image = Uint8List.fromList([0, 130, 255]);
     final mask = Uint8List.fromList([10, 20, 30]);
-    const version = (model: 'illustrious', operation: 'inpaint', revision: 'v1');
+    const version = (
+      model: 'illustrious',
+      operation: 'inpaint',
+      revision: 'v1',
+    );
     final encoded = encodeComputerQueueSnapshot(
       LocalWorkflowRequest(
         workflow: 'retouch',
@@ -160,10 +164,15 @@ void main() {
     );
   });
 
-  test('round-trips every billed and binary generation input', () async {
+  test('重开队列任务后，正负提示词、计费参数、原图和蒙版仍属于同一笔重绘', () async {
     final params = ImageParams(
-      prompt: 'prompt',
-      negativePrompt: 'negative',
+      prompt: 'portrait',
+      negativePrompt: 'blur',
+      width: 832,
+      height: 1216,
+      steps: 31,
+      scale: 6.5,
+      sampler: 'k_dpmpp_2m',
       seed: 42,
       nSamples: 3,
       action: ImageGenerationAction.infill,
@@ -171,51 +180,45 @@ void main() {
       maskImage: Uint8List.fromList([4, 5, 6]),
       strength: 0.31,
       noise: 0.12,
-      inpaintStrength: 0.81,
       inpaintMaskClosingIterations: 2,
       inpaintMaskExpansionIterations: 3,
-    );
+    ).copyWith(inpaintStrength: 0.81);
 
-    final snapshot = await persisted(params, batchSize: 3);
+    final task = ReplicationTask.create(
+      prompt: params.prompt,
+      generationSnapshot: await persisted(params, batchSize: 2),
+    );
+    final reopened = ReplicationTask.fromJson(
+      jsonDecode(jsonEncode(task.toJson())) as Map<String, dynamic>,
+    );
+    final snapshot = reopened.generationSnapshot!;
     final restored = await ReplicationTaskGenerationSnapshot.decode(
       snapshot,
       store,
     );
 
-    expect(restored.prompt, params.prompt);
-    expect(restored.seed, 42);
-    expect(restored.nSamples, 3);
+    expect((restored.prompt, restored.negativePrompt), ('portrait', 'blur'));
+    expect((restored.width, restored.height), (832, 1216));
+    expect(
+      (restored.steps, restored.scale, restored.sampler),
+      (31, 6.5, 'k_dpmpp_2m'),
+    );
+    expect((restored.seed, restored.nSamples), (42, 3));
     expect(restored.action, ImageGenerationAction.infill);
-    expect(restored.sourceImage, params.sourceImage);
-    expect(restored.maskImage, params.maskImage);
+    expect(restored.sourceImage, [1, 2, 3]);
+    expect(restored.maskImage, [4, 5, 6]);
+    expect(
+      (restored.strength, restored.noise, restored.inpaintStrength),
+      (0.31, 0.12, 0.81),
+    );
     expect(restored.inpaintMaskClosingIterations, 2);
     expect(restored.inpaintMaskExpansionIterations, 3);
-    expect(ReplicationTaskGenerationSnapshot.decodeBatchSize(snapshot), 3);
+    expect(ReplicationTaskGenerationSnapshot.decodeBatchSize(snapshot), 2);
     expect(
       ReplicationTaskGenerationSnapshot.decodeBatchSize(
         ReplicationTaskGenerationSnapshot.clone(snapshot),
       ),
-      3,
-    );
-  });
-
-  test('persists the snapshot with the queue task JSON', () async {
-    final task = ReplicationTask.create(
-      prompt: 'persisted',
-      generationSnapshot: await persisted(
-        const ImageParams(prompt: 'persisted', seed: 91),
-      ),
-    );
-
-    final restored = ReplicationTask.fromJson(task.toJson());
-
-    expect(restored.generationSnapshot, isNotNull);
-    expect(
-      (await ReplicationTaskGenerationSnapshot.decode(
-        restored.generationSnapshot!,
-        store,
-      )).seed,
-      91,
+      2,
     );
   });
 

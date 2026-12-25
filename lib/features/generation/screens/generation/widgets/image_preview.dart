@@ -120,13 +120,11 @@ class ImagePreviewWidget extends ConsumerStatefulWidget {
   const ImagePreviewWidget({
     super.key,
     this.immersive = false,
-    this.previewOnly = false,
     this.canvas = false,
     this.showOfflineReason = true,
     this.openChat,
   });
   final bool immersive;
-  final bool previewOnly;
   final bool canvas;
   final bool showOfflineReason;
   final VoidCallback? openChat;
@@ -232,7 +230,6 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
         previewVisible &&
             !selection.isActive &&
             shown != null &&
-            !widget.previewOnly &&
             MediaQuery.viewInsetsOf(context).bottom == 0
         ? CanvasImageActions(
             key: ValueKey(shown.id),
@@ -273,8 +270,7 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
                         onTap: () {
                           if (widget.immersive &&
                               previewVisible &&
-                              shown != null &&
-                              !widget.previewOnly) {
+                              shown != null) {
                             setState(() => _hideActions = !_hideActions);
                           }
                           if (ref.read(historyClickBehaviorNotifierProvider) ==
@@ -405,7 +401,6 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
                 )
               else if (previewVisible &&
                   widget.immersive &&
-                  !widget.previewOnly &&
                   position >= 0 &&
                   images.length > 1)
                 _BatchStrip(

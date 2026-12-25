@@ -15,6 +15,8 @@ import 'package:nai_launcher/features/agent/agent_settings/providers/agent_setti
 import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 
 import '../../../helpers/log_capture.dart';
+import '../../../helpers/agent_provider_wait.dart';
+import '../../../helpers/provider_wait.dart';
 
 class _MemoryStorage extends LocalStorageService {
   final values = <String, Object?>{};
@@ -35,6 +37,7 @@ class _MemoryStorage extends LocalStorageService {
 }
 
 class _ControlledSkillCatalogService extends SkillCatalogService {
+  final secondScanStarted = Completer<void>();
   final secondScan = Completer<SkillCatalogSnapshot>();
   var scanCount = 0;
 
@@ -62,39 +65,38 @@ class _ControlledSkillCatalogService extends SkillCatalogService {
   }) {
     scanCount++;
     if (scanCount == 1) return Future.value(snapshot);
+    if (scanCount == 2) secondScanStarted.complete();
     return secondScan.future;
   }
 }
 
 class _QueuedSkillCatalogService extends SkillCatalogService {
-  var scanCount = 0;
+  _QueuedSkillCatalogService({this.queueInitial = false});
+
+  final bool queueInitial;
+  var _initial = true;
   final pendingScans = <Completer<SkillCatalogSnapshot>>[];
+  var _started = Completer<void>();
+
+  Future<void> waitForScans(int count) async {
+    while (pendingScans.length < count) {
+      await _started.future.timeout(const Duration(seconds: 5));
+    }
+  }
 
   @override
   Future<SkillCatalogSnapshot> scan({
     required List<SkillRoot> roots,
     Map<String, bool> skillEnabledOverrides = const {},
   }) {
-    scanCount++;
-    if (scanCount == 1) {
+    if (_initial && !queueInitial) {
+      _initial = false;
       return Future.value(_skillSnapshot('initial-project'));
     }
     final pending = Completer<SkillCatalogSnapshot>();
     pendingScans.add(pending);
-    return pending.future;
-  }
-}
-
-class _AllQueuedSkillCatalogService extends SkillCatalogService {
-  final pendingScans = <Completer<SkillCatalogSnapshot>>[];
-
-  @override
-  Future<SkillCatalogSnapshot> scan({
-    required List<SkillRoot> roots,
-    Map<String, bool> skillEnabledOverrides = const {},
-  }) {
-    final pending = Completer<SkillCatalogSnapshot>();
-    pendingScans.add(pending);
+    _started.complete();
+    _started = Completer<void>();
     return pending.future;
   }
 }
@@ -168,7 +170,7 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      await _waitUntilInitialized(container);
+      await waitForAgentSettings(container);
       final settings = container.read(agentSettingsProvider).settings;
       expect(settings.chat.modelReference.providerId, 'deepseek');
       expect(settings.chat.modelReference.model, 'deepseek-chat');
@@ -215,7 +217,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    await _waitUntilInitialized(container);
+    await waitForAgentSettings(container);
 
     await container
         .read(agentSettingsProvider.notifier)
@@ -249,7 +251,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    await _waitUntilInitialized(container);
+    await waitForAgentSettings(container);
 
     final notifier = container.read(agentSettingsProvider.notifier);
     await notifier.setReadingTextScale(1.3);
@@ -287,7 +289,7 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      await _waitUntilInitialized(container);
+      await waitForAgentSettings(container);
 
       final notifier = container.read(agentSettingsProvider.notifier);
       final builtIn = notifier.buildDefaultSystemPrompt();
@@ -352,7 +354,7 @@ void main() {
     );
     addTearDown(container.dispose);
 
-    await _waitUntilInitialized(container);
+    await waitForAgentSettings(container);
 
     final persisted =
         jsonDecode(storage.values[StorageKeys.agentSettingsJson]! as String)
@@ -400,7 +402,7 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      await _waitUntilInitialized(container);
+      await waitForAgentSettings(container);
       expect(
         container.read(agentSettingsProvider).error,
         contains('cleanup failed'),
@@ -448,12 +450,12 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      await _waitUntilInitialized(container);
+      await waitForAgentSettings(container);
 
       final reload = container
           .read(agentSettingsProvider.notifier)
           .reloadSkills();
-      await Future<void>.delayed(Duration.zero);
+      await catalog.secondScanStarted.future;
       await container
           .read(agentSettingsProvider.notifier)
           .setSkillEnabled('test-skill', false);
@@ -512,7 +514,7 @@ void main() {
       );
 
       var container = createContainer();
-      await _waitUntilInitialized(container);
+      await waitForAgentSettings(container);
       expect(_skillStates(container), {
         'project-a': true,
         'pi-user-skill': false,
@@ -526,7 +528,7 @@ void main() {
 
       container = createContainer();
       addTearDown(container.dispose);
-      await _waitUntilInitialized(container);
+      await waitForAgentSettings(container);
       expect(_skillStates(container), {
         'project-a': false,
         'pi-user-skill': false,
@@ -585,18 +587,18 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      await _waitUntilInitialized(container);
+      await waitForAgentSettings(container);
 
       currentProject = Directory('${temp.path}/project-a');
       final projectARefresh = container
           .read(agentSettingsProvider.notifier)
           .handleImageProjectChanged();
-      await _waitForPendingScans(catalog, 1);
+      await catalog.waitForScans(1);
       currentProject = Directory('${temp.path}/project-b');
       final projectBRefresh = container
           .read(agentSettingsProvider.notifier)
           .handleImageProjectChanged();
-      await _waitForPendingScans(catalog, 2);
+      await catalog.waitForScans(2);
 
       catalog.pendingScans[1].complete(_skillSnapshot('project-b'));
       await projectBRefresh;
@@ -614,7 +616,7 @@ void main() {
       final storage = _MemoryStorage();
       storage.values[StorageKeys.agentSettingsJson] = const AgentSettings()
           .encode();
-      final catalog = _AllQueuedSkillCatalogService();
+      final catalog = _QueuedSkillCatalogService(queueInitial: true);
       var currentProject = Directory('${temp.path}/project-a');
       final container = ProviderContainer(
         overrides: [
@@ -634,14 +636,14 @@ void main() {
       );
       addTearDown(container.dispose);
       container.read(agentSettingsProvider);
-      await _waitForAllQueuedScans(catalog, 1);
+      await catalog.waitForScans(1);
 
       currentProject = Directory('${temp.path}/project-b');
       await container
           .read(agentSettingsProvider.notifier)
           .handleImageProjectChanged();
       catalog.pendingScans[0].complete(_skillSnapshot('project-a'));
-      await _waitForAllQueuedScans(catalog, 2);
+      await catalog.waitForScans(2);
       catalog.pendingScans[1].complete(_skillSnapshot('project-b'));
 
       await _waitForSkillStates(container, {'project-b': true});
@@ -674,21 +676,21 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      await _waitUntilInitialized(container);
+      await waitForAgentSettings(container);
 
       final replacement = container
           .read(agentSettingsProvider.notifier)
           .replaceSettings(const AgentSettings());
-      await _waitForPendingScans(catalog, 1);
+      await catalog.waitForScans(1);
       currentProject = Directory('${temp.path}/project-b');
       final projectRefresh = container
           .read(agentSettingsProvider.notifier)
           .handleImageProjectChanged();
-      await _waitForPendingScans(catalog, 2);
+      await catalog.waitForScans(2);
       catalog.pendingScans[1].complete(_skillSnapshot('project-b'));
       await projectRefresh;
       catalog.pendingScans[0].complete(_skillSnapshot('project-a'));
-      await _waitForPendingScans(catalog, 3);
+      await catalog.waitForScans(3);
       catalog.pendingScans[2].complete(_skillSnapshot('project-b'));
       await replacement;
 
@@ -720,12 +722,12 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      await _waitUntilInitialized(container);
+      await waitForAgentSettings(container);
 
       final refresh = container
           .read(agentSettingsProvider.notifier)
           .handleImageProjectChanged();
-      await _waitForScanCount(catalog, 2);
+      await catalog.secondScanStarted.future;
       catalog.secondScan.completeError(StateError('scan failed'));
 
       await expectLater(refresh, completes);
@@ -754,7 +756,7 @@ void main() {
     );
     addTearDown(container.dispose);
 
-    await _waitUntilInitialized(container);
+    await waitForAgentSettings(container);
     expect(container.read(agentSettingsProvider).error, isNotEmpty);
     expect(storage.values[StorageKeys.agentSettingsJson], '{damaged');
     await expectLater(
@@ -782,7 +784,7 @@ void main() {
     );
     addTearDown(container.dispose);
 
-    await _waitUntilInitialized(container);
+    await waitForAgentSettings(container);
     expect(container.read(agentSettingsProvider).error, isNotEmpty);
     expect(storage.values[StorageKeys.agentSettingsJson], '');
   });
@@ -806,7 +808,7 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      await _waitUntilInitialized(container);
+      await waitForAgentSettings(container);
 
       expect(
         container.read(agentSettingsProvider).error,
@@ -844,7 +846,7 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      await _waitUntilInitialized(container);
+      await waitForAgentSettings(container);
 
       const imported = AgentSettings(
         chat: AgentChatConfig(customSystemPrompt: 'Imported'),
@@ -852,9 +854,7 @@ void main() {
       final replacement = container
           .read(agentSettingsProvider.notifier)
           .replaceSettings(imported);
-      while (catalog.scanCount < 2) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await catalog.secondScanStarted.future;
       catalog.secondScan.completeError(StateError('scan failed'));
 
       await expectLater(replacement, throwsStateError);
@@ -907,7 +907,7 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      await _waitUntilInitialized(container);
+      await waitForAgentSettings(container);
       expect(container.read(agentSettingsProvider).error, isNotEmpty);
       expect(storage.values[StorageKeys.agentSettingsJson], isNull);
       expect(storage.values[StorageKeys.promptAssistantConfigJson], legacyRaw);
@@ -942,7 +942,7 @@ void main() {
     test('never reach the initialization log', () async {
       final container = containerWith(StorageKeys.agentSettingsJson);
 
-      final logs = await captureLogs(() => _waitUntilInitialized(container));
+      final logs = await captureLogs(() => waitForAgentSettings(container));
 
       expect(
         logs.where((line) => line.contains('initialization failed')),
@@ -954,7 +954,7 @@ void main() {
     test('never reach the legacy migration error', () async {
       final container = containerWith(StorageKeys.promptAssistantConfigJson);
 
-      final logs = await captureLogs(() => _waitUntilInitialized(container));
+      final logs = await captureLogs(() => waitForAgentSettings(container));
 
       expect(
         container.read(agentSettingsProvider).error,
@@ -989,57 +989,15 @@ class _MemorySecureStorage extends SecureStorageService {
   Future<String?> getAgentWebAccessExaApiKey() async => null;
 }
 
-Future<void> _waitUntilInitialized(ProviderContainer container) async {
-  for (var attempt = 0; attempt < 100; attempt++) {
-    if (container.read(agentSettingsProvider).initialized) return;
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-  }
-  fail('Agent settings did not initialize.');
-}
-
-Future<void> _waitForPendingScans(
-  _QueuedSkillCatalogService catalog,
-  int count,
-) async {
-  for (var attempt = 0; attempt < 100; attempt++) {
-    if (catalog.pendingScans.length >= count) return;
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-  }
-  fail('Expected $count pending Skill scans.');
-}
-
-Future<void> _waitForScanCount(
-  _ControlledSkillCatalogService catalog,
-  int count,
-) async {
-  for (var attempt = 0; attempt < 100; attempt++) {
-    if (catalog.scanCount >= count) return;
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-  }
-  fail('Expected $count Skill scans.');
-}
-
-Future<void> _waitForAllQueuedScans(
-  _AllQueuedSkillCatalogService catalog,
-  int count,
-) async {
-  for (var attempt = 0; attempt < 100; attempt++) {
-    if (catalog.pendingScans.length >= count) return;
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-  }
-  fail('Expected $count queued Skill scans.');
-}
-
 Future<void> _waitForSkillStates(
   ProviderContainer container,
   Map<String, bool> expected,
-) async {
-  for (var attempt = 0; attempt < 100; attempt++) {
-    if (_mapsEqual(_skillStates(container), expected)) return;
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-  }
-  fail('Expected Skill states $expected, got ${_skillStates(container)}.');
-}
+) => waitForProviderState(
+  container,
+  agentSettingsProvider,
+  (_) => _mapsEqual(_skillStates(container), expected),
+  'Expected Skill states $expected.',
+);
 
 bool _mapsEqual(Map<String, bool> left, Map<String, bool> right) {
   if (left.length != right.length) return false;

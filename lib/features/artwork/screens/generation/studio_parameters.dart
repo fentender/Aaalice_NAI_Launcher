@@ -402,7 +402,8 @@ extension _StudioParameters on _StudioEditorState {
                 : null,
           ),
         ),
-        if (version.workflow?.composition != null || !conditions.isEmpty)
+        if (version.workflow?.composition != null ||
+            !artworkDraft.conditionsFor(version).isEmpty)
           GenerationConditionsButton(
             onPressed: saving || generatingVersion
                 ? null
@@ -433,9 +434,10 @@ extension _StudioParameters on _StudioEditorState {
       context,
       model,
       computer.models,
-      previous,
+      artworkDraft.conditionsFor(version),
       resources: computer.registry,
       parameters: canvasParameters(version),
+      selections: artworkDraft.loraSelectionsFor(version),
     );
     if (!mounted ||
         changes == null ||
@@ -443,24 +445,22 @@ extension _StudioParameters on _StudioEditorState {
         conditions != previous ||
         doc != version.changes ||
         parameterEdits != originalParameters ||
+        !computer.canPrepareForeground ||
         computer.pairingTarget != pairing ||
         !identical(computer.agentConnectionIdentity, connection) ||
         (model != null && !version.currentDefinition(computer))) {
       return;
     }
-    if (changes.positiveWithTriggers(doc.fields.first) case final positive?) {
-      if (!update(doc.replaceField(0, positive))) return;
+    if (!artworkDraft.applyConditionEdits(
+      version,
+      changes.conditions,
+      changes.suggestions,
+      updatePrompt: update,
+      selections: changes.loras,
+    )) {
+      return;
     }
-    refreshParameters(() {
-      if (changes.parameters case final parameters?) {
-        parameterEdits = {
-          ...parameterEdits,
-          version.parameterKey!: parameters.encode(),
-        };
-      }
-      conditions = changes.conditions;
-      edit = CreationEdit.parameters;
-    });
+    refreshParameters(() {});
     await persist();
   }
 

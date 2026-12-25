@@ -29,7 +29,7 @@ void main() {
       ),
     );
     final container = ProviderScope.containerOf(
-      tester.element(find.byType(FilledButton).first),
+      tester.element(find.text('open')),
     );
     final notifier = container.read(imageGenerationNotifierProvider.notifier);
     final image = GeneratedImage(
@@ -369,7 +369,7 @@ void main() {
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.close).first);
+    await tester.tap(find.byIcon(Icons.close).hitTestable());
     await tester.pumpAndSettle();
     service.completeDelayedQuery();
     await tester.pump();

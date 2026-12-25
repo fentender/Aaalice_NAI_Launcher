@@ -101,35 +101,30 @@ void main() {
       );
     });
 
-    test('拒绝仅大小写不同的重复成员', () async {
-      final entry = _entry(id: _entryId, thumbnail: '/exported/thumb.png');
-      final package = _writePackage(workspace, [
-        _manifest(),
-        _json('entries/$_entryId.json', entry.toJson()),
-        _binary('thumbnails/$_entryId.png', _pngBytes),
-        _binary('thumbnails/${_entryId.toUpperCase()}.PNG', _pngBytes),
-      ]);
+    for (final (reason, duplicate) in [
+      ('仅大小写不同的重复成员', 'thumbnails/${_entryId.toUpperCase()}.PNG'),
+      ('同一条目携带多张预览图', 'thumbnails/$_entryId.jpg'),
+    ]) {
+      test('预览和执行导入都拒绝$reason', () async {
+        final entry = _entry(id: _entryId, thumbnail: '/exported/thumb.png');
+        final package = _writePackage(workspace, [
+          _manifest(),
+          _json('entries/$_entryId.json', entry.toJson()),
+          _binary('thumbnails/$_entryId.png', _pngBytes),
+          _binary(duplicate, _pngBytes),
+        ]);
 
-      await expectLater(
-        service.parseImportFile(package),
-        throwsA(isA<FormatException>()),
-      );
-    });
-
-    test('拒绝同一条目携带多张预览图', () async {
-      final entry = _entry(id: _entryId, thumbnail: '/exported/thumb.png');
-      final package = _writePackage(workspace, [
-        _manifest(),
-        _json('entries/$_entryId.json', entry.toJson()),
-        _binary('thumbnails/$_entryId.png', _pngBytes),
-        _binary('thumbnails/$_entryId.jpg', _pngBytes),
-      ]);
-
-      await expectLater(
-        service.parseImportFile(package),
-        throwsA(isA<FormatException>()),
-      );
-    });
+        await expectLater(
+          service.parseImportFile(package),
+          throwsA(isA<FormatException>()),
+        );
+        await expectLater(
+          runImport(package, _preview(entries: [entry])),
+          throwsA(isA<FormatException>()),
+        );
+        expect(thumbnailNames(), isEmpty);
+      });
+    }
 
     test('拒绝符号链接成员', () async {
       final entry = _entry(id: _entryId, thumbnail: '/exported/thumb.png');

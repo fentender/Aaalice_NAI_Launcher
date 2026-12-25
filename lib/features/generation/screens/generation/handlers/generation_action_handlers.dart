@@ -2,8 +2,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
+import '../../../../agent/agent_chat/widgets/workspace_assistant.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../../creation/application/canvas_model_operations.dart';
+import '../../../../creation/presentation/condition_feedback.dart';
 import '../../../providers/generation/local_generation_controller.dart';
 import '../../../../queue/providers/replication_queue_provider.dart';
 import '../../../../../design_system/feedback/app_toast.dart';
@@ -41,13 +43,22 @@ Future<void> submitComputerGeneration(
     AppToast.warning(context, context.l10n.localImageUnsupportedOperation);
     return;
   }
+  if (hasUnsentCanvasAssistantDraft(ref)) {
+    AppToast.info(context, context.l10n.canvasQuick_unsentMessage);
+  }
   closePromptEditor?.call();
   final outcome = await operations.submitCanvas(
     baseline: baseline,
     current: () => context.mounted,
   );
-  if (outcome case GenerationRejected(:final errorCode) when context.mounted) {
-    AppToast.warning(context, errorCode);
+  if (outcome case GenerationRejected(
+    :final errorCode,
+    :final cause,
+  ) when context.mounted) {
+    AppToast.warning(
+      context,
+      cause == null ? errorCode : conditionFeedback(context.l10n, cause),
+    );
   }
 }
 

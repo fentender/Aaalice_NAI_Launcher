@@ -1,12 +1,11 @@
-import '../../../agent/agent_chat/widgets/agent_chat_entry_button.dart';
-import '../../../../design_system/theme/core/input_surface_style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../design_system/feedback/app_toast.dart';
-import '../../../../core/utils/decoded_image_size.dart';
 import '../../../library/widgets/image_card/card_action_buttons.dart';
 import '../../../generation/providers/generation/generation_view_state_provider.dart';
+import '../../../generation/presentation/generation_lora_sample_action.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
 import '../../../generation/screens/generation/widgets/creation_controls.dart';
 import '../../../generation/screens/generation/widgets/computer_progress.dart';
@@ -15,15 +14,16 @@ import '../../../library/widgets/image_card/image_card_action.dart';
 import '../../../library/widgets/image_card/image_card_context_menu.dart';
 import '../../../library/widgets/image_card/selectable_image_card.dart';
 import '../../../generation/screens/generation/widgets/local_workflow_form.dart';
-import '../../../model_catalog/model_selection.dart';
 import '../../../prompt/schemes/prompt_scheme_sheet.dart';
+import '../../../prompt/widgets/prompt/normal_random_panel.dart';
 import '../../../model_catalog/screens/model_showroom.dart';
-import '../../../creation/application/canvas_prompt_state.dart';
 import '../../../creation/application/canvas_model_operations.dart';
+import '../../../creation/presentation/condition_feedback.dart';
 import '../../../creation/presentation/generation_action_button.dart';
-import 'reference_images.dart';
 import '../../../creation/application/image_workflow_controller.dart';
 import 'condition_editor.dart';
+import 'lora_picker.dart';
+import 'normal_canvas_images.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../../generation/screens/generation/mobile_generation_controller.dart';
 import '../../../library/presentation/generation_save_service.dart';
@@ -33,13 +33,7 @@ import 'studio_inpaint.dart';
 import '../../../generation/screens/generation/mobile_generation_view_data.dart';
 
 class StudioDock extends ConsumerWidget {
-  const StudioDock({
-    super.key,
-    required this.controller,
-    required this.onShuffle,
-    required this.data,
-  });
-  final VoidCallback onShuffle;
+  const StudioDock({super.key, required this.controller, required this.data});
   final MobileGenerationViewData data;
   final MobileGenerationController controller;
 
@@ -63,11 +57,9 @@ class StudioDock extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n;
     final pc = ref.watch(localGenerationProvider);
-    final colors = Theme.of(context).colorScheme;
     final executing = data.isExecuting(pc);
-    final controlsLocked = executing || pc.hasJob;
+    final controlsLocked = executing || pc.hasJob || pc.restoringConnection;
     return Material(
       key: const ValueKey('studio-composer'),
       color: Theme.of(context).colorScheme.surfaceContainer,
@@ -80,74 +72,18 @@ class StudioDock extends ConsumerWidget {
             CanvasContext(
               openParameters: controller.openParameterDrawer,
               onEditPrompt: controller.openPromptEditor,
+              showRandomTools: data.showRandomTools,
             ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Material(
-                color: inputSurfaceFillColor(colors),
-                borderRadius: BorderRadius.circular(14),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  key: const ValueKey('canvas-instruction'),
-                  onTap: controller.openCanvasAssistant,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Row(
-                        children: [
-                          const AgentChatEntryButton.indicator(),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              l.creation_chatHint,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Icon(
-                            Icons.north_east,
-                            size: 18,
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+              child: CanvasAssistantInput(
+                open: controller.openAgentChat,
+                prepareImageUse: () => prepareCanvasImageUse(ref),
               ),
             ),
-            Row(
-              children: [
-                if (data.showRandomTools) ...[
-                  SizedBox.square(
-                    dimension: 48,
-                    child: IconButton.filledTonal(
-                      key: const ValueKey('canvas-shuffle'),
-                      tooltip: l.studio_shuffle,
-                      onPressed: controlsLocked ? null : onShuffle,
-                      style: IconButton.styleFrom(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      icon: const Icon(Icons.casino_outlined),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                Expanded(
-                  child: CanvasParameters.action(
-                    busy: controlsLocked,
-                    action: _CanvasSubmit(controller: controller, data: data),
-                  ),
-                ),
-              ],
+            CanvasParameters.action(
+              busy: controlsLocked,
+              action: _CanvasSubmit(controller: controller, data: data),
             ),
             CanvasTaskStatus(
               busy: executing,
@@ -286,6 +222,14 @@ class _CanvasImageActionsState extends ConsumerState<CanvasImageActions> {
         if (action.id != ImageCardActionId.save ||
             !image.canUseAsGenerationInput)
           action,
+      if (generationLoraSampleAction(
+            context,
+            ref.read(localGenerationProvider),
+            image,
+            current: () => mounted && identical(widget.image, image),
+          )
+          case final sample?)
+        sample,
       if (displayTarget(ref.read(localGenerationProvider), image)
           case final model?)
         ImageCardAction(
@@ -388,106 +332,16 @@ class CanvasContext extends ConsumerStatefulWidget {
     super.key,
     required this.openParameters,
     this.onEditPrompt,
+    this.showRandomTools = false,
   });
   final VoidCallback? onEditPrompt;
   final VoidCallback openParameters;
+  final bool showRandomTools;
   @override
   ConsumerState<CanvasContext> createState() => _CanvasContextState();
 }
 
 class _CanvasContextState extends ConsumerState<CanvasContext> {
-  int referenceCapacity(
-    LocalGenerationController pc,
-    ImageWorkflowState workflow,
-  ) =>
-      workflow.mode == ImageWorkflowMode.base ||
-          workflow.mode == ImageWorkflowMode.inpaint
-      ? referenceLimit(pc, pc.canvas.selection)
-      : 0;
-
-  Future<void> reference() async {
-    final pc = ref.read(localGenerationProvider);
-    final params = ref.read(generationParamsNotifierProvider);
-    final workflow = ref.read(imageWorkflowControllerProvider);
-    final model = pc.canvas.selection;
-    final limit = referenceCapacity(pc, workflow);
-    if (limit > 0) {
-      final result = await pickReferences(
-        ref,
-        limit: limit,
-        current: [if (params.sourceImage case final source?) source],
-        stillCurrent: () =>
-            mounted &&
-            model == pc.canvas.selection &&
-            ref.read(generationParamsNotifierProvider) == params &&
-            ref.read(imageWorkflowControllerProvider) == workflow &&
-            referenceCapacity(pc, workflow) == limit,
-      );
-      if (result != null && mounted) {
-        ref
-            .read(imageWorkflowControllerProvider.notifier)
-            .useForImageToImage(result.single);
-      }
-      return;
-    }
-
-    final l = context.l10n;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l.img2img_sourceImage),
-        content: Text(
-          !pc.connected
-              ? l.localImage_offline
-              : l.localImageUnsupportedOperation,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l.common_close),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _conditions() async {
-    final pc = ref.read(localGenerationProvider);
-    final baseline = ref.read(canvasModelOperationsProvider).beginEdit();
-    final draft = baseline.original;
-    final model = draft?.model;
-    final current = pc.canvas.conditions;
-    final changes = await prepareConditionEdits(
-      context,
-      model,
-      pc.models,
-      current,
-      resources: pc.registry,
-      parameters: draft?.parameters.withLocks(pc.canvas.canvasLocks),
-    );
-    if (!mounted ||
-        changes == null ||
-        pc.busy ||
-        pc.hasJob ||
-        !baseline.current) {
-      return;
-    }
-    final editor = ref.read(canvasPromptProvider.notifier);
-    final text = editor.currentSnapshot().draft.fields.first;
-    if (changes.positiveWithTriggers(text) case final positive?) {
-      final next = editor.checkPromptsEdit(positive: positive).draft;
-      if (next == null) {
-        AppToast.warning(context, context.l10n.studio_protected);
-        return;
-      }
-      editor.commit(next);
-    }
-    if (changes.parameters case final parameters?) {
-      pc.canvas.applyParameters(draft!, parameters);
-    }
-    pc.canvas.editConditions(changes.conditions);
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -503,7 +357,7 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
         : null;
     final conditions = pc.canvas.conditions;
     final composition = draft?.model.composition;
-    final editing = !pc.busy && !pc.hasJob;
+    final editing = !pc.busy && !pc.hasJob && !pc.restoringConnection;
     final showConditions =
         draft?.model.canvas?.operation != 'upscale' &&
         (composition != null || !conditions.isEmpty);
@@ -513,24 +367,79 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
     final missingReceiptMedia =
         (pc.canvas.receiptOperation == 'inpaint' && p.maskImage == null) ||
         (pc.canvas.receiptOperation == 'img2img' && source == null);
+    final imageCount =
+        conditions.references.length +
+        (p.sourceImage == null ? 0 : 1) +
+        (p.maskImage == null ? 0 : 1);
+    final activeLoras = pc.canvas.selectedLoras.where((item) => item.enabled);
+    final images = CreationShortcut(
+      key: const ValueKey('canvas-quick-images'),
+      label: '${l.canvasQuick_images} · $imageCount',
+      icon: const Icon(Icons.image_outlined, size: 20),
+      onPressed: editing ? () => showNormalCanvasImages(context, ref) : null,
+    );
+    final loras = CreationShortcut(
+      key: const ValueKey('canvas-quick-loras'),
+      label: 'LoRA · ${activeLoras.length}',
+      icon: const Icon(Icons.layers_outlined, size: 20),
+      onPressed:
+          editing &&
+              (composition?.loras.isNotEmpty == true ||
+                  pc.canvas.selectedLoras.isNotEmpty)
+          ? () => openCanvasLoraPicker(
+              context,
+              pickSubject: (pickerContext) =>
+                  pickCanvasSubjectReference(pickerContext, ref),
+            )
+          : null,
+    );
+    final random = CreationShortcut(
+      key: const ValueKey('canvas-shuffle'),
+      label: l.canvasRandom_title,
+      icon: const Icon(Icons.casino_outlined, size: 20),
+      onPressed: editing && widget.showRandomTools
+          ? () => showNormalRandomPanel(context, ref)
+          : null,
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        CanvasParameters(
-          openPrecision: widget.onEditPrompt == null
-              ? null
-              : widget.openParameters,
-          onEditPrompt: widget.onEditPrompt,
-          reference: SourceImageButton(
-            count: source == null ? 0 : 1,
-            onPressed: editing && referenceCapacity(pc, workflow) > 0
-                ? reference
-                : null,
+        if (widget.onEditPrompt case final editPrompt?)
+          CanvasParameters.shortcuts(
+            busy: !editing,
+            shortcuts: [
+              images,
+              CreationShortcut(
+                key: const ValueKey('generation-collapsed-prompt-launcher'),
+                label: l.canvasQuick_tags,
+                icon: const Icon(Icons.sell_outlined, size: 20),
+                onPressed: editPrompt,
+              ),
+              loras,
+              random,
+            ],
+          )
+        else ...[
+          CanvasParameters(openPrecision: widget.openParameters),
+          Row(
+            children: [
+              Expanded(child: images),
+              Expanded(child: loras),
+              Expanded(child: random),
+              if (draft?.model.postUpscaleField != null)
+                Expanded(
+                  child: CreationShortcut(
+                    label: l.composition_postUpscale,
+                    icon: const Icon(Icons.zoom_in, size: 20),
+                    onPressed: editing
+                        ? () => openCanvasConditionOptions(context, ref)
+                        : null,
+                  ),
+                ),
+            ],
           ),
-        ),
-        if (showConditions)
-          GenerationConditionsButton(onPressed: editing ? _conditions : null),
+        ],
         if (video)
           TextButton.icon(
             onPressed: editing
@@ -546,7 +455,7 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
           const LocalCanvasResults(),
         if (conflict != null)
           Text(
-            conflict,
+            conditionFeedback(l, conflict),
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         if (missingReceiptMedia)
@@ -554,26 +463,55 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
             onPressed: editing ? pc.canvas.clearReceiptOperation : null,
             child: Text(l.composition_restoreMedia),
           ),
-        if (source != null)
-          ReferenceStrip(
-            images: [source],
-            sourceSize: DecodedImageSize.readDeclaredSize(source),
-            onReplace: (_) => reference(),
-            onRemove: (_) {
-              pc.canvas.clearReceiptOperation();
-              ref
-                  .read(imageWorkflowControllerProvider.notifier)
-                  .clearSourceImage();
-            },
-          ),
-
-        if (workflow.isInpaint && draft?.model.canvas?.operation == 'inpaint')
+        if (workflow.isInpaint &&
+            draft != null &&
+            draft.model.canvas?.operation == 'inpaint')
           TextButton(
-            onPressed: () =>
-                setState(() => draft.strictMask = !draft.strictMask),
-            child: Text(draft!.strictMask ? l.studio_strict : l.studio_blend),
+            onPressed: editing
+                ? () => setState(() => draft.strictMask = !draft.strictMask)
+                : null,
+            child: Text(draft.strictMask ? l.studio_strict : l.studio_blend),
           ),
       ],
     );
+  }
+}
+
+Future<void> openCanvasConditionOptions(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final pc = ref.read(localGenerationProvider);
+  final operations = ref.read(canvasModelOperationsProvider);
+  final baseline = operations.beginEdit();
+  final draft = baseline.original;
+  final model = draft?.model;
+  final current = pc.canvas.conditions;
+  final changes = await prepareConditionEdits(
+    context,
+    model,
+    pc.models,
+    current,
+    resources: pc.registry,
+    parameters: draft?.parameters.withLocks(pc.canvas.canvasLocks),
+  );
+  if (!context.mounted || changes == null) return;
+  final result = await operations.editConditions(
+    baseline: baseline,
+    conditions: changes.conditions,
+    suggestions: changes.suggestions,
+    replaceActiveLoras: true,
+    current: () => context.mounted,
+  );
+  if (!context.mounted) return;
+  switch (result.status) {
+    case CreationEditStatus.applied:
+      break;
+    case CreationEditStatus.locked:
+      AppToast.warning(context, context.l10n.studio_protected);
+    case CreationEditStatus.rejected:
+      AppToast.warning(context, result.localizedReason(context.l10n)!);
+    case CreationEditStatus.stale:
+      AppToast.warning(context, context.l10n.localImageUnsupportedOperation);
   }
 }

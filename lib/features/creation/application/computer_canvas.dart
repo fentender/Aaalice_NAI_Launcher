@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter/foundation.dart';
@@ -12,6 +14,8 @@ import '../../generation/providers/generation/local_workflow_draft.dart';
 import '../../library/data/services/metadata/comfy_generation_metadata.dart';
 import '../../prompt/domain/studio_draft.dart';
 import '../domain/creation_parameters.dart';
+import '../domain/creation_lora_choices.dart';
+import '../domain/lora_selection.dart';
 import 'canvas_prompt_state.dart';
 import 'image_workflow_controller.dart';
 import 'model_edit_locks.dart';
@@ -66,6 +70,7 @@ final class ComputerCanvas extends ChangeNotifier {
        _writeSelection = persistSelection;
 
   static const selectionStorageKey = 'theworld.canvasSelection';
+  static const _loraStorageKey = 'theworld.canvasLoras';
 
   final Ref _ref;
   final List<LocalImageModel> Function() _models;
@@ -82,6 +87,10 @@ final class ComputerCanvas extends ChangeNotifier {
   String? _savedSelection;
   bool _hasActivatedPairing = false;
   Future<void> _selectionWrites = Future.value();
+  Future<void> _loraWrites = Future.value();
+  Future<void>? _loadingLoras;
+  bool _lorasRestored = false;
+  LoraMemory _loras = const LoraMemory();
   final _drafts = WorkflowDraftStore();
   // 迁移旧配对记录时允许浏览缓存目录，不能以该身份提交任务。
   String get _draftPairing => _pairing() ?? 'unpaired-cache';
@@ -94,6 +103,14 @@ final class ComputerCanvas extends ChangeNotifier {
   set _canvasLocks(Set<String> value) => _current.locks = value;
   Set<String> get canvasLocks => _canvasLocks;
   LocalConditions get conditions => _current.conditions;
+  List<LoraSelection> get selectedLoras => lorasFor(selection);
+  LoraMemory get loraMemory => _loras;
+  List<LoraSelection> lorasFor(String? model) =>
+      model == null ? const [] : _loras.selections(_draftPairing, model);
+
+  LocalConditions conditionsForModel(String? model) => model == selection
+      ? conditions
+      : lorasFor(model).forConditions(conditions);
   String? get receiptOperation => _current.receiptOperation;
 
   List<LocalImageModel> get models => _models();
@@ -103,6 +120,7 @@ final class ComputerCanvas extends ChangeNotifier {
       models.where((model) => model.id == id).firstOrNull;
 
   Future<void> restoreSelection() async {
+    await restoreLoras();
     final saved = await _ref
         .read(secureStorageServiceProvider)
         .read(selectionStorageKey);
@@ -111,6 +129,47 @@ final class ComputerCanvas extends ChangeNotifier {
       if (_pairing() == null) _selection ??= saved;
       reconcileCatalog();
     }
+  }
+
+  Future<void> restoreLoras() => _lorasRestored
+      ? Future.value()
+      : _loadingLoras ??= _readLoras().whenComplete(() => _loadingLoras = null);
+
+  Future<void> _readLoras() async {
+    final value = await _ref
+        .read(secureStorageServiceProvider)
+        .read(_loraStorageKey);
+    if (!_ref.mounted) return;
+    if (value != null) {
+      _loras = LoraMemory.fromJson(jsonDecode(value) as Map);
+      _refreshLoras();
+      notifyListeners();
+    }
+    _lorasRestored = true;
+  }
+
+  Future<void> _persistLoras() {
+    if (_pairing() == null) return Future.value();
+    final payload = jsonEncode(_loras.toJson());
+    final storage = _ref.read(secureStorageServiceProvider);
+    final operation = _loraWrites.then(
+      (_) => storage.write(_loraStorageKey, payload),
+    );
+    _loraWrites = operation.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    return operation;
+  }
+
+  void _refreshLoras() {
+    _current.conditions = selectedLoras.forConditions(conditions);
+  }
+
+  Future<void> _rememberLoras(String? model, List<LoraSelection>? selections) {
+    if (model == null || selections == null) return Future.value();
+    _loras = _loras.remember(_draftPairing, model, selections);
+    return _persistLoras();
   }
 
   Future<void> _persistSelection(String selection) {
@@ -227,25 +286,55 @@ final class ComputerCanvas extends ChangeNotifier {
           );
   }
 
-  void editConditions(LocalConditions value) {
-    _current.conditions = value.frozen();
+  Future<void> editConditions(
+    LocalConditions value, {
+    List<LoraSelection>? loras,
+    bool replaceActiveLoras = true,
+    LocalWorkflowDraft? draft,
+    CreationParameters? parameters,
+    StudioDraft? prompt,
+  }) {
+    final selections =
+        loras ??
+        (replaceActiveLoras && !listEquals(value.loras, conditions.loras)
+            ? selectedLoras.replaceEnabled(value.loras)
+            : null);
+    final persistence = _rememberLoras(selection, selections);
+    _current.conditions = (selections ?? selectedLoras)
+        .forConditions(value)
+        .frozen();
+    if (parameters != null) {
+      draft!.applyParameters(parameters);
+      _canvasLocks = parameters.locks;
+    }
+    if (prompt != null) _ref.read(canvasPromptProvider.notifier).commit(prompt);
     notifyListeners();
+    return persistence;
   }
 
-  String? conditionConflict(
+  FormatException? conditionConflict(
     LocalImageModel? model,
     LocalConditions conditions, {
     bool agent = false,
-  }) =>
-      conditions.conflict(model?.composition, agent: agent) ??
-      (model == null
-          ? null
-          : upscaleConflict(
-              model,
-              conditions,
-              agent ? _definitions() : models,
-              agent: agent,
-            ));
+  }) {
+    for (final item in conditions.loras) {
+      if (LoraResourceChanged.check(item, model?.composition?.loras[item.id])
+          case final conflict?) {
+        return conflict;
+      }
+    }
+    final message =
+        conditions.conflict(model?.composition, agent: agent) ??
+        (model == null
+            ? null
+            : upscaleConflict(
+                model,
+                conditions,
+                agent ? _definitions() : models,
+                agent: agent,
+              ));
+    return message == null ? null : FormatException(message);
+  }
 
   LocalWorkflowDraft previewDraft(LocalImageModel model) => _drafts.preview(
     pairing: _draftPairing,
@@ -262,6 +351,7 @@ final class ComputerCanvas extends ChangeNotifier {
   Future<void> selectCanvas(String selection) {
     if (_selection != selection) _current.receiptOperation = null;
     _selection = selection;
+    _refreshLoras();
     notifyListeners();
     return _persistSelection(selection);
   }
@@ -275,7 +365,10 @@ final class ComputerCanvas extends ChangeNotifier {
     bool suspendSource = false,
     List<String>? outputs,
     LocalConditions? conditions,
-  }) {
+    List<LoraSelection>? loras,
+    LoraMemory? restoreMemory,
+    String? receiptOperation,
+  }) async {
     final draft = _drafts.resolve(
       pairing: _draftPairing,
       target: _canvasTarget,
@@ -289,9 +382,19 @@ final class ComputerCanvas extends ChangeNotifier {
       }
     }
     _canvasLocks = Set.unmodifiable(parameters.locks);
+    final selections =
+        loras ??
+        (conditions == null
+            ? null
+            : lorasFor(selection).replaceEnabled(conditions.loras));
+    if (restoreMemory != null) _loras = restoreMemory;
+    final persistence = restoreMemory == null
+        ? _rememberLoras(selection, selections)
+        : _persistLoras();
     _selection = selection;
-    _current.receiptOperation = null;
+    _current.receiptOperation = receiptOperation;
     if (conditions != null) _current.conditions = conditions.frozen();
+    _refreshLoras();
     if (suspendSource) {
       _ref
           .read(imageWorkflowControllerProvider.notifier)
@@ -301,7 +404,7 @@ final class ComputerCanvas extends ChangeNotifier {
       _ref.read(canvasPromptProvider.notifier).commit(prompt);
     }
     notifyListeners();
-    return _persistSelection(selection);
+    await Future.wait([persistence, _persistSelection(selection)]);
   }
 
   LocalImageModel? receiptWorkflow(LocalGenerationReceipt receipt) {
@@ -524,9 +627,14 @@ final class ComputerCanvas extends ChangeNotifier {
       draft: draft,
     );
     _current.receiptOperation = null;
+    Future<void>? loraPersistence;
     if (canvas?.operation != 'upscale') {
       _current.conditions = draft.conditions;
       _selection = canvas?.model ?? '#${model.id}';
+      loraPersistence = _rememberLoras(
+        _selection,
+        lorasFor(_selection).replaceEnabled(draft.conditions.loras),
+      );
     }
     if (receipt.composition != null && canvas != null) {
       _ref.read(imageWorkflowControllerProvider.notifier).clearSourceImage();
@@ -545,7 +653,10 @@ final class ComputerCanvas extends ChangeNotifier {
     if (canvas?.operation == 'upscale') {
       notifyListeners();
     } else {
-      await selectCanvas(canvas?.model ?? '#${model.id}');
+      await Future.wait([
+        loraPersistence!,
+        selectCanvas(canvas?.model ?? '#${model.id}'),
+      ]);
     }
   }
 
@@ -580,6 +691,7 @@ final class ComputerCanvas extends ChangeNotifier {
     if (_selection == null || _selection!.isEmpty) {
       _selection = choices.keys.first;
     }
+    _refreshLoras();
     notifyListeners();
   }
 
@@ -646,14 +758,23 @@ final class ComputerCanvas extends ChangeNotifier {
         );
     final usesSource =
         workflow.mode != ImageWorkflowMode.base || !workflow.sourceSuspended;
-    final appliedConditions =
+    final chosenConditions =
         composition ??
         (draft.model.canvas?.operation == 'upscale'
             ? const LocalConditions()
-            : conditions);
+            : conditionsForModel(selection ?? this.selection));
+    final appliedConditions = chosenConditions.loras
+        .map(LoraSelection.new)
+        .withPublishedResources(draft.model.composition)
+        .forConditions(chosenConditions);
+    if (draft.model.selectionError case final error?
+        when appliedConditions.isEmpty ||
+            draft.model.composition?.combinations.isNotEmpty != true) {
+      throw FormatException(error);
+    }
     if (conditionConflict(draft.model, appliedConditions, agent: agent)
         case final conflict?) {
-      throw FormatException(conflict);
+      throw conflict;
     }
     return draft.snapshot(
       {

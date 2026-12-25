@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -56,6 +57,7 @@ void main() {
       );
 
       expect(backend.maxActiveReads, greaterThan(1));
+      expect(backend.completed.first, isNot(refs.first.objectId));
       expect(backend.readCalls, payloads.length);
       expect(source.materializations, payloads.length);
       expect(
@@ -106,7 +108,7 @@ void main() {
   });
 
   test('one failed object prevents publishing a partial snapshot', () async {
-    final backend = _ConcurrentReadBackend();
+    final backend = CoordinatorTestBackend();
     final good = Uint8List.fromList([1]);
     final goodId = sha256.convert(good).toString();
     final missingId = sha256.convert([2]).toString();
@@ -151,6 +153,8 @@ void main() {
 }
 
 class _ConcurrentReadBackend extends CoordinatorTestBackend {
+  final _otherRead = Completer<void>();
+  final completed = <String>[];
   var activeReads = 0;
   var maxActiveReads = 0;
   var readCalls = 0;
@@ -161,8 +165,13 @@ class _ConcurrentReadBackend extends CoordinatorTestBackend {
     activeReads++;
     if (activeReads > maxActiveReads) maxActiveReads = activeReads;
     try {
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-      return await super.readObject(objectId);
+      if (readCalls == 1) {
+        await _otherRead.future.timeout(const Duration(seconds: 2));
+      }
+      final result = await super.readObject(objectId);
+      completed.add(objectId);
+      if (!_otherRead.isCompleted) _otherRead.complete();
+      return result;
     } finally {
       activeReads--;
     }

@@ -6,7 +6,13 @@ import '../providers/agent_chat_notifier.dart';
 import 'agent_chat_entry_button.dart';
 import 'agent_chat_panel.dart';
 
-export '../../../creation/agent_chat/services/creation_command.dart' show artworkTarget;
+export '../../../creation/agent_chat/services/creation_command.dart'
+    show artworkTarget;
+export 'canvas_assistant_input.dart'
+    show
+        CanvasAssistantInput,
+        attachCanvasAssistantImages,
+        hasUnsentCanvasAssistantDraft;
 
 const newImageTarget = 'generation';
 
@@ -70,11 +76,7 @@ class GeneralAssistant extends ConsumerWidget {
 }
 
 class CanvasAssistant extends ConsumerWidget {
-  const CanvasAssistant({
-    super.key,
-    required this.target,
-    required this.open,
-  });
+  const CanvasAssistant({super.key, required this.target, required this.open});
 
   final String target;
   final VoidCallback open;

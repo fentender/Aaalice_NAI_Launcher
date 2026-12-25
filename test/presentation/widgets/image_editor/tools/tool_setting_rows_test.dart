@@ -2,12 +2,63 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
+import 'package:nai_launcher/features/generation/widgets/image_editor/image_editor_workspace.dart';
 import 'package:nai_launcher/features/generation/widgets/image_editor/tools/tool_setting_rows.dart';
 
 import '../../../../helpers/text_layout_expectations.dart';
+import 'tool_panel_matrix.dart';
 
 void main() {
   const latinLabels = ['Size', 'Opacity', 'Hardness'];
+
+  testToolPanelMatrix(
+    '切换填充、模糊和仿制图章后，当前工具的设置与数值完整可达',
+    toolId: 'fill',
+    verify: (tester, scenario) async {
+      final l = scenario.l10n;
+      final workspace = tester.state<ImageEditorWorkspaceState>(
+        find.byType(ImageEditorWorkspace),
+      );
+      for (final (tool, labels, values) in [
+        ('fill', [l.editor_tolerance], ['32']),
+        ('blur', [l.editor_size, l.editor_intensity], ['30', '50%']),
+        ('clone_stamp', [l.editor_size, l.editor_opacity], ['20', '100%']),
+      ]) {
+        if (workspace.debugCurrentToolId != tool) {
+          workspace.debugSetToolById(tool);
+          await tester.pumpAndSettle();
+        }
+        final reason = '$tool $scenario';
+        expect(workspace.debugCurrentToolId, tool, reason: reason);
+        final rows = find.byType(ToolSettingRows);
+        expectPanelTextsSingleLine(
+          tester,
+          scenario,
+          within: rows,
+          labels: labels,
+          values: values,
+        );
+        final sliders = find.descendant(
+          of: rows,
+          matching: find.byType(Slider),
+        );
+        expect(sliders, findsNWidgets(labels.length), reason: reason);
+        for (final label in labels) {
+          await expectReachable(
+            tester,
+            _slider(label),
+            reason: '$label $reason',
+          );
+          expect(
+            toolSliderSemantics(label),
+            findsOne,
+            reason: '$label $reason',
+          );
+        }
+        expect(tester.takeException(), isNull, reason: reason);
+      }
+    },
+  );
 
   testWidgets('1x 标签放得下时保持 60px 标签列与 50px 数值列', (tester) async {
     const labels = ['大小', '不透明度', '硬度'];
@@ -19,9 +70,9 @@ void main() {
       rows: _sliderRows(labels, controller: controller),
     );
 
-    for (final (index, label) in labels.indexed) {
+    for (final label in labels) {
       final labelRect = tester.getRect(find.text(label));
-      final sliderRect = tester.getRect(find.byType(Slider).at(index));
+      final sliderRect = tester.getRect(_slider(label));
       expect(sliderRect.left - labelRect.left, 60, reason: label);
       expect(
         sliderRect.center.dy,
@@ -41,8 +92,7 @@ void main() {
         .getMaxIntrinsicWidth(double.infinity);
     expect(widest, greaterThan(60), reason: '测试字体下该标签应超出 1x 列宽');
     final sliderLefts = {
-      for (var i = 0; i < latinLabels.length; i++)
-        tester.getTopLeft(find.byType(Slider).at(i)).dx,
+      for (final label in latinLabels) tester.getTopLeft(_slider(label)).dx,
     };
     expect(sliderLefts, hasLength(1));
     expect(
@@ -62,10 +112,10 @@ void main() {
       rows: _sliderRows(latinLabels),
     );
 
-    for (final (index, label) in latinLabels.indexed) {
+    for (final label in latinLabels) {
       expect(
         tester.getBottomLeft(find.text(label)).dy,
-        lessThanOrEqualTo(tester.getTopLeft(find.byType(Slider).at(index)).dy),
+        lessThanOrEqualTo(tester.getTopLeft(_slider(label)).dy),
         reason: label,
       );
       expectSingleLineUntruncated(tester, find.text(label), reason: label);
@@ -308,6 +358,11 @@ void main() {
     }
   });
 }
+
+Finder _slider(String label) => find.byWidgetPredicate(
+  (widget) => widget is Slider && widget.label == label,
+  description: '滑块 $label',
+);
 
 Future<void> _pumpRows(
   WidgetTester tester, {

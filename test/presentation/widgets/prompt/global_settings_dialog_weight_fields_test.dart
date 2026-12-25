@@ -41,12 +41,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(_weights(tester), ['70', '40', '30', '20', '10']);
 
-    await tester.tap(find.byType(TextField).at(3));
+    final editing = find.byKey(const ValueKey('c'));
+    await tester.enterText(editing, '26');
     await tester.pump();
-    await tester.tap(find.byTooltip('Delete').at(1));
+    final optionToDelete = find
+        .ancestor(
+          of: find.byKey(const ValueKey('b')),
+          matching: find.byType(Row),
+        )
+        .first;
+    await tester.tap(
+      find.descendant(of: optionToDelete, matching: find.byTooltip('Delete')),
+    );
     await tester.pumpAndSettle();
 
-    expect(_weights(tester), ['70', '40', '20', '10']);
+    expect(find.byKey(const ValueKey('b')), findsNothing);
+    expect(
+      find.descendant(of: editing, matching: find.text('26')),
+      findsOneWidget,
+    );
+    expect(_weights(tester), ['70', '40', '26', '10']);
     expect(tester.takeException(), isNull);
   });
 }

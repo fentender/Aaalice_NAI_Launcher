@@ -127,7 +127,7 @@ void main() {
           find.descendant(of: target, matching: find.byTooltip('更多操作')),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('选择').last);
+        await tester.tap(find.text('选择').hitTestable());
         await tester.pumpAndSettle();
         expect(
           container.read(tagLibrarySelectionNotifierProvider).selectedIds,
@@ -154,10 +154,10 @@ void main() {
         ),
       );
 
-      final searchSurface = find.byType(InputSurfaceContainer).first;
-      final searchField = find.descendant(
-        of: searchSurface,
-        matching: find.byType(TextField),
+      final searchField = find.byType(TextField);
+      final searchSurface = find.ancestor(
+        of: searchField,
+        matching: find.byType(InputSurfaceContainer),
       );
       expect(tester.getSize(searchField).height, 48);
       expect(tester.getSize(searchSurface).height, 48);

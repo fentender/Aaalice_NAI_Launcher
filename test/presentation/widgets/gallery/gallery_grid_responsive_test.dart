@@ -30,16 +30,21 @@ void main() {
 
         await _pumpGrid(tester, columns: columns, selectedIndices: const {0});
 
-        final delegate =
-            tester.widget<GridView>(find.byType(GridView)).gridDelegate
-                as SliverGridDelegateWithFixedCrossAxisCount;
-        expect(delegate.crossAxisCount, columns);
-
-        final firstCard = tester.widget<LocalImageCard3D>(
-          find.byType(LocalImageCard3D).first,
+        final first = _cardFor('G:/gallery/image-0.png');
+        final firstCard = tester.widget<LocalImageCard3D>(first);
+        final rowStart = tester.getRect(first);
+        final rowEnd = tester.getRect(
+          _cardFor('G:/gallery/image-${columns - 1}.png'),
         );
+        final nextRow = tester.getRect(
+          _cardFor('G:/gallery/image-$columns.png'),
+        );
+        expect(rowEnd.top, rowStart.top);
+        expect(rowEnd.right, closeTo(width - 12, 0.001));
+        expect(nextRow.left, rowStart.left);
+        expect(nextRow.top, greaterThan(rowStart.bottom));
         final expectedWidth = (width - 24 - 12 * (columns - 1)) / columns;
-        expect(firstCard.width, closeTo(expectedWidth, 0.001));
+        expect(rowStart.width, closeTo(expectedWidth, 0.001));
         expect(firstCard.isSelected, isTrue);
         expect(tester.takeException(), isNull);
       },
@@ -73,11 +78,15 @@ void main() {
 
     tester.state<ScrollableState>(find.byType(Scrollable)).position.jumpTo(0);
     await tester.pump();
-    final firstCard = tester.widget<LocalImageCard3D>(
-      find.byType(LocalImageCard3D).first,
+    final first = _cardFor('G:/gallery/image-0.png');
+    expect(tester.getTopLeft(first), const Offset(12, 12));
+    expect(tester.widget<LocalImageCard3D>(first).isSelected, isTrue);
+    expect(
+      tester
+          .widget<LocalImageCard3D>(_cardFor('G:/gallery/image-1.png'))
+          .isSelected,
+      isFalse,
     );
-    expect(firstCard.record.path, 'G:/gallery/image-0.png');
-    expect(firstCard.isSelected, isTrue);
     expect(tester.takeException(), isNull);
   });
 

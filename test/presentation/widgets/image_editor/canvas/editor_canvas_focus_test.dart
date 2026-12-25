@@ -22,32 +22,43 @@ final _desktop = TargetPlatformVariant.only(TargetPlatform.windows);
 
 void main() {
   testWidgets('工具设置输入框失焦后画布快捷键仍然可用', (tester) async {
-    await pumpEditorWorkspace(tester, viewSize: const Size(1180, 760));
-    final field = find.byType(EditableText).first;
+    await pumpEditorWorkspace(
+      tester,
+      viewSize: const Size(1180, 760),
+      toolId: 'brush',
+    );
+    final field = find.descendant(
+      of: find.byWidgetPredicate(
+        (widget) => widget is Semantics && widget.properties.label == 'Size',
+      ),
+      matching: find.byType(EditableText),
+    );
     await tester.tap(field, kind: PointerDeviceKind.mouse);
     await tester.pump();
     final fieldFocus = tester.widget<EditableText>(field).focusNode;
     expect(fieldFocus.hasPrimaryFocus, isTrue);
+
+    final rotation = _canvasController(tester).rotation;
+    await _pressRotateLeft(tester);
+    expect(
+      _canvasController(tester).rotation,
+      rotation,
+      reason: '编辑画笔大小时数字键不能旋转画布',
+    );
 
     // 与桌面端点输入框外部的处理一致
     fieldFocus.unfocus();
     await tester.pump();
     await _pressRotateLeft(tester);
 
-    expect(_canvasController(tester).rotation, isNot(0));
+    expect(_canvasController(tester).rotation, isNot(rotation));
   }, variant: _desktop);
 
   testWidgets('点击画布把焦点从其他控件收回到画布', (tester) async {
     await pumpEditorWorkspace(tester, viewSize: const Size(1180, 760));
+    final fit = find.byKey(const ValueKey('editor-view-button-fitToWindow'));
     final buttonFocus = Focus.of(
-      tester.element(
-        find
-            .descendant(
-              of: find.byType(IconButton).first,
-              matching: find.byType(Icon),
-            )
-            .first,
-      ),
+      tester.element(find.descendant(of: fit, matching: find.byType(Icon))),
     );
     buttonFocus.requestFocus();
     await tester.pump();
@@ -58,6 +69,7 @@ void main() {
       kind: PointerDeviceKind.mouse,
     );
     await tester.pumpAndSettle();
+    expect(buttonFocus.hasPrimaryFocus, isFalse);
     await _pressRotateLeft(tester);
 
     expect(_canvasController(tester).rotation, isNot(0));

@@ -691,7 +691,10 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('{red hair}'),
       160,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.descendant(
+        of: find.byKey(const ValueKey('gallery-detail-info-list')),
+        matching: find.byType(Scrollable),
+      ),
     );
     expect(find.text('Empty'), findsNothing);
     await tester.tap(find.text('{red hair}'), buttons: kSecondaryMouseButton);

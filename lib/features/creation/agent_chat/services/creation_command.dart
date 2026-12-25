@@ -52,6 +52,7 @@ class CreationCommand {
     this.promptTools,
     this.scopedInstructions,
     this.allowsCanvasEnqueue = false,
+    this.canvasTools = const [],
   }) : references = List.unmodifiable(references);
 
   /// 专用操作面板只允许确认当前方案，不能改动其他画布参数。
@@ -59,6 +60,7 @@ class CreationCommand {
   final String? scopedInstructions;
   final bool allowsCanvasEnqueue;
   final List<AgentTool>? onlyTools;
+  final List<AgentTool> canvasTools;
   final List<AgentTool> Function(bool Function() available)? promptTools;
   final ModelOptions? options;
   final void Function(List<SuggestedModel>)? recommend;
@@ -114,6 +116,8 @@ class CreationCommand {
               'update_generation_target',
               'set_creation_prompt',
               'edit_creation_tags',
+              'set_canvas_loras',
+              'draw_canvas_random_tags',
             }.contains(toolName)) {
           _editScopes = {toolName};
         }
@@ -196,7 +200,10 @@ class CreationCommand {
       ok && current() ? agentToolJsonResult({'ok': true, ...context}) : stale;
 
   List<AgentTool> tools() =>
-      onlyTools ?? (fixedOperation == null ? _canvasTools() : [_submitTool()]);
+      onlyTools ??
+      (fixedOperation == null
+          ? [..._canvasTools(), ...canvasTools]
+          : [_submitTool()]);
 
   List<AgentTool> _canvasTools() => [
     DefinedAgentTool(

@@ -54,6 +54,7 @@ import '../../../../infrastructure/storage/secure_storage_service.dart';
 import '../../../../design_system/theme/core/input_surface_style.dart';
 import '../../../../design_system/theme/core/layered_surface_style.dart';
 import '../../../../shared/utils/localization_extension.dart';
+import '../../../creation/presentation/condition_feedback.dart';
 import '../../../../shared/utils/single_line_text_width.dart';
 import '../../../generation/data/models/image/image_params.dart';
 import '../../artwork_repository.dart';
@@ -771,6 +772,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         resetPanel();
         references = next.progress?.references ?? const [];
         conditions = next.conditions;
+        artworkDraft.restoreLoraMemory(next.progress);
         mask = next.progress?.mask;
         strictMask = next.progress?.strict ?? true;
         parameterEdits = next.progress?.parameters ?? const {};
@@ -821,6 +823,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
       expanded = false;
       references = const [];
       conditions = work.recordedConditions;
+      artworkDraft.restoreLoraMemory(null);
       mask = null;
       parameterEdits = const {};
       commandId++;
@@ -1552,8 +1555,10 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         : noModelRecord
         ? l.creation_noSource
         : !ready && !active
-        ? pc.canvas.conditionConflict(version.workflow, conditions) ??
-              l.studio_unavailable
+        ? switch (pc.canvas.conditionConflict(version.workflow, conditions)) {
+            final conflict? => conditionFeedback(l, conflict),
+            null => l.studio_unavailable,
+          }
         : null;
     final saved =
         !failed &&

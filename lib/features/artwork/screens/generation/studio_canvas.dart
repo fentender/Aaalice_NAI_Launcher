@@ -7,7 +7,7 @@ typedef CanvasPrompts = ({
   PromptInputController input,
   VoidCallback close,
   Widget Function(Widget child) wrapTitle,
-  Widget Function(Widget? panel, VoidCallback shuffle) workspace,
+  Widget Function(Widget? panel) workspace,
 });
 
 class _CanvasPromptState {
@@ -15,7 +15,6 @@ class _CanvasPromptState {
   List<String>? published;
   String? model;
   bool visible = false;
-  bool shuffling = false;
 }
 
 extension _CanvasEditing on _StudioEditorState {
@@ -76,35 +75,6 @@ extension _CanvasEditing on _StudioEditorState {
     return true;
   }
 
-  Future<void> shuffleCanvas() async {
-    if (canvasState.shuffling || loadingLibrary) return;
-    if (!ref.read(randomPromptToolsVisibilityProvider)) {
-      AppToast.info(context, context.l10n.randomPromptToolsHiddenHint);
-      return;
-    }
-    canvasState.shuffling = true;
-    try {
-      readCanvas();
-      final prompt = await ref
-          .read(imageGenerationNotifierProvider.notifier)
-          .generateAndApplyRandomPrompt(current: () => mounted);
-      if (mounted && prompt.isEmpty) {
-        AppToast.warning(context, context.l10n.randomManager_generationFailed);
-      }
-    } on LibraryUnavailable {
-      if (mounted) AppToast.warning(context, context.l10n.studioPicker_failed);
-    } on Exception catch (error) {
-      if (mounted) {
-        AppToast.warning(
-          context,
-          context.l10n.tagLibrary_generateFailed(error.toString()),
-        );
-      }
-    } finally {
-      canvasState.shuffling = false;
-    }
-  }
-
   Future<void> savePromptScheme() async {
     if (!flush()) return;
     final current = ref.read(generationParamsNotifierProvider);
@@ -158,7 +128,9 @@ extension _CanvasEditing on _StudioEditorState {
       context,
       PromptSchemeSource(
         draft: draft,
-        record: !isCanvas && work.image.computerReceipt == null &&
+        record:
+            !isCanvas &&
+                work.image.computerReceipt == null &&
                 work.progress?.binding?.workflow == null &&
                 work.metadata?.importableModel != null
             ? work.metadata
@@ -193,7 +165,7 @@ extension _CanvasEditing on _StudioEditorState {
     canvasState.visible = canvas.visible;
     if (!canvas.visible) {
       editingWord = null;
-      return canvas.workspace(null, shuffleCanvas);
+      return canvas.workspace(null);
     }
     if (library == null && !loadingLibrary && (opening || !libraryFailed)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -213,12 +185,10 @@ extension _CanvasEditing on _StudioEditorState {
         labels: tab == 2 ? const [] : doc.words.map((w) => w.label),
         editorLanguage: true,
         offerDictionary: tab != 2,
-        child: promptWithWordEditor(
-          overview(canvas.keyboardVisible, colors),
-        ),
+        child: promptWithWordEditor(overview(canvas.keyboardVisible, colors)),
       ),
     );
-    return canvas.workspace(panel, shuffleCanvas);
+    return canvas.workspace(panel);
   }
 
   Future<void> requestCanvasTool(String goal, List<AgentTool> tools) async {

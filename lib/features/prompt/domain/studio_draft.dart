@@ -77,6 +77,7 @@ class StudioDraft {
     this.libraryId,
     Map<int, String> groupKeys = const {},
     Set<String> groupLocks = const {},
+    Set<String> randomExcludedGroups = const {},
     Map<String, StudioLink> links = const {},
     Set<String> excluded = const {},
   }) : fields = List.unmodifiable(fields),
@@ -84,6 +85,7 @@ class StudioDraft {
        categories = Map.unmodifiable(categories),
        groupKeys = Map.unmodifiable(groupKeys),
        groupLocks = Set.unmodifiable(groupLocks),
+       randomExcludedGroups = Set.unmodifiable(randomExcludedGroups),
        links = Map.unmodifiable(links),
        excluded = Set.unmodifiable(excluded);
 
@@ -99,6 +101,9 @@ class StudioDraft {
           int.parse(e.key as String): e.value as String,
       },
       groupLocks: Set<String>.from(map['groupLocks'] as List? ?? []),
+      randomExcludedGroups: Set<String>.from(
+        map['randomExcludedGroups'] as List? ?? [],
+      ),
       links: {
         for (final e in (map['links'] as Map? ?? {}).entries)
           e.key as String: StudioLink.decode(e.value as Map),
@@ -114,6 +119,7 @@ class StudioDraft {
   final String? libraryId;
   final Map<int, String> groupKeys;
   final Set<String> groupLocks;
+  final Set<String> randomExcludedGroups;
   final Map<String, StudioLink> links;
   final Set<String> excluded;
   late final encoded = jsonEncode({
@@ -126,6 +132,8 @@ class StudioDraft {
         for (final e in groupKeys.entries) e.key.toString(): e.value,
       },
     if (groupLocks.isNotEmpty) 'groupLocks': groupLocks.toList()..sort(),
+    if (randomExcludedGroups.isNotEmpty)
+      'randomExcludedGroups': randomExcludedGroups.toList()..sort(),
     if (links.isNotEmpty)
       'links': {for (final e in links.entries) e.key: e.value.encode()},
     if (excluded.isNotEmpty) 'excluded': excluded.toList()..sort(),
@@ -155,6 +163,7 @@ class StudioDraft {
     Set<String>? locks,
     Map<String, int>? categories,
     Set<String>? groupLocks,
+    Set<String>? randomExcludedGroups,
     Map<String, StudioLink>? links,
     Set<String>? excluded,
   }) => StudioDraft(
@@ -165,6 +174,7 @@ class StudioDraft {
     libraryId: libraryId,
     groupKeys: groupKeys,
     groupLocks: groupLocks ?? this.groupLocks,
+    randomExcludedGroups: randomExcludedGroups ?? this.randomExcludedGroups,
     links: links ?? this.links,
     excluded: excluded ?? this.excluded,
   );
@@ -232,6 +242,7 @@ class StudioDraft {
       libraryId: next.id,
       groupKeys: next.keys,
       groupLocks: groupLocks,
+      randomExcludedGroups: randomExcludedGroups,
       links: links,
       excluded: excluded,
       categories: {
@@ -253,6 +264,24 @@ class StudioDraft {
       groupLocks.contains(groupKey(field, group));
   bool locked(StudioWord word) =>
       locks.contains(word.key) || groupLocked(word.field, group(word));
+
+  /// 随机勾选独立于组锁。切换词库后，同名或同位置的分组各自保存。
+  bool randomGroupEnabled(int group) =>
+      !randomExcludedGroups.contains(_randomGroupKey(group));
+
+  StudioDraft setRandomGroupEnabled(int group, bool enabled) {
+    final key = _randomGroupKey(group);
+    final excluded = {...randomExcludedGroups};
+    if (enabled) {
+      excluded.remove(key);
+    } else {
+      excluded.add(key);
+    }
+    return copy(randomExcludedGroups: excluded);
+  }
+
+  String _randomGroupKey(int group) =>
+      jsonEncode([libraryId, groupKeys[group] ?? group]);
 
   StudioDraft toggleGroup(int field, int group) {
     final key = groupKey(field, group);

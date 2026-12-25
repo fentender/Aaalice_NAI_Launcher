@@ -49,9 +49,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('cat'));
       await tester.pumpAndSettle();
-      final input = find.byType(TextField).hitTestable().first;
+      final input = find
+          .descendant(
+            of: find.byType(TagEditorCapsule),
+            matching: find.byType(TextField),
+          )
+          .hitTestable();
       final field = tester.widget<TextField>(input);
-      final groupState = tester.state(find.byType(TagEditorWeightLabel).first);
+      final groupState = tester.state(find.byType(TagEditorWeightLabel));
       final rebuilt = <int>{};
       final oldHook = debugOnRebuildDirtyWidget;
       debugOnRebuildDirtyWidget = (element, builtOnce) {
@@ -81,19 +86,13 @@ void main() {
       expect(lookup.batches, [
         ['kitten'],
       ]);
-      expect(
-        tester.state(find.byType(TagEditorWeightLabel).first),
-        same(groupState),
-      );
+      expect(tester.state(find.byType(TagEditorWeightLabel)), same(groupState));
       expect(source.text, startsWith('{kitten, dog, missing,'));
       await tester.tap(find.text('dog'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('dog'));
       await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byType(TextField).hitTestable().first,
-        'puppy',
-      );
+      await tester.enterText(input, 'puppy');
       await tester.pumpAndSettle();
       expect(source.text, startsWith('{kitten, puppy, missing,'));
       expect(tester.takeException(), isNull);

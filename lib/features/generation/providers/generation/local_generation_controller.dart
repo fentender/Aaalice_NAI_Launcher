@@ -19,6 +19,7 @@ import '../../../../infrastructure/gateway/local_composition.dart';
 import '../../../../infrastructure/gateway/local_model_resource.dart';
 import '../../../library/services/generation_history_storage_service.dart';
 import '../image_generation_provider.dart';
+import '../../../model_catalog/model_catalog.dart';
 import '../../../model_catalog/workflow_definition.dart';
 import '../../../library/data/services/metadata/unified_metadata_parser.dart';
 import 'computer_connection.dart';
@@ -169,6 +170,54 @@ class LocalGenerationController extends ChangeNotifier {
   Future<Uint8List> sample(String resource) =>
       _connection.activeCatalog!.sample(resource);
 
+  Uint8List? loraSampleSync(
+    LoraProfile profile,
+    LoraSample sample, {
+    required bool thumbnail,
+  }) => _catalogForLoraSample(profile, sample)?.loraSampleSync(
+    profile,
+    sample,
+    thumbnail: thumbnail,
+  );
+
+  Future<Uint8List> loraSample(
+    LoraProfile profile,
+    LoraSample sample, {
+    required bool thumbnail,
+  }) async {
+    final catalog = _catalogForLoraSample(profile, sample);
+    if (catalog == null) throw StateError('LoRA 样例已更新');
+    final pairing = _connection.target;
+    final bytes = await catalog.loraSample(profile, sample, thumbnail: thumbnail);
+    if (_connection.target != pairing ||
+        _catalogForLoraSample(profile, sample) == null) {
+      throw StateError('LoRA 样例已更新');
+    }
+    return bytes;
+  }
+
+  ModelCatalog? _catalogForLoraSample(LoraProfile profile, LoraSample sample) {
+    final catalog = _connection.activeCatalog;
+    final published = catalog?.registry
+        .where((resource) => resource.id == profile.resourceId)
+        .singleOrNull
+        ?.loraProfile;
+    if (published == null ||
+        published.version != profile.version ||
+        published.resourceVersion != profile.resourceVersion ||
+        !published.samples.any(
+          (current) =>
+              current.id == sample.id &&
+              current.resourceVersion == published.resourceVersion &&
+              current.resourceVersion == sample.resourceVersion &&
+              current.image == sample.image &&
+              current.thumbnail == sample.thumbnail,
+        )) {
+      return null;
+    }
+    return catalog;
+  }
+
   /// 只写打开编辑器时看到的那台电脑和那个版本。重新配对或刷新后旧草稿不得转投。
   Future<bool> syncDisplay(
     Map<String, dynamic> card,
@@ -186,6 +235,36 @@ class LocalGenerationController extends ChangeNotifier {
     _connection.patchCard(updated);
     notifyListeners();
     return true;
+  }
+
+  /// 保存编辑时的权重和展示版本，避免旧草稿或迟到响应覆盖已刷新的展厅。
+  Future<LoraProfile?> syncLoraProfile(
+    LoraProfile profile, {
+    required List<LoraSampleEdit> samples,
+  }) async {
+    LoraProfile? published() => _connection.catalog?.registry
+        .where((resource) => resource.id == profile.resourceId)
+        .singleOrNull
+        ?.loraProfile;
+
+    final api = _api;
+    final original = published();
+    if (api == null ||
+        original?.version != profile.version ||
+        original?.resourceVersion != profile.resourceVersion) {
+      return null;
+    }
+    final updated = await api.updateLoraProfile(profile, samples: samples);
+    if (!_ref.mounted || api != _api) return null;
+
+    final current = published();
+    if (current?.resourceVersion != updated.resourceVersion) return null;
+    if (current?.version == updated.version) return updated;
+    if (current?.version != original!.version) return null;
+
+    _connection.catalog = _connection.catalog!.withUpdatedLoraProfile(updated);
+    notifyListeners();
+    return updated;
   }
 
   SecureStorageService get _storage => _ref.read(secureStorageServiceProvider);
@@ -279,6 +358,8 @@ class LocalGenerationController extends ChangeNotifier {
     if (_restoring case final restoring?) await restoring;
     if (_foregroundBlocked) return;
     await _run(LocalPhase.connecting, () async {
+      await canvas.restoreLoras();
+      if (!_ref.mounted) return;
       await _connection.connect(address, code);
       _resetCatalog();
       _setPhase(LocalPhase.idle);
@@ -420,16 +501,12 @@ class LocalGenerationController extends ChangeNotifier {
         WorkflowDefinition.fromModel(current).revision != workflow.revision) {
       throw const FormatException('模型能力已变更，请刷新后重新确认');
     }
-    if (current.selectionError case final error?) {
+    if (current.selectionError case final error?
+        when conditions.isEmpty ||
+            current.composition?.combinations.isNotEmpty != true) {
       throw FormatException(error);
     }
-    _validateComposition(
-      current,
-      expected,
-      conditions,
-      catalog,
-      agent: agent,
-    );
+    _validateComposition(current, expected, conditions, catalog, agent: agent);
   }
 
   void _validateComposition(

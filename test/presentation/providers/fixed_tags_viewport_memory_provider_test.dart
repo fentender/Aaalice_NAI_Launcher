@@ -14,6 +14,7 @@ import 'package:nai_launcher/features/prompt/data/models/tag_library/tag_library
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/design_system/layouts/interaction_policy.dart';
 import 'package:nai_launcher/features/prompt/screens/generation/widgets/fixed_tags_sidebar.dart';
+import 'package:nai_launcher/features/prompt/widgets/prompt/fixed_tags_columns.dart';
 import 'package:nai_launcher/features/prompt/widgets/prompt/fixed_tags_dialog.dart';
 
 void main() {
@@ -80,7 +81,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(_browseList(tester, FixedTagPromptType.positive).offset, 600);
 
-      final positiveSearch = find.byType(TextField).first;
+      final positiveSearch = find.descendant(
+        of: find.byWidgetPredicate(
+          (widget) =>
+              widget is FixedTagColumn &&
+              widget.config.promptType == FixedTagPromptType.positive,
+        ),
+        matching: find.byType(TextField),
+      );
       await tester.enterText(positiveSearch, 'positive-1');
       await tester.pumpAndSettle();
       expect(_filteredList(tester, FixedTagPromptType.positive).offset, 0);
@@ -141,7 +149,12 @@ void main() {
         await tester.pumpAndSettle();
         _browseList(tester, FixedTagPromptType.positive).jumpTo(450);
         await tester.pump();
-        await tester.tap(find.byTooltip('关闭').last);
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const ValueKey('fixed-tags-dialog-header')),
+            matching: find.byTooltip('关闭'),
+          ),
+        );
         await tester.pumpAndSettle();
         expect(_browseListFinder(FixedTagPromptType.positive), findsNothing);
 

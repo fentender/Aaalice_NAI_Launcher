@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../cache/gallery_aspect_ratio_cache.dart';
 import '../../../artwork/screens/generation/material_actions.dart';
+import '../../../generation/providers/generation/local_generation_controller.dart';
+import '../../../model_catalog/screens/model_showroom.dart';
 import '../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../data/models/gallery/local_image_record.dart';
@@ -590,8 +592,25 @@ class LocalGalleryContentView extends ConsumerWidget {
             final record = (data as LocalImageDetailData).record;
             final metadata = await resolveLocalGalleryMetadata(record);
             if (!menuContext.mounted) return const [];
+            final computer = container.read(localGenerationProvider);
             return [
               ...creationMaterialActions(menuContext, ref, local: record),
+              if (computer.registry.any((resource) => resource.loraProfile != null))
+                ImageCardAction(
+                  id: ImageCardActionId.setLoraSample,
+                  icon: Icons.add_photo_alternate_outlined,
+                  label: menuContext.l10n.loraSample_add,
+                  invoke: () async {
+                    final receipt = await data.readGenerationReceipt(metadata);
+                    final bytes = await data.getImageBytes();
+                    if (!menuContext.mounted) return;
+                    await showLoraSampleTargets(
+                      menuContext,
+                      bytes: bytes,
+                      receipt: receipt,
+                    );
+                  },
+                ),
               if (send != null)
                 ...LocalImageContextMenu.buildActions(
                   menuContext,

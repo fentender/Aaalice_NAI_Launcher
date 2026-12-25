@@ -13,6 +13,7 @@ import '../../../../infrastructure/gateway/local_composition.dart';
 import '../../../../infrastructure/gateway/local_image_api.dart';
 import '../../../../infrastructure/gateway/local_model_resource.dart';
 import '../../../creation/domain/creation_parameters.dart';
+import '../../../creation/domain/lora_selection.dart';
 import '../../../generation/providers/generation/local_workflow_draft.dart';
 import '../../../generation/providers/generation/lora_suggestions.dart';
 import '../../../model_catalog/screens/lora_recommendations.dart';
@@ -35,18 +36,17 @@ class GenerationConditionsButton extends StatelessWidget {
 
 /// 只计算一次编辑产生的改动，由画布或作品校验目标后应用。
 final class GenerationConditionEdits {
-  const GenerationConditionEdits(this.conditions, this._suggestions);
+  const GenerationConditionEdits(this.conditions, this.suggestions, this.loras);
 
   final LocalConditions conditions;
-  final LoraSuggestions _suggestions;
-
-  CreationParameters? get parameters => _suggestions.appliedParameters;
-
-  String? positiveWithTriggers(String current) {
-    if (!_suggestions.hasTriggers) return null;
-    return _suggestions.withTriggers(current, conditions.loras);
-  }
+  final LoraSuggestions suggestions;
+  final List<LoraSelection>? loras;
 }
+
+typedef _ConditionDraft = ({
+  LocalConditions conditions,
+  List<LoraSelection>? loras,
+});
 
 Future<GenerationConditionEdits?> prepareConditionEdits(
   BuildContext context,
@@ -55,18 +55,28 @@ Future<GenerationConditionEdits?> prepareConditionEdits(
   LocalConditions current, {
   required Iterable<LocalModelResource> resources,
   required CreationParameters? parameters,
+  List<LoraSelection>? selections,
 }) async {
-  final suggestions = LoraSuggestions(resources, parameters);
-  final edited = await editConditions(
+  final suggestions = LoraSuggestions(
+    resources,
+    parameters,
+    options: model?.composition?.loras.values ?? const [],
+  );
+  final edited = await _openConditionEditor(
     context,
     model,
     catalog,
     current,
     suggestions: suggestions,
+    selections: selections,
   );
   return edited == null
       ? null
-      : GenerationConditionEdits(edited.frozen(), suggestions);
+      : GenerationConditionEdits(
+          edited.conditions.frozen(),
+          suggestions,
+          edited.loras,
+        );
 }
 
 Future<LocalConditions?> editConditions(
@@ -75,7 +85,22 @@ Future<LocalConditions?> editConditions(
   List<LocalImageModel> catalog,
   LocalConditions current, {
   LoraSuggestions? suggestions,
-}) => AdaptivePresenter.showForm<LocalConditions>(
+}) async => (await _openConditionEditor(
+  context,
+  model,
+  catalog,
+  current,
+  suggestions: suggestions,
+))?.conditions;
+
+Future<_ConditionDraft?> _openConditionEditor(
+  BuildContext context,
+  LocalImageModel? model,
+  List<LocalImageModel> catalog,
+  LocalConditions current, {
+  LoraSuggestions? suggestions,
+  List<LoraSelection>? selections,
+}) => AdaptivePresenter.showForm<_ConditionDraft>(
   context: context,
   title: context.l10n.composition_title,
   dialogWidth: 540,
@@ -84,6 +109,7 @@ Future<LocalConditions?> editConditions(
     catalog: catalog,
     initial: current,
     suggestions: suggestions,
+    selections: selections,
     scroll: scroll,
   ),
 );
@@ -94,6 +120,7 @@ class _ConditionEditor extends ConsumerStatefulWidget {
     required this.catalog,
     required this.initial,
     required this.suggestions,
+    required this.selections,
     required this.scroll,
   });
 
@@ -101,6 +128,7 @@ class _ConditionEditor extends ConsumerStatefulWidget {
   final List<LocalImageModel> catalog;
   final LocalConditions initial;
   final LoraSuggestions? suggestions;
+  final List<LoraSelection>? selections;
   final ScrollController scroll;
 
   @override
@@ -109,7 +137,13 @@ class _ConditionEditor extends ConsumerStatefulWidget {
 
 class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
   late final references = widget.initial.references.toList();
-  late final loras = widget.initial.loras.toList();
+  late final loras =
+      widget.selections?.map((item) => item.configuration).toList() ??
+      widget.initial.loras.toList();
+  late final _paused = {
+    for (final item in widget.selections ?? const <LoraSelection>[])
+      if (!item.enabled) item.id,
+  };
   final _modelStrengths = <String, TextEditingController>{};
   late String? upscaler = widget.initial.upscaler;
   late Map<String, Object?> settings = {...widget.initial.upscaleInputs};
@@ -117,7 +151,7 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
 
   LocalConditions get value => LocalConditions(
     references: List.unmodifiable(references),
-    loras: List.unmodifiable(loras),
+    loras: List.unmodifiable(loras.where((item) => !_paused.contains(item.id))),
     upscaler: upscaler,
     upscaleInputs: Map.unmodifiable(settings),
   );
@@ -175,7 +209,9 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
   List<LocalConditionOption> get _availableLoras {
     final selected = loras.map((item) => item.id).toSet();
     final hasFaceId = selected.any(
-      (id) => capability?.loras[id]?.requiredRole == 'subject',
+      (id) =>
+          !_paused.contains(id) &&
+          capability?.loras[id]?.requiredRole == 'subject',
     );
     return [
       for (final option
@@ -195,6 +231,8 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
           option.id,
           option.initial,
           option.clip ? option.initial : null,
+          resourceId: option.resourceId,
+          resourceVersion: option.resourceVersion,
         ),
       ),
     );
@@ -228,7 +266,8 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
           label: Text(l.composition_addReference),
         ),
         for (final (index, lora) in loras.indexed) _lora(index, lora),
-        if (loraChoices.isNotEmpty && loras.length < capability!.loraLimit)
+        if (loraChoices.isNotEmpty &&
+            value.loras.length < capability!.loraLimit)
           ThemedButton(
             style: ThemedButtonStyle.text,
             onPressed: () => _addLora(loraChoices),
@@ -249,7 +288,18 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
             ),
             ThemedButton(
               onPressed: _numbersComplete
-                  ? () => Navigator.pop(context, value)
+                  ? () => Navigator.pop(context, (
+                      conditions: value,
+                      loras: widget.selections == null
+                          ? null
+                          : List<LoraSelection>.unmodifiable([
+                              for (final item in loras)
+                                LoraSelection(
+                                  item,
+                                  enabled: !_paused.contains(item.id),
+                                ),
+                            ]),
+                    ))
                   : null,
               label: Text(l.common_apply),
             ),
@@ -317,14 +367,22 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
   Widget _lora(int index, LocalLora lora) {
     final l = context.l10n;
     final option = capability?.loras[lora.id];
+    final paused = _paused.contains(lora.id);
     final selection = widget.suggestions;
     final tips = selection?.forLora(lora.id);
     final controller = _modelStrengths.putIfAbsent(
       lora.id,
       () => TextEditingController(text: lora.model.toString()),
     );
-    void changeStrength(num strength) =>
-        setState(() => loras[index] = LocalLora(lora.id, strength, lora.clip));
+    void changeStrength(num strength) => setState(
+      () => loras[index] = LocalLora(
+        lora.id,
+        strength,
+        lora.clip,
+        resourceId: lora.resourceId,
+        resourceVersion: lora.resourceVersion,
+      ),
+    );
     final requirements = option == null
         ? ''
         : loraRequirements(context, option);
@@ -333,10 +391,26 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
       children: [
-        Text(
-          option?.name ?? lora.id,
-          style: Theme.of(context).textTheme.titleSmall,
-        ),
+        if (widget.selections == null)
+          Text(
+            option?.name ?? lora.id,
+            style: Theme.of(context).textTheme.titleSmall,
+          )
+        else
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(option?.name ?? lora.id),
+            subtitle: Text(paused ? l.common_disabled : l.common_enabled),
+            value: !paused,
+            onChanged: (enabled) => setState(() {
+              if (enabled) {
+                _paused.remove(lora.id);
+              } else {
+                _paused.add(lora.id);
+                selection?.remove(lora.id);
+              }
+            }),
+          ),
         if (requirements.isNotEmpty) Text(requirements),
         _strength(
           l.composition_modelStrength,
@@ -348,10 +422,16 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
         if (option?.clip == true || lora.clip != null)
           _strength(l.composition_clipStrength, lora.clip, option, (strength) {
             setState(
-              () => loras[index] = LocalLora(lora.id, lora.model, strength),
+              () => loras[index] = LocalLora(
+                lora.id,
+                lora.model,
+                strength,
+                resourceId: lora.resourceId,
+                resourceVersion: lora.resourceVersion,
+              ),
             );
           }),
-        if (selection != null && tips != null && option != null)
+        if (!paused && selection != null && tips != null && option != null)
           LoraRecommendationPanel(
             id: lora.id,
             tips: tips,
@@ -514,6 +594,7 @@ class _ConditionEditorState extends ConsumerState<_ConditionEditor> {
             onPressed: () => setState(() {
               if (items.removeAt(index) case LocalLora(:final id)) {
                 widget.suggestions?.remove(id);
+                _paused.remove(id);
                 _modelStrengths.remove(id)?.dispose();
               }
             }),

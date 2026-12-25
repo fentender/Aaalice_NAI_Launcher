@@ -20,6 +20,20 @@ class _DialogUpdateNotifier extends UpdateStateNotifier {
 }
 
 void main() {
+  List<Finder> updateActions(WidgetTester tester) {
+    final panel = find.byKey(const ValueKey('update-dialog-actions'));
+    final labels = AppLocalizations.of(tester.element(panel))!;
+    return [
+      for (final text in [
+        labels.remindMeLater,
+        labels.skipThisVersion,
+        labels.viewReleasePage,
+        labels.goToDownload,
+      ])
+        find.descendant(of: panel, matching: find.text(text)),
+    ];
+  }
+
   testWidgets('renders GitHub Flavored Markdown release notes', (tester) async {
     const asset = ReleaseAssetInfo(
       type: ReleaseAssetType.windowsPortable,
@@ -317,25 +331,23 @@ print('updated');
     await tester.tap(find.text('show'));
     await tester.pumpAndSettle();
 
-    const labels = ['4時間後に通知', 'このバージョンをスキップ', 'Release を表示', 'ダウンロードに移動'];
-    for (final label in labels) {
-      expect(find.text(label), findsOneWidget);
-      expect(find.text(label).hitTestable(), findsOneWidget);
+    final actions = updateActions(tester);
+    for (final action in actions) {
+      expect(action.hitTestable(), findsOneWidget);
     }
 
-    Rect buttonRect(String label) => tester.getRect(
+    Rect buttonRect(Finder action) => tester.getRect(
       find.ancestor(
-        of: find.text(label),
+        of: action,
         matching: find.byWidgetPredicate(
           (widget) => widget is ButtonStyleButton,
         ),
       ),
     );
 
-    final firstRowLeft = buttonRect(labels[0]);
-    final firstRowRight = buttonRect(labels[1]);
-    final secondRowLeft = buttonRect(labels[2]);
-    final secondRowRight = buttonRect(labels[3]);
+    final [firstRowLeft, firstRowRight, secondRowLeft, secondRowRight] = actions
+        .map(buttonRect)
+        .toList();
     expect(firstRowLeft.top, closeTo(firstRowRight.top, 0.1));
     expect(secondRowLeft.top, closeTo(secondRowRight.top, 0.1));
     expect(firstRowLeft.left, lessThan(firstRowRight.left));
@@ -397,14 +409,9 @@ print('updated');
     );
     await tester.pump();
 
-    final actionButtons = find.descendant(
-      of: find.byKey(const ValueKey('update-dialog-actions')),
-      matching: find.byWidgetPredicate((widget) => widget is ButtonStyleButton),
-    );
-    expect(actionButtons, findsNWidgets(4));
     final buttonRects = [
-      for (var index = 0; index < 4; index++)
-        tester.getRect(actionButtons.at(index)),
+      for (final action in updateActions(tester))
+        tester.getRect(action.hitTestable()),
     ];
     final rowTops = buttonRects.map((rect) => rect.top).toSet();
     expect(rowTops.length, lessThanOrEqualTo(2));
@@ -469,16 +476,10 @@ print('updated');
     );
     await tester.pump();
 
-    for (final label in [
-      'Remind Me in 4 Hours',
-      'Skip This Version',
-      'View Release',
-      'Go to Download',
-    ]) {
-      expect(find.text(label), findsOneWidget);
-      await tester.ensureVisible(find.text(label));
+    for (final action in updateActions(tester)) {
+      await tester.ensureVisible(action);
       await tester.pump();
-      expect(find.text(label).hitTestable(), findsOneWidget);
+      expect(action.hitTestable(), findsOneWidget);
     }
     expect(tester.takeException(), isNull);
   });

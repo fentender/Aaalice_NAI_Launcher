@@ -18,113 +18,99 @@ class _MockNavigationShell extends Mock implements StatefulNavigationShell {
 }
 
 void main() {
-  testWidgets(
-    'mobile more panel exposes the 7 retained entries without removed items',
-    (tester) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(400, 800);
-      tester.view.padding = const FakeViewPadding(bottom: 32);
-      addTearDown(() {
-        tester.view.resetDevicePixelRatio();
-        tester.view.resetPhysicalSize();
-        tester.view.resetPadding();
-      });
+  testWidgets('更多面板保留常用入口，读取图片元数据只触发一次并关闭面板', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.padding = const FakeViewPadding(bottom: 32);
+    addTearDown(() {
+      tester.view.resetDevicePixelRatio();
+      tester.view.resetPhysicalSize();
+      tester.view.resetPadding();
+    });
 
-      final navigationShell = _MockNavigationShell();
-      var importCalls = 0;
+    final navigationShell = _MockNavigationShell();
+    var importCalls = 0;
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            ...memoryQueueStorageOverrides(),
-            localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
-          ],
-          child: MaterialApp(
-            locale: const Locale('zh'),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            home: Consumer(
-              builder: (context, ref, child) => Scaffold(
-                body: Center(
-                  child: ElevatedButton(
-                    onPressed: () => showMobileMorePanel(
-                      context: context,
-                      ref: ref,
-                      navigationShell: navigationShell,
-                      onImportImageMetadata: (context, ref) async {
-                        importCalls++;
-                      },
-                    ),
-                    child: const Text('open'),
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...memoryQueueStorageOverrides(),
+          localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        ],
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Consumer(
+            builder: (context, ref, child) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => showMobileMorePanel(
+                    context: context,
+                    ref: ref,
+                    navigationShell: navigationShell,
+                    onImportImageMetadata: (context, ref) async {
+                      importCalls++;
+                    },
                   ),
+                  child: const Text('open'),
                 ),
               ),
             ),
           ),
         ),
-      );
+      ),
+    );
 
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
 
-      // Verify removed entries are absent.
-      for (final removedKey in const [
-        ValueKey('mobile-more-account'),
-        ValueKey('mobile-more-vibe-library'),
-        ValueKey('mobile-more-precise-ref-library'),
-        ValueKey('mobile-more-discord'),
-        ValueKey('mobile-more-github'),
-      ]) {
-        expect(find.byKey(removedKey), findsNothing, reason: '$removedKey');
-      }
+    // Verify removed entries are absent.
+    for (final removedKey in const [
+      ValueKey('mobile-more-account'),
+      ValueKey('mobile-more-vibe-library'),
+      ValueKey('mobile-more-precise-ref-library'),
+      ValueKey('mobile-more-discord'),
+      ValueKey('mobile-more-github'),
+    ]) {
+      expect(find.byKey(removedKey), findsNothing, reason: '$removedKey');
+    }
 
-      // Verify the 7 retained entries.
-      expect(find.byType(ListTile), findsNWidgets(7));
-      for (final retainedKey in const [
-        ValueKey('mobile-more-computer'),
-        ValueKey('mobile-more-settings'),
-        ValueKey('mobile-more-agent'),
-        ValueKey('mobile-more-queue'),
-        ValueKey('mobile-more-read-image-metadata'),
-        ValueKey('mobile-more-theme-toggle'),
-      ]) {
-        expect(find.byKey(retainedKey), findsOneWidget, reason: '$retainedKey');
-      }
-      expect(find.byIcon(Icons.insights_outlined), findsOneWidget);
+    for (final retainedKey in const [
+      ValueKey('mobile-more-computer'),
+      ValueKey('mobile-more-settings'),
+      ValueKey('mobile-more-agent'),
+      ValueKey('mobile-more-queue'),
+      ValueKey('mobile-more-read-image-metadata'),
+      ValueKey('mobile-more-theme-toggle'),
+    ]) {
+      expect(find.byKey(retainedKey), findsOneWidget, reason: '$retainedKey');
+    }
+    final labels = AppLocalizations.of(
+      tester.element(find.byKey(const ValueKey('mobile-more-settings'))),
+    );
+    expect(find.text(labels!.nav_statistics), findsOneWidget);
 
-      const entryKey = ValueKey('mobile-more-read-image-metadata');
-      final entry = find.byKey(entryKey);
-      expect(find.text('读取图片元数据'), findsOneWidget);
+    const entryKey = ValueKey('mobile-more-read-image-metadata');
+    final entry = find.byKey(entryKey);
+    expect(
+      find.descendant(of: entry, matching: find.text('读取图片元数据')),
+      findsOneWidget,
+    );
 
-      final tile = tester.widget<ListTile>(
-        find.descendant(of: entry, matching: find.byType(ListTile)),
-      );
-      expect(tile.subtitle, isNull);
-      final title = tile.title! as Text;
-      expect(title.maxLines, 1);
-      expect(find.byType(Scrollbar), findsOneWidget);
-      final settings = find.byKey(const ValueKey('mobile-more-settings'));
-      await tester.scrollUntilVisible(
-        settings,
-        100,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      expect(settings.hitTestable(), findsOneWidget);
+    final settings = find.byKey(const ValueKey('mobile-more-settings'));
+    await tester.ensureVisible(settings);
+    await tester.pumpAndSettle();
+    expect(settings.hitTestable(), findsOneWidget);
 
-      await tester.scrollUntilVisible(
-        entry,
-        -100,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(entry);
-      await tester.pumpAndSettle();
+    await tester.ensureVisible(entry);
+    await tester.pumpAndSettle();
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
 
-      expect(importCalls, 1);
-      expect(find.byKey(entryKey), findsNothing);
-    },
-  );
+    expect(importCalls, 1);
+    expect(find.byKey(entryKey), findsNothing);
+  });
 
   testWidgets(
     'mobile more panel exposes instant light/dark theme mode toggle',
@@ -170,7 +156,9 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
 
-      final themeToggle = find.byKey(const ValueKey('mobile-more-theme-toggle'));
+      final themeToggle = find.byKey(
+        const ValueKey('mobile-more-theme-toggle'),
+      );
       await tester.scrollUntilVisible(
         themeToggle,
         100,

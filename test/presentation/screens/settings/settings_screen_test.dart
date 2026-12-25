@@ -25,6 +25,7 @@ import 'package:nai_launcher/desktop/presentation/widgets/common/desktop_window_
 import 'package:window_manager/window_manager.dart';
 
 import '../../../helpers/adaptive_panel_expectations.dart';
+import '../../../helpers/agent_provider_wait.dart';
 
 class _NoopDesktopWindowController implements DesktopWindowController {
   @override
@@ -76,11 +77,22 @@ class _MemoryLocalStorage extends LocalStorageService {
 }
 
 class _MemorySecureStorage extends SecureStorageService {
+  final keys = <String, String>{};
+
+  @override
+  Future<void> savePromptAssistantApiKey(
+    String providerId,
+    String apiKey,
+  ) async {
+    keys[providerId] = apiKey;
+  }
+
   @override
   Future<String?> getAgentWebAccessExaApiKey() async => null;
 
   @override
-  Future<String?> getPromptAssistantApiKey(String providerId) async => null;
+  Future<String?> getPromptAssistantApiKey(String providerId) async =>
+      keys[providerId];
 }
 
 class _EmptySkillCatalogService extends SkillCatalogService {
@@ -332,13 +344,12 @@ void main() {
     tester.view.physicalSize = const Size(390, 700);
     addTearDown(tester.view.reset);
 
+    final secure = _MemorySecureStorage();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           localStorageServiceProvider.overrideWithValue(storage),
-          secureStorageServiceProvider.overrideWithValue(
-            _MemorySecureStorage(),
-          ),
+          secureStorageServiceProvider.overrideWithValue(secure),
           agentSettingsProvider.overrideWith(
             () => AgentSettingsNotifier(
               supportDirectory: Directory.systemTemp,
@@ -423,13 +434,26 @@ void main() {
 
     tester.view.viewInsets = const FakeViewPadding();
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, 'test-key');
+    final apiKey = find.byKey(const ValueKey('provider-form-api-key'));
+    await tester.scrollUntilVisible(
+      apiKey,
+      160,
+      scrollable: find.descendant(
+        of: dialog,
+        matching: find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        ),
+      ),
+    );
+    await tester.enterText(apiKey, 'test-key');
+    await tester.pumpAndSettle();
     await tester.tap(find.text('保存'));
     await tester.pump();
     expect(tester.takeException(), isNull);
     await tester.pumpAndSettle();
 
     // 窄屏保存后直接进入新服务商的详情页，预设默认模型已加入。
+    expect(secure.keys.values, ['test-key']);
     expect(find.byType(ProviderDetailPage), findsOneWidget);
     expect(
       find.byKey(const ValueKey('model-services-model-gpt-4.1-mini')),
@@ -490,9 +514,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          localStorageServiceProvider.overrideWithValue(storage),
-        ],
+        overrides: [localStorageServiceProvider.overrideWithValue(storage)],
         child: const MaterialApp(
           locale: Locale('zh'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -627,14 +649,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    await tester.runAsync(() async {
-      container.read(agentSettingsProvider);
-      for (var attempt = 0; attempt < 100; attempt++) {
-        if (container.read(agentSettingsProvider).initialized) return;
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
-      fail('Agent settings did not initialize.');
-    });
+    await tester.runAsync(() => waitForAgentSettings(container));
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -738,14 +753,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    await tester.runAsync(() async {
-      container.read(agentSettingsProvider);
-      for (var attempt = 0; attempt < 100; attempt++) {
-        if (container.read(agentSettingsProvider).initialized) return;
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
-      fail('Agent settings did not initialize.');
-    });
+    await tester.runAsync(() => waitForAgentSettings(container));
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -900,14 +908,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    await tester.runAsync(() async {
-      container.read(agentSettingsProvider);
-      for (var attempt = 0; attempt < 100; attempt++) {
-        if (container.read(agentSettingsProvider).initialized) return;
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
-      fail('Agent settings did not initialize.');
-    });
+    await tester.runAsync(() => waitForAgentSettings(container));
     final router = GoRouter(
       initialLocation: '/settings?section=agent',
       routes: [

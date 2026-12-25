@@ -353,13 +353,10 @@
   "workspace_create": "創作",
   "workspace_recent": "最近生成",
   "workspace_askMask": "描述選區的修改內容…",
-  "creation_newHint": "告訴 AI 你想畫什麼…",
   "creation_generateCount": "生成 {count} 張",
   "creation_saveImage": "入庫",
   "creation_customSize": "自訂尺寸",
   "creation_precision": "精調",
-  "creation_chatHint": "想畫什麼，或是想怎麼改？",
-  "creation_generationSettings": "生成設定",
   "creation_autoSave": "自動入庫",
   "creation_batchOverview": "總覽",
   "creation_randomSeed": "每次隨機",
@@ -7211,5 +7208,72 @@
   "settings_lightTheme": "淺色主題",
   "settings_darkTheme": "深色主題",
   "settings_selectLightTheme": "選擇淺色主題",
-  "settings_selectDarkTheme": "選擇深色主題"
+  "settings_selectDarkTheme": "選擇深色主題",
+  "canvasQuick_images": "圖片",
+  "canvasQuick_tags": "標籤",
+  "canvasQuick_unsentMessage": "尚未傳送的內容不會用於這次生成。",
+  "canvasImage_assistant": "傳給 AI",
+  "canvasImage_assistantDescription": "用於對話中的圖片理解與分析。",
+  "canvasImage_generation": "用於生成",
+  "canvasImage_unsupported": "目前模型沒有可用的圖片輸入。",
+  "canvasImage_source": "原圖",
+  "canvasImage_style": "畫風參考",
+  "canvasImage_character": "人物參考",
+  "canvasImage_composition": "構圖參考",
+  "canvasImage_localEdit": "局部修改",
+  "canvasImage_select": "選擇圖片",
+  "canvasImage_selectMask": "選擇遮罩",
+  "canvasImage_maskHint": "局部修改需要一張圖片及其遮罩。",
+  "canvasRandom_title": "隨機標籤",
+  "canvasRandom_library": "目前詞庫",
+  "canvasRandom_redraw": "重新隨機",
+  "canvasRandom_locked": "已鎖定",
+  "canvasRandom_auto": "每次生成時自動隨機",
+  "canvasRandom_undo": "復原上次隨機",
+  "canvasRandom_noDraw": "沒有抽到可用標籤。",
+  "canvasAssistant_hint": "想畫什麼，或想怎麼改？",
+  "canvasAssistant_showChanges": "查看修改",
+  "canvasAssistant_undo": "復原",
+  "canvasAssistant_openConversation": "展開對話",
+  "canvasAssistant_undoConflict": "畫布已發生變化，無法復原這次修改。",
+  "resourceShowroom_title": "資源展廳",
+  "resourceShowroom_baseModels": "底模",
+  "resourceShowroom_lora": "LoRA",
+  "loraSearch_hint": "搜尋名稱、畫風或觸發詞",
+  "loraFilter_baseModel": "底模",
+  "loraFilter_category": "分類",
+  "loraPicker_selectedCount": "已選 {selected} 項 · 啟用 {enabled} 項",
+  "@loraPicker_selectedCount": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "enabled": {
+        "type": "int"
+      }
+    }
+  },
+  "loraPicker_addSubject": "補充人物參考圖",
+  "loraPicker_unavailable": "LoRA 無法使用",
+  "loraPicker_resourceChanged": "已選的 LoRA 有更新，請重新選擇或停用。",
+  "loraPicker_namedResourceChanged": "「{name}」有更新，請重新選擇或停用。",
+  "@loraPicker_namedResourceChanged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "loraSample_add": "新增範例圖",
+  "loraSample_manage": "管理範例圖",
+  "loraSample_sync": "同步範例圖",
+  "loraSample_manualSource": "手動新增",
+  "loraSample_generatedSource": "來自生成記錄",
+  "loraSample_conflict": "電腦上的範例圖已變更，請重新整理後再試。",
+  "loraSample_combinations": "搭配使用的 LoRA",
+  "loraSample_focus": "設定焦點",
+  "canvasImage_sourceHint": "請選擇一張原圖。",
+  "loraSample_previousWeights": "此範例來自舊版權重",
+  "loraSample_tooLarge": "單張圖片上限為 12 MiB，單次請求上限為 48 MiB。",
+  "loraSample_invalidImage": "圖片格式或範例資料無效。請使用單幀 PNG、JPEG 或 WebP。"
 }

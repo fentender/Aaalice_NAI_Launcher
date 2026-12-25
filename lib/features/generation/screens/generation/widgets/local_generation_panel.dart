@@ -123,6 +123,7 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
       listenable: _controller,
       builder: (context, _) {
         final tracking = !_ready || _controller.busy || _controller.hasJob;
+        final l = context.l10n;
         return ContentSizedAdaptiveForm(
           scrollController: widget.scroll,
           content: [
@@ -134,8 +135,10 @@ class _LocalGenerationPanelState extends ConsumerState<_LocalGenerationPanel> {
                 padding: const EdgeInsets.only(bottom: 12),
                 child: SelectableText(
                   _controller.phase == LocalPhase.offline
-                      ? context.l10n.localImage_offline
-                      : _controller.error ?? context.l10n.localImage_failed,
+                      ? l.localImage_offline
+                      : !_controller.connected
+                      ? l.localImage_invalid
+                      : _controller.error ?? l.localImage_failed,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),

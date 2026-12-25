@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:nai_launcher/app/shell/shell_panel_dismiss_scope.dart';
+import 'package:nai_launcher/app/shell/shell_panels_overlay.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
@@ -124,6 +127,63 @@ void main() {
     expect(find.text('执行进度'), findsOneWidget);
     expect(find.byKey(const Key('queue-add-current-task')), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('画布上的任务菜单先响应系统返回，再关闭队列', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final panel = ValueNotifier<ShellPanel?>(null);
+    addTearDown(panel.dispose);
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => ValueListenableBuilder(
+            valueListenable: panel,
+            builder: (_, active, _) {
+              void close() => panel.value = null;
+              return ShellPanelDismissScope(
+                activePanel: active,
+                onClose: close,
+                child: Stack(
+                  children: [
+                    Scaffold(
+                      body: TextButton(
+                        onPressed: () => panel.value = ShellPanel.queue,
+                        child: const Text('打开队列'),
+                      ),
+                    ),
+                    ShellPanelsOverlay(
+                      activePanel: active,
+                      desktop: false,
+                      onClose: close,
+                      onQueueStarted: () {},
+                      onOpenAgentSettings: () {},
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(_buildTouchQueueApp(router: router));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('打开队列'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('更多任务操作'));
+    await tester.pumpAndSettle();
+    expect(find.text('选择任务'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('选择任务'), findsNothing);
+    expect(find.byTooltip('更多任务操作').hitTestable(), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(QueueManagementPage), findsNothing);
+    expect(find.text('打开队列').hitTestable(), findsOneWidget);
   });
 
   testWidgets('触屏任务详情与显式菜单可达并执行选择、编辑和删除', (tester) async {
@@ -281,7 +341,7 @@ void main() {
   });
 }
 
-Widget _buildTouchQueueApp() {
+Widget _buildTouchQueueApp({GoRouter? router}) {
   return ProviderScope(
     overrides: [
       replicationQueueNotifierProvider.overrideWith(_TouchQueueNotifier.new),
@@ -290,14 +350,21 @@ Widget _buildTouchQueueApp() {
         _EmptyGenerationParamsNotifier.new,
       ),
     ],
-    child: const InteractionPolicyScope(
+    child: InteractionPolicyScope(
       initialPolicy: InteractionPolicy.touchFirst,
-      child: MaterialApp(
-        locale: Locale('zh'),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: QueueManagementPage(),
-      ),
+      child: router != null
+          ? MaterialApp.router(
+              routerConfig: router,
+              locale: const Locale('zh'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+            )
+          : const MaterialApp(
+              locale: Locale('zh'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              home: QueueManagementPage(),
+            ),
     ),
   );
 }

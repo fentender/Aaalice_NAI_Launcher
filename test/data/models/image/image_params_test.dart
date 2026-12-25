@@ -46,21 +46,11 @@ void main() {
     }
   });
 
-  group('ImageParams inpaint defaults', () {
-    test('inpaintStrength should default to 1.0', () {
-      const params = ImageParams();
-
-      expect(params.inpaintStrength, equals(1.0));
-      expect(params.inpaintMaskClosingIterations, equals(0));
-      expect(params.inpaintMaskExpansionIterations, equals(0));
-    });
-
-    test('copyWith should allow overriding inpaintStrength', () {
-      const params = ImageParams();
-      final updated = params.copyWith(inpaintStrength: 0.35);
-
-      expect(updated.inpaintStrength, equals(0.35));
-    });
+  test('局部重绘默认使用完整强度，不改变蒙版边界', () {
+    const params = ImageParams();
+    expect(params.inpaintStrength, 1.0);
+    expect(params.inpaintMaskClosingIterations, 0);
+    expect(params.inpaintMaskExpansionIterations, 0);
   });
 
   group('ImageParams advanced sampling options', () {

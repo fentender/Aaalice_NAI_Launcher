@@ -24,7 +24,8 @@ void main() {
 
     for (final endian in [Endian.little, Endian.big]) {
       for (final type in [3, 4]) {
-        test('patches a $endian type $type orientation in place', () {
+        final byteOrder = endian == Endian.little ? 'little' : 'big';
+        test('patches a $byteOrder-endian type $type orientation in place', () {
           final tiff = _tiff(endian: endian, orientationType: type);
 
           final upright = ExifOrientationMetadata.withUprightOrientation(tiff);

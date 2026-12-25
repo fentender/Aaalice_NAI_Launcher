@@ -60,12 +60,14 @@ void main() {
             calls.add('mainShellData');
             await mainShellData.future;
           },
-          runDeferredDataMaintenance: () async {},
+          runDeferredDataMaintenance: () async {
+            calls.add('maintenance');
+          },
         ),
       ),
     );
 
-    expect(find.byType(SplashScreen), findsOneWidget);
+    expect(_splashPainted(tester), isTrue);
     expect(find.byKey(const ValueKey('main_app')), findsNothing);
     expect(calls, ['runtimeConfiguration', 'migration']);
 
@@ -92,10 +94,14 @@ void main() {
     mainShellData.complete();
     await _pumpAsync(tester);
     expect(find.byKey(const ValueKey('main_app')), findsOneWidget);
-    expect(_splashOverlayOpacity(tester), 0);
-    expect(calls.where((call) => call == 'migration'), hasLength(1));
-    expect(calls.where((call) => call == 'database'), hasLength(1));
-    expect(calls.where((call) => call == 'criticalServices'), hasLength(1));
+    expect(_splashPainted(tester), isFalse);
+    expect(calls, [
+      'runtimeConfiguration',
+      'migration',
+      'database',
+      'criticalServices',
+      'mainShellData',
+    ]);
   });
 
   testWidgets('主应用显示后自动执行更新检测且自定义构建器不会绕过', (tester) async {
@@ -331,7 +337,7 @@ void main() {
     );
     await _pumpAsync(tester);
 
-    expect(_splashOverlayOpacity(tester), 0);
+    expect(_splashPainted(tester), isFalse);
     expect(initCount, 1);
     expect(buildCount, 1);
     expect(disposeCount, 0);
@@ -365,7 +371,7 @@ void main() {
     await _pumpAsync(tester);
 
     expect(completionSawBuiltMainApp, isTrue);
-    expect(_splashOverlayOpacity(tester), 0);
+    expect(_splashPainted(tester), isFalse);
     expect(
       find.byKey(const ValueKey('ready_action'), skipOffstage: false),
       findsOneWidget,
@@ -386,10 +392,17 @@ StartupInitializationTasks _successfulTasks() {
   );
 }
 
-double _splashOverlayOpacity(WidgetTester tester) {
-  return tester
-      .widget<Opacity>(find.byKey(const ValueKey('splash_overlay')))
-      .opacity;
+// 允许启动页卸载、移出绘制树或透明隐藏。交互是否被挡由主页点击另验。
+bool _splashPainted(WidgetTester tester) {
+  final splash = find.byType(SplashScreen);
+  if (splash.evaluate().isEmpty) return false;
+  var child = tester.renderObject<RenderObject>(splash);
+  while (child.parent != null) {
+    final parent = child.parent!;
+    if (!parent.paintsChild(child)) return false;
+    child = parent;
+  }
+  return true;
 }
 
 Widget _buildApp({

@@ -21,6 +21,8 @@ import 'package:nai_launcher/features/library/providers/online_gallery_provider.
 import 'package:nai_launcher/features/library/providers/quick_tag_cloud_gallery_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/provider_wait.dart';
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -337,12 +339,12 @@ void main() {
           .total,
       2,
     );
-    for (var attempt = 0; attempt < 20; attempt++) {
-      if (container.read(onlineGalleryNotifierProvider).posts.isNotEmpty) {
-        break;
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
+    await waitForProviderState(
+      container,
+      onlineGalleryNotifierProvider,
+      (state) => state.posts.isNotEmpty || state.error != null,
+      '启用随机模式后未返回本地收藏',
+    );
     final refreshed = container.read(onlineGalleryNotifierProvider);
     expect(refreshed.error, isNull);
     expect(refreshed.posts, isNotEmpty);
@@ -353,12 +355,13 @@ void main() {
 
     await notifier.toggleFavorite(removed);
     expect(adapter.detailCalls, 0);
-    for (var attempt = 0; attempt < 20; attempt++) {
-      if (container.read(onlineGalleryNotifierProvider).posts.length == 1) {
-        break;
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
+    await waitForProviderState(
+      container,
+      onlineGalleryNotifierProvider,
+      (state) => state.posts.length == 1 &&
+          state.posts.single.stableKey != removed.stableKey,
+      '取消收藏后仍展示已移除的图片',
+    );
 
     final state = container.read(onlineGalleryNotifierProvider);
     expect(state.posts, hasLength(1));

@@ -455,19 +455,13 @@ void main() {
           final doneMarker = File(p.join(rootDir.path, 'restarted_done.txt'));
 
           addTearDown(() async {
-            final deadline = DateTime.now().add(const Duration(seconds: 10));
-            while (!await doneMarker.exists() &&
-                DateTime.now().isBefore(deadline)) {
-              await Future<void>.delayed(const Duration(milliseconds: 100));
-            }
-            await Future<void>.delayed(const Duration(milliseconds: 200));
-            for (var attempt = 0; attempt < 10; attempt++) {
+            // 重启进程写完标记后仍可能短暂占用脚本，只在系统拒绝删除时重试。
+            for (var attempt = 0; ; attempt++) {
               try {
-                if (await rootDir.exists()) {
-                  await rootDir.delete(recursive: true);
-                }
-                break;
-              } catch (_) {
+                await rootDir.delete(recursive: true);
+                return;
+              } on FileSystemException {
+                if (attempt >= 9) rethrow;
                 await Future<void>.delayed(const Duration(milliseconds: 200));
               }
             }
@@ -505,6 +499,7 @@ void main() {
           await File(p.join(stagingDir.path, 'fake_app.cmd')).writeAsString(
             '@echo off\r\n'
             'cd /d "%TEMP%"\r\n'
+            // 更新程序要求新进程启动三秒后仍存活。
             'ping -n 6 127.0.0.1 >nul\r\n'
             'echo done>"${doneMarker.path}"\r\n',
           );
@@ -612,6 +607,13 @@ void main() {
           );
           expect(await zipFile.exists(), isFalse);
           expect(await pendingFile.exists(), isFalse);
+          final deadline = DateTime.now().add(const Duration(seconds: 10));
+          while (!await doneMarker.exists() &&
+              DateTime.now().isBefore(deadline)) {
+            await Future<void>.delayed(const Duration(milliseconds: 100));
+          }
+          expect(await doneMarker.exists(), isTrue, reason: '新版应用没有完成启动');
+          expect((await doneMarker.readAsString()).trim(), 'done');
           expect(await startedFile.exists(), isFalse);
         },
         skip: !Platform.isWindows,

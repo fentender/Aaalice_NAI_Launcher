@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../presentation/generation_lora_sample_action.dart';
 
 import '../../../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../../../shared/utils/localization_extension.dart';
@@ -86,6 +87,7 @@ class HistoryImageCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final pc = ref.watch(localGenerationProvider);
     final display = historyModelDisplayAction(context, pc, image);
+    final sample = generationLoraSampleAction(context, pc, image);
     final isFailedSnapshot = image.isFailedStreamSnapshot;
     return SelectableImageCard(
       key: ValueKey(image.id),
@@ -123,7 +125,7 @@ class HistoryImageCard extends ConsumerWidget {
       onLongPress: image.canBulkSelect ? onLongPress : onDoubleTap,
       onFullscreen: onFullscreen,
       enableContextMenu: true,
-      menuActions: [if (display != null) display],
+      menuActions: [?display, ?sample],
       hoverEffectsEnabled: hoverEffectsEnabled,
       shareWarmupEnabled: false,
       onReversePrompt: image.canUseAsGenerationInput ? onReversePrompt : null,

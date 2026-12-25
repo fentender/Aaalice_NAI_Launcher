@@ -182,65 +182,25 @@ void main() {
   });
 
   group('resolution rule', () {
-    test('a 256px thumbnail cannot measure a 1024px source', () {
-      ledger.recordToolResult(
-        's1',
-        _imageResult([r'C:\work\a.png'], width: 256, height: 256),
-      );
+    const limit = DisplayThumbnailUtils.maxDimension;
+    const path = r'C:\work\a.png';
+    for (final (width, height, source, usable) in const [
+      (256, 256, 1024, false),
+      (1024, 1024, 1024, true),
+      (1536, 1024, 2048, true),
+      (200, 200, 200, true),
+      (limit, 32, 1024, false),
+      (32, limit + 1, 4096, true),
+    ]) {
+      test('工具返回 $width×$height，原图长边 $source，允许测量 $usable', () {
+        ledger.recordToolResult(
+          's1',
+          _imageResult([path], width: width, height: height),
+        );
 
-      expect(observedPath(r'C:\work\a.png'), isFalse);
-    });
-
-    test('the source resolution itself is enough', () {
-      ledger.recordToolResult(
-        's1',
-        _imageResult([r'C:\work\a.png'], width: 1024, height: 1024),
-      );
-
-      expect(observedPath(r'C:\work\a.png'), isTrue);
-    });
-
-    test('a downscaled but above-thumbnail view is enough', () {
-      ledger.recordToolResult(
-        's1',
-        _imageResult([r'C:\work\a.png'], width: 1536, height: 1024),
-      );
-
-      expect(observedPath(r'C:\work\a.png', sourceLongSide: 2048), isTrue);
-    });
-
-    test('a thumbnail of a tiny source is the source', () {
-      ledger.recordToolResult(
-        's1',
-        _imageResult([r'C:\work\a.png'], width: 200, height: 200),
-      );
-
-      expect(observedPath(r'C:\work\a.png', sourceLongSide: 200), isTrue);
-    });
-
-    test('the decision only depends on the two long sides', () {
-      expect(
-        AgentImageObservationLedger.isUsableObservation(
-          observedLongSide: DisplayThumbnailUtils.maxDimension,
-          sourceLongSide: 1024,
-        ),
-        isFalse,
-      );
-      expect(
-        AgentImageObservationLedger.isUsableObservation(
-          observedLongSide: DisplayThumbnailUtils.maxDimension + 1,
-          sourceLongSide: 4096,
-        ),
-        isTrue,
-      );
-      expect(
-        AgentImageObservationLedger.isUsableObservation(
-          observedLongSide: 200,
-          sourceLongSide: 200,
-        ),
-        isTrue,
-      );
-    });
+        expect(observedPath(path, sourceLongSide: source), usable);
+      });
+    }
   });
 
   test('keeps the largest resolution seen for one identity', () {

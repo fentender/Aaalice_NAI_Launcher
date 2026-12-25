@@ -353,13 +353,10 @@
   "workspace_create": "Create",
   "workspace_recent": "Recent generations",
   "workspace_askMask": "Describe the change to the selection…",
-  "creation_newHint": "Tell AI what to draw…",
   "creation_generateCount": "Generate {count}",
   "creation_saveImage": "Save",
   "creation_customSize": "Custom size",
   "creation_precision": "Fine-tune",
-  "creation_chatHint": "What would you like to draw or change?",
-  "creation_generationSettings": "Generation settings",
   "creation_autoSave": "Auto-save to library",
   "creation_batchOverview": "Overview",
   "creation_randomSeed": "Random each time",
@@ -7211,5 +7208,72 @@
   "settings_lightTheme": "Light Theme",
   "settings_darkTheme": "Dark Theme",
   "settings_selectLightTheme": "Select Light Theme",
-  "settings_selectDarkTheme": "Select Dark Theme"
+  "settings_selectDarkTheme": "Select Dark Theme",
+  "canvasQuick_images": "Images",
+  "canvasQuick_tags": "Tags",
+  "canvasQuick_unsentMessage": "Unsent content won’t be used for this generation.",
+  "canvasImage_assistant": "Send to AI",
+  "canvasImage_assistantDescription": "Use these images in the conversation.",
+  "canvasImage_generation": "Use for generation",
+  "canvasImage_unsupported": "The current model has no available image input.",
+  "canvasImage_source": "Source image",
+  "canvasImage_style": "Style reference",
+  "canvasImage_character": "Character reference",
+  "canvasImage_composition": "Composition reference",
+  "canvasImage_localEdit": "Local edit",
+  "canvasImage_select": "Choose images",
+  "canvasImage_selectMask": "Choose a mask",
+  "canvasImage_maskHint": "Local editing needs one image and its mask.",
+  "canvasRandom_title": "Random tags",
+  "canvasRandom_library": "Current wordlist",
+  "canvasRandom_redraw": "Redraw",
+  "canvasRandom_locked": "Locked",
+  "canvasRandom_auto": "Randomize on each generation",
+  "canvasRandom_undo": "Undo last draw",
+  "canvasRandom_noDraw": "No eligible tags were drawn.",
+  "canvasAssistant_hint": "What would you like to draw or change?",
+  "canvasAssistant_showChanges": "View changes",
+  "canvasAssistant_undo": "Undo",
+  "canvasAssistant_openConversation": "Open conversation",
+  "canvasAssistant_undoConflict": "The canvas has changed, so this edit can’t be undone.",
+  "resourceShowroom_title": "Resource showroom",
+  "resourceShowroom_baseModels": "Base models",
+  "resourceShowroom_lora": "LoRA",
+  "loraSearch_hint": "Search by name, style, or trigger word",
+  "loraFilter_baseModel": "Base model",
+  "loraFilter_category": "Category",
+  "loraPicker_selectedCount": "{selected} selected · {enabled} enabled",
+  "loraPicker_addSubject": "Add character reference",
+  "loraPicker_unavailable": "LoRA unavailable",
+  "loraPicker_resourceChanged": "A selected LoRA has changed. Select it again or turn it off.",
+  "loraPicker_namedResourceChanged": "{name} has changed. Select it again or turn it off.",
+  "@loraPicker_namedResourceChanged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "loraSample_add": "Add sample",
+  "loraSample_manage": "Manage samples",
+  "loraSample_sync": "Sync samples",
+  "loraSample_manualSource": "Manually added",
+  "loraSample_generatedSource": "From generation history",
+  "loraSample_conflict": "Samples changed on the computer. Refresh and try again.",
+  "loraSample_combinations": "LoRAs used together",
+  "loraSample_focus": "Set focal point",
+  "@loraPicker_selectedCount": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "enabled": {
+        "type": "int"
+      }
+    }
+  },
+  "canvasImage_sourceHint": "Select one source image.",
+  "loraSample_previousWeights": "Sample from previous weights",
+  "loraSample_tooLarge": "The limit is 12 MiB per image and 48 MiB per request.",
+  "loraSample_invalidImage": "The image format or sample data is invalid. Use a single-frame PNG, JPEG, or WebP."
 }

@@ -30,8 +30,8 @@ class PromptInputCoordinator {
   final BuildContext Function() _context;
   final bool Function() _mounted;
 
-  /// 画布和桌面输入框共用导入及外部参数同步，队列运行期间保留本地草稿。
-  void listenForChanges({VoidCallback? afterImport}) {
+  /// 直接编辑文本的输入框同步外部参数，队列运行期间保留本地草稿。
+  void listenForTextChanges() {
     _ref.listen(
       generationParamsNotifierProvider.select(
         (params) =>
@@ -54,6 +54,9 @@ class PromptInputCoordinator {
         }
       },
     );
+  }
+
+  void listenForPendingPrompt({VoidCallback? afterImport}) {
     _ref.listen(hasPendingPromptProvider, (previous, next) {
       if (!next) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -174,7 +177,10 @@ class PromptInputCoordinator {
       if (applied.isEmpty && _mounted()) {
         final context = _context();
         if (context.mounted) {
-          AppToast.warning(context, context.l10n.randomManager_generationFailed);
+          AppToast.warning(
+            context,
+            context.l10n.randomManager_generationFailed,
+          );
         }
       }
     } catch (error) {

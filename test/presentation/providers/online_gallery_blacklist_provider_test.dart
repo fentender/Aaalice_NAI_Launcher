@@ -554,9 +554,9 @@ void main() {
     });
   });
 
-  test(
+  testWidgets(
     'incremental sync waits for an overlapping pull instead of dropping',
-    () async {
+    (tester) async {
       final storage = _FakeStorage();
       final api = _FakeDanbooruApiService();
       final container = createContainer(storage: storage, api: api);
@@ -570,13 +570,16 @@ void main() {
       final pullGate = Completer<List<String>>();
       api.nextFetch = pullGate;
       final pull = notifier.pullFromCloud();
-      // Let the debounce elapse: the point is that it deliberately does not
-      // settle while the pull holds the remote operation.
-      await Future<void>.delayed(const Duration(milliseconds: 600));
+      await tester.pump();
+      expect(api.nextFetch, isNull);
+      // 让本地修改的防抖期在拉取尚未返回时结束。
+      await tester.pump(const Duration(milliseconds: 600));
       expect(api.updateCalls, 0);
 
       pullGate.complete(['cloud_tag']);
+      await tester.pump();
       await pull;
+      await tester.pump(const Duration(milliseconds: 600));
       await notifier.incrementalSyncSettled;
 
       expect(api.rules, containsAll(<String>['cloud_tag', 'local_edit']));

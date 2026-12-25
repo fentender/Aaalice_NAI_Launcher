@@ -142,7 +142,7 @@ void main() {
 
     expect(flyoutLabels(tester), ['填充', '魔棒']);
     final slotRect = tester.getRect(slot);
-    final menuRect = tester.getRect(find.byType(MenuItemButton).first);
+    final menuRect = tester.getRect(find.widgetWithText(MenuItemButton, '填充'));
     expect(menuRect.left, greaterThanOrEqualTo(slotRect.right));
     expect(menuRect.top, closeTo(slotRect.top, slotRect.height / 2));
     expect(tester.takeException(), isNull);

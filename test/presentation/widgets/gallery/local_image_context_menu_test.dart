@@ -126,33 +126,31 @@ void main() {
     PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
       TargetPlatform.android,
     );
-    await tester.pumpWidget(const _MenuHarness(touch: true));
+    final actions = <LocalImageContextAction?>[];
+    await tester.pumpWidget(_MenuHarness(touch: true, onSelected: actions.add));
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
+    final menuScroll = find.descendant(
+      of: find.byType(ListView),
+      matching: find.byType(Scrollable),
+    );
     await tester.scrollUntilVisible(
       find.text('Save as scheme').hitTestable(),
       100,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: menuScroll,
     );
     await tester.pumpAndSettle();
     expect(find.text('Save as scheme').hitTestable(), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Save to photo gallery').hitTestable(),
       100,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: menuScroll,
     );
     await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<ListTile>(
-            find.ancestor(
-              of: find.text('Save to photo gallery'),
-              matching: find.byType(ListTile),
-            ),
-          )
-          .enabled,
-      isTrue,
-    );
+    await tester.tap(find.text('Save to photo gallery'));
+    await tester.pumpAndSettle();
+    expect(actions, [LocalImageContextAction.saveToSystemGallery]);
+    expect(find.text('Save to photo gallery'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

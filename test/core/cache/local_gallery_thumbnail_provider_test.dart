@@ -438,8 +438,8 @@ void main() {
         img.encodePng(img.Image(width: 32, height: 32)),
         flush: true,
       );
+      await file.setLastModified(DateTime.utc(2024, 1, 1));
       final oldStat = await file.stat();
-      await Future<void>.delayed(const Duration(milliseconds: 5));
       await file.writeAsBytes(
         img.encodePng(img.Image(width: 64, height: 32)),
         flush: true,

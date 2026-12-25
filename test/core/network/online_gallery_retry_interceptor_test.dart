@@ -1,576 +1,172 @@
-// ignore_for_file: prefer_const_constructors
-
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-
 import 'package:nai_launcher/features/library/network/online_gallery_retry_interceptor.dart';
 
-class MockDio extends Mock implements Dio {}
+class _Client extends Mock implements Dio {}
 
-class MockCancelToken extends Mock implements CancelToken {}
+/// 以拦截器完成转交或交付响应为断言时机。
+class _Outcome extends ErrorInterceptorHandler {
+  final done = Completer<Object>();
 
-class MockResponse extends Mock implements Response {}
+  @override
+  void next(DioException error) => done.complete(error);
 
-class FakeResponse extends Fake implements Response {}
-
-class MockErrorInterceptorHandler extends Mock
-    implements ErrorInterceptorHandler {}
+  @override
+  void resolve(Response<dynamic> response) => done.complete(response);
+}
 
 void main() {
-  group('OnlineGalleryRetryInterceptor', () {
-    late OnlineGalleryRetryInterceptor interceptor;
-    late List<Duration> recordedDelays;
-    late List<CancelToken?> recordedCancelTokens;
-    late DateTime mockNow;
-    late MockDio mockDio;
+  final now = DateTime.utc(2026, 1, 1);
+  late _Client client;
+  late List<Duration> delays;
+  late List<RequestOptions> requests;
+  late OnlineGalleryRetryInterceptor interceptor;
 
-    // 测试用的延迟注入函数
-    Future<void> mockDelayFn(
-      Duration duration,
-      CancelToken? cancelToken,
-    ) async {
-      recordedDelays.add(duration);
-      recordedCancelTokens.add(cancelToken);
+  setUpAll(() => registerFallbackValue(RequestOptions(path: '/fallback')));
+  setUp(() {
+    client = _Client();
+    requests = [];
+    delays = [];
+    when(() => client.fetch(any())).thenAnswer((call) async {
+      final options = call.positionalArguments.single as RequestOptions;
+      requests.add(options);
+      return Response(requestOptions: options, data: 'result');
+    });
+    interceptor = OnlineGalleryRetryInterceptor(
+      dio: client,
+      clockFn: () => now,
+      delayFn: (duration, token) async => delays.add(duration),
+    );
+  });
 
-      // 模拟短暂延迟
-      await Future.delayed(Duration(milliseconds: 1));
+  DioException failure({
+    String method = 'GET',
+    DioExceptionType type = DioExceptionType.connectionTimeout,
+    int? status,
+    String? retryAfter,
+    CancelToken? token,
+  }) {
+    final options = RequestOptions(
+      path: '/gallery',
+      method: method,
+      queryParameters: {'page': 3},
+      cancelToken: token,
+    );
+    return DioException(
+      requestOptions: options,
+      type: status == null ? type : DioExceptionType.badResponse,
+      response: status == null
+          ? null
+          : Response(
+              requestOptions: options,
+              statusCode: status,
+              headers: Headers.fromMap({
+                if (retryAfter != null) 'retry-after': [retryAfter],
+              }),
+            ),
+    );
+  }
 
-      // 检查是否被取消
-      if (cancelToken?.isCancelled == true) {
-        throw OperationCancelledError();
-      }
-    }
+  Future<Object> handle(DioException error) {
+    final outcome = _Outcome();
+    interceptor.onError(error, outcome);
+    return outcome.done.future;
+  }
 
-    // 测试用的时钟注入函数
-    DateTime mockClockFn() => mockNow;
+  Future<void> expectRetry(DioException error, {int delayMs = 500}) async {
+    final result = await handle(error);
+    expect((result as Response).data, 'result');
+    expect(delays, [Duration(milliseconds: delayMs)]);
+    final original = error.requestOptions;
+    expect(requests.single.method, original.method);
+    expect(requests.single.uri, original.uri);
+    expect(requests.single.cancelToken, same(original.cancelToken));
+  }
 
-    // 测试用的 Dio 工厂函数
-    Dio mockDioFactory() => mockDio;
+  Future<void> expectPassThrough(DioException error) async {
+    expect(await handle(error), same(error));
+    expect(delays, isEmpty);
+    verifyNever(() => client.fetch(any()));
+  }
 
-    setUpAll(() {
-      // 注册 fallback 值
-      registerFallbackValue(RequestOptions(path: '/test'));
-      registerFallbackValue(
-        DioException(
-          requestOptions: RequestOptions(path: '/test'),
-          type: DioExceptionType.connectionTimeout,
-        ),
+  test('HEAD 重试保留原请求与取消令牌', () async {
+    await expectRetry(failure(method: 'HEAD', token: CancelToken()));
+  });
+  for (final method in ['POST', 'PUT']) {
+    test('$method 连接超时也不重发', () => expectPassThrough(failure(method: method)));
+  }
+
+  for (final type in [
+    DioExceptionType.connectionTimeout,
+    DioExceptionType.sendTimeout,
+    DioExceptionType.receiveTimeout,
+    DioExceptionType.connectionError,
+  ]) {
+    test('GET 遇到 $type 可重试并交付结果', () => expectRetry(failure(type: type)));
+  }
+  for (final status in [429, 500, 502, 503, 504]) {
+    test('HTTP $status 可重试并交付结果', () => expectRetry(failure(status: status)));
+  }
+  for (final status in [400, 401, 403, 404, 409, 501]) {
+    test(
+      'HTTP $status 保留原错误且不重发',
+      () => expectPassThrough(failure(status: status)),
+    );
+  }
+  for (final type in [
+    DioExceptionType.cancel,
+    DioExceptionType.unknown,
+    DioExceptionType.badCertificate,
+    DioExceptionType.transformTimeout,
+  ]) {
+    test('$type 保留原错误且不重发', () => expectPassThrough(failure(type: type)));
+  }
+
+  test('持续超时仅重试两次，递增退避后交付最后一次错误', () async {
+    final errors = <DioException>[];
+    when(() => client.fetch(any())).thenAnswer((call) async {
+      final request = call.positionalArguments.single as RequestOptions;
+      requests.add(request);
+      final error = DioException(
+        requestOptions: request,
+        type: DioExceptionType.receiveTimeout,
       );
-      registerFallbackValue(FakeResponse());
+      errors.add(error);
+      if (errors.length > 2) throw StateError('超出重试上限');
+      throw error;
     });
+    final result = await handle(failure());
+    expect(delays, const [Duration(milliseconds: 500), Duration(seconds: 1)]);
+    expect(requests, hasLength(2));
+    expect(result, same(errors.last));
+  });
 
-    setUp(() {
-      recordedDelays = [];
-      recordedCancelTokens = [];
-      mockNow = DateTime.parse('2023-01-01T12:00:00Z');
-      mockDio = MockDio();
-
-      // Mock 成功的 fetch 调用
-      when(() => mockDio.fetch(any())).thenAnswer((_) async => FakeResponse());
-
-      interceptor = OnlineGalleryRetryInterceptor(
-        delayFn: mockDelayFn,
-        clockFn: mockClockFn,
-        dioFactory: mockDioFactory,
+  for (final entry in {
+    '30': 30000,
+    HttpDate.format(now.add(const Duration(seconds: 30))): 30000,
+    '600': 300000,
+    HttpDate.format(now.subtract(const Duration(minutes: 1))): 500,
+    'invalid': 500,
+  }.entries) {
+    test('Retry-After ${entry.key} 对应等待 ${entry.value}ms', () async {
+      await expectRetry(
+        failure(status: 429, retryAfter: entry.key),
+        delayMs: entry.value,
       );
     });
-
-    group('shouldRetry logic', () {
-      test('should retry GET requests', () async {
-        final options = RequestOptions(path: '/test', method: 'GET');
-        final err = DioException(
-          requestOptions: options,
-          type: DioExceptionType.connectionTimeout,
-        );
-
-        final handler = MockErrorInterceptorHandler();
-        when(() => handler.resolve(any())).thenReturn(null);
-
-        // 监听 onError 调用但不等待结果
-        interceptor.onError(err, handler);
-
-        // 等待延迟被记录
-        await Future.delayed(Duration(milliseconds: 50));
-
-        expect(recordedDelays, hasLength(1));
-        expect(
-          recordedDelays.first,
-          Duration(milliseconds: 500),
-        ); // 第一次重试 500ms
-      });
-
-      test('should retry HEAD requests', () async {
-        final options = RequestOptions(path: '/test', method: 'HEAD');
-        final err = DioException(
-          requestOptions: options,
-          type: DioExceptionType.receiveTimeout,
-        );
-
-        final handler = MockErrorInterceptorHandler();
-        when(() => handler.resolve(any())).thenReturn(null);
-
-        interceptor.onError(err, handler);
-        await Future.delayed(Duration(milliseconds: 50));
-
-        expect(recordedDelays, hasLength(1));
-      });
-
-      test('should not retry POST requests', () async {
-        final options = RequestOptions(path: '/test', method: 'POST');
-        final err = DioException(
-          requestOptions: options,
-          type: DioExceptionType.connectionTimeout,
-        );
-
-        final handler = MockErrorInterceptorHandler();
-        when(() => handler.next(any())).thenReturn(null);
-
-        interceptor.onError(err, handler);
-
-        await Future.delayed(Duration(milliseconds: 50));
-
-        expect(recordedDelays, isEmpty);
-        verify(() => handler.next(err)).called(1);
-      });
-
-      test('should not retry PUT requests', () async {
-        final options = RequestOptions(path: '/test', method: 'PUT');
-        final err = DioException(
-          requestOptions: options,
-          type: DioExceptionType.connectionError,
-        );
-
-        final handler = MockErrorInterceptorHandler();
-        when(() => handler.next(any())).thenReturn(null);
-
-        interceptor.onError(err, handler);
-
-        await Future.delayed(Duration(milliseconds: 50));
-
-        expect(recordedDelays, isEmpty);
-        verify(() => handler.next(err)).called(1);
-      });
-    });
-
-    group('retriable errors', () {
-      final retriableErrorTypes = [
-        DioExceptionType.connectionTimeout,
-        DioExceptionType.sendTimeout,
-        DioExceptionType.receiveTimeout,
-        DioExceptionType.connectionError,
-      ];
-
-      for (final errorType in retriableErrorTypes) {
-        test('should retry $errorType', () async {
-          final options = RequestOptions(path: '/test', method: 'GET');
-          final err = DioException(requestOptions: options, type: errorType);
-
-          final handler = MockErrorInterceptorHandler();
-          when(() => handler.resolve(any())).thenReturn(null);
-
-          interceptor.onError(err, handler);
-          await Future.delayed(Duration(milliseconds: 50));
-
-          expect(recordedDelays, hasLength(1));
-        });
-      }
-
-      test('should retry 429 Too Many Requests', () async {
-        final response = MockResponse();
-        when(() => response.statusCode).thenReturn(429);
-        when(() => response.headers).thenReturn(Headers());
-
-        final options = RequestOptions(path: '/test', method: 'GET');
-        final err = DioException(
-          requestOptions: options,
-          type: DioExceptionType.badResponse,
-          response: response,
-        );
-
-        final handler = MockErrorInterceptorHandler();
-        when(() => handler.resolve(any())).thenReturn(null);
-
-        interceptor.onError(err, handler);
-        await Future.delayed(Duration(milliseconds: 50));
-
-        expect(recordedDelays, hasLength(1));
-      });
-
-      final retriableStatusCodes = [500, 502, 503, 504];
-      for (final statusCode in retriableStatusCodes) {
-        test('should retry HTTP $statusCode', () async {
-          final response = MockResponse();
-          when(() => response.statusCode).thenReturn(statusCode);
-          when(() => response.headers).thenReturn(Headers());
-
-          final options = RequestOptions(path: '/test', method: 'GET');
-          final err = DioException(
-            requestOptions: options,
-            type: DioExceptionType.badResponse,
-            response: response,
-          );
-
-          final handler = MockErrorInterceptorHandler();
-          when(() => handler.resolve(any())).thenReturn(null);
-
-          interceptor.onError(err, handler);
-          await Future.delayed(Duration(milliseconds: 50));
-
-          expect(recordedDelays, hasLength(1));
-        });
-      }
-    });
-
-    group('non-retriable errors', () {
-      test('should not retry cancel errors', () async {
-        final options = RequestOptions(path: '/test', method: 'GET');
-        final err = DioException(
-          requestOptions: options,
-          type: DioExceptionType.cancel,
-        );
-
-        final handler = MockErrorInterceptorHandler();
-        when(() => handler.next(any())).thenReturn(null);
-
-        interceptor.onError(err, handler);
-        await Future.delayed(Duration(milliseconds: 50));
-
-        expect(recordedDelays, isEmpty);
-        verify(() => handler.next(err)).called(1);
-      });
-
-      final nonRetriableStatusCodes = [401, 403, 404, 400, 409];
-      for (final statusCode in nonRetriableStatusCodes) {
-        test('should not retry HTTP $statusCode', () async {
-          final response = MockResponse();
-          when(() => response.statusCode).thenReturn(statusCode);
-
-          final options = RequestOptions(path: '/test', method: 'GET');
-          final err = DioException(
-            requestOptions: options,
-            type: DioExceptionType.badResponse,
-            response: response,
-          );
-
-          final handler = MockErrorInterceptorHandler();
-          when(() => handler.next(any())).thenReturn(null);
-
-          interceptor.onError(err, handler);
-          await Future.delayed(Duration(milliseconds: 50));
-
-          expect(recordedDelays, isEmpty);
-          verify(() => handler.next(err)).called(1);
-        });
-      }
-
-      test('should not retry unknown errors', () async {
-        final options = RequestOptions(path: '/test', method: 'GET');
-        final err = DioException(
-          requestOptions: options,
-          type: DioExceptionType.unknown,
-        );
-
-        final handler = MockErrorInterceptorHandler();
-        when(() => handler.next(any())).thenReturn(null);
-
-        interceptor.onError(err, handler);
-        await Future.delayed(Duration(milliseconds: 50));
-
-        expect(recordedDelays, isEmpty);
-        verify(() => handler.next(err)).called(1);
-      });
-
-      test('should not retry bad certificate errors', () async {
-        final options = RequestOptions(path: '/test', method: 'GET');
-        final err = DioException(
-          requestOptions: options,
-          type: DioExceptionType.badCertificate,
-        );
-
-        final handler = MockErrorInterceptorHandler();
-        when(() => handler.next(any())).thenReturn(null);
-
-        interceptor.onError(err, handler);
-        await Future.delayed(Duration(milliseconds: 50));
-
-        expect(recordedDelays, isEmpty);
-        verify(() => handler.next(err)).called(1);
-      });
-    });
-
-    group('retry limits', () {
-      test('should not retry more than 2 times', () async {
-        final options = RequestOptions(
-          path: '/test',
-          method: 'GET',
-          extra: {'_retry_attempt_count': 2}, // 已经重试过 2 次
-        );
-        final err = DioException(
-          requestOptions: options,
-          type: DioExceptionType.connectionTimeout,
-        );
-
-        final handler = MockErrorInterceptorHandler();
-        when(() => handler.next(any())).thenReturn(null);
-
-        interceptor.onError(err, handler);
-        await Future.delayed(Duration(milliseconds: 50));
-
-        expect(recordedDelays, isEmpty);
-        verify(() => handler.next(err)).called(1);
-      });
-
-      test('should increment attempt count correctly', () async {
-        final options = RequestOptions(
-          path: '/test',
-          method: 'GET',
-          extra: {'_retry_attempt_count': 1}, // 第一次重试
-        );
-        final err = DioException(
-          requestOptions: options,
-          type: DioExceptionType.connectionTimeout,
-        );
-
-        final handler = MockErrorInterceptorHandler();
-        when(() => handler.resolve(any())).thenReturn(null);
-
-        interceptor.onError(err, handler);
-        await Future.delayed(Duration(milliseconds: 50));
-
-        expect(recordedDelays, hasLength(1));
-        expect(
-          recordedDelays.first,
-          Duration(milliseconds: 1000),
-        ); // 第二次重试 1000ms
-      });
-    });
-
-    group('Retry-After header parsing', () {
-      test('should parse Retry-After as seconds', () async {
-        final headers = Headers();
-        headers.set('retry-after', '30');
-
-        final response = MockResponse();
-        when(() => response.statusCode).thenReturn(429);
-        when(() => response.headers).thenReturn(headers);
-
-        final options = RequestOptions(path: '/test', method: 'GET');
-        final err = DioException(
-          requestOptions: options,
-          type: DioExceptionType.badResponse,
-          response: response,
-        );
-
-        final handler = MockErrorInterceptorHandler();
-        when(() => handler.resolve(any())).thenReturn(null);
-
-        interceptor.onError(err, handler);
-        await Future.delayed(Duration(milliseconds: 50));
-
-        expect(recordedDelays, hasLength(1));
-        expect(recordedDelays.first, Duration(seconds: 30));
-      });
-
-      test('should parse Retry-After as HTTP date', () async {
-        // 设置为 30 秒后的时间
-        final futureTime = mockNow.add(Duration(seconds: 30));
-        final httpDate = HttpDate.format(futureTime);
-
-        final headers = Headers();
-        headers.set('retry-after', httpDate);
-
-        final response = MockResponse();
-        when(() => response.statusCode).thenReturn(503);
-        when(() => response.headers).thenReturn(headers);
-
-        final options = RequestOptions(path: '/test', method: 'GET');
-        final err = DioException(
-          requestOptions: options,
-          type: DioExceptionType.badResponse,
-          response: response,
-        );
-
-        final handler = MockErrorInterceptorHandler();
-        when(() => handler.resolve(any())).thenReturn(null);
-
-        interceptor.onError(err, handler);
-        await Future.delayed(Duration(milliseconds: 50));
-
-        expect(recordedDelays, hasLength(1));
-        expect(recordedDelays.first.inSeconds, closeTo(30, 1));
-      });
-
-      test('should cap Retry-After at 5 minutes', () async {
-        final headers = Headers();
-        headers.set('retry-after', '600'); // 10 分钟
-
-        final response = MockResponse();
-        when(() => response.statusCode).thenReturn(429);
-        when(() => response.headers).thenReturn(headers);
-
-        final options = RequestOptions(path: '/test', method: 'GET');
-        final err = DioException(
-          requestOptions: options,
-          type: DioExceptionType.badResponse,
-          response: response,
-        );
-
-        final handler = MockErrorInterceptorHandler();
-        when(() => handler.resolve(any())).thenReturn(null);
-
-        interceptor.onError(err, handler);
-        await Future.delayed(Duration(milliseconds: 50));
-
-        expect(recordedDelays, hasLength(1));
-        expect(recordedDelays.first, Duration(minutes: 5)); // 限制为 5 分钟
-      });
-
-      test('should ignore past HTTP dates', () async {
-        // 设置为过去的时间
-        final pastTime = mockNow.subtract(Duration(seconds: 30));
-        final httpDate = HttpDate.format(pastTime);
-
-        final headers = Headers();
-        headers.set('retry-after', httpDate);
-
-        final response = MockResponse();
-        when(() => response.statusCode).thenReturn(503);
-        when(() => response.headers).thenReturn(headers);
-
-        final options = RequestOptions(path: '/test', method: 'GET');
-        final err = DioException(
-          requestOptions: options,
-          type: DioExceptionType.badResponse,
-          response: response,
-        );
-
-        final handler = MockErrorInterceptorHandler();
-        when(() => handler.resolve(any())).thenReturn(null);
-
-        interceptor.onError(err, handler);
-        await Future.delayed(Duration(milliseconds: 50));
-
-        expect(recordedDelays, hasLength(1));
-        expect(recordedDelays.first, Duration(milliseconds: 500)); // 使用默认延迟
-      });
-
-      test('should use default delay for invalid Retry-After', () async {
-        final headers = Headers();
-        headers.set('retry-after', 'invalid');
-
-        final response = MockResponse();
-        when(() => response.statusCode).thenReturn(429);
-        when(() => response.headers).thenReturn(headers);
-
-        final options = RequestOptions(path: '/test', method: 'GET');
-        final err = DioException(
-          requestOptions: options,
-          type: DioExceptionType.badResponse,
-          response: response,
-        );
-
-        final handler = MockErrorInterceptorHandler();
-        when(() => handler.resolve(any())).thenReturn(null);
-
-        interceptor.onError(err, handler);
-        await Future.delayed(Duration(milliseconds: 50));
-
-        expect(recordedDelays, hasLength(1));
-        expect(recordedDelays.first, Duration(milliseconds: 500)); // 使用默认延迟
-      });
-    });
-
-    group('cancellation handling', () {
-      test('should pass cancel token to delay function', () async {
-        final cancelToken = MockCancelToken();
-        when(() => cancelToken.isCancelled).thenReturn(false);
-
-        final options = RequestOptions(
-          path: '/test',
-          method: 'GET',
-          cancelToken: cancelToken,
-        );
-        final err = DioException(
-          requestOptions: options,
-          type: DioExceptionType.connectionTimeout,
-        );
-
-        final handler = MockErrorInterceptorHandler();
-        when(() => handler.resolve(any())).thenReturn(null);
-
-        interceptor.onError(err, handler);
-        await Future.delayed(Duration(milliseconds: 50));
-
-        expect(recordedCancelTokens, hasLength(1));
-        expect(recordedCancelTokens.first, cancelToken);
-      });
-
-      test('should handle cancellation during delay', () async {
-        final cancelToken = MockCancelToken();
-        when(() => cancelToken.isCancelled).thenReturn(true);
-
-        final options = RequestOptions(
-          path: '/test',
-          method: 'GET',
-          cancelToken: cancelToken,
-        );
-        final err = DioException(
-          requestOptions: options,
-          type: DioExceptionType.connectionTimeout,
-        );
-
-        final handler = MockErrorInterceptorHandler();
-        when(() => handler.next(any())).thenReturn(null);
-
-        interceptor.onError(err, handler);
-        await Future.delayed(Duration(milliseconds: 50));
-
-        // 应该调用 handler.next 而不是重试
-        verify(() => handler.next(err)).called(1);
-      });
-    });
-
-    group('default delay calculation', () {
-      test('should use 500ms for first retry', () async {
-        final options = RequestOptions(path: '/test', method: 'GET');
-        final err = DioException(
-          requestOptions: options,
-          type: DioExceptionType.connectionTimeout,
-        );
-
-        final handler = MockErrorInterceptorHandler();
-        when(() => handler.resolve(any())).thenReturn(null);
-
-        interceptor.onError(err, handler);
-        await Future.delayed(Duration(milliseconds: 50));
-
-        expect(recordedDelays, hasLength(1));
-        expect(recordedDelays.first, Duration(milliseconds: 500));
-      });
-
-      test('should use 1000ms for second retry', () async {
-        final options = RequestOptions(
-          path: '/test',
-          method: 'GET',
-          extra: {'_retry_attempt_count': 1},
-        );
-        final err = DioException(
-          requestOptions: options,
-          type: DioExceptionType.connectionTimeout,
-        );
-
-        final handler = MockErrorInterceptorHandler();
-        when(() => handler.resolve(any())).thenReturn(null);
-
-        interceptor.onError(err, handler);
-        await Future.delayed(Duration(milliseconds: 50));
-
-        expect(recordedDelays, hasLength(1));
-        expect(recordedDelays.first, Duration(milliseconds: 1000));
-      });
-    });
+  }
+
+  test('进入真实退避后取消，交还原错误且没有网络重发', () async {
+    interceptor = OnlineGalleryRetryInterceptor(dio: client);
+    final token = CancelToken();
+    final error = failure(token: token);
+    final pending = handle(error);
+    token.cancel();
+    expect(await pending, same(error));
+    verifyNever(() => client.fetch(any()));
   });
 }

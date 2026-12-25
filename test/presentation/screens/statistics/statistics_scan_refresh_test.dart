@@ -16,6 +16,7 @@ import 'package:nai_launcher/features/library/data/services/statistics_cache_ser
 import 'package:nai_launcher/features/library/screens/statistics/statistics_state.dart';
 
 import '../../../helpers/gallery_database_sandbox.dart';
+import '../../../helpers/provider_wait.dart';
 
 class _MockDatabaseManager extends Mock implements DatabaseManager {}
 
@@ -97,17 +98,15 @@ void main() {
       await _writePng(galleryDir, 'b.png', size: 3);
       await scanner.startScanning(galleryDir);
       expect(totalImages(), 1, reason: 'the reload waits out the debounce');
-      await _waitUntil(() => totalImages() == 2);
+      await waitForProviderState(
+        container,
+        statisticsNotifierProvider,
+        (state) => state.statistics?.totalImages == 2,
+        '可见统计页没有自动计入新扫描的图片',
+        timeout: const Duration(seconds: 10),
+      );
     },
   );
-}
-
-Future<void> _waitUntil(bool Function() condition) async {
-  final deadline = DateTime.now().add(const Duration(seconds: 10));
-  while (!condition()) {
-    if (DateTime.now().isAfter(deadline)) fail('condition not met in time');
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-  }
 }
 
 Future<void> _writePng(Directory dir, String name, {required int size}) async {

@@ -12,11 +12,13 @@ class CreationActionRow extends StatefulWidget {
     required this.onChanged,
     required this.child,
     this.busy = false,
+    this.quality,
   });
 
   final CreationParameters? parameters;
   final ValueChanged<CreationParameters> onChanged;
   final Widget child;
+  final Widget? quality;
   final bool busy;
 
   @override
@@ -65,7 +67,9 @@ class _CreationActionRowState extends State<CreationActionRow> {
     final l = context.l10n;
     final colors = Theme.of(context).colorScheme;
     final parameters = widget.parameters;
-    final rawCount = parameters?.values['batch_size'];
+    final rawCount = parameters?.fields.containsKey('batch_size') == true
+        ? parameters!.values['batch_size']
+        : null;
     final count = rawCount is int ? rawCount : null;
     final options = [
       for (final n in {1, 2, 3, 4, ?count})
@@ -128,10 +132,12 @@ class _CreationActionRowState extends State<CreationActionRow> {
         borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: SizedBox(
-          height: 48,
+          height: widget.quality == null ? 48 : 54,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (widget.quality case final quality?)
+                SizedBox(width: 72, child: quality),
               countButton,
               VerticalDivider(
                 width: 1,

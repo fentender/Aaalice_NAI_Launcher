@@ -353,13 +353,10 @@
   "workspace_create": "創作",
   "workspace_recent": "最近の生成",
   "workspace_askMask": "選択範囲の変更を入力…",
-  "creation_newHint": "AI に描きたいものを伝える…",
   "creation_generateCount": "{count} 枚生成",
   "creation_saveImage": "保存",
   "creation_customSize": "サイズ指定",
   "creation_precision": "微調整",
-  "creation_chatHint": "何を描くか、どう変えるか…",
-  "creation_generationSettings": "生成設定",
   "creation_autoSave": "ライブラリに自動保存",
   "creation_batchOverview": "一覧",
   "creation_randomSeed": "毎回ランダム",
@@ -7211,5 +7208,72 @@
   "settings_lightTheme": "ライトテーマ",
   "settings_darkTheme": "ダークテーマ",
   "settings_selectLightTheme": "ライトテーマを選択",
-  "settings_selectDarkTheme": "ダークテーマを選択"
+  "settings_selectDarkTheme": "ダークテーマを選択",
+  "canvasQuick_images": "画像",
+  "canvasQuick_tags": "タグ",
+  "canvasQuick_unsentMessage": "未送信の内容は今回の生成には使われません。",
+  "canvasImage_assistant": "AI に送信",
+  "canvasImage_assistantDescription": "会話で画像の内容を読み取り、分析します。",
+  "canvasImage_generation": "生成に使用",
+  "canvasImage_unsupported": "現在のモデルには利用できる画像入力がありません。",
+  "canvasImage_source": "元画像",
+  "canvasImage_style": "画風の参照",
+  "canvasImage_character": "キャラクターの参照",
+  "canvasImage_composition": "構図の参照",
+  "canvasImage_localEdit": "部分編集",
+  "canvasImage_select": "画像を選択",
+  "canvasImage_selectMask": "マスクを選択",
+  "canvasImage_maskHint": "部分編集には画像1枚とそのマスクが必要です。",
+  "canvasRandom_title": "タグのランダム選択",
+  "canvasRandom_library": "現在の単語リスト",
+  "canvasRandom_redraw": "引き直す",
+  "canvasRandom_locked": "ロック中",
+  "canvasRandom_auto": "生成ごとに自動でランダム選択",
+  "canvasRandom_undo": "前回の抽選を取り消す",
+  "canvasRandom_noDraw": "利用できるタグを抽選できませんでした。",
+  "canvasAssistant_hint": "何を描きたいですか？ どう変えたいですか？",
+  "canvasAssistant_showChanges": "変更を確認",
+  "canvasAssistant_undo": "取り消す",
+  "canvasAssistant_openConversation": "会話を開く",
+  "canvasAssistant_undoConflict": "キャンバスが変更されたため、この編集を取り消せません。",
+  "resourceShowroom_title": "リソース展示室",
+  "resourceShowroom_baseModels": "ベースモデル",
+  "resourceShowroom_lora": "LoRA",
+  "loraSearch_hint": "名前、画風、トリガーワードで検索",
+  "loraFilter_baseModel": "ベースモデル",
+  "loraFilter_category": "カテゴリ",
+  "loraPicker_selectedCount": "選択済み {selected} 件・有効 {enabled} 件",
+  "@loraPicker_selectedCount": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "enabled": {
+        "type": "int"
+      }
+    }
+  },
+  "loraPicker_addSubject": "キャラクター参照画像を追加",
+  "loraPicker_unavailable": "LoRA を使用できません",
+  "loraPicker_resourceChanged": "選択中の LoRA が更新されました。選び直すか、無効にしてください。",
+  "loraPicker_namedResourceChanged": "「{name}」が更新されました。選び直すか、無効にしてください。",
+  "@loraPicker_namedResourceChanged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "loraSample_add": "サンプル画像を追加",
+  "loraSample_manage": "サンプル画像を管理",
+  "loraSample_sync": "サンプル画像を同期",
+  "loraSample_manualSource": "手動で追加",
+  "loraSample_generatedSource": "生成履歴から追加",
+  "loraSample_conflict": "パソコン側のサンプル画像が変更されました。更新してから再試行してください。",
+  "loraSample_combinations": "併用した LoRA",
+  "loraSample_focus": "焦点を設定",
+  "canvasImage_sourceHint": "元画像を1枚選択してください。",
+  "loraSample_previousWeights": "このサンプルは旧バージョンの重みで生成されました",
+  "loraSample_tooLarge": "上限は画像1枚あたり12 MiB、1回のリクエストあたり48 MiBです。",
+  "loraSample_invalidImage": "画像形式またはサンプルデータが無効です。単一フレームの PNG、JPEG、WebP のいずれかを使用してください。"
 }

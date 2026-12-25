@@ -11,6 +11,25 @@ import 'package:nai_launcher/features/agent/agent_chat/services/agent_tool_regis
 import 'package:nai_launcher/features/agent/agent_chat/services/defined_agent_tool.dart';
 
 void main() {
+  test('画布 LoRA 与随机词按查询和写入的原权限裁决', () {
+    final safe = agentPermissionPolicy(safeMode: true, fullAccess: false);
+    final ask = agentPermissionPolicy(safeMode: false, fullAccess: false);
+    final list = describeAgentToolPermission('list_canvas_loras');
+    expect(list.domain, AgentPermissionDomain.generation);
+    expect(list.operation, AgentPermissionOperation.read);
+    expect(list.access(safe).$2, AgentPermissionDecision.allow);
+    for (final (name, domain) in [
+      ('set_canvas_loras', AgentPermissionDomain.generation),
+      ('draw_canvas_random_tags', AgentPermissionDomain.prompt),
+    ]) {
+      final write = describeAgentToolPermission(name);
+      expect(write.domain, domain);
+      expect(write.target, AgentToolTarget.boundCreation);
+      expect(write.operation, AgentPermissionOperation.update);
+      expect(write.access(safe).$2, AgentPermissionDecision.block);
+      expect(write.access(ask).$2, AgentPermissionDecision.ask);
+    }
+  });
   test(
     'planned approval is bound to one call and target even in full access',
     () async {
@@ -272,48 +291,95 @@ void main() {
   });
 
   group('AgentToolPermissionController billing decisions', () {
-    test(
-      'full access automatically allows an exact zero-cost submit',
-      () async {
-        AgentToolApprovalRequest? approval;
-        final controller = _controller(
-          mode: AgentAccessMode.allowWrite,
-          estimate: 0,
-          onApproval: (value) => approval = value,
-        );
-
-        final result = await controller.beforeToolCall(
-          _context('zero-cost'),
-          null,
-        );
-
-        expect(result, isNull);
-        expect(approval, isNull);
-      },
-    );
-
-    test('positive cost requires approval even with full access', () async {
-      AgentToolApprovalRequest? approval;
+    test('完全访问仅自动放行确认为零费用的请求', () async {
       final controller = _controller(
         mode: AgentAccessMode.allowWrite,
-        estimate: 4,
-        onApproval: (value) => approval = value,
+        estimate: 0,
+        onApproval: (_) => fail('零费用请求不应要求确认'),
       );
-
-      final pending = controller.beforeToolCall(_context('positive'), null);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(approval?.estimatedAnlas, 4);
-      expect(controller.resolveApproval('positive', true), isTrue);
-      expect(await pending, isNull);
+      expect(
+        await controller.beforeToolCall(_context('zero-cost'), null),
+        isNull,
+      );
+      expect(
+        controller.takeDecision('zero-cost'),
+        AgentPermissionDecision.allow,
+      );
     });
 
+    for (final (name, mode, cost, policy, threshold, accept) in [
+      (
+        '完全访问仍需确认付费',
+        AgentAccessMode.allowWrite,
+        4,
+        AgentChargeApproval.confirmEach,
+        null,
+        true,
+      ),
+      (
+        '询问模式拒绝免费写入',
+        AgentAccessMode.askBeforeWrite,
+        0,
+        AgentChargeApproval.confirmEach,
+        null,
+        false,
+      ),
+      (
+        '达到费用阈值时拒绝',
+        AgentAccessMode.allowWrite,
+        50,
+        AgentChargeApproval.confirmAtThreshold,
+        50,
+        false,
+      ),
+      (
+        '未知费用不得自动放行',
+        AgentAccessMode.allowWrite,
+        null,
+        AgentChargeApproval.confirmAtThreshold,
+        null,
+        false,
+      ),
+    ]) {
+      test(name, () async {
+        final approval = _Approval();
+        final controller = _controller(
+          mode: mode,
+          estimate: cost,
+          onApproval: approval.changed,
+          chargeApproval: policy,
+          chargeConfirmThreshold: () => threshold,
+        );
+        final pending = controller.beforeToolCall(_context('submit'), null);
+        final request = await approval.presentedBefore(pending);
+        expect(request.toolName, 'upscale_image');
+        expect(request.toolCallId, 'submit');
+        expect(request.estimatedAnlas, cost);
+        expect(controller.resolveApproval(request.responseId, accept), isTrue);
+        final result = await pending;
+        if (accept) {
+          expect(result, isNull);
+          expect(
+            controller.takeDecision('submit'),
+            AgentPermissionDecision.confirmCharge,
+          );
+        } else {
+          expect(result?.block, isTrue);
+          expect(
+            controller.takeDecision('submit'),
+            AgentPermissionDecision.block,
+          );
+        }
+        expect(approval.closed, isTrue);
+        expect(controller.resolveApproval(request.responseId, true), isFalse);
+      });
+    }
+
     test('invalid negative estimate is blocked without approval', () async {
-      AgentToolApprovalRequest? approval;
       final controller = _controller(
         mode: AgentAccessMode.allowWrite,
         estimate: -3,
-        onApproval: (value) => approval = value,
+        onApproval: (_) => fail('无效费用必须直接阻止'),
       );
 
       final result = await controller.beforeToolCall(
@@ -326,45 +392,31 @@ void main() {
         result?.reason,
         contains('cost of this call cannot be calculated'),
       );
-      expect(approval, isNull);
-    });
-
-    test('ask mode still asks for a zero-cost mutation', () async {
-      AgentToolApprovalRequest? approval;
-      final controller = _controller(
-        mode: AgentAccessMode.askBeforeWrite,
-        estimate: 0,
-        onApproval: (value) => approval = value,
+      expect(
+        controller.takeDecision('invalid-cost'),
+        AgentPermissionDecision.block,
       );
-
-      final pending = controller.beforeToolCall(_context('ask-zero'), null);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(approval?.estimatedAnlas, 0);
-      controller.resolveApproval('ask-zero', false);
-      expect((await pending)?.block, isTrue);
     });
 
     test('safe mode blocks submit without presenting approval', () async {
-      AgentToolApprovalRequest? approval;
       final controller = _controller(
         mode: AgentAccessMode.readOnly,
         estimate: 0,
-        onApproval: (value) => approval = value,
+        onApproval: (_) => fail('只读模式不得通过询问放行写入'),
       );
 
       final result = await controller.beforeToolCall(_context('blocked'), null);
 
       expect(result?.block, isTrue);
-      expect(approval, isNull);
+      expect(controller.takeDecision('blocked'), AgentPermissionDecision.block);
     });
 
     test('an explicit save path reaches the approval request', () async {
-      AgentToolApprovalRequest? approval;
+      final approval = _Approval();
       final controller = _controller(
         mode: AgentAccessMode.askBeforeWrite,
         estimate: 0,
-        onApproval: (value) => approval = value,
+        onApproval: approval.changed,
         describeFileTargets: (toolName, args) =>
             preparedFileTargets(toolName, args),
       );
@@ -373,30 +425,29 @@ void main() {
         _context('ask-save', savePath: r'D:\art\out.png'),
         null,
       );
-      await Future<void>.delayed(Duration.zero);
+      final request = await approval.presentedBefore(pending);
 
-      expect(approval?.fileTargets, [r'D:\art\out.png']);
+      expect(request.fileTargets, [r'D:\art\out.png']);
       expect(controller.resolveApproval('ask-save', true), isTrue);
       expect(await pending, isNull);
       expect(controller.takeDecision('ask-save'), AgentPermissionDecision.ask);
     });
 
     test('full access writes an explicit save path without asking', () async {
-      AgentToolApprovalRequest? approval;
       final controller = _controller(
         mode: AgentAccessMode.allowWrite,
         estimate: 0,
-        onApproval: (value) => approval = value,
-        describeFileTargets: (_, _) => const [r'D:\art\out.png'],
+        onApproval: (_) => fail('完全访问模式下免费保存不应要求确认'),
+        describeFileTargets: (toolName, args) =>
+            preparedFileTargets(toolName, args),
       );
 
       final result = await controller.beforeToolCall(
-        _context('allow-save'),
+        _context('allow-save', savePath: r'D:\art\out.png'),
         null,
       );
 
       expect(result, isNull);
-      expect(approval, isNull);
       expect(
         controller.takeDecision('allow-save'),
         AgentPermissionDecision.allow,
@@ -404,145 +455,104 @@ void main() {
     });
 
     test('autopilot submits below the threshold without approval', () async {
-      AgentToolApprovalRequest? approval;
       final controller = _controller(
         mode: AgentAccessMode.allowWrite,
         estimate: 49,
-        onApproval: (value) => approval = value,
+        onApproval: (_) => fail('低于阈值的请求不应要求确认'),
         chargeApproval: AgentChargeApproval.confirmAtThreshold,
         chargeConfirmThreshold: () => 50,
       );
 
       final pending = controller.beforeToolCall(_context('cheap'), null);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(approval, isNull);
       expect(await pending, isNull);
       expect(controller.takeDecision('cheap'), AgentPermissionDecision.allow);
     });
 
-    test('autopilot still asks at the threshold', () async {
-      AgentToolApprovalRequest? approval;
-      final controller = _controller(
-        mode: AgentAccessMode.allowWrite,
-        estimate: 50,
-        onApproval: (value) => approval = value,
-        chargeApproval: AgentChargeApproval.confirmAtThreshold,
-        chargeConfirmThreshold: () => 50,
-      );
-
-      final pending = controller.beforeToolCall(_context('costly'), null);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(approval?.estimatedAnlas, 50);
-      expect(controller.resolveApproval('costly', false), isTrue);
-      expect((await pending)?.block, isTrue);
-    });
-
-    test('autopilot reads the threshold for every call', () async {
+    test('同一会话关闭费用阈值后，下一次请求使用新策略', () async {
       int? threshold = 10;
-      final approvals = <AgentToolApprovalRequest?>[];
+      final approval = _Approval();
       final controller = _controller(
         mode: AgentAccessMode.allowWrite,
         estimate: 20,
-        onApproval: approvals.add,
+        onApproval: approval.changed,
         chargeApproval: AgentChargeApproval.confirmAtThreshold,
         chargeConfirmThreshold: () => threshold,
       );
 
-      final pending = controller.beforeToolCall(_context('first'), null);
-      await Future<void>.delayed(Duration.zero);
-      expect(approvals.single?.estimatedAnlas, 20);
-      controller.resolveApproval('first', false);
-      await pending;
+      final first = controller.beforeToolCall(_context('first'), null);
+      expect((await approval.presentedBefore(first)).estimatedAnlas, 20);
+      expect(controller.resolveApproval('first', false), isTrue);
+      expect((await first)?.block, isTrue);
 
       threshold = null;
-      final second = controller.beforeToolCall(_context('second'), null);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(approvals.whereType<AgentToolApprovalRequest>(), hasLength(1));
-      expect(await second, isNull);
+      expect(await controller.beforeToolCall(_context('second'), null), isNull);
+      expect(controller.takeDecision('second'), AgentPermissionDecision.allow);
     });
 
-    test('autopilot never treats an unknown cost as free', () async {
-      AgentToolApprovalRequest? approval;
-      final controller = _controller(
-        mode: AgentAccessMode.allowWrite,
-        estimate: null,
-        onApproval: (value) => approval = value,
-        chargeApproval: AgentChargeApproval.confirmAtThreshold,
-      );
-
-      final pending = controller.beforeToolCall(_context('unknown'), null);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(approval?.toolName, 'upscale_image');
-      expect(approval?.estimatedAnlas, isNull);
-      controller.resolveApproval('unknown', false);
-      expect((await pending)?.block, isTrue);
-    });
-
-    test('stale window response cannot resolve a newer approval', () async {
+    test('旧窗口的批准不能替代当前请求的拒绝', () async {
+      final approval = _Approval();
       final controller = _controller(
         mode: AgentAccessMode.allowWrite,
         estimate: 2,
-        onApproval: (_) {},
+        onApproval: approval.changed,
       );
       final pending = controller.beforeToolCall(_context('current'), null);
-      await Future<void>.delayed(Duration.zero);
-
+      final request = await approval.presentedBefore(pending);
       expect(controller.resolveApproval('stale', true), isFalse);
-      var completed = false;
-      unawaited(pending.then((_) => completed = true));
-      await Future<void>.delayed(Duration.zero);
-      expect(completed, isFalse);
-
-      expect(controller.resolveApproval('current', false), isTrue);
+      expect(approval.closed, isFalse);
+      expect(controller.resolveApproval(request.responseId, false), isTrue);
       expect((await pending)?.block, isTrue);
+      expect(controller.takeDecision('current'), AgentPermissionDecision.block);
     });
   });
 
-  group('AgentToolPermissionController.mergeDecisions', () {
-    test('a blocked side blocks the merged decision', () {
+  test('生成和文件权限合并时，两种顺序均执行限制更严格的决定', () {
+    const allow = AgentPermissionDecision.allow;
+    const ask = AgentPermissionDecision.ask;
+    const charge = AgentPermissionDecision.confirmCharge;
+    const block = AgentPermissionDecision.block;
+    for (final (left, right, expected) in [
+      (charge, block, block),
+      (charge, ask, charge),
+      (charge, allow, charge),
+      (allow, ask, ask),
+      (allow, allow, allow),
+    ]) {
       expect(
-        AgentToolPermissionController.mergeDecisions(
-          AgentPermissionDecision.confirmCharge,
-          AgentPermissionDecision.block,
-        ),
-        AgentPermissionDecision.block,
+        AgentToolPermissionController.mergeDecisions(left, right),
+        expected,
+        reason: '$left + $right',
       );
-    });
-
-    test('a charge confirmation outranks ask and allow', () {
       expect(
-        AgentToolPermissionController.mergeDecisions(
-          AgentPermissionDecision.confirmCharge,
-          AgentPermissionDecision.ask,
-        ),
-        AgentPermissionDecision.confirmCharge,
+        AgentToolPermissionController.mergeDecisions(right, left),
+        expected,
+        reason: '$right + $left',
       );
-    });
-
-    test('an ask outranks allow', () {
-      expect(
-        AgentToolPermissionController.mergeDecisions(
-          AgentPermissionDecision.allow,
-          AgentPermissionDecision.ask,
-        ),
-        AgentPermissionDecision.ask,
-      );
-    });
-
-    test('allow survives only when both sides allow', () {
-      expect(
-        AgentToolPermissionController.mergeDecisions(
-          AgentPermissionDecision.allow,
-          AgentPermissionDecision.allow,
-        ),
-        AgentPermissionDecision.allow,
-      );
-    });
+    }
   });
+}
+
+class _Approval {
+  final _presented = Completer<AgentToolApprovalRequest>();
+  bool closed = false;
+
+  void changed(AgentToolApprovalRequest? request) {
+    if (request == null) {
+      closed = true;
+    } else {
+      _presented.complete(request);
+    }
+  }
+
+  Future<AgentToolApprovalRequest> presentedBefore(
+    Future<BeforeToolCallResult?> call,
+  ) async {
+    final request = await Future.any<AgentToolApprovalRequest?>([
+      _presented.future,
+      call.then((_) => null),
+    ]);
+    return request ?? fail('请求在展示审批前已结束');
+  }
 }
 
 AgentToolPermissionController _controller({

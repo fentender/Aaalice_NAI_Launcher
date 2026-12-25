@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -310,29 +311,32 @@ void main() {
     },
   );
 
-  test(
-    'recovering applying replays apply then saves base by snapshot id',
-    () async {
+  for (final operation in [
+    JournalOperation.synchronize,
+    JournalOperation.restore,
+  ]) {
+    test('${operation.name} 在本地应用中断后重放快照，保存基线并清除日志', () async {
       final fixture = await _Fixture.create();
       addTearDown(fixture.dispose);
       final uploaded = await fixture.coordinator.synchronize();
-      const operationId = 'recover-apply';
+      final operationId = 'recover-${operation.name}';
       await fixture.source.stage(operationId, uploaded.snapshot);
       fixture.source.local = CloudSyncSnapshotData([
         _record('note', [9]),
       ]);
-      fixture.source.base = null;
+      if (operation == JournalOperation.synchronize) fixture.source.base = null;
+      final committed = fixture.backend.head!.revision;
       await fixture.journal.write(
         SyncJournal(
           operationId: operationId,
-          operation: JournalOperation.synchronize,
+          operation: operation,
           phase: JournalPhase.applyStarted,
           updatedAt: DateTime.now().toUtc(),
           snapshotId: uploaded.snapshotId,
           targetFingerprint: await fixture.source.stagedFingerprint(
             operationId,
           ),
-          expectedRevision: fixture.backend.head!.revision,
+          expectedRevision: committed,
           uploadRequired: false,
         ),
       );
@@ -341,43 +345,10 @@ void main() {
 
       expect(fixture.source.local.records['note']!.bytes, [1, 2, 3]);
       expect(fixture.source.savedSnapshotId, uploaded.snapshotId);
+      expect(fixture.backend.head!.revision, committed);
       expect(await fixture.journal.read(), isNull);
-    },
-  );
-
-  test(
-    'recovery resumes a committed remote write still marked staging',
-    () async {
-      final fixture = await _Fixture.create();
-      addTearDown(fixture.dispose);
-      final uploaded = await fixture.coordinator.synchronize();
-      const operationId = 'restore-crash';
-      await fixture.source.stage(operationId, uploaded.snapshot);
-      fixture.source.local = CloudSyncSnapshotData([
-        _record('note', [8]),
-      ]);
-      await fixture.journal.write(
-        SyncJournal(
-          operationId: operationId,
-          operation: JournalOperation.restore,
-          phase: JournalPhase.applyStarted,
-          updatedAt: DateTime.now().toUtc(),
-          snapshotId: uploaded.snapshotId,
-          targetFingerprint: await fixture.source.stagedFingerprint(
-            operationId,
-          ),
-          expectedRevision: fixture.backend.head!.revision,
-          uploadRequired: false,
-        ),
-      );
-
-      await fixture.coordinator.recoverPending();
-
-      expect(fixture.source.local.records['note']!.bytes, [1, 2, 3]);
-      expect(fixture.source.savedSnapshotId, uploaded.snapshotId);
-      expect(await fixture.journal.read(), isNull);
-    },
-  );
+    });
+  }
 
   test('rollbackStarted recovery restores local data before cleanup', () async {
     final fixture = await _Fixture.create();
@@ -754,6 +725,9 @@ void main() {
 
     expect(recovered.phase, JournalPhase.savingBase);
     expect(backend.starts[failedId], 2);
+    for (final id in completed) {
+      expect(backend.starts[id], 1, reason: '已确认的对象不能重新上传');
+    }
     expect(backend.events.last, 'head');
     expect(backend.events.where((event) => event == 'head'), hasLength(1));
   });
@@ -977,6 +951,8 @@ class _AdvancingHeadBackend extends CoordinatorTestBackend {
 class _OutOfOrderFailureBackend extends CoordinatorTestBackend
     implements ConcurrentCloudObjectUploadBackend {
   final Map<String, int> starts = {};
+  final _thirdSaved = Completer<void>();
+  final _firstFailed = Completer<void>();
   var failFirst = true;
 
   @override
@@ -992,23 +968,27 @@ class _OutOfOrderFailureBackend extends CoordinatorTestBackend
     starts.update(objectId, (value) => value + 1, ifAbsent: () => 1);
     if (bytes.length == 1 && bytes.single == 1 && failFirst) {
       failFirst = false;
-      await Future<void>.delayed(const Duration(milliseconds: 8));
+      await _thirdSaved.future.timeout(const Duration(seconds: 2));
+      _firstFailed.complete();
       throw StateError('original upload failure');
     }
-    await Future<void>.delayed(
-      Duration(milliseconds: bytes.length == 1 && bytes.single == 2 ? 20 : 1),
-    );
-    return super.putObject(
+    if (bytes.length == 1 && bytes.single == 2) {
+      await _firstFailed.future.timeout(const Duration(seconds: 2));
+    }
+    final saved = await super.putObject(
       objectId,
       bytes,
       sha256: sha256,
       payloadVerified: payloadVerified,
     );
+    if (bytes.length == 1 && bytes.single == 3) _thirdSaved.complete();
+    return saved;
   }
 }
 
 class _ConcurrentTestBackend extends CoordinatorTestBackend
     implements ConcurrentCloudObjectUploadBackend {
+  final _saturated = Completer<void>();
   var activeUploads = 0;
   var maxActiveUploads = 0;
 
@@ -1025,7 +1005,11 @@ class _ConcurrentTestBackend extends CoordinatorTestBackend
     activeUploads++;
     if (activeUploads > maxActiveUploads) maxActiveUploads = activeUploads;
     try {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      if (activeUploads == maxConcurrentObjectUploads &&
+          !_saturated.isCompleted) {
+        _saturated.complete();
+      }
+      await _saturated.future.timeout(const Duration(seconds: 2));
       return await super.putObject(
         objectId,
         bytes,

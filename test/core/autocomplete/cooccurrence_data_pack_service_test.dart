@@ -6,12 +6,15 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_settings.dart';
 import 'package:nai_launcher/features/prompt/autocomplete/cooccurrence_data_pack_provider.dart';
 import 'package:nai_launcher/features/prompt/autocomplete/cooccurrence_data_pack_service.dart';
 import 'package:nai_launcher/core/services/verified_resumable_downloader.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sqlite3/sqlite3.dart' as native;
+
+import '../../helpers/memory_local_storage.dart';
 
 void main() {
   group('CooccurrenceDataPackManifest', () {
@@ -140,6 +143,9 @@ void main() {
     }) {
       final container = ProviderContainer(
         overrides: [
+          autocompleteSettingsProvider.overrideWith(
+            () => AutocompleteSettingsNotifier(MemoryLocalStorage()),
+          ),
           cooccurrenceDataPackServiceProvider.overrideWith(
             () => CooccurrenceDataPackService(
               downloader: downloader,
@@ -359,20 +365,42 @@ void main() {
       },
     );
 
-    test('deduplicates concurrent installation requests', () async {
+    test('关闭自动下载时只检查本地数据，启用后启动流程与手动安装共用一次下载', () async {
       final downloader = _BlockingDownloader(fixture.archiveFile);
       final service = createService(downloader: downloader);
-      await service.initialize();
+      addTearDown(() {
+        if (!downloader.release.isCompleted) downloader.release.complete();
+      });
+      final container = containers.single;
+      final settings = container.read(autocompleteSettingsProvider.notifier);
+      Future<void> checkOnly() async {
+        await Future.any([
+          container.read(cooccurrenceDataPackStartupProvider.future),
+          downloader.started.future,
+        ]);
+        expect(downloader.callCount, 0);
+      }
 
-      final first = service.install();
-      await downloader.started.future;
-      final second = service.install();
-      await Future<void>.delayed(Duration.zero);
+      await settings.setAutoDownloadRelatedData(false);
+      await checkOnly();
+      expect(service.state.status, CooccurrenceDataPackStatus.unavailable);
 
+      await settings.setRelatedTagsEnabled(false);
+      await settings.setAutoDownloadRelatedData(true);
+      await checkOnly();
+
+      await settings.setRelatedTagsEnabled(true);
+      var startupFinished = false;
+      final startup = container
+          .read(cooccurrenceDataPackStartupProvider.future)
+          .whenComplete(() => startupFinished = true);
+      await Future.any([startup, downloader.started.future]);
+      expect(downloader.callCount, 1);
+      final manual = service.install();
+      expect(startupFinished, isFalse);
       expect(downloader.callCount, 1);
       downloader.release.complete();
-      await Future.wait([first, second]);
-
+      await Future.wait([startup, manual]);
       expect(downloader.callCount, 1);
       expect(service.state.status, CooccurrenceDataPackStatus.ready);
       expect(await service.queryPairCooccurrence('alpha', 'beta'), 50);

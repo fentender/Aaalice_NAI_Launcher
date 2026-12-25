@@ -14,6 +14,8 @@ import '../library/providers/generation/generated_image_metadata_provider.dart';
 import '../generation/providers/generation/local_generation_controller.dart';
 import '../generation/providers/generation/local_workflow_draft.dart';
 import '../creation/domain/creation_parameters.dart';
+import '../creation/domain/lora_selection.dart';
+import '../generation/providers/generation/lora_suggestions.dart';
 import '../prompt/domain/studio_draft.dart';
 import '../library/utils/recorded_studio_draft.dart';
 import '../prompt/domain/studio_presets.dart';
@@ -83,6 +85,7 @@ final class ArtworkEditingDraft {
     CreationProgress? saved, {
     LocalConditions recorded = const LocalConditions(),
   }) : conditions = saved?.conditions ?? recorded,
+       _loraMemory = saved?.loraMemory,
        operationVersion = saved?.operationVersion,
        references = saved?.references ?? const [],
        mask = saved?.mask,
@@ -95,12 +98,20 @@ final class ArtworkEditingDraft {
   late StudioDraft doc = original;
   List<Uint8List> references;
   LocalConditions conditions;
+  LoraMemory? _loraMemory;
   LocalOperationVersion? operationVersion;
   Uint8List? mask;
   bool strictMask;
   Map<String, Map> parameterEdits;
   ModelBinding? binding;
   CreationEdit edit = CreationEdit.prompt;
+
+  void restoreLoraMemory(CreationProgress? progress) {
+    _loraMemory = progress == null ? const LoraMemory() : progress.loraMemory;
+    if (progress == null && conditions.loras.isNotEmpty) {
+      conditions = const <LoraSelection>[].forConditions(conditions);
+    }
+  }
 
   CreationProgress progress(({int tab, int field}) position) =>
       CreationProgress(
@@ -109,6 +120,7 @@ final class ArtworkEditingDraft {
         field: position.field,
         references: references,
         conditions: conditions,
+        loraMemory: _loraMemory,
         operationVersion: operationVersion,
         mask: mask,
         strict: strictMask,
@@ -120,6 +132,68 @@ final class ArtworkEditingDraft {
     final base = version.parameters;
     final saved = parameterEdits[version.parameterKey];
     return base == null || saved == null ? base : base.restore(saved);
+  }
+
+  LocalConditions conditionsFor(ArtworkVersion version) =>
+      loraSelectionsFor(version).forConditions(conditions);
+
+  List<LoraSelection> loraSelectionsFor(ArtworkVersion version) {
+    final pairing = version.pairing;
+    final model = version.modelId;
+    if (pairing == null || model == null) return const [];
+    return _loraMemory?.selections(pairing, model) ??
+        (version.work.selected == model
+            ? conditions.loras.map(LoraSelection.new).toList()
+            : const []);
+  }
+
+  LoraMemory _migrateLoras(ArtworkVersion version) {
+    final previous = _loraMemory;
+    if (previous != null) return previous;
+    final pairing = version.pairing;
+    final model = version.modelId;
+    return pairing == null || model == null
+        ? const LoraMemory()
+        : const LoraMemory().remember(
+            pairing,
+            model,
+            loraSelectionsFor(version),
+          );
+  }
+
+  bool applyConditionEdits(
+    ArtworkVersion version,
+    LocalConditions edited,
+    LoraSuggestions suggestions, {
+    required bool Function(StudioDraft?) updatePrompt,
+    List<LoraSelection>? selections,
+  }) {
+    final pairing = version.pairing;
+    final model = version.modelId;
+    if (pairing == null || model == null) return false;
+    if (suggestions.hasTriggers &&
+        !updatePrompt(
+          doc.replaceField(
+            0,
+            suggestions.withTriggers(doc.fields.first, edited.loras),
+          ),
+        )) {
+      return false;
+    }
+    _loraMemory = _migrateLoras(version).remember(
+      pairing,
+      model,
+      selections ?? loraSelectionsFor(version).replaceEnabled(edited.loras),
+    );
+    conditions = const <LoraSelection>[].forConditions(edited).frozen();
+    if (suggestions.appliedParameters case final parameters?) {
+      parameterEdits = {
+        ...parameterEdits,
+        version.parameterKey!: parameters.encode(),
+      };
+    }
+    edit = CreationEdit.parameters;
+    return true;
   }
 
   Future<ModelSwitchOutcome> bindModel(
@@ -139,12 +213,14 @@ final class ArtworkEditingDraft {
     final previous = _snapshot;
     final sourceProject = repository.store.find(work.image.id);
     final nextEdits = target.applyParameters(parameterEdits, nextParameters);
+    final nextLoras = _migrateLoras(work.version(doc, computer));
     final saved = CreationProgress(
       nextDoc.encoded,
       tab: position.tab,
       field: position.field,
       references: references,
-      conditions: conditions,
+      conditions: const <LoraSelection>[].forConditions(conditions).frozen(),
+      loraMemory: nextLoras,
       operationVersion: target.workflow.operationVersion,
       mask: mask,
       strict: strictMask,
@@ -168,6 +244,12 @@ final class ArtworkEditingDraft {
     final newerBinding = binding != previous.binding;
     final newerPrompt = doc != previous.doc;
     final newerParameters = parameterEdits != previous.parameterEdits;
+    if (identical(_loraMemory, previous.loras)) {
+      _loraMemory = nextLoras;
+      if (identical(conditions, previous.conditions)) {
+        conditions = saved.conditions!;
+      }
+    }
     original = nextDoc;
     if (!newerBinding) {
       binding = target.binding;
@@ -214,6 +296,7 @@ final class ArtworkEditingDraft {
     ModelBinding? binding,
     List<Uint8List> references,
     LocalConditions conditions,
+    LoraMemory? loras,
     LocalOperationVersion? operationVersion,
     Uint8List? mask,
     bool strictMask,
@@ -224,6 +307,7 @@ final class ArtworkEditingDraft {
     binding: binding,
     references: references,
     conditions: conditions,
+    loras: _loraMemory,
     operationVersion: operationVersion,
     mask: mask,
     strictMask: strictMask,
@@ -244,8 +328,9 @@ class StudioWork {
     this.progress,
   });
   CreationProgress? progress;
-  late final recordedConditions =
-      image.computerReceipt?.conditions ?? const LocalConditions();
+  late final recordedConditions = const <LoraSelection>[].forConditions(
+    image.computerReceipt?.conditions ?? const LocalConditions(),
+  );
   final GeneratedImage image;
   final NaiImageMetadata? metadata;
   final StudioDraft record, draft;
@@ -318,20 +403,10 @@ class StudioWork {
     final canvas = receipt?.canvas;
     if (!computer.connected) return null;
     if (binding != null) {
-      final selected = matchWorkflow(computer.models, binding.model, operation);
-      final stored = progress?.operationVersion;
-      if (candidate == null &&
-          stored?.operation == operation &&
-          stored != selected?.operationVersion) {
-        return null;
-      }
-      return selected;
+      return matchWorkflow(computer.models, binding.model, operation);
     }
     if (canvas == null) return null;
     final model = matchWorkflow(computer.models, canvas.model, operation);
-    if (operation == canvas.operation && receipt?.composition != null) {
-      return computer.canvas.receiptWorkflow(receipt!);
-    }
     return model;
   }
 
@@ -344,6 +419,7 @@ class StudioWork {
     changes,
     versionWorkflow(computer, candidate: candidate),
     candidate: candidate,
+    pairing: computer.pairingTarget,
   );
 
   ArtworkModelTarget? modelTarget(
@@ -354,7 +430,7 @@ class StudioWork {
     if (changes.fields.length > 2) return null;
     final previous = version(changes, computer);
     final workflow = matchWorkflow(computer.models, id, operation);
-    if (workflow == null || workflow.selectionError != null) return null;
+    if (workflow == null) return null;
     final binding = (model: id, workflow: null as String?);
     return ArtworkModelTarget(
       workflow,
@@ -383,7 +459,6 @@ final class ArtworkModelTarget {
       computer.models.any(
         (model) =>
             model.operationVersion == workflow.operationVersion &&
-            model.selectionError == null &&
             workflowDefinitionVersion(model) ==
                 workflowDefinitionVersion(workflow),
       );
@@ -435,12 +510,15 @@ final class ArtworkVersion {
     this.changes,
     this.workflow, {
     ModelBinding? candidate,
+    required this.pairing,
   }) : progress = work.progress,
        binding = candidate ?? work.progress?.binding;
   final ModelBinding? binding;
   final CreationProgress? progress;
-  late final LocalConditions conditions =
-      (progress?.conditions ?? work.recordedConditions).frozen();
+  final String? pairing;
+  String? get modelId =>
+      workflow?.operationVersion?.model ?? workflow?.canvas?.model;
+  late final LocalConditions conditions = _conditions();
   final StudioWork work;
   final StudioDraft changes;
   late final StudioDraft effective = changes.copy(
@@ -451,6 +529,20 @@ final class ArtworkVersion {
       workflow == null ? null : 'computer:${workflow!.id}';
 
   late final CreationParameters? parameters = _parameters();
+
+  LocalConditions _conditions() {
+    final saved = progress?.conditions ?? work.recordedConditions;
+    final memory = progress?.loraMemory;
+    final target = modelId;
+    final peer = pairing;
+    if (memory != null && peer != null && target != null) {
+      return memory.selections(peer, target).forConditions(saved).frozen();
+    }
+    final legacy =
+        progress != null && memory == null && work.selected == target;
+    return (legacy ? saved : const <LoraSelection>[].forConditions(saved))
+        .frozen();
+  }
 
   LocalWorkflowDraft _computerDraft() {
     final draft = LocalWorkflowDraft(workflow!);
@@ -482,7 +574,9 @@ final class ArtworkVersion {
 
   bool available(LocalGenerationController computer) =>
       workflow != null &&
-      workflow!.selectionError == null &&
+      (workflow!.selectionError == null ||
+          !conditions.isEmpty &&
+              workflow!.composition?.combinations.isNotEmpty == true) &&
       (progress?.references.length ?? 0) <= 1 &&
       computer.canvas.conditionConflict(workflow, conditions) == null &&
       computer.canPrepareForeground &&
@@ -535,12 +629,20 @@ final class ArtworkVersion {
 
   LocalWorkflowRequest _request({required bool agent}) {
     final draft = _computerDraft()..applyParameters(parameters!);
-    return draft.snapshot({
-      'prompt': effective.fields[0],
-      'negative_prompt': effective.fields[1],
-      'image': progress?.reference ?? work.image.bytes,
-      'mask': progress?.mask,
-    }, agent: agent);
+    final actualConditions = conditions.loras
+        .map(LoraSelection.new)
+        .withPublishedResources(workflow!.composition)
+        .forConditions(conditions);
+    return draft.snapshot(
+      {
+        'prompt': effective.fields[0],
+        'negative_prompt': effective.fields[1],
+        'image': progress?.reference ?? work.image.bytes,
+        'mask': progress?.mask,
+      },
+      agent: agent,
+      conditions: actualConditions,
+    );
   }
 }
 

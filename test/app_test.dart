@@ -73,35 +73,6 @@ void main() {
   });
 
   group('Widget Tests', () {
-    testWidgets('MaterialApp 创建', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: Text('Hello'))),
-      );
-
-      expect(find.text('Hello'), findsOneWidget);
-      expect(find.byType(Scaffold), findsOneWidget);
-    });
-
-    testWidgets('按钮点击', (tester) async {
-      var pressed = false;
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: ElevatedButton(
-              onPressed: () => pressed = true,
-              child: const Text('Click'),
-            ),
-          ),
-        ),
-      );
-
-      await tester.tap(find.byType(ElevatedButton));
-      await tester.pump();
-
-      expect(pressed, isTrue);
-    });
-
     testWidgets('AppBootstrapEffects 监听 provider 变化时不重建子树', (tester) async {
       final kritaBridgeProvider = NotifierProvider<_TestCounterNotifier, int>(
         _TestCounterNotifier.new,

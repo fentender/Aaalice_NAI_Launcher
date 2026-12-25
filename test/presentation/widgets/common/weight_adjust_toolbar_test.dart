@@ -541,7 +541,11 @@ void main() {
     focus.requestFocus();
     prompt.selection = const TextSelection(baseOffset: 0, extentOffset: 3);
     await tester.pump();
-    expect(find.byType(TextField), findsNWidgets(2));
+    final weightField = find.descendant(
+      of: find.byKey(const ValueKey('weight_adjust_toolbar_surface')),
+      matching: find.byType(TextField),
+    );
+    expect(weightField.hitTestable(), findsOneWidget);
 
     await _pumpHarness(
       tester,
@@ -551,9 +555,7 @@ void main() {
       enableWheelAdjustment: false,
     );
     await tester.pump();
-    expect(find.byType(TextField), findsNWidgets(2));
-
-    final weightField = find.byType(TextField).last;
+    expect(weightField.hitTestable(), findsOneWidget);
     final pointer = TestPointer(2, PointerDeviceKind.mouse)
       ..hover(tester.getCenter(weightField));
     await tester.sendEventToBinding(pointer.scroll(const Offset(0, 40)));

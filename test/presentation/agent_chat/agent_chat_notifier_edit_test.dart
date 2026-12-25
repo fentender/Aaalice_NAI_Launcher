@@ -1,8 +1,6 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/agent/agent/harness/session/session_jsonl.dart';
 import 'package:nai_launcher/features/agent/agent/llm_types.dart';
@@ -14,6 +12,7 @@ import 'package:nai_launcher/features/agent/agent_settings/providers/agent_setti
 import 'package:nai_launcher/features/agent/prompt_assistant/models/agent_protocol.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
+import '../../helpers/agent_provider_wait.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -51,7 +50,7 @@ void main() {
     });
 
     container.read(provider);
-    await _waitForInitialized(container, provider);
+    await waitForChatAndSettings(container, provider);
     await _configureRoute(container);
 
     final notifier = container.read(provider.notifier);
@@ -122,47 +121,6 @@ Future<void> _configureRoute(ProviderContainer container) async {
         ),
       );
   await Future<void>.delayed(const Duration(milliseconds: 20));
-}
-
-// Chat can report initialized while agent settings are still loading, and
-// settings reject every write until their own load finishes.
-Future<void> _waitForInitialized(
-  ProviderContainer container,
-  NotifierProvider<AgentChatNotifier, AgentChatState> provider,
-) async {
-  await _waitForProviderState<AgentChatState>(
-    container,
-    provider,
-    (state) => state.initialized,
-    'AgentChatNotifier did not initialize',
-  );
-  await _waitForProviderState<AgentSettingsState>(
-    container,
-    agentSettingsProvider,
-    (state) => state.initialized,
-    'AgentSettingsNotifier did not initialize',
-  );
-  expect(container.read(agentSettingsProvider).error, isEmpty);
-}
-
-Future<void> _waitForProviderState<T>(
-  ProviderContainer container,
-  ProviderListenable<T> provider,
-  bool Function(T state) isReady,
-  String failureMessage,
-) async {
-  final ready = Completer<void>();
-  final subscription = container.listen<T>(provider, (_, next) {
-    if (isReady(next) && !ready.isCompleted) ready.complete();
-  }, fireImmediately: true);
-  try {
-    await ready.future.timeout(
-      const Duration(seconds: 5),
-      onTimeout: () => fail(failureMessage),
-    );
-  } finally {
-    subscription.close();
-  }
 }
 
 class _MemoryStorage extends LocalStorageService {

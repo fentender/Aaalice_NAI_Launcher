@@ -68,11 +68,13 @@ class SampleViewer extends StatefulWidget {
     required this.titles,
     required this.initial,
     this.controls,
+    this.imageBuilder,
   });
   final List<String> resources;
   final List<String> titles;
   final int initial;
   final Widget? Function(BuildContext, int)? controls;
+  final Widget Function(int index)? imageBuilder;
   @override
   State<SampleViewer> createState() => _SampleViewerState();
 }
@@ -138,7 +140,7 @@ class _SampleViewerState extends State<SampleViewer> {
                 index = v;
                 zoom.value = Matrix4.identity();
               }),
-              itemBuilder: (_, i) =>
+              itemBuilder: (_, i) => widget.imageBuilder?.call(i) ??
                   ShowroomSample(widget.resources[i], fit: BoxFit.contain),
             ),
           ),

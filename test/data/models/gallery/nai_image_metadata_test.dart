@@ -1115,7 +1115,7 @@ void main() {
       );
     });
 
-    test('fromNaiComment should parse Variety Plus flag', () {
+    test('fromNaiComment infers Variety+ from a flat integer skip cfg value', () {
       final metadata = NaiImageMetadata.fromNaiComment({
         'prompt': '1girl',
         'uc': 'bad hands',

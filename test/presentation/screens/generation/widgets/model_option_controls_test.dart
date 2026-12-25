@@ -89,19 +89,37 @@ void main() {
     return ProviderScope.containerOf(tester.element(find.byType(ModelSection)));
   }
 
+  Finder dropdownIn(Type section) => find.descendant(
+    of: find.byType(section),
+    matching: find.byType(ThemedDropdown<String>),
+  );
+
+  final modelPicker = dropdownIn(ModelSection);
   final modeToggle = find.byKey(const ValueKey('generation-model-mode'));
   final effortToggle = find.byKey(const ValueKey('generation-effort'));
 
   double titleCenter(WidgetTester tester) =>
       tester.getCenter(find.text('模型')).dy;
 
-  ThemedSlider stepsSlider(WidgetTester tester) => tester
-      .widgetList<ThemedSlider>(find.byType(ThemedSlider))
-      .singleWhere((slider) => slider.max == 50);
+  ThemedSlider stepsSlider(WidgetTester tester) => tester.widget<ThemedSlider>(
+    find.descendant(
+      of: find.byType(StepsSection),
+      matching: find.byType(ThemedSlider),
+    ),
+  );
 
-  ThemedSlider cfgRescaleSlider(WidgetTester tester) => tester
-      .widgetList<ThemedSlider>(find.byType(ThemedSlider))
-      .singleWhere((slider) => slider.max == 1);
+  ThemedSlider cfgRescaleSlider(WidgetTester tester) {
+    final labels = AppLocalizations.of(
+      tester.element(find.byType(AdvancedSamplingOptions)),
+    )!;
+    return tester.widget<ThemedSlider>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is ThemedSlider &&
+            widget.label == labels.generation_cfgRescaleLabel,
+      ),
+    );
+  }
 
   testWidgets('V5 Full shows mode and effort, starting on the full model', (
     tester,
@@ -133,21 +151,21 @@ void main() {
       container.read(generationParamsNotifierProvider).model,
       ImageModels.animeDiffusionV5FullMedium,
     );
-    final modelDropdown = tester.widget<ThemedDropdown<String>>(
-      find.byType(ThemedDropdown<String>).first,
-    );
+    final modelDropdown = tester.widget<ThemedDropdown<String>>(modelPicker);
     expect(modelDropdown.value, ImageModels.animeDiffusionV5Full);
 
     expect(find.text('步数: 14'), findsOneWidget);
     expect(stepsSlider(tester).onChanged, isNull);
-    final dropdowns = tester
-        .widgetList<ThemedDropdown<String>>(find.byType(ThemedDropdown<String>))
-        .skip(1);
-    expect(dropdowns.every((dropdown) => dropdown.onChanged == null), isTrue);
-    expect(
-      dropdowns.map((dropdown) => dropdown.value),
-      containsAll([Samplers.kEulerAncestral, NoiseSchedules.karras]),
-    );
+    for (final (section, expected) in [
+      (SamplerSection, Samplers.kEulerAncestral),
+      (NoiseScheduleSection, NoiseSchedules.karras),
+    ]) {
+      final control = tester.widget<ThemedDropdown<String>>(
+        dropdownIn(section),
+      );
+      expect(control.value, expected);
+      expect(control.onChanged, isNull);
+    }
     expect(cfgRescaleSlider(tester).onChanged, isNull);
     expect(find.textContaining('节约档'), findsNothing);
     final varietyPlus = tester.widget<GenerationToggleButton>(
@@ -174,12 +192,17 @@ void main() {
       model: ImageModels.animeDiffusionV5FullMedium,
     );
 
-    tester
-        .widget<ThemedDropdown<String>>(
-          find.byType(ThemedDropdown<String>).first,
-        )
-        .onChanged!(ImageModels.animeDiffusionV5Full);
-    await tester.pump();
+    final full =
+        ImageModels.modelDisplayNames[ImageModels.animeDiffusionV5Full]!;
+    await tester.tap(modelPicker);
+    await tester.pumpAndSettle();
+    final other =
+        ImageModels.modelDisplayNames[ImageModels.animeDiffusionV45Full]!;
+    expect(find.text(other).hitTestable(), findsOneWidget);
+    await tester.tap(find.text(full).hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text(other).hitTestable(), findsNothing);
+    expect(stepsSlider(tester).onChanged, isNull);
 
     expect(
       container.read(generationParamsNotifierProvider).model,
@@ -217,7 +240,7 @@ void main() {
         moreOrLessEquals(titleCenter(tester), epsilon: 1),
       );
     }
-    final dropdown = tester.getRect(find.byType(ThemedDropdown<String>).first);
+    final dropdown = tester.getRect(modelPicker);
     final mode = tester.getRect(modeToggle);
     final effort = tester.getRect(effortToggle);
     expect(mode.right, lessThan(effort.left));

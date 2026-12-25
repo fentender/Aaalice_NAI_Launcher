@@ -488,50 +488,16 @@ void main() {
       skip: !Platform.isWindows,
     );
 
-    test(
-      'default process starter executes a hidden PowerShell script',
-      () async {
-        final marker = File('${tempDir.path}/updater-started.txt');
-        final script = File('${tempDir.path}/updater-start-test.ps1');
-        final escapedMarker = marker.path.replaceAll("'", "''");
-        await script.writeAsString(
-          "[System.IO.File]::WriteAllText('$escapedMarker', 'started')",
-        );
-
-        await startUpdateProcess('powershell.exe', [
-          '-NoProfile',
-          '-NonInteractive',
-          '-ExecutionPolicy',
-          'Bypass',
-          '-WindowStyle',
-          'Hidden',
-          '-File',
-          script.path,
-        ], ProcessStartMode.normal);
-
-        final deadline = DateTime.now().add(const Duration(seconds: 15));
-        while (!await marker.exists() && DateTime.now().isBefore(deadline)) {
-          await Future<void>.delayed(const Duration(milliseconds: 50));
-        }
-        expect(await marker.exists(), isTrue);
-      },
-      skip: !Platform.isWindows,
-    );
-
-    test(
-      'default process starter launches outside the current working directory',
-      () async {
-        final reportFile = File('${tempDir.path}/updater-cwd.json');
-        final script = File('${tempDir.path}/updater-cwd-test.ps1');
-        final escapedReport = reportFile.path.replaceAll("'", "''");
-        final escapedTempReport = '${reportFile.path}.tmp'.replaceAll(
-          "'",
-          "''",
-        );
-        await script.writeAsString('''
+    test('更新进程从临时目录启动，并使用 Windows PowerShell 自带的解压模块', () async {
+      final reportFile = File('${tempDir.path}/updater-cwd.json');
+      final script = File('${tempDir.path}/updater-cwd-test.ps1');
+      final escapedReport = reportFile.path.replaceAll("'", "''");
+      final escapedTempReport = '${reportFile.path}.tmp'.replaceAll("'", "''");
+      await script.writeAsString('''
 \$json = @{
   pwd = (Get-Location).Path
   currentDirectory = [System.Environment]::CurrentDirectory
+  moduleBases = @(Get-Module -ListAvailable Microsoft.PowerShell.Archive | ForEach-Object { \$_.ModuleBase })
 } | ConvertTo-Json -Compress
 [System.IO.File]::WriteAllText(
   '$escapedTempReport',
@@ -541,98 +507,55 @@ void main() {
 Move-Item -LiteralPath '$escapedTempReport' -Destination '$escapedReport' -Force
 ''');
 
-        await startUpdateProcess('powershell.exe', [
-          '-NoProfile',
-          '-NonInteractive',
-          '-ExecutionPolicy',
-          'Bypass',
-          '-WindowStyle',
-          'Hidden',
-          '-File',
-          script.path,
-        ], ProcessStartMode.normal);
+      await startUpdateProcess('powershell.exe', [
+        '-NoProfile',
+        '-NonInteractive',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-WindowStyle',
+        'Hidden',
+        '-File',
+        script.path,
+      ], ProcessStartMode.normal);
 
-        final deadline = DateTime.now().add(const Duration(seconds: 15));
-        while (!await reportFile.exists() &&
-            DateTime.now().isBefore(deadline)) {
-          await Future<void>.delayed(const Duration(milliseconds: 50));
-        }
-        expect(await reportFile.exists(), isTrue);
-        final report =
-            jsonDecode(await reportFile.readAsString()) as Map<String, dynamic>;
-        final expectedTempDir = Directory.systemTemp.resolveSymbolicLinksSync();
+      final deadline = DateTime.now().add(const Duration(seconds: 15));
+      while (!await reportFile.exists() && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(await reportFile.exists(), isTrue);
+      final report =
+          jsonDecode(await reportFile.readAsString()) as Map<String, dynamic>;
+      final expectedTempDir = Directory.systemTemp.resolveSymbolicLinksSync();
+      expect(
+        p.equals(
+          Directory(report['pwd'] as String).resolveSymbolicLinksSync(),
+          expectedTempDir,
+        ),
+        isTrue,
+        reason: 'pwd=${report['pwd']} expected=$expectedTempDir',
+      );
+      expect(
+        p.equals(
+          Directory(
+            report['currentDirectory'] as String,
+          ).resolveSymbolicLinksSync(),
+          expectedTempDir,
+        ),
+        isTrue,
+        reason:
+            'currentDirectory=${report['currentDirectory']} expected=$expectedTempDir',
+      );
+
+      final moduleBases = (report['moduleBases'] as List).cast<String>();
+      expect(moduleBases, isNotEmpty);
+      for (final base in moduleBases) {
         expect(
-          p.equals(
-            Directory(report['pwd'] as String).resolveSymbolicLinksSync(),
-            expectedTempDir,
-          ),
-          isTrue,
-          reason: 'pwd=${report['pwd']} expected=$expectedTempDir',
+          base.toLowerCase(),
+          contains('windowspowershell'),
+          reason: 'Archive module loaded from $base',
         );
-        expect(
-          p.equals(
-            Directory(
-              report['currentDirectory'] as String,
-            ).resolveSymbolicLinksSync(),
-            expectedTempDir,
-          ),
-          isTrue,
-          reason:
-              'currentDirectory=${report['currentDirectory']} expected=$expectedTempDir',
-        );
-      },
-      skip: !Platform.isWindows,
-    );
-
-    test(
-      'default process starter keeps PowerShell 7 modules out of Windows PowerShell',
-      () async {
-        // 测试进程由 pwsh 启动，继承的 PSModulePath 里有 PowerShell 7 的模块目录。
-        final reportFile = File('${tempDir.path}/updater-modules.txt');
-        final script = File('${tempDir.path}/updater-modules-test.ps1');
-        final escapedReport = reportFile.path.replaceAll("'", "''");
-        final escapedTempReport = '${reportFile.path}.tmp'.replaceAll(
-          "'",
-          "''",
-        );
-        await script.writeAsString('''
-\$bases = @(Get-Module -ListAvailable Microsoft.PowerShell.Archive | ForEach-Object { \$_.ModuleBase })
-[System.IO.File]::WriteAllText('$escapedTempReport', (\$bases -join "`n"))
-Move-Item -LiteralPath '$escapedTempReport' -Destination '$escapedReport' -Force
-''');
-
-        await startUpdateProcess('powershell.exe', [
-          '-NoProfile',
-          '-NonInteractive',
-          '-ExecutionPolicy',
-          'Bypass',
-          '-WindowStyle',
-          'Hidden',
-          '-File',
-          script.path,
-        ], ProcessStartMode.normal);
-
-        final deadline = DateTime.now().add(const Duration(seconds: 15));
-        while (!await reportFile.exists() &&
-            DateTime.now().isBefore(deadline)) {
-          await Future<void>.delayed(const Duration(milliseconds: 50));
-        }
-        expect(await reportFile.exists(), isTrue);
-        final moduleBases = (await reportFile.readAsString())
-            .split('\n')
-            .where((line) => line.trim().isNotEmpty)
-            .toList();
-        expect(moduleBases, isNotEmpty);
-        for (final base in moduleBases) {
-          expect(
-            base.toLowerCase(),
-            contains('windowspowershell'),
-            reason: 'Archive module loaded from $base',
-          );
-        }
-      },
-      skip: !Platform.isWindows,
-    );
+      }
+    }, skip: !Platform.isWindows);
 
     test('does not shut down when the updater process cannot start', () async {
       final updateDir = Directory('${tempDir.path}/updates')..createSync();

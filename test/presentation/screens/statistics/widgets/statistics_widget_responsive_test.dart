@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
@@ -289,6 +290,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    final taps = <(int, int, double)>[];
     await tester.pumpWidget(
       _testApp(
         InteractionPolicyScope(
@@ -301,27 +303,40 @@ void main() {
             width: 280,
             child: HeatmapChart(
               data: const [
-                [0, 0, 0, 0, 0, 0, 0],
+                [0, 0, 0, 0.75, 0, 0, 0],
               ],
               cellSize: 20,
               cellSpacing: 4,
               showDayLabels: false,
               showMonthLabels: false,
-              onCellTap: (_, __, ___) {},
+              onCellTap: (week, day, value) => taps.add((week, day, value)),
             ),
           ),
         ),
       ),
     );
 
-    expect(tester.getSize(find.byType(Tooltip).first).height, 48);
-    expect(tester.getSize(find.byType(AnimatedContainer).first).height, 20);
+    final cell = _activityCell(tester, 75);
+    final bounds = tester.getRect(cell);
+    final square = find.descendant(
+      of: cell,
+      matching: find.byType(AnimatedContainer),
+    );
+    expect(bounds.height, 48);
+    expect(tester.getSize(square).height, 20);
+    // 点在色块之外，验证触控热区也归属当天。
+    final edge = bounds.topCenter + const Offset(0, 2);
+    expect(tester.getRect(square).contains(edge), isFalse);
+    await tester.tapAt(edge);
+    await tester.pump();
+    expect(taps, [(0, 3, 0.75)]);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('pointer heatmap keeps requested visual cell size and spacing', (
     tester,
   ) async {
+    final taps = <(int, int, double)>[];
     await tester.pumpWidget(
       _testApp(
         InteractionPolicyScope(
@@ -333,23 +348,30 @@ void main() {
           child: SizedBox(
             width: 400,
             child: HeatmapChart(
-              data: List.generate(14, (_) => List.filled(7, 0.0)),
+              data: List.generate(14, (_) => List.filled(7, 0.0))
+                ..[2][4] = 0.75,
               cellSize: 20,
               cellSpacing: 4,
               showDayLabels: false,
               showMonthLabels: false,
-              onCellTap: (_, __, ___) {},
+              onCellTap: (week, day, value) => taps.add((week, day, value)),
             ),
           ),
         ),
       ),
     );
 
-    expect(tester.getSize(find.byType(Tooltip).first), const Size.square(24));
+    final cell = _activityCell(tester, 75);
+    expect(tester.getSize(cell), const Size.square(24));
     expect(
-      tester.getSize(find.byType(AnimatedContainer).first),
+      tester.getSize(
+        find.descendant(of: cell, matching: find.byType(AnimatedContainer)),
+      ),
       const Size.square(20),
     );
+    await tester.tap(cell, kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    expect(taps, [(2, 4, 0.75)]);
     expect(tester.takeException(), isNull);
   });
 
@@ -367,6 +389,13 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+}
+
+Finder _activityCell(WidgetTester tester, int count) {
+  final labels = AppLocalizations.of(
+    tester.element(find.byType(HeatmapChart)),
+  )!;
+  return find.byTooltip(labels.statistics_heatmapActivities(count));
 }
 
 Widget _testApp(

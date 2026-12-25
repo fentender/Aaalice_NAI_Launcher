@@ -62,8 +62,14 @@ void main() {
     await tester.pumpWidget(_wrapDialog(sourceBytes, service));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
-    for (final index in [1, 2]) {
-      await tester.tap(find.byType(ChoiceChip).at(index));
+    final labels = AppLocalizations.of(
+      tester.element(find.byType(EffectsPreviewDialog)),
+    )!;
+    for (final effect in [
+      labels.editor_effectContrast,
+      labels.editor_effectSaturation,
+    ]) {
+      await tester.tap(find.text(effect));
       await tester.pump(const Duration(milliseconds: 200));
     }
 

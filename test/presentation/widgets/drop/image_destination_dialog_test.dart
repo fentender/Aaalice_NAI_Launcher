@@ -393,43 +393,44 @@ void main() {
     (size: const Size(700, 360), scale: 1, keyboard: 0),
     (size: const Size(320, 800), scale: 1, keyboard: 300),
   ]) {
-    testWidgets('error and destinations stay reachable at ${scenario.size}', (
-      tester,
-    ) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = scenario.size;
-      addTearDown(tester.view.reset);
+    testWidgets(
+      'error and destinations stay reachable at ${scenario.size} scale=${scenario.scale} keyboard=${scenario.keyboard}',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = scenario.size;
+        addTearDown(tester.view.reset);
 
-      await _openMetadataDialog(
-        tester,
-        metadata: null,
-        metadataParseError: 'Invalid metadata payload',
-        textScale: scenario.scale,
-        keyboardHeight: scenario.keyboard,
-      );
+        await _openMetadataDialog(
+          tester,
+          metadata: null,
+          metadataParseError: 'Invalid metadata payload',
+          textScale: scenario.scale,
+          keyboardHeight: scenario.keyboard,
+        );
 
-      final target = find.text('Precise Reference');
-      await tester.scrollUntilVisible(
-        target,
-        120,
-        scrollable: find.descendant(
-          of: find.byType(ImageDestinationDialog),
-          matching: find.byType(Scrollable),
-        ),
-      );
-      expect(find.text('Metadata could not be parsed'), findsOneWidget);
-      expect(target.hitTestable(), findsOneWidget);
-      final presentation = scenario.size.width < 600
-          ? find.byKey(const ValueKey('adaptive-bottom-sheet'))
-          : find.byKey(const ValueKey('adaptive-centered-form'));
-      expect(presentation, findsOneWidget);
-      expect(
-        tester.getRect(presentation).height,
-        lessThanOrEqualTo(scenario.size.height - scenario.keyboard),
-      );
-      expect(find.byType(Dialog), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
+        final target = find.text('Precise Reference');
+        await tester.scrollUntilVisible(
+          target,
+          120,
+          scrollable: find.descendant(
+            of: find.byType(ImageDestinationDialog),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        expect(find.text('Metadata could not be parsed'), findsOneWidget);
+        expect(target.hitTestable(), findsOneWidget);
+        final presentation = scenario.size.width < 600
+            ? find.byKey(const ValueKey('adaptive-bottom-sheet'))
+            : find.byKey(const ValueKey('adaptive-centered-form'));
+        expect(presentation, findsOneWidget);
+        expect(
+          tester.getRect(presentation).height,
+          lessThanOrEqualTo(scenario.size.height - scenario.keyboard),
+        );
+        expect(find.byType(Dialog), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   testWidgets(

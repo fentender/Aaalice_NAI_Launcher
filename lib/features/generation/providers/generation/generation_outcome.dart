@@ -128,10 +128,11 @@ final class GenerationAuthRequired extends GenerationOutcome {
 
 /// 请求发出前被本地拒绝，同一份参数重试结果相同。
 final class GenerationRejected extends GenerationOutcome {
-  const GenerationRejected(this.errorCode);
+  const GenerationRejected(this.errorCode, {this.cause});
 
   /// 与写入生成状态的错误消息相同。
   final String errorCode;
+  final FormatException? cause;
 }
 
 /// 生成间隔冷却未过。

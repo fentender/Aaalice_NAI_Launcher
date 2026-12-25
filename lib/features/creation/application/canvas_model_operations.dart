@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +8,7 @@ import 'computer_canvas.dart';
 import '../../prompt/domain/studio_draft.dart';
 import '../../../infrastructure/gateway/local_image_api.dart';
 import '../../../infrastructure/gateway/local_composition.dart';
+import '../../../core/utils/decoded_image_size.dart';
 import '../../generation/data/models/image/image_params.dart';
 import '../domain/creation_parameters.dart';
 import '../../generation/providers/image_generation_provider.dart';
@@ -13,16 +16,79 @@ import 'image_workflow_controller.dart';
 import 'model_edit_locks.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';
 import '../../generation/providers/generation/local_workflow_draft.dart';
+import '../../generation/providers/generation/lora_suggestions.dart';
 import '../../model_catalog/display_recipe.dart';
 import '../../model_catalog/model_compatibility.dart';
 import '../../model_catalog/workflow_definition.dart';
 import '../../prompt/application/studio_library.dart';
 import '../../prompt/providers/prompt_config_provider.dart';
 import '../../prompt/providers/studio_presets.dart';
+import '../domain/creation_lora_choices.dart';
+import '../domain/lora_selection.dart';
+
+export '../domain/creation_lora_choices.dart';
+export '../domain/lora_selection.dart' show LoraSelection;
 
 final canvasModelOperationsProvider = Provider(CanvasModelOperations.new);
 
 enum CanvasSelectionResult { applied, abandoned, unavailable, locked }
+
+enum CreationEditStatus { applied, stale, rejected, locked }
+
+final class CreationEditResult {
+  const CreationEditResult(this.status, [this._reason]) : conditionError = null;
+  const CreationEditResult.invalidConditions(this.conditionError)
+    : status = CreationEditStatus.rejected,
+      _reason = null;
+
+  final CreationEditStatus status;
+  final String? _reason;
+  final FormatException? conditionError;
+  String? get reason => conditionError?.message ?? _reason;
+  bool get applied => status == CreationEditStatus.applied;
+}
+
+final class CanvasImageUses {
+  const CanvasImageUses({
+    this.allowsSource = false,
+    this.allowsMask = false,
+    this.roles = const [],
+    this.referenceLimit = 0,
+  });
+
+  final bool allowsSource, allowsMask;
+  final List<LocalConditionOption> roles;
+  final int referenceLimit;
+}
+
+final class CanvasCreationSnapshot {
+  CanvasCreationSnapshot._(CanvasModelEdit edit)
+    : modelId = edit.selection,
+      operation = edit.operation,
+      prompt = edit.prompt,
+      parameters = edit.before,
+      conditions = edit.composition,
+      loras = edit.selectedLoras;
+
+  final String? modelId;
+  final String operation;
+  final StudioDraft prompt;
+  final CreationParameters? parameters;
+  final LocalConditions conditions;
+  final List<LoraSelection> loras;
+}
+
+final class CanvasCreationChange {
+  CanvasCreationChange._(
+    CanvasModelEdit before,
+    CanvasModelEdit after,
+    this.undo,
+  ) : before = CanvasCreationSnapshot._(before),
+      after = CanvasCreationSnapshot._(after);
+
+  final CanvasCreationSnapshot before, after;
+  final Future<bool> Function() undo;
+}
 
 sealed class CanvasAgentPreparation {
   const CanvasAgentPreparation();
@@ -107,11 +173,20 @@ class CanvasModelEdit {
       pairingTarget = computer.pairingTarget,
       connection = computer.agentConnectionIdentity,
       composition = canvas.conditions,
+      selectedLoras = canvas.selectedLoras,
+      _loraMemory = canvas.loraMemory,
+      _receiptOperation = canvas.receiptOperation,
       locks = Set.unmodifiable(canvas.canvasLocks) {
     operation = canvas.canvasOperation(flow, input);
     original = canvas.canvasDraft(operation);
     _revision = original?.revision;
     before = canvas.canvasParameters(flow, input);
+    _outputs = [
+      if (original case final draft?)
+        for (final output in draft.model.outputs)
+          if (draft.includesOutput(output['id'] as String))
+            output['id'] as String,
+    ];
   }
 
   final Ref _ref;
@@ -124,11 +199,16 @@ class CanvasModelEdit {
   final String? pairingTarget;
   final Object? connection;
   final LocalConditions composition;
+  final List<LoraSelection> selectedLoras;
+  final LoraMemory _loraMemory;
+  final String? _receiptOperation;
+  int get activeLoraCount => selectedLoras.where((item) => item.enabled).length;
   final Set<String> locks;
   late final String operation;
   late final LocalWorkflowDraft? original;
   late final int? _revision;
   late final CreationParameters? before;
+  late final List<String> _outputs;
 
   bool get current =>
       _ref.mounted &&
@@ -138,6 +218,7 @@ class CanvasModelEdit {
       computer.pairingTarget == pairingTarget &&
       identical(computer.agentConnectionIdentity, connection) &&
       identical(canvas.conditions, composition) &&
+      identical(canvas.selectedLoras, selectedLoras) &&
       canvas.selection == selection &&
       identical(canvas.canvasDraft(operation), original) &&
       original?.revision == _revision &&
@@ -171,6 +252,7 @@ class CanvasModelEdit {
     bool suspendSource = false,
     List<String>? outputs,
     LocalConditions? composition,
+    List<LoraSelection>? loras,
     void Function()? onCommitted,
   }) async {
     final published = canvas.publishedWorkflow(model.id);
@@ -191,6 +273,7 @@ class CanvasModelEdit {
       suspendSource: suspendSource,
       outputs: outputs,
       conditions: composition,
+      loras: loras,
     );
     onCommitted?.call();
     await persistence;
@@ -208,6 +291,437 @@ class CanvasModelOperations {
     _ref.read(localGenerationProvider),
     _ref.read(computerCanvasProvider),
   );
+
+  CanvasCreationChange creationChange(
+    CanvasModelEdit before,
+    CanvasModelEdit after, {
+    required bool Function() attached,
+  }) {
+    // 输出选择由可能随后被编辑的工作流草稿持有，需要在编辑前捕获。
+    return CanvasCreationChange._(before, after, () async {
+      final original = before.original;
+      final model = original == null
+          ? null
+          : before.canvas.publishedWorkflow(original.model.id);
+      final parameters = before.before;
+      final selection = before.selection;
+      if (!after.current ||
+          !attached() ||
+          !after.computer.canPrepareForeground ||
+          !identical(before.flow, after.flow) ||
+          model == null ||
+          parameters == null ||
+          selection == null ||
+          workflowDefinitionVersion(model) !=
+              workflowDefinitionVersion(original!.model)) {
+        return false;
+      }
+      await before.canvas.commitCanvasModel(
+        selection: selection,
+        model: model,
+        parameters: parameters,
+        prompt: before.prompt,
+        conditions: before.composition,
+        outputs: before._outputs,
+        restoreMemory: before._loraMemory,
+        receiptOperation: before._receiptOperation,
+      );
+      return true;
+    });
+  }
+
+  List<LocalConditionOption> supportedLoras(
+    String modelId, {
+    String? operation,
+    bool agent = false,
+  }) {
+    final computer = _ref.read(localGenerationProvider);
+    return [
+      ...{
+        for (final model in computer.publishedWorkflows)
+          if ((model.operationVersion?.model ?? model.canvas?.model) ==
+                  modelId &&
+              (operation == null ||
+                  (model.operationVersion?.operation ??
+                          model.canvas?.operation) ==
+                      operation))
+            for (final item
+                in model.composition?.loras.values ??
+                    const <LocalConditionOption>[])
+              if (!agent || item.agent) item.id: item,
+      }.values,
+    ];
+  }
+
+  CanvasImageUses imageUses(CanvasModelEdit baseline) {
+    final selection = baseline.selection;
+    if (selection == null ||
+        !baseline.current ||
+        !baseline.computer.connected) {
+      return const CanvasImageUses();
+    }
+    final cap = baseline.original?.model.composition;
+    return CanvasImageUses(
+      allowsSource: baseline
+          ._workflowsFor(selection, operation: 'img2img')
+          .isNotEmpty,
+      allowsMask: baseline
+          ._workflowsFor(selection, operation: 'inpaint')
+          .isNotEmpty,
+      roles: List.unmodifiable(
+        cap?.roles.values ?? const <LocalConditionOption>[],
+      ),
+      referenceLimit: cap?.referenceLimit ?? 0,
+    );
+  }
+
+  Future<CreationEditResult> applyImages({
+    required CanvasModelEdit baseline,
+    required bool Function() current,
+    required Uint8List? source,
+    required Uint8List? mask,
+    required List<LocalReference> references,
+    bool? strictMask,
+    bool activateSource = false,
+  }) async {
+    if (!baseline.current ||
+        !current() ||
+        !baseline.computer.canPrepareForeground) {
+      return const CreationEditResult(CreationEditStatus.stale);
+    }
+    final selection = baseline.selection;
+    if (selection == null ||
+        baseline.flow.focusedInpaintEnabled ||
+        baseline.flow.isOutpaint ||
+        !{'txt2img', 'img2img', 'inpaint'}.contains(baseline.operation)) {
+      return const CreationEditResult(
+        CreationEditStatus.rejected,
+        '当前画布不能修改生成图片',
+      );
+    }
+    final sourceChanged = !identical(source, baseline.input.sourceImage);
+    final maskChanged = !identical(mask, baseline.input.maskImage);
+    final changeSource = sourceChanged || maskChanged || activateSource;
+    final operation = !changeSource
+        ? baseline.operation
+        : mask != null
+        ? 'inpaint'
+        : source != null
+        ? 'img2img'
+        : 'txt2img';
+    final model = baseline
+        ._workflowsFor(selection, operation: operation)
+        .singleOrNull;
+    if (model == null || (mask != null && source == null)) {
+      return const CreationEditResult(
+        CreationEditStatus.rejected,
+        '当前模型不支持所选画布操作',
+      );
+    }
+    final size = source == null
+        ? null
+        : DecodedImageSize.readDeclaredSize(source);
+    if ((source != null && changeSource && size == null) ||
+        (mask != null &&
+            changeSource &&
+            DecodedImageSize.readDeclaredSize(mask) != size)) {
+      return const CreationEditResult(
+        CreationEditStatus.rejected,
+        '原图和蒙版的尺寸不一致或无法读取',
+      );
+    }
+    if (changeSource && size != null && baseline.locks.contains('ratio')) {
+      final before = baseline.before;
+      if (CreationParameters.aspectRatio(size.$1, size.$2) !=
+          CreationParameters.aspectRatio(before?.width, before?.height)) {
+        return const CreationEditResult(CreationEditStatus.locked);
+      }
+    }
+    final candidate = baseline.selectedLoras
+        .forConditions(
+          LocalConditions(
+            references: references,
+            upscaler: baseline.composition.upscaler,
+            upscaleInputs: baseline.composition.upscaleInputs,
+          ),
+        )
+        .frozen();
+    final conflict = baseline.canvas.conditionConflict(model, candidate);
+    if (conflict != null) {
+      return CreationEditResult.invalidConditions(conflict);
+    }
+    if (!baseline.current || !current()) {
+      return const CreationEditResult(CreationEditStatus.stale);
+    }
+    if (changeSource) {
+      final flow = _ref.read(imageWorkflowControllerProvider.notifier);
+      baseline.canvas.clearReceiptOperation();
+      if (source == null) {
+        flow.clearSourceImage();
+      } else {
+        if (sourceChanged || baseline.flow.sourceSuspended) {
+          flow.replaceSourceImage(
+            source,
+            sourceWidth: size!.$1,
+            sourceHeight: size.$2,
+            autoAdapt: false,
+          );
+        }
+        if (mask == null) {
+          flow.enterBaseMode(clearMask: true);
+        } else {
+          flow.enterInpaintMode();
+          flow.onMaskChanged(mask);
+        }
+      }
+    }
+    final draft = baseline.canvas.canvasDraft(operation)!;
+    if (strictMask != null && mask != null) draft.strictMask = strictMask;
+    await baseline.canvas.editConditions(candidate, replaceActiveLoras: false);
+    return const CreationEditResult(CreationEditStatus.applied);
+  }
+
+  List<CreationLoraChoice> loraChoices(
+    CanvasModelEdit baseline, {
+    String? modelId,
+    List<LoraSelection>? selections,
+    LocalReference? subject,
+    bool agent = false,
+  }) {
+    final selectedModel = modelId ?? baseline.selection;
+    if (selectedModel == null) return const [];
+    final current = selectedModel == baseline.selection;
+    final model = current
+        ? baseline.original?.model
+        : baseline._workflowsFor(selectedModel).singleOrNull;
+    final saved =
+        selections ??
+        (current
+            ? baseline.selectedLoras
+            : baseline.canvas.lorasFor(selectedModel));
+    final ready = baseline.current && baseline.computer.connected;
+    return [
+      for (final id in {
+        ...?model?.composition?.loras.keys,
+        for (final item in saved) item.id,
+      })
+        CreationLoraChoice.evaluate(
+          id: id,
+          capability: model?.composition,
+          conditions: _withSubject(baseline.composition, subject),
+          selections: saved,
+          agent: agent,
+          ready: ready,
+        ),
+    ];
+  }
+
+  LoraSuggestions loraSuggestionsFor(CanvasModelEdit baseline) =>
+      LoraSuggestions(
+        baseline.computer.registry,
+        baseline.before,
+        options: baseline.original?.model.composition?.loras.values ?? const [],
+      );
+
+  Future<CreationEditResult> applyLoras({
+    required CanvasModelEdit baseline,
+    required List<LoraSelection> selections,
+    required bool Function() current,
+    LoraSuggestions? suggestions,
+    LocalReference? subject,
+    bool agent = false,
+    void Function()? onCommitted,
+  }) => _applyConditions(
+    baseline: baseline,
+    conditions: _withSubject(baseline.composition, subject),
+    selections: List.unmodifiable(selections),
+    current: current,
+    suggestions: suggestions,
+    agent: agent,
+    onCommitted: onCommitted,
+  );
+
+  LocalConditions _withSubject(
+    LocalConditions conditions,
+    LocalReference? subject,
+  ) => subject == null
+      ? conditions
+      : LocalConditions(
+          references: [
+            for (final item in conditions.references)
+              if (item.role != 'subject') item,
+            subject,
+          ],
+          loras: conditions.loras,
+          upscaler: conditions.upscaler,
+          upscaleInputs: conditions.upscaleInputs,
+        );
+
+  Future<CreationEditResult> editConditions({
+    required CanvasModelEdit baseline,
+    required LocalConditions conditions,
+    required bool Function() current,
+    LoraSuggestions? suggestions,
+    bool agent = false,
+    bool replaceActiveLoras = false,
+  }) => _applyConditions(
+    baseline: baseline,
+    conditions: conditions,
+    selections: replaceActiveLoras
+        ? baseline.selectedLoras.replaceEnabled(conditions.loras)
+        : null,
+    current: current,
+    suggestions: suggestions,
+    agent: agent,
+  );
+
+  Future<CreationEditResult> _applyConditions({
+    required CanvasModelEdit baseline,
+    required LocalConditions conditions,
+    required List<LoraSelection>? selections,
+    required bool Function() current,
+    required LoraSuggestions? suggestions,
+    required bool agent,
+    void Function()? onCommitted,
+  }) async {
+    if (!baseline.current ||
+        !current() ||
+        !baseline.computer.canPrepareForeground) {
+      return const CreationEditResult(CreationEditStatus.stale);
+    }
+    final draft = baseline.original;
+    if (draft == null || baseline.selection == null) {
+      return const CreationEditResult(CreationEditStatus.rejected, '组合条件不可用');
+    }
+    if (conditions.references.any((item) => item.role == 'subject') &&
+        draft.model.composition?.roles['subject'] == null) {
+      return const CreationEditResult(
+        CreationEditStatus.rejected,
+        '参考用途不可用：subject',
+      );
+    }
+    final ordered = selections == null
+        ? baseline.selectedLoras
+        : selections.withPublishedResources(draft.model.composition);
+    if (ordered.map((item) => item.id).toSet().length != ordered.length) {
+      return const CreationEditResult(CreationEditStatus.rejected, 'LoRA 重复');
+    }
+    if (agent) {
+      bool restricted(LoraSelection item) =>
+          draft.model.composition?.loras[item.id]?.agent != true;
+      final before = baseline.selectedLoras
+          .where(restricted)
+          .map((item) => item.toJson())
+          .toList();
+      final after = ordered
+          .where(restricted)
+          .map((item) => item.toJson())
+          .toList();
+      if (!const DeepCollectionEquality().equals(before, after)) {
+        return const CreationEditResult(
+          CreationEditStatus.rejected,
+          'LoRA 不可由助手修改',
+        );
+      }
+    }
+    final projected = ordered.forConditions(conditions);
+    final conflict = baseline.canvas.conditionConflict(
+      draft.model,
+      projected,
+      agent: agent,
+    );
+    if (conflict != null) {
+      // 暂停或移除仍需可用，否则目录更新后无法逐项清理失效配置。
+      final before = baseline.composition.loras
+          .map((item) => item.toJson())
+          .toList();
+      final after = projected.loras.map((item) => item.toJson()).toList();
+      final removing =
+          identical(conditions, baseline.composition) &&
+          (after.length < before.length ||
+              ordered.length < baseline.selectedLoras.length) &&
+          after.every(
+            (item) =>
+                before.any((old) => const MapEquality().equals(old, item)),
+          );
+      if (!removing) {
+        return CreationEditResult.invalidConditions(conflict);
+      }
+    }
+
+    StudioDraft? prompt;
+    if (suggestions?.hasTriggers == true) {
+      final editor = _ref.read(canvasPromptProvider.notifier);
+      prompt = editor
+          .checkPromptsEdit(
+            positive: suggestions!.withTriggers(
+              baseline.prompt.fields.first,
+              projected.loras,
+            ),
+          )
+          .draft;
+      if (prompt == null) {
+        return const CreationEditResult(CreationEditStatus.locked);
+      }
+    }
+    final persistence = baseline.canvas.editConditions(
+      projected,
+      loras: selections,
+      replaceActiveLoras: false,
+      draft: draft,
+      parameters: suggestions?.appliedParameters,
+      prompt: prompt,
+    );
+    onCommitted?.call();
+    await persistence;
+    return const CreationEditResult(CreationEditStatus.applied);
+  }
+
+  /// 入队和审批只能使用同一份已解析请求，抽词不写入现场画布。
+  Future<
+    ({
+      LocalWorkflowRequest request,
+      ComputerWorkflowTarget workflow,
+      ImageParams input,
+    })
+  >
+  prepareCanvasForQueue({bool Function()? current}) async {
+    final baseline = beginEdit();
+    final computer = baseline.computer;
+    final model = baseline.original?.model;
+    if (!computer.connected || model == null) {
+      throw const FormatException('当前模型不支持所选画布操作');
+    }
+    final workflow = computer.captureWorkflow(model);
+    bool valid() => baseline.current && current?.call() != false;
+    if (!valid()) throw const FormatException('画布已变更，请重新确认');
+    var input = baseline.input;
+    if (model.canvas?.bindings.containsKey('prompt') == true &&
+        _ref.read(randomPromptModeProvider)) {
+      final StudioDraft? draw;
+      try {
+        draw = await _ref
+            .read(canvasPromptProvider.notifier)
+            .prepareRandomDraw(
+              model: input.model,
+              current: () => valid() && _ref.read(randomPromptModeProvider),
+            );
+      } on LibraryUnavailable {
+        throw const FormatException('当前随机词库不可用');
+      } on UnsupportedRandomPromptModelException {
+        throw const FormatException('当前模型没有匹配的随机词库');
+      }
+      if (!valid()) throw const FormatException('画布已变更，请重新确认');
+      if (draw == null) throw const FormatException('抽词没有应用新的提示词');
+      input = input.copyWith(prompt: draw.presetFields.first);
+    }
+    final request = baseline.canvas.prepareCanvas(baseline.flow, input);
+    return (
+      request: computer.validateManualRequest(request, workflow),
+      workflow: workflow,
+      input: input,
+    );
+  }
 
   /// 先绑定配对及定义，再做可能等待的抽词。已应用的提示词仍留在画布。
   Future<GenerationOutcome> submitCanvas({
@@ -277,7 +791,7 @@ class CanvasModelOperations {
     } on UnsupportedRandomPromptModelException {
       return run.finish(const GenerationRejected('当前模型没有匹配的随机词库'));
     } on FormatException catch (error) {
-      return run.finish(GenerationRejected(error.message));
+      return run.finish(GenerationRejected(error.message, cause: error));
     }
   }
 
@@ -287,24 +801,118 @@ class CanvasModelOperations {
     required Future<bool> Function(ModelChange) confirm,
     DisplayRecipe? recipe,
     void Function()? onApplied,
+  }) => _selectModel(
+    beginEdit(),
+    modelId: modelId,
+    current: current,
+    confirm: confirm,
+    recipe: recipe,
+    onApplied: onApplied,
+  );
+
+  Future<CreationEditResult> addLoraFromShowroom({
+    required CanvasModelEdit baseline,
+    required String modelId,
+    required String loraId,
+    required bool Function() current,
+    required Future<bool> Function(ModelChange) confirm,
   }) async {
-    final edit = beginEdit();
-    if (!current() || edit.computer.busy || edit.computer.hasJob) {
+    if (!baseline.current ||
+        !current() ||
+        !baseline.computer.canPrepareForeground) {
+      return const CreationEditResult(CreationEditStatus.stale);
+    }
+    final candidate = loraChoices(
+      baseline,
+      modelId: modelId,
+    ).where((item) => item.id == loraId).singleOrNull;
+    if (candidate == null || !candidate.canAdd) {
+      if (candidate?.resourceChange case final change?) {
+        return CreationEditResult.invalidConditions(change);
+      }
+      return CreationEditResult(
+        CreationEditStatus.rejected,
+        candidate?.reason ?? 'LoRA 不可用：$loraId',
+      );
+    }
+    final option = candidate.option!;
+    final previous = baseline.canvas.lorasFor(modelId);
+    final retained = previous.where((item) => item.id == loraId).singleOrNull;
+    final selections =
+        <LoraSelection>[
+          for (final item in previous)
+            if (item.id == loraId) LoraSelection(item.configuration) else item,
+          if (retained == null)
+            LoraSelection(
+              LocalLora(
+                loraId,
+                option.initial,
+                option.clip ? option.initial : null,
+              ),
+            ),
+        ].withPublishedResources(
+          baseline._workflowsFor(modelId).singleOrNull?.composition,
+        );
+    if (baseline.selection == modelId) {
+      if (retained?.enabled == true) {
+        return const CreationEditResult(CreationEditStatus.applied);
+      }
+      return applyLoras(
+        baseline: baseline,
+        selections: selections,
+        current: current,
+      );
+    }
+    final result = await _selectModel(
+      baseline,
+      modelId: modelId,
+      current: current,
+      confirm: confirm,
+      loras: selections,
+    );
+    return CreationEditResult(switch (result) {
+      CanvasSelectionResult.applied => CreationEditStatus.applied,
+      CanvasSelectionResult.abandoned => CreationEditStatus.stale,
+      CanvasSelectionResult.locked => CreationEditStatus.locked,
+      CanvasSelectionResult.unavailable => CreationEditStatus.rejected,
+    });
+  }
+
+  Future<CanvasSelectionResult> _selectModel(
+    CanvasModelEdit edit, {
+    required String modelId,
+    required bool Function() current,
+    required Future<bool> Function(ModelChange) confirm,
+    DisplayRecipe? recipe,
+    void Function()? onApplied,
+    List<LoraSelection>? loras,
+  }) async {
+    if (!current() ||
+        !edit.current ||
+        edit.computer.busy ||
+        edit.computer.hasJob) {
       return CanvasSelectionResult.abandoned;
     }
-    if (recipe != null &&
+    if ((recipe != null || loras != null) &&
         edit.selection != modelId &&
         edit.locks.contains('model')) {
       return CanvasSelectionResult.locked;
     }
     final choices = edit._workflowsFor(modelId);
     if (choices.length != 1 ||
-        choices.single.selectionError != null ||
         edit.flow.focusedInpaintEnabled ||
         edit.flow.isOutpaint) {
       return CanvasSelectionResult.unavailable;
     }
     final model = choices.single;
+    if (loras != null &&
+        edit.canvas.conditionConflict(
+              model,
+              loras.forConditions(edit.composition),
+            ) !=
+            null) {
+      return CanvasSelectionResult.unavailable;
+    }
     final migration = ModelChange.prepare(
       edit.before,
       edit.canvas.previewDraft(model).parameters.withLocks(edit.locks),
@@ -334,6 +942,7 @@ class CanvasModelOperations {
       parameters: parameters,
       nextPrompt: prompt,
       targetCurrent: current,
+      loras: loras,
       onCommitted: onApplied,
     );
     return applied
@@ -486,8 +1095,20 @@ class CanvasModelOperations {
     final model =
         capability ??
         edit._workflowsFor(selection, operation: targetOperation).singleOrNull;
+    final targetConditions =
+        composition ?? edit.canvas.conditionsForModel(selection);
+    final invalidSelection =
+        model?.selectionError != null &&
+        (targetConditions.isEmpty ||
+            model?.composition?.combinations.isNotEmpty != true ||
+            edit.canvas.conditionConflict(
+                  model,
+                  targetConditions,
+                  agent: true,
+                ) !=
+                null);
     if (model == null ||
-        model.selectionError != null ||
+        (generate && invalidSelection) ||
         (model.canvas?.model ?? '#${model.id}') != selection ||
         (model.canvas?.operation ?? 'txt2img') != targetOperation ||
         (!selection.startsWith('#') && !model.agentRunnable) ||

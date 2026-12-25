@@ -72,7 +72,7 @@ void main() {
 
   testWidgets('手机系统返回先关闭生成设置菜单，再交还路由', (tester) async {
     await _pumpGeneration(tester, const Size(360, 760));
-    final settings = find.byTooltip('Generation settings');
+    final settings = find.byTooltip('More actions');
     final autoSave = find.text('Auto-save to library');
 
     await tester.tap(settings);
@@ -87,9 +87,15 @@ void main() {
   });
 
   testWidgets('手机空画布只显示一次离线原因并可打开完整详情', (tester) async {
-    await _pumpGeneration(tester, const Size(360, 760));
+    await _pumpGeneration(
+      tester,
+      const Size(360, 760),
+      computer: _ConnectionRefusedComputer.new,
+      expectedPhase: LocalPhase.failed,
+    );
     const reason = 'PC offline. Start TheWorld on your PC and try again.';
     expect(find.text(reason), findsOneWidget);
+    expect(find.textContaining('Connection refused'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('canvas-offline-details')));
     await tester.pumpAndSettle();
     expect(
@@ -101,6 +107,16 @@ void main() {
     );
     expect(await _systemBack(tester), isTrue);
     expect(find.byType(AlertDialog), findsNothing);
+    await tester.tap(find.byTooltip('More actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Local generation'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Check the server address, pairing code and parameters'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Connection refused'), findsNothing);
+    expect(await _systemBack(tester), isTrue);
     await _disposeGeneration(tester);
   });
 
@@ -180,10 +196,10 @@ void main() {
     );
     container.read(generationImageCardSelectionProvider.notifier).enter();
     await tester.pump();
-    final precision = find.byKey(const ValueKey('creation-precision'));
-    await tester.ensureVisible(precision);
+    final more = find.byTooltip('More actions');
+    await tester.tap(more);
     await tester.pumpAndSettle();
-    await tester.tap(precision);
+    await tester.tap(find.text('Fine-tune'));
     await tester.pumpAndSettle();
     final drawer = find.byKey(const ValueKey('generation-parameters-drawer'));
     expect(drawer, findsOneWidget);
@@ -264,6 +280,7 @@ Future<ProviderContainer> _pumpGeneration(
   WidgetTester tester,
   Size size, {
   LocalGenerationController Function(Ref)? computer,
+  LocalPhase expectedPhase = LocalPhase.idle,
 }) async {
   await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -297,7 +314,7 @@ Future<ProviderContainer> _pumpGeneration(
   await tester.pumpAndSettle();
   final controller = container.read(localGenerationProvider);
   expect(controller.restoringConnection, isFalse);
-  expect(controller.phase, LocalPhase.idle);
+  expect(controller.phase, expectedPhase);
   return container;
 }
 
@@ -318,4 +335,14 @@ Future<void> _disposeGeneration(WidgetTester tester) async {
 class _FakeShortcutConfigNotifier extends ShortcutConfigNotifier {
   @override
   Future<ShortcutConfig> build() async => ShortcutConfig.createDefault();
+}
+
+class _ConnectionRefusedComputer extends LocalGenerationController {
+  _ConnectionRefusedComputer(super.ref);
+
+  @override
+  LocalPhase get phase => LocalPhase.failed;
+
+  @override
+  String get error => 'The connection errored: Connection refused';
 }

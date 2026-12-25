@@ -112,16 +112,17 @@ void main() {
     await tester.enterText(find.byType(TextField), 'bad');
     await tester.pump();
     expect(find.text('Invalid name'), findsOneWidget);
-    expect(
-      tester.widget<FilledButton>(find.byType(FilledButton).last).onPressed,
-      isNull,
-    );
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    expect(result, isNull);
+    expect(find.text('Invalid name'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '  valid name  ');
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Confirm'));
+    await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
     expect(result, 'valid name');
+    expect(find.text('Validated name'), findsNothing);
   });
 
   testWidgets(

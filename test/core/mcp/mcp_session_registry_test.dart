@@ -130,14 +130,14 @@ void main() {
 
   test('changes emits on connect, handshake and disconnect', () async {
     final registry = buildRegistry();
-    final emitted = <List<McpSessionSummary>>[];
-    final subscription = registry.changes.listen(emitted.add);
+    final changes = registry.changes.toList();
 
     final session = registry.create();
     await handshake(session);
     await registry.close(session.id);
-    await Future<void>.delayed(Duration.zero);
-    await subscription.cancel();
+    await registry.dispose();
+    registries.remove(registry);
+    final emitted = await changes;
 
     expect(emitted, hasLength(3));
     expect(emitted[0].single.clientName, isNull);
@@ -171,10 +171,13 @@ void main() {
 
   test('closing an unknown session is a no-op', () async {
     final registry = buildRegistry();
-    registry.create();
+    final active = registry.create();
+    final request = active.signalFor('running');
 
     await registry.close('nope');
 
+    expect(registry.find(active.id), same(active));
+    expect(request.aborted, isFalse);
     expect(registry.length, 1);
   });
 
@@ -196,6 +199,7 @@ void main() {
   test('sweepIdle closes only sessions past the idle timeout', () async {
     final registry = buildRegistry(idleTimeout: const Duration(minutes: 30));
     final stale = registry.create();
+    final disconnected = stale.outgoing.drain<void>();
     now = now.add(const Duration(minutes: 20));
     final fresh = registry.create();
     now = now.add(const Duration(minutes: 11));
@@ -204,16 +208,9 @@ void main() {
     expect(registry.find(stale.id), isNull);
     expect(registry.find(fresh.id), same(fresh));
     expect(registry.sweepIdle(), 0);
-  });
-
-  test('sweepIdle stops the servers of the sessions it closes', () async {
-    final registry = buildRegistry(idleTimeout: const Duration(minutes: 5));
-    final session = registry.create();
-    now = now.add(const Duration(minutes: 6));
-
-    expect(registry.sweepIdle(), 1);
-    await Future<void>.delayed(Duration.zero);
-    expect(session.server.isActive, isFalse);
+    await disconnected.timeout(const Duration(seconds: 5));
+    expect(stale.server.isActive, isFalse);
+    expect(fresh.server.isActive, isTrue);
   });
 
   test('sweepIdle keeps a session whose call is still running', () async {

@@ -31,10 +31,12 @@ void main() {
       matching: find.byType(TagEditorCapsule),
     );
     final capsuleState = tester.state(capsule);
-    final tooltip = tester.state<TooltipState>(find.byType(Tooltip).first);
+    final tooltip = tester.state<TooltipState>(
+      find.descendant(of: capsule, matching: find.byType(Tooltip)),
+    );
     tooltip.ensureTooltipVisible();
     await tester.pumpAndSettle();
-    final cat = session.leaves.first;
+    final cat = session.leaves.singleWhere((tag) => tag.span.label == 'cat');
     session.setSelection([cat.id]);
     session.moveSelectedBefore(null);
     await tester.pumpWidget(app(320));

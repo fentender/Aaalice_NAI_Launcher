@@ -13,21 +13,11 @@ import '../../agent/agent_types.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../generation/utils/nai_resolution_adapter.dart';
 import '../models/agent_chat_image_token_syntax.dart';
+import '../models/pending_agent_chat_image.dart';
 import '../providers/agent_chat_notifier.dart';
 import 'agent_chat_input_controller.dart';
 
-@immutable
-class PendingAgentChatImage {
-  const PendingAgentChatImage({
-    required this.name,
-    required this.bytes,
-    required this.mimeType,
-  });
-
-  final String name;
-  final Uint8List bytes;
-  final String mimeType;
-}
+export '../models/pending_agent_chat_image.dart';
 
 /// Keeps viewport ownership across responsive panel reconstruction.
 class AgentChatViewportStore {
@@ -189,6 +179,20 @@ class AgentChatPanelController extends ChangeNotifier {
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
     );
+  }
+
+  void syncPendingImages(List<PendingAgentChatImage> images) {
+    if (_pendingImages.length == images.length &&
+        _pendingImages.asMap().entries.every(
+          (entry) => identical(entry.value, images[entry.key]),
+        )) {
+      return;
+    }
+    hideInlineImagePreview();
+    _pendingImages
+      ..clear()
+      ..addAll(images);
+    inputController.imageCount = images.length;
   }
 
   void addPendingImage(PendingAgentChatImage image) {

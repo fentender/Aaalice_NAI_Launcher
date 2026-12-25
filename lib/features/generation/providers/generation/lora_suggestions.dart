@@ -4,11 +4,20 @@ import '../../../creation/domain/creation_parameters.dart';
 
 /// 一次条件编辑中的可选建议。关闭弹窗即丢弃，确认后只写入用户点选的字段。
 final class LoraSuggestions {
-  LoraSuggestions(Iterable<LocalModelResource> resources, this._parameters)
-    : _byId = {
-        for (final resource in resources)
-          if (resource.recommendations case final tips?) resource.id: tips,
-      };
+  LoraSuggestions(
+    Iterable<LocalModelResource> resources,
+    this._parameters, {
+    Iterable<LocalConditionOption> options = const [],
+  }) : _byId = {
+         for (final resource in resources)
+           if (resource.recommendations case final tips?) resource.id: tips,
+       } {
+    for (final option in options) {
+      if (_byId[option.resourceId] case final recommendations?) {
+        _byId[option.id] = recommendations;
+      }
+    }
+  }
 
   final Map<String, LoraRecommendations> _byId;
   final CreationParameters? _parameters;

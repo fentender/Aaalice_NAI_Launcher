@@ -8,7 +8,6 @@ import 'package:nai_launcher/features/agent/agent_chat/services/agent_chat_inlin
 import 'package:flutter/material.dart'
     show Center, MaterialApp, Scaffold, Scrollable, ValueKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/features/agent/agent/harness/session/session_jsonl.dart';
@@ -36,6 +35,8 @@ import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt
 import 'package:nai_launcher/features/prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
 import 'package:nai_launcher/features/agent/prompt_assistant/services/provider_adapters/agent_wire_helpers.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/services/provider_adapters/reasoning_rejection.dart';
+import '../../../helpers/agent_provider_wait.dart';
+import '../../../helpers/provider_wait.dart';
 
 const _testSkill = HarnessSkill(
   name: 'test-skill',
@@ -108,11 +109,6 @@ void main() {
     expect(usage.totalTokens, 28);
   });
 
-  test('old notifier import still exposes AgentApiClient', () {
-    AgentApiClient? client;
-    expect(client, isNull);
-  });
-
   test('draft APIs remain safe during async initialization', () async {
     final root = await Directory.systemTemp.createTemp(
       'agent_chat_initializing_draft_',
@@ -150,7 +146,7 @@ void main() {
     await expectLater(notifier.clearComposerText(), completes);
     expect(container.read(provider).composerText, isEmpty);
 
-    await _waitForInitialized(container, provider);
+    await waitForChatAndSettings(container, provider);
   });
 
   test('loads workspace skills and ignores the legacy app directory', () async {
@@ -227,7 +223,7 @@ User instructions.
     );
     addTearDown(container.dispose);
     container.read(provider);
-    await _waitForInitialized(container, provider);
+    await waitForChatAndSettings(container, provider);
 
     final names = container.read(provider).skills.map((skill) => skill.name);
     expect(names, contains('workspace-only'));
@@ -287,7 +283,7 @@ User instructions.
       );
       addTearDown(container.dispose);
       container.read(provider);
-      await _waitForInitialized(container, provider);
+      await waitForChatAndSettings(container, provider);
       await _waitForSkill(container, provider, 'project-a-skill');
 
       currentProject = projectB;
@@ -366,7 +362,7 @@ User instructions.
         ],
       );
       container.read(provider);
-      await _waitForInitialized(container, provider);
+      await waitForChatAndSettings(container, provider);
     });
 
     tearDown(() async {
@@ -640,7 +636,7 @@ User instructions.
               model: 'deepseek-chat',
             ),
           );
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await _waitForChatRoute(container);
 
       final state = container.read(provider);
       expect(state.routeReady, isTrue);
@@ -672,7 +668,7 @@ User instructions.
                 model: 'deepseek-v4-pro',
               ),
             );
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await _waitForChatRoute(container);
 
         final notifier = container.read(provider.notifier);
         await notifier.setThinkingLevel(ThinkingLevel.high);
@@ -1172,7 +1168,7 @@ User instructions.
               model: 'deepseek-v4-pro',
             ),
           );
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await _waitForChatRoute(container);
 
       final notifier = container.read(provider.notifier);
       await notifier.setThinkingLevel(ThinkingLevel.high);
@@ -1182,12 +1178,12 @@ User instructions.
           .firstWhere((item) => item.id == 'deepseek');
 
       await configNotifier.upsertProvider(deepSeek.copyWith(enabled: false));
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await _waitForChatRoute(container, ready: false);
       expect(container.read(provider).routeReady, isFalse);
       expect(container.read(provider).thinkingLevel, ThinkingLevel.high);
 
       await configNotifier.upsertProvider(deepSeek.copyWith(enabled: true));
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await _waitForChatRoute(container);
       expect(container.read(provider).routeReady, isTrue);
       expect(container.read(provider).thinkingLevel, ThinkingLevel.high);
 
@@ -1231,7 +1227,7 @@ User instructions.
                 model: 'deepseek-v4-pro',
               ),
             );
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await _waitForChatRoute(container);
 
         final notifier = container.read(provider.notifier);
         await notifier.setThinkingLevel(ThinkingLevel.high);
@@ -1278,7 +1274,7 @@ User instructions.
                 model: 'deepseek-v4-pro',
               ),
             );
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await _waitForChatRoute(container);
 
         final notifier = container.read(provider.notifier);
         await notifier.setThinkingLevel(ThinkingLevel.high);
@@ -1326,7 +1322,7 @@ User instructions.
               model: 'deepseek-chat',
             ),
           );
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await _waitForChatRoute(container);
 
       final notifier = container.read(provider.notifier);
       final suspendedSessionId = container.read(provider).activeSessionId;
@@ -1375,21 +1371,23 @@ User instructions.
 
     test('publishes provider text deltas before the stream finishes', () async {
       await _selectChatModel(container);
-      final stream = StreamController<AgentWireEvent>();
+      final subscribed = Completer<void>();
+      final stream = StreamController<AgentWireEvent>(
+        onListen: subscribed.complete,
+      );
       wireCompletion = (request) {
         requests.add(request);
         return stream.stream;
       };
       final notifier = container.read(provider.notifier);
       final send = notifier.send('stream this');
-      await _waitForCondition(
-        () => requests.isNotEmpty,
-        'Agent run did not reach the provider',
-      );
+      await subscribed.future.timeout(const Duration(seconds: 2));
 
       stream.add(const AgentWireTextDelta('first'));
-      await _waitForCondition(
-        () => container.read(provider).streamingMessage?.text == 'first',
+      await waitForProviderState(
+        container,
+        provider,
+        (state) => state.streamingMessage?.text == 'first',
         'First provider delta was not published',
       );
       expect(container.read(provider).workPhase, AgentChatWorkPhase.responding);
@@ -1674,9 +1672,12 @@ User instructions.
               model: 'deepseek-chat',
             ),
           );
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await _waitForChatRoute(container);
 
-      final stream = StreamController<AgentWireEvent>();
+      final subscribed = Completer<void>();
+      final stream = StreamController<AgentWireEvent>(
+        onListen: subscribed.complete,
+      );
       wireCompletion = (request) {
         requests.add(request);
         if (requests.length == 1) return stream.stream;
@@ -1686,10 +1687,7 @@ User instructions.
       };
       final notifier = container.read(provider.notifier);
       final firstSend = notifier.send('start');
-      await _waitForCondition(
-        () => requests.isNotEmpty,
-        'Agent run did not reach the provider',
-      );
+      await subscribed.future.timeout(const Duration(seconds: 2));
 
       await notifier.send('steer now');
       expect(
@@ -2148,7 +2146,7 @@ User instructions.
       await settings.setModelReference(
         const AgentModelReference(providerId: 'relay', model: 'private-v9'),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await _waitForChatRoute(container);
 
       // Neither the host nor the model name is in the catalog, so nothing can
       // infer a window and compaction has to refuse.
@@ -2164,7 +2162,12 @@ User instructions.
         model: 'private-v9',
         window: 64000,
       );
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await waitForProviderState<AgentChatState>(
+        container,
+        provider,
+        (state) => state.contextUsage.contextWindow == 64000,
+        '手动设置的上下文窗口未生效',
+      );
 
       final usage = container.read(provider).contextUsage;
       expect(usage.contextWindow, 64000);
@@ -2240,6 +2243,16 @@ User instructions.
   });
 }
 
+Future<void> _waitForChatRoute(
+  ProviderContainer container, {
+  bool ready = true,
+}) => waitForProviderState<AgentChatState>(
+  container,
+  agentChatNotifierProvider,
+  (state) => state.routeReady == ready,
+  ready ? '对话模型未就绪' : '已停用的模型仍可用于对话',
+);
+
 Future<void> _selectChatModel(ProviderContainer container) async {
   final configNotifier = container.read(promptAssistantConfigProvider.notifier);
   await configNotifier.upsertProvider(ProviderPreset.deepseek.createConfig());
@@ -2259,7 +2272,7 @@ Future<void> _selectChatModel(ProviderContainer container) async {
           model: 'deepseek-chat',
         ),
       );
-  await Future<void>.delayed(const Duration(milliseconds: 10));
+  await _waitForChatRoute(container);
 }
 
 Future<List<LaneRecord>> _sessionRecords(
@@ -2318,63 +2331,11 @@ AssistantMessage _assistant(Usage usage) {
   );
 }
 
-// Chat can report initialized while agent settings are still loading, and
-// settings reject every write until their own load finishes.
-Future<void> _waitForInitialized(
-  ProviderContainer container,
-  NotifierProvider<AgentChatNotifier, AgentChatState> provider,
-) async {
-  await _waitForProviderState<AgentChatState>(
-    container,
-    provider,
-    (state) => state.initialized,
-    'AgentChatNotifier did not initialize',
-  );
-  await _waitForProviderState<AgentSettingsState>(
-    container,
-    agentSettingsProvider,
-    (state) => state.initialized,
-    'AgentSettingsNotifier did not initialize',
-  );
-  expect(container.read(agentSettingsProvider).error, isEmpty);
-}
-
-Future<void> _waitForProviderState<T>(
-  ProviderContainer container,
-  ProviderListenable<T> provider,
-  bool Function(T state) isReady,
-  String failureMessage,
-) async {
-  final ready = Completer<void>();
-  final subscription = container.listen<T>(provider, (_, next) {
-    if (isReady(next) && !ready.isCompleted) ready.complete();
-  }, fireImmediately: true);
-  try {
-    await ready.future.timeout(
-      const Duration(seconds: 5),
-      onTimeout: () => fail(failureMessage),
-    );
-  } finally {
-    subscription.close();
-  }
-}
-
-Future<void> _waitForCondition(
-  bool Function() condition,
-  String failureMessage,
-) async {
-  for (var attempt = 0; attempt < 200; attempt++) {
-    if (condition()) return;
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-  }
-  fail(failureMessage);
-}
-
 Future<void> _waitForSkill(
   ProviderContainer container,
   NotifierProvider<AgentChatNotifier, AgentChatState> provider,
   String name,
-) => _waitForProviderState<AgentChatState>(
+) => waitForProviderState<AgentChatState>(
   container,
   provider,
   (state) => state.skills.any((skill) => skill.name == name),

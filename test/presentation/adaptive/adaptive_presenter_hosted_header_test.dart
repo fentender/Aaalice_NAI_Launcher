@@ -64,8 +64,16 @@ Future<void> _openForm(
   await tester.pumpAndSettle();
 }
 
+Finder _formScroll() => find.descendant(
+  of: find.byType(ContentSizedAdaptiveForm),
+  matching: find.byWidgetPredicate(
+    (widget) =>
+        widget is Scrollable && widget.axisDirection == AxisDirection.down,
+  ),
+);
+
 ScrollPosition _formPosition(WidgetTester tester) =>
-    tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    tester.state<ScrollableState>(_formScroll()).position;
 
 void main() {
   testWidgets('高度充足时标题栏固定在表单顶端，正文从下方滚过且底部操作固定', (tester) async {
@@ -101,7 +109,7 @@ void main() {
         ('末个字段', _field(39)),
         ('完成', buttonLabeled('Done')),
       ]) {
-        await scrollUntilBuilt(tester, target, find.byType(Scrollable).first);
+        await scrollUntilBuilt(tester, target, _formScroll());
         await revealOnScreen(tester, target);
         expectReachable(tester, target, reason: label);
       }

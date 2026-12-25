@@ -81,7 +81,7 @@ void main() {
     await tester.tap(find.byType(DropdownButton<String>));
     await _pumpBounded(tester);
 
-    await tester.tap(find.text('新建预设...').last);
+    await tester.tap(find.text('新建预设...').hitTestable());
     await _pumpBounded(tester);
 
     expect(find.text('创建新预设'), findsOneWidget);
@@ -169,15 +169,19 @@ void main() {
       ),
       isNot(surface),
     );
-    final category = tester.widget<CategoryCard>(
-      find.byType(CategoryCard).first,
+    final categories = tester.widgetList<CategoryCard>(
+      find.byType(CategoryCard),
     );
-    expect(
-      decorationColor(
-        find.byKey(ValueKey('random-manager-category-${category.category.id}')),
-      ),
-      isNot(surface),
-    );
+    expect(categories, isNotEmpty);
+    for (final card in categories) {
+      expect(
+        decorationColor(
+          find.byKey(ValueKey('random-manager-category-${card.category.id}')),
+        ),
+        isNot(surface),
+        reason: card.category.id,
+      );
+    }
     expect(tester.takeException(), isNull);
   });
 
@@ -209,7 +213,7 @@ void main() {
 
     await tester.tap(find.byType(DropdownButton<String>));
     await _pumpBounded(tester);
-    await tester.tap(find.text('NovelAI 官网预设').last);
+    await tester.tap(find.text('NovelAI 官网预设').hitTestable());
     await _pumpBounded(tester);
 
     expect(find.text('118'), findsOneWidget);
@@ -247,9 +251,18 @@ void main() {
 
     await tester.tap(find.byType(DropdownButton<String>));
     await _pumpBounded(tester);
-    await tester.tap(find.text('新建预设...').last);
+    await tester.tap(find.text('新建预设...').hitTestable());
     await _pumpBounded(tester);
-    await tester.enterText(find.byType(TextField).last, '空白预设');
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('new-preset-dialog-frame')),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is TextField && widget.decoration?.labelText == '预设名称',
+        ),
+      ),
+      '空白预设',
+    );
     await tester.tap(find.text('完全空白'));
     await tester.tap(find.text('创建'));
     await _pumpBounded(tester);
@@ -268,25 +281,13 @@ void main() {
     expect(categoryNameField, findsOneWidget);
     await tester.enterText(categoryNameField, '发色');
     await tester.pump();
-    final createCategoryButton = find.widgetWithText(FilledButton, '确定').last;
-    expect(
-      tester.widget<FilledButton>(createCategoryButton).onPressed,
-      isNotNull,
-    );
-    await tester.tap(createCategoryButton);
+    await tester.tap(find.text('确定').hitTestable());
     await _pumpBounded(tester);
 
     expect(find.text('创建新类别'), findsNothing);
     expect(find.byType(CategoryCard), findsOneWidget);
     expect(find.text('发色'), findsOneWidget);
-    await tester.tap(
-      find
-          .descendant(
-            of: find.byType(CategoryCard),
-            matching: find.byType(InkWell),
-          )
-          .first,
-    );
+    await tester.tap(find.text('发色'));
     await _pumpBounded(tester);
     expect(find.text('添加词组'), findsOneWidget);
 

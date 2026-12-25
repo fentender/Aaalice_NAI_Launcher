@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -110,14 +111,13 @@ void main() {
   test(
     'awaits the managed datasource instead of dropping related tags during startup',
     () async {
-      final completer = Future<CooccurrenceDataSource>.delayed(
-        const Duration(milliseconds: 1),
-        () => _FakeCooccurrenceDataSource([
-          const RelatedTag(tag: 'smile', count: 50),
-        ]),
-      );
+      final requested = Completer<void>();
+      final ready = Completer<CooccurrenceDataSource>();
       final source = CooccurrenceCompletionSource.withLoader(
-        () => completer,
+        () {
+          requested.complete();
+          return ready.future;
+        },
         catalog: _FakeCatalog({
           '1girl': const TagCatalogRecord(
             canonicalTag: '1girl',
@@ -132,10 +132,15 @@ void main() {
         }),
       );
 
-      final results = await source.search(
-        _query(relatedTag: '1girl', limit: 20),
+      final search = source.search(_query(relatedTag: '1girl', limit: 20));
+      await Future.any<void>([requested.future, search.then((_) {})]);
+      expect(requested.isCompleted, isTrue);
+      ready.complete(
+        _FakeCooccurrenceDataSource([
+          const RelatedTag(tag: 'smile', count: 50),
+        ]),
       );
-
+      final results = await search;
       expect(results.single.canonicalTag, 'smile');
       expect(results.single.relatedScore, closeTo(50 / 1450, 0.0001));
     },

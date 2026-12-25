@@ -8,6 +8,9 @@ part 'preview_selection_provider.g.dart';
 
 @Riverpod(keepAlive: true)
 class GenerationPreviewSelection extends _$GenerationPreviewSelection {
+  Object _revision = Object();
+  Object get revision => _revision;
+
   @override
   String? build() {
     ref.listen(imageGenerationNotifierProvider, (previous, next) {
@@ -15,7 +18,7 @@ class GenerationPreviewSelection extends _$GenerationPreviewSelection {
       if (selectedId == null) return;
       if (previous?.panelImages != next.panelImages &&
           next.findImageById(selectedId) == null) {
-        state = null;
+        clear();
         return;
       }
       if (next.displayImages.isEmpty) return;
@@ -27,18 +30,24 @@ class GenerationPreviewSelection extends _$GenerationPreviewSelection {
           .toList(growable: false);
       if (!_sameIds(previousDisplayIds, nextDisplayIds) &&
           !nextDisplayIds.contains(selectedId)) {
-        state = null;
+        clear();
       }
     });
     ref.listen(historyClickBehaviorNotifierProvider, (previous, next) {
-      if (next == HistoryClickBehavior.openDetail) state = null;
+      if (next == HistoryClickBehavior.openDetail) clear();
     });
     return null;
   }
 
-  void select(String imageId) => state = imageId;
+  void select(String imageId) => _select(imageId);
 
-  void clear() => state = null;
+  void clear() => _select(null);
+
+  void _select(String? imageId) {
+    if (state == imageId) return;
+    _revision = Object();
+    state = imageId;
+  }
 
   void selectNext() => _move(1);
 
@@ -48,17 +57,17 @@ class GenerationPreviewSelection extends _$GenerationPreviewSelection {
     final images = ref.read(imageGenerationNotifierProvider).mergedPanelImages;
     if (images.isEmpty) return;
     if (state == null) {
-      state = images.first.id;
+      select(images.first.id);
       return;
     }
 
     final currentIndex = images.indexWhere((image) => image.id == state);
     if (currentIndex < 0) {
-      state = images.first.id;
+      select(images.first.id);
       return;
     }
     final targetIndex = (currentIndex + delta).clamp(0, images.length - 1);
-    state = images[targetIndex].id;
+    select(images[targetIndex].id);
   }
 }
 

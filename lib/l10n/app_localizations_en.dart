@@ -945,9 +945,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workspace_askMask => 'Describe the change to the selection…';
 
   @override
-  String get creation_newHint => 'Tell AI what to draw…';
-
-  @override
   String creation_generateCount(Object count) {
     return 'Generate $count';
   }
@@ -960,12 +957,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creation_precision => 'Fine-tune';
-
-  @override
-  String get creation_chatHint => 'What would you like to draw or change?';
-
-  @override
-  String get creation_generationSettings => 'Generation settings';
 
   @override
   String get creation_autoSave => 'Auto-save to library';
@@ -14897,4 +14888,167 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settings_selectDarkTheme => 'Select Dark Theme';
+
+  @override
+  String get canvasQuick_images => 'Images';
+
+  @override
+  String get canvasQuick_tags => 'Tags';
+
+  @override
+  String get canvasQuick_unsentMessage =>
+      'Unsent content won’t be used for this generation.';
+
+  @override
+  String get canvasImage_assistant => 'Send to AI';
+
+  @override
+  String get canvasImage_assistantDescription =>
+      'Use these images in the conversation.';
+
+  @override
+  String get canvasImage_generation => 'Use for generation';
+
+  @override
+  String get canvasImage_unsupported =>
+      'The current model has no available image input.';
+
+  @override
+  String get canvasImage_source => 'Source image';
+
+  @override
+  String get canvasImage_style => 'Style reference';
+
+  @override
+  String get canvasImage_character => 'Character reference';
+
+  @override
+  String get canvasImage_composition => 'Composition reference';
+
+  @override
+  String get canvasImage_localEdit => 'Local edit';
+
+  @override
+  String get canvasImage_select => 'Choose images';
+
+  @override
+  String get canvasImage_selectMask => 'Choose a mask';
+
+  @override
+  String get canvasImage_maskHint =>
+      'Local editing needs one image and its mask.';
+
+  @override
+  String get canvasRandom_title => 'Random tags';
+
+  @override
+  String get canvasRandom_library => 'Current wordlist';
+
+  @override
+  String get canvasRandom_redraw => 'Redraw';
+
+  @override
+  String get canvasRandom_locked => 'Locked';
+
+  @override
+  String get canvasRandom_auto => 'Randomize on each generation';
+
+  @override
+  String get canvasRandom_undo => 'Undo last draw';
+
+  @override
+  String get canvasRandom_noDraw => 'No eligible tags were drawn.';
+
+  @override
+  String get canvasAssistant_hint => 'What would you like to draw or change?';
+
+  @override
+  String get canvasAssistant_showChanges => 'View changes';
+
+  @override
+  String get canvasAssistant_undo => 'Undo';
+
+  @override
+  String get canvasAssistant_openConversation => 'Open conversation';
+
+  @override
+  String get canvasAssistant_undoConflict =>
+      'The canvas has changed, so this edit can’t be undone.';
+
+  @override
+  String get resourceShowroom_title => 'Resource showroom';
+
+  @override
+  String get resourceShowroom_baseModels => 'Base models';
+
+  @override
+  String get resourceShowroom_lora => 'LoRA';
+
+  @override
+  String get loraSearch_hint => 'Search by name, style, or trigger word';
+
+  @override
+  String get loraFilter_baseModel => 'Base model';
+
+  @override
+  String get loraFilter_category => 'Category';
+
+  @override
+  String loraPicker_selectedCount(int selected, int enabled) {
+    return '$selected selected · $enabled enabled';
+  }
+
+  @override
+  String get loraPicker_addSubject => 'Add character reference';
+
+  @override
+  String get loraPicker_unavailable => 'LoRA unavailable';
+
+  @override
+  String get loraPicker_resourceChanged =>
+      'A selected LoRA has changed. Select it again or turn it off.';
+
+  @override
+  String loraPicker_namedResourceChanged(String name) {
+    return '$name has changed. Select it again or turn it off.';
+  }
+
+  @override
+  String get loraSample_add => 'Add sample';
+
+  @override
+  String get loraSample_manage => 'Manage samples';
+
+  @override
+  String get loraSample_sync => 'Sync samples';
+
+  @override
+  String get loraSample_manualSource => 'Manually added';
+
+  @override
+  String get loraSample_generatedSource => 'From generation history';
+
+  @override
+  String get loraSample_conflict =>
+      'Samples changed on the computer. Refresh and try again.';
+
+  @override
+  String get loraSample_combinations => 'LoRAs used together';
+
+  @override
+  String get loraSample_focus => 'Set focal point';
+
+  @override
+  String get canvasImage_sourceHint => 'Select one source image.';
+
+  @override
+  String get loraSample_previousWeights => 'Sample from previous weights';
+
+  @override
+  String get loraSample_tooLarge =>
+      'The limit is 12 MiB per image and 48 MiB per request.';
+
+  @override
+  String get loraSample_invalidImage =>
+      'The image format or sample data is invalid. Use a single-frame PNG, JPEG, or WebP.';
 }

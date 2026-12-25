@@ -178,22 +178,61 @@ final class ModelCatalog {
   }
 
   /// 加载顺序：内存 LRU → 本地磁盘缓存（回填内存）→ 电脑端网络拉取并异步落盘。
-  Future<Uint8List> sample(String resource) {
-    final hit = sampleSync(resource);
+  Future<Uint8List> sample(String resource) => _sample(resource, resource);
+
+  Uint8List? loraSampleSync(
+    LoraProfile profile,
+    LoraSample sample, {
+    required bool thumbnail,
+  }) => sampleSync(_loraKey(profile, sample, thumbnail));
+
+  Future<Uint8List> loraSample(
+    LoraProfile profile,
+    LoraSample sample, {
+    required bool thumbnail,
+  }) => _sample(
+    thumbnail ? sample.thumbnail : sample.image,
+    _loraKey(profile, sample, thumbnail),
+  );
+
+  String _loraKey(LoraProfile profile, LoraSample sample, bool thumbnail) {
+    final scope = showroomPeerScope(peerKey ?? '');
+    if (sample.resourceVersion != profile.resourceVersion) {
+      throw StateError('LoRA sample belongs to another resource version');
+    }
+    return loraSampleCacheKey(
+      scope,
+      profile,
+      sample,
+      thumbnail ? sample.thumbnail : sample.image,
+    );
+  }
+
+  Future<Uint8List> _sample(String resource, String key) {
+    final hit = sampleSync(key);
     if (hit != null) return Future<Uint8List>.value(hit);
-    final inflight = _pending[resource];
+    final inflight = _pending[key];
     if (inflight != null) return inflight;
 
-    final loader = _loadSample(resource);
-    _pending[resource] = loader;
-    loader.whenComplete(() => _pending.remove(resource));
+    final loader = _loadSample(resource, key);
+    _pending[key] = loader;
+    unawaited(
+      loader.then<void>(
+        (_) {
+          _pending.remove(key);
+        },
+        onError: (Object _, StackTrace _) {
+          _pending.remove(key);
+        },
+      ),
+    );
     return loader;
   }
 
-  Future<Uint8List> _loadSample(String resource) async {
-    final disk = await cache?.readSample(resource);
+  Future<Uint8List> _loadSample(String resource, String key) async {
+    final disk = await cache?.readSample(key);
     if (disk != null) {
-      _storeBytes(resource, disk);
+      _storeBytes(key, disk);
       return disk;
     }
     final liveApi = api;
@@ -201,8 +240,8 @@ final class ModelCatalog {
       throw StateError('Model catalog is offline');
     }
     final downloaded = await liveApi.resource(resource);
-    _storeBytes(resource, downloaded);
-    unawaited(cache?.writeSample(resource, downloaded));
+    _storeBytes(key, downloaded);
+    unawaited(cache?.writeSample(key, downloaded));
     return downloaded;
   }
 
@@ -214,11 +253,33 @@ final class ModelCatalog {
       id: card,
     });
     api?.showcase = Map<String, Map<String, dynamic>>.from(nextShowcase);
+    return _withUpdatedDisplay(nextShowcase, registry);
+  }
+
+  ModelCatalog withUpdatedLoraProfile(LoraProfile profile) =>
+      _withUpdatedDisplay(
+        showcase,
+        List.unmodifiable([
+          for (final resource in registry)
+            if (resource.id == profile.resourceId)
+              LocalModelResource.fromJson({
+                ...resource.toJson(),
+                'profile': profile.toJson(),
+              })
+            else
+              resource,
+        ]),
+      );
+
+  ModelCatalog _withUpdatedDisplay(
+    Map<String, Map<String, dynamic>> nextShowcase,
+    List<LocalModelResource> nextRegistry,
+  ) {
     final updated = ModelCatalog._(
       api,
       definitions,
       showcase: nextShowcase,
-      registry: registry,
+      registry: nextRegistry,
       version: '',
       cache: cache,
       peerKey: peerKey,
@@ -231,7 +292,7 @@ final class ModelCatalog {
           version: '',
           models: updated.definitions,
           showcase: updated.showcase,
-          registry: registry,
+          registry: nextRegistry,
         ),
       );
     }
@@ -330,6 +391,7 @@ class ShowroomModel {
         workflows.firstOrNull?.composition?.family;
     return raw == null || raw.isEmpty || raw == 'workflow' ? null : raw;
   }
+
   Set<String> get styles => {
     if (profile['style'] case final String style) style,
     for (final s in samples)

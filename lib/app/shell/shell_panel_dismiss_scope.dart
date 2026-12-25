@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/queue/providers/replication_queue_provider.dart';
 import 'shell_panel.dart';
 
-/// 系统返回与 Escape 共用面板退出顺序：键盘、队列多选、面板。
+/// 系统返回与 Escape 共用面板退出顺序：键盘、局部菜单、队列多选、面板。
 class ShellPanelDismissScope extends ConsumerStatefulWidget {
   const ShellPanelDismissScope({
     super.key,
@@ -79,6 +79,11 @@ class _ShellPanelDismissScopeState
     if (activePanel == null) return;
     if (MediaQuery.viewInsetsOf(context).bottom > 0) {
       FocusManager.instance.primaryFocus?.unfocus();
+      return;
+    }
+    final route = ModalRoute.of(context);
+    if (route != null && route.isCurrent && route.willHandlePopInternally) {
+      Navigator.of(context).pop();
       return;
     }
     if (activePanel == ShellPanel.queue &&

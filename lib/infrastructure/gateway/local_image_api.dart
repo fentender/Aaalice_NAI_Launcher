@@ -260,6 +260,9 @@ class LocalGenerationReceipt {
           ? null
           : LocalCanvasOperation.fromJson(json['canvas'] as Map),
       seed = json['seed'] as int?,
+      imageProofs = List<String>.unmodifiable(
+        json['image_proofs'] as List? ?? const [],
+      ),
       composition = (json['composition'] as Map?)?.cast<String, Object?>(),
       upscale = (json['upscale'] as Map?)?.cast<String, Object?>(),
       inputs = Map<String, dynamic>.unmodifiable(json['inputs'] as Map),
@@ -274,6 +277,7 @@ class LocalGenerationReceipt {
   final Map<String, dynamic>? source;
   final LocalCanvasOperation? canvas;
   final int? seed;
+  final List<String> imageProofs;
   final Map<String, dynamic> inputs;
   final List<String> outputs;
   final Map<String, Object?>? composition, upscale;
@@ -325,6 +329,7 @@ class LocalGenerationReceipt {
     if (origin != null) 'studioOrigin': origin!.toJson(),
     if (canvas case final operation?) 'canvas': operation.toJson(),
     'seed': seed,
+    if (imageProofs.isNotEmpty) 'image_proofs': imageProofs,
     'inputs': inputs,
     'output_names': {for (final output in outputs) output: output},
     if (composition != null) 'composition': composition,
@@ -352,6 +357,11 @@ class CatalogResponse {
 final class UnconfirmedImageSubmission implements Exception {
   const UnconfirmedImageSubmission(this.requestId);
   final String requestId;
+}
+
+/// 发送前发现 LoRA 样例同步请求超过传输上限。
+final class LoraSampleUploadTooLarge extends FormatException {
+  const LoraSampleUploadTooLarge() : super('LoRA 样例同步请求超过 48 MiB');
 }
 
 /// 电脑生图独立管理连接码和本地网络路由。
@@ -507,6 +517,27 @@ class LocalImageApi {
     throw const FormatException('Invalid /showcase response');
   }
 
+  Future<LoraProfile> updateLoraProfile(
+    LoraProfile profile, {
+    required List<LoraSampleEdit> samples,
+  }) async {
+    final payload = jsonEncode(profile.toUpdateJson(samples));
+    if (utf8.encode(payload).length > 48 * 1024 * 1024) {
+      throw const LoraSampleUploadTooLarge();
+    }
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/lora-showcase',
+      data: payload,
+      options: Options(contentType: Headers.jsonContentType),
+    );
+    if (response.data case final Map<String, dynamic> data
+        when data['resource_id'] == profile.resourceId &&
+            data['resource_version'] == profile.resourceVersion) {
+      return LoraProfile.fromJson(data);
+    }
+    throw const FormatException('Invalid /lora-showcase response');
+  }
+
   static String newRequestId() => 'req-${const Uuid().v4()}';
 
   Future<String> submit({
@@ -538,7 +569,7 @@ class LocalImageApi {
             .map((r) => _encodeInput(r.toJson()))
             .toList(),
       if (conditions.loras.isNotEmpty)
-        'loras': conditions.loras.map((l) => l.toJson()).toList(),
+        'loras': conditions.loras.map((l) => l.toRequestJson()).toList(),
       if (conditions.upscaleInputs.isNotEmpty)
         'upscale_inputs': _encodeInput(conditions.upscaleInputs),
       if (outputs != null) 'outputs': outputs,

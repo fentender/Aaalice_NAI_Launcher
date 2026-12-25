@@ -210,41 +210,43 @@ class CreationInput extends StatelessWidget {
   }
 }
 
-enum _CanvasControl { strip, action, precision }
+enum _CanvasControl { strip, shortcuts, action, precision }
 
 class CanvasParameters extends ConsumerWidget {
-  const CanvasParameters({
+  const CanvasParameters({super.key, required this.openPrecision})
+    : action = null,
+      busy = false,
+      closePrecision = null,
+      shortcuts = const [],
+      _control = _CanvasControl.strip;
+  const CanvasParameters.shortcuts({
     super.key,
-    this.reference,
-    this.onEditPrompt,
-    required this.openPrecision,
+    required this.shortcuts,
+    required this.busy,
   }) : action = null,
-       busy = false,
+       openPrecision = null,
        closePrecision = null,
-       _control = _CanvasControl.strip;
+       _control = _CanvasControl.shortcuts;
   const CanvasParameters.action({
     super.key,
     required this.action,
     required this.busy,
   }) : openPrecision = null,
        closePrecision = null,
-       reference = null,
-       onEditPrompt = null,
+       shortcuts = const [],
        _control = _CanvasControl.action;
   const CanvasParameters.precision({super.key, required this.closePrecision})
     : openPrecision = null,
       busy = false,
       action = null,
-      reference = null,
-      onEditPrompt = null,
+      shortcuts = const [],
       _control = _CanvasControl.precision;
   final _CanvasControl _control;
   final Widget? action;
   final bool busy;
-  final Widget? reference;
-  final VoidCallback? onEditPrompt;
   final VoidCallback? openPrecision;
   final VoidCallback? closePrecision;
+  final List<Widget> shortcuts;
 
   static CreationParameters? availableParameters(
     LocalGenerationController computer,
@@ -303,7 +305,29 @@ class CanvasParameters extends ConsumerWidget {
           parameters: parameters,
           onChanged: change,
           busy: busy,
+          quality: _QualityChoice(
+            parameters: parameters,
+            onChanged: busy ? null : change,
+          ),
           child: action!,
+        );
+      case _CanvasControl.shortcuts:
+        return Row(
+          children: [
+            for (final shortcut in shortcuts) Expanded(child: shortcut),
+            Expanded(
+              child: _RatioChoice(
+                parameters: parameters,
+                sourceSize: (
+                  workflow.sourceImageWidth,
+                  workflow.sourceImageHeight,
+                ),
+                previousSeed: previousSeed,
+                canvas: true,
+                onChanged: busy ? null : change,
+              ),
+            ),
+          ],
         );
       case _CanvasControl.precision:
         return PrecisionPanel(
@@ -320,15 +344,7 @@ class CanvasParameters extends ConsumerWidget {
       case _CanvasControl.strip:
         return CreationControls(
           parameters: parameters,
-          canvas: onEditPrompt != null,
-          prompt: onEditPrompt == null
-              ? null
-              : CreationPromptShortcut(
-                  key: const ValueKey('generation-collapsed-prompt-launcher'),
-                  onPressed: onEditPrompt,
-                ),
           openPrecision: parameters == null ? null : openPrecision,
-          reference: reference,
           previousSeed: previousSeed,
           sourceSize: (workflow.sourceImageWidth, workflow.sourceImageHeight),
           onChanged: change,
@@ -353,6 +369,133 @@ class CreationPromptShortcut extends StatelessWidget {
       emphasized: true,
     ),
   );
+}
+
+class _QualityChoice extends StatelessWidget {
+  const _QualityChoice({required this.parameters, required this.onChanged});
+
+  final CreationParameters? parameters;
+  final ValueChanged<CreationParameters>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final options = {
+      'fast': (l.creation_quick, Icons.bolt_rounded, l.creation_fast),
+      'daily': (l.creation_normal, Icons.diamond_outlined, l.creation_daily),
+      'fine': (l.creation_fineShort, Icons.auto_awesome, l.creation_fine),
+    };
+    final p = parameters;
+    final mode = p?.displayedMode;
+    final selected = options[mode];
+    final change = onChanged;
+    if (p == null || mode == null || selected == null || change == null) {
+      return ParameterButton(
+        key: const ValueKey('creation-mode'),
+        toggle: null,
+        label: selected?.$1 ?? l.generation_modelMode,
+        icon: Icon(selected?.$2 ?? Icons.diamond_outlined, size: 20),
+        indicator: null,
+        locked: p?.locks.contains('mode') ?? false,
+      );
+    }
+    return ParameterChoice<String>(
+      key: const ValueKey('creation-mode'),
+      value: mode,
+      width: 156,
+      tooltip: selected.$3,
+      icon: Icon(selected.$2, size: 20),
+      label: selected.$1,
+      adjusted: p.adjusted,
+      options: {
+        for (final id in options.keys)
+          if (p.modes.containsKey(id)) id: options[id]!.$1,
+      },
+      optionIcon: (id) => Icon(options[id]!.$2),
+      locked: p.locks.contains('mode'),
+      onLongPress: () => change(p.toggle('mode')),
+      changed: (id) => change(p.change(const {}, tier: id)),
+    );
+  }
+}
+
+class _RatioChoice extends StatelessWidget {
+  const _RatioChoice({
+    required this.parameters,
+    required this.sourceSize,
+    required this.previousSeed,
+    required this.canvas,
+    required this.onChanged,
+  });
+
+  final CreationParameters? parameters;
+  final (int?, int?)? sourceSize;
+  final int? previousSeed;
+  final bool canvas;
+  final ValueChanged<CreationParameters>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final p = parameters;
+    final width = p?.fixedSize == true ? sourceSize?.$1 ?? p?.width : p?.width;
+    final height = p?.fixedSize == true
+        ? sourceSize?.$2 ?? p?.height
+        : p?.height;
+    final ratio = p?.fixedSize == true
+        ? CreationParameters.aspectRatio(width, height)
+        : p?.ratio;
+    final change = onChanged;
+    if (p == null ||
+        ratio == null ||
+        width == null ||
+        height == null ||
+        (!p.fixedSize && !p.showsResolution) ||
+        change == null) {
+      return ParameterButton(
+        key: const ValueKey('creation-ratio'),
+        toggle: null,
+        label: change == null
+            ? ratio ?? l.creation_ratioShort
+            : l.creation_ratioShort,
+        icon: const Icon(Icons.aspect_ratio_rounded, size: 20),
+        indicator: null,
+      );
+    }
+    if (p.fixedSize) {
+      final separator = MediaQuery.textScalerOf(context).scale(16) > 24
+          ? '\n'
+          : ' · ';
+      return ParameterChoice<String>(
+        key: const ValueKey('creation-ratio'),
+        value: ratio,
+        label: ratio,
+        width: 292,
+        tooltip: l.creation_ratio,
+        infoOnly: true,
+        icon: _AspectIcon(width, height),
+        options: {
+          ratio: '${l.editor_original} · $ratio$separator$width×$height',
+        },
+        changed: (_) {},
+      );
+    }
+    return _AspectMenu(
+      key: const ValueKey('creation-ratio'),
+      parameters: p,
+      change: change,
+      custom: () async {
+        final result = await editPrecision(
+          context,
+          p,
+          previousSeed: previousSeed,
+          customSize: true,
+          side: canvas,
+        );
+        if (result != null && context.mounted) change(result);
+      },
+    );
+  }
 }
 
 class CreationControls extends StatelessWidget {
@@ -380,19 +523,13 @@ class CreationControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final p = parameters;
-    final modePlaceholder = ParameterButton(
-      key: const ValueKey('creation-mode'),
-      toggle: null,
-      label: l.generation_modelMode,
-      icon: const Icon(Icons.diamond_outlined, size: 20),
-      indicator: null,
-    );
-    final ratioPlaceholder = ParameterButton(
-      key: const ValueKey('creation-ratio'),
-      toggle: null,
-      label: l.creation_ratioShort,
-      icon: const Icon(Icons.aspect_ratio_rounded, size: 20),
-      indicator: null,
+    final modeChoice = _QualityChoice(parameters: p, onChanged: onChanged);
+    final ratioChoice = _RatioChoice(
+      parameters: p,
+      sourceSize: sourceSize,
+      previousSeed: previousSeed,
+      canvas: canvas,
+      onChanged: onChanged,
     );
     Widget precisionShortcut(VoidCallback? onPressed) => CreationShortcut(
       key: const ValueKey('creation-precision'),
@@ -405,37 +542,23 @@ class CreationControls extends StatelessWidget {
         canvas: canvas,
         children: [
           ?prompt,
-          modePlaceholder,
-          ratioPlaceholder,
+          modeChoice,
+          ratioChoice,
           ?reference,
           precisionShortcut(null),
         ],
       );
     }
-    final width = p.fixedSize ? sourceSize?.$1 ?? p.width : p.width;
-    final height = p.fixedSize ? sourceSize?.$2 ?? p.height : p.height;
-    final originalRatio = p.fixedSize
-        ? CreationParameters.aspectRatio(width, height)
-        : null;
-    final label = width != null && height != null
-        ? '$width×$height'
-        : l.editor_original;
-    Future<void> precision({bool customSize = false}) async {
+    Future<void> precision() async {
       final result = await editPrecision(
         context,
         p,
         previousSeed: previousSeed,
-        customSize: customSize,
         side: canvas,
       );
       if (result != null && context.mounted) onChanged(result);
     }
 
-    final modes = {
-      'fast': (l.creation_quick, Icons.bolt_rounded, l.creation_fast),
-      'daily': (l.creation_normal, Icons.diamond_outlined, l.creation_daily),
-      'fine': (l.creation_fineShort, Icons.auto_awesome, l.creation_fine),
-    };
     final count = p.fields.containsKey('batch_size')
         ? p.values['batch_size']
         : null;
@@ -450,51 +573,9 @@ class CreationControls extends StatelessWidget {
       key: ValueKey((p.fixedSize, mode != null, count != null, prompt != null)),
       children: [
         ?prompt,
-        if (mode != null)
-          ParameterChoice<String>(
-            key: const ValueKey('creation-mode'),
-            value: mode,
-            width: 156,
-            tooltip: modes[mode]!.$3,
-            icon: Icon(modes[mode]!.$2, size: 20),
-            label: modes[mode]!.$1,
-            adjusted: p.adjusted,
-            options: {
-              for (final id in modes.keys)
-                if (p.modes.containsKey(id)) id: modes[id]!.$1,
-            },
-            optionIcon: (id) => Icon(modes[id]!.$2),
-            locked: p.locks.contains('mode'),
-            onLongPress: () => onChanged(p.toggle('mode')),
-            changed: (id) => onChanged(p.change(const {}, tier: id)),
-          )
-        else if (canvas)
-          modePlaceholder,
-        if (p.fixedSize && originalRatio != null)
-          ParameterChoice<String>(
-            key: const ValueKey('creation-ratio'),
-            value: originalRatio,
-            label: originalRatio,
-            width: 292,
-            tooltip: l.creation_ratio,
-            infoOnly: true,
-            icon: _AspectIcon(width!, height!),
-            options: {
-              originalRatio: MediaQuery.textScalerOf(context).scale(16) > 24
-                  ? '${l.editor_original} · $originalRatio\n$label'
-                  : '${l.editor_original} · $originalRatio · $label',
-            },
-            changed: (_) {},
-          )
-        else if (p.showsResolution && p.ratio != null)
-          _AspectMenu(
-            key: const ValueKey('creation-ratio'),
-            parameters: p,
-            change: onChanged,
-            custom: () => precision(customSize: true),
-          )
-        else if (canvas)
-          ratioPlaceholder,
+        if (mode != null || canvas) modeChoice,
+        if (p.fixedSize || (p.showsResolution && p.ratio != null) || canvas)
+          ratioChoice,
         if (!canvas && count is int && counts.isNotEmpty)
           ParameterChoice<int>(
             key: const ValueKey('creation-count'),

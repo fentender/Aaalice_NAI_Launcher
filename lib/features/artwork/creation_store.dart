@@ -10,6 +10,7 @@ import '../generation/providers/generation/generation_models.dart';
 import '../../infrastructure/gateway/local_composition.dart';
 import '../../infrastructure/gateway/local_image_api.dart';
 import '../generation/providers/generation/local_workflow_draft.dart';
+import '../creation/domain/lora_selection.dart';
 import 'creation_material.dart';
 import '../library/utils/recorded_studio_draft.dart';
 
@@ -69,6 +70,7 @@ class CreationProgress {
     this.parameters = const {},
     this.binding,
     this.conditions,
+    this.loraMemory,
     this.operationVersion,
   });
   CreationProgress.read(Map data)
@@ -92,6 +94,9 @@ class CreationProgress {
       conditions = data['conditions'] == null
           ? null
           : LocalConditions.fromJson(data['conditions'] as Map),
+      loraMemory = data['loraMemory'] == null
+          ? null
+          : LoraMemory.fromJson(data['loraMemory'] as Map),
       operationVersion = switch (data['operationVersion']) {
         {
           'model': final String model,
@@ -109,6 +114,7 @@ class CreationProgress {
   final Uint8List? mask;
   Uint8List? get reference => references.singleOrNull;
   final LocalConditions? conditions;
+  final LoraMemory? loraMemory;
   final LocalOperationVersion? operationVersion;
   final bool strict;
   final Map<String, Map> parameters;
@@ -126,6 +132,7 @@ class CreationProgress {
     },
     if (parameters.isNotEmpty) 'parameters': parameters,
     if (conditions != null) 'conditions': conditions!.toJson(),
+    if (loraMemory != null) 'loraMemory': loraMemory!.toJson(),
     if (operationVersion case final version?)
       'operationVersion': {
         'model': version.model,
@@ -436,28 +443,25 @@ class CreationStore extends ChangeNotifier {
   });
 
   /// 删除作品中的派生版本，子版本继承它的父图，图库文件保留原有归属。
-  Future<Creation?> removeVersion(String version, String token) =>
-      _run(() async {
-        final previous = find(version);
-        if (previous == null ||
-            previous.token != token ||
-            previous.id == version) {
-          return null;
-        }
-        final entry = Creation.read(previous.encode());
-        final parent = entry.parents.remove(version)!;
-        entry.parents.updateAll((_, value) => value == version ? parent : value);
-        if (entry.current == version) entry.current = parent;
-        entry
-          ..revision = previous.revision + 1
-          ..modified = DateTime.now()
-          ..edit = CreationEdit.restored;
-        await _commit(entry, {
-          '$_image$version': null,
-          '$_progress$version': null,
-        });
-        return entry;
-      });
+  Future<Creation?> removeVersion(
+    String version,
+    String token,
+  ) => _run(() async {
+    final previous = find(version);
+    if (previous == null || previous.token != token || previous.id == version) {
+      return null;
+    }
+    final entry = Creation.read(previous.encode());
+    final parent = entry.parents.remove(version)!;
+    entry.parents.updateAll((_, value) => value == version ? parent : value);
+    if (entry.current == version) entry.current = parent;
+    entry
+      ..revision = previous.revision + 1
+      ..modified = DateTime.now()
+      ..edit = CreationEdit.restored;
+    await _commit(entry, {'$_image$version': null, '$_progress$version': null});
+    return entry;
+  });
 
   Future<void> remove(String id) => _run(() async {
     final entry = _projects[id]!;
@@ -523,6 +527,7 @@ class CreationStore extends ChangeNotifier {
           ],
           mask: materials['mask'] as Uint8List?,
           strict: materials['strict'] as bool,
+          loraMemory: const LoraMemory(),
           conditions: LocalConditions(
             references: [
               for (final item in conditions.references)
@@ -533,7 +538,6 @@ class CreationStore extends ChangeNotifier {
                   byId[item.id],
                 ),
             ],
-            loras: conditions.loras,
             upscaler: conditions.upscaler,
             upscaleInputs: conditions.upscaleInputs,
           ),

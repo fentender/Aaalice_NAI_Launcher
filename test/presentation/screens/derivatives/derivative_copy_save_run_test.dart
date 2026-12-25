@@ -17,7 +17,6 @@ void main() {
   late PendingDerivativeCopySaver pending;
   late DerivativeCopySaveRun run;
   late String output;
-  DerivativeCopySaveOutcome? outcome;
   DerivativeRenderCancellationToken? cancellationToken;
 
   void prepare({
@@ -45,76 +44,78 @@ void main() {
       ),
     );
     output = pending.outputPathFor(copy.fileName);
-    outcome = null;
     cancellationToken = null;
   }
 
-  void start(Future<DerivativeRenderedCopy> Function() render) {
-    unawaited(
-      run
-          .save(
-            render: (token) {
-              cancellationToken = token;
-              return render();
-            },
-            sourceBytes: sourceBytes,
-            sourcePath: 'source.png',
-          )
-          .then((value) => outcome = value),
-    );
-  }
+  Future<DerivativeCopySaveOutcome> start(
+    Future<DerivativeRenderedCopy> Function() render,
+  ) => run.save(
+    render: (token) {
+      cancellationToken = token;
+      return render();
+    },
+    sourceBytes: sourceBytes,
+    sourcePath: 'source.png',
+  );
 
   test(
     'closing while rendering ends the save at once and never writes',
     () async {
       prepare();
       final rendering = Completer<DerivativeRenderedCopy>();
-      start(() => rendering.future);
-      await pumpEventQueue();
-      expect(outcome, isNull);
+      final entered = Completer<void>();
+      final saving = start(() {
+        entered.complete();
+        return rendering.future;
+      });
+      await entered.future;
 
       run.close();
-      await pumpEventQueue();
-
-      expect(outcome, isA<DerivativeCopyCancelled>());
+      expect(
+        await saving.timeout(const Duration(seconds: 2)),
+        isA<DerivativeCopyCancelled>(),
+      );
+      expect(rendering.isCompleted, isFalse);
       expect(cancellationToken!.isCancelled, isTrue);
       rendering.complete(copy);
-      await pumpEventQueue();
+      await rendering.future;
       expect(pending.writeRequests, isEmpty);
     },
   );
 
   test('closing while the gallery folder resolves still cancels', () async {
     prepare(holdGalleryRoot: true);
-    start(() async => copy);
-    await pumpEventQueue();
-    expect(outcome, isNull);
+    final saving = start(() async => copy);
+    await pending.rootRequested.future.timeout(const Duration(seconds: 2));
 
     run.close();
-    await pumpEventQueue();
-
-    expect(outcome, isA<DerivativeCopyCancelled>());
+    expect(
+      await saving.timeout(const Duration(seconds: 2)),
+      isA<DerivativeCopyCancelled>(),
+    );
+    expect(pending.resolvingRoot.isCompleted, isFalse);
     pending.resolvingRoot.complete();
-    await pumpEventQueue();
+    await pending.resolvingRoot.future;
     expect(pending.writeRequests, isEmpty);
   });
 
   test('closing once writing started lets the copy finish saving', () async {
     prepare(holdWrites: true);
-    start(() async => copy);
-    await pumpEventQueue();
+    final saving = start(() async => copy).then((outcome) {
+      expect(pending.writes, [output], reason: '实际写入完成前不能报告保存成功');
+      return outcome;
+    });
+    await pending.writeRequested.future.timeout(const Duration(seconds: 2));
     expect(pending.writeRequests, [output]);
 
     run.close();
-    await pumpEventQueue();
-    expect(outcome, isNull);
     expect(cancellationToken!.isCancelled, isFalse);
-
+    expect(pending.writes, isEmpty);
+    expect(pending.admissions, isEmpty);
     pending.writing.complete();
-    await pumpEventQueue();
 
     expect(
-      outcome,
+      await saving,
       isA<DerivativeCopySaved>().having((o) => o.outputPath, 'path', output),
     );
     expect(pending.writes, [output]);
@@ -128,8 +129,7 @@ void main() {
     'a saved copy carries the rendered bytes and starts follow-up',
     () async {
       prepare();
-      start(() async => copy);
-      await pumpEventQueue();
+      final outcome = await start(() async => copy);
 
       expect(
         outcome,
@@ -138,6 +138,7 @@ void main() {
             .having((o) => o.outputPath, 'path', output),
       );
       expect(pending.writes, [output]);
+      expect(pending.writtenBytes.single, [4, 5, 6]);
       expect(pending.admissions, [
         [output],
       ]);
@@ -152,8 +153,9 @@ void main() {
 
   test('a cancellation raised by the renderer is a cancellation', () async {
     prepare();
-    start(() async => throw const DerivativeRenderCancelledException());
-    await pumpEventQueue();
+    final outcome = await start(
+      () async => throw const DerivativeRenderCancelledException(),
+    );
 
     expect(outcome, isA<DerivativeCopyCancelled>());
     expect(run.isClosed, isFalse);
@@ -163,8 +165,7 @@ void main() {
   test('a failed render reports its error and writes nothing', () async {
     prepare();
     final error = StateError('decode failed');
-    start(() async => throw error);
-    await pumpEventQueue();
+    final outcome = await start(() async => throw error);
 
     expect(
       outcome,
@@ -175,8 +176,7 @@ void main() {
 
   test('a missing gallery folder fails with the captured message', () async {
     prepare(galleryRootPath: null);
-    start(() async => copy);
-    await pumpEventQueue();
+    final outcome = await start(() async => copy);
 
     expect(
       outcome,
@@ -199,9 +199,9 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
     prepare(
       holdWrites: true,
-      overlay: tester.state<OverlayState>(find.byType(Overlay).first),
+      overlay: tester.state<OverlayState>(find.byType(Overlay)),
     );
-    start(() async => copy);
+    final saving = start(() async => copy);
     await tester.pump();
     expect(pending.writeRequests, [output]);
 
@@ -210,7 +210,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(outcome, isA<DerivativeCopyFailed>());
+    expect(await saving, isA<DerivativeCopyFailed>());
+    expect(pending.writes, isEmpty);
+    expect(pending.admissions, isEmpty);
     expect(find.text('Copy failed'), findsOneWidget);
     expect(find.text('Copy saved'), findsNothing);
 

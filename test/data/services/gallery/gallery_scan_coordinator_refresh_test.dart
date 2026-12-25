@@ -43,7 +43,7 @@ void main() {
   test('在途刷新期间删掉的文件会由尾随刷新移出列表', () async {
     repository.files = ['a.png', 'b.png'];
     final first = refresh();
-    await pumpEventQueue();
+    await repository.waitForListing();
     expect(repository.pendingListings, 1);
 
     repository.files = ['a.png'];
@@ -51,7 +51,7 @@ void main() {
     final second = refresh().then((_) => secondDone = true);
     repository.releaseListing();
     await first;
-    await pumpEventQueue();
+    await repository.waitForListing();
 
     expect(loaded, [
       ['a.png', 'b.png'],
@@ -66,10 +66,12 @@ void main() {
   test('旧目录枚举不能恢复已删除路径，后续刷新可以收录同名新图', () async {
     repository.files = ['a.png', 'b.png'];
     final initial = refresh();
+    await repository.waitForListing();
     repository.releaseListing();
     await initial;
     repository.files = ['a.png', 'b.png', 'untracked.png'];
     final stale = refresh();
+    await repository.waitForListing();
     expect(repository.pendingListings, 1);
     expect(query.removePaths(['a.png', 'untracked.png']), ['a.png']);
     repository.releaseListing();
@@ -79,6 +81,7 @@ void main() {
     expect(query.effectiveFiles.map((f) => f.path), ['b.png']);
     repository.files = ['a.png', 'b.png'];
     final recreated = refresh();
+    await repository.waitForListing();
     repository.releaseListing();
     await recreated;
     expect(loaded.last, ['a.png', 'b.png']);
@@ -87,12 +90,12 @@ void main() {
   test('在途期间的多次请求合并为一轮尾随刷新', () async {
     repository.files = ['a.png'];
     final first = refresh();
-    await pumpEventQueue();
+    await repository.waitForListing();
 
     final queued = [refresh(), refresh(), refresh()];
     repository.releaseListing();
     await first;
-    await pumpEventQueue();
+    await repository.waitForListing();
     repository.releaseListing();
     await Future.wait(queued);
 
@@ -104,12 +107,12 @@ void main() {
     repository.files = ['a.png'];
     repository.failNextListing = true;
     final first = refresh();
-    await pumpEventQueue();
+    await repository.waitForListing();
     final second = refresh();
 
     repository.releaseListing();
     await expectLater(first, throwsA(isA<FileSystemException>()));
-    await pumpEventQueue();
+    await repository.waitForListing();
     repository.releaseListing();
     await second;
 
@@ -121,13 +124,13 @@ void main() {
   test('空闲时的刷新各自独立执行', () async {
     repository.files = ['a.png'];
     final first = refresh();
-    await pumpEventQueue();
+    await repository.waitForListing();
     repository.releaseListing();
     await first;
 
     repository.files = ['b.png'];
     final second = refresh();
-    await pumpEventQueue();
+    await repository.waitForListing();
     repository.releaseListing();
     await second;
 
@@ -146,10 +149,17 @@ class _GatedRepository extends LocalGalleryRepository {
   bool failNextListing = false;
   int listingCount = 0;
   final _gates = <Completer<void>>[];
+  var _started = Completer<void>();
 
   int get pendingListings => _gates.length;
 
-  void releaseListing() => _gates.removeAt(0).complete();
+  Future<void> waitForListing() =>
+      _started.future.timeout(const Duration(seconds: 3));
+
+  void releaseListing() {
+    _started = Completer<void>();
+    _gates.removeAt(0).complete();
+  }
 
   @override
   Future<List<File>> findGalleryFiles([String? rootPath]) async {
@@ -160,6 +170,7 @@ class _GatedRepository extends LocalGalleryRepository {
     failNextListing = false;
     final gate = Completer<void>();
     _gates.add(gate);
+    _started.complete();
     await gate.future;
     if (fail) throw const FileSystemException('listing failed');
     return snapshot;

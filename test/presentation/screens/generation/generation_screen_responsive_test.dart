@@ -6,6 +6,7 @@ import 'package:nai_launcher/features/prompt/autocomplete/autocomplete_cache_dat
 import 'package:nai_launcher/features/prompt/autocomplete/zh_dictionary_service.dart';
 import 'package:nai_launcher/features/prompt/database/datasources/translation_data_source.dart';
 import 'package:nai_launcher/features/creation/agent_chat/services/creation_command.dart';
+import 'package:nai_launcher/features/creation/application/canvas_prompt_state.dart';
 import 'package:nai_launcher/features/creation/presentation/generation_summary.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:nai_launcher/features/artwork/artwork_repository.dart';
@@ -538,19 +539,23 @@ void main() {
     final mode = find.byKey(const ValueKey('creation-mode'));
     final ratio = find.byKey(const ValueKey('creation-ratio'));
     final count = find.byKey(const ValueKey('creation-count'));
+    final generate = find.byKey(const ValueKey('studio-generate'));
+    final images = find.byKey(const ValueKey('canvas-quick-images'));
+    final more = find.byTooltip('更多操作');
     expect(find.text('1024×1024'), findsNothing);
-    expect(tester.getTopLeft(mode).dy, greaterThanOrEqualTo(preview.bottom));
-    expect(tester.getCenter(ratio).dy, closeTo(tester.getCenter(mode).dy, 1));
+    expect(tester.getTopLeft(ratio).dy, greaterThanOrEqualTo(preview.bottom));
+    expect(tester.getCenter(ratio).dy, closeTo(tester.getCenter(images).dy, 1));
     expect(
       tester.getTopLeft(count).dy,
-      greaterThan(tester.getBottomLeft(mode).dy),
+      greaterThan(tester.getBottomLeft(ratio).dy),
     );
-    final precision = find.byKey(const ValueKey('creation-precision'));
-    expect(precision.hitTestable(), findsOneWidget);
+    expect(tester.getCenter(count).dy, closeTo(tester.getCenter(mode).dy, 1));
     expect(
-      tester.getCenter(precision).dy,
-      closeTo(tester.getCenter(mode).dy, 1),
+      tester.getCenter(count).dy,
+      closeTo(tester.getCenter(generate).dy, 1),
     );
+    expect(more.hitTestable(), findsOneWidget);
+    expect(find.byKey(const ValueKey('creation-precision')), findsNothing);
     expect(find.text('入库'), findsNothing);
     Future<void> choose(Finder button, String value) async {
       await tap(button);
@@ -626,7 +631,8 @@ void main() {
     expect(find.textContaining('4:3 ').hitTestable(), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tap(precision);
+    await tap(more);
+    await tap(find.text('精调'));
     final widthField = find.byKey(const ValueKey('creation-field-width'));
     final selectedSize = find.byKey(const ValueKey('creation-size-1008x1344'));
     bool isSelectedSize() =>
@@ -662,30 +668,19 @@ void main() {
     await tester.longPress(ratio);
     await tester.pumpAndSettle();
     expect(pc.canvas.canvasLocks, containsAll(['batch_size', 'ratio']));
-    final launcher = find.byKey(const ValueKey('canvas-instruction'));
-    await tap(launcher);
-    final prompt = find.byKey(const ValueKey('agent-chat-input'));
+    final prompt = find.byKey(const ValueKey('canvas-assistant-input'));
     const pending = '把外套换成白色';
     await tester.enterText(prompt, pending);
     await tester.pumpAndSettle();
     expect(agent.command, isNull);
-    Future<void> closeSheet() async {
-      await tester.drag(
-        find.byKey(const ValueKey('generation-agent-close-drag-handle')),
-        const Offset(0, 160),
-      );
-      await tester.pumpAndSettle();
-    }
-
-    await closeSheet();
+    FocusManager.instance.primaryFocus?.unfocus();
     await tap(find.byKey(const ValueKey('studio-generate')));
     expect(pc.request?.inputs, queuedBefore.inputs);
     expect(agent.command, isNull);
-    await tap(launcher);
+    expect(find.text('尚未发送的内容不会用于这次生成。'), findsOneWidget);
     expect(tester.widget<TextField>(prompt).controller!.text, pending);
     pc.request = null;
-    await tap(find.byKey(const ValueKey('agent-chat-send')));
-    await closeSheet();
+    await tap(find.byKey(const ValueKey('canvas-assistant-send')));
     final command = agent.command!;
     expect(command.instruction, pending);
     final tool = command.tools().first;
@@ -1611,6 +1606,7 @@ void main() {
     addTearDown(tester.view.reset);
     final container = ProviderContainer(
       overrides: [
+        _testLibrary,
         localStorageServiceProvider.overrideWithValue(
           MemoryLocalStorage()..values[StorageKeys.lastPrompt] = 'blue lake',
         ),
@@ -1631,6 +1627,23 @@ void main() {
         .read(generationParamsNotifierProvider.notifier)
         .updateNegativePrompt('letters');
     await tester.pump();
+    await _openMobilePromptEditor(tester);
+    await _openOriginalText(tester, 'Original text');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    final edit = container
+        .read(canvasPromptProvider.notifier)
+        .applyAgentEdit(positive: 'blue lake, white jacket');
+    expect(edit.ok, isTrue);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      find.text(lookupAppLocalizations(const Locale('en')).studio_protected),
+      findsNothing,
+    );
+    await _openMobilePromptEditor(tester);
+    expect(find.text('blue lake, white jacket'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     final computer = container.read(localGenerationProvider) as _CanvasComputer;
     await tester.tap(
       find.byKey(const ValueKey('studio-generate')).hitTestable(),
@@ -1639,10 +1652,78 @@ void main() {
     expect(computer.request?.version?.model, 'illustrious');
     expect(computer.request?.version?.operation, 'txt2img');
     expect(computer.request?.inputs, {
-      'text_1': 'blue lake',
+      'text_1': 'blue lake, white jacket',
       'text_2': 'letters',
     });
     expect(computer.request?.outputs, ['result']);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 500));
+  });
+
+  testWidgets('更新的 LoRA 用名称说明如何处理，阻止旧权重提交，停用后可生成', (tester) async {
+    PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
+      TargetPlatform.android,
+    );
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 820);
+    addTearDown(tester.view.reset);
+    FlutterSecureStorage.setMockInitialValues({});
+    final container = ProviderContainer(
+      overrides: [
+        localStorageServiceProvider.overrideWithValue(
+          MemoryLocalStorage()..values[StorageKeys.lastPrompt] = 'blue lake',
+        ),
+        localGenerationProvider.overrideWith(_UpdatedLoraComputer.new),
+        shortcutConfigNotifierProvider.overrideWith(
+          _FakeShortcutConfigNotifier.new,
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await _pumpMobileWorkspace(
+      tester,
+      container: container,
+      scale: 1,
+      inset: 0,
+    );
+    final computer = container.read(localGenerationProvider) as _CanvasComputer;
+    await computer.canvas.editConditions(
+      const LocalConditions(
+        loras: [
+          LocalLora('local-private-id', .7, null, resourceVersion: 'old'),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    const message = 'Watercolor has changed. Select it again or turn it off.';
+    final generate = find
+        .byKey(const ValueKey('studio-generate'))
+        .hitTestable();
+    expect(find.text(message), findsOneWidget);
+    await tester.tap(generate);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(computer.request, isNull);
+    expect(find.text(message), findsNWidgets(2));
+    expect(find.textContaining('local-private-id'), findsNothing);
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+
+    await tester.tap(find.text('LoRA · 1').hitTestable());
+    await tester.pumpAndSettle();
+    final row = find.widgetWithText(SwitchListTile, 'Watercolor');
+    expect(
+      find.descendant(of: row, matching: find.text(message)),
+      findsOneWidget,
+    );
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirm').last);
+    await tester.pumpAndSettle();
+    expect(find.text(message), findsNothing);
+    await tester.tap(generate);
+    await tester.pump();
+    expect(computer.request!.conditions.loras, isEmpty);
+    expect(computer.canvas.selectedLoras.single.enabled, isFalse);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 500));
@@ -1735,7 +1816,17 @@ void main() {
             );
           } else {
             final dock = tester.getRect(find.byType(StudioDock));
-            expect(tester.getTopLeft(preview).dy, closeTo(viewport.top, 0.01));
+            final assistant = tester.getRect(
+              find.byKey(const ValueKey('canvas-assistant-input')),
+            );
+            final shortcuts = tester.getRect(launcher);
+            expect(
+              tester.getTopLeft(preview).dy,
+              closeTo(viewport.top, 0.01),
+              reason:
+                  'preview=${tester.getRect(preview)} viewport=$viewport dock=$dock '
+                  'shortcuts=$shortcuts assistantInput=$assistant',
+            );
             expect(
               tester.getBottomLeft(preview).dy,
               closeTo(dock.top - 8, 0.01),
@@ -2037,11 +2128,14 @@ void main() {
       const anchorLabel = 'ShortcutAwareWidget(generation)';
       expect(FocusManager.instance.primaryFocus?.debugLabel, anchorLabel);
 
-      final fieldFocus = tester
-          .widget<EditableText>(find.byType(EditableText).first)
-          .focusNode;
-      fieldFocus.requestFocus();
+      final prompt = find.descendant(
+        of: find.byKey(const ValueKey('generation_prompt_positive_input')),
+        matching: find.byType(EditableText),
+      );
+      await tester.tap(prompt);
       await tester.pump();
+      final fieldFocus = tester.widget<EditableText>(prompt).focusNode;
+      expect(fieldFocus.hasFocus, isTrue);
       // 与桌面端点输入框外部的处理一致
       fieldFocus.unfocus();
       await tester.pump();
@@ -2560,11 +2654,45 @@ class _PreviewImages extends ImageGenerationNotifier {
 
 class _ModeAgent extends _ReviewAgent {
   @override
-  String? get activeTarget => 'generation';
+  AgentChatState build() => const AgentChatState(
+    initialized: true,
+    routeReady: true,
+    activeSessionId: 'canvas-session',
+  );
+
+  String? _target = 'generation';
   CreationCommand? command;
+
+  @override
+  String? get activeTarget => _target;
+
+  @override
+  Future<bool> activateTarget(String? target, {bool fresh = false}) async {
+    _target = target;
+    state = state.copyWith(
+      activeSessionId: target == 'generation'
+          ? 'canvas-session'
+          : 'artwork-session',
+    );
+    return true;
+  }
+
   @override
   Future<bool> sendCreation(CreationCommand value) async {
     command = value;
+    return true;
+  }
+
+  @override
+  Future<bool> sendCanvasComposerContent(
+    CreationCommand value,
+    List<UserContent> content, {
+    required bool Function() current,
+    required Future<void> Function() onAccepted,
+  }) async {
+    if (!current()) return false;
+    command = value;
+    await onAccepted();
     return true;
   }
 }
@@ -2699,6 +2827,33 @@ LocalImageModel _workflowModel() {
       'loras': {'max_count': 0, 'items': []},
     },
   });
+}
+
+class _UpdatedLoraComputer extends _CanvasComputer {
+  _UpdatedLoraComputer(super.ref);
+
+  late final _updatedModel = LocalImageModel.fromJson({
+    ..._model.toJson(),
+    'composition': {
+      ..._model.composition!.toJson(),
+      'loras': {
+        'max_count': 1,
+        'items': [
+          {
+            'id': 'local-private-id',
+            'name': 'Watercolor',
+            'min': 0.05,
+            'max': 1.5,
+            'default': 0.7,
+            'resource_version': 'new',
+          },
+        ],
+      },
+    },
+  });
+
+  @override
+  List<LocalImageModel> get models => [_updatedModel, _upscale];
 }
 
 class _CanvasComputer extends LocalGenerationController

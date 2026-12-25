@@ -24,16 +24,32 @@ Finder _sourceTab(String label) => find.ancestor(
   matching: find.byType(Tab, skipOffstage: false),
 );
 
-// 选中条目会把名称填进名称框，只在来源内容里找条目文字
-Finder _tile(String label) => find
-    .ancestor(
-      of: find.descendant(
-        of: find.byType(TabSwipeDetector, skipOffstage: false),
-        matching: find.text(label, skipOffstage: false),
-      ),
-      matching: find.byType(AnimatedContainer, skipOffstage: false),
-    )
-    .first;
+Finder _groupName() => find.byWidgetPredicate(
+  (widget) =>
+      widget is TextField && widget.decoration?.labelText == 'Tag Group Name',
+  skipOffstage: false,
+);
+
+Finder _tagList() => find.byWidgetPredicate(
+  (widget) =>
+      widget is TextField && widget.keyboardType == TextInputType.multiline,
+  skipOffstage: false,
+);
+
+// 名称可能与选中条目相同，只在来源列表内匹配可选择的按钮。
+Finder _tile(String label) => find.ancestor(
+  of: find.descendant(
+    of: find.byType(TabSwipeDetector, skipOffstage: false),
+    matching: find.text(label, skipOffstage: false),
+  ),
+  matching: find.byWidgetPredicate(
+    (widget) =>
+        widget is Semantics &&
+        widget.properties.button == true &&
+        widget.properties.selected != null,
+    skipOffstage: false,
+  ),
+);
 
 int _sourceIndex(WidgetTester tester) => tester
     .widget<TabBar>(find.byType(TabBar, skipOffstage: false))
@@ -80,34 +96,32 @@ void main() {
     key: 'testCategory',
   );
 
+  const sources = {'Tag Group': 'Hair Color', 'Danbooru Pool': 'Arknights'};
+
   for (final textScale in [1.0, 3.0]) {
     testWidgets('各宽度、短横屏与键盘下只有一个纵向主滚动容器，${textScale}x 时三个来源的条目与操作都随表单滚动可达', (
       tester,
     ) async {
       for (final viewport in formViewports) {
         applyViewport(tester, viewport);
-        await _pumpHost(tester, category: category, textScale: textScale);
+        await _pumpHost(
+          tester,
+          category: category,
+          textScale: textScale,
+          interactionPolicy: InteractionPolicy.touchFirst,
+        );
         await tester.tap(find.text('Open'));
         await tester.pumpAndSettle();
         final reason = '${describeViewport(viewport)} ${textScale}x';
         expect(tester.takeException(), isNull, reason: reason);
         expect(
-          tester
-              .widget<EditableText>(find.byType(EditableText).first)
-              .focusNode
-              .hasFocus,
+          _focusWithin(_groupName()),
           isTrue,
           reason: '$reason 打开后名称框获得焦点',
         );
 
         for (final (source, targets) in [
-          (
-            'Custom',
-            [
-              find.byType(TextField, skipOffstage: false).first,
-              find.byType(TextField, skipOffstage: false).last,
-            ],
-          ),
+          ('Custom', [_groupName(), _tagList()]),
           ('Tag Group', [_tile('Hair Color'), _tile('Body Types')]),
           ('Danbooru Pool', [_tile('Genshin Characters'), _tile('Azur Lane')]),
         ]) {
@@ -122,6 +136,23 @@ void main() {
               tester,
               target,
               '$reason $source #$index',
+            );
+          }
+          final label = sources[source];
+          if (label != null &&
+              responsiveWidths.contains(viewport.size.width) &&
+              viewport.keyboard == 0) {
+            await _expectReachableInForm(tester, _tile(label), reason);
+            final node = _tileSemantics(label);
+            expect(node, findsOne, reason: '$reason $source 条目按按钮朗读');
+            final flags = node.evaluate().single.flagsCollection;
+            expect(flags.isFocused, isNot(Tristate.none), reason: reason);
+            expect(flags.isSelected, Tristate.isFalse, reason: reason);
+            await revealOnScreen(tester, _openInDanbooru(label));
+            expectReachable(
+              tester,
+              _openInDanbooru(label),
+              reason: '$reason $source 触屏不悬停也能打开原站',
             );
           }
           for (final action in ['Cancel', 'Add']) {
@@ -204,7 +235,8 @@ void main() {
       expect(find.text('Tag Group'), findsOneWidget);
       expect(find.text('Danbooru Pool'), findsOneWidget);
       expect(tester.widget<TabBar>(find.byType(TabBar)).isScrollable, isTrue);
-      expect(find.byType(TextField), findsNWidgets(2));
+      expect(_groupName(), findsOneWidget);
+      expect(_tagList(), findsOneWidget);
       final formScrollable = find
           .descendant(
             of: find.byKey(const ValueKey('add-tag-group-form-scroll')),
@@ -223,11 +255,11 @@ void main() {
       );
       expect(tester.widget<FilledButton>(addButton).onPressed, isNull);
       await tester.scrollUntilVisible(
-        find.byType(TextField).first,
+        _groupName(),
         -200,
         scrollable: formScrollable,
       );
-      await tester.enterText(find.byType(TextField).first, 'My group');
+      await tester.enterText(_groupName(), 'My group');
       await tester.pump();
       await tester.scrollUntilVisible(
         find.text('Add'),
@@ -265,53 +297,7 @@ void main() {
   });
 
   group('Danbooru 条目', () {
-    const sources = [
-      ('Tag Group', 'Hair Color'),
-      ('Danbooru Pool', 'Arknights'),
-    ];
-
-    for (final textScale in [1.0, 3.0]) {
-      testWidgets('触屏下 $textScale x 各宽度条目按可聚焦按钮朗读，外部打开入口无需悬停即可点按', (
-        tester,
-      ) async {
-        final semantics = tester.ensureSemantics();
-        for (final width in [320.0, 600.0, 840.0, 1180.0, 1600.0]) {
-          await _pumpDanbooruHost(
-            tester,
-            category: category,
-            size: Size(width, 900),
-            textScale: textScale,
-            interactionPolicy: InteractionPolicy.touchFirst,
-          );
-          await tester.tap(find.text('Open'));
-          await tester.pumpAndSettle();
-          for (final (source, label) in sources) {
-            final reason = 'width=$width ${textScale}x $source';
-            await _selectSource(tester, source);
-            await _expectReachableInForm(tester, _tile(label), reason);
-
-            final node = _tileSemantics(label);
-            expect(node, findsOne, reason: '$reason 条目按按钮朗读');
-            final flags = node.evaluate().single.flagsCollection;
-            expect(flags.isFocused, isNot(Tristate.none), reason: reason);
-            expect(flags.isSelected, Tristate.isFalse, reason: reason);
-
-            await revealOnScreen(tester, _openInDanbooru(label));
-            expectReachable(
-              tester,
-              _openInDanbooru(label),
-              reason: '$reason 未选中且未悬停时外部打开入口可点按',
-            );
-          }
-          expect(tester.takeException(), isNull);
-          await tester.binding.handlePopRoute();
-          await tester.pumpAndSettle();
-        }
-        semantics.dispose();
-      });
-    }
-
-    for (final (source, label) in sources) {
+    for (final MapEntry(key: source, value: label) in sources.entries) {
       testWidgets('指针下 $source 条目悬停或焦点落在本行时才显示外部打开入口且行高不变，键盘可选中', (
         tester,
       ) async {
@@ -329,11 +315,10 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        await _pumpDanbooruHost(
+        applyViewport(tester, plainViewport(const Size(1180, 900)));
+        await _pumpHost(
           tester,
           category: category,
-          size: const Size(1180, 900),
-          textScale: 1,
           interactionPolicy: InteractionPolicy.neutral,
         );
         await click(find.text('Open'));
@@ -376,11 +361,8 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
         await tester.pumpAndSettle();
         expect(
-          find.descendant(
-            of: _tile(label),
-            matching: find.byIcon(Icons.check_circle),
-          ),
-          findsOne,
+          _tileSemantics(label).evaluate().single.flagsCollection.isSelected,
+          Tristate.isTrue,
           reason: 'Enter 选中条目',
         );
         expect(tester.takeException(), isNull);
@@ -412,22 +394,6 @@ bool _focusWithin(Finder target) {
     return !found;
   });
   return found;
-}
-
-Future<void> _pumpDanbooruHost(
-  WidgetTester tester, {
-  required RandomCategory category,
-  required Size size,
-  required double textScale,
-  required InteractionPolicy interactionPolicy,
-}) {
-  applyViewport(tester, plainViewport(size));
-  return _pumpHost(
-    tester,
-    category: category,
-    textScale: textScale,
-    interactionPolicy: interactionPolicy,
-  );
 }
 
 Future<void> _pumpHost(

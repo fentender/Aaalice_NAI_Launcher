@@ -51,6 +51,7 @@ enum ImageCardActionId {
   replace,
   markEncodingModel,
   setModelDisplay,
+  setLoraSample,
   compare,
   more,
 }
@@ -128,7 +129,8 @@ class ImageCardAction {
         ImageCardActionId.addToCreation ||
         ImageCardActionId.removeFromAlbum => ImageCardActionGroup.manage,
         ImageCardActionId.delete => ImageCardActionGroup.danger,
-        ImageCardActionId.setModelDisplay => ImageCardActionGroup.showcase,
+        ImageCardActionId.setModelDisplay ||
+        ImageCardActionId.setLoraSample => ImageCardActionGroup.showcase,
         _ => isDanger ? ImageCardActionGroup.danger : ImageCardActionGroup.use,
       };
 

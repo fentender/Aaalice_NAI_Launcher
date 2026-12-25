@@ -66,9 +66,6 @@ class MobileGenerationController extends ChangeNotifier
   );
 
   bool agentFullScreen = false;
-  bool agentHalfScreen = false;
-  bool _returnToAgentSheet = false;
-  bool get agentOpen => agentFullScreen || agentHalfScreen;
   bool agentHasOpened = false;
   bool showGestureHint = false;
   bool keyboardVisible = false;
@@ -112,51 +109,31 @@ class MobileGenerationController extends ChangeNotifier
     );
   }
 
-  Future<void> openCanvasAssistant() =>
-      _openAssistant(newImageTarget, fullScreen: false);
-
-  Future<void> openGeneralAssistant() => _openAssistant(null, fullScreen: true);
-
-  Future<void> openAgentChat() =>
-      _openAssistant(newImageTarget, fullScreen: true);
-
-  Future<void> _openAssistant(
-    String? target, {
-    required bool fullScreen,
-  }) async {
-    if (agentOpen || !await activateChat(ref, target) || _disposed) {
+  Future<void> openAgentChat() async {
+    if (agentFullScreen ||
+        !await activateChat(ref, newImageTarget) ||
+        _disposed ||
+        agentFullScreen) {
       return;
     }
-    _showAgent(fullScreen: fullScreen);
-  }
-
-  void expandAgentChat() {
-    _returnToAgentSheet = true;
-    _showAgent(fullScreen: true);
-  }
-
-  void _showAgent({required bool fullScreen}) {
     FocusManager.instance.primaryFocus?.unfocus();
     _setOverlay(MobileShellOverlay.agentChat, true);
     agentHasOpened = true;
-    agentFullScreen = fullScreen;
-    agentHalfScreen = !fullScreen;
+    agentFullScreen = true;
     notifyListeners();
   }
 
   void closeAgentChat() {
     FocusManager.instance.primaryFocus?.unfocus();
     _setOverlay(MobileShellOverlay.agentChat, false);
-    _returnToAgentSheet = false;
     agentFullScreen = false;
-    agentHalfScreen = false;
     notifyListeners();
   }
 
   bool canPopRoute(MobileGenerationViewData data) =>
       !data.keyboardVisible &&
       !data.isFixedTagsOverlayVisible &&
-      !agentOpen &&
+      !agentFullScreen &&
       !data.isPromptMaximized &&
       !_hasOpenDrawer &&
       !data.isSelectionMode;
@@ -171,7 +148,7 @@ class MobileGenerationController extends ChangeNotifier
             .read(layoutStateNotifierProvider.notifier)
             .setFixedTagsSidebarExpanded(false),
       );
-    } else if (agentOpen) {
+    } else if (agentFullScreen) {
       handleAgentBack();
     } else if (data.isPromptMaximized) {
       closePromptEditor();
@@ -189,9 +166,6 @@ class MobileGenerationController extends ChangeNotifier
   void handleAgentBack() {
     if (keyboardVisible) {
       agentFocusScope.unfocus();
-    } else if (_returnToAgentSheet) {
-      _returnToAgentSheet = false;
-      _showAgent(fullScreen: false);
     } else {
       closeAgentChat();
     }
@@ -222,7 +196,7 @@ class MobileGenerationController extends ChangeNotifier
     PointerDownEvent event,
   ) {
     return !keyboardVisible &&
-        !agentOpen &&
+        !agentFullScreen &&
         !ref.read(promptMaximizeNotifierProvider) &&
         ref.read(mobileShellOverlayNotifierProvider).isEmpty &&
         (ModalRoute.of(context)?.isCurrent ?? true) &&

@@ -16,6 +16,7 @@ import 'package:nai_launcher/features/settings/shortcuts/shortcut_config.dart';
 import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/studio_editor.dart';
+import 'package:nai_launcher/features/artwork/screens/generation/normal_image_picker.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/widgets/prompt_assistant_overlay.dart';
 import 'package:nai_launcher/features/creation/application/image_workflow_controller.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
@@ -151,7 +152,7 @@ void main() {
   testWidgets('画布输入框在键盘反复开合时保持焦点和中文编辑状态', (tester) async {
     FlutterSecureStorage.setMockInitialValues({});
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(660, 900);
+    tester.view.physicalSize = const Size(320, 760);
     addTearDown(tester.view.reset);
     PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
       TargetPlatform.android,
@@ -183,12 +184,23 @@ void main() {
     ).read(localGenerationProvider);
     expect(pc.restoringConnection, isFalse);
     expect(find.byType(MobileGenerationProgressBar), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('canvas-instruction')));
-    await tester.pumpAndSettle();
     final field = find.descendant(
-      of: find.byKey(const ValueKey('agent-chat-input')),
+      of: find.byKey(const ValueKey('canvas-assistant-input')),
       matching: find.byType(EditableText),
     );
+    final shortcutKeys = [
+      'canvas-quick-images',
+      'generation-collapsed-prompt-launcher',
+      'canvas-quick-loras',
+      'canvas-shuffle',
+      'creation-ratio',
+    ];
+    Rect rectFor(String key) => tester.getRect(find.byKey(ValueKey(key)));
+    final first = rectFor(shortcutKeys.first);
+    for (final key in shortcutKeys.skip(1)) {
+      expect(rectFor(key).width, closeTo(first.width, .01));
+      expect(rectFor(key).center.dy, closeTo(first.center.dy, 1));
+    }
     await tester.tap(field);
     await tester.pump();
     final editor = tester.state<EditableTextState>(field);
@@ -203,10 +215,10 @@ void main() {
       tester.view.viewInsets = FakeViewPadding(bottom: inset);
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey('generation-agent-sheet')),
-        findsOneWidget,
+        find.byKey(const ValueKey('generation-agent-fullscreen')),
+        findsNothing,
       );
-      expect(find.byKey(const ValueKey('studio-generate')), findsNothing);
+      expect(find.byKey(const ValueKey('studio-generate')), findsOneWidget);
       expect(tester.state<EditableTextState>(field), same(editor));
       expect(editor.widget.focusNode.hasFocus, isTrue);
       expect(editor.widget.controller.value, before);
@@ -245,9 +257,22 @@ void main() {
         .updateDisplayImages([image]);
     await tester.pump();
     Future<void> tap(String text) async {
-      await tester.tap(
-        text.startsWith('源图像') ? find.byTooltip(text) : find.text(text),
-      );
+      final target = find.text(text).last;
+      await tester.ensureVisible(target);
+      await tester.pump();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> openImages() async {
+      final images = find.byKey(const ValueKey('canvas-quick-images'));
+      await tester.ensureVisible(images);
+      await tester.tap(images);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> addImage() async {
+      await tester.tap(find.byKey(const ValueKey('canvas-images-add')));
       await tester.pumpAndSettle();
     }
 
@@ -261,11 +286,18 @@ void main() {
       expect(find.textContaining(value), findsNothing);
     }
 
-    final unsupported = find.descendant(
-      of: find.byTooltip('源图像'),
-      matching: find.byType(TextButton),
+    await openImages();
+    await addImage();
+    final generationChoice = find.widgetWithText(CheckboxListTile, '用于生成');
+    expect(tester.widget<CheckboxListTile>(generationChoice).onChanged, isNull);
+    expect(find.text('当前模型没有可用的图片输入。'), findsOneWidget);
+    final originalUse = find.widgetWithText(
+      RadioListTile<NormalImageUse>,
+      '原图',
     );
-    expect(tester.widget<TextButton>(unsupported).onPressed, isNull);
+    expect(originalUse, findsNothing);
+    await tap('取消');
+    await tap('取消');
     expect(
       container.read(generationParamsNotifierProvider).sourceImage,
       isNull,
@@ -286,10 +318,20 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tap('确定');
-    await tap('源图像');
+    await openImages();
+    await addImage();
+    expect(originalUse, findsOneWidget);
+    await tap('原图');
+    await tap('选择图片');
     expect(find.text('选择素材'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('material-recent-0')));
     await tester.pumpAndSettle();
+    await tap('应用');
+    expect(
+      container.read(generationParamsNotifierProvider).sourceImage,
+      isNull,
+    );
+    await tap('应用');
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('creation-ratio')),
@@ -305,7 +347,7 @@ void main() {
     );
     expect(request.inputs['image'], orderedEquals(image.bytes));
     expect(request.inputs.containsKey('width'), isFalse);
-    await tap('源图像 1');
+    await openImages();
     await tap('取消');
     final canvas = tester.element(find.byType(StudioDock));
     final change = selectCanvasModel(
@@ -321,10 +363,17 @@ void main() {
     expect(pc.canvas.selection, 'illustrious');
     expect(
       container.read(generationParamsNotifierProvider).sourceImage,
-      same(image.bytes),
+      orderedEquals(image.bytes),
     );
-    await tester.tap(find.byKey(const ValueKey('reference-remove-0')));
+    await openImages();
+    final remove = find.byTooltip('删除').last;
+    await tester.tap(remove);
     await tester.pumpAndSettle();
+    expect(
+      container.read(generationParamsNotifierProvider).sourceImage,
+      orderedEquals(image.bytes),
+    );
+    await tap('应用');
     expect(find.text('13:19'), findsOneWidget);
     await checkSize('832×1216');
     final restored = pc.canvas.prepareCanvas(
@@ -422,6 +471,7 @@ Widget _workspace({
   return ProviderScope(
     overrides: [
       localStorageServiceProvider.overrideWithValue(storage),
+      agentChatNotifierProvider.overrideWith(_WorkspaceChat.new),
       studioLibraryProvider.overrideWith(
         (ref, arg) async => StudioLibrary(StudioLibrary.template, const []),
       ),
@@ -493,9 +543,6 @@ class _WorkspaceChat extends AgentChatNotifier {
 class _WorkspaceController extends Mock implements MobileGenerationController {
   @override
   bool get agentFullScreen => false;
-  @override
-  bool get agentHalfScreen => false;
-
   @override
   bool get workspacePointerActive => false;
 
