@@ -195,6 +195,8 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
   bool _isDisposed = false;
   Future<void> _pendingStateWrite = Future.value();
   int _executionRevision = 0;
+  // 仅限本次获批的任务实例。后加的任务和同 ID 编辑后的副本不属于本批。
+  Set<ReplicationTask>? _approvedBatch;
 
   @override
   QueueExecutionState build() {
@@ -340,6 +342,8 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       if (blocked != null) return blocked;
     }
 
+    // 显式恢复确认的是当前队列，不延用先前的一批授权。
+    _approvedBatch = null;
     if (ownsComputerJob) {
       state = state.copyWith(
         status: QueueExecutionStatus.running,
@@ -361,7 +365,10 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
   }
 
   /// 从任意页面启动队列。
-  Future<QueueStartResult> startQueue({bool Function()? stillConfirmed}) async {
+  Future<QueueStartResult> startQueue({
+    bool Function()? stillConfirmed,
+    bool currentBatchOnly = false,
+  }) async {
     if (_queueStorageUnreadable) return QueueStartResult.recoveryPending;
     if (state.isPaused) return QueueStartResult.notIdle;
     if (state.isRunning) return QueueStartResult.busy;
@@ -388,6 +395,10 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     final blocked = _checkComputer(snapshot, computer);
     if (blocked != null) return blocked;
 
+    _approvedBatch = currentBatchOnly
+        ? (Set<ReplicationTask>.identity()
+            ..addAll(ref.read(replicationQueueNotifierProvider).tasks))
+        : null;
     prepareNextTask();
     _triggerAutoGenerate();
     return QueueStartResult.started;
@@ -452,6 +463,8 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
 
   /// 填充提示词到主界面
   void _fillPrompt(ReplicationTask task) {
+    // 连续创作使用获批快照，不把旧提示词反复写回用户正在调整的画板。
+    if (_approvedBatch != null) return;
     // 队列任务只回填用户基础提示词；固定词、质量词和 UC 预设仍由生成链路统一组装。
     final paramsNotifier = ref.read(generationParamsNotifierProvider.notifier);
     paramsNotifier.updatePrompt(task.prompt);
@@ -744,6 +757,7 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
 
   /// 停止执行队列。已提交的生成请求继续完成，但不再推进队列。
   Future<void> stopExecution() async {
+    _approvedBatch = null;
     _executionRevision++;
     final currentTaskId = state.currentTaskId;
     state = state.copyWith(
@@ -940,8 +954,10 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
   void _processNextTask() {
     final queueState = ref.read(replicationQueueNotifierProvider);
 
-    if (queueState.isEmpty) {
-      // 队列清空，执行完成
+    if (queueState.isEmpty ||
+        _approvedBatch?.contains(queueState.tasks.first) == false) {
+      // 队列清空或下一项不在本次批准范围内。
+      _approvedBatch = null;
       state = state.copyWith(
         status: QueueExecutionStatus.completed,
         clearCurrentTaskId: true,

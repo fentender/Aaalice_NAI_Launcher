@@ -109,6 +109,8 @@ NAI Launcher is built for people who use NovelAI regularly. Generation, editing,
 ### 🤖 Agent Chat
 
 - On mobile, switch between Manual and Agent at the top of the generation or artwork draft screen. Agent mode replaces only the manual controls below the image with a chat panel. Drag the divider to resize it. You can still switch image models at the top, swipe between images, or use the buttons beside the image to favorite or export it. Both screens share the conversation. Sending or retrying a message targets the current canvas or artwork version.
+- Feedback like “make the lighting brighter” asks the agent to edit and generate the next image. Say “just edit, don’t generate yet” to keep a draft. Asking for advice does not request generation.
+- On the generation screen, “make 4 images” uses a native batch when supported. For single-image models you can approve four single-image queue tasks together. If the queue is empty and idle, approval starts just this batch. Say “queue only” to prevent starting it. The agent won’t start an existing queue or resume a paused one. A fixed seed may produce duplicates.
 
 - From a desktop sidebar or mobile drawer, the agent can search tags, organize Prompts, inspect generation history, use libraries, and prepare generation tasks.
 - Images, Vibes, and Precise References can be added directly as context. Images can also be pasted into the input with Ctrl/Cmd+V or dragged onto the panel from a file manager or browser, and Android keyboards can insert them. The agent can also prepare masks, expanded canvases, and inpaint drafts, or upscale and enhance images directly.

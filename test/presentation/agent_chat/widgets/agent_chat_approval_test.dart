@@ -326,6 +326,47 @@ void main() {
     );
   });
 
+  testWidgets('多张入队审批折叠时仍显示任务数和总张数', (tester) async {
+    for (final width in [320.0, 600.0, 840.0, 1180.0, 1600.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 360));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        app(
+          width: width,
+          textScaler: const TextScaler.linear(3),
+          child: AgentChatApprovalCard(
+            request: AgentToolApprovalRequest(
+              toolCallId: 'four',
+              toolName: 'enqueue_current_canvas',
+              hasPreparedArguments: true,
+              args: {
+                'task_count': 4,
+                'batch_size': 1,
+                'start_if_empty': width != 600,
+              },
+            ),
+            onResolve: (_) {},
+          ),
+        ),
+      );
+      final l = AppLocalizations.of(
+        tester.element(find.byType(AgentChatApprovalCard)),
+      )!;
+      expect(find.text(l.batchSize_formula(4, 1, 4)), findsOneWidget);
+      expect(
+        find.textContaining(l.queue_startExecution),
+        width != 600 ? findsOneWidget : findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.text(l.agentChat_approvalAllow));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(l.agentChat_approvalAllow).hitTestable(),
+        findsOneWidget,
+      );
+    }
+  });
+
   testWidgets('prepared review distinguishes the artwork from its computer', (
     tester,
   ) async {

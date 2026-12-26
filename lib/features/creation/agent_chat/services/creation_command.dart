@@ -121,6 +121,18 @@ class CreationCommand {
             }.contains(toolName)) {
           _editScopes = {toolName};
         }
+      case AgentEventToolExecutionEnd(
+            toolName: 'enqueue_current_canvas',
+            :final isError,
+            :final result,
+          )
+          when allowsCanvasEnqueue:
+        // 多张入队是本轮生成的替代操作；拒绝或结果不明时也不能改走直接生成。
+        // 单次明确入队仍允许用户要求的不同画布快照逐一入队。
+        final details = result.details;
+        if (isError || details is! Map || details['task_count'] != 1) {
+          _submitted = true;
+        }
       case AgentEventToolExecutionEnd(:final toolName, :final isError):
         if (isError) {
           _failedEdits.addAll(_editScopes);
@@ -171,26 +183,40 @@ class CreationCommand {
             'For questions, changes or advice only, do not submit.\n'
       : [
           'Target: ${jsonEncode(context)}',
-          'For this target, if the user explicitly asks to generate now, '
-              'apply the requested edits, then call submit_generation_target '
-              'exactly once in this same turn. If no edits are needed, call it directly. '
-              'Do not stop at an edit summary or ask whether to start. '
-              'The app handles any required permission or payment approval. '
-              'Report the actual submission result.',
+          'On this target, actionable visual feedback (e.g. 光线再亮一点, 换个背景), '
+              'trying a model or asking for another variation requests the next image '
+              'by default. No explicit generate keyword is needed. Apply requested edits '
+              'first, then call submit_generation_target exactly once in this same turn '
+              'unless using the queue instead. If no edits are needed, submit directly. '
+              'Do not ask whether to start. The app handles permission and payment approval. '
+              'Report only the actual result.',
           if (references.isNotEmpty)
             'The ${references.length} attached reference images are in canvas order, starting at 图 1. Follow the user’s instructions for their roles.',
-          'For questions or advice only, do not edit or submit. For edits only, '
-              'apply the requested changes and stop without submitting. '
+          'For questions, analysis or advice only, do not edit or submit. '
+              'For draft-only edits or an explicit request not to generate, '
+              'apply only requested edits and stop without submitting or queueing. '
               'Ask only when a missing choice materially changes or blocks the requested action.',
           if (options != null)
             'For model advice only use preview_generation_models with 2-3 suitable available entries (fewer if needed), one short reason each in the user language. Never edit or submit during advice. For an explicit model change call update_generation_target with the exact id before generating. If the target has no model, require a model choice first. Never substitute a different model.',
           if (promptTools != null)
             'Use get_creation_tags for current IDs, roles, presets and dictionary. For explicit tag edits use edit_creation_tags, never rewrite unrelated text. Check conflicts only on request. Use save_creation_preset or create_creation_library only when requested.',
           'For explicit edits use the relevant edit tool, update_generation_target or set_creation_prompt.',
+          'For N images check the final model after any switch. Prefer one native '
+              'batch_size=N if supported. Never send an unsupported batch_size.',
           if (allowsCanvasEnqueue)
-            'For a request to queue the canvas, use enqueue_current_canvas. '
-                'Each call queues one task; batch_size controls images in that task. '
-                'Multiple separate tasks require one call per requested task.',
+            'For one image submit directly unless asked to queue. For N > 1 on a '
+                'single-image model (batch_size absent or limited to 1 and no '
+                'larger fixed batch in values), use '
+                'enqueue_current_canvas once with task_count=N even without the word '
+                'queue. For example 来四张 means task_count=4, not four tool calls. '
+                'Do not set an absent batch_size. Fixed seeds may repeat; '
+                'respect locks. For multiple tasks, request start_if_empty=true unless '
+                'the user only wants to queue (start_if_empty=false). The app asks '
+                'for approval. Report started vs queued from status, never as finished. '
+                'Never resubmit after queueing, refusal or uncertain results.'
+          else
+            'Never queue the shared canvas for this target. If the requested quantity '
+                'is unsupported, explain the limit before generating.',
           'If an edit fails, fix it within the requested scope or report the blocker. '
               'If the user declines an edit, stop and report it. '
               'Do not generate or enqueue with an unresolved edit. '
@@ -220,7 +246,7 @@ class CreationCommand {
       description:
           'Apply only requested changes to this target. For a model change send the exact model '
           'id together with every mode, ratio or scalar value explicitly requested in this turn. '
-          'Use ratio e.g. 9:16 and batch_size for quantity. explicit_locked requests the app '
+          'Use ratio e.g. 9:16 and batch_size only for supported native batches. explicit_locked requests the app '
           'to ask the user about changing only the indicated locked fields for this call.',
       parameters: toolboxObject(
         properties: {
@@ -500,11 +526,12 @@ class CreationCommand {
   AgentTool _submitTool() => DefinedAgentTool(
     name: 'submit_generation_target',
     label: 'Generate current selection',
-    description:
-        'Run the current target once when the user explicitly asks to generate. '
-        'Call in the same turn once requested edits succeed, or directly if none '
-        'are needed. The app handles any required approval. Do not call for '
-        'questions, advice, edits only, or requests to queue instead.',
+    description: fixedOperation != null
+        ? 'Run only the explicitly requested selected operation once.'
+        : 'Generate once for a new image, variation or actionable visual feedback. '
+              'Call in the same turn after requested edits succeed, or directly if none '
+              'are needed. The app handles approval. Never call for questions, advice, '
+              'draft-only edits or a request handled by the queue.',
     parameters: toolboxObject(),
     executionModeOverride: ToolExecutionMode.sequential,
     executeWithControl: (_, args, signal, _) async {

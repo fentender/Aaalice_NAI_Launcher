@@ -155,95 +155,167 @@ class QueueToolbox {
     },
   );
 
-  DefinedAgentTool enqueueCurrentCanvas({String? Function()? blockedReason}) =>
-      DefinedAgentTool(
-        name: 'enqueue_current_canvas',
-        label: 'Add Current Canvas to Queue',
-        description:
-            'Save the current canvas as one immutable queue task after user '
-            'approval. The canvas batch_size controls images within this one '
-            'task. For separate tasks, enqueue each intended canvas snapshot '
-            'separately. Does not request generation or start the queue.',
-        parameters: toolboxObject(),
-        executionModeOverride: ToolExecutionMode.sequential,
-        plan: (_, _, signal) async {
-          if (blockedReason?.call() case final reason?) {
-            return AgentToolPlan.rejected('canvas_enqueue_blocked', reason);
-          }
-          final session = activeSessionId();
-          bool current() =>
-              _ref.mounted &&
-              activeSessionId() == session &&
-              signal?.aborted != true;
-          final queue = _ref.read(replicationQueueNotifierProvider.notifier);
-          final PreparedQueueCanvas prepared;
-          try {
-            prepared = await queue.prepareCurrentCanvas(current: current);
-          } on FormatException catch (error) {
-            return AgentToolPlan.rejected('canvas_not_ready', error.message);
-          }
-          final snapshot = queuedComputerSnapshot(
-            prepared.task.generationSnapshot,
-          )!;
-          final inputs = snapshot['inputs'] as Map;
-          return AgentToolPlan(
-            current: current,
-            approvalArgs: {
-              'target': 'current_canvas',
-              'computer': snapshot['target'],
-              if (snapshot.containsKey('workflow'))
-                'workflow': snapshot['workflow'],
-              'model':
-                  prepared.workflow.model.canvas?.name ??
-                  prepared.workflow.model.name,
-              if (snapshot.containsKey('version'))
-                'version': snapshot['version'],
-              if (snapshot.containsKey('definitionRevision'))
-                'definition_revision': snapshot['definitionRevision'],
-              if (snapshot.containsKey('conditions'))
-                'conditions': snapshot['conditions'],
-              'task_count': 1,
-              'batch_size': inputs['batch_size'] ?? 1,
-              'inputs': inputs,
-              'outputs': snapshot['outputs'],
-            },
-            execute: (_, _) async {
-              final EnqueueResult result;
-              try {
-                result = await queue.enqueuePreparedCanvas(prepared);
-              } on FormatException catch (error) {
-                return agentToolError('canvas_not_ready', error.message);
-              }
-              return _enqueueResult(result);
-            },
-          );
+  DefinedAgentTool enqueueCurrentCanvas({
+    bool allowBatchStart = false,
+    String? Function()? blockedReason,
+  }) => DefinedAgentTool(
+    name: 'enqueue_current_canvas',
+    label: 'Add Current Canvas to Queue',
+    description:
+        'Queue one frozen canvas after approval. For N images on a single-image '
+        'model, use task_count=N in ONE call, without also generating directly. '
+        '${allowBatchStart ? 'For multiple tasks, approval includes starting this batch if the queue is empty and idle. Set start_if_empty=false to queue only.' : 'Does not start the queue.'}',
+    parameters: toolboxObject(
+      properties: {
+        if (allowBatchStart)
+          'start_if_empty': {
+            'type': 'boolean',
+            'description':
+                'Defaults to true for multiple tasks. False for queue-only requests.',
+          },
+        'task_count': {
+          'type': 'integer',
+          'minimum': 1,
+          'maximum': kMaxQueueCapacity,
+          'description':
+              'Defaults to 1. Values above 1 require a single image per task.',
         },
+      },
+    ),
+    executionModeOverride: ToolExecutionMode.sequential,
+    plan: (_, args, signal) async {
+      if (blockedReason?.call() case final reason?) {
+        return AgentToolPlan.rejected('canvas_enqueue_blocked', reason);
+      }
+      final session = activeSessionId();
+      bool current() =>
+          _ref.mounted &&
+          activeSessionId() == session &&
+          signal?.aborted != true;
+      final queue = _ref.read(replicationQueueNotifierProvider.notifier);
+      final PreparedQueueCanvas prepared;
+      try {
+        prepared = await queue.prepareCurrentCanvas(
+          current: current,
+          taskCount: args['task_count'] as int? ?? 1,
+          agent: true,
+        );
+      } on FormatException catch (error) {
+        return AgentToolPlan.rejected('canvas_not_ready', error.message);
+      }
+      final snapshot = queuedComputerSnapshot(
+        prepared.task.generationSnapshot,
+      )!;
+      final inputs = snapshot['inputs'] as Map;
+      final start =
+          allowBatchStart &&
+          prepared.tasks.length > 1 &&
+          args['start_if_empty'] != false &&
+          current() &&
+          _activeTasks().isEmpty &&
+          _canStartBatch;
+      return AgentToolPlan(
+        current: current,
+        approvalArgs: {
+          'target': 'current_canvas',
+          'computer': snapshot['target'],
+          if (snapshot.containsKey('workflow'))
+            'workflow': snapshot['workflow'],
+          'model':
+              prepared.workflow.model.canvas?.name ??
+              prepared.workflow.model.name,
+          if (snapshot.containsKey('version')) 'version': snapshot['version'],
+          if (snapshot.containsKey('definitionRevision'))
+            'definition_revision': snapshot['definitionRevision'],
+          if (snapshot.containsKey('conditions'))
+            'conditions': snapshot['conditions'],
+          'task_count': prepared.tasks.length,
+          'batch_size': prepared.batchSize,
+          if (prepared.tasks.length > 1) 'start_if_empty': start,
+          'inputs': inputs,
+          'outputs': snapshot['outputs'],
+        },
+        execute: (_, _) => _enqueueApproved(queue, prepared, start: start),
       );
+    },
+  );
 
-  AgentToolResult _enqueueResult(EnqueueResult result) {
-    if (result.queuedTaskIds case [final id]) {
+  Future<AgentToolResult> _enqueueApproved(
+    ReplicationQueueNotifier queue,
+    PreparedQueueCanvas prepared, {
+    required bool start,
+  }) async {
+    final EnqueueResult result;
+    List<ReplicationTask> batch = const [];
+    try {
+      result = await queue.enqueuePreparedCanvas(
+        prepared,
+        onAppending: start ? (tasks) => batch = tasks : null,
+      );
+    } on FormatException catch (error) {
+      return agentToolError('canvas_not_ready', error.message);
+    }
+    final count = prepared.tasks.length;
+    if (!start || result.queuedTaskIds.length != count) {
+      return _enqueueResult(result, count);
+    }
+    // 入队已生效。即使无法启动，也要保留任务编号，不能引导助手再次入队。
+    bool confirmed() =>
+        prepared.current?.call() == true &&
+        batch.length == count &&
+        _canStartBatch &&
+        _sameActiveTasks(batch);
+    final status = confirmed()
+        ? await _ref
+              .read(queueExecutionNotifierProvider.notifier)
+              .startQueue(stillConfirmed: confirmed, currentBatchOnly: true)
+        : QueueStartResult.queueChanged;
+    return _enqueueResult(result, count, start: status);
+  }
+
+  bool get _canStartBatch {
+    final execution = _ref.read(queueExecutionNotifierProvider);
+    final queue = _ref.read(replicationQueueNotifierProvider);
+    return (execution.isIdle || execution.isCompleted) &&
+        execution.stopNotice == null &&
+        !queue.isLoading &&
+        !queue.queueUnreadable &&
+        !queue.executionUnreadable &&
+        queue.executionLockedTaskId == null;
+  }
+
+  AgentToolResult _enqueueResult(
+    EnqueueResult result,
+    int requested, {
+    QueueStartResult? start,
+  }) {
+    final ids = result.queuedTaskIds;
+    if (ids.length == requested) {
       return agentToolJsonResult({
         'ok': true,
-        'status': 'queued',
-        'task_id': id,
-        'task_count': 1,
+        'status': start == QueueStartResult.started ? 'started' : 'queued',
+        if (start != null) 'start_result': start.name,
+        if (ids.length == 1) 'task_id': ids.single,
+        'task_ids': ids,
+        'task_count': ids.length,
       });
-    }
-    if (result.startedTaskIds case [final id]) {
-      return agentToolError(
-        'queue_persistence_failed_after_claim',
-        'The queue already took ownership of this task before the '
-            'initial save failed. Inspect this task; do not enqueue it again.',
-        details: {'task_id': id, 'index_saved': result.indexSaved},
-      );
     }
     if (result.accepted == 0) {
       return agentToolError('queue_full', 'The queue accepted no task.');
     }
     return agentToolError(
-      result.failure != null ? 'queue_persistence_failed' : 'queue_changed',
-      'The task did not remain queued.',
+      result.startedTaskIds.isNotEmpty
+          ? 'queue_persistence_failed_after_claim'
+          : result.failure != null
+          ? 'queue_persistence_failed'
+          : 'queue_changed',
+      'Not all tasks were saved. Check the returned IDs; do not enqueue again.',
       details: {
+        if (requested == 1 && result.startedTaskIds.isNotEmpty)
+          'task_id': result.startedTaskIds.single,
+        'index_saved': result.indexSaved,
+        'queued_task_ids': ids,
+        'started_task_ids': result.startedTaskIds,
         'failed_task_ids': result.failedTaskIds,
         'withdrawn_task_ids': result.withdrawnTaskIds,
         'removed_task_ids': result.removedTaskIds,

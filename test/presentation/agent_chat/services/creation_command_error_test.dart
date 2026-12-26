@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nai_launcher/features/agent/agent/agent_types.dart';
 import 'package:nai_launcher/features/creation/agent_chat/services/creation_command.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
@@ -14,6 +15,62 @@ void main() {
     generate: (_) async => outcome,
     fixedOperation: 'generation',
   );
+
+  test('画布和作品默认继续出下一版，明确只编辑、咨询和专用面板例外', () {
+    for (final canvas in [true, false]) {
+      final command = CreationCommand(
+        instruction: '光线再亮一点',
+        describe: () => {'target': canvas ? 'canvas' : 'artwork'},
+        allowsCanvasEnqueue: canvas,
+        current: () => true,
+        parameters: () => null,
+        apply: (_) async => true,
+        editPrompt: (_, _) async => true,
+        generate: (_) async => const GenerationRunCompleted(),
+      );
+      final submit = command.tools().singleWhere(
+        (t) => t.name == 'submit_generation_target',
+      );
+      expect(command.contextPrefix, contains('next image'));
+      expect(command.contextPrefix, contains('without submitting'));
+      expect(command.contextPrefix, contains('do not edit or submit'));
+      expect(submit.description, contains('visual feedback'));
+      expect(command.contextPrefix!.contains('enqueue_current_canvas'), canvas);
+    }
+    final fixed = buildCommand(const GenerationRunCompleted());
+    expect(fixed.contextPrefix, contains('explicit request'));
+    expect(
+      fixed.tools().single.description,
+      isNot(contains('visual feedback')),
+    );
+  });
+
+  test('多张入队或拒绝后不允许本轮再发起直接生成或重新入队', () {
+    for (final rejected in [true, false]) {
+      final command = CreationCommand(
+        instruction: '来四张',
+        describe: () => {'target': 'canvas'},
+        allowsCanvasEnqueue: true,
+        current: () => true,
+        parameters: () => null,
+        apply: (_) async => true,
+        editPrompt: (_, _) async => true,
+        generate: (_) async => const GenerationRunCompleted(),
+      );
+      command.observeEdit(
+        AgentEventToolExecutionEnd(
+          toolCallId: 'four',
+          toolName: 'enqueue_current_canvas',
+          result: AgentToolResult(
+            content: const [],
+            details: rejected ? null : {'task_count': 4},
+          ),
+          isError: rejected,
+        ),
+      );
+      expect(command.available, isFalse);
+    }
+  });
 
   test(
     'submit_generation_target surfaces specific GenerationOutcome errors',

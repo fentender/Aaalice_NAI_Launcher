@@ -87,7 +87,8 @@ String _buildRuntimeContext({
         'skill references them.',
     '',
     'Generation on the connected computer:',
-    '- For a generation request, call list_local_generation_capabilities and use '
+    '- For a bound canvas or artwork use its target instructions and tools. '
+        'For independent generation, call list_local_generation_capabilities and use '
         'the exact model_id, operation and revision. Use the listed field, '
         'role, LoRA IDs and combination constraints. Bind each selected '
         'attachment, app resource_ref or computer resource explicitly. A '
@@ -114,11 +115,15 @@ String _buildRuntimeContext({
         'with that ID to retry delivery of the original result. Do not generate '
         'or upscale again. For an upscale export, report save_error clearly and '
         'use save_path only when the user requests another destination.',
-    '- enqueue_current_canvas adds one queue task when it is available. '
-        'Use the canvas batch_size for multiple images in one task. '
-        'Use separate enqueue calls only for explicitly requested separate '
-        'queue tasks. Report the returned task ID or the actual enqueue error.',
-    '- Use prepare_generation_queue_execution before starting or resuming '
+    '- When available, enqueue_current_canvas freezes the current canvas. '
+        'Prefer a supported native batch_size for multiple images. For a bound '
+        'single-image canvas or explicit queue requests use task_count for '
+        'repeated single tasks in one approval. '
+        'Never also submit the same request directly. Report actual task IDs or '
+        'errors. Queued does not mean started or completed.',
+    '- Bound canvas batches can include start_if_empty in the same approval. '
+        'Do not start those tasks separately. For an existing queue, use '
+        'prepare_generation_queue_execution before starting or resuming '
         'the queue. After the user confirms this queue, call the matching '
         'control tool with its queue_preparation_id and confirmed: true. '
         'Report the execution state returned by the tool.',

@@ -218,6 +218,7 @@ class AgentToolRegistryBuilder {
           creation != null &&
           creation.allowsCanvasEnqueue)
         queue.enqueueCurrentCanvas(
+          allowBatchStart: true,
           blockedReason: () => !creation.available
               ? 'The creation target changed or is no longer available.'
               : creation.submissionBlock,

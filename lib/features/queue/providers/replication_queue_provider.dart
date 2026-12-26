@@ -9,6 +9,7 @@ import '../../generation/data/models/image/image_params.dart';
 import '../../creation/application/canvas_model_operations.dart';
 import '../../creation/application/image_workflow_controller.dart';
 import '../../generation/providers/generation/local_generation_controller.dart';
+import '../../generation/providers/generation/local_workflow_draft.dart';
 import '../../generation/providers/image_generation_provider.dart';
 import '../data/computer_queue_snapshot.dart';
 import '../data/models/queue/replication_task.dart';
@@ -27,8 +28,19 @@ part 'replication_queue_provider.g.dart';
 const int kMaxQueueCapacity = 50;
 
 final class PreparedQueueCanvas {
-  const PreparedQueueCanvas._(this.task, this.workflow, this.conditions);
-  final ReplicationTask task;
+  const PreparedQueueCanvas._(
+    this.tasks,
+    this.workflow,
+    this.conditions,
+    this.batchSize,
+    this.agent,
+    this.current,
+  );
+  final bool agent;
+  final bool Function()? current;
+  final List<ReplicationTask> tasks;
+  final int batchSize;
+  ReplicationTask get task => tasks.first;
   final ComputerWorkflowTarget workflow;
   final LocalConditions conditions;
 }
@@ -236,12 +248,36 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
 
   Future<PreparedQueueCanvas> prepareCurrentCanvas({
     bool Function()? current,
+    int taskCount = 1,
+    bool agent = false,
   }) async {
+    if (taskCount < 1 || taskCount > kMaxQueueCapacity) {
+      throw const FormatException('队列任务数量超出范围');
+    }
+    if (taskCount > 1 && state.remainingCapacity < taskCount) {
+      throw const FormatException('队列剩余容量不足，未添加任务');
+    }
     final prepared = await ref
         .read(canvasModelOperationsProvider)
         .prepareCanvasForQueue(current: current);
+    final request = agent
+        ? prepared.request.forAgent(prepared.workflow.model)
+        : prepared.request;
+    // 隐藏字段不会随请求发送，电脑会使用模型发布的默认值。
+    final batchSize =
+        request.inputs['batch_size'] ??
+        prepared.workflow.model.inputs
+            .where((field) => field['id'] == 'batch_size')
+            .firstOrNull?['default'] ??
+        1;
+    if (batchSize is! int || batchSize < 1) {
+      throw const FormatException('当前模型的批次数量无效');
+    }
+    if (taskCount > 1 && batchSize != 1) {
+      throw const FormatException('重复单张任务要求每次只生成一张');
+    }
     final snapshot = encodeComputerQueueSnapshot(
-      prepared.request,
+      request,
       prepared.workflow.pairing,
       ImageParams(
         prompt: prepared.input.prompt,
@@ -250,36 +286,59 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
       prepared.workflow.model.canvas?.bindings,
       definitionRevision: prepared.workflow.revision,
     );
+    final frozen = ReplicationTaskGenerationSnapshot.freeze(snapshot);
     return PreparedQueueCanvas._(
-      _freezeTask(
-        ReplicationTask.create(
-          prompt: prepared.input.prompt,
-          negativePrompt: prepared.input.negativePrompt,
-          applyNegativePrompt: true,
-          source: ReplicationTaskSource.local,
-          generationSnapshot: snapshot,
-        ),
-      ),
+      List.unmodifiable([
+        for (var i = 0; i < taskCount; i++)
+          ReplicationTask.create(
+            prompt: prepared.input.prompt,
+            negativePrompt: prepared.input.negativePrompt,
+            applyNegativePrompt: true,
+            source: ReplicationTaskSource.local,
+            generationSnapshot: frozen,
+          ),
+      ]),
       prepared.workflow,
-      prepared.request.conditions,
+      request.conditions,
+      batchSize,
+      agent,
+      current,
     );
   }
 
   Future<EnqueueResult> enqueuePreparedCanvas(
-    PreparedQueueCanvas prepared,
-  ) async {
+    PreparedQueueCanvas prepared, {
+    void Function(List<ReplicationTask>)? onAppending,
+  }) async {
     final computer = ref.read(localGenerationProvider);
-    void check() => computer.checkWorkflow(prepared.workflow);
+    void check() {
+      if (prepared.current?.call() == false) {
+        throw const FormatException('入队请求已取消或会话已切换');
+      }
+      computer.checkWorkflow(prepared.workflow);
+      // 审批、工作流确认和媒体落盘期间都可能插入新任务，不截断已批准的一组。
+      if (prepared.tasks.length > 1 &&
+          prepared.tasks.length > state.remainingCapacity) {
+        throw const FormatException('队列剩余容量不足，未添加任务');
+      }
+    }
+
     check();
     if (state.isFull) return const EnqueueResult.saved([]);
     if (prepared.workflow.model.operationVersion != null) {
       await computer.confirmPublishedWorkflow(
         prepared.workflow,
         conditions: prepared.conditions,
+        agent: prepared.agent,
       );
       check();
+      if (state.isFull) return const EnqueueResult.saved([]);
     }
-    return _enqueue([prepared.task], ensureCurrent: check);
+    return _enqueue(
+      prepared.tasks,
+      ensureCurrent: check,
+      onAppending: onAppending,
+    );
   }
 
   ReplicationTask preparePromptTask(ReplicationTask task) {
@@ -321,7 +380,15 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
   Future<EnqueueResult> _enqueue(
     List<ReplicationTask> tasks, {
     void Function()? ensureCurrent,
+    void Function(List<ReplicationTask>)? onAppending,
   }) async {
+    // 媒体落盘会替换快照，须在发布状态前记录最终实例，防止审批后同 ID 被编辑。
+    Future<EnqueueResult> append(List<ReplicationTask> ready) {
+      if (ready.isEmpty) return Future.value(const EnqueueResult.saved([]));
+      onAppending?.call(List.unmodifiable(ready));
+      return _saveEnqueued(ready, () => [...state.tasks, ...ready]);
+    }
+
     try {
       _persistence.requireQueueWritable();
     } on ReplicationQueueWriteException catch (failure) {
@@ -336,7 +403,7 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
     }
     final frozen = tasks.map(_freezeTask).toList();
     if (!ReplicationQueuePersistence.needsIntern(frozen)) {
-      return _append(frozen);
+      return append(frozen);
     }
     final clearRevision = _clearRevision;
     final InternedTasks interned;
@@ -361,17 +428,12 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
         );
       }
       // 落盘期间队列可能已被其他入口填满
-      return await _append(
+      return await append(
         interned.tasks.take(state.remainingCapacity).toList(),
       );
     } finally {
       _persistence.release(interned);
     }
-  }
-
-  Future<EnqueueResult> _append(List<ReplicationTask> tasks) async {
-    if (tasks.isEmpty) return const EnqueueResult.saved([]);
-    return _saveEnqueued(tasks, () => [...state.tasks, ...tasks]);
   }
 
   Future<EnqueueResult> _saveEnqueued(

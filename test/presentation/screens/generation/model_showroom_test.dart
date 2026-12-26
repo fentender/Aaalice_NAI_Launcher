@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -12,6 +13,9 @@ import 'package:nai_launcher/features/creation/application/image_workflow_contro
 import 'package:nai_launcher/features/queue/agent_chat/services/queue_toolbox.dart';
 import 'package:nai_launcher/features/queue/data/computer_queue_snapshot.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
+import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
+import 'package:nai_launcher/features/settings/providers/notification_settings_provider.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/studio_editor.dart';
@@ -52,6 +56,10 @@ import 'package:nai_launcher/features/generation/providers/generation/local_gene
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/model_catalog/screens/model_showroom.dart';
 import '../../../helpers/memory_local_storage.dart';
+import '../../../helpers/memory_queue_blob_store.dart';
+import '../../../helpers/queue_execution_harness.dart'
+    show memoryQueueStorageOverrides, DisabledNotificationSettingsNotifier;
+import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store_provider.dart';
 import '../../../helpers/approve_agent_tool.dart';
 import '../../../helpers/artwork_chat_capture.dart';
 import '../../../helpers/image_generation_test_environment.dart'
@@ -529,6 +537,212 @@ void main() {
     expect(result.details['task_id'], task.id);
   });
 
+  test('单张模型一次批准四个不同任务，容量不足或拒绝时整批不入队', () async {
+    final container = ProviderContainer(
+      overrides: [
+        ...memoryQueueStorageOverrides(),
+        replicationQueueBlobStoreProvider.overrideWithValue(
+          memoryQueueBlobStore(),
+        ),
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        localGenerationProvider.overrideWith(_SharedCanvasComputer.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    final computer =
+        container.read(localGenerationProvider) as _SharedCanvasComputer;
+    await _connectSharedCanvas(computer);
+    await computer.canvas.selectCanvas('illustrious');
+    final prompts = container.read(generationParamsNotifierProvider.notifier);
+    prompts.updatePrompt('approved light');
+    var session = 'singles';
+    final tool = QueueToolbox(
+      _makeRef(container),
+      QueueControlRuntime(),
+      activeSessionId: () => session,
+    ).enqueueCurrentCanvas();
+    expect(tool.parameters['properties'], contains('task_count'));
+    const args = {'task_count': 4};
+    final declined = await executeApprovedAgentTool(
+      tool,
+      'deny',
+      args,
+      approve: false,
+    );
+    expect(declined.isError, isTrue);
+    final stale = await executeApprovedAgentTool(
+      tool,
+      'expired',
+      args,
+      onApproval: (_) {
+        session = 'other';
+      },
+    );
+    expect(stale.isError, isTrue);
+    expect(container.read(replicationQueueNotifierProvider).tasks, isEmpty);
+    var approvals = 0;
+    final result = await executeApprovedAgentTool(
+      tool,
+      'four',
+      args,
+      onApproval: (request) {
+        approvals++;
+        expect(request.args['task_count'], 4);
+        expect(request.args['batch_size'], 1);
+        prompts.updatePrompt('later edit');
+      },
+    );
+    expect(result.isError, isFalse, reason: result.details.toString());
+    expect(approvals, 1);
+    final tasks = container.read(replicationQueueNotifierProvider).tasks;
+    expect(tasks, hasLength(4));
+    expect(tasks.map((t) => t.id).toSet(), hasLength(4));
+    expect(result.details['task_ids'], tasks.map((t) => t.id).toList());
+    expect(result.details['task_count'], 4);
+    for (final task in tasks) {
+      expect(
+        queuedComputerSnapshot(task.generationSnapshot)!['inputs']['text_1'],
+        'approved light',
+      );
+    }
+    final overflow = await executeApprovedAgentTool(tool, 'overflow', {
+      'task_count': kMaxQueueCapacity,
+    });
+    expect(overflow.isError, isTrue);
+    expect(container.read(replicationQueueNotifierProvider).tasks, tasks);
+    final race = await executeApprovedAgentTool(
+      tool,
+      'race',
+      {'task_count': kMaxQueueCapacity - tasks.length},
+      onApproval: (_) async {
+        await container
+            .read(replicationQueueNotifierProvider.notifier)
+            .addCurrentCanvas();
+      },
+    );
+    expect(race.isError, isTrue);
+    expect(
+      container.read(replicationQueueNotifierProvider).tasks,
+      hasLength(5),
+    );
+    expect(computer.submissions, isEmpty);
+  });
+
+  for (final scenario in ['空队列', '仅入队', '已有任务', '已暂停', '审批时插入', '执行时插入']) {
+    test('画布四张入队并启动：$scenario', () async {
+      final container = ProviderContainer(
+        overrides: [
+          ...memoryQueueStorageOverrides(),
+          notificationSettingsNotifierProvider.overrideWith(
+            DisabledNotificationSettingsNotifier.new,
+          ),
+          if (scenario == '已暂停')
+            queueExecutionNotifierProvider.overrideWith(_PausedExecution.new),
+          replicationQueueBlobStoreProvider.overrideWithValue(
+            memoryQueueBlobStore(),
+          ),
+          localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+          localGenerationProvider.overrideWith(_BatchComputer.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      final computer =
+          container.read(localGenerationProvider) as _BatchComputer;
+      await _connectSharedCanvas(computer);
+      await computer.canvas.selectCanvas('illustrious');
+      final prompts = container.read(generationParamsNotifierProvider.notifier);
+      prompts.updatePrompt('approved light');
+      final queue = container.read(replicationQueueNotifierProvider.notifier);
+      if (scenario == '已有任务') await queue.addCurrentCanvas();
+      if (scenario == '执行时插入') {
+        computer.insert = () async {
+          await queue.addCurrentCanvas();
+        };
+      }
+      final tool = QueueToolbox(
+        _makeRef(container),
+        QueueControlRuntime(),
+        activeSessionId: () => 'batch',
+      ).enqueueCurrentCanvas(allowBatchStart: true, blockedReason: () => null);
+      expect(tool.parameters['properties'], contains('start_if_empty'));
+      final mayStart = ['空队列', '审批时插入', '执行时插入'].contains(scenario);
+      final result = await executeApprovedAgentTool(
+        tool,
+        'batch',
+        {'task_count': 4, if (scenario == '仅入队') 'start_if_empty': false},
+        onApproval: (request) async {
+          expect(request.args['start_if_empty'], mayStart);
+          expect(computer.owners, isEmpty);
+          prompts.updatePrompt('newer edit');
+          if (scenario == '审批时插入') await queue.addCurrentCanvas();
+        },
+      );
+      expect(result.isError, isFalse, reason: result.details.toString());
+      if (mayStart && scenario != '审批时插入') {
+        expect(result.details['status'], 'started');
+        await computer.settled.future.timeout(const Duration(seconds: 3));
+        expect(computer.owners, result.details['task_ids']);
+        expect(
+          container.read(queueExecutionNotifierProvider).isCompleted,
+          isTrue,
+        );
+        expect(
+          container.read(generationParamsNotifierProvider).prompt,
+          'newer edit',
+        );
+        expect(
+          container.read(replicationQueueNotifierProvider).tasks,
+          hasLength(scenario == '执行时插入' ? 1 : 0),
+        );
+      } else {
+        expect(result.details['status'], 'queued');
+        expect(computer.owners, isEmpty);
+        expect(
+          container.read(replicationQueueNotifierProvider).tasks,
+          hasLength(['已有任务', '审批时插入'].contains(scenario) ? 5 : 4),
+        );
+      }
+    });
+  }
+
+  test('隐藏的原生批次默认为两张时，不将四张请求放大成八张', () async {
+    final queue = _CaptureAgentQueue();
+    final container = ProviderContainer(
+      overrides: [
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        localGenerationProvider.overrideWith(_HiddenBatchComputer.new),
+        replicationQueueNotifierProvider.overrideWith(() => queue),
+      ],
+    );
+    addTearDown(container.dispose);
+    final computer =
+        container.read(localGenerationProvider) as _HiddenBatchComputer;
+    await _connectSharedCanvas(computer);
+    await computer.canvas.selectCanvas('illustrious');
+    container
+        .read(generationParamsNotifierProvider.notifier)
+        .updatePrompt('light');
+    final tool = QueueToolbox(
+      _makeRef(container),
+      QueueControlRuntime(),
+      activeSessionId: () => 'hidden',
+    ).enqueueCurrentCanvas();
+    final single = await executeApprovedAgentTool(
+      tool,
+      'native',
+      {},
+      onApproval: (request) {
+        expect(request.args['batch_size'], 2);
+      },
+    );
+    expect(single.isError, isFalse, reason: single.details.toString());
+    final repeated = await executeApprovedAgentTool(tool, 'repeat', {
+      'task_count': 4,
+    });
+    expect(repeated.isError, isTrue);
+    expect(queue.accepted, hasLength(1));
+  });
+
   test('普通助手检测到用户并发改词时拒绝提交且保留用户状态', () async {
     final container = ProviderContainer(
       overrides: [
@@ -691,6 +905,7 @@ void main() {
     );
     expect(switched.isError, isFalse, reason: switched.details.toString());
     expect(command.context['model'], 'illustrious');
+    expect(command.contextPrefix, contains('task_count=N'));
     expect(pc.canvas.selection, 'illustrious');
     expect(pc.canvas.canvasLocks, contains('model'));
     expect(container.read(generationParamsNotifierProvider), prior);
@@ -805,6 +1020,7 @@ void main() {
     final old = await send();
     expect(old.context['image'], 'A');
     expect(old.context['model'], 'illustrious');
+    expect(old.contextPrefix, isNot(contains('enqueue_current_canvas')));
     await previewVersion('V2');
     expect(old.available, isTrue);
     await tap(find.widgetWithText(FilledButton, '编辑'));
@@ -1710,11 +1926,64 @@ class _CaptureAgentQueue extends ReplicationQueueNotifier {
 
   @override
   Future<EnqueueResult> enqueuePreparedCanvas(
-    PreparedQueueCanvas prepared,
-  ) async {
+    PreparedQueueCanvas prepared, {
+    void Function(List<ReplicationTask>)? onAppending,
+  }) async {
     accepted.add(prepared);
     return EnqueueResult.saved([prepared.task.id]);
   }
+}
+
+class _PausedExecution extends QueueExecutionNotifier {
+  @override
+  QueueExecutionState build() =>
+      const QueueExecutionState(status: QueueExecutionStatus.paused);
+}
+
+class _BatchComputer extends _SharedCanvasComputer {
+  _BatchComputer(super.testRef);
+  final owners = <String>[];
+  final settled = Completer<void>();
+  Future<void> Function()? insert;
+
+  @override
+  Future<GenerationOutcome> submitPrepared(
+    PreparedComputerGeneration prepared, {
+    GenerationTask? task,
+    bool agent = false,
+    bool Function()? stillCurrent,
+    String? owner,
+    ComputerSettlement? settle,
+    ({int count, double interval})? statusRetry,
+  }) async {
+    owners.add(owner!);
+    if (owners.length == 1) await insert?.call();
+    const outcome = GenerationRunCompleted();
+    await settle!(owner, outcome);
+    if (owners.length == 4) settled.complete();
+    return outcome;
+  }
+}
+
+class _HiddenBatchComputer extends _SharedCanvasComputer {
+  _HiddenBatchComputer(super.testRef);
+
+  late final _batch = LocalImageModel.fromJson({
+    ..._model.toJson(),
+    'inputs': [
+      ..._model.inputs,
+      {
+        'id': 'batch_size',
+        'type': 'integer',
+        'name': 'Batch',
+        'default': 2,
+        'display': 'hidden',
+      },
+    ],
+  });
+
+  @override
+  List<LocalImageModel> get models => [_batch, _redraw];
 }
 
 class _SharedCanvasComputer extends _ShowroomComputer {

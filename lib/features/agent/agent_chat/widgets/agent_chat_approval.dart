@@ -138,6 +138,17 @@ class _AgentChatApprovalCardState extends State<AgentChatApprovalCard> {
       details: _details(sanitized),
       preparedReview: _preparedReview(sanitized),
       impact: [
+        if (sanitized
+            case {'task_count': final int count, 'batch_size': final int batch}
+            when request.hasPreparedArguments &&
+                request.toolName == 'enqueue_current_canvas' &&
+                count > 1) ...[
+          l10n.batchSize_formula(count, batch, count * batch),
+          if (sanitized['start_if_empty'] == true)
+            '${l10n.drop_addToQueue} → ${l10n.queue_startExecution}'
+          else
+            l10n.drop_addToQueue,
+        ],
         if (request.hasPreparedArguments &&
             sanitized['operation'] ==
                 'switch_to_text_generation_and_keep_source_image')

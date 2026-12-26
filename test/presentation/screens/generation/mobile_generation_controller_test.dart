@@ -446,8 +446,9 @@ class _TestReplicationQueueNotifier extends ReplicationQueueNotifier {
 
   @override
   Future<EnqueueResult> enqueuePreparedCanvas(
-    PreparedQueueCanvas prepared,
-  ) async {
+    PreparedQueueCanvas prepared, {
+    void Function(List<ReplicationTask>)? onAppending,
+  }) async {
     final task = prepared.task;
     addCallCount++;
     addedTask = task;
