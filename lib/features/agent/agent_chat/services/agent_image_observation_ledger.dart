@@ -153,6 +153,12 @@ class ImageObservingAgentTool extends AgentTool {
       _inner.prepareArguments(args);
 
   @override
+  AgentToolResult? onSchemaRejection(
+    String toolCallId,
+    ToolArgumentSchemaViolation violation,
+  ) => _inner.onSchemaRejection(toolCallId, violation);
+
+  @override
   ToolExecutionMode? get executionMode => _inner.executionMode;
 
   @override

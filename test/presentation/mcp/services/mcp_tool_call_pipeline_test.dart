@@ -54,6 +54,38 @@ void main() {
     expect(harness.coordinator.current, isNull);
   });
 
+  test(
+    'model switch preserves its preparation rejection and audits it separately',
+    () async {
+      final pipeline = _Harness(
+        toolOverrides: [
+          DefinedAgentTool(
+            name: 'switch_generation_model',
+            label: 'Switch model',
+            description: 'Switch the selected model.',
+            parameters: const {'type': 'object'},
+            plan: (_, _, _) => AgentToolPlan.rejected(
+              'model_locked',
+              'The current model is locked.',
+              details: {
+                'locked': ['model'],
+              },
+            ),
+            executeFn: (_, _) async =>
+                throw StateError('Rejected switch executed'),
+          ),
+        ],
+      );
+      addTearDown(pipeline.dispose);
+      final result = await pipeline.call('locked', 'switch_generation_model');
+      expect(result.isError, isTrue);
+      expect(result.structuredContent, containsPair('code', 'model_locked'));
+      expect(jsonDecode(_textOf(result)!), containsPair('locked', ['model']));
+      expect(pipeline.coordinator.current, isNull);
+      expect(pipeline.auditIds, ['locked.preparation']);
+    },
+  );
+
   test('读取不阻塞待审批的写入，批准后只执行一次并留下审计记录', () async {
     final write = harness.call('w1', 'set_positive_prompt');
     await harness.waitForApproval('w1');

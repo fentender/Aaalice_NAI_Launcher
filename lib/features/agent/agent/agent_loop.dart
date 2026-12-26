@@ -832,7 +832,14 @@ Future<_ToolCallPreparation> _prepareToolCall(
   }
 
   try {
-    final validatedArgs = validateToolArguments(tool, toolCall);
+    final Map<String, dynamic> validatedArgs;
+    try {
+      validatedArgs = validateToolArguments(tool, toolCall);
+    } on ToolArgumentSchemaViolation catch (violation) {
+      final rejected = tool.onSchemaRejection(toolCall.id, violation);
+      if (rejected == null) rethrow;
+      return _ImmediateToolCallOutcome(result: rejected, isError: true);
+    }
     if (config.beforeToolCall != null) {
       final beforeResult = await config.beforeToolCall!(
         BeforeToolCallContext(

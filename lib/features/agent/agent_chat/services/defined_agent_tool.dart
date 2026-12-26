@@ -61,6 +61,7 @@ class DefinedAgentTool extends AgentTool {
     this.executionModeOverride,
     this.prepare,
     this.plan,
+    this.schemaRejection,
     Future<AgentToolResult> Function(
       String toolCallId,
       Map<String, dynamic> params,
@@ -89,6 +90,8 @@ class DefinedAgentTool extends AgentTool {
 
   final ToolExecutionMode? executionModeOverride;
   final Map<String, dynamic> Function(Map<String, dynamic>)? prepare;
+  final AgentToolResult Function(String, ToolArgumentSchemaViolation)?
+  schemaRejection;
   final FutureOr<AgentToolPlan?> Function(
     String,
     Map<String, dynamic>,
@@ -103,6 +106,12 @@ class DefinedAgentTool extends AgentTool {
     final prepared = prepare?.call(args) ?? super.prepareArguments(args);
     return plan == null ? prepared : Map.of(prepared);
   }
+
+  @override
+  AgentToolResult? onSchemaRejection(
+    String toolCallId,
+    ToolArgumentSchemaViolation violation,
+  ) => schemaRejection?.call(toolCallId, violation);
 
   void bindInvocation(
     String callId,

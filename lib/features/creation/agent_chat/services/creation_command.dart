@@ -497,6 +497,49 @@ class CreationCommand {
     );
   }
 
+  AgentToolResult? _beginSubmission(String id) {
+    if (!available) return stale;
+    if (_submitAttemptedThisTurn || !_submitCallIds.add(id)) {
+      return agentToolError(
+        'duplicate_submission',
+        'Use a new tool call after reading the previous result.',
+      );
+    }
+    _submitAttemptedThisTurn = true;
+    if (submissionBlock case final reason?) {
+      return agentToolError('edit_not_applied', reason);
+    }
+    if (_modelRejected || parameters() == null) {
+      return agentToolError('model', 'Select a compatible model first.');
+    }
+    return null;
+  }
+
+  AgentToolResult _rejectSubmissionSchema(
+    String id,
+    ToolArgumentSchemaViolation violation,
+  ) {
+    if (_beginSubmission(id) case final rejection?) return rejection;
+    final planIndex = switch (violation.path) {
+      ['plans', final int index, ...] => index + 1,
+      _ => null,
+    };
+    final rejection = agentToolError(
+      'invalid_tool_arguments',
+      violation.reason,
+      details: {
+        'field': violation.field,
+        'path': violation.path,
+        if (planIndex != null) 'plan_index': planIndex,
+        'constraint': violation.constraint,
+        'accepted': false,
+        'retryable': true,
+      },
+    );
+    _correctableRejection = (id: id, result: rejection);
+    return rejection;
+  }
+
   AgentTool _submitTool() => generationTarget != null
       ? DefinedAgentTool(
           name: 'submit_generation_target',
@@ -508,23 +551,10 @@ class CreationCommand {
               'reports accepted=false and retryable=true.',
           parameters: GenerationTarget.schema,
           executionModeOverride: ToolExecutionMode.sequential,
+          schemaRejection: _rejectSubmissionSchema,
           plan: (id, args, signal) async {
-            if (!available) return AgentToolPlan.rejectedResult(stale);
-            if (_submitAttemptedThisTurn || !_submitCallIds.add(id)) {
-              return AgentToolPlan.rejected(
-                'duplicate_submission',
-                'Use a new tool call after reading the previous result.',
-              );
-            }
-            _submitAttemptedThisTurn = true;
-            if (submissionBlock case final reason?) {
-              return AgentToolPlan.rejected('edit_not_applied', reason);
-            }
-            if (_modelRejected || parameters() == null) {
-              return AgentToolPlan.rejected(
-                'model',
-                'Select a compatible model first.',
-              );
+            if (_beginSubmission(id) case final rejection?) {
+              return AgentToolPlan.rejectedResult(rejection);
             }
             final plan = await generationTarget!.plan(
               args,

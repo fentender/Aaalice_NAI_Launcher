@@ -9,33 +9,52 @@ Map<String, dynamic> validateToolArguments(
   ToolCallContent toolCall,
 ) {
   final args = tool.prepareArguments(toolCall.arguments);
-  _validateAgainstSchema(args, tool.parameters, path: tool.name);
+  _validateAgainstSchema(
+    args,
+    tool.parameters,
+    toolName: tool.name,
+    path: const [],
+  );
   return args;
 }
 
 void _validateAgainstSchema(
   Object? value,
   Map<String, dynamic> schema, {
-  required String path,
+  required String toolName,
+  required List<Object> path,
 }) {
+  Never reject(
+    String reason,
+    Map<String, Object?> constraint, {
+    Object? child,
+  }) {
+    throw ToolArgumentSchemaViolation(
+      toolName,
+      child == null ? path : [...path, child],
+      reason,
+      constraint,
+    );
+  }
+
   final type = schema['type'];
   if (type is String && !_matchesType(value, type)) {
-    throw FormatException('$path: expected $type, got ${_typeName(value)}');
+    reject('expected $type, got ${_typeName(value)}', {'type': type});
   }
   final enumValues = schema['enum'];
   if (enumValues is List && !enumValues.contains(value)) {
-    throw FormatException(
-      '$path: value must be one of ${enumValues.join(', ')}',
-    );
+    reject('value must be one of ${enumValues.join(', ')}', {
+      'enum': enumValues,
+    });
   }
   if (value is num) {
     final minimum = schema['minimum'];
     if (minimum is num && value < minimum) {
-      throw FormatException('$path: value must be at least $minimum');
+      reject('value must be at least $minimum', {'minimum': minimum});
     }
     final maximum = schema['maximum'];
     if (maximum is num && value > maximum) {
-      throw FormatException('$path: value must be at most $maximum');
+      reject('value must be at most $maximum', {'maximum': maximum});
     }
   }
   if (value is Map<String, dynamic>) {
@@ -43,7 +62,9 @@ void _validateAgainstSchema(
     if (required is List) {
       for (final key in required) {
         if (key is String && !value.containsKey(key)) {
-          throw FormatException('$path: missing required property "$key"');
+          reject('missing required property "$key"', {
+            'required': true,
+          }, child: key);
         }
       }
     }
@@ -54,7 +75,9 @@ void _validateAgainstSchema(
           : const <String>{};
       for (final key in value.keys) {
         if (!allowed.contains(key)) {
-          throw FormatException('$path: unknown property "$key"');
+          reject('unknown property "$key"', {
+            'additionalProperties': false,
+          }, child: key);
         }
       }
     }
@@ -65,7 +88,8 @@ void _validateAgainstSchema(
           _validateAgainstSchema(
             value[entry.key],
             entry.value as Map<String, dynamic>,
-            path: '$path.${entry.key}',
+            toolName: toolName,
+            path: [...path, entry.key],
           );
         }
       }
@@ -75,7 +99,12 @@ void _validateAgainstSchema(
     final items = schema['items'];
     if (items is Map<String, dynamic>) {
       for (var i = 0; i < value.length; i++) {
-        _validateAgainstSchema(value[i], items, path: '$path[$i]');
+        _validateAgainstSchema(
+          value[i],
+          items,
+          toolName: toolName,
+          path: [...path, i],
+        );
       }
     }
   }

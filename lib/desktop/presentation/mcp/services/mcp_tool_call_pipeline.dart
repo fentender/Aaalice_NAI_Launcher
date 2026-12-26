@@ -132,6 +132,9 @@ class LauncherMcpToolExecutor implements McpToolExecutor {
         return McpToolAdapter.errorResult('Operation aborted');
       }
       if (gate?.block == true) {
+        if (gate?.rejection case final rejection?) {
+          return McpToolAdapter.toCallToolResult(rejection);
+        }
         return McpToolAdapter.errorResult(
           gate?.reason ?? 'Tool execution was blocked',
         );

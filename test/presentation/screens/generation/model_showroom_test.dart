@@ -732,14 +732,10 @@ void main() {
       ),
     );
     await tester.runAsync(() async {
-      final command = canvasCommand(
-        scope,
-        '保存两套方案',
-        mounted: () => true,
-        updated: () {},
-      )!;
+      CreationCommand newCommand() =>
+          canvasCommand(scope, '保存两套方案', mounted: () => true, updated: () {})!;
       final ref = _makeRef(container);
-      final registry = AgentToolRegistryBuilder(
+      final builder = AgentToolRegistryBuilder(
         ref: ref,
         workspaceDir: Directory.current.path,
         skills: const {},
@@ -751,9 +747,15 @@ void main() {
         isMounted: () => true,
         messages: () => const [],
         questionController: AgentUserQuestionController(onChanged: (_) {}),
-      ).build(creation: command, permissionMode: AgentPermissionMode.autopilot);
+      );
+      final command = newCommand();
+      final registry = builder.build(
+        creation: command,
+        permissionMode: AgentPermissionMode.autopilot,
+      );
+      final audit = MemoryAgentAuditSink();
       final permission = AgentToolPermissionController(
-        auditSink: MemoryAgentAuditSink(),
+        auditSink: audit,
         estimateAnlas: (_, _) async => null,
         describeFileTargets: (_, _) => const [],
         chargeConfirmThreshold: () => null,
@@ -825,6 +827,24 @@ void main() {
         ),
         ScriptedResponse(
           stopReason: StopReason.toolUse,
+          toolCalls: [
+            call('schema-count', overrides: {'count': 0}),
+          ],
+        ),
+        ScriptedResponse(
+          stopReason: StopReason.toolUse,
+          toolCalls: [
+            call('schema-type', overrides: {'negative': false}),
+          ],
+        ),
+        ScriptedResponse(
+          stopReason: StopReason.toolUse,
+          toolCalls: [
+            call('schema-key', overrides: {'unknown': 1}),
+          ],
+        ),
+        ScriptedResponse(
+          stopReason: StopReason.toolUse,
           toolCalls: [call('corrected')],
         ),
         ScriptedResponse(
@@ -835,12 +855,16 @@ void main() {
       ]);
       final queueSizes = <int>[];
       final modelMessages = <List<ToolResultMessage>>[];
-      await runAgentLoop(
-        [UserMessage.text(command.instruction)],
+      Future<void> run(
+        CreationCommand active,
+        AgentToolRegistry tools,
+        ScriptedStreamFn model,
+      ) => runAgentLoop(
+        [UserMessage.text(active.instruction)],
         AgentContext(
           systemPrompt: '',
           messages: [],
-          tools: registry.dispatchTools,
+          tools: tools.dispatchTools,
         ),
         AgentLoopConfig(
           model: const Model(
@@ -853,7 +877,7 @@ void main() {
           beforeToolCall: permission.beforeToolCall,
         ),
         (event) async {
-          command.observeEdit(event);
+          active.observeEdit(event);
           if (event is AgentEventToolExecutionEnd) {
             queueSizes.add(
               container.read(replicationQueueNotifierProvider).count,
@@ -861,13 +885,14 @@ void main() {
           }
         },
         null,
-        (model, context, [options]) {
+        (llm, context, [options]) {
           modelMessages.add(
             context.messages.whereType<ToolResultMessage>().toList(),
           );
-          return scripted.fn(model, context, options);
+          return model.fn(llm, context, options);
         },
       );
+      await run(command, registry, scripted);
       final error = modelMessages[1].singleWhere(
         (m) => m.toolCallId == 'invalid',
       );
@@ -916,7 +941,26 @@ void main() {
           ),
         );
       }
-      expect(queueSizes, [0, 0, 0, 0, 0, 2, 2]);
+      for (final (index, id, path, constraint) in [
+        (6, 'schema-count', 'plans[1].count', {'minimum': 1}),
+        (7, 'schema-type', 'plans[1].negative', {'type': 'string'}),
+        (8, 'schema-key', 'plans[1].unknown', {'additionalProperties': false}),
+      ]) {
+        final rejected = modelMessages[index].singleWhere(
+          (m) => m.toolCallId == id,
+        );
+        expect(rejected.isError, isTrue);
+        final payload = jsonDecode(
+          (rejected.content.single as ToolResultTextContent).text,
+        );
+        expect(payload, containsPair('code', 'invalid_tool_arguments'));
+        expect(payload, containsPair('field', path));
+        expect(payload, containsPair('plan_index', 2));
+        expect(payload, containsPair('constraint', constraint));
+        expect(payload, containsPair('accepted', false));
+        expect(payload, containsPair('retryable', true));
+      }
+      expect(queueSizes, [0, 0, 0, 0, 0, 0, 0, 0, 2, 2]);
       final tasks = container.read(replicationQueueNotifierProvider).tasks;
       final inputs = await Future.wait([
         for (final task in tasks)
@@ -927,6 +971,58 @@ void main() {
       ]);
       expect(inputs.first.inputs, containsPair('text_2', ''));
       expect(inputs.last.inputs, isNot(contains('text_2')));
+      expect(
+        audit.events.map((event) => event.id),
+        isNot(contains('schema-count.decision')),
+      );
+
+      for (final caseName in ['same-batch', 'same-id', 'hidden']) {
+        final active = newCommand();
+        final scopedRegistry = builder.build(
+          creation: active,
+          permissionMode: caseName == 'hidden'
+              ? AgentPermissionMode.safe
+              : AgentPermissionMode.autopilot,
+        );
+        permission.configure(scopedRegistry);
+        final invalid = call(caseName, overrides: {'count': 0});
+        final followup = call(
+          caseName == 'same-id' ? caseName : '$caseName-next',
+        );
+        modelMessages.clear();
+        queueSizes.clear();
+        await run(
+          active,
+          scopedRegistry,
+          ScriptedStreamFn([
+            ScriptedResponse(
+              stopReason: StopReason.toolUse,
+              toolCalls: [invalid, if (caseName == 'same-batch') followup],
+            ),
+            if (caseName != 'same-batch')
+              ScriptedResponse(
+                stopReason: StopReason.toolUse,
+                toolCalls: [followup],
+              ),
+            ScriptedResponse(),
+          ]),
+        );
+        final results = modelMessages.last;
+        expect(results.last.isError, isTrue, reason: caseName);
+        if (caseName == 'hidden') {
+          expect(results.first.details, isNot(contains('retryable')));
+          expect(
+            audit.events.map((event) => event.id),
+            contains('hidden.decision'),
+          );
+        } else {
+          expect(
+            results.last.details,
+            containsPair('code', 'duplicate_submission'),
+          );
+        }
+        expect(queueSizes, [2, 2], reason: caseName);
+      }
       expect(pc.received, isEmpty);
     });
   });

@@ -130,6 +130,13 @@ class AgentToolPermissionController {
         ? await definition?.plan?.call(context.toolCall.id, validated, signal)
         : null;
     if (plan?.rejection case final rejected?) {
+      if (!plan!.correctable) {
+        await writeAudit(
+          id: '${context.toolCall.id}.preparation',
+          summary: '${context.toolCall.name} preparation rejected',
+          result: AgentPermissionDecision.block,
+        );
+      }
       return BeforeToolCallResult.rejected(rejected);
     }
     final fileTargets = plan?.fileTargets.isNotEmpty == true

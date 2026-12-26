@@ -375,6 +375,12 @@ abstract class AgentTool extends Tool {
   /// 参数校验前的兼容整流（必须返回符合 schema 的对象）。
   Map<String, dynamic> prepareArguments(Map<String, dynamic> args) => args;
 
+  /// 工具可提供 Schema 拒绝的结果。此时尚未准备或执行调用。
+  AgentToolResult? onSchemaRejection(
+    String toolCallId,
+    ToolArgumentSchemaViolation violation,
+  ) => null;
+
   /// 执行工具调用；失败时抛出而非编码进 content。
   Future<AgentToolResult> execute(
     String toolCallId,
@@ -385,6 +391,32 @@ abstract class AgentTool extends Tool {
 
   /// 单工具执行模式覆盖；省略时沿用 loop 默认。
   ToolExecutionMode? get executionMode => null;
+}
+
+/// Schema 校验器提供原始路径段和触发拒绝的约束，供工具解释错误。
+final class ToolArgumentSchemaViolation extends FormatException {
+  ToolArgumentSchemaViolation(
+    this.toolName,
+    List<Object> path,
+    this.reason,
+    this.constraint,
+  ) : path = List.unmodifiable(path),
+      super('$toolName${_formatPath(path, prefixed: true)}: $reason');
+
+  final String toolName;
+  final List<Object> path;
+  final String reason;
+  final Map<String, Object?> constraint;
+
+  String get field => _formatPath(path);
+
+  static String _formatPath(List<Object> path, {bool prefixed = false}) =>
+      path.indexed.map((entry) {
+        final (index, segment) = entry;
+        return segment is int
+            ? '[$segment]'
+            : '${prefixed || index > 0 ? '.' : ''}$segment';
+      }).join();
 }
 
 /// 传给底层 loop 的上下文快照。
