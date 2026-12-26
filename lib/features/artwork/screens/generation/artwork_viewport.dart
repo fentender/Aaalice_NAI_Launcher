@@ -8,15 +8,16 @@ import '../../../settings/providers/preview_transparency_provider.dart';
 
 /// 两种画布使用同一块侧边操作区，短屏时允许上下滚动。
 class _CanvasActionOverlay extends StatelessWidget {
-  const _CanvasActionOverlay({required this.child});
+  const _CanvasActionOverlay({required this.child, required this.top});
 
   final Widget child;
+  final double top;
 
   @override
   Widget build(BuildContext context) => Positioned(
     right: 8,
     bottom: 6,
-    top: 4,
+    top: top,
     child: Align(
       alignment: Alignment.bottomRight,
       child: SingleChildScrollView(reverse: true, primary: false, child: child),
@@ -33,6 +34,7 @@ class CanvasImageViewport extends StatefulWidget {
     required this.onStep,
     this.comparing = false,
     this.allowCardGestures = false,
+    this.actionTopInset = 4,
   });
 
   final Widget child;
@@ -40,6 +42,7 @@ class CanvasImageViewport extends StatefulWidget {
   final ValueChanged<int> onStep;
   final bool comparing;
   final bool allowCardGestures;
+  final double actionTopInset;
 
   @override
   State<CanvasImageViewport> createState() => _CanvasImageViewportState();
@@ -101,7 +104,10 @@ class _CanvasImageViewportState extends State<CanvasImageViewport> {
           ),
         ),
       if ((!_hidden || widget.comparing) && widget.actions != null)
-        _CanvasActionOverlay(child: widget.actions!),
+        _CanvasActionOverlay(
+          top: widget.actionTopInset,
+          child: widget.actions!,
+        ),
     ],
   );
 }

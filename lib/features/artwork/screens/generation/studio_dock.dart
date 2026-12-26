@@ -17,7 +17,6 @@ import '../../../prompt/widgets/prompt/normal_random_panel.dart';
 import '../../../model_catalog/screens/model_showroom.dart';
 import '../../../creation/application/canvas_model_operations.dart';
 import '../../../creation/presentation/condition_feedback.dart';
-import '../../../creation/presentation/generation_action_button.dart';
 import '../../../creation/application/image_workflow_controller.dart';
 import 'condition_editor.dart';
 import 'lora_picker.dart';
@@ -31,6 +30,7 @@ import '../../../../infrastructure/platform/platform_capabilities.dart';
 import 'creation_home.dart';
 import 'studio_inpaint.dart';
 import '../../../generation/screens/generation/mobile_generation_view_data.dart';
+import '../../../queue/providers/replication_queue_provider.dart';
 
 class StudioDock extends ConsumerWidget {
   const StudioDock({super.key, required this.controller, required this.data});
@@ -77,7 +77,7 @@ class _CanvasSubmit extends ConsumerWidget {
     final pc = ref.watch(localGenerationProvider);
     final workflow = ref.watch(imageWorkflowControllerProvider);
     final params = ref.watch(generationParamsNotifierProvider);
-    final canCancel = pc.canCancel;
+    final cancel = pc.canCancel && pc.queueTask == null ? pc.cancel : null;
     final hasWorkflow =
         pc.connected &&
         pc.canvas.canvasDraft(pc.canvas.canvasOperation(workflow, params)) !=
@@ -85,12 +85,113 @@ class _CanvasSubmit extends ConsumerWidget {
     final recoveryPending = pc.hasJob && !pc.busy;
     final canGenerate =
         !pc.restoringConnection && !recoveryPending && hasWorkflow;
-    return GenerationActionButton(
+    final hasTasks = ref.watch(
+      replicationQueueNotifierProvider.select(
+        (queue) => queue.unfinishedTaskCount > 0,
+      ),
+    );
+    return ValueListenableBuilder(
+      valueListenable: controller.submission,
+      builder: (context, feedback, _) => _buildButton(
+        context,
+        feedback,
+        hasTasks: hasTasks,
+        canGenerate: canGenerate,
+        cancel: cancel,
+      ),
+    );
+  }
+
+  Widget _buildButton(
+    BuildContext context,
+    CanvasSubmissionFeedback feedback, {
+    required bool hasTasks,
+    required bool canGenerate,
+    required VoidCallback? cancel,
+  }) {
+    final holding = feedback != CanvasSubmissionFeedback.idle;
+    final l = context.l10n;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final (icon, label) = switch (feedback) {
+      CanvasSubmissionFeedback.submitting => (
+        Icons.more_horiz,
+        l.generation_canvasSubmitting,
+      ),
+      CanvasSubmissionFeedback.submitted => (
+        Icons.check,
+        l.generation_canvasSubmitted,
+      ),
+      CanvasSubmissionFeedback.idle when !canGenerate && cancel != null => (
+        Icons.stop_circle_outlined,
+        l.common_cancel,
+      ),
+      CanvasSubmissionFeedback.idle when hasTasks => (
+        Icons.add,
+        l.generation_canvasAppend,
+      ),
+      _ => (Icons.auto_awesome, l.generation_generate),
+    };
+    final button = FilledButton(
+      onPressed: holding
+          ? null
+          : canGenerate
+          ? () => controller.generate(context)
+          : cancel,
+      style: FilledButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        animationDuration: Duration.zero,
+        disabledBackgroundColor: switch (feedback) {
+          CanvasSubmissionFeedback.submitting =>
+            dark ? const Color(0xff514568) : const Color(0xffe1d8f3),
+          CanvasSubmissionFeedback.submitted =>
+            dark ? const Color(0xffacebd6) : const Color(0xffcaefdb),
+          _ => null,
+        },
+        disabledForegroundColor: switch (feedback) {
+          CanvasSubmissionFeedback.submitting =>
+            dark ? const Color(0xffede5ff) : const Color(0xff32294c),
+          CanvasSubmissionFeedback.submitted => const Color(0xff113b2e),
+          _ => null,
+        },
+      ),
+      child: Semantics(
+        liveRegion: holding,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 6,
+          children: [
+            Icon(icon, size: 18),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return SizedBox(
       key: const ValueKey('studio-generate'),
-      onGenerate: canGenerate ? () => controller.generate(context) : null,
-      onCancel: canCancel ? pc.cancel : null,
-      busy: false,
-      compact: true,
+      width: double.infinity,
+      child: cancel != null && (canGenerate || holding)
+          ? Row(
+              children: [
+                Expanded(
+                  child: SizedBox(height: double.infinity, child: button),
+                ),
+                IconButton(
+                  tooltip: l.generation_cancelGeneration,
+                  onPressed: cancel,
+                  icon: const Icon(Icons.stop_circle_outlined),
+                ),
+              ],
+            )
+          : button,
     );
   }
 }

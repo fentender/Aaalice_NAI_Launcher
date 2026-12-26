@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/routing/app_routes.dart';
-import '../../../../app/shell/shell_panel.dart';
 import '../../../../design_system/page_top_bar.dart';
 import '../../../../design_system/components/compact_icon_button.dart';
 import '../../../../design_system/components/local_menu_anchor.dart';
@@ -25,8 +24,6 @@ import '../../providers/generation/local_generation_controller.dart';
 import '../../../creation/application/image_workflow_controller.dart';
 import '../../../artwork/screens/generation/studio_dock.dart';
 import 'widgets/parameter_panel.dart';
-import '../../../queue/providers/queue_execution_provider.dart';
-import '../../../queue/providers/replication_queue_provider.dart';
 
 class MobileGenerationChrome extends ConsumerWidget {
   const MobileGenerationChrome({
@@ -62,7 +59,6 @@ class MobileGenerationChrome extends ConsumerWidget {
           onPressed: controller.openHistoryDrawer,
           tooltip: context.l10n.generation_history,
         ),
-        const _CanvasTaskIndicator(),
         Consumer(
           builder: (context, ref, _) => LocalMenuAnchor(
             key: const ValueKey('studio-tools'),
@@ -215,75 +211,6 @@ class MobileGenerationChrome extends ConsumerWidget {
         appBar: _buildAppBar(context, box.maxWidth),
         body: body,
       ),
-    );
-  }
-}
-
-class _CanvasTaskIndicator extends ConsumerWidget {
-  const _CanvasTaskIndicator();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final queue = ref.watch(replicationQueueNotifierProvider);
-    final execution = ref.watch(queueExecutionNotifierProvider);
-    final computer = ref.watch(localGenerationProvider);
-    final generating = ref.watch(
-      imageGenerationNotifierProvider.select((state) => state.isGenerating),
-    );
-    final l = context.l10n;
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final (status, color) = switch ((
-      execution.stopNotice != null ||
-          queue.queueUnreadable ||
-          queue.executionUnreadable ||
-          queue.failedTasksUnreadable ||
-          queue.hasFailedTasks ||
-          computer.error != null ||
-          computer.phase == LocalPhase.failed ||
-          (computer.hasJob && !computer.busy),
-      execution.isPaused,
-      computer.phase == LocalPhase.pending,
-      execution.isRunning ||
-          computer.busy ||
-          computer.trackingAgent ||
-          generating,
-      execution.isReady || !queue.isEmpty,
-    )) {
-      (true, _, _, _, _) => (l.queue_failed, theme.colorScheme.error),
-      (_, true, _, _, _) => (
-        l.queue_paused,
-        dark ? Colors.amber.shade300 : Colors.amber.shade900,
-      ),
-      (_, _, true, _, _) || (_, _, _, false, true) => (
-        l.queue_pending,
-        dark ? Colors.amber.shade300 : Colors.amber.shade900,
-      ),
-      (_, _, _, true, _) => (
-        l.queue_running,
-        dark ? Colors.green.shade300 : Colors.green.shade800,
-      ),
-      _ => (null, null),
-    };
-    if (status == null) return const SizedBox.shrink();
-    return IconButton(
-      key: const ValueKey('generation-task-status-dot'),
-      icon: SizedBox.square(
-        dimension: 8,
-        child: DecoratedBox(
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-      ),
-      style: IconButton.styleFrom(
-        minimumSize: const Size.square(44),
-        visualDensity: VisualDensity.standard,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-      tooltip: '${l.queue_management} · $status',
-      onPressed: () {
-        FocusManager.instance.primaryFocus?.unfocus();
-        ref.read(shellPanelProvider.notifier).open(ShellPanel.queue);
-      },
     );
   }
 }

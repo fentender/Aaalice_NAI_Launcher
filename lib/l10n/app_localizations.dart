@@ -3953,6 +3953,30 @@ abstract class AppLocalizations {
   /// **'Generate'**
   String get generation_generate;
 
+  /// No description provided for @generation_canvasSubmitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitting'**
+  String get generation_canvasSubmitting;
+
+  /// No description provided for @generation_canvasSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted'**
+  String get generation_canvasSubmitted;
+
+  /// No description provided for @generation_canvasAppend.
+  ///
+  /// In en, this message translates to:
+  /// **'Add generation'**
+  String get generation_canvasAppend;
+
+  /// No description provided for @generation_canvasRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Generating'**
+  String get generation_canvasRunning;
+
   /// No description provided for @generation_generating.
   ///
   /// In en, this message translates to:

@@ -2016,6 +2016,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get generation_generate => '生成';
 
   @override
+  String get generation_canvasSubmitting => '提交中';
+
+  @override
+  String get generation_canvasSubmitted => '已提交';
+
+  @override
+  String get generation_canvasAppend => '追加生成';
+
+  @override
+  String get generation_canvasRunning => '生成中';
+
+  @override
   String get generation_generating => '生成中...';
 
   @override
@@ -16441,6 +16453,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get generation_generate => '生成';
+
+  @override
+  String get generation_canvasSubmitting => '提交中';
+
+  @override
+  String get generation_canvasSubmitted => '已提交';
+
+  @override
+  String get generation_canvasAppend => '追加生成';
+
+  @override
+  String get generation_canvasRunning => '生成中';
 
   @override
   String get generation_generating => '生成中...';

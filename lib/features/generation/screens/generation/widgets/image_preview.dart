@@ -128,11 +128,13 @@ class ImagePreviewWidget extends ConsumerStatefulWidget {
     this.agentMode = false,
     this.canvas = false,
     this.openChat,
+    this.actionTopInset = 4,
   });
   final bool immersive;
   final bool agentMode;
   final bool canvas;
   final VoidCallback? openChat;
+  final double actionTopInset;
 
   static EdgeInsets _paddingFor(double width) => EdgeInsets.fromLTRB(
     16,
@@ -319,6 +321,7 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
                         return CanvasImageViewport(
                           key: ValueKey(shown.id),
                           actions: actions,
+                          actionTopInset: widget.actionTopInset,
                           onStep: (step) => _stepFrom(shown, step),
                           comparing: comparing,
                           allowCardGestures: !widget.agentMode,

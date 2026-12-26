@@ -9,6 +9,7 @@ import '../../../prompt/screens/generation/widgets/prompt_input_coordinator.dart
 import '../../../prompt/screens/generation/widgets/prompt_input_controller.dart';
 import 'mobile_generation_controller.dart';
 import 'mobile_generation_gestures.dart';
+import 'mobile_canvas_task_capsule.dart';
 import 'mobile_generation_view_data.dart';
 import 'widgets/image_preview.dart';
 
@@ -39,6 +40,7 @@ class _MobileGenerationWorkspaceState
   late final PromptInputCoordinator _coordinator;
   final GlobalKey _controlsKey = GlobalKey();
   final GlobalKey _previewKey = GlobalKey();
+  final GlobalKey _taskFeedbackKey = GlobalKey();
   bool _chatOpened = false;
 
   @override
@@ -100,7 +102,7 @@ class _MobileGenerationWorkspaceState
                     controller.handleWorkspaceScrollNotification,
                 onDragClaimNotification:
                     controller.handleWorkspaceDragClaimNotification,
-                pointerExclusionKeys: [_controlsKey],
+                pointerExclusionKeys: [_controlsKey, _taskFeedbackKey],
                 pointerActive: controller.workspacePointerActive,
                 dragOffset: controller.workspaceDragFeedback,
                 child: StudioCanvasModes(
@@ -114,11 +116,15 @@ class _MobileGenerationWorkspaceState
                   preview: Stack(
                     fit: StackFit.expand,
                     children: [
-                      ImagePreviewWidget(
-                        key: _previewKey,
-                        immersive: true,
-                        agentMode: controller.agentMode,
-                        openChat: controller.openAgentChat,
+                      MobileCanvasTaskCapsule(
+                        hitRegionKey: _taskFeedbackKey,
+                        preview: (actionTopInset) => ImagePreviewWidget(
+                          key: _previewKey,
+                          immersive: true,
+                          agentMode: controller.agentMode,
+                          openChat: controller.openAgentChat,
+                          actionTopInset: actionTopInset,
+                        ),
                       ),
                       MobileGenerationGestureFeedback(
                         dragOffset: controller.workspaceDragFeedback,

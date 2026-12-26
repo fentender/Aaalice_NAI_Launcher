@@ -2082,6 +2082,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get generation_generate => 'Generate';
 
   @override
+  String get generation_canvasSubmitting => 'Submitting';
+
+  @override
+  String get generation_canvasSubmitted => 'Submitted';
+
+  @override
+  String get generation_canvasAppend => 'Add generation';
+
+  @override
+  String get generation_canvasRunning => 'Generating';
+
+  @override
   String get generation_generating => 'Generating...';
 
   @override

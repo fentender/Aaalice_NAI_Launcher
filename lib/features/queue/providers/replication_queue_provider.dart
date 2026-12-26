@@ -75,6 +75,9 @@ class ReplicationQueueState {
   final bool isSelectionMode;
   final Set<String> selectedTaskIds;
 
+  /// 本次进程中，至少有一个任务成功写进索引的入队批次。
+  final int savedEnqueueRevision;
+
   /// 执行引擎当前持有的任务：从就绪起到结算完不可删、不可编辑、不可移动，不持久化。
   final String? executionLockedTaskId;
 
@@ -88,6 +91,7 @@ class ReplicationQueueState {
     this.executionUnreadable = false,
     this.isSelectionMode = false,
     this.selectedTaskIds = const {},
+    this.savedEnqueueRevision = 0,
     this.executionLockedTaskId,
   });
 
@@ -98,6 +102,7 @@ class ReplicationQueueState {
     bool? isLoading,
     bool? isSelectionMode,
     Set<String>? selectedTaskIds,
+    int? savedEnqueueRevision,
     String? executionLockedTaskId,
     bool clearExecutionLock = false,
   }) {
@@ -115,6 +120,7 @@ class ReplicationQueueState {
       executionUnreadable: executionUnreadable,
       isSelectionMode: isSelectionMode ?? this.isSelectionMode,
       selectedTaskIds: selectedTaskIds ?? this.selectedTaskIds,
+      savedEnqueueRevision: savedEnqueueRevision ?? this.savedEnqueueRevision,
       executionLockedTaskId: clearExecutionLock
           ? null
           : (executionLockedTaskId ?? this.executionLockedTaskId),
@@ -129,6 +135,14 @@ class ReplicationQueueState {
 
   /// 队列数量
   int get count => tasks.length;
+
+  int get unfinishedTaskCount => tasks
+      .where(
+        (task) =>
+            task.status == ReplicationTaskStatus.pending ||
+            task.status == ReplicationTaskStatus.running,
+      )
+      .length;
 
   /// 剩余容量
   int get remainingCapacity => kMaxQueueCapacity - tasks.length;
@@ -479,6 +493,11 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
         List<ReplicationTask>.unmodifiable(state.tasks),
         watch.taskIds,
       );
+      if (held.isNotEmpty) {
+        state = state.copyWith(
+          savedEnqueueRevision: state.savedEnqueueRevision + 1,
+        );
+      }
       if (held.length == ids.length) {
         if (error == null || error is ReplicationQueueWriteException) {
           return EnqueueResult.saved(ids);

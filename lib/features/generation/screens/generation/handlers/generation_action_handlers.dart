@@ -8,6 +8,7 @@ import '../../../../creation/application/canvas_generation.dart';
 import '../../../../creation/presentation/condition_feedback.dart';
 import '../../../providers/generation/local_generation_controller.dart';
 import '../../../../queue/application/generation_dispatch.dart';
+import '../../../../queue/data/services/replication_queue_enqueue_result.dart';
 import '../../../../../design_system/feedback/app_toast.dart';
 import '../../../../queue/widgets/queue/enqueue_result_toast.dart';
 
@@ -20,7 +21,8 @@ Future<void> generateWithProtection(BuildContext context, WidgetRef ref) async {
   await submitComputerGeneration(context, ref);
 }
 
-Future<void> submitComputerGeneration(
+/// 只有本次接收的任务成功写入队列索引才确认已提交。
+Future<bool> submitComputerGeneration(
   BuildContext context,
   WidgetRef ref, {
   VoidCallback? closePromptEditor,
@@ -28,14 +30,14 @@ Future<void> submitComputerGeneration(
 }) async {
   final operations = ref.read(canvasModelOperationsProvider);
   final baseline = reviewed ?? operations.beginEdit();
-  if (!baseline.current) return;
+  if (!baseline.current) return false;
   if (!baseline.computer.connected) {
     AppToast.warning(context, context.l10n.localImage_offline);
-    return;
+    return false;
   }
   if (baseline.original == null) {
     AppToast.warning(context, context.l10n.localImageUnsupportedOperation);
-    return;
+    return false;
   }
   if (hasUnsentCanvasAssistantDraft(ref)) {
     AppToast.info(context, context.l10n.canvasQuick_unsentMessage);
@@ -54,12 +56,15 @@ Future<void> submitComputerGeneration(
       agent: false,
       current: () => true,
     );
-    if (!context.mounted || showEnqueueFailureToast(context, receipt.result)) {
-      return;
+    final result = receipt.result;
+    if (context.mounted) {
+      if (!showEnqueueFailureToast(context, result) && result.accepted == 0) {
+        AppToast.warning(context, context.l10n.onlineGallery_queueFullMax);
+      }
     }
-    if (receipt.result.accepted == 0) {
-      AppToast.warning(context, context.l10n.onlineGallery_queueFullMax);
-    }
+    return result.outcome == EnqueueOutcome.saved &&
+        result.indexSaved &&
+        result.queuedTaskIds.isNotEmpty;
   } on FormatException catch (error) {
     if (context.mounted) {
       AppToast.warning(context, conditionFeedback(context.l10n, error));
@@ -67,4 +72,5 @@ Future<void> submitComputerGeneration(
   } catch (_) {
     if (context.mounted) showEnqueueErrorToast(context);
   }
+  return false;
 }

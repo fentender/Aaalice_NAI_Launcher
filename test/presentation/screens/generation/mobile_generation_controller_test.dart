@@ -14,10 +14,13 @@ import 'package:nai_launcher/features/generation/providers/generation/local_gene
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_snapshot_blobs.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
+import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/prompt_maximize_provider.dart';
 import 'package:nai_launcher/features/generation/screens/generation/mobile_generation_controller.dart';
 import 'package:nai_launcher/features/generation/screens/generation/mobile_generation_gestures.dart';
+import 'package:nai_launcher/features/generation/screens/generation/mobile_generation_view_data.dart';
+import 'package:nai_launcher/features/artwork/screens/generation/studio_dock.dart';
 import 'package:nai_launcher/shared/widgets/common/drag_claim_notification.dart';
 import 'package:nai_launcher/features/queue/widgets/queue/enqueue_result_toast.dart';
 
@@ -27,6 +30,81 @@ import '../../../helpers/image_generation_test_environment.dart'
 import '../../../helpers/real_async_pump.dart';
 
 void main() {
+  testWidgets('生成按钮等待保存，防止重复提交，成功后允许追加', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 712);
+    addTearDown(tester.view.reset);
+    final save = Completer<void>();
+    final showDock = ValueNotifier(true);
+    addTearDown(showDock.dispose);
+    final queue = _TestReplicationQueueNotifier(save: save.future);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          localStorageServiceProvider.overrideWithValue(
+            _MemoryLocalStorageService({}),
+          ),
+          localGenerationProvider.overrideWith(_QueueTestComputer.new),
+          replicationQueueNotifierProvider.overrideWith(() => queue),
+          queueExecutionNotifierProvider.overrideWith(
+            _ManualQueueExecution.new,
+          ),
+        ],
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: ValueListenableBuilder(
+            valueListenable: showDock,
+            builder: (_, visible, _) => _ControllerHarness(showDock: visible),
+          ),
+        ),
+      ),
+    );
+    final scope = ProviderScope.containerOf(
+      tester.element(find.byType(_ControllerHarness)),
+    );
+    await scope.read(localGenerationProvider).canvas.selectCanvas('test-model');
+    scope.read(generationParamsNotifierProvider.notifier).updatePrompt('A');
+    await tester.pump();
+    final button = find.byKey(const ValueKey('studio-generate'));
+    final original = tester.getSize(button);
+    await tester.tap(button);
+    await tester.pump();
+    expect(find.text('提交中'), findsOneWidget);
+    expect(tester.getSize(button), original);
+    showDock.value = false;
+    await tester.pump();
+    showDock.value = true;
+    await tester.pump();
+    expect(find.text('提交中'), findsOneWidget);
+    await tester.tap(button);
+    await tester.pump(const Duration(seconds: 1));
+    expect(queue.addCallCount, 1);
+    expect(find.text('提交中'), findsOneWidget);
+    save.complete();
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('已提交'), findsOneWidget);
+    expect(tester.getSize(button), original);
+    await tester.pump(const Duration(milliseconds: 799));
+    expect(find.text('已提交'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(find.text('追加生成'), findsOneWidget);
+    await tester.tap(button);
+    await tester.pump();
+    expect(queue.addCallCount, 2);
+    await tester.pump(const Duration(seconds: 1));
+    queue.nextFailure = EnqueueFixture.withdrawn;
+    await tester.tap(button);
+    await tester.pump();
+    await tester.pump();
+    expect(queue.addCallCount, 3);
+    expect(find.text('已提交'), findsNothing);
+    expect(find.text('追加生成'), findsOneWidget);
+    expect(scope.read(replicationQueueNotifierProvider).tasks.length, 2);
+  });
+
   for (final initialWidth in [1180.0, 700.0]) {
     testWidgets(
       '从 ${initialWidth == 1180 ? 'desktop' : 'medium'} 进入 compact 保留 Prompt 最大化状态',
@@ -388,9 +466,13 @@ class _WorkspaceGestureHarnessState
 }
 
 class _ControllerHarness extends ConsumerStatefulWidget {
-  const _ControllerHarness({this.showQueueAction = false});
+  const _ControllerHarness({
+    this.showQueueAction = false,
+    this.showDock = false,
+  });
 
   final bool showQueueAction;
+  final bool showDock;
 
   @override
   ConsumerState<_ControllerHarness> createState() => _ControllerHarnessState();
@@ -415,21 +497,45 @@ class _ControllerHarnessState extends ConsumerState<_ControllerHarness> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Center(
-        child: ElevatedButton(
-          onPressed: () => unawaited(_controller.generate(context)),
-          child: Text(
-            widget.showQueueAction ? 'MOBILE_QUEUE' : 'MOBILE_GENERATE',
-          ),
-        ),
+        child: widget.showDock
+            ? StudioDock(
+                controller: _controller,
+                data: const MobileGenerationViewData(
+                  batchStatus: (
+                    isPreparing: false,
+                    isGenerating: false,
+                    currentImage: 0,
+                    totalImages: 0,
+                  ),
+                  cooldownRemainingSeconds: 0,
+                  isPromptMaximized: false,
+                  isSelectionMode: false,
+                  isFixedTagsOverlayVisible: false,
+                  keyboardVisible: false,
+                  isGenerating: false,
+                  isLauncherGenerating: false,
+                  requiresLogin: false,
+                  showRandomTools: false,
+                  isUpscaleMode: false,
+                ),
+              )
+            : ElevatedButton(
+                onPressed: () => unawaited(_controller.generate(context)),
+                child: Text(
+                  widget.showQueueAction ? 'MOBILE_QUEUE' : 'MOBILE_GENERATE',
+                ),
+              ),
       ),
     );
   }
 }
 
 class _TestReplicationQueueNotifier extends ReplicationQueueNotifier {
-  _TestReplicationQueueNotifier({this.resultFor});
+  _TestReplicationQueueNotifier({this.resultFor, this.save});
 
   final EnqueueResult Function(ReplicationTask task)? resultFor;
+  final Future<void>? save;
+  EnqueueFixture? nextFailure;
   int addCallCount = 0;
   ReplicationTask? addedTask;
 
@@ -446,10 +552,23 @@ class _TestReplicationQueueNotifier extends ReplicationQueueNotifier {
     final task = tasks.single;
     addCallCount++;
     addedTask = task;
+    if (save case final wait?) await wait;
+    if (nextFailure case final failure?) {
+      nextFailure = null;
+      return failure.resolve(tasks);
+    }
     if (resultFor case final resultFor?) return resultFor(task);
     state = state.copyWith(tasks: [...state.tasks, task]);
     return EnqueueResult.saved([task.id]);
   }
+}
+
+class _ManualQueueExecution extends QueueExecutionNotifier {
+  @override
+  QueueExecutionState build() => const QueueExecutionState();
+
+  @override
+  bool scheduleGeneration(List<ReplicationTask> saved) => false;
 }
 
 class _MemoryLocalStorageService extends LocalStorageService {

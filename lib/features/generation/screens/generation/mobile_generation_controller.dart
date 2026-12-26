@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +18,8 @@ import '../../../artwork/screens/generation/studio_editor.dart';
 import '../../../prompt/domain/studio_draft.dart';
 import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
 import '../../../creation/application/canvas_model_operations.dart';
+
+enum CanvasSubmissionFeedback { idle, submitting, submitted }
 
 class MobileGenerationController extends ChangeNotifier
     with WidgetsBindingObserver {
@@ -44,6 +47,8 @@ class MobileGenerationController extends ChangeNotifier
   final MobileShellOverlayNotifier shellOverlayNotifier;
   late final ProviderSubscription<bool> _promptMaximizeSubscription;
   final GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>();
+  final _submission = ValueNotifier(CanvasSubmissionFeedback.idle);
+  Timer? _submittedTimer;
   bool agentMode = false;
   bool keyboardVisible = false;
   bool workspacePointerActive = false;
@@ -54,6 +59,8 @@ class MobileGenerationController extends ChangeNotifier
   VelocityTracker? workspaceVelocityTracker;
   double workspaceDragFeedback = 0;
   bool _disposed = false;
+
+  ValueListenable<CanvasSubmissionFeedback> get submission => _submission;
 
   @override
   void didChangeMetrics() {
@@ -280,13 +287,34 @@ class MobileGenerationController extends ChangeNotifier
   }
 
   Future<void> generate(BuildContext context) async {
+    if (_submission.value != CanvasSubmissionFeedback.idle) return;
+    unawaited(HapticFeedback.lightImpact());
+    _submission.value = CanvasSubmissionFeedback.submitting;
+    var saved = false;
+    try {
+      saved = await _submitGeneration(context);
+    } finally {
+      if (!_disposed) {
+        _submission.value = saved
+            ? CanvasSubmissionFeedback.submitted
+            : CanvasSubmissionFeedback.idle;
+        if (saved) {
+          _submittedTimer = Timer(const Duration(milliseconds: 800), () {
+            _submission.value = CanvasSubmissionFeedback.idle;
+          });
+        }
+      }
+    }
+  }
+
+  Future<bool> _submitGeneration(BuildContext context) async {
     final computer = ref.read(localGenerationProvider);
     if (computer.restoringConnection) {
       await computer.restore();
       if (_disposed ||
           !context.mounted ||
           computer.phase == LocalPhase.failed) {
-        return;
+        return false;
       }
     }
     CanvasModelEdit? reviewed;
@@ -294,10 +322,10 @@ class MobileGenerationController extends ChangeNotifier
       reviewed = ref.read(canvasModelOperationsProvider).beginEdit();
       final confirmed = await confirmStudioPrompt(context, ref, reviewed.input);
       if (!confirmed || _disposed || !context.mounted || !reviewed.current) {
-        return;
+        return false;
       }
     }
-    await submitComputerGeneration(
+    return submitComputerGeneration(
       context,
       ref,
       reviewed: reviewed,
@@ -311,6 +339,8 @@ class MobileGenerationController extends ChangeNotifier
   void dispose() {
     _promptMaximizeSubscription.close();
     _disposed = true;
+    _submittedTimer?.cancel();
+    _submission.dispose();
     WidgetsBinding.instance.removeObserver(this);
     // 宽度跨过桌面断点时，等旧移动布局卸载后再恢复外壳。
     WidgetsBinding.instance.addPostFrameCallback((_) {

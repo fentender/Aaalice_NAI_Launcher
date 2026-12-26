@@ -26,6 +26,7 @@ import 'package:nai_launcher/features/generation/providers/generation/local_gene
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/prompt_token_counter_provider.dart';
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/replication_task_status.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store_provider.dart';
 import 'package:nai_launcher/features/queue/widgets/queue/queue_management_page.dart';
@@ -260,7 +261,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('320dp 状态点是新图画板唯一任务入口，详情关闭后保留当前模式', (tester) async {
+  testWidgets('320dp 画板任务胶囊受理后展开两秒，详情关闭后保留当前模式', (tester) async {
     FlutterSecureStorage.setMockInitialValues({});
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 712);
@@ -296,6 +297,7 @@ void main() {
     );
     addTearDown(router.dispose);
     final execution = _IdleQueue();
+    late _CapsuleComputer computer;
     final container = ProviderContainer(
       overrides: [
         ...memoryQueueStorageOverrides(),
@@ -307,6 +309,9 @@ void main() {
         agentChatNotifierProvider.overrideWith(_WorkspaceChat.new),
         imageGenerationNotifierProvider.overrideWith(_IdleGeneration.new),
         queueExecutionNotifierProvider.overrideWith(() => execution),
+        localGenerationProvider.overrideWith(
+          (ref) => computer = _CapsuleComputer(ref),
+        ),
         updateStateProvider.overrideWith(_IdleUpdateState.new),
       ],
     );
@@ -327,30 +332,78 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final dot = find.byKey(const ValueKey('generation-task-status-dot'));
+    final dot = find.byKey(const ValueKey('generation-task-capsule'));
+    final expanded = find.byKey(
+      const ValueKey('generation-task-capsule-status'),
+    );
+    final count = find.byKey(const ValueKey('generation-task-capsule-count'));
     final queue = container.read(replicationQueueNotifierProvider.notifier);
     final task = computerQueueTask(prompt: 'A');
     final footer = find.byKey(const ValueKey('generation-progress'));
     expect(dot, findsNothing);
     await queue.add(task);
     await tester.pumpAndSettle();
-    expect(find.byTooltip('生成任务 · 等待中'), findsOneWidget);
+    expect(dot, findsOneWidget);
+    expect(expanded, findsOneWidget);
+    final right = tester.getTopRight(dot).dx;
+    expect(tester.widget<Text>(count).data, '1');
+    expect(tester.getSize(dot).height, greaterThanOrEqualTo(44));
+    await tester.pump(const Duration(milliseconds: 1000));
+    final appended = computerQueueTask(prompt: 'B');
+    final last = computerQueueTask(prompt: 'C');
+    await queue.addAll([appended, last]);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(count).data, '3');
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(expanded, findsOneWidget);
+    execution.show(const QueueExecutionState(completedCount: 8));
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pumpAndSettle();
+    expect(expanded, findsNothing);
+    expect(tester.getTopRight(dot).dx, right);
     expect(footer, findsNothing);
 
+    await tester.timedDrag(
+      dot,
+      const Offset(0, -120),
+      const Duration(milliseconds: 300),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('generation-assistant-action')),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('generation-assistant-action')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('agent-chat-input')), findsOneWidget);
+    await queue.remove(appended.id);
+    await queue.remove(last.id);
+    final replacement = computerQueueTask(prompt: 'D');
+    await queue.remove(task.id);
+    await queue.add(replacement);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(count).data, '1');
+    expect(expanded, findsOneWidget);
+    await queue.updateTaskStatus(replacement.id, ReplicationTaskStatus.running);
+    computer.run(replacement.id);
     for (final (status, notice, label) in [
-      (QueueExecutionStatus.running, null, '执行中'),
+      (QueueExecutionStatus.running, null, '生成中'),
       (QueueExecutionStatus.paused, null, '已暂停'),
       (QueueExecutionStatus.paused, QueueStopNotice.storageWriteFailed, '失败'),
     ]) {
-      execution.show(QueueExecutionState(status: status, stopNotice: notice));
+      execution.show(
+        QueueExecutionState(
+          status: status,
+          stopNotice: notice,
+          currentTaskId: replacement.id,
+        ),
+      );
       await tester.pumpAndSettle();
-      expect(find.byTooltip('生成任务 · $label'), findsOneWidget);
+      expect(find.byTooltip('生成任务 · $label · 1'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNothing);
       expect(footer, findsNothing);
     }
+    await queue.resetRunningTask(replacement.id);
     await tester.tap(dot);
     await tester.pumpAndSettle();
     final details = find.byType(QueueManagementPage);
@@ -369,7 +422,7 @@ void main() {
     expect(find.byKey(const ValueKey('agent-chat-input')), findsOneWidget);
     expect(
       container.read(replicationQueueNotifierProvider).tasks.single.id,
-      task.id,
+      replacement.id,
     );
     router.go('/localGallery');
     await tester.pumpAndSettle();
@@ -378,7 +431,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('agent-chat-input')), findsOneWidget);
     execution.show(const QueueExecutionState());
-    await queue.remove(task.id);
+    await queue.updateTaskStatus(replacement.id, ReplicationTaskStatus.running);
+    await queue.markCompleted(replacement.id);
+    await tester.pumpAndSettle();
+    expect(find.text('已完成'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(dot, findsNothing);
+    final cancelled = computerQueueTask(prompt: 'E');
+    await queue.add(cancelled);
+    await queue.updateTaskStatus(cancelled.id, ReplicationTaskStatus.running);
+    await queue.markCancelled(cancelled.id);
     await tester.pumpAndSettle();
     expect(dot, findsNothing);
     expect(tester.takeException(), isNull);
@@ -624,6 +687,7 @@ Widget _workspace({
     ..values[StorageKeys.enableAutocomplete] = false;
   return ProviderScope(
     overrides: [
+      ...memoryQueueStorageOverrides(),
       localStorageServiceProvider.overrideWithValue(storage),
       agentChatNotifierProvider.overrideWith(_WorkspaceChat.new),
       studioLibraryProvider.overrideWith(
@@ -696,6 +760,11 @@ class _WorkspaceChat extends AgentChatNotifier {
 
 class _WorkspaceController extends Mock implements MobileGenerationController {
   @override
+  final submission = const AlwaysStoppedAnimation(
+    CanvasSubmissionFeedback.idle,
+  );
+
+  @override
   bool get agentMode => false;
   @override
   bool get workspacePointerActive => false;
@@ -714,6 +783,24 @@ class _IdleQueue extends QueueExecutionNotifier {
   QueueExecutionState build() => const QueueExecutionState();
 
   void show(QueueExecutionState next) => state = next;
+}
+
+class _CapsuleComputer extends LocalGenerationController {
+  _CapsuleComputer(super.ref);
+
+  String? _running;
+
+  @override
+  String? get queueTask => _running;
+
+  @override
+  LocalPhase get phase =>
+      _running == null ? LocalPhase.idle : LocalPhase.running;
+
+  void run(String id) {
+    _running = id;
+    notifyListeners();
+  }
 }
 
 class _IdleUpdateState extends UpdateStateNotifier {

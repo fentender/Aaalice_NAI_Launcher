@@ -2033,6 +2033,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get generation_generate => '生成';
 
   @override
+  String get generation_canvasSubmitting => '送信中';
+
+  @override
+  String get generation_canvasSubmitted => '送信済み';
+
+  @override
+  String get generation_canvasAppend => '追加生成';
+
+  @override
+  String get generation_canvasRunning => '生成中';
+
+  @override
   String get generation_generating => '生成中...';
 
   @override
