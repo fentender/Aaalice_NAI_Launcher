@@ -113,6 +113,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
   final List<HarnessSkill>? _presetSkills;
   final bool _initializeImmediately;
   late Directory _supportDir;
+  Directory? _persistentSupportDir;
   late Directory _workspaceDir;
   late AgentChatDraftController _draftController;
   bool _draftControllerInitialized = false;
@@ -193,19 +194,20 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
   Future<void> ensureInitialized() =>
       _initializing ??= _init(presetSkills: _presetSkills);
 
-  Future<void> _init({List<HarnessSkill>? presetSkills}) async {
-    final providedSupportDir = _providedSupportDir;
-    if (providedSupportDir != null) {
-      _supportDir = providedSupportDir;
-    } else {
-      try {
-        _supportDir = await getApplicationSupportDirectory();
-      } catch (e) {
-        AppLogger.w('agent chat init failed: $e', 'AgentChat');
-        _supportDir = Directory.systemTemp;
-      }
-      if (!ref.mounted) return;
+  Future<Directory?> _findPersistentSupportDirectory() async {
+    try {
+      return await getApplicationSupportDirectory();
+    } catch (error) {
+      AppLogger.w('Agent support directory unavailable: $error', 'AgentChat');
+      return null;
     }
+  }
+
+  Future<void> _init({List<HarnessSkill>? presetSkills}) async {
+    _persistentSupportDir =
+        _providedSupportDir ?? await _findPersistentSupportDirectory();
+    if (!ref.mounted) return;
+    _supportDir = _persistentSupportDir ?? Directory.systemTemp;
     final sessionRepository =
         _providedSessionRepo ?? JsonlSessionRepo(_supportDir);
     final resourceDraftStore = AgentChatResourceDraftStore(
@@ -276,7 +278,9 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       questionController: _questionController!,
       ref: ref,
       workspaceDir: _workspaceDir.path,
-      protectedDirectory: AgentMemoryStore.directoryPath(_supportDir),
+      // 目录未恢复时，文件工具仍需拒绝读取此前可能写到临时区的记忆。
+      protectedDirectory: () =>
+          AgentMemoryStore.directoryPath(_persistentSupportDir ?? _supportDir),
       skills: _skills,
       skillDiagnostics: _skillDiagnostics,
       reloadSkills: reloadSkills,
@@ -412,15 +416,20 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
   String? _activeTarget;
   ({String sessionId, String? target})? _lastOperationScope;
 
-  void _bindMemoryToRun(
+  Future<void> _bindMemoryToRun(
     AgentChatConfig settings,
     String sessionId,
     String? target,
     CreationCommand? command,
-  ) {
+  ) async {
     if (command?.onlyTools != null || command?.fixedOperation != null) return;
+    // 会话可继续使用启动时的临时目录，记忆只在持久目录可用后才注册。
+    final support =
+        _persistentSupportDir ?? await _findPersistentSupportDirectory();
+    if (!ref.mounted || support == null) return;
+    _persistentSupportDir = support;
     final route = _activeRoute!;
-    final store = ref.read(agentMemoryStoreAtProvider(_supportDir.path));
+    final store = ref.read(agentMemoryStoreAtProvider(support.path));
     late final AgentMemoryToolbox memory;
     memory = AgentMemoryToolbox(
       store: store,
@@ -1616,7 +1625,13 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       _activeAgentSettings = agentSettings;
       _activeRoute = _routeCache;
       _activeThinkingLevel = state.thinkingLevel;
-      _bindMemoryToRun(agentSettings.chat, dispatchSessionId, target, command);
+      await _bindMemoryToRun(
+        agentSettings.chat,
+        dispatchSessionId,
+        target,
+        command,
+      );
+      if (!ref.mounted) return false;
       agent.state.model = _modelCapability(_activeRoute).model;
       agent.state.thinkingLevel = _activeThinkingLevel ?? ThinkingLevel.off;
       releaseForeground = await ref

@@ -96,7 +96,7 @@ class AgentToolRegistryBuilder {
     required AgentUserQuestionController questionController,
     ImageResourceExportPreparer? prepareImageExport,
     AgentImageObservationLedger? observationLedger,
-    String? protectedDirectory,
+    String Function()? protectedDirectory,
   }) : _ref = ref,
        _workspaceDir = workspaceDir,
        _skills = skills,
@@ -126,7 +126,7 @@ class AgentToolRegistryBuilder {
   final List<Message> Function() _messages;
   final AgentUserQuestionController _questionController;
   final ImageResourceExportPreparer? _prepareImageExport;
-  final String? _protectedDirectory;
+  final String Function()? _protectedDirectory;
 
   /// 跨 build() 保留：权限模式切换不该抹掉本会话已经看过的图。
   final AgentImageObservationLedger _observationLedger;
@@ -156,13 +156,14 @@ class AgentToolRegistryBuilder {
   }) {
     final fullAccess = permissionMode.grantsFullAccess;
     final resourceResolver = _resourceResolver;
+    final protectedDirectory = _protectedDirectory?.call();
     Uint8List? readAttachedImage(int index) =>
         readAgentAttachedImage(_messages(), index);
 
     final pathResolver = GenerationWorkspacePathResolver(
       workspaceDir: _workspaceDir,
       allowOutsideWorkspace: fullAccess,
-      protectedDirectory: _protectedDirectory,
+      protectedDirectory: protectedDirectory,
     );
     final readContract = GenerationImageReadContract(pathResolver);
     final exportWriter = GeneratedImageExportWriter(env: pathResolver.env);
@@ -213,7 +214,7 @@ class AgentToolRegistryBuilder {
       env: DartIoExecutionEnv(
         workingDirectory: _workspaceDir,
         allowOutsideWorkingDirectory: fullAccess,
-        protectedDirectory: _protectedDirectory,
+        protectedDirectory: protectedDirectory,
       ),
       readKritaBridgeState: () {
         final state = _ref.read(kritaBridgeNotifierProvider);
@@ -274,13 +275,13 @@ class AgentToolRegistryBuilder {
         ...ExecutionToolbox(
           _workspaceDir,
           allowOutsideWorkspace: fullAccess,
-          protectedDirectory: _protectedDirectory,
+          protectedDirectory: protectedDirectory,
         ).tools(),
         ...GenerationToolbox(
           _ref,
           workspaceDir: _workspaceDir,
           allowOutsideWorkspace: fullAccess,
-          protectedDirectory: _protectedDirectory,
+          protectedDirectory: protectedDirectory,
           resourceResolver: resourceResolver,
           readAttachedImage: readAttachedImage,
         ).tools(),

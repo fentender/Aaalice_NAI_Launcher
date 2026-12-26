@@ -126,7 +126,7 @@ class McpExternalToolRegistryFactory {
     _builder = AgentToolRegistryBuilder(
       ref: ref,
       workspaceDir: workspaceDir,
-      protectedDirectory: AgentMemoryStore.directoryPath(supportDir),
+      protectedDirectory: () => AgentMemoryStore.directoryPath(supportDir),
       skills: const {},
       skillDiagnostics: const [],
       reloadSkills: () async => 0,

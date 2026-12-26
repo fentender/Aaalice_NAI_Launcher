@@ -12,6 +12,7 @@ import 'package:flutter/material.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:nai_launcher/features/agent/agent/harness/session/session_jsonl.dart';
 import 'package:nai_launcher/features/agent/agent/agent_types.dart'
     show ThinkingLevel;
@@ -322,6 +323,7 @@ User instructions.
     // 此处可选择真实作品存储与无网络目录夹具，仅影响作用域测试。
     ProviderContainer makeContainer({
       GenerationHistoryStorageService? history,
+      bool usePlatformSupportDirectory = false,
     }) {
       return ProviderContainer(
         overrides: [
@@ -331,7 +333,7 @@ User instructions.
           ],
           provider.overrideWith(
             () => AgentChatNotifier(
-              supportDir: tempDir,
+              supportDir: usePlatformSupportDirectory ? null : tempDir,
               workspaceDir: tempDir,
               presetSkills: const [_testSkill, _mixedCaseSkill],
               sessionRepo: sessionRepo,
@@ -360,6 +362,101 @@ User instructions.
         ],
       );
     }
+
+    test(
+      'memory waits for persistent support while ordinary chat remains usable',
+      () async {
+        final previous = PathProviderPlatform.instance;
+        final paths = _RecoverableSupportPath();
+        PathProviderPlatform.instance = paths;
+        addTearDown(() => PathProviderPlatform.instance = previous);
+        final fallback = Directory('${tempDir.path}/fallback')..createSync();
+        final persistent = Directory('${tempDir.path}/persistent');
+        final fallbackMemory = Directory(
+          AgentMemoryStore.directoryPath(fallback),
+        );
+        await IOOverrides.runZoned(() async {
+          container.dispose();
+          container = makeContainer(usePlatformSupportDirectory: true);
+          final chat = container.read(provider.notifier);
+          await waitForChatAndSettings(container, provider);
+          await _selectChatModel(container);
+
+          Future<Map<String, dynamic>> call(
+            String name,
+            Map<String, dynamic> args,
+          ) async {
+            requests.clear();
+            wireCompletion = (request) =>
+                _scriptMemory(requests, request, name, args);
+            await chat.send('Remember my preference for soft window light.');
+            expect(container.read(provider).error, isEmpty);
+            return _lastMemoryResult(requests.last);
+          }
+
+          const draft = {
+            'category': 'preference',
+            'scope': 'user',
+            'source': 'explicit',
+            'topic': 'lighting',
+            'content': 'Soft window light.',
+          };
+          final unavailable = await call('save_memory', draft);
+          expect(
+            (unavailable['ok'], fallbackMemory.existsSync()),
+            (false, false),
+            reason:
+                'The model must not receive a successful save backed by the chat fallback.',
+          );
+          expect(
+            requests.first.tools.map((tool) => tool.name),
+            isNot(contains('save_memory')),
+          );
+          expect(fallbackMemory.existsSync(), isFalse);
+          expect(
+            container
+                .read(provider)
+                .messages
+                .whereType<AssistantMessage>()
+                .last
+                .text,
+            'Done',
+          );
+
+          paths.path = persistent.path;
+          final saved = await call('save_memory', draft);
+          expect(saved['status'], 'saved');
+          final management = await container.read(
+            agentMemoryStoreProvider.future,
+          );
+          final entry = management.list('lighting').single;
+          expect(entry.version.id, saved['id']);
+          management.update(
+            entry.version,
+            topic: entry.topic,
+            content: 'Diffuse daylight.',
+            source: MemorySource.userEdited,
+          );
+          await chat.newSession();
+          expect(
+            jsonEncode(await call('read_memory', {'id': saved['id']})),
+            contains('Diffuse daylight.'),
+          );
+          expect(fallbackMemory.existsSync(), isFalse);
+          await container
+              .read(agentSettingsProvider.notifier)
+              .setPermissionMode(AgentPermissionMode.fullAccess);
+          expect(
+            jsonEncode(
+              await call('read', {
+                'path': '${management.directory.path}/memory.sqlite',
+              }),
+            ),
+            contains('private to the application'),
+          );
+        }, getSystemTempDirectory: () => fallback);
+      },
+    );
 
     test(
       'memory is available on a new chat through the model tool boundary',
@@ -2735,6 +2832,13 @@ Map<String, dynamic> _lastMemoryResult(AgentChatRequest request) {
   return result.text.startsWith('{')
       ? jsonDecode(result.text) as Map<String, dynamic>
       : {'ok': !result.isError, 'message': result.text};
+}
+
+class _RecoverableSupportPath extends PathProviderPlatform {
+  String? path;
+
+  @override
+  Future<String?> getApplicationSupportPath() async => path;
 }
 
 class _MemoryTestComputer extends ReferenceWorkflowComputer
