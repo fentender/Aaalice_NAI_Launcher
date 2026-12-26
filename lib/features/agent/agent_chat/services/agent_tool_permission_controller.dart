@@ -175,7 +175,11 @@ class AgentToolPermissionController {
         signal?.aborted != true &&
         identical(registry, _registry);
     BeforeToolCallResult? authorize() {
-      if (!current() || plan?.current() == false) {
+      final approvalExpired = !current();
+      if (approvalExpired || plan?.current() == false) {
+        if (plan?.onInvalidated case final diagnose? when !approvalExpired) {
+          return BeforeToolCallResult.rejected(diagnose());
+        }
         return const BeforeToolCallResult(
           block: true,
           reason: 'The prepared target or approval is no longer current.',

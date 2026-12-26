@@ -14,6 +14,7 @@ class AgentToolPlan {
   const AgentToolPlan({
     required this.current,
     required this.execute,
+    this.onInvalidated,
     this.approvalArgs,
     this.schedulesGeneration = false,
     this.fileTargets = const [],
@@ -33,6 +34,7 @@ class AgentToolPlan {
     this.correctable = false,
   }) : rejection = error,
        current = _unavailable,
+       onInvalidated = null,
        execute = ((_, _) async => error),
        approvalArgs = null,
        requiresApproval = false,
@@ -42,6 +44,8 @@ class AgentToolPlan {
   static bool _unavailable() => false;
 
   final bool Function() current;
+  // 仅在准备目标失效时解释原因，审批本身过期仍走原拒绝路径。
+  final AgentToolResult Function()? onInvalidated;
   final AgentPlannedExecution execute;
   final Map<String, dynamic>? approvalArgs;
   final bool requiresApproval;
@@ -165,14 +169,16 @@ class DefinedAgentTool extends AgentTool {
           ),
         );
       }
-      if (approval != null &&
-              (approval.callId != toolCallId || !approval.current()) ||
-          prepared?.current() == false) {
+      final approvalExpired =
+          approval != null &&
+          (approval.callId != toolCallId || !approval.current());
+      if (approvalExpired || prepared?.current() == false) {
         return Future.value(
-          agentToolError(
-            'approval_expired',
-            'The prepared target or approval is no longer current.',
-          ),
+          (approvalExpired ? null : prepared?.onInvalidated?.call()) ??
+              agentToolError(
+                'approval_expired',
+                'The prepared target or approval is no longer current.',
+              ),
         );
       }
       if (prepared != null) return prepared.execute(signal, onUpdate);

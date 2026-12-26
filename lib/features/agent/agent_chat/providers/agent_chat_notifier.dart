@@ -385,13 +385,21 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
           ? command.submissionBlock
           : 'The creation target changed or is no longer available.';
       if (reason != null) {
+        final rejection = command.canvasSubmissionRejection();
         await _permissionController!.writeAudit(
           id: '${context.toolCall.id}.decision',
           summary: 'submit_generation_target rejected',
           result: AgentPermissionDecision.block,
-          error: reason,
+          error:
+              rejection?.content
+                  .whereType<ToolResultTextContent>()
+                  .single
+                  .text ??
+              reason,
         );
-        return BeforeToolCallResult(block: true, reason: reason);
+        return rejection == null
+            ? BeforeToolCallResult(block: true, reason: reason)
+            : BeforeToolCallResult.rejected(rejection);
       }
     }
     return _permissionController!.beforeToolCall(context, signal);

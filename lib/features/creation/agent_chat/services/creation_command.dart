@@ -50,6 +50,7 @@ class CreationCommand {
     this.generate,
     this.generationTarget,
     this.boundNewImageCanvas = false,
+    this.canvasTargetInvalidation,
     this.selectModel,
     this.switchModel,
     this.prepareModelSwitch,
@@ -89,7 +90,11 @@ class CreationCommand {
   final Future<GenerationOutcome> Function(AbortSignal?)? generate;
   final GenerationTarget? generationTarget;
   final bool boundNewImageCanvas;
+  final ({String code, String message})? Function()? canvasTargetInvalidation;
+  // 领用或结束提交机会后禁止重投，只有明确受理的回执能确认入队。
   bool _submitted = false;
+  bool _canvasSubmissionAccepted = false;
+  ({String code, String message})? _firstCanvasBlock;
   bool _advice = false;
   bool _modelRejected = false;
   bool _submitAttemptedThisTurn = false;
@@ -138,12 +143,18 @@ class CreationCommand {
         toolName: 'submit_generation_target',
         :final toolCallId,
         :final result,
+        :final isError,
       ):
         final rejection = _correctableRejection;
         _correctableRejection = null;
         if (rejection?.id != toolCallId ||
             !identical(rejection?.result, result)) {
           _submitted = true;
+          if (result.details case {
+            'accepted': true,
+          } when boundNewImageCanvas && !isError) {
+            _canvasSubmissionAccepted = true;
+          }
         }
       case AgentEventToolExecutionEnd(:final toolName, :final isError):
         if (isError) {
@@ -163,6 +174,49 @@ class CreationCommand {
       ? null
       : 'A requested edit failed or was declined. Correct the specific edit '
             'before generating, or stop and ask the user how to proceed.';
+
+  AgentToolResult? canvasSubmissionRejection() {
+    if (!boundNewImageCanvas) return null;
+    if (_submitted) {
+      if (_canvasSubmissionAccepted) {
+        return agentToolError(
+          'canvas_already_submitted',
+          '本次请求的生成任务已受理，已拦截重复提交。',
+          details: {'retryable': false},
+        );
+      }
+      final first = _firstCanvasBlock;
+      return agentToolError(
+        'canvas_submission_blocked',
+        first == null
+            ? '本次请求已有一次提交尝试，当前不可再次提交。请查看前一次工具结果。'
+            : '本次请求此前已被拦截，当前不可再次提交。首次原因：${first.message}',
+        details: {
+          if (first != null) 'previous_code': first.code,
+          'retryable': false,
+        },
+      );
+    }
+    final failure = _advice
+        ? (
+            code: 'canvas_advice_already_given',
+            message: '本次请求已给出推荐，当前不可直接提交生成。',
+          )
+        : canvasTargetInvalidation?.call() ??
+              (submissionBlock == null
+                  ? null
+                  : (
+                      code: 'edit_not_applied',
+                      message: '本次请求中的画板修改失败或被拒绝。请查看对应的工具结果。',
+                    ));
+    if (failure == null) return null;
+    _firstCanvasBlock ??= failure;
+    return agentToolError(
+      failure.code,
+      failure.message,
+      details: {'accepted': false, 'retryable': false},
+    );
+  }
 
   Map<String, Object?> get context {
     final p = parameters();
@@ -503,7 +557,7 @@ class CreationCommand {
   }
 
   AgentToolResult? _beginSubmission(String id) {
-    if (!available) return stale;
+    if (!available) return canvasSubmissionRejection() ?? stale;
     if (_submitAttemptedThisTurn || !_submitCallIds.add(id)) {
       return agentToolError(
         'duplicate_submission',
@@ -512,7 +566,8 @@ class CreationCommand {
     }
     _submitAttemptedThisTurn = true;
     if (submissionBlock case final reason?) {
-      return agentToolError('edit_not_applied', reason);
+      return canvasSubmissionRejection() ??
+          agentToolError('edit_not_applied', reason);
     }
     if (_modelRejected || parameters() == null) {
       return agentToolError('model', 'Select a compatible model first.');
@@ -571,6 +626,9 @@ class CreationCommand {
             final plan = await generationTarget!.plan(
               args,
               available: () => available && submissionBlock == null,
+              onInvalidated: boundNewImageCanvas
+                  ? () => canvasSubmissionRejection() ?? stale
+                  : null,
               claim: () => _submitted = true,
             );
             if (plan.correctable) {

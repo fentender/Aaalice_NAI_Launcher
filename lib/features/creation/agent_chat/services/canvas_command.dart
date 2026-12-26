@@ -112,11 +112,24 @@ CreationCommand? canvasCommand(
     return null;
   }
   final canvasPrompts = ref.read(canvasPromptProvider.notifier);
-  bool samePreview() => identical(
-    container.read(generationPreviewSelectionProvider.notifier).revision,
-    previewRevision,
-  );
-  bool current() => mounted() && edit.current && samePreview();
+  ({String code, String message})? targetInvalidation() {
+    if (!mounted()) {
+      return (code: 'canvas_unavailable', message: '画板会话已不可用。');
+    }
+    if (edit.invalidation case final reason?) return reason;
+    if (!identical(
+      container.read(generationPreviewSelectionProvider.notifier).revision,
+      previewRevision,
+    )) {
+      return (
+        code: 'canvas_preview_changed',
+        message: '画板预览选择已更新，本次提交绑定的预览快照已失效。',
+      );
+    }
+    return null;
+  }
+
+  bool current() => targetInvalidation() == null;
   bool capture([CanvasModelEdit? committed]) {
     if (!mounted()) return false;
     edit = committed ?? operations.beginEdit();
@@ -154,6 +167,7 @@ CreationCommand? canvasCommand(
     instruction: instruction,
     references: references,
     current: current,
+    canvasTargetInvalidation: onlyTools == null ? targetInvalidation : null,
     parameters: () => edit.before,
     describe: () {
       final locked = canvasPrompts.lockedSummary();

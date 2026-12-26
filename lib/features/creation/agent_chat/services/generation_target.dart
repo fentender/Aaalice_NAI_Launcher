@@ -1,6 +1,7 @@
 import 'dart:async';
 import '../../../../infrastructure/gateway/local_composition.dart';
 
+import '../../../agent/agent/agent_types.dart';
 import '../../../agent/agent_chat/services/defined_agent_tool.dart';
 import '../../../agent/agent_chat/services/toolbox_json.dart';
 import '../../../generation/application/generation_parameter_rejection.dart';
@@ -96,7 +97,11 @@ final class GenerationTarget {
     Map<String, dynamic> args, {
     required bool Function() available,
     required void Function() claim,
+    AgentToolResult Function()? onInvalidated,
   }) async {
+    AgentToolResult invalidated() =>
+        onInvalidated?.call() ??
+        agentToolError('target_changed', 'The target changed.');
     final rows = args['plans'] as List?;
     final defer = args['defer'] == true;
     if (rows != null &&
@@ -110,7 +115,7 @@ final class GenerationTarget {
     final plans = <GenerationPlan>[];
     for (final (index, rawRow) in (rows ?? [args]).indexed) {
       if (!available()) {
-        return AgentToolPlan.rejected('target_changed', 'The target changed.');
+        return AgentToolPlan.rejectedResult(invalidated());
       }
       final row = rawRow as Map;
       final values = row['values'] as Map? ?? const {};
@@ -140,10 +145,7 @@ final class GenerationTarget {
         plans.add(await prepare(_intent(row, values, variant: rows != null)));
       } on GenerationParameterRejection catch (error) {
         if (!available()) {
-          return AgentToolPlan.rejected(
-            'target_changed',
-            'The target changed.',
-          );
+          return AgentToolPlan.rejectedResult(invalidated());
         }
         return _correctable(error.code, error.message, {
           'plan_index': index + 1,
@@ -170,6 +172,7 @@ final class GenerationTarget {
     final images = batches.fold(0, (n, size) => n + size);
     return AgentToolPlan(
       current: available,
+      onInvalidated: onInvalidated,
       schedulesGeneration: true,
       approvalArgs: {
         'image_count': images,
@@ -207,7 +210,7 @@ final class GenerationTarget {
       requiresApproval: defer || batches.length > 1,
       execute: (signal, _) async {
         if (!available()) {
-          return agentToolError('target_changed', 'The target changed.');
+          return invalidated();
         }
         // 审批在编辑基线上完成，领用后只提交已确认的快照。
         claim();

@@ -175,24 +175,80 @@ class CanvasModelEdit {
   late final int? _revision;
   late final CreationParameters? before;
 
-  bool get current =>
-      _ref.mounted &&
-      identical(_ref.read(generationParamsNotifierProvider), input) &&
-      identical(_ref.read(imageWorkflowControllerProvider), flow) &&
-      identical(_ref.read(canvasPromptProvider).draft, prompt) &&
-      computer.pairingTarget == pairingTarget &&
-      identical(computer.agentConnectionIdentity, connection) &&
-      identical(canvas.conditions, composition) &&
-      identical(canvas.selectedLoras, selectedLoras) &&
-      canvas.selection == selection &&
-      identical(canvas.canvasDraft(operation), original) &&
-      canvas.requestedCount(original) == requestedCount &&
-      original?.revision == _revision &&
-      const SetEquality<String>().equals(canvas.canvasLocks, locks) &&
-      const DeepCollectionEquality().equals(
-        canvas.canvasParameters(flow, input)?.encode(),
-        before?.encode(),
+  bool get current => invalidation == null;
+
+  ({String code, String message})? get invalidation {
+    if (!_ref.mounted) {
+      return (code: 'canvas_unavailable', message: '画板会话已不可用。');
+    }
+    final liveInput = _ref.read(generationParamsNotifierProvider);
+    if (!identical(liveInput, input)) {
+      if (liveInput.prompt != input.prompt ||
+          liveInput.negativePrompt != input.negativePrompt) {
+        return (code: 'canvas_prompt_changed', message: '画板提示词草稿与本次请求的快照不一致。');
+      }
+      return (
+        code: 'canvas_parameters_changed',
+        message: '画板参数状态已更新，与本次请求的快照不一致。',
       );
+    }
+    if (!identical(_ref.read(imageWorkflowControllerProvider), flow)) {
+      return (
+        code: 'canvas_workflow_changed',
+        message: '画板工作流状态已更新，与本次请求的快照不一致。',
+      );
+    }
+    if (!identical(_ref.read(canvasPromptProvider).draft, prompt)) {
+      return (
+        code: 'canvas_prompt_changed',
+        message: '画板提示词草稿状态已更新，与本次请求的快照不一致。',
+      );
+    }
+    if (computer.pairingTarget != pairingTarget ||
+        !identical(computer.agentConnectionIdentity, connection)) {
+      return (
+        code: 'canvas_connection_changed',
+        message: '电脑连接已更新或失效，与本次请求使用的连接不一致。',
+      );
+    }
+    if (!identical(canvas.conditions, composition)) {
+      return (
+        code: 'canvas_conditions_changed',
+        message: '画板参考条件状态已更新，与本次请求的快照不一致。',
+      );
+    }
+    if (!identical(canvas.selectedLoras, selectedLoras)) {
+      return (
+        code: 'canvas_loras_changed',
+        message: '画板 LoRA 状态已更新，与本次请求的快照不一致。',
+      );
+    }
+    if (canvas.selection != selection) {
+      return (code: 'canvas_model_changed', message: '画板选中的模型与本次请求的快照不一致。');
+    }
+    if (!identical(canvas.canvasDraft(operation), original)) {
+      return (code: 'canvas_workflow_changed', message: '画板工作流草稿已更新或失效。');
+    }
+    if (canvas.requestedCount(original) != requestedCount) {
+      return (code: 'canvas_parameters_changed', message: '画板生成张数与本次请求的快照不一致。');
+    }
+    if (original?.revision != _revision) {
+      return (code: 'canvas_parameters_changed', message: '画板工作流参数草稿的版本已更新。');
+    }
+    if (!const SetEquality<String>().equals(canvas.canvasLocks, locks)) {
+      return (code: 'canvas_locks_changed', message: '画板锁定设置与本次请求的快照不一致。');
+    }
+    if (!const DeepCollectionEquality().equals(
+      canvas.canvasParameters(flow, input)?.encode(),
+      before?.encode(),
+    )) {
+      return (
+        code: 'canvas_parameters_changed',
+        message: '当前工作流的参数或可用约束与本次请求的快照不一致。',
+      );
+    }
+    return null;
+  }
 
   List<LocalImageModel> _workflowsFor(String model, {String? operation}) {
     final op = operation ?? canvas.canvasOperation(flow, input, model: model);

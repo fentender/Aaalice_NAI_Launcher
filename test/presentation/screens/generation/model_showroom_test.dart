@@ -27,6 +27,7 @@ import 'package:nai_launcher/features/queue/data/models/queue/replication_task.d
 import 'package:nai_launcher/features/settings/providers/notification_settings_provider.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
+import 'package:nai_launcher/features/agent/agent_chat/widgets/agent_chat_tool_widgets.dart';
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
 import 'package:nai_launcher/features/agent/data/models/agent/agent_settings.dart';
 import 'package:nai_launcher/features/agent/memory/agent_memory_store.dart';
@@ -870,6 +871,197 @@ void main() {
     });
   });
 
+  testWidgets('画板提交拒绝原因同时出现在模型消息和展开的结果卡片', (tester) async {
+    final workspace = Directory('tool/.tmp')..createSync(recursive: true);
+    final support = workspace.createTempSync('canvas-submit-');
+    addTearDown(() => support.deleteSync(recursive: true));
+    late ProviderContainer container;
+    final results = <String, ToolResultMessage>{};
+    const calls = [
+      'preview-first',
+      'preview-repeat',
+      null,
+      'draft-first',
+      null,
+      'parameter-first',
+      null,
+      'normal',
+      'normal-repeat',
+      null,
+    ];
+    var reply = 0;
+    container = ProviderContainer(
+      overrides: [
+        ...memoryQueueStorageOverrides(),
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        localGenerationProvider.overrideWith(_BatchComputer.new),
+        agentSettingsProvider.overrideWith(
+          () => AgentSettingsNotifier(
+            supportDirectory: support,
+            workspaceDirectory: support,
+            environment: const {},
+          ),
+        ),
+        agentChatNotifierProvider.overrideWith(
+          () => AgentChatNotifier(
+            supportDir: support,
+            workspaceDir: support,
+            presetSkills: const [],
+            completeRequest: (request) async* {
+              for (final item
+                  in request.messages.whereType<ToolResultMessage>()) {
+                results[item.toolCallId] = item;
+              }
+              final id = calls[reply++];
+              if (id == 'preview-first') {
+                container
+                    .read(generationPreviewSelectionProvider.notifier)
+                    .select('another-preview');
+              }
+              if (id == 'draft-first') {
+                container
+                    .read(generationParamsNotifierProvider.notifier)
+                    .updatePrompt('private fixture draft');
+              }
+              if (id == 'parameter-first') {
+                container
+                    .read(generationParamsNotifierProvider.notifier)
+                    .updateSeed(24680);
+              }
+              if (id != null) {
+                yield AgentWireToolCallDone(
+                  id: id,
+                  name: 'submit_generation_target',
+                  arguments: const {'defer': true},
+                );
+                yield const AgentWireFinish(stopReason: StopReason.toolUse);
+              } else {
+                yield const AgentWireTextDelta('Done');
+                yield const AgentWireFinish(stopReason: StopReason.stop);
+              }
+            },
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    late WidgetRef scope;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: Consumer(
+          builder: (_, ref, _) {
+            scope = ref;
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      final pc = container.read(localGenerationProvider) as _BatchComputer;
+      await _connectSharedCanvas(pc);
+      await pc.canvas.selectCanvas('illustrious');
+      container
+          .read(generationParamsNotifierProvider.notifier)
+          .updatePrompt('opening draft');
+      final chat = container.read(agentChatNotifierProvider.notifier);
+      await waitForChatAndSettings(container, agentChatNotifierProvider);
+      final config = container.read(promptAssistantConfigProvider.notifier);
+      await config.upsertProvider(ProviderPreset.deepseek.createConfig());
+      await config.upsertModel(
+        const ModelConfig(
+          providerId: 'deepseek',
+          name: 'deepseek-chat',
+          displayName: 'DeepSeek Chat',
+          forTask: AssistantTaskType.chat,
+        ),
+      );
+      await container
+          .read(agentSettingsProvider.notifier)
+          .setModelReference(
+            const AgentModelReference(
+              providerId: 'deepseek',
+              model: 'deepseek-chat',
+            ),
+          );
+      await chat.setPermissionMode(AgentPermissionMode.autopilot);
+      for (final count in [0, 0, 0, 1]) {
+        final command = canvasCommand(
+          scope,
+          '保存画板方案',
+          mounted: () => scope.context.mounted,
+          updated: () {},
+        )!;
+        expect(await chat.sendCreation(command), isTrue);
+        expect(container.read(replicationQueueNotifierProvider).count, count);
+      }
+      expect(pc.received, isEmpty);
+    });
+    Map<String, dynamic> payload(String id) =>
+        jsonDecode(
+              results[id]!.content
+                  .whereType<ToolResultTextContent>()
+                  .single
+                  .text,
+            )
+            as Map<String, dynamic>;
+    expect(results['normal']!.isError, isFalse);
+    expect(payload('normal')['accepted'], isTrue);
+    expect(payload('preview-first')['code'], 'canvas_preview_changed');
+    expect(payload('preview-repeat')['code'], 'canvas_submission_blocked');
+    expect(
+      payload('preview-repeat')['previous_code'],
+      'canvas_preview_changed',
+    );
+    expect(payload('draft-first')['code'], 'canvas_prompt_changed');
+    expect(payload('parameter-first')['code'], 'canvas_parameters_changed');
+    expect(
+      payload('draft-first')['message'],
+      isNot(contains('private fixture draft')),
+    );
+    expect(payload('normal-repeat')['code'], 'canvas_already_submitted');
+    for (final id in [
+      'preview-first',
+      'preview-repeat',
+      'draft-first',
+      'parameter-first',
+      'normal-repeat',
+    ]) {
+      final cardResult = container
+          .read(agentChatNotifierProvider)
+          .messages
+          .whereType<ToolResultMessage>()
+          .singleWhere((item) => item.toolCallId == id);
+      expect(cardResult.isError, isTrue);
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: AgentChatToolResultTile(
+              key: ValueKey(id),
+              result: cardResult,
+              nested: true,
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(ValueKey('agent-tool-result-$id')));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(ValueKey('agent-tool-result-details-$id')),
+          matching: find.textContaining(
+            payload(id)['message'] as String,
+            findRichText: true,
+          ),
+        ),
+        findsOneWidget,
+      );
+    }
+  });
+
   testWidgets('模型收到计划预检错误后修正，整组只入队一次', (tester) async {
     final container = ProviderContainer(
       overrides: [
@@ -1369,6 +1561,10 @@ void main() {
       });
       expect(asked, mustAsk, reason: scenario);
       expect(result!.isError, isTrue, reason: '$scenario ${result.details}');
+      if (scenario == 'stale') {
+        expect(result.details['code'], 'canvas_prompt_changed');
+        expect(result.details['retryable'], isFalse);
+      }
       expect(
         container.read(replicationQueueNotifierProvider).tasks,
         isEmpty,
