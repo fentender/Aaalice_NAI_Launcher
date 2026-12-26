@@ -702,9 +702,6 @@ class _WorkspaceController extends Mock implements MobileGenerationController {
 
   @override
   double get workspaceDragFeedback => 0;
-
-  @override
-  bool get showGestureHint => false;
 }
 
 class _IdleGeneration extends ImageGenerationNotifier {

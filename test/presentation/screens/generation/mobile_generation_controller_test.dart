@@ -32,7 +32,6 @@ void main() {
       '从 ${initialWidth == 1180 ? 'desktop' : 'medium'} 进入 compact 保留 Prompt 最大化状态',
       (tester) async {
         final storage = _MemoryLocalStorageService({
-          StorageKeys.mobileGenerationGestureHintCompleted: true,
           StorageKeys.promptMaximized: true,
         });
         await tester.binding.setSurfaceSize(Size(initialWidth, 760));
@@ -74,9 +73,7 @@ void main() {
     testWidgets(
       childClaimsDrag ? '子组件认领拖拽后上滑不再打开 Agent' : '未被子组件认领的上滑会打开 Agent',
       (tester) async {
-        final storage = _MemoryLocalStorageService({
-          StorageKeys.mobileGenerationGestureHintCompleted: true,
-        });
+        final storage = _MemoryLocalStorageService({});
         final chat = _DeferredGestureChat();
         await tester.pumpWidget(
           ProviderScope(
@@ -118,9 +115,7 @@ void main() {
   }
 
   testWidgets('移动端生成即冻结当前参数，无需手动启动', (tester) async {
-    final storage = _MemoryLocalStorageService({
-      StorageKeys.mobileGenerationGestureHintCompleted: true,
-    });
+    final storage = _MemoryLocalStorageService({});
 
     await tester.pumpWidget(
       ProviderScope(
@@ -200,9 +195,7 @@ void main() {
 
   for (final fixture in EnqueueFixture.values) {
     testWidgets('${fixture.name} 显示对应入队结果，不带错误原文', (tester) async {
-      final storage = _MemoryLocalStorageService({
-        StorageKeys.mobileGenerationGestureHintCompleted: true,
-      });
+      final storage = _MemoryLocalStorageService({});
 
       await tester.pumpWidget(
         ProviderScope(
@@ -261,9 +254,7 @@ void main() {
   }
 
   testWidgets('大图参数交给队列落盘，入队后控制器卸载也不丢任务', (tester) async {
-    final storage = _MemoryLocalStorageService({
-      StorageKeys.mobileGenerationGestureHintCompleted: true,
-    });
+    final storage = _MemoryLocalStorageService({});
     final queueNotifier = _TestReplicationQueueNotifier();
     final container = ProviderContainer(
       overrides: [

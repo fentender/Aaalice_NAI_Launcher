@@ -88,6 +88,139 @@ void main() {
 
   tearDown(() => PlatformCapabilities.debugOverride = null);
 
+  testWidgets('手机新图画板只收紧列表末尾已完成回复', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 712);
+    addTearDown(tester.view.reset);
+    final chat = _ReadyGestureChat();
+    final container = ProviderContainer(
+      overrides: [
+        localStorageServiceProvider.overrideWithValue(_MemoryLocalStorage()),
+        agentChatNotifierProvider.overrideWith(() => chat),
+      ],
+    );
+    addTearDown(container.dispose);
+    Future<void> pumpPanel({required bool canvas}) => tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: InteractionPolicyScope(
+            initialPolicy: InteractionPolicy.touchFirst,
+            child: Scaffold(body: AgentChatPanel(generationCanvas: canvas)),
+          ),
+        ),
+      ),
+    );
+    final messages = [
+      UserMessage.text('First draft'),
+      AssistantMessage(
+        content: [const AssistantTextContent('First reply')],
+        stopReason: StopReason.stop,
+      ),
+      UserMessage.text('Next draft'),
+      AssistantMessage(
+        content: [
+          const AssistantTextContent(
+            'A softer sky.\n\nKeep the mountain shapes.',
+          ),
+        ],
+        stopReason: StopReason.stop,
+      ),
+    ];
+    final footer = find.byKey(
+      const ValueKey('agent-assistant-message-footer-3'),
+    );
+    final action = find.byKey(const ValueKey('agent-assistant-message-copy-3'));
+    final retry = find.byKey(const ValueKey('agent-assistant-message-retry-3'));
+    final surface = find.byKey(const ValueKey('agent-chat-composer-surface'));
+    final lastTurn = find.byKey(const ValueKey('agent-turn-content-1'));
+    double bottomPadding(Finder turn, Finder row) =>
+        tester.getBottomLeft(turn).dy - tester.getBottomLeft(row).dy;
+    double composerGap() =>
+        tester.getTopLeft(surface).dy - tester.getBottomLeft(footer).dy;
+
+    await pumpPanel(canvas: true);
+    chat.showTranscript(messages);
+    await tester.pumpAndSettle();
+    expect(composerGap(), closeTo(6, .01));
+    expect(tester.getSize(action).shortestSide, greaterThanOrEqualTo(48));
+    expect(tester.getSize(retry).shortestSide, greaterThanOrEqualTo(48));
+    expect(
+      bottomPadding(
+        find.byKey(const ValueKey('agent-turn-content-0')),
+        find.byKey(const ValueKey('agent-assistant-message-footer-1')),
+      ),
+      closeTo(18, .01),
+    );
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 200);
+    await tester.pumpAndSettle();
+    expect(composerGap(), closeTo(6, .01));
+    tester.view.resetViewInsets();
+    chat.showTranscript(
+      [...messages, UserMessage.text('A new turn')],
+      streaming: AssistantMessage(
+        content: [const AssistantTextContent('Streaming')],
+        stopReason: StopReason.pending,
+      ),
+    );
+    await tester.pump();
+    expect(bottomPadding(lastTurn, footer), closeTo(18, .01));
+    expect(footer, findsOneWidget);
+
+    chat.showTranscript(messages);
+    await pumpPanel(canvas: false);
+    await tester.pumpAndSettle();
+    expect(bottomPadding(lastTurn, footer), closeTo(18, .01));
+
+    final history = [
+      ...messages,
+      for (var i = 2; i < 12; i++) ...[
+        UserMessage.text('Draft $i'),
+        AssistantMessage(
+          content: [AssistantTextContent('Reply $i')],
+          stopReason: StopReason.stop,
+        ),
+      ],
+    ];
+    final lastReply = history.removeLast() as AssistantMessage;
+    chat.showTranscript(
+      history,
+      streaming: AssistantMessage(
+        content: lastReply.content,
+        stopReason: StopReason.pending,
+      ),
+    );
+    await pumpPanel(canvas: true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final transcript = find.descendant(
+      of: find.byType(AgentChatPanel),
+      matching: find.byType(CustomScrollView),
+    );
+    await tester.timedDrag(
+      transcript,
+      const Offset(0, 500),
+      const Duration(milliseconds: 800),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    final jump = find.byKey(const ValueKey('agent-chat-jump-to-latest'));
+    expect(jump.hitTestable(), findsOneWidget);
+    final historyReply = find.text('Reply 7').hitTestable();
+    final historyY = tester.getTopLeft(historyReply).dy;
+    chat.showTranscript([...history, lastReply]);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(historyReply).dy, closeTo(historyY, .01));
+    await tester.tap(jump);
+    await tester.pumpAndSettle();
+    expect(jump, findsNothing);
+    expect(find.text('Reply 11').hitTestable(), findsOneWidget);
+  });
+
   testWidgets(
     'pending question card and footer fit the real panel constraints',
     (tester) async {
@@ -1380,10 +1513,16 @@ void main() {
 
       expect(
         find.byKey(const ValueKey('generation-gesture-hint')),
-        findsOneWidget,
+        findsNothing,
       );
-      expect(find.text('下滑编辑提示词'), findsWidgets);
-      expect(find.text('上滑打开 AI 助手'), findsWidgets);
+      final agentFeedback = find.byKey(
+        const ValueKey('generation-agent-gesture-feedback'),
+      );
+      final promptFeedback = find.byKey(
+        const ValueKey('generation-prompt-gesture-feedback'),
+      );
+      expect(tester.widget<AnimatedOpacity>(agentFeedback).opacity, 0);
+      expect(tester.widget<AnimatedOpacity>(promptFeedback).opacity, 0);
 
       await tester.runAsync(() async {
         await tester.tap(entry);
@@ -1464,6 +1603,11 @@ void main() {
       final reverseDrag = await tester.startGesture(previewEdge());
       await reverseDrag.moveBy(const Offset(0, -100));
       await tester.pump();
+      expect(
+        tester.widget<AnimatedOpacity>(agentFeedback).opacity,
+        greaterThan(0),
+      );
+      expect(tester.widget<AnimatedOpacity>(promptFeedback).opacity, 0);
       await reverseDrag.moveBy(const Offset(0, 100));
       await reverseDrag.up();
       await tester.pump(const Duration(milliseconds: 220));
@@ -1483,12 +1627,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(conversation, findsOneWidget);
       expect(hapticCount, 2);
-      expect(
-        storage.getSetting<bool>(
-          StorageKeys.mobileGenerationGestureHintCompleted,
-        ),
-        isTrue,
-      );
       expect(container.read(mobileShellOverlayNotifierProvider), isEmpty);
 
       final notifier =
@@ -1672,10 +1810,6 @@ void main() {
       tester.view.physicalSize = const Size(800, 500);
       addTearDown(tester.view.reset);
       final storage = _MemoryLocalStorage();
-      await storage.setSetting(
-        StorageKeys.mobileGenerationGestureHintCompleted,
-        true,
-      );
       final chat = _ReadyGestureChat();
       final container = ProviderContainer(
         overrides: [
@@ -1719,14 +1853,8 @@ void main() {
       addTearDown(() => tester.view.resetViewInsets());
       await tester.pumpWidget(app(keyboardInset: 280));
       await tester.pump();
-      const hintKey = ValueKey('generation-gesture-hint');
       expect(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is AnimatedOpacity &&
-              widget.key == hintKey &&
-              widget.opacity > 0,
-        ),
+        find.byKey(const ValueKey('generation-gesture-hint')),
         findsNothing,
       );
       final shortcuts = find.byKey(
@@ -1748,9 +1876,11 @@ void main() {
       tester.view.viewInsets = const FakeViewPadding();
       await tester.pumpWidget(app(keyboardInset: 0));
       await tester.pump();
-      final hint = tester.widget<AnimatedOpacity>(find.byKey(hintKey));
-      expect(hint.opacity, 0);
-      expect(hint.duration, Duration.zero);
+      final feedback = tester.widget<AnimatedOpacity>(
+        find.byKey(const ValueKey('generation-agent-gesture-feedback')),
+      );
+      expect(feedback.opacity, 0);
+      expect(feedback.duration, Duration.zero);
       expect(
         find.ancestor(
           of: find.byKey(const ValueKey('studio-composer')),
@@ -1934,6 +2064,15 @@ class _ReadyGestureChat extends AgentChatNotifier {
 
   @override
   AgentChatState build() => const AgentChatState(initialized: true);
+
+  void showTranscript(List<Message> messages, {AssistantMessage? streaming}) {
+    state = state.copyWith(
+      messages: messages,
+      routeReady: true,
+      streamingMessage: streaming,
+      clearStreamingMessage: streaming == null,
+    );
+  }
 
   @override
   String? get activeTarget => _target;

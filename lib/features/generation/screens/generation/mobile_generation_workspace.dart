@@ -122,10 +122,6 @@ class _MobileGenerationWorkspaceState
                       ),
                       MobileGenerationGestureFeedback(
                         dragOffset: controller.workspaceDragFeedback,
-                        showHint:
-                            !controller.agentMode &&
-                            !data.keyboardVisible &&
-                            controller.showGestureHint,
                       ),
                     ],
                   ),

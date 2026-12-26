@@ -21,6 +21,7 @@ import 'agent_chat_history.dart';
 import 'agent_chat_resource_widgets.dart';
 import 'agent_chat_tool_widgets.dart';
 import 'agent_chat_turn.dart';
+import 'workspace_assistant.dart' show newImageTarget;
 
 class AgentChatMessages extends StatelessWidget {
   const AgentChatMessages({
@@ -63,6 +64,8 @@ class AgentChatMessages extends StatelessWidget {
           ? const SizedBox.shrink()
           : _hero(context, theme);
     }
+    final mobileNewImageCanvas =
+        viewData.generationCanvas && viewData.target == newImageTarget;
     final lastAssistantMessageIndex = state.messages.lastIndexWhere(
       (message) =>
           message is AssistantMessage &&
@@ -83,6 +86,8 @@ class AgentChatMessages extends StatelessWidget {
       timeline: state.turns,
     );
     final streaming = state.streamingMessage;
+    final canFlushTranscriptBottom =
+        mobileNewImageCanvas && !viewData.running && streaming == null;
     final streamingUsesTools =
         streaming != null &&
         (streaming.toolCalls.isNotEmpty ||
@@ -118,6 +123,7 @@ class AgentChatMessages extends StatelessWidget {
               AgentChatLayoutContract.transcriptHorizontalPadding(
                 viewData.width,
               ),
+          bottomPadding: mobileNewImageCanvas ? 4 : 12,
           maxWidth: AgentChatLayoutContract.transcriptMaxWidth(viewData.width),
           compactLayout: viewData.compactWidth,
           hasEarlier: state.hasEarlierTurns,
@@ -157,6 +163,10 @@ class AgentChatMessages extends StatelessWidget {
                   isLastAssistantMessage:
                       finalMessage.index == lastAssistantMessageIndex,
                   showReasoning: false,
+                  flushTranscriptBottom:
+                      canFlushTranscriptBottom &&
+                      current &&
+                      finalMessage == turn.finalMessages.last,
                 ),
               if (current && streaming != null && !streamingUsesTools)
                 _streamingFinalTile(context, theme, streaming),
@@ -421,6 +431,7 @@ class AgentChatMessages extends StatelessWidget {
     required bool isLastAssistantMessage,
     bool showReasoning = true,
     bool canEditUserMessage = false,
+    bool flushTranscriptBottom = false,
     Message? editSourceMessage,
     List<AgentChatResourceReference> resourceReferences = const [],
   }) {
@@ -682,7 +693,13 @@ class AgentChatMessages extends StatelessWidget {
             maxWidth: viewData.assistantMaxWidth.clamp(0, 680),
           ),
           child: Padding(
-            padding: const EdgeInsets.only(right: 8, bottom: 18),
+            padding: EdgeInsets.only(
+              right: 8,
+              bottom:
+                  flushTranscriptBottom && message.stopReason == StopReason.stop
+                  ? 0
+                  : 18,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

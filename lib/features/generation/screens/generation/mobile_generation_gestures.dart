@@ -83,14 +83,9 @@ class MobileGenerationGestures extends StatelessWidget {
 }
 
 class MobileGenerationGestureFeedback extends StatelessWidget {
-  const MobileGenerationGestureFeedback({
-    super.key,
-    required this.dragOffset,
-    required this.showHint,
-  });
+  const MobileGenerationGestureFeedback({super.key, required this.dragOffset});
 
   final double dragOffset;
-  final bool showHint;
 
   @override
   Widget build(BuildContext context) {
@@ -125,53 +120,6 @@ class MobileGenerationGestureFeedback extends StatelessWidget {
               child: _GestureLabel(
                 icon: Icons.keyboard_arrow_up_rounded,
                 label: context.l10n.generation_gestureOpenAgent,
-              ),
-            ),
-          ),
-          Align(
-            alignment: Alignment.topCenter,
-            child: AnimatedOpacity(
-              key: const ValueKey('generation-gesture-hint'),
-              opacity: showHint && dragOffset == 0 ? 1 : 0,
-              duration: duration,
-              curve: appTheme.standardCurve,
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                constraints: const BoxConstraints(maxWidth: 320),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: DesignTokens.spacingSm,
-                  vertical: DesignTokens.spacingXs,
-                ),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHigh.withValues(
-                    alpha: 0.76,
-                  ),
-                  borderRadius: BorderRadius.circular(appTheme.controlRadius),
-                ),
-                child: Wrap(
-                  alignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: DesignTokens.spacingSm,
-                  runSpacing: DesignTokens.spacingXxs,
-                  children: [
-                    Text(
-                      context.l10n.generation_gestureEditPrompt,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.78,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      context.l10n.generation_gestureOpenAgent,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.78,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
               ),
             ),
           ),

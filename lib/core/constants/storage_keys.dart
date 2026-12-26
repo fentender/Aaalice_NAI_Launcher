@@ -89,8 +89,6 @@ class StorageKeys {
   static const String promptEditorManualHeight = 'prompt_editor_manual_height';
   static const String promptMaximized = 'prompt_maximized';
   static const String generationLayoutMode = 'generation_layout_mode';
-  static const String mobileGenerationGestureHintCompleted =
-      'mobile_generation_gesture_hint_completed';
   // Last confirmed metadata import categories stay on this device.
   static const String metadataImportLastSelection =
       'metadata_import_last_selection';

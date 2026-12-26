@@ -2012,8 +2012,7 @@ void main() {
         tester.view.viewInsets = FakeViewPadding(bottom: inset);
         addTearDown(tester.view.reset);
         final storage = MemoryLocalStorage()
-          ..values[StorageKeys.lastPrompt] = 'landscape'
-          ..values[StorageKeys.mobileGenerationGestureHintCompleted] = true;
+          ..values[StorageKeys.lastPrompt] = 'landscape';
         final container = ProviderContainer(
           overrides: [
             _testLibrary,

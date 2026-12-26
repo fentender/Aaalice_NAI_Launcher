@@ -27,6 +27,7 @@ class AgentChatThreadViewport extends StatefulWidget {
     required this.turns,
     required this.controller,
     required this.horizontalPadding,
+    this.bottomPadding = 12,
     required this.maxWidth,
     required this.compactLayout,
     required this.hasEarlier,
@@ -41,6 +42,7 @@ class AgentChatThreadViewport extends StatefulWidget {
   final List<AgentChatTurnModel> turns;
   final AgentChatPanelController controller;
   final double horizontalPadding;
+  final double bottomPadding;
   final double maxWidth;
   final bool compactLayout;
   final bool hasEarlier;
@@ -364,9 +366,11 @@ class _AgentChatThreadViewportState extends State<AgentChatThreadViewport> {
                   ),
                   slivers: [
                     SliverPadding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: widget.horizontalPadding,
-                        vertical: 12,
+                      padding: EdgeInsets.fromLTRB(
+                        widget.horizontalPadding,
+                        12,
+                        widget.horizontalPadding,
+                        widget.bottomPadding,
                       ),
                       sliver: AgentChatDriftCorrectingSliver(
                         drift: _pausedDrift,

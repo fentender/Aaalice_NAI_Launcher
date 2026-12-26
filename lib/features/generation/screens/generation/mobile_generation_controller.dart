@@ -5,8 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/constants/storage_keys.dart';
-import '../../../../infrastructure/storage/local_storage_service.dart';
 import '../../presentation/providers/image_card_selection_provider.dart';
 import '../../../../shared/providers/layout_state_provider.dart';
 import '../../../../shared/providers/mobile_shell_overlay_provider.dart';
@@ -34,20 +32,6 @@ class MobileGenerationController extends ChangeNotifier
         if (!maximized) _setOverlay(MobileShellOverlay.promptEditor, false);
       },
     );
-    final storage = ref.read(localStorageServiceProvider);
-    showGestureHint =
-        !(storage.getSetting<bool>(
-              StorageKeys.mobileGenerationGestureHintCompleted,
-              defaultValue: false,
-            ) ??
-            false);
-    if (showGestureHint) {
-      gestureHintTimer = Timer(gestureHintDuration, () {
-        if (_disposed) return;
-        showGestureHint = false;
-        notifyListeners();
-      });
-    }
   }
 
   static const double verticalShortcutDistance = 88;
@@ -55,14 +39,12 @@ class MobileGenerationController extends ChangeNotifier
   static const double verticalShortcutMinimumFlingDistance = 24;
   static const double verticalAxisAdvantage = 1.35;
   static const double maximumDragFeedbackOffset = 44;
-  static const Duration gestureHintDuration = Duration(milliseconds: 4500);
 
   final WidgetRef ref;
   final MobileShellOverlayNotifier shellOverlayNotifier;
   late final ProviderSubscription<bool> _promptMaximizeSubscription;
   final GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>();
   bool agentMode = false;
-  bool showGestureHint = false;
   bool keyboardVisible = false;
   bool workspacePointerActive = false;
   bool workspaceChildConsumedDrag = false;
@@ -71,7 +53,6 @@ class MobileGenerationController extends ChangeNotifier
   Offset? workspacePointerStart;
   VelocityTracker? workspaceVelocityTracker;
   double workspaceDragFeedback = 0;
-  Timer? gestureHintTimer;
   bool _disposed = false;
 
   @override
@@ -251,7 +232,6 @@ class MobileGenerationController extends ChangeNotifier
     }
     _resetWorkspacePointer();
     if (!committed) return;
-    completeGestureHint();
     if (delta.dy.isNegative) {
       unawaited(openAgentChat());
     } else {
@@ -299,19 +279,6 @@ class MobileGenerationController extends ChangeNotifier
     notifyListeners();
   }
 
-  void completeGestureHint() {
-    gestureHintTimer?.cancel();
-    if (showGestureHint) {
-      showGestureHint = false;
-      notifyListeners();
-    }
-    unawaited(
-      ref
-          .read(localStorageServiceProvider)
-          .setSetting(StorageKeys.mobileGenerationGestureHintCompleted, true),
-    );
-  }
-
   Future<void> generate(BuildContext context) async {
     final computer = ref.read(localGenerationProvider);
     if (computer.restoringConnection) {
@@ -344,7 +311,6 @@ class MobileGenerationController extends ChangeNotifier
   void dispose() {
     _promptMaximizeSubscription.close();
     _disposed = true;
-    gestureHintTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     // 宽度跨过桌面断点时，等旧移动布局卸载后再恢复外壳。
     WidgetsBinding.instance.addPostFrameCallback((_) {
