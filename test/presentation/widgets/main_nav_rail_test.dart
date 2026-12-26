@@ -178,7 +178,7 @@ void main() {
     expect(find.text('Discord 社群'), findsNothing);
     expect(find.text('GitHub 仓库'), findsNothing);
     expect(find.text('智能体'), findsOneWidget);
-    expect(find.text('队列管理'), findsOneWidget);
+    expect(find.text('生成任务'), findsNothing);
     expect(find.text('收起侧边栏'), findsOneWidget);
     expect(find.text('v${AppVersion.versionName}'), findsOneWidget);
     expect(find.byIcon(Icons.keyboard_double_arrow_left), findsOneWidget);
@@ -186,7 +186,9 @@ void main() {
     final dictionary = find.byKey(const Key('nav-branch-6'));
     await tester.ensureVisible(dictionary);
     await tester.tap(dictionary);
-    verify(() => navigationShell.goBranch(AppBranch.tagLibrary.index)).called(1);
+    verify(
+      () => navigationShell.goBranch(AppBranch.tagLibrary.index),
+    ).called(1);
 
     await tester.tap(find.byKey(const Key('main-nav-toggle')));
     await tester.pumpAndSettle();
@@ -408,9 +410,10 @@ void main() {
 
     final toggle = find.byKey(const Key('theme-mode-toggle-nav-item'));
     expect(toggle, findsOneWidget);
+    expect(find.byKey(const Key('queue-nav-item')), findsNothing);
     expect(
       tester.getCenter(toggle).dy,
-      greaterThan(tester.getCenter(find.byKey(const Key('queue-nav-item'))).dy),
+      greaterThan(tester.getCenter(find.byKey(const Key('agent-nav-item'))).dy),
     );
     expect(
       tester.getCenter(toggle).dy,

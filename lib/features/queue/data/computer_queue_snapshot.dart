@@ -24,6 +24,8 @@ Map<String, dynamic> encodeComputerQueueSnapshot(
   Map<String, dynamic> params,
   Map<String, String>? canvasBindings, {
   String? definitionRevision,
+  bool agent = false,
+  Map<String, dynamic>? origin,
 }) {
   final media = <Map<String, Object?>>[];
   final mediaIndices = Map<Uint8List, int>.identity();
@@ -53,6 +55,8 @@ Map<String, dynamic> encodeComputerQueueSnapshot(
     'params': params,
     'computer': {
       'target': target,
+      if (agent) 'agent': true,
+      if (origin != null) 'origin': origin,
       if (request.version case final version?)
         'version': {
           'model': version.model,
@@ -104,9 +108,8 @@ Future<LocalWorkflowRequest> decodeComputerQueueSnapshot(
   }
   final version = computer['version'] as Map?;
   return LocalWorkflowRequest(
-    workflow: computer['workflow'] as String? ??
-        version?['model'] as String? ??
-        '',
+    workflow:
+        computer['workflow'] as String? ?? version?['model'] as String? ?? '',
     strictMask: computer['strictMask'] == true,
     inputs: Map<String, dynamic>.from(
       inputs,

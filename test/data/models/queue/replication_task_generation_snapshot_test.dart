@@ -64,6 +64,15 @@ void main() {
       'computer-1',
       const ImageParams(prompt: '原提示词').toJson(),
       {'prompt': 'text_1'},
+      agent: true,
+      origin: {
+        'id': 'parent',
+        'project': 'work',
+        'revision': 7,
+        'positive': '原提示词',
+        'negative': '保留',
+        'partial': false,
+      },
     );
     final stored = await ReplicationTaskGenerationSnapshot.intern([
       encoded,
@@ -78,6 +87,15 @@ void main() {
     );
     final request = await decodeComputerQueueSnapshot(edited, store);
     expect((edited['computer'] as Map)['target'], 'computer-1');
+    expect(edited['computer']['agent'], isTrue);
+    expect(edited['computer']['origin'], {
+      'id': 'parent',
+      'project': 'work',
+      'revision': 7,
+      'positive': '新提示词',
+      'negative': '保留',
+      'partial': false,
+    });
     expect((edited['computer'] as Map).containsKey('workflow'), isFalse);
     expect(request.version, version);
     expect(request.strictMask, isTrue);

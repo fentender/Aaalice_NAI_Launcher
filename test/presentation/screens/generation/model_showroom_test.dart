@@ -9,6 +9,9 @@ import 'package:nai_launcher/app/composition/database/database_providers.dart';
 import 'package:nai_launcher/features/agent/agent/permissions/permissions.dart';
 import 'package:nai_launcher/features/creation/agent_chat/services/canvas_command.dart';
 import 'package:nai_launcher/features/creation/application/canvas_model_operations.dart';
+import 'package:nai_launcher/features/creation/application/canvas_generation.dart';
+import 'package:nai_launcher/features/generation/application/generation_plan.dart';
+import 'package:nai_launcher/features/queue/application/generation_dispatch.dart';
 import 'package:nai_launcher/features/creation/application/image_workflow_controller.dart';
 import 'package:nai_launcher/features/queue/agent_chat/services/queue_toolbox.dart';
 import 'package:nai_launcher/features/queue/data/computer_queue_snapshot.dart';
@@ -537,6 +540,304 @@ void main() {
     expect(result.details['task_id'], task.id);
   });
 
+  test('非连续批次精确组合，不足时不多发也不少发', () {
+    expect(splitImageCount(6, {3, 4}.contains), [3, 3]);
+    expect(() => splitImageCount(3, {2}.contains), throwsFormatException);
+    expect(() => splitImageCount(51, (_) => true), throwsFormatException);
+  });
+
+  for (final action in ['追加', '暂停', '取消当前', '取消剩余', '仅保存', '编辑待执行']) {
+    test('手动生成两张，执行时编辑并用智能体$action', () async {
+      final container = ProviderContainer(
+        overrides: [
+          ...memoryQueueStorageOverrides(),
+          notificationSettingsNotifierProvider.overrideWith(
+            DisabledNotificationSettingsNotifier.new,
+          ),
+          replicationQueueBlobStoreProvider.overrideWithValue(
+            memoryQueueBlobStore(),
+          ),
+          localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+          localGenerationProvider.overrideWith(_BatchComputer.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      final pc = container.read(localGenerationProvider) as _BatchComputer;
+      await _connectSharedCanvas(pc);
+      await pc.canvas.selectCanvas('illustrious');
+      final prompts = container.read(generationParamsNotifierProvider.notifier);
+      prompts.updatePrompt('first');
+      final ops = container.read(canvasModelOperationsProvider);
+      final dispatch = container.read(generationDispatchProvider);
+      final engine = container.read(queueExecutionNotifierProvider.notifier);
+      final first = await ops.prepareManual(ops.beginEdit(), 2, () => true);
+      final done = Completer<void>();
+      container.listen(queueExecutionNotifierProvider, (_, run) {
+        if (run.isCompleted && !done.isCompleted) done.complete();
+      });
+      pc.insert = () async {
+        prompts.updatePrompt('new draft');
+        if (action == '暂停') await engine.pause();
+        if (action == '取消当前') pc.cancelFirst = true;
+        final second = ops.prepareVariant(
+          ops.beginEdit(),
+          const GenerationIntent(count: 2, positive: 'second'),
+        );
+        await dispatch.submit(
+          [second],
+          agent: true,
+          current: () => true,
+          defer: action == '仅保存',
+        );
+        if (action == '取消剩余') await engine.cancelPending();
+        if (action == '编辑待执行') {
+          final task = container
+              .read(replicationQueueNotifierProvider)
+              .tasks[1];
+          await container
+              .read(replicationQueueNotifierProvider.notifier)
+              .updateTask(task.copyWith(prompt: 'changed'));
+        }
+      };
+      await dispatch.submit([first], agent: false, current: () => true);
+      if (action == '暂停') {
+        await pc.firstSettled.future.timeout(const Duration(seconds: 3));
+        expect(container.read(queueExecutionNotifierProvider).isPaused, isTrue);
+        expect(pc.received, hasLength(1));
+        await engine.resume();
+      }
+      await done.future.timeout(const Duration(seconds: 3));
+      expect(pc.received.map((r) => r['text_1']), [
+        'first',
+        if (action != '取消剩余' && action != '编辑待执行') 'first',
+        if (['追加', '暂停', '取消当前'].contains(action)) ...['second', 'second'],
+      ]);
+      expect(
+        container.read(replicationQueueNotifierProvider).count,
+        action == '仅保存'
+            ? 2
+            : action == '编辑待执行'
+            ? 3
+            : 0,
+      );
+      if (action == '取消当前') {
+        expect(
+          container.read(replicationQueueNotifierProvider).failedTasks,
+          isEmpty,
+        );
+        expect(container.read(queueExecutionNotifierProvider).skippedCount, 1);
+        expect(
+          container.read(queueExecutionNotifierProvider).completedCount,
+          3,
+        );
+      }
+      expect(
+        container.read(generationParamsNotifierProvider).prompt,
+        'new draft',
+      );
+    });
+  }
+
+  testWidgets('整组受理前复核无效方案、容量、权限、拒绝和审批后目标变化', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        ...memoryQueueStorageOverrides(),
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        localGenerationProvider.overrideWith(_BatchComputer.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    final pc = container.read(localGenerationProvider) as _BatchComputer;
+    await tester.runAsync(() async {
+      await _connectSharedCanvas(pc);
+      await pc.canvas.selectCanvas('illustrious');
+    });
+    late WidgetRef ref;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: Consumer(
+          builder: (_, scope, _) {
+            ref = scope;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    final prompts = container.read(generationParamsNotifierProvider.notifier);
+    prompts.updatePrompt('base');
+    for (final scenario in [
+      'references',
+      'model',
+      'capacity',
+      'blocked',
+      'readOnly',
+      'deny',
+      'stale',
+    ]) {
+      final mustAsk = scenario == 'deny' || scenario == 'stale';
+      var asked = false;
+      final result = await tester.runAsync(() {
+        final command = canvasCommand(
+          ref,
+          '生成方案',
+          mounted: () => ref.context.mounted,
+          updated: () {},
+        )!;
+        final tool = command.tools().singleWhere(
+          (t) => t.name == 'submit_generation_target',
+        );
+        return executeApprovedAgentTool(
+          tool,
+          scenario,
+          {
+            'plans': [
+              {'positive': 'A'},
+              {
+                'positive': 'B',
+                if (scenario == 'references') 'references': [1],
+                if (scenario == 'model') 'model': 'missing',
+                if (scenario == 'capacity') 'count': 50,
+              },
+            ],
+          },
+          domainOverrides: {
+            if (scenario == 'blocked')
+              AgentPermissionDomain.generationQueue: AgentAccessMode.blocked,
+            if (scenario == 'readOnly')
+              AgentPermissionDomain.generationQueue: AgentAccessMode.readOnly,
+          },
+          skipApprovals: !mustAsk,
+          approve: scenario != 'deny',
+          onApproval: (request) {
+            asked = true;
+            expect(request.args['batches'], [1, 1]);
+            expect((request.args['plans'] as List).map((v) => v['positive']), [
+              'A',
+              'B',
+            ]);
+            if (scenario == 'stale') prompts.updatePrompt('later');
+          },
+        ).timeout(const Duration(seconds: 3));
+      });
+      expect(asked, mustAsk, reason: scenario);
+      expect(result!.isError, isTrue, reason: '$scenario ${result.details}');
+      expect(
+        container.read(replicationQueueNotifierProvider).tasks,
+        isEmpty,
+        reason: scenario,
+      );
+      expect(pc.received, isEmpty, reason: scenario);
+      expect(
+        container.read(generationParamsNotifierProvider).prompt,
+        scenario == 'stale' ? 'later' : 'base',
+      );
+    }
+  });
+
+  for (final native in [false, true]) {
+    testWidgets('一次提交独立方案到电脑，保留后来编辑的草稿 native=$native', (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          ...memoryQueueStorageOverrides(),
+          notificationSettingsNotifierProvider.overrideWith(
+            DisabledNotificationSettingsNotifier.new,
+          ),
+          replicationQueueBlobStoreProvider.overrideWithValue(
+            memoryQueueBlobStore(),
+          ),
+          localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+          localGenerationProvider.overrideWith(
+            native ? _NativeComputer.new : _BatchComputer.new,
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final pc = container.read(localGenerationProvider) as _BatchComputer;
+      await tester.runAsync(() async {
+        await _connectSharedCanvas(pc);
+        await pc.canvas.selectCanvas('illustrious');
+      });
+      late WidgetRef ref;
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: Consumer(
+            builder: (_, scope, _) {
+              ref = scope;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      final prompts = container.read(generationParamsNotifierProvider.notifier);
+      prompts.updatePrompt('base');
+      late CreationCommand command;
+      pc.insert = () async => prompts.updatePrompt('E');
+      final result = await tester.runAsync(() async {
+        command = canvasCommand(
+          ref,
+          '生成不同方案',
+          mounted: () => ref.context.mounted,
+          updated: () {},
+        )!;
+        final tool = command.tools().singleWhere(
+          (t) => t.name == 'submit_generation_target',
+        );
+        final response = await executeApprovedAgentTool(tool, 'plans', {
+          'plans': native
+              ? [
+                  {
+                    'positive': 'A',
+                    'count': 10,
+                    'loras': [
+                      {
+                        'id': 'detail',
+                        'strength_model': 0.7,
+                        'strength_clip': 0.7,
+                      },
+                    ],
+                  },
+                  {'positive': 'B'},
+                ]
+              : [
+                  for (final value in ['A', 'B', 'C', 'D']) {'positive': value},
+                ],
+        }, skipApprovals: true).timeout(const Duration(seconds: 3));
+        if (!response.isError) {
+          await pc.settled.future.timeout(
+            const Duration(seconds: 3),
+            onTimeout: () {
+              fail(
+                '实际接收 ${pc.received}; ${response.details}; 状态 ${container.read(queueExecutionNotifierProvider).status}',
+              );
+            },
+          );
+        }
+        return response;
+      });
+      expect(result!.isError, isFalse, reason: result.details.toString());
+      await tester.pumpAndSettle();
+      expect(
+        pc.received.map((input) => input['text_1']),
+        native ? ['A', 'A', 'A', 'B'] : ['A', 'B', 'C', 'D'],
+      );
+      expect(
+        pc.received.map((input) => input['batch_size']),
+        native ? [4, 4, 2, 1] : [null, null, null, null],
+      );
+      expect(container.read(generationParamsNotifierProvider).prompt, 'E');
+      expect(result.details['task_ids'], pc.owners);
+      expect(
+        pc.loras,
+        native
+            ? ['detail', 'detail', 'detail', null]
+            : [null, null, null, null],
+      );
+      expect(command.available, isFalse);
+    });
+  }
+
   test('单张模型一次批准四个不同任务，容量不足或拒绝时整批不入队', () async {
     final container = ProviderContainer(
       overrides: [
@@ -733,6 +1034,18 @@ void main() {
     container
         .read(generationParamsNotifierProvider.notifier)
         .updatePrompt('light');
+    final ops = container.read(canvasModelOperationsProvider);
+    final edit = ops.beginEdit();
+    final four = ops.prepareVariant(edit, const GenerationIntent(count: 4));
+    expect(four.batches, [2, 2]);
+    expect(
+      four.requests.every((r) => !r.inputs.containsKey('batch_size')),
+      isTrue,
+    );
+    expect(
+      () => ops.prepareVariant(edit, const GenerationIntent(count: 3)),
+      throwsFormatException,
+    );
     final tool = QueueToolbox(
       _makeRef(container),
       QueueControlRuntime(),
@@ -916,7 +1229,8 @@ void main() {
     );
     expect(switched.isError, isFalse, reason: switched.details.toString());
     expect(command.context['model'], 'illustrious');
-    expect(command.contextPrefix, contains('task_count=N'));
+    expect(command.contextPrefix, contains('count=N'));
+    expect(command.contextPrefix, isNot(contains('enqueue_current_canvas')));
     expect(pc.canvas.selection, 'illustrious');
     expect(pc.canvas.canvasLocks, contains('model'));
     expect(container.read(generationParamsNotifierProvider), prior);
@@ -955,6 +1269,13 @@ void main() {
         generationHistoryStorageServiceProvider.overrideWithValue(storage),
         localGenerationProvider.overrideWith(_ShowroomComputer.new),
         imageGenerationNotifierProvider.overrideWith(_History.new),
+        ...memoryQueueStorageOverrides(),
+        notificationSettingsNotifierProvider.overrideWith(
+          DisabledNotificationSettingsNotifier.new,
+        ),
+        replicationQueueBlobStoreProvider.overrideWithValue(
+          memoryQueueBlobStore(),
+        ),
         agentChatNotifierProvider.overrideWith(_ModelAgent.new),
       ],
     );
@@ -1080,9 +1401,32 @@ void main() {
       )).isError,
       isFalse,
     );
+    await tester.pumpAndSettle();
     expect(pc.last!.inputs['image'], original.bytes);
     expect(pc.last!.version?.model, 'illustrious');
     expect(pc.last!.version?.operation, 'img2img');
+    final variants = await send('两套作品方案');
+    final submit = variants.tools().singleWhere(
+      (t) => t.name == 'submit_generation_target',
+    );
+    final source = store.find('A')!;
+    final receipt = await executeApprovedAgentTool(submit, 'variants', {
+      'plans': [
+        {'positive': 'day'},
+        {'positive': 'night'},
+      ],
+    }, skipApprovals: true);
+    expect(receipt.isError, isFalse, reason: receipt.details.toString());
+    await tester.pumpAndSettle();
+    final requests = pc.artworkRequests.skip(1).toList();
+    expect(requests.map((p) => p.request.inputs['text_1']), ['day', 'night']);
+    expect(requests.map((p) => p.origin!.positive), ['day', 'night']);
+    for (final p in requests) {
+      expect(p.origin!.id, 'A');
+      expect(p.origin!.project, source.token);
+      expect(p.origin!.revision, source.revision);
+      expect(p.request.inputs['image'], original.bytes);
+    }
     expect(pc.canvas.selection, isNull);
     expect(container.read(generationParamsNotifierProvider), config);
     await tester.pumpAndSettle();
@@ -1856,6 +2200,21 @@ class _ShowroomComputer extends LocalGenerationController
     ],
   });
   LocalWorkflowRequest? last;
+  final artworkRequests = <PreparedComputerGeneration>[];
+  @override
+  Future<void> confirmPublishedWorkflow(
+    ComputerWorkflowTarget workflow, {
+    bool agent = false,
+    LocalConditions conditions = const LocalConditions(),
+  }) async {
+    if (published) return checkWorkflow(workflow);
+    return super.confirmPublishedWorkflow(
+      workflow,
+      agent: agent,
+      conditions: conditions,
+    );
+  }
+
   @override
   Future<GenerationOutcome> submitPrepared(
     PreparedComputerGeneration prepared, {
@@ -1870,7 +2229,9 @@ class _ShowroomComputer extends LocalGenerationController
       return const GenerationCancelledBeforeStart();
     }
     last = prepared.request;
+    if (prepared.origin != null) artworkRequests.add(prepared);
     task?.start(id: 'artwork-job');
+    if (owner != null) await settle!(owner, const GenerationRunCompleted());
     return const GenerationRunCompleted();
   }
 
@@ -1954,7 +2315,15 @@ class _PausedExecution extends QueueExecutionNotifier {
 class _BatchComputer extends _SharedCanvasComputer {
   _BatchComputer(super.testRef);
   final owners = <String>[];
-  final settled = Completer<void>();
+  final loras = <String?>[];
+  bool occupied = false, cancelFirst = false;
+  @override
+  bool get busy => occupied || super.busy;
+  @override
+  bool get hasJob => occupied || super.hasJob;
+  final received = <Map<String, dynamic>>[];
+  late final firstSettled = Completer<void>();
+  late final settled = Completer<void>();
   Future<void> Function()? insert;
 
   @override
@@ -1967,13 +2336,44 @@ class _BatchComputer extends _SharedCanvasComputer {
     ComputerSettlement? settle,
     ({int count, double interval})? statusRetry,
   }) async {
-    owners.add(owner!);
+    received.add(prepared.request.inputs);
+    loras.add(prepared.request.conditions.loras.firstOrNull?.id);
+    owners.add(owner ?? 'foreground');
+    if (owner == null) return const GenerationRunCompleted();
+    occupied = true;
+    notifyListeners();
     if (owners.length == 1) await insert?.call();
-    const outcome = GenerationRunCompleted();
+    final outcome = cancelFirst && owners.length == 1
+        ? const GenerationRunCancelled()
+        : const GenerationRunCompleted();
     await settle!(owner, outcome);
+    occupied = false;
+    notifyListeners();
+    if (owners.length == 1) firstSettled.complete();
     if (owners.length == 4) settled.complete();
     return outcome;
   }
+}
+
+class _NativeComputer extends _BatchComputer {
+  _NativeComputer(super.testRef);
+  late final _native = LocalImageModel.fromJson({
+    ..._model.toJson(),
+    'inputs': [
+      ..._model.inputs,
+      {
+        'id': 'batch_size',
+        'type': 'integer',
+        'name': 'Batch',
+        'agent': true,
+        'default': 1,
+        'min': 1,
+        'max': 4,
+      },
+    ],
+  });
+  @override
+  List<LocalImageModel> get models => [_native, _redraw];
 }
 
 class _HiddenBatchComputer extends _SharedCanvasComputer {

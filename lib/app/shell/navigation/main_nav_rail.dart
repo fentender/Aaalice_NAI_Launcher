@@ -71,7 +71,9 @@ class MainNavRail extends ConsumerWidget {
       updateStateProvider.select((state) => state.hasNewVersion),
     );
     final queueCount = ref.watch(
-      replicationQueueNotifierProvider.select((state) => state.count),
+      replicationQueueNotifierProvider.select(
+        (state) => state.count + state.failedCount,
+      ),
     );
     final queueExecutionStatus = ref.watch(
       queueExecutionNotifierProvider.select((state) => state.status),
@@ -189,22 +191,31 @@ class MainNavRail extends ConsumerWidget {
                         onTap: () => onAgentVisibilityChanged(!isAgentVisible),
                       ),
 
-                      NavRailIcon(
-                        key: const Key('queue-nav-item'),
-                        focusNode: queueFocusNode,
-                        icon: switch (queueExecutionStatus) {
-                          QueueExecutionStatus.running =>
-                            Icons.play_arrow_rounded,
-                          QueueExecutionStatus.paused => Icons.pause_rounded,
-                          _ => Icons.playlist_play_rounded,
-                        },
-                        label: context.l10n.queue_management,
-                        isSelected: isQueueVisible,
-                        badgeLabel: queueCount > 0
-                            ? (queueCount > 99 ? '99+' : queueCount.toString())
-                            : null,
-                        onTap: () => onQueueVisibilityChanged(!isQueueVisible),
-                      ),
+                      if (queueCount > 0 ||
+                          isQueueVisible ||
+                          ref
+                                  .watch(queueExecutionNotifierProvider)
+                                  .stopNotice !=
+                              null)
+                        NavRailIcon(
+                          key: const Key('queue-nav-item'),
+                          focusNode: queueFocusNode,
+                          icon: switch (queueExecutionStatus) {
+                            QueueExecutionStatus.running =>
+                              Icons.play_arrow_rounded,
+                            QueueExecutionStatus.paused => Icons.pause_rounded,
+                            _ => Icons.playlist_play_rounded,
+                          },
+                          label: context.l10n.queue_management,
+                          isSelected: isQueueVisible,
+                          badgeLabel: queueCount > 0
+                              ? (queueCount > 99
+                                    ? '99+'
+                                    : queueCount.toString())
+                              : null,
+                          onTap: () =>
+                              onQueueVisibilityChanged(!isQueueVisible),
+                        ),
 
                       NavRailIcon(
                         key: const Key('theme-mode-toggle-nav-item'),

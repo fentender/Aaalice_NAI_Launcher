@@ -58,6 +58,14 @@ import '../../../creation/presentation/condition_feedback.dart';
 import '../../../../shared/utils/single_line_text_width.dart';
 import '../../../generation/data/models/image/image_params.dart';
 import '../../artwork_repository.dart';
+import '../../artwork_generation.dart';
+import '../../../generation/application/generation_plan.dart';
+import '../../../creation/agent_chat/services/generation_target.dart';
+import '../../../queue/application/generation_dispatch.dart';
+import '../../../queue/providers/queue_execution_provider.dart';
+import '../../../queue/widgets/queue/generation_progress.dart';
+import '../../../queue/widgets/queue/queue_management_page.dart';
+import '../../../queue/widgets/queue/enqueue_result_toast.dart';
 import '../../../prompt/providers/alias_resolver_service.dart';
 import '../../../prompt/providers/fixed_tags_provider.dart';
 import '../../../prompt/providers/prompt_token_counter_provider.dart';
@@ -492,6 +500,13 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
   int tab = 0, field = 0;
   bool saving = false;
   GenerationTask? versionTask;
+  (String, String?, int)? _quantity;
+  int? _countFor(ArtworkVersion version) =>
+      _quantity?.$1 == version.work.image.id &&
+          _quantity?.$2 == version.modelId &&
+          version.parameters?.locks.contains('batch_size') == false
+      ? _quantity?.$3
+      : null;
   String? failedVersionId;
   bool generatingVersion = false;
   TagEditorSession? session;
@@ -937,8 +952,10 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     final version = work.version(doc, pc);
     final workflow = version.workflow;
     ComputerWorkflowTarget? boundWorkflow;
+    final project = versionsStore.find(work.image.id);
+    final count = _countFor(version);
     if (generate) {
-      if (!version.available(pc)) {
+      if (!version.available(pc, allowWaiting: project?.pending == false)) {
         AppToast.warning(context, l.studio_unavailable);
         return;
       }
@@ -967,6 +984,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
             spacing: 16,
             children: [
               summary,
+              if (count != null) Text(l.onlineGallery_imageCount(count)),
               for (final entry in version.effective.fields.asMap().entries)
                 Text(
                   '${scope(entry.key)} · ${side(entry.key)}\n${entry.value.isEmpty ? l.common_emptyValue : entry.value}',
@@ -1013,6 +1031,36 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
       }
       if (generate) {
         final sourceId = version.work.image.id;
+        if (project != null && !project.pending) {
+          try {
+            final plan = version.prepareGeneration(
+              pc,
+              project,
+              agent: false,
+              reviewed: boundWorkflow,
+              intent: GenerationIntent(count: count),
+            );
+            final receipt = await ref
+                .read(generationDispatchProvider)
+                .submit(
+                  [plan],
+                  agent: false,
+                  current: () =>
+                      mounted &&
+                      work == version.work &&
+                      doc == version.changes &&
+                      versionsStore.find(sourceId)?.token == project.token &&
+                      versionsStore.find(sourceId)?.revision ==
+                          project.revision,
+                );
+            if (mounted) showEnqueueFailureToast(context, receipt.result);
+          } on FormatException catch (error) {
+            if (mounted) AppToast.warning(context, conditionFeedback(l, error));
+          } catch (_) {
+            if (mounted) showEnqueueErrorToast(context);
+          }
+          return;
+        }
         final outcome = await version.submit(
           ProviderScope.containerOf(context, listen: false),
           boundWorkflow: boundWorkflow!,
@@ -1616,6 +1664,15 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
       children: [
         Expanded(child: hero(double.infinity, colors)),
         if (!_agentMode) versionActions(),
+        if (ref.watch(queueExecutionNotifierProvider.exists))
+          GenerationTaskProgress(
+            onOpen: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (page) =>
+                    QueueManagementPage(onClose: () => Navigator.pop(page)),
+              ),
+            ),
+          ),
       ],
     ),
     manual: Material(
@@ -1698,7 +1755,12 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         : retrieving && pc.canCancel
         ? pc.cancel
         : null;
-    final ready = !active && version.available(pc);
+    final schedulable = versionsStore.find(work.image.id)?.pending == false;
+    final ready =
+        !saving &&
+        !generatingVersion &&
+        task == null &&
+        version.available(pc, allowWaiting: schedulable);
     final savingDraft = task == null && (saving || writing != null);
     final otherTaskActive = !active && pc.busy;
     final noModelRecord =
@@ -1745,14 +1807,22 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
           CreationActionRow(
             parameters: canvasParameters(version),
             onChanged: editCanvasParameters(version),
-            busy: active || recoveryPending,
+            requestedCount: _countFor(version),
+            onCount: !schedulable
+                ? null
+                : (n) => setState(
+                    () => _quantity = n == null
+                        ? null
+                        : (work.image.id, version.modelId, n),
+                  ),
+            busy: (active && !ready) || recoveryPending,
             child: recoveryPending
                 ? const LocalCanvasRecoveryActions(compact: true)
                 : GenerationActionButton(
                     key: const ValueKey('studio-generate'),
                     onGenerate: ready ? () => save(generate: true) : null,
                     onCancel: cancel,
-                    busy: active,
+                    busy: active && !ready,
                     compact: true,
                   ),
           ),

@@ -80,7 +80,7 @@ void main() {
       final input = scoped.read(generationParamsNotifierProvider.notifier);
       input.updatePrompt('manual canvas');
       final operations = scoped.read(canvasModelOperationsProvider);
-      final prepared = await operations.prepareCanvasForQueue();
+      final prepared = await operations.prepareCanvasRequest();
       final prompts =
           scoped.read(canvasPromptProvider.notifier) as _QueueRandomPrompt;
       expect(prompts.draws, 1);
@@ -97,7 +97,7 @@ void main() {
         'random draw 1',
       );
       expect(prompts.draws, 1);
-      final another = await operations.prepareCanvasForQueue();
+      final another = await operations.prepareCanvasRequest();
       expect(another.request.inputs['prompt'], 'random draw 2');
       expect(prepared.request.inputs['prompt'], 'random draw 1');
     });
@@ -404,7 +404,7 @@ void main() {
       );
       expect(saved.applied, isTrue);
       expect(operations.beginEdit().activeLoraCount, 1);
-      final frozen = await operations.prepareCanvasForQueue();
+      final frozen = await operations.prepareCanvasRequest();
       expect(frozen.request.conditions.loras.map((item) => item.id), [
         'outline',
       ]);
@@ -552,7 +552,14 @@ void main() {
       expect(retry.operation, 'txt2img');
       expect(retry.input.prompt, 'new canvas prompt');
       expect(retry.input.sourceImage, same(source));
-      await operations.submitCanvas(baseline: retry, current: () => true);
+      final manual = await operations.prepareCanvasRequest(reviewed: retry);
+      await pc.submitPrepared(
+        pc.prepareGeneration(
+          manual.request,
+          workflow: manual.workflow,
+          source: GenerationSource.canvas,
+        ),
+      );
       final queued =
           pc.prepareQueuedCanvas(retry.flow, retry.input)['computer'] as Map;
       expect(queued.containsKey('workflow'), isFalse);
@@ -677,14 +684,15 @@ void main() {
         expect(edited.original!.model.id, 'fixture-special:txt2img');
         expect(edited.original!.model.description, description);
         expect(edited.original!.parameters.values['agent_style'], 7);
-        final manualResult = await operations.submitCanvas(
-          baseline: edited,
-          current: () => true,
-        );
-        expect(manualResult, isA<GenerationRejected>());
-        expect(
-          (manualResult as GenerationRejected).errorCode,
-          contains('agent_style'),
+        await expectLater(
+          operations.prepareCanvasRequest(reviewed: edited),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              contains('agent_style'),
+            ),
+          ),
         );
         expect(
           () => pc.prepareQueuedCanvas(edited.flow, edited.input),

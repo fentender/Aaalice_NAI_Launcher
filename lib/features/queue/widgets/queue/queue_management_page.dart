@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:nai_launcher/core/utils/app_logger.dart';
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
@@ -11,14 +10,11 @@ import '../../../../design_system/components/themed_button.dart';
 import '../../../../design_system/layouts/adaptive_presenter.dart';
 import '../../../../design_system/layouts/interaction_policy.dart';
 import '../../../../design_system/layouts/window_size_class.dart';
-import '../../../generation/providers/image_generation_provider.dart';
 import '../../providers/queue_execution_provider.dart';
 import '../../providers/replication_queue_provider.dart';
-import '../../../../design_system/feedback/app_toast.dart';
 import '../../../../design_system/feedback/app_state_view.dart';
 import '../../../../shared/utils/single_line_text_width.dart';
 import '../../../../design_system/components/themed_confirm_dialog.dart';
-import 'enqueue_result_toast.dart';
 import 'execution_stats_panel.dart';
 import 'task_list_item.dart';
 import 'task_edit_dialog.dart';
@@ -57,9 +53,6 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
     final theme = Theme.of(context);
     final queueState = ref.watch(replicationQueueNotifierProvider);
     final executionState = ref.watch(queueExecutionNotifierProvider);
-    final currentPrompt = ref.watch(
-      generationParamsNotifierProvider.select((params) => params.prompt),
-    );
     final tabHeight = (MediaQuery.textScalerOf(context).scale(14) * 1.5 + 16)
         .clamp(48.0, double.infinity)
         .toDouble();
@@ -92,7 +85,8 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
               },
               isHighlighted: executionState.isPaused,
             ),
-          if (!queueState.isEmpty || queueState.failedTasks.isNotEmpty)
+          if (queueState.selectableTasks.isNotEmpty ||
+              executionState.holdsPending(queueState))
             _buildActionButton(
               icon: Icons.delete_sweep_rounded,
               tooltip: l10n.queue_clearQueue,
@@ -127,12 +121,6 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
                 child: SingleChildScrollView(
                   child: ExecutionStatsPanel(
                     onQueueStarted: widget.onQueueStarted,
-                    onAddCurrentTask:
-                        currentPrompt.trim().isEmpty ||
-                            queueState.isFull ||
-                            queueState.queueUnreadable
-                        ? null
-                        : _addCurrentTask,
                   ),
                 ),
               ),
@@ -563,47 +551,16 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
             itemCount: queueState.failedTasks.length,
             itemBuilder: (context, index) {
               final task = queueState.failedTasks[index];
-              return FailedTaskListItem(task: task);
+              return FailedTaskListItem(
+                task: task,
+                onRetry: () => ref
+                    .read(queueExecutionNotifierProvider.notifier)
+                    .retryGeneration(task.id),
+              );
             },
           ),
         ),
       ],
-    );
-  }
-
-  Future<void> _addCurrentTask() async {
-    final prompt = ref.read(generationParamsNotifierProvider).prompt.trim();
-    if (prompt.isEmpty) {
-      AppToast.warning(context, context.l10n.generation_pleaseInputPrompt);
-      return;
-    }
-
-    final EnqueueResult result;
-    try {
-      result = await ref
-          .read(replicationQueueNotifierProvider.notifier)
-          .addCurrentCanvas();
-    } on FormatException catch (error) {
-      if (mounted) showEnqueuePreparationToast(context, error);
-      return;
-    } catch (error, stackTrace) {
-      AppLogger.e(
-        'Failed to add the current prompt to the queue',
-        '${error.runtimeType}',
-        stackTrace,
-        'Queue',
-      );
-      if (mounted) showEnqueueErrorToast(context);
-      return;
-    }
-    if (!mounted) return;
-    if (result.queuedTaskIds.isNotEmpty || result.startedTaskIds.isNotEmpty) {
-      _tabController.animateTo(0);
-    }
-    showEnqueueResultToast(
-      context,
-      result,
-      successMessage: context.l10n.queue_taskAdded,
     );
   }
 
@@ -627,7 +584,7 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
     final l10n = context.l10n;
     final confirmed = await ThemedConfirmDialog.show(
       context: context,
-      title: l10n.queue_confirmClear,
+      title: l10n.queue_clearQueue,
       content: l10n.queue_clearQueueConfirm,
       confirmText: l10n.common_confirm,
       cancelText: l10n.common_cancel,
@@ -636,7 +593,7 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
     );
 
     if (confirmed && mounted) {
-      await ref.read(queueExecutionNotifierProvider.notifier).clearQueue();
+      await ref.read(queueExecutionNotifierProvider.notifier).cancelPending();
     }
   }
 

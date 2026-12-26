@@ -90,7 +90,11 @@ void main() {
           if (generating) {
             expect(tester.getRect(submit), idleRects[spare]);
             expect(
-              find.descendant(of: submit, matching: find.text('取消')),
+              find.descendant(of: submit, matching: find.byTooltip('取消生成')),
+              findsOneWidget,
+            );
+            expect(
+              find.descendant(of: submit, matching: find.text('生成')),
               findsOneWidget,
             );
             expect(

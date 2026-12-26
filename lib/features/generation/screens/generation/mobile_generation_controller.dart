@@ -340,9 +340,6 @@ class MobileGenerationController extends ChangeNotifier
     );
   }
 
-  Future<void> addCurrentPromptToQueue(BuildContext context) =>
-      enqueueComputerGeneration(context, ref);
-
   @override
   void dispose() {
     _promptMaximizeSubscription.close();

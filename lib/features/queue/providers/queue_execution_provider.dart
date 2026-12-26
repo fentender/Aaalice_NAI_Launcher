@@ -6,6 +6,8 @@ import 'package:hive_ce/hive.dart' show HiveError;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../infrastructure/gateway/local_composition.dart';
+import '../../../infrastructure/gateway/local_image_api.dart'
+    show LocalImageOrigin;
 import '../../../infrastructure/platform/platform_capabilities.dart';
 import '../storage/queue_state_storage.dart';
 import '../storage/replication_queue_blob_store.dart';
@@ -30,7 +32,7 @@ enum QueueExecutionStatus {
   /// 空闲，等待用户触发
   idle,
 
-  /// 已填充提示词，等待用户点击生成
+  /// 快照就绪，等待电脑空闲
   ready,
 
   /// 正在执行
@@ -140,6 +142,14 @@ class QueueExecutionState {
   bool get isIdle => status == QueueExecutionStatus.idle;
   bool get isCompleted => status == QueueExecutionStatus.completed;
 
+  bool holdsPending(ReplicationQueueState queue) =>
+      (isReady || isPaused) &&
+      queue.tasks.any(
+        (task) =>
+            task.id == currentTaskId &&
+            task.status == ReplicationTaskStatus.pending,
+      );
+
   /// 获取进度百分比 (0.0 - 1.0)
   double get progress {
     if (totalTasksInSession <= 0) return 0.0;
@@ -181,7 +191,7 @@ class QueueSettings {
 /// 队列执行引擎 Provider
 ///
 /// 管理复刻队列的自动执行，包括：
-/// - 填充提示词到主界面
+/// - 按提交时冻结的输入执行，不修改编辑器
 /// - 按本次生成的执行结果结算
 /// - 自动处理下一项
 /// - 失败任务的手动重试
@@ -342,8 +352,8 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       if (blocked != null) return blocked;
     }
 
-    // 显式恢复确认的是当前队列，不延用先前的一批授权。
-    _approvedBatch = null;
+    // 显式恢复确认的是此刻的任务，不包括日后仅保存的意图。
+    _approvedBatch = Set<ReplicationTask>.identity()..addAll(tasks);
     if (ownsComputerJob) {
       state = state.copyWith(
         status: QueueExecutionStatus.running,
@@ -357,21 +367,48 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       _processNextTask();
     } else {
       state = state.copyWith(status: QueueExecutionStatus.ready);
-      _fillPrompt(firstTask);
     }
     await _saveToStorage();
     if (state.isReady) _triggerAutoGenerate();
     return QueueStartResult.started;
   }
 
+  /// 只接续已完整持久化的生成意图。就绪状态由电脑空闲监听唤醒，
+  /// 不通过再次启动或恢复来抢占已有任务。
+  bool scheduleGeneration(List<ReplicationTask> saved) {
+    final queue = ref.read(replicationQueueNotifierProvider);
+    if (saved.isEmpty ||
+        state.isPaused ||
+        state.stopNotice != null ||
+        _queueStorageUnreadable ||
+        !saved.every((item) => queue.tasks.any((t) => identical(t, item)))) {
+      return false;
+    }
+    if (state.isRunning || state.isReady) {
+      _approvedBatch?.addAll(saved);
+      state = state.copyWith(
+        totalTasksInSession: state.totalTasksInSession + saved.length,
+      );
+      return queue.tasks
+          .skipWhile((t) => t.id == state.currentTaskId)
+          .takeWhile((t) => _approvedBatch?.contains(t) != false)
+          .any((t) => identical(t, saved.first));
+    }
+    if (queue.executionLockedTaskId != null ||
+        !identical(queue.tasks.first, saved.first)) {
+      return false;
+    }
+    _approvedBatch = Set<ReplicationTask>.identity()..addAll(saved);
+    prepareNextTask();
+    _triggerAutoGenerate();
+    return state.isReady || state.isRunning;
+  }
+
   /// 从任意页面启动队列。
-  Future<QueueStartResult> startQueue({
-    bool Function()? stillConfirmed,
-    bool currentBatchOnly = false,
-  }) async {
+  Future<QueueStartResult> startQueue({bool Function()? stillConfirmed}) async {
     if (_queueStorageUnreadable) return QueueStartResult.recoveryPending;
     if (state.isPaused) return QueueStartResult.notIdle;
-    if (state.isRunning) return QueueStartResult.busy;
+    if (state.isRunning || state.isReady) return QueueStartResult.busy;
     final queued = ref.read(replicationQueueNotifierProvider).tasks.firstOrNull;
     if (queued == null) return QueueStartResult.empty;
     if (queuedComputerSnapshot(queued.generationSnapshot) == null) {
@@ -380,7 +417,9 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     final computer = ref.read(localGenerationProvider);
     if (!computer.connected && !computer.busy) {
       await computer.restore();
-      if (_isDisposed || state.isRunning) return QueueStartResult.busy;
+      if (_isDisposed || state.isRunning || state.isReady) {
+        return QueueStartResult.busy;
+      }
       if (state.isPaused) return QueueStartResult.notIdle;
     }
     if (stillConfirmed?.call() == false) return QueueStartResult.queueChanged;
@@ -395,10 +434,8 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     final blocked = _checkComputer(snapshot, computer);
     if (blocked != null) return blocked;
 
-    _approvedBatch = currentBatchOnly
-        ? (Set<ReplicationTask>.identity()
-            ..addAll(ref.read(replicationQueueNotifierProvider).tasks))
-        : null;
+    _approvedBatch = Set<ReplicationTask>.identity()
+      ..addAll(ref.read(replicationQueueNotifierProvider).tasks);
     prepareNextTask();
     _triggerAutoGenerate();
     return QueueStartResult.started;
@@ -418,7 +455,7 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     return null;
   }
 
-  /// 准备执行队列（填充第一项提示词）
+  /// 准备执行队列并锁定首项
   ///
   /// 当用户进入主界面且队列非空时调用
   void prepareNextTask() {
@@ -454,23 +491,8 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       clearStopNotice: true,
     );
 
-    // 填充提示词（此时状态已是 ready，prompt_input 不会同步）
-    _fillPrompt(nextTask);
-
     // 注意：这里不更新任务状态，任务保持 pending 状态
     // 提交前才将任务持久化为 running。
-  }
-
-  /// 填充提示词到主界面
-  void _fillPrompt(ReplicationTask task) {
-    // 连续创作使用获批快照，不把旧提示词反复写回用户正在调整的画板。
-    if (_approvedBatch != null) return;
-    // 队列任务只回填用户基础提示词；固定词、质量词和 UC 预设仍由生成链路统一组装。
-    final paramsNotifier = ref.read(generationParamsNotifierProvider.notifier);
-    paramsNotifier.updatePrompt(task.prompt);
-    if (task.applyNegativePrompt) {
-      paramsNotifier.updateNegativePrompt(task.negativePrompt);
-    }
   }
 
   /// 触发队列当前任务生成。
@@ -513,7 +535,9 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     }
     if (computer.hasJob || !_canGenerateReadyTask()) return;
     final blobs = ref.read(replicationQueueBlobStoreProvider);
-    await computer.restore();
+    if (!computer.connected || computer.restoringConnection) {
+      await computer.restore();
+    }
     if (_isDisposed ||
         !identical(_currentQueueTask(), task) ||
         !_canGenerateReadyTask()) {
@@ -561,7 +585,12 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       final prepared = computer.prepareGeneration(
         request,
         workflow: workflow,
-        source: GenerationSource.queue,
+        source: snapshot['origin'] == null
+            ? GenerationSource.queue
+            : GenerationSource.artwork,
+        origin: snapshot['origin'] is Map
+            ? LocalImageOrigin.fromJson(snapshot['origin'] as Map)
+            : null,
       );
       if (!await _startExecution(task.id)) return;
       if (computer.busy || computer.hasJob) {
@@ -571,6 +600,7 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       final outcome = await computer.submitPrepared(
         prepared,
         owner: task.id,
+        agent: snapshot['agent'] == true,
         settle: _settleComputerTask,
         statusRetry: ref.read(queueStatusRetrySettingsProvider),
         stillCurrent: () =>
@@ -624,7 +654,13 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       }
     }
     if (forget) {
-      await computer.forget(settle: _settleComputerTask);
+      // 放弃本地收取并不代表电脑已确认取消；保留在失败池，不自动重发。
+      await computer.forget(
+        settle: (id, _) => _settleComputerTask(
+          id,
+          const GenerationRunFailed('已放弃收取，请先核对电脑端结果再决定是否重试'),
+        ),
+      );
       return;
     }
     await computer.resume(
@@ -641,6 +677,9 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     GenerationOutcome outcome,
   ) async {
     final completed = outcome is GenerationRunCompleted;
+    final cancelled =
+        outcome is GenerationRunCancelled ||
+        outcome is GenerationCancelledBeforeStart;
     final error = switch (outcome) {
       GenerationRunFailed(:final errorMessage) => errorMessage,
       GenerationRejected(:final errorCode) => errorCode,
@@ -659,6 +698,8 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     if (state.currentTaskId != taskId) {
       if (completed) {
         await queue.markCompleted(taskId);
+      } else if (cancelled) {
+        await queue.markCancelled(taskId);
       } else {
         await queue.moveToFailedPool(taskId, errorMessage: error);
       }
@@ -667,8 +708,8 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       }
       return;
     }
-    if (completed) {
-      await _completeTask(taskId, _executionRevision);
+    if (completed || cancelled) {
+      await _completeTask(taskId, _executionRevision, cancelled: cancelled);
     } else {
       await _handleFailedTask(
         revision: _executionRevision,
@@ -779,6 +820,17 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     state = state.copyWith(clearStopNotice: true);
   }
 
+  /// 不撤销已经发给电脑的任务，也不丢失执行或恢复关联。
+  Future<void> cancelPending() async {
+    if (state.holdsPending(ref.read(replicationQueueNotifierProvider)) ||
+        (state.isPaused && state.currentTaskId == null)) {
+      await stopExecution();
+    }
+    if (!_isDisposed) {
+      await ref.read(replicationQueueNotifierProvider.notifier).cancelPending();
+    }
+  }
+
   /// 原子停止执行状态后再清空待处理任务，避免运行中的回调复活旧队列。
   Future<void> clearQueue() async {
     await stopExecution();
@@ -838,10 +890,15 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     });
   }
 
-  Future<void> _completeTask(String currentTaskId, int revision) async {
-    final completed = await ref
-        .read(replicationQueueNotifierProvider.notifier)
-        .markCompleted(currentTaskId);
+  Future<void> _completeTask(
+    String currentTaskId,
+    int revision, {
+    required bool cancelled,
+  }) async {
+    final queue = ref.read(replicationQueueNotifierProvider.notifier);
+    final completed = cancelled
+        ? await queue.markCancelled(currentTaskId)
+        : await queue.markCompleted(currentTaskId);
     if (_isDisposed || revision != _executionRevision) return;
     if (!completed) {
       AppLogger.e(
@@ -855,7 +912,8 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
     }
 
     state = state.copyWith(
-      completedCount: state.completedCount + 1,
+      completedCount: state.completedCount + (cancelled ? 0 : 1),
+      skippedCount: state.skippedCount + (cancelled ? 1 : 0),
       retryCount: 0,
       clearCurrentTaskId: state.isPaused,
     );
@@ -969,9 +1027,7 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       return;
     }
 
-    // 先更新状态为 ready
-    // 重要：必须在 _fillPrompt 之前更新状态，
-    // 这样 prompt_input 才能检测到队列正在执行，从而跳过同步
+    // 只切换执行关联，编辑器继续持有自己的草稿。
     final nextTask = queueState.tasks.first;
     state = state.copyWith(
       status: QueueExecutionStatus.ready,
@@ -979,11 +1035,19 @@ class QueueExecutionNotifier extends _$QueueExecutionNotifier {
       retryCount: 0,
     );
 
-    // 填充下一个任务的提示词（此时状态已是 ready）
-    _fillPrompt(nextTask);
-
     // 提交前才将任务持久化为 running。
     _triggerAutoGenerate();
+  }
+
+  /// 详情中的重试只允许被选中的原任务接续，外部工具的重新入队语义不变。
+  Future<void> retryGeneration(String id) async {
+    if (!await retryFailedTask(id) || _isDisposed) return;
+    final task = ref
+        .read(replicationQueueNotifierProvider)
+        .tasks
+        .where((t) => t.id == id)
+        .firstOrNull;
+    if (task != null) scheduleGeneration([task]);
   }
 
   /// 手动重试指定的失败任务

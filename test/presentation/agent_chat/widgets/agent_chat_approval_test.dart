@@ -326,6 +326,44 @@ void main() {
     );
   });
 
+  testWidgets('独立方案审批区分总张数、实际分批与只保存', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 360));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      app(
+        width: 320,
+        textScaler: const TextScaler.linear(3),
+        child: AgentChatApprovalCard(
+          request: const AgentToolApprovalRequest(
+            toolCallId: 'plans',
+            toolName: 'submit_generation_target',
+            hasPreparedArguments: true,
+            args: {
+              'image_count': 11,
+              'task_count': 4,
+              'batches': [4, 4, 2, 1],
+              'defer': true,
+            },
+          ),
+          onResolve: (_) {},
+        ),
+      ),
+    );
+    final l = AppLocalizations.of(
+      tester.element(find.byType(AgentChatApprovalCard)),
+    )!;
+    expect(
+      find.text(
+        '${l.onlineGallery_imageCount(11)} · 4 + 4 + 2 + 1 · ${l.generation_defer}',
+      ),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.text(l.agentChat_approvalAllow));
+    await tester.pumpAndSettle();
+    expect(find.text(l.agentChat_approvalAllow).hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('多张入队审批折叠时仍显示任务数和总张数', (tester) async {
     for (final width in [320.0, 600.0, 840.0, 1180.0, 1600.0]) {
       await tester.binding.setSurfaceSize(Size(width, 360));

@@ -9,7 +9,6 @@ import '../../features/generation/screens/generation/widgets/local_generation_pa
 import '../../design_system/layouts/adaptive_presenter.dart';
 import '../../features/agent/agent_chat/providers/agent_chat_notifier.dart';
 import '../../features/agent/agent_chat/widgets/workspace_assistant.dart';
-import '../../features/queue/providers/replication_queue_provider.dart';
 import '../../features/settings/providers/theme_provider.dart';
 import '../../features/settings/providers/update_provider.dart';
 import '../../mobile/presentation/services/mobile_image_metadata_importer.dart';
@@ -29,7 +28,6 @@ Future<void> showMobileMorePanel({
       onImportImageMetadata ??
       ((context, ref) =>
           MobileImageMetadataImporter.shared.run(context: context, ref: ref));
-  final queueCount = ref.read(replicationQueueNotifierProvider).count;
   final hasUpdate = ref.read(updateStateProvider).hasNewVersion;
   final activePanel = ref.read(shellPanelProvider);
   final agentRunning =
@@ -92,16 +90,6 @@ Future<void> showMobileMorePanel({
               }),
             ),
             _MobileMoreDestination(
-              key: const ValueKey('mobile-more-queue'),
-              icon: Icons.playlist_play_rounded,
-              label: panelContext.l10n.queue_management,
-              selected: activePanel == ShellPanel.queue,
-              badgeCount: queueCount,
-              onTap: () => afterPanel(panelContext, () {
-                ref.read(shellPanelProvider.notifier).open(ShellPanel.queue);
-              }),
-            ),
-            _MobileMoreDestination(
               key: const ValueKey('mobile-more-read-image-metadata'),
               icon: Icons.document_scanner_outlined,
               label: panelContext.l10n.metadataImport_readImageMetadata,
@@ -160,7 +148,6 @@ class _MobileMoreDestination extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.badgeCount = 0,
     this.showBadge = false,
     this.selected = false,
     this.showChevron = true,
@@ -169,22 +156,17 @@ class _MobileMoreDestination extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final int badgeCount;
   final bool showBadge;
   final bool selected;
   final bool showChevron;
 
   @override
   Widget build(BuildContext context) {
-    final hasCount = badgeCount > 0;
     final largeText = MediaQuery.textScalerOf(context).scale(14) > 18.2;
     return ListTile(
       minTileHeight: 56,
       leading: Badge(
-        isLabelVisible: hasCount || showBadge,
-        label: hasCount
-            ? Text(badgeCount > 99 ? '99+' : badgeCount.toString())
-            : null,
+        isLabelVisible: showBadge,
         smallSize: 7,
         child: Icon(icon),
       ),

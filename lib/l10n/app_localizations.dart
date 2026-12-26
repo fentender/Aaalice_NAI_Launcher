@@ -3971,12 +3971,6 @@ abstract class AppLocalizations {
   /// **'Cancel Generation'**
   String get generation_cancelGeneration;
 
-  /// No description provided for @generation_pleaseInputPrompt.
-  ///
-  /// In en, this message translates to:
-  /// **'Please enter prompt'**
-  String get generation_pleaseInputPrompt;
-
   /// No description provided for @generation_emptyPromptHint.
   ///
   /// In en, this message translates to:
@@ -15500,13 +15494,13 @@ abstract class AppLocalizations {
   /// No description provided for @queue_management.
   ///
   /// In en, this message translates to:
-  /// **'Queue Management'**
+  /// **'Generation tasks'**
   String get queue_management;
 
   /// No description provided for @queue_empty.
   ///
   /// In en, this message translates to:
-  /// **'Queue is empty'**
+  /// **'No generation tasks'**
   String get queue_empty;
 
   /// No description provided for @queue_storageReadFailed.
@@ -15556,6 +15550,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paused'**
   String get queue_paused;
+
+  /// No description provided for @generation_defer.
+  ///
+  /// In en, this message translates to:
+  /// **'Save tasks without starting'**
+  String get generation_defer;
 
   /// No description provided for @queue_idle.
   ///
@@ -15650,19 +15650,19 @@ abstract class AppLocalizations {
   /// No description provided for @queue_startExecution.
   ///
   /// In en, this message translates to:
-  /// **'Start Queue'**
+  /// **'Start generation'**
   String get queue_startExecution;
 
   /// No description provided for @queue_pauseExecution.
   ///
   /// In en, this message translates to:
-  /// **'Pause Queue'**
+  /// **'Pause upcoming tasks'**
   String get queue_pauseExecution;
 
   /// No description provided for @queue_resumeExecution.
   ///
   /// In en, this message translates to:
-  /// **'Resume Queue'**
+  /// **'Resume generation'**
   String get queue_resumeExecution;
 
   /// No description provided for @queue_generationBusy.
@@ -15674,20 +15674,14 @@ abstract class AppLocalizations {
   /// No description provided for @queue_clearQueue.
   ///
   /// In en, this message translates to:
-  /// **'Clear Queue'**
+  /// **'Cancel remaining tasks'**
   String get queue_clearQueue;
 
   /// No description provided for @queue_clearQueueConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Are you sure you want to clear all queue tasks? This action cannot be undone.'**
+  /// **'Cancel pending tasks? Tasks already submitted to the computer will continue.'**
   String get queue_clearQueueConfirm;
-
-  /// No description provided for @queue_confirmClear.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm Clear'**
-  String get queue_confirmClear;
 
   /// No description provided for @queue_retryCount.
   ///
@@ -15820,12 +15814,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add Current Task'**
   String get queue_addCurrentTask;
-
-  /// No description provided for @queue_taskAdded.
-  ///
-  /// In en, this message translates to:
-  /// **'Added to queue'**
-  String get queue_taskAdded;
 
   /// No description provided for @queue_imagesUnavailable.
   ///

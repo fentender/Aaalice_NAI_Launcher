@@ -117,7 +117,7 @@ void main() {
     );
   }
 
-  testWidgets('移动端可直接将当前参数加入队列', (tester) async {
+  testWidgets('移动端生成即冻结当前参数，无需手动启动', (tester) async {
     final storage = _MemoryLocalStorageService({
       StorageKeys.mobileGenerationGestureHintCompleted: true,
     });
@@ -191,7 +191,7 @@ void main() {
     );
     expect(computer['inputs'], containsPair('width', 832));
     expect(computer['inputs'], containsPair('height', 1216));
-    expect(find.text('已加入队列'), findsOneWidget);
+    expect(find.text('已加入队列'), findsNothing);
     expect(scope.read(replicationQueueNotifierProvider).tasks, [task]);
     expect(tester.takeException(), isNull);
 
@@ -241,7 +241,7 @@ void main() {
 
       final l10n = lookupAppLocalizations(const Locale('zh'));
       final expected = switch (fixture) {
-        EnqueueFixture.saved => l10n.queue_taskAdded,
+        EnqueueFixture.saved => '已加入队列',
         EnqueueFixture.full => l10n.onlineGallery_queueFullMax,
         EnqueueFixture.unexpected => l10n.queue_enqueueUnexpectedError,
         _ => enqueueFailureMessage(
@@ -249,7 +249,10 @@ void main() {
           fixture.resolve([ReplicationTask.create(prompt: 'test')]),
         )!,
       };
-      expect(find.text(expected), findsOneWidget);
+      expect(
+        find.text(expected),
+        fixture == EnqueueFixture.saved ? findsNothing : findsOneWidget,
+      );
       expect(find.textContaining('private'), findsNothing);
       expect(tester.takeException(), isNull);
 
@@ -422,9 +425,7 @@ class _ControllerHarnessState extends ConsumerState<_ControllerHarness> {
     return Scaffold(
       body: Center(
         child: ElevatedButton(
-          onPressed: widget.showQueueAction
-              ? () => _controller.addCurrentPromptToQueue(context)
-              : () => unawaited(_controller.generate(context)),
+          onPressed: () => unawaited(_controller.generate(context)),
           child: Text(
             widget.showQueueAction ? 'MOBILE_QUEUE' : 'MOBILE_GENERATE',
           ),
@@ -445,11 +446,13 @@ class _TestReplicationQueueNotifier extends ReplicationQueueNotifier {
   ReplicationQueueState build() => const ReplicationQueueState();
 
   @override
-  Future<EnqueueResult> enqueuePreparedCanvas(
-    PreparedQueueCanvas prepared, {
-    void Function(List<ReplicationTask>)? onAppending,
+  Future<EnqueueResult> addGeneration(
+    List<ReplicationTask> tasks, {
+    required void Function() validate,
+    required void Function(List<ReplicationTask>) onAppending,
   }) async {
-    final task = prepared.task;
+    validate();
+    final task = tasks.single;
     addCallCount++;
     addedTask = task;
     if (resultFor case final resultFor?) return resultFor(task);

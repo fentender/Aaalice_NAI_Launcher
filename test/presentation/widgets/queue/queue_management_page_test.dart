@@ -13,6 +13,7 @@ import 'package:nai_launcher/features/queue/providers/queue_execution_provider.d
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:nai_launcher/design_system/layouts/adaptive_dialog_frame.dart';
 import 'package:nai_launcher/features/queue/widgets/queue/queue_management_page.dart';
+import 'package:nai_launcher/features/queue/widgets/queue/generation_progress.dart';
 import 'package:nai_launcher/features/queue/widgets/queue/task_edit_dialog.dart';
 import 'package:nai_launcher/features/queue/widgets/queue/task_list_item.dart';
 import 'package:nai_launcher/features/queue/widgets/queue/enqueue_result_toast.dart';
@@ -21,64 +22,53 @@ import '../../../helpers/enqueue_result_fixture.dart';
 
 void main() {
   for (final fixture in EnqueueFixture.values) {
-    for (final duplicate in [false, true]) {
-      testWidgets('${duplicate ? '复制对话框' : '队列页'}报告 ${fixture.name}', (
-        tester,
-      ) async {
-        final queue = ResultQueueNotifier(fixture);
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              replicationQueueNotifierProvider.overrideWith(() => queue),
-              queueExecutionNotifierProvider.overrideWith(
-                _IdleExecutionNotifier.new,
+    testWidgets('复制对话框报告 ${fixture.name}', (tester) async {
+      final queue = ResultQueueNotifier(fixture);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            replicationQueueNotifierProvider.overrideWith(() => queue),
+            queueExecutionNotifierProvider.overrideWith(
+              _IdleExecutionNotifier.new,
+            ),
+            generationParamsNotifierProvider.overrideWith(
+              _QueuePromptNotifier.new,
+            ),
+          ],
+          child: MaterialApp(
+            locale: const Locale('zh'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: Scaffold(
+              body: TaskEditDialog(
+                task: ReplicationTask.create(prompt: 'copy'),
               ),
-              generationParamsNotifierProvider.overrideWith(
-                _QueuePromptNotifier.new,
-              ),
-            ],
-            child: MaterialApp(
-              locale: const Locale('zh'),
-              supportedLocales: AppLocalizations.supportedLocales,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              home: duplicate
-                  ? Scaffold(
-                      body: TaskEditDialog(
-                        task: ReplicationTask.create(prompt: 'copy'),
-                      ),
-                    )
-                  : const QueueManagementPage(),
             ),
           ),
-        );
-        await tester.pumpAndSettle();
-        final action = find.byKey(
-          Key(duplicate ? 'task-edit-duplicate' : 'queue-add-current-task'),
-        );
-        await tester.ensureVisible(action);
-        await tester.tap(action);
-        await tester.pump();
-        final l10n = lookupAppLocalizations(const Locale('zh'));
-        final expected = switch (fixture) {
-          EnqueueFixture.saved =>
-            duplicate ? l10n.queue_taskDuplicated : l10n.queue_taskAdded,
-          EnqueueFixture.full =>
-            duplicate ? l10n.queue_queueFull : l10n.onlineGallery_queueFullMax,
-          EnqueueFixture.unexpected =>
-            duplicate
-                ? l10n.onlineGallery_actionFailed(l10n.queue_duplicateTask)
-                : l10n.queue_enqueueUnexpectedError,
-          _ => enqueueFailureMessage(
-            l10n,
-            fixture.resolve([ReplicationTask.create(prompt: 'test')]),
-          )!,
-        };
-        expect(find.text(expected), findsOneWidget);
-        expect(find.textContaining('private'), findsNothing);
-        expect(tester.takeException(), isNull);
-        await tester.pump(const Duration(seconds: 4));
-      });
-    }
+        ),
+      );
+      await tester.pumpAndSettle();
+      final action = find.byKey(const Key('task-edit-duplicate'));
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pump();
+      final l10n = lookupAppLocalizations(const Locale('zh'));
+      final expected = switch (fixture) {
+        EnqueueFixture.saved => l10n.queue_taskDuplicated,
+        EnqueueFixture.full => l10n.queue_queueFull,
+        EnqueueFixture.unexpected => l10n.onlineGallery_actionFailed(
+          l10n.queue_duplicateTask,
+        ),
+        _ => enqueueFailureMessage(
+          l10n,
+          fixture.resolve([ReplicationTask.create(prompt: 'test')]),
+        )!,
+      };
+      expect(find.text(expected), findsOneWidget);
+      expect(find.textContaining('private'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 4));
+    });
   }
 
   Widget buildApp({double textScale = 1}) {
@@ -105,6 +95,41 @@ void main() {
     );
   }
 
+  testWidgets('生成任务有请求才出现，点开详情后清空自动收起', (tester) async {
+    final queue = _TouchQueueNotifier();
+    var opened = false;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          replicationQueueNotifierProvider.overrideWith(() => queue),
+          queueExecutionNotifierProvider.overrideWith(
+            _IdleExecutionNotifier.new,
+          ),
+        ],
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: SizedBox(
+              width: 320,
+              child: GenerationTaskProgress(onOpen: () => opened = true),
+            ),
+          ),
+        ),
+      ),
+    );
+    final progress = find.byKey(const ValueKey('generation-progress'));
+    expect(find.textContaining('生成任务 · 等待中 · 0/1'), findsOneWidget);
+    await tester.tap(progress);
+    expect(opened, isTrue);
+    for (final id in queue.ids) {
+      await queue.remove(id);
+    }
+    await tester.pump();
+    expect(progress, findsNothing);
+  });
+
   testWidgets('空队列在软键盘压缩后的高度内不会溢出', (tester) async {
     await tester.binding.setSurfaceSize(const Size(460, 485));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -112,7 +137,7 @@ void main() {
     await tester.pumpWidget(buildApp());
     await tester.pump();
 
-    expect(find.text('队列为空'), findsOneWidget);
+    expect(find.text('暂无生成任务'), findsOneWidget);
     expect(find.byType(SingleChildScrollView), findsWidgets);
     expect(tester.takeException(), isNull);
   });
@@ -125,7 +150,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('执行进度'), findsOneWidget);
-    expect(find.byKey(const Key('queue-add-current-task')), findsOneWidget);
+    expect(find.byKey(const Key('queue-add-current-task')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -232,7 +257,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('touch-detail-prompt'), findsNothing);
-    expect(find.text('队列为空'), findsOneWidget);
+    expect(find.text('暂无生成任务'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -425,6 +450,7 @@ class _EmptyQueueNotifier extends ReplicationQueueNotifier {
 }
 
 class _TouchQueueNotifier extends ReplicationQueueNotifier {
+  List<String> get ids => state.tasks.map((t) => t.id).toList();
   @override
   ReplicationQueueState build() => ReplicationQueueState(
     tasks: [

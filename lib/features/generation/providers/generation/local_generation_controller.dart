@@ -174,11 +174,10 @@ class LocalGenerationController extends ChangeNotifier {
     LoraProfile profile,
     LoraSample sample, {
     required bool thumbnail,
-  }) => _catalogForLoraSample(profile, sample)?.loraSampleSync(
+  }) => _catalogForLoraSample(
     profile,
     sample,
-    thumbnail: thumbnail,
-  );
+  )?.loraSampleSync(profile, sample, thumbnail: thumbnail);
 
   Future<Uint8List> loraSample(
     LoraProfile profile,
@@ -188,7 +187,11 @@ class LocalGenerationController extends ChangeNotifier {
     final catalog = _catalogForLoraSample(profile, sample);
     if (catalog == null) throw StateError('LoRA 样例已更新');
     final pairing = _connection.target;
-    final bytes = await catalog.loraSample(profile, sample, thumbnail: thumbnail);
+    final bytes = await catalog.loraSample(
+      profile,
+      sample,
+      thumbnail: thumbnail,
+    );
     if (_connection.target != pairing ||
         _catalogForLoraSample(profile, sample) == null) {
       throw StateError('LoRA 样例已更新');
@@ -285,6 +288,10 @@ class LocalGenerationController extends ChangeNotifier {
   bool get _foregroundBlocked =>
       busy || hasJob || restoringConnection || _job.submittingAgent;
   bool get canPrepareForeground => connected && !_foregroundBlocked;
+
+  /// 已冻结的生成不占用编辑器；重新配对或等待恢复期间仍保护原目标。
+  bool get canEditCanvas =>
+      connected && !restoringConnection && (!hasJob || busy);
   Map<String, List<Object>> get results => _results;
   bool get hasJob => _job.pending;
   String? get creationTask => _job.origin?.project;
@@ -596,6 +603,14 @@ class LocalGenerationController extends ChangeNotifier {
     void ensureCurrent() {
       checkWorkflow(binding);
       if (stillCurrent?.call() == false) throw const FormatException('创作目标已变更');
+      if (prepared.origin case final origin? when owner != null) {
+        final store = _ref
+            .read(generationHistoryStorageServiceProvider)
+            .creations;
+        if (store.find(origin.id)?.token != origin.project) {
+          throw const FormatException('原作品已删除或替换');
+        }
+      }
     }
 
     prepared._claimed = true;

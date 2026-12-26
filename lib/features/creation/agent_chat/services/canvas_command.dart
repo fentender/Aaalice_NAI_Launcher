@@ -8,7 +8,9 @@ import '../../../prompt/domain/studio_draft.dart';
 import '../../../model_catalog/model_selection.dart';
 import '../../../model_catalog/model_recommendations.dart';
 import '../../../generation/providers/generation/preview_selection_provider.dart';
-import '../../../generation/providers/image_generation_provider.dart';
+import '../../../queue/application/generation_dispatch.dart';
+import '../../application/canvas_generation.dart';
+import 'generation_target.dart';
 import '../../../generation/providers/generation/lora_suggestions.dart';
 import '../../../agent/agent/agent_types.dart';
 import '../../application/canvas_model_operations.dart';
@@ -30,7 +32,7 @@ final class CanvasAgentCreationEdits {
   final bool Function() _current;
   final void Function() _capture;
   CanvasModelEdit get baseline => _baseline();
-  bool get current => _current() && baseline.computer.canPrepareForeground;
+  bool get current => _current() && baseline.computer.canEditCanvas;
 
   Future<CreationEditResult> changeLoras(
     List<LoraSelection> selections, {
@@ -147,7 +149,10 @@ CreationCommand? canvasCommand(
               ) ??
               const []
         : const [],
-    allowsCanvasEnqueue: onlyTools == null,
+    generationTarget: GenerationTarget(
+      container.read(generationDispatchProvider),
+      (intent) => operations.prepareVariant(edit, intent),
+    ),
     options: onlyTools == null ? options : null,
     recommend: recommend,
     instruction: instruction,
@@ -204,19 +209,6 @@ CreationCommand? canvasCommand(
         throw LockedTermsException(applied.violation!);
       }
       return capture();
-    },
-    generate: (signal) {
-      final task = GenerationTask();
-      return CreationCommand.run(
-        task,
-        signal,
-        () => operations.submitCanvas(
-          baseline: edit,
-          current: current,
-          task: task,
-          agent: true,
-        ),
-      );
     },
   );
   command = created;

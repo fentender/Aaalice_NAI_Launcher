@@ -303,6 +303,10 @@ class CanvasParameters extends ConsumerWidget {
       case _CanvasControl.action:
         return CreationActionRow(
           parameters: parameters,
+          requestedCount: pc.canvas.requestedCount(draft),
+          onCount: draft == null
+              ? null
+              : (value) => pc.canvas.setRequestedCount(draft, value),
           onChanged: change,
           busy: busy,
           quality: _QualityChoice(
@@ -346,6 +350,10 @@ class CanvasParameters extends ConsumerWidget {
           parameters: parameters,
           openPrecision: parameters == null ? null : openPrecision,
           previousSeed: previousSeed,
+          requestedCount: pc.canvas.requestedCount(draft),
+          onCount: draft == null
+              ? null
+              : (value) => pc.canvas.setRequestedCount(draft, value),
           sourceSize: (workflow.sourceImageWidth, workflow.sourceImageHeight),
           onChanged: change,
         );
@@ -505,11 +513,15 @@ class CreationControls extends StatelessWidget {
     required this.onChanged,
     this.previousSeed,
     this.canvas = false,
+    this.requestedCount,
+    this.onCount,
     this.sourceSize,
     this.prompt,
     this.reference,
     this.openPrecision,
   });
+  final int? requestedCount;
+  final ValueChanged<int?>? onCount;
   final CreationParameters? parameters;
   final bool canvas;
   final ValueChanged<CreationParameters> onChanged;
@@ -559,13 +571,14 @@ class CreationControls extends StatelessWidget {
       if (result != null && context.mounted) onChanged(result);
     }
 
-    final count = p.fields.containsKey('batch_size')
-        ? p.values['batch_size']
-        : null;
+    final count =
+        requestedCount ??
+        p.values['batch_size'] ??
+        (onCount == null ? null : 1);
     final mode = p.displayedMode;
     final counts = [
-      for (final n in [1, 2, 3, 4])
-        if (p.valid('batch_size', n)) n,
+      for (var n = 1; n <= (onCount == null ? 4 : 50); n++)
+        if (onCount != null || p.valid('batch_size', n)) n,
     ];
     return _ParameterStrip(
       canvas: canvas,
@@ -587,8 +600,19 @@ class CreationControls extends StatelessWidget {
               for (final n in {...counts, count}) n: '×$n',
             },
             locked: p.locks.contains('batch_size'),
-            onLongPress: () => onChanged(p.toggle('batch_size')),
-            changed: (n) => onChanged(p.change({'batch_size': n})),
+            onLongPress:
+                p.fields.containsKey('batch_size') && requestedCount == null
+                ? () => onChanged(p.toggle('batch_size'))
+                : null,
+            changed: (n) {
+              if (p.fields.containsKey('batch_size') &&
+                  p.valid('batch_size', n)) {
+                onCount?.call(null);
+                onChanged(p.change({'batch_size': n}));
+              } else {
+                onCount?.call(n);
+              }
+            },
           ),
         ?reference,
         precisionShortcut(

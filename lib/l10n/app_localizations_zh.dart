@@ -2023,9 +2023,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get generation_cancelGeneration => '取消生成';
 
   @override
-  String get generation_pleaseInputPrompt => '请输入提示词';
-
-  @override
   String get generation_emptyPromptHint => '输入提示词并点击生成';
 
   @override
@@ -8362,10 +8359,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tagLibrary_dragToMove => '拖拽移动，滚轮或双指缩放';
 
   @override
-  String get queue_management => '队列管理';
+  String get queue_management => '生成任务';
 
   @override
-  String get queue_empty => '队列为空';
+  String get queue_empty => '暂无生成任务';
 
   @override
   String get queue_storageReadFailed => '无法读取已保存的队列数据';
@@ -8390,6 +8387,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get queue_paused => '已暂停';
+
+  @override
+  String get generation_defer => '仅保存任务，不启动';
 
   @override
   String get queue_idle => '空闲';
@@ -8446,25 +8446,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get queue_resume => '继续';
 
   @override
-  String get queue_startExecution => '开始队列';
+  String get queue_startExecution => '开始生成';
 
   @override
-  String get queue_pauseExecution => '暂停队列';
+  String get queue_pauseExecution => '暂停后续生成';
 
   @override
-  String get queue_resumeExecution => '继续队列';
+  String get queue_resumeExecution => '继续生成';
 
   @override
   String get queue_generationBusy => '当前有其他生成任务正在执行，请稍后再开始队列';
 
   @override
-  String get queue_clearQueue => '清空队列';
+  String get queue_clearQueue => '取消剩余任务';
 
   @override
-  String get queue_clearQueueConfirm => '确定要清空所有队列任务吗？此操作不可撤销。';
-
-  @override
-  String get queue_confirmClear => '确认清空';
+  String get queue_clearQueueConfirm => '取消尚未开始的生成任务？已提交给电脑的任务不受影响。';
 
   @override
   String queue_retryCount(Object current, Object max) {
@@ -8533,9 +8530,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get queue_addCurrentTask => '加入当前任务';
-
-  @override
-  String get queue_taskAdded => '已加入队列';
 
   @override
   String get queue_imagesUnavailable => '队列图片暂时无法读取';
@@ -16424,9 +16418,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get generation_cancelGeneration => '取消生成';
 
   @override
-  String get generation_pleaseInputPrompt => '請輸入提示詞';
-
-  @override
   String get generation_emptyPromptHint => '輸入提示詞並點選生成';
 
   @override
@@ -22763,10 +22754,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get tagLibrary_dragToMove => '拖拽移動，滾輪或雙指縮放';
 
   @override
-  String get queue_management => '佇列管理';
+  String get queue_management => '生成任務';
 
   @override
-  String get queue_empty => '佇列為空';
+  String get queue_empty => '暫無生成任務';
 
   @override
   String get queue_storageReadFailed => '無法讀取已儲存的佇列資料';
@@ -22791,6 +22782,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get queue_paused => '已暫停';
+
+  @override
+  String get generation_defer => '僅儲存任務，不啟動';
 
   @override
   String get queue_idle => '空閒';
@@ -22847,25 +22841,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get queue_resume => '繼續';
 
   @override
-  String get queue_startExecution => '開始佇列';
+  String get queue_startExecution => '開始生成';
 
   @override
-  String get queue_pauseExecution => '暫停佇列';
+  String get queue_pauseExecution => '暫停後續生成';
 
   @override
-  String get queue_resumeExecution => '繼續佇列';
+  String get queue_resumeExecution => '繼續生成';
 
   @override
   String get queue_generationBusy => '目前有其他生成任務正在執行，請稍後再開始佇列';
 
   @override
-  String get queue_clearQueue => '清空佇列';
+  String get queue_clearQueue => '取消剩餘任務';
 
   @override
-  String get queue_clearQueueConfirm => '確定要清空所有佇列任務嗎？此操作不可撤銷。';
-
-  @override
-  String get queue_confirmClear => '確認清空';
+  String get queue_clearQueueConfirm => '取消尚未開始的生成任務？已提交給電腦的任務不受影響。';
 
   @override
   String queue_retryCount(Object current, Object max) {
@@ -22934,9 +22925,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get queue_addCurrentTask => '加入目前任務';
-
-  @override
-  String get queue_taskAdded => '已加入佇列';
 
   @override
   String get queue_imagesUnavailable => '佇列圖片暫時無法讀取';

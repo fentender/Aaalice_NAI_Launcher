@@ -15,6 +15,7 @@ class AgentToolPlan {
     required this.current,
     required this.execute,
     this.approvalArgs,
+    this.schedulesGeneration = false,
     this.fileTargets = const [],
     bool? requiresApproval,
   }) : requiresApproval = requiresApproval ?? approvalArgs != null,
@@ -32,6 +33,7 @@ class AgentToolPlan {
       execute = ((_, _) async => error),
       approvalArgs = null,
       requiresApproval = false,
+      schedulesGeneration = false,
       fileTargets = const [];
 
   static bool _unavailable() => false;
@@ -40,6 +42,7 @@ class AgentToolPlan {
   final AgentPlannedExecution execute;
   final Map<String, dynamic>? approvalArgs;
   final bool requiresApproval;
+  final bool schedulesGeneration;
   final List<String> fileTargets;
   final AgentToolResult? rejection;
 }

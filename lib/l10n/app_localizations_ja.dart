@@ -2040,9 +2040,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get generation_cancelGeneration => '生成のキャンセル';
 
   @override
-  String get generation_pleaseInputPrompt => 'プロンプトを入力してください';
-
-  @override
   String get generation_emptyPromptHint => 'プロンプトを入力し、「生成」をクリックします';
 
   @override
@@ -8486,10 +8483,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tagLibrary_dragToMove => 'ドラッグして移動、スクロールまたはピンチしてズームします';
 
   @override
-  String get queue_management => 'キュー管理';
+  String get queue_management => '生成タスク';
 
   @override
-  String get queue_empty => 'キューが空です';
+  String get queue_empty => '生成タスクはありません';
 
   @override
   String get queue_storageReadFailed => '保存済みのキューデータを読み込めませんでした';
@@ -8515,6 +8512,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get queue_paused => '一時停止しました';
+
+  @override
+  String get generation_defer => 'タスクを保存するだけで開始しない';
 
   @override
   String get queue_idle => 'アイドル状態';
@@ -8571,26 +8571,23 @@ class AppLocalizationsJa extends AppLocalizations {
   String get queue_resume => '再開';
 
   @override
-  String get queue_startExecution => 'キューを開始';
+  String get queue_startExecution => '生成を開始';
 
   @override
-  String get queue_pauseExecution => 'キューを一時停止';
+  String get queue_pauseExecution => '以降の生成を一時停止';
 
   @override
-  String get queue_resumeExecution => 'キューを再開';
+  String get queue_resumeExecution => '生成を再開';
 
   @override
   String get queue_generationBusy => '別の生成タスクが実行中です。完了後にキューを開始してください';
 
   @override
-  String get queue_clearQueue => 'キューをクリアします';
+  String get queue_clearQueue => '残りのタスクをキャンセル';
 
   @override
   String get queue_clearQueueConfirm =>
-      'すべてのキュー タスクをクリアしてもよろしいですか?この操作は元に戻すことができません。';
-
-  @override
-  String get queue_confirmClear => 'クリアの確認';
+      '未開始の生成タスクをキャンセルしますか？パソコンに送信済みのタスクは続行されます。';
 
   @override
   String queue_retryCount(Object current, Object max) {
@@ -8659,9 +8656,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get queue_addCurrentTask => '現在のタスクを追加';
-
-  @override
-  String get queue_taskAdded => 'キューに追加されました';
 
   @override
   String get queue_imagesUnavailable => 'キューの画像を現在読み込めません';

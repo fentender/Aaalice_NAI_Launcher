@@ -64,6 +64,9 @@ class LocalWorkflowRequest {
 }
 
 extension WorkflowRequestSource on LocalWorkflowRequest {
+  LocalWorkflowRequest withBatchSize(int size) =>
+      LocalWorkflowRequest._project(this, {...inputs, 'batch_size': size});
+
   /// 草稿包含手动参数的默认值。助手只能让网关补默认值，不能丢弃用户的改动。
   LocalWorkflowRequest forAgent(LocalImageModel model) {
     if (!_matchesModel(model)) throw const FormatException('生成请求与模型能力不匹配');
@@ -182,9 +185,7 @@ class WorkflowDraftStore {
     required String pairing,
     required Iterable<LocalImageModel> models,
   }) {
-    final byCapability = {
-      for (final model in models) _identity(model): model,
-    };
+    final byCapability = {for (final model in models) _identity(model): model};
     for (final entry in _drafts.entries) {
       final (owner, modelId, operation, _) = entry.key;
       if (owner != pairing) continue;

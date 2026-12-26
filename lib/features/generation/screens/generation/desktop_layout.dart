@@ -4,14 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../settings/shortcuts/default_shortcuts.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../infrastructure/platform/windowing/workspace_side_panel_contract.dart';
 import '../../../agent/agent_chat/providers/agent_chat_dock_provider.dart';
 import '../../providers/image_generation_provider.dart';
 import '../../providers/generation/preview_selection_provider.dart';
-import '../../../../desktop/presentation/providers/krita/krita_bridge_notifier.dart';
 import '../../../../shared/providers/layout_state_provider.dart';
 import '../../../prompt/providers/prompt_maximize_provider.dart';
 import '../../../../app/routing/app_routes.dart';
@@ -69,22 +67,11 @@ class _DesktopGenerationLayoutState
     AppLogger.d('Prompt area maximize toggled', 'DesktopLayout');
   }
 
-  bool get _isBusy {
-    final isKritaGenerating =
-        PlatformCapabilities.current.supportsKritaBridge &&
-        ref.read(kritaBridgeNotifierProvider).isBridgeGenerating;
-    // 提交后到开跑之间同样不能再次触发，否则快捷键会被静默吞掉。
-    return ref.read(imageGenerationNotifierProvider).isBusy ||
-        isKritaGenerating;
-  }
-
   /// 定义快捷键动作映射（使用 ShortcutIds 常量）
   Map<String, VoidCallback> _buildShortcuts() => <String, VoidCallback>{
     // 生成图像
     ShortcutIds.generateImage: () {
-      if (!_isBusy) {
-        unawaited(generateWithProtection(context, ref));
-      }
+      unawaited(generateWithProtection(context, ref));
     },
     // 取消生成
     ShortcutIds.cancelGeneration: () {
@@ -94,10 +81,6 @@ class _DesktopGenerationLayoutState
       } else if (ref.read(generationPreviewSelectionProvider) != null) {
         ref.read(generationPreviewSelectionProvider.notifier).clear();
       }
-    },
-    // 加入队列
-    ShortcutIds.addToQueue: () {
-      unawaited(enqueueComputerGeneration(context, ref));
     },
     // 随机提示词
     ShortcutIds.randomPrompt: () {

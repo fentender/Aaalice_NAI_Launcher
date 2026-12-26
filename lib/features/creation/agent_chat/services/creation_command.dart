@@ -12,6 +12,7 @@ import '../../../generation/providers/image_generation_provider.dart';
 import '../../../agent/agent_chat/services/defined_agent_tool.dart';
 import '../../../agent/agent_chat/services/toolbox_json.dart';
 import 'agent_parameter_edit.dart';
+import 'generation_target.dart';
 
 const _artworkTargetPrefix = 'artwork:';
 String artworkTarget(String id) => '$_artworkTargetPrefix$id';
@@ -41,7 +42,8 @@ class CreationCommand {
     required this.parameters,
     required this.apply,
     required this.editPrompt,
-    required this.generate,
+    this.generate,
+    this.generationTarget,
     this.selectModel,
     this.switchModel,
     this.prepareModelSwitch,
@@ -51,14 +53,13 @@ class CreationCommand {
     this.fixedOperation,
     this.promptTools,
     this.scopedInstructions,
-    this.allowsCanvasEnqueue = false,
     this.canvasTools = const [],
-  }) : references = List.unmodifiable(references);
+  }) : assert(generate != null || generationTarget != null),
+       references = List.unmodifiable(references);
 
   /// 专用操作面板只允许确认当前方案，不能改动其他画布参数。
   final String? fixedOperation;
   final String? scopedInstructions;
-  final bool allowsCanvasEnqueue;
   final List<AgentTool>? onlyTools;
   final List<AgentTool> canvasTools;
   final List<AgentTool> Function(bool Function() available)? promptTools;
@@ -79,7 +80,8 @@ class CreationCommand {
   )?
   prepareModelSwitch;
   final Future<ModelSwitchOutcome> Function(ModelSwitchRequest)? switchModel;
-  final Future<GenerationOutcome> Function(AbortSignal?) generate;
+  final Future<GenerationOutcome> Function(AbortSignal?)? generate;
+  final GenerationTarget? generationTarget;
   bool _submitted = false;
   bool _advice = false;
   bool _modelRejected = false;
@@ -121,18 +123,8 @@ class CreationCommand {
             }.contains(toolName)) {
           _editScopes = {toolName};
         }
-      case AgentEventToolExecutionEnd(
-            toolName: 'enqueue_current_canvas',
-            :final isError,
-            :final result,
-          )
-          when allowsCanvasEnqueue:
-        // 多张入队是本轮生成的替代操作；拒绝或结果不明时也不能改走直接生成。
-        // 单次明确入队仍允许用户要求的不同画布快照逐一入队。
-        final details = result.details;
-        if (isError || details is! Map || details['task_count'] != 1) {
-          _submitted = true;
-        }
+      case AgentEventToolExecutionEnd(toolName: 'submit_generation_target'):
+        _submitted = true;
       case AgentEventToolExecutionEnd(:final toolName, :final isError):
         if (isError) {
           _failedEdits.addAll(_editScopes);
@@ -187,7 +179,7 @@ class CreationCommand {
               'trying a model or asking for another variation requests the next image '
               'by default. No explicit generate keyword is needed. Apply requested edits '
               'first, then call submit_generation_target exactly once in this same turn '
-              'unless using the queue instead. If no edits are needed, submit directly. '
+              'without a separate start step. If no edits are needed, submit directly. '
               'Do not ask whether to start. The app handles permission and payment approval. '
               'Report only the actual result.',
           if (references.isNotEmpty)
@@ -201,21 +193,13 @@ class CreationCommand {
           if (promptTools != null)
             'Use get_creation_tags for current IDs, roles, presets and dictionary. For explicit tag edits use edit_creation_tags, never rewrite unrelated text. Check conflicts only on request. Use save_creation_preset or create_creation_library only when requested.',
           'For explicit edits use the relevant edit tool, update_generation_target or set_creation_prompt.',
-          'For N images check the final model after any switch. Prefer one native '
-              'batch_size=N if supported. Never send an unsupported batch_size.',
-          if (allowsCanvasEnqueue)
-            'For one image submit directly unless asked to queue. For N > 1 on a '
-                'single-image model (batch_size absent or limited to 1 and no '
-                'larger fixed batch in values), use '
-                'enqueue_current_canvas once with task_count=N even without the word '
-                'queue. For example 来四张 means task_count=4, not four tool calls. '
-                'Do not set an absent batch_size. Fixed seeds may repeat; '
-                'respect locks. For multiple tasks, request start_if_empty=true unless '
-                'the user only wants to queue (start_if_empty=false). The app handles '
-                'any required approval. Report started vs queued from status, never as finished. '
-                'Never resubmit after queueing, refusal or uncertain results.'
+          if (generationTarget != null)
+            'For N images of one design pass count=N to submit_generation_target. '
+                'For distinct designs use one call with plans, one object per design with its own complete positive/negative prompt, count (default 1) and optional model, mode, ratio, scalar values, LoRAs and existing reference indices. '
+                'All plans inherit the same target, not the previous plan. Never repeatedly edit the shared draft, set batch_size for quantity or call separate queue tools. '
+                'Only for an explicit request to queue without running set defer=true. Report scheduled or queued, not finished. Never resubmit after refusal or uncertainty.'
           else
-            'Never queue the shared canvas for this target. If the requested quantity '
+            'Prefer a supported native batch_size=N. Never queue the shared canvas for this target. If the requested quantity '
                 'is unsupported, explain the limit before generating.',
           'If an edit fails, fix it within the requested scope or report the blocker. '
               'If the user declines an edit, stop and report it. '
@@ -523,56 +507,85 @@ class CreationCommand {
     );
   }
 
-  AgentTool _submitTool() => DefinedAgentTool(
-    name: 'submit_generation_target',
-    label: 'Generate current selection',
-    description: fixedOperation != null
-        ? 'Run only the explicitly requested selected operation once.'
-        : 'Generate once for a new image, variation or actionable visual feedback. '
-              'Call in the same turn after requested edits succeed, or directly if none '
-              'are needed. The app handles approval. Never call for questions, advice, '
-              'draft-only edits or a request handled by the queue.',
-    parameters: toolboxObject(),
-    executionModeOverride: ToolExecutionMode.sequential,
-    executeWithControl: (_, args, signal, _) async {
-      if (!available) return stale;
-      if (submissionBlock case final reason?) {
-        return agentToolError('edit_not_applied', reason);
-      }
-      if (_modelRejected || fixedOperation == null && parameters() == null) {
-        return agentToolError(
-          'model',
-          'Select a compatible model before generating.',
+  AgentTool _submitTool() => generationTarget != null
+      ? DefinedAgentTool(
+          name: 'submit_generation_target',
+          label: 'Generate',
+          description:
+              'Submit once. Use count for identical settings or plans for distinct designs. Each plan independently inherits the current target. Scheduled is not finished.',
+          parameters: GenerationTarget.schema,
+          executionModeOverride: ToolExecutionMode.sequential,
+          plan: (_, args, signal) {
+            if (!available) return AgentToolPlan.rejectedResult(stale);
+            if (submissionBlock case final reason?) {
+              return AgentToolPlan.rejected('edit_not_applied', reason);
+            }
+            if (_modelRejected || parameters() == null) {
+              return AgentToolPlan.rejected(
+                'model',
+                'Select a compatible model first.',
+              );
+            }
+            return generationTarget!.plan(
+              args,
+              available: () => available && submissionBlock == null,
+              current: current,
+              claim: () => _submitted = true,
+            );
+          },
+        )
+      : DefinedAgentTool(
+          name: 'submit_generation_target',
+          label: 'Generate current selection',
+          description: fixedOperation != null
+              ? 'Run only the explicitly requested selected operation once.'
+              : 'Generate once for a new image, variation or actionable visual feedback. '
+                    'Call in the same turn after requested edits succeed, or directly if none '
+                    'are needed. The app handles approval. Never call for questions, advice, '
+                    'draft-only edits or a request handled by the queue.',
+          parameters: toolboxObject(),
+          executionModeOverride: ToolExecutionMode.sequential,
+          executeWithControl: (_, args, signal, _) async {
+            if (!available) return stale;
+            if (submissionBlock case final reason?) {
+              return agentToolError('edit_not_applied', reason);
+            }
+            if (_modelRejected ||
+                fixedOperation == null && parameters() == null) {
+              return agentToolError(
+                'model',
+                'Select a compatible model before generating.',
+              );
+            }
+            throwIfAborted(signal);
+            _submitted = true;
+            final outcome = await generate!(signal);
+            if (outcome is! GenerationRunCompleted) {
+              final (code, message) = switch (outcome) {
+                GenerationBusy() => (
+                  'generation_page_busy',
+                  'The computer is busy.',
+                ),
+                GenerationRejected(:final errorCode) => (
+                  'generation_failed',
+                  errorCode,
+                ),
+                GenerationRunFailed(:final errorMessage) => (
+                  'generation_failed',
+                  errorMessage,
+                ),
+                GenerationCancelledBeforeStart() || GenerationRunCancelled() =>
+                  ('generation_cancelled', 'Generation was cancelled.'),
+                _ => ('generation_interrupted', 'Generation did not complete.'),
+              };
+              return agentToolError(code, message);
+            }
+            return agentToolJsonResult({
+              'ok': true,
+              'images': outcome.images.map((e) => e.id).toList(),
+            });
+          },
         );
-      }
-      throwIfAborted(signal);
-      _submitted = true;
-      final outcome = await generate(signal);
-      if (outcome is! GenerationRunCompleted) {
-        final (code, message) = switch (outcome) {
-          GenerationBusy() => ('generation_page_busy', 'The computer is busy.'),
-          GenerationRejected(:final errorCode) => (
-            'generation_failed',
-            errorCode,
-          ),
-          GenerationRunFailed(:final errorMessage) => (
-            'generation_failed',
-            errorMessage,
-          ),
-          GenerationCancelledBeforeStart() || GenerationRunCancelled() => (
-            'generation_cancelled',
-            'Generation was cancelled.',
-          ),
-          _ => ('generation_interrupted', 'Generation did not complete.'),
-        };
-        return agentToolError(code, message);
-      }
-      return agentToolJsonResult({
-        'ok': true,
-        'images': outcome.images.map((e) => e.id).toList(),
-      });
-    },
-  );
 
   static Future<GenerationOutcome> run(
     GenerationTask task,

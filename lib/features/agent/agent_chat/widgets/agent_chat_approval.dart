@@ -139,6 +139,11 @@ class _AgentChatApprovalCardState extends State<AgentChatApprovalCard> {
       preparedReview: _preparedReview(sanitized),
       impact: [
         if (sanitized
+            case {'image_count': final int images, 'batches': final List sizes}
+            when request.hasPreparedArguments &&
+                request.toolName == 'submit_generation_target')
+          '${l10n.onlineGallery_imageCount(images)} · ${sizes.join(' + ')}${sanitized['defer'] == true ? ' · ${l10n.generation_defer}' : ''}',
+        if (sanitized
             case {'task_count': final int count, 'batch_size': final int batch}
             when request.hasPreparedArguments &&
                 request.toolName == 'enqueue_current_canvas' &&

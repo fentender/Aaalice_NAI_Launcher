@@ -2089,9 +2089,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get generation_cancelGeneration => 'Cancel Generation';
 
   @override
-  String get generation_pleaseInputPrompt => 'Please enter prompt';
-
-  @override
   String get generation_emptyPromptHint => 'Enter prompt and click generate';
 
   @override
@@ -8707,10 +8704,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagLibrary_dragToMove => 'Drag to move, scroll or pinch to zoom';
 
   @override
-  String get queue_management => 'Queue Management';
+  String get queue_management => 'Generation tasks';
 
   @override
-  String get queue_empty => 'Queue is empty';
+  String get queue_empty => 'No generation tasks';
 
   @override
   String get queue_storageReadFailed => 'Couldn’t read the saved queue data';
@@ -8736,6 +8733,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get queue_paused => 'Paused';
+
+  @override
+  String get generation_defer => 'Save tasks without starting';
 
   @override
   String get queue_idle => 'Idle';
@@ -8792,27 +8792,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get queue_resume => 'Resume';
 
   @override
-  String get queue_startExecution => 'Start Queue';
+  String get queue_startExecution => 'Start generation';
 
   @override
-  String get queue_pauseExecution => 'Pause Queue';
+  String get queue_pauseExecution => 'Pause upcoming tasks';
 
   @override
-  String get queue_resumeExecution => 'Resume Queue';
+  String get queue_resumeExecution => 'Resume generation';
 
   @override
   String get queue_generationBusy =>
       'Another generation task is running. Start the queue after it finishes';
 
   @override
-  String get queue_clearQueue => 'Clear Queue';
+  String get queue_clearQueue => 'Cancel remaining tasks';
 
   @override
   String get queue_clearQueueConfirm =>
-      'Are you sure you want to clear all queue tasks? This action cannot be undone.';
-
-  @override
-  String get queue_confirmClear => 'Confirm Clear';
+      'Cancel pending tasks? Tasks already submitted to the computer will continue.';
 
   @override
   String queue_retryCount(Object current, Object max) {
@@ -8881,9 +8878,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get queue_addCurrentTask => 'Add Current Task';
-
-  @override
-  String get queue_taskAdded => 'Added to queue';
 
   @override
   String get queue_imagesUnavailable =>

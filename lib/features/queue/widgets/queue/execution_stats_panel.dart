@@ -11,13 +11,8 @@ import 'queue_stop_notice_banner.dart';
 /// 执行统计面板 - 紧凑精致的现代设计
 class ExecutionStatsPanel extends ConsumerStatefulWidget {
   final VoidCallback? onQueueStarted;
-  final VoidCallback? onAddCurrentTask;
 
-  const ExecutionStatsPanel({
-    super.key,
-    this.onQueueStarted,
-    this.onAddCurrentTask,
-  });
+  const ExecutionStatsPanel({super.key, this.onQueueStarted});
 
   @override
   ConsumerState<ExecutionStatsPanel> createState() =>
@@ -235,41 +230,8 @@ class _ExecutionStatsPanelState extends ConsumerState<ExecutionStatsPanel>
               ),
 
               const SizedBox(height: 12),
-              if (needsStackedLayout)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildExecutionButton(context, executionState, queueState),
-                    const SizedBox(height: 8),
-                    FilledButton.tonalIcon(
-                      key: const Key('queue-add-current-task'),
-                      onPressed: widget.onAddCurrentTask,
-                      icon: const Icon(Icons.playlist_add_rounded, size: 19),
-                      label: Text(l10n.queue_addCurrentTask),
-                    ),
-                  ],
-                )
-              else
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildExecutionButton(
-                        context,
-                        executionState,
-                        queueState,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: FilledButton.tonalIcon(
-                        key: const Key('queue-add-current-task'),
-                        onPressed: widget.onAddCurrentTask,
-                        icon: const Icon(Icons.playlist_add_rounded, size: 19),
-                        label: Text(l10n.queue_addCurrentTask),
-                      ),
-                    ),
-                  ],
-                ),
+              if (!queueState.isEmpty)
+                _buildExecutionButton(context, executionState, queueState),
             ],
           ),
         );

@@ -152,6 +152,14 @@ abstract final class ReplicationTaskGenerationSnapshot {
         ...snapshot,
         'computer': {
           ...computer,
+          if (computer['origin'] case final Map origin)
+            'origin': {
+              ...origin,
+              if (prompt != null && computer['promptField'] is String)
+                'positive': prompt,
+              if (negativePrompt != null && computer['negativeField'] is String)
+                'negative': negativePrompt,
+            },
           'inputs': {
             ...computer['inputs'] as Map,
             if (computer['promptField'] case final String id

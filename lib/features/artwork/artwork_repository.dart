@@ -572,14 +572,19 @@ final class ArtworkVersion {
     return saved == null ? current : current.restore(saved);
   }
 
-  bool available(LocalGenerationController computer) =>
+  bool available(
+    LocalGenerationController computer, {
+    bool allowWaiting = false,
+  }) =>
       workflow != null &&
       (workflow!.selectionError == null ||
           !conditions.isEmpty &&
               workflow!.composition?.combinations.isNotEmpty == true) &&
       (progress?.references.length ?? 0) <= 1 &&
       computer.canvas.conditionConflict(workflow, conditions) == null &&
-      computer.canPrepareForeground &&
+      (allowWaiting
+          ? computer.connected && !computer.restoringConnection
+          : computer.canPrepareForeground) &&
       currentDefinition(computer);
 
   bool currentDefinition(LocalGenerationController computer) {
@@ -616,7 +621,7 @@ final class ArtworkVersion {
       work,
       effective,
       targetWorkflow,
-      () => _request(agent: agent),
+      () => request(agent: agent),
       agent: agent,
       onTask: onTask,
       onSubmitted: onSubmitted,
@@ -627,12 +632,17 @@ final class ArtworkVersion {
     );
   }
 
-  LocalWorkflowRequest _request({required bool agent}) {
-    final draft = _computerDraft()..applyParameters(parameters!);
-    final actualConditions = conditions.loras
+  LocalWorkflowRequest request({
+    required bool agent,
+    CreationParameters? overrides,
+    LocalConditions? composition,
+  }) {
+    final draft = _computerDraft()..applyParameters(overrides ?? parameters!);
+    final selected = composition ?? conditions;
+    final actualConditions = selected.loras
         .map(LoraSelection.new)
         .withPublishedResources(workflow!.composition)
-        .forConditions(conditions);
+        .forConditions(selected);
     return draft.snapshot(
       {
         'prompt': effective.fields[0],

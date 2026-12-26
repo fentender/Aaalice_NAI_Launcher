@@ -72,6 +72,7 @@ void main() {
       ValueKey('mobile-more-precise-ref-library'),
       ValueKey('mobile-more-discord'),
       ValueKey('mobile-more-github'),
+      ValueKey('mobile-more-queue'),
     ]) {
       expect(find.byKey(removedKey), findsNothing, reason: '$removedKey');
     }
@@ -80,7 +81,6 @@ void main() {
       ValueKey('mobile-more-computer'),
       ValueKey('mobile-more-settings'),
       ValueKey('mobile-more-agent'),
-      ValueKey('mobile-more-queue'),
       ValueKey('mobile-more-read-image-metadata'),
       ValueKey('mobile-more-theme-toggle'),
     ]) {

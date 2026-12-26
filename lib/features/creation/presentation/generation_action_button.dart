@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../design_system/components/themed_button.dart';
 import '../../../shared/utils/localization_extension.dart';
 
-/// 生成和取消占用同一个主操作位置，页面各自决定能否生成或取消。
+/// 允许接续时在生成按钮旁独立提供取消，否则沿用专用操作的互斥状态。
 class GenerationActionButton extends StatelessWidget {
   const GenerationActionButton({
     super.key,
@@ -21,7 +21,8 @@ class GenerationActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final cancel = onCancel != null;
+    final alongside = onCancel != null && onGenerate != null && !busy;
+    final cancel = onCancel != null && !alongside;
     final waiting = busy && !cancel;
     final label = IndexedStack(
       index: cancel
@@ -32,12 +33,14 @@ class GenerationActionButton extends StatelessWidget {
       alignment: Alignment.center,
       children: [
         _ActionLabel(
+          alongside: alongside,
           icon: const Icon(Icons.auto_awesome, size: 18),
           text: count == null
               ? l.generation_generate
               : l.creation_generateCount(count!),
         ),
         _ActionLabel(
+          alongside: alongside,
           icon: waiting
               ? ExcludeSemantics(
                   child: SizedBox.square(
@@ -55,26 +58,48 @@ class GenerationActionButton extends StatelessWidget {
           text: l.generation_generating,
         ),
         _ActionLabel(
+          alongside: alongside,
           icon: const Icon(Icons.stop_circle_outlined, size: 18),
           text: l.common_cancel,
         ),
       ],
     );
     final button = ThemedButton(
-      onPressed: waiting ? null : onCancel ?? onGenerate,
+      onPressed: waiting
+          ? null
+          : cancel
+          ? onCancel
+          : onGenerate,
       style: cancel ? ThemedButtonStyle.destructive : ThemedButtonStyle.filled,
       compact: compact,
       label: label,
     );
-    return ConstrainedBox(
+    final primary = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
       child: button,
+    );
+    if (!alongside) return primary;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: primary),
+        IconButton(
+          tooltip: l.generation_cancelGeneration,
+          onPressed: onCancel,
+          icon: const Icon(Icons.stop_circle_outlined),
+        ),
+      ],
     );
   }
 }
 
 class _ActionLabel extends StatelessWidget {
-  const _ActionLabel({required this.icon, required this.text});
+  const _ActionLabel({
+    required this.icon,
+    required this.text,
+    required this.alongside,
+  });
+  final bool alongside;
 
   final Widget icon;
   final String text;
@@ -82,8 +107,8 @@ class _ActionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final label = constraints.hasBoundedHeight
-          // 固定高度的底栏内保持完整标签，把纵向空间留给画布。
+      final label = constraints.hasBoundedHeight || alongside
+          // 窄屏并列取消时也保留单行标签，避免底栏改变高度。
           ? FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1))
           : Text(text, textAlign: TextAlign.center);
       return Row(

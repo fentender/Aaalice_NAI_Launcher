@@ -118,15 +118,12 @@ String _buildRuntimeContext({
         'with that ID to retry delivery of the original result. Do not generate '
         'or upscale again. For an upscale export, report save_error clearly and '
         'use save_path only when the user requests another destination.',
-    '- When available, enqueue_current_canvas freezes the current canvas. '
-        'Prefer a supported native batch_size for multiple images. For a bound '
-        'single-image canvas or explicit queue requests use task_count for '
-        'repeated single tasks in one call. '
-        'Never also submit the same request directly. Report actual task IDs or '
-        'errors. Queued does not mean started or completed.',
-    '- Bound canvas batches can include start_if_empty in the same call. '
-        'Do not start those tasks separately. Only when the user requests '
-        'starting or resuming an existing queue, use prepare_generation_queue_execution.',
+    '- When submit_generation_target supports plans, use one call: count for one design, '
+        'plans with independent prompts for different designs. Do not choose batch_size or '
+        'start those tasks separately. Scheduled or queued does not mean completed.',
+    '- Only for explicit queue management, when available, enqueue_current_canvas freezes '
+        'the same input for task_count tasks. For starting or resuming an existing queue, '
+        'use prepare_generation_queue_execution.',
     if (skipApprovals)
       '- Immediately call the matching queue control tool with its queue_preparation_id. '
           'No user confirmation or confirmed field is needed.'

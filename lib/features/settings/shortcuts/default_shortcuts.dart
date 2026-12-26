@@ -128,7 +128,6 @@ class DefaultShortcuts {
     // 生成页面
     ShortcutIds.generateImage: 'ctrl+enter',
     ShortcutIds.cancelGeneration: 'escape',
-    ShortcutIds.addToQueue: 'ctrl+shift+enter',
     ShortcutIds.randomPrompt: 'ctrl+r',
     ShortcutIds.clearPrompt: 'ctrl+l',
     ShortcutIds.togglePromptMode: 'ctrl+m',

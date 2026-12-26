@@ -4,11 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
 import 'package:nai_launcher/features/creation/application/image_workflow_controller.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
-import 'package:nai_launcher/desktop/presentation/providers/krita/krita_bridge_notifier.dart';
 import 'package:nai_launcher/features/generation/screens/generation/handlers/generation_action_handlers.dart';
 import '../../../../../creation/presentation/generation_action_button.dart';
 import '../../../../../prompt/screens/generation/widgets/generation_controls/random_mode_toggle.dart';
@@ -29,11 +27,7 @@ class GenerationControls extends ConsumerStatefulWidget {
 class _GenerationControlsState extends ConsumerState<GenerationControls> {
   @override
   Widget build(BuildContext context) {
-    final isKritaGenerating =
-        PlatformCapabilities.current.supportsKritaBridge &&
-        ref.watch(kritaBridgeNotifierProvider).isBridgeGenerating;
     final computer = ref.watch(localGenerationProvider);
-    final isGenerating = isKritaGenerating || computer.busy;
 
     final randomMode = ref.watch(randomPromptModeProvider);
     final showRandomTools = ref.watch(randomPromptToolsVisibilityProvider);
@@ -46,12 +40,12 @@ class _GenerationControlsState extends ConsumerState<GenerationControls> {
     final compact = widget.compact;
     final params = ref.watch(generationParamsNotifierProvider);
     final workflow = ref.watch(imageWorkflowControllerProvider);
+    final draft = computer.canvas.canvasDraft(
+      computer.canvas.canvasOperation(workflow, params),
+    );
     final count =
-        computer.canvas
-                .canvasDraft(computer.canvas.canvasOperation(workflow, params))
-                ?.parameters
-                .values['batch_size']
-            as int?;
+        computer.canvas.requestedCount(draft) ??
+        draft?.parameters.values['batch_size'] as int?;
 
     final rightActions = <Widget>[
       if (showRandomTools)
@@ -66,7 +60,9 @@ class _GenerationControlsState extends ConsumerState<GenerationControls> {
         key: const ValueKey('generation-footer-primary-action'),
         child: GenerationActionButton(
           count: isUpscaleMode || workflow.isEnhance ? null : count ?? 1,
-          busy: isGenerating,
+          busy:
+              computer.restoringConnection ||
+              (computer.hasJob && !computer.busy),
           onGenerate: () => unawaited(generateWithProtection(context, ref)),
           onCancel: computer.canCancel ? computer.cancel : null,
           compact: compact,

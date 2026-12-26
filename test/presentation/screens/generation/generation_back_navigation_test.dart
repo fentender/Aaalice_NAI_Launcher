@@ -73,7 +73,7 @@ void main() {
   testWidgets('手机系统返回先关闭生成设置菜单，再交还路由', (tester) async {
     await _pumpGeneration(tester, const Size(360, 760));
     final settings = find.byTooltip('More actions');
-    final autoSave = find.text('Auto-save to library');
+    final autoSave = find.byKey(const ValueKey('generation-auto-save'));
 
     await tester.tap(settings);
     await tester.pumpAndSettle();

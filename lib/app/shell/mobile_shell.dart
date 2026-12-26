@@ -6,7 +6,7 @@ import '../../design_system/theme/semantic_theme.dart';
 import '../../shared/utils/localization_extension.dart';
 import '../../desktop/presentation/mcp/widgets/mcp_approval_banner.dart';
 import '../../shared/providers/mobile_shell_overlay_provider.dart';
-import '../../features/queue/providers/replication_queue_provider.dart';
+import '../../features/queue/widgets/queue/generation_progress.dart';
 import '../../features/settings/providers/update_provider.dart';
 import '../../features/settings/screens/settings/settings_screen.dart';
 import '../../features/settings/widgets/common/update_notice_banner.dart';
@@ -43,9 +43,6 @@ class MobileShell extends ConsumerWidget {
     final showUpdateBadge = ref.watch(
       updateStateProvider.select((state) => state.hasNewVersion),
     );
-    final queueCount = ref.watch(
-      replicationQueueNotifierProvider.select((state) => state.count),
-    );
     final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
     final coveredByRootRoute = ModalRoute.isCurrentOf(context) == false;
     final shellOverlayActive = ref.watch(
@@ -76,7 +73,19 @@ class MobileShell extends ConsumerWidget {
           fit: StackFit.expand,
           clipBehavior: Clip.none,
           children: [
-            Positioned.fill(child: content),
+            Positioned.fill(
+              child: Column(
+                children: [
+                  Expanded(child: content),
+                  if (!hideNavigation)
+                    GenerationTaskProgress(
+                      onOpen: () => ref
+                          .read(shellPanelProvider.notifier)
+                          .open(ShellPanel.queue),
+                    ),
+                ],
+              ),
+            ),
             const UpdateNoticeOverlay(),
             ShellPanelsOverlay(
               key: panelOverlayKey,
@@ -152,26 +161,12 @@ class MobileShell extends ConsumerWidget {
                       ),
                       NavigationDestination(
                         icon: Badge(
-                          isLabelVisible: queueCount > 0 || showUpdateBadge,
-                          label: queueCount > 0
-                              ? Text(
-                                  queueCount > 99
-                                      ? '99+'
-                                      : queueCount.toString(),
-                                )
-                              : null,
+                          isLabelVisible: showUpdateBadge,
                           smallSize: 7,
                           child: const Icon(Icons.apps_outlined),
                         ),
                         selectedIcon: Badge(
-                          isLabelVisible: queueCount > 0 || showUpdateBadge,
-                          label: queueCount > 0
-                              ? Text(
-                                  queueCount > 99
-                                      ? '99+'
-                                      : queueCount.toString(),
-                                )
-                              : null,
+                          isLabelVisible: showUpdateBadge,
                           smallSize: 7,
                           child: const Icon(Icons.apps),
                         ),

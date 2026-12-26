@@ -416,7 +416,7 @@ class _ShowroomState extends ConsumerState<_Showroom> with _LoraShowroom {
 
   Future<void> choose(ShowroomModel model, {DisplayRecipe? recipe}) async {
     final pc = ref.read(localGenerationProvider);
-    if (choosing || pc.busy || pc.hasJob) return;
+    if (choosing || !pc.canEditCanvas) return;
     setState(() => choosing = true);
     try {
       final id = model.id;
@@ -595,10 +595,8 @@ class _ShowroomState extends ConsumerState<_Showroom> with _LoraShowroom {
                               works,
                               enabled:
                                   prefs != null &&
-                                  pc.connected &&
                                   !choosing &&
-                                  !pc.busy &&
-                                  !pc.hasJob,
+                                  pc.canEditCanvas,
                             );
                           },
                         ),

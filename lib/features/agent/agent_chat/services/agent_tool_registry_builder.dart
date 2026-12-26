@@ -225,16 +225,6 @@ class AgentToolRegistryBuilder {
     final candidates = <AgentTool>[
       ...UserQuestionToolbox(_questionController).tools(),
       if (creation != null) ...creation.tools(),
-      if (!artwork &&
-          !artworkConversation &&
-          creation != null &&
-          creation.allowsCanvasEnqueue)
-        queue.enqueueCurrentCanvas(
-          allowBatchStart: true,
-          blockedReason: () => !creation.available
-              ? 'The creation target changed or is no longer available.'
-              : creation.submissionBlock,
-        ),
       if (creation == null || artworkConversation) ...[
         ...PromptToolbox(_ref).tools(),
         ...SkillToolbox(

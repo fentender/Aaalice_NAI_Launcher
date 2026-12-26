@@ -259,7 +259,7 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
     }
     final prepared = await ref
         .read(canvasModelOperationsProvider)
-        .prepareCanvasForQueue(current: current);
+        .prepareCanvasRequest(current: current);
     final request = agent
         ? prepared.request.forAgent(prepared.workflow.model)
         : prepared.request;
@@ -361,6 +361,29 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
       ImageParams(prompt: task.prompt, negativePrompt: negative),
     );
     return task.copyWith(generationSnapshot: snapshot);
+  }
+
+  /// 生成意图不可截断。落盘替换媒体后仍须复核目标、容量和执行状态。
+  Future<EnqueueResult> addGeneration(
+    List<ReplicationTask> tasks, {
+    required void Function() validate,
+    required void Function(List<ReplicationTask>) onAppending,
+  }) {
+    void check() {
+      validate();
+      if (state.isLoading ||
+          state.queueUnreadable ||
+          state.failedTasksUnreadable ||
+          state.executionUnreadable) {
+        throw const FormatException('生成任务存储不可用');
+      }
+      if (tasks.isEmpty || tasks.length > state.remainingCapacity) {
+        throw const FormatException('剩余任务容量不足，未提交本组生成');
+      }
+    }
+
+    check();
+    return _enqueue(tasks, ensureCurrent: check, onAppending: onAppending);
   }
 
   /// 存储失败按实际去向返回，其余错误撤回始终待执行的任务并补写索引后原样抛出。
@@ -645,6 +668,17 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
     return true;
   }
 
+  Future<void> cancelPending() async {
+    _persistence.requireQueueWritable();
+    _clearRevision++;
+    state = state.copyWith(
+      tasks: state.tasks.where((t) => !state.isEditable(t)).toList(),
+      selectedTaskIds: {},
+      isSelectionMode: false,
+    );
+    await _saveToStorage();
+  }
+
   /// 清空队列
   Future<void> clear() async {
     _persistence.requireQueueWritable();
@@ -664,20 +698,30 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
   }
 
   /// 按 ID 原子结算任务，禁止在目标缺失时回退到队首。
-  Future<bool> markCompleted(String taskId) async {
+  Future<bool> markCompleted(String taskId) =>
+      _finishRunning(taskId, completed: true);
+
+  /// 只有电脑确认取消后才移除执行关联，不进入完成记录或失败重试池。
+  Future<bool> markCancelled(String taskId) =>
+      _finishRunning(taskId, completed: false);
+
+  Future<bool> _finishRunning(String taskId, {required bool completed}) async {
     final taskIndex = state.tasks.indexWhere((task) => task.id == taskId);
     if (taskIndex < 0 ||
         state.tasks[taskIndex].status != ReplicationTaskStatus.running) {
       return false;
     }
 
-    final completedTask = state.tasks[taskIndex].copyWith(
-      status: ReplicationTaskStatus.completed,
-      completedAt: DateTime.now(),
-    );
     final remainingTasks = List<ReplicationTask>.from(state.tasks)
       ..removeAt(taskIndex);
-    final completedTasks = [...state.completedTasks, completedTask];
+    final completedTasks = [
+      ...state.completedTasks,
+      if (completed)
+        state.tasks[taskIndex].copyWith(
+          status: ReplicationTaskStatus.completed,
+          completedAt: DateTime.now(),
+        ),
+    ];
     if (completedTasks.length > 100) {
       completedTasks.removeRange(0, completedTasks.length - 100);
     }

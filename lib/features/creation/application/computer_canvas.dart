@@ -199,10 +199,29 @@ final class ComputerCanvas extends ChangeNotifier {
     return draft.parameters.withLocks(_canvasLocks);
   }
 
+  // 超出原生能力的总张数只属于本次画板，不写入工作流参数或历史回执。
+  (LocalWorkflowDraft, int)? _quantity;
+  int? requestedCount(LocalWorkflowDraft? draft) =>
+      draft != null &&
+          identical(_quantity?.$1, draft) &&
+          !_canvasLocks.contains('batch_size')
+      ? _quantity?.$2
+      : null;
+
+  void setRequestedCount(LocalWorkflowDraft draft, int? count) {
+    _quantity = count == null ? null : (draft, count);
+    notifyListeners();
+  }
+
   void applyParameters(
     LocalWorkflowDraft draft,
     CreationParameters parameters,
   ) {
+    if (parameters.locks.contains('batch_size') ||
+        draft.parameters.values['batch_size'] !=
+            parameters.values['batch_size']) {
+      _quantity = null;
+    }
     draft.applyParameters(parameters);
     _canvasLocks = parameters.locks;
     notifyListeners();

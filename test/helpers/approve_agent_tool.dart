@@ -18,6 +18,7 @@ Future<AgentToolResult> executeApprovedAgentTool(
   bool approve = true,
   bool fullAccess = true,
   bool skipApprovals = false,
+  Map<AgentPermissionDomain, AgentAccessMode> domainOverrides = const {},
   FutureOr<void> Function(AgentToolApprovalRequest)? onApproval,
   AbortSignal? signal,
 }) async {
@@ -58,6 +59,7 @@ Future<AgentToolResult> executeApprovedAgentTool(
         safeMode: false,
         fullAccess: fullAccess,
         skipApprovals: skipApprovals,
+        domainOverrides: domainOverrides,
       ),
     ),
   );

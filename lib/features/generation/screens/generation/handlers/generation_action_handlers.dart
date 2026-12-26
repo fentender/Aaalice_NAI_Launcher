@@ -3,15 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:nai_launcher/shared/utils/localization_extension.dart';
 import '../../../../agent/agent_chat/widgets/workspace_assistant.dart';
-import '../../../providers/image_generation_provider.dart';
 import '../../../../creation/application/canvas_model_operations.dart';
+import '../../../../creation/application/canvas_generation.dart';
 import '../../../../creation/presentation/condition_feedback.dart';
 import '../../../providers/generation/local_generation_controller.dart';
-import '../../../../queue/providers/replication_queue_provider.dart';
+import '../../../../queue/application/generation_dispatch.dart';
 import '../../../../../design_system/feedback/app_toast.dart';
 import '../../../../queue/widgets/queue/enqueue_result_toast.dart';
 
-/// 带资产保护确认的生成入口（经典布局与官网式布局共用）
 Future<void> generateWithProtection(BuildContext context, WidgetRef ref) async {
   final computer = ref.read(localGenerationProvider);
   if (computer.restoringConnection) {
@@ -27,18 +26,13 @@ Future<void> submitComputerGeneration(
   VoidCallback? closePromptEditor,
   CanvasModelEdit? reviewed,
 }) async {
-  final computer = ref.read(localGenerationProvider);
-  if (!computer.connected) {
-    AppToast.warning(context, context.l10n.localImage_offline);
-    return;
-  }
-  if (!computer.canPrepareForeground ||
-      ref.read(imageGenerationNotifierProvider).isBusy) {
-    return;
-  }
   final operations = ref.read(canvasModelOperationsProvider);
   final baseline = reviewed ?? operations.beginEdit();
   if (!baseline.current) return;
+  if (!baseline.computer.connected) {
+    AppToast.warning(context, context.l10n.localImage_offline);
+    return;
+  }
   if (baseline.original == null) {
     AppToast.warning(context, context.l10n.localImageUnsupportedOperation);
     return;
@@ -46,43 +40,31 @@ Future<void> submitComputerGeneration(
   if (hasUnsentCanvasAssistantDraft(ref)) {
     AppToast.info(context, context.l10n.canvasQuick_unsentMessage);
   }
+  final dispatch = ref.read(generationDispatchProvider);
+  final count = baseline.requestedCount;
   closePromptEditor?.call();
-  final outcome = await operations.submitCanvas(
-    baseline: baseline,
-    current: () => context.mounted,
-  );
-  if (outcome case GenerationRejected(
-    :final errorCode,
-    :final cause,
-  ) when context.mounted) {
-    AppToast.warning(
-      context,
-      cause == null ? errorCode : conditionFeedback(context.l10n, cause),
-    );
-  }
-}
-
-Future<void> enqueueComputerGeneration(
-  BuildContext context,
-  WidgetRef ref,
-) async {
-  final queue = ref.read(replicationQueueNotifierProvider.notifier);
   try {
-    final result = await queue.addCurrentCanvas();
-    if (context.mounted) {
-      showEnqueueResultToast(
-        context,
-        result,
-        successMessage: context.l10n.queue_taskAdded,
-      );
+    final plan = await operations.prepareManual(
+      baseline,
+      count,
+      () => baseline.current,
+    );
+    final receipt = await dispatch.submit(
+      [plan],
+      agent: false,
+      current: () => true,
+    );
+    if (!context.mounted || showEnqueueFailureToast(context, receipt.result)) {
+      return;
+    }
+    if (receipt.result.accepted == 0) {
+      AppToast.warning(context, context.l10n.onlineGallery_queueFullMax);
     }
   } on FormatException catch (error) {
     if (context.mounted) {
-      showEnqueuePreparationToast(context, error);
+      AppToast.warning(context, conditionFeedback(context.l10n, error));
     }
   } catch (_) {
-    if (context.mounted) {
-      showEnqueueErrorToast(context);
-    }
+    if (context.mounted) showEnqueueErrorToast(context);
   }
 }

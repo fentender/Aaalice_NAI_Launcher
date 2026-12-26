@@ -26,16 +26,14 @@ void main() {
           locale: Locale('zh'),
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: Scaffold(
-            body: ExecutionStatsPanel(onAddCurrentTask: _doNothing),
-          ),
+          home: Scaffold(body: ExecutionStatsPanel()),
         ),
       ),
     );
     await tester.pump();
 
     final pauseButton = find.ancestor(
-      of: find.text('暂停队列'),
+      of: find.text('暂停后续生成'),
       matching: find.byType(FilledButton),
     );
     final addButton = find.byKey(const Key('queue-add-current-task'));
@@ -47,22 +45,16 @@ void main() {
     ];
 
     expect(pauseButton, findsOneWidget);
-    expect(addButton, findsOneWidget);
+    expect(addButton, findsNothing);
     for (final label in statLabels) {
       expect(label, findsOneWidget);
     }
     final statCenters = statLabels.map(tester.getCenter).toList();
     expect(statCenters.map((offset) => offset.dy).toSet(), hasLength(1));
-    expect(tester.getTopLeft(pauseButton).dy, tester.getTopLeft(addButton).dy);
-    expect(
-      tester.getSize(pauseButton).height,
-      tester.getSize(addButton).height,
-    );
+    expect(tester.getSize(pauseButton).width, greaterThan(200));
     expect(tester.takeException(), isNull);
   });
 }
-
-void _doNothing() {}
 
 class _RunningQueueExecutionNotifier extends QueueExecutionNotifier {
   @override

@@ -275,7 +275,7 @@ class QueueToolbox {
     final status = confirmed()
         ? await _ref
               .read(queueExecutionNotifierProvider.notifier)
-              .startQueue(stillConfirmed: confirmed, currentBatchOnly: true)
+              .startQueue(stillConfirmed: confirmed)
         : QueueStartResult.queueChanged;
     return _enqueueResult(result, count, start: status);
   }

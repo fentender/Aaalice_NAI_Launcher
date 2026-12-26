@@ -150,6 +150,20 @@ class AgentToolPermissionController {
       estimatedAnlas: estimatedAnlas,
       fileTargets: fileTargets,
     );
+    if (plan?.schedulesGeneration == true) {
+      final queue = permissionPolicy.decide(
+        AgentPermissionDomain.generationQueue,
+        AgentPermissionOperation.create,
+      );
+      if (queue == AgentPermissionDecision.block) {
+        return _denyAccess(
+          context,
+          AgentPermissionDomain.generationQueue,
+          AgentPermissionOperation.create,
+        );
+      }
+      decision = mergeDecisions(decision, queue);
+    }
     if (plan?.requiresApproval == true && !permissionPolicy.skipApprovals) {
       decision = mergeDecisions(decision, AgentPermissionDecision.ask);
     }

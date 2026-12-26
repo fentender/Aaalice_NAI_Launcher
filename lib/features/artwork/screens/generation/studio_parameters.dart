@@ -546,6 +546,44 @@ extension _StudioParameters on _StudioEditorState {
       return true;
     }
 
+    Future<StudioDraft?> checkedPrompt(
+      String? positive,
+      String? negative,
+    ) async {
+      if (positive == null && negative == null) return doc;
+      final terms = resourcesFor(0);
+      await terms.load();
+      if (!current()) return null;
+      final incoming = [
+        if (positive != null) positive,
+        if (negative != null) negative,
+      ];
+      if (incoming.expand(StudioSelection.keys).any(terms.hidden.contains)) {
+        return null;
+      }
+      final check = doc.checkPromptsEdit(
+        positive: positive,
+        negative: negative,
+        fixedTerms: (i) => {
+          if (i == 0)
+            ...?work.metadata?.fixedPrefixTags.expand(PromptAudit.terms),
+          if (i == 0)
+            ...?work.metadata?.fixedSuffixTags.expand(PromptAudit.terms),
+          if (i == 1)
+            ...?work.metadata?.fixedNegativePrefixTags.expand(
+              PromptAudit.terms,
+            ),
+          if (i == 1)
+            ...?work.metadata?.fixedNegativeSuffixTags.expand(
+              PromptAudit.terms,
+            ),
+        },
+        protectIncomplete: true,
+      );
+      if (check.violation != null) throw LockedTermsException(check.violation!);
+      return check.draft;
+    }
+
     return CreationCommand(
       instruction: goal,
       references: attachReferences && only == null && originalMask == null
@@ -614,43 +652,32 @@ extension _StudioParameters on _StudioEditorState {
       parameters: () => version().parameters,
       apply: (p) => applied(changeParameters(version().parameterKey!, p)),
       editPrompt: (positive, negative) async {
-        final terms = resourcesFor(0);
-        await terms.load();
-        if (!current()) return false;
-        final restricted = terms.hidden;
-        final incoming = [
-          if (positive != null) positive,
-          if (negative != null) negative,
-        ];
-        if (incoming.expand(StudioSelection.keys).any(restricted.contains)) {
-          return false;
-        }
-        Set<String> fixedTerms(int i) => {
-          if (i == 0)
-            ...?work.metadata?.fixedPrefixTags.expand(PromptAudit.terms),
-          if (i == 0)
-            ...?work.metadata?.fixedSuffixTags.expand(PromptAudit.terms),
-          if (i == 1)
-            ...?work.metadata?.fixedNegativePrefixTags.expand(
-              PromptAudit.terms,
-            ),
-          if (i == 1)
-            ...?work.metadata?.fixedNegativeSuffixTags.expand(
-              PromptAudit.terms,
-            ),
-        };
-        final check = doc.checkPromptsEdit(
-          positive: positive,
-          negative: negative,
-          fixedTerms: fixedTerms,
-          protectIncomplete: true,
-        );
-        if (check.violation != null) {
-          throw LockedTermsException(check.violation!);
-        }
-        if (!update(check.draft)) return false;
+        final next = await checkedPrompt(positive, negative);
+        if (!current() || next == null || !update(next)) return false;
         return applied(persist());
       },
+      generationTarget: store.find(target.image.id)?.pending == false
+          ? GenerationTarget(container.read(generationDispatchProvider), (
+              intent,
+            ) async {
+              final next = await checkedPrompt(
+                intent.positive,
+                intent.negative,
+              );
+              if (next == null || !current()) {
+                throw const FormatException('作品或提示词不可用');
+              }
+              return target
+                  .version(next, pc)
+                  .prepareGeneration(
+                    pc,
+                    store.find(target.image.id)!,
+                    agent: true,
+                    intent: intent,
+                    presets: allPresets,
+                  );
+            })
+          : null,
       generate: (signal) async {
         if (!current()) return const GenerationCancelledBeforeStart();
         GenerationTask? task;

@@ -21,7 +21,6 @@ void main() {
       final command = CreationCommand(
         instruction: '光线再亮一点',
         describe: () => {'target': canvas ? 'canvas' : 'artwork'},
-        allowsCanvasEnqueue: canvas,
         current: () => true,
         parameters: () => null,
         apply: (_) async => true,
@@ -35,7 +34,7 @@ void main() {
       expect(command.contextPrefix, contains('without submitting'));
       expect(command.contextPrefix, contains('do not edit or submit'));
       expect(submit.description, contains('visual feedback'));
-      expect(command.contextPrefix!.contains('enqueue_current_canvas'), canvas);
+      expect(command.contextPrefix, isNot(contains('enqueue_current_canvas')));
     }
     final fixed = buildCommand(const GenerationRunCompleted());
     expect(fixed.contextPrefix, contains('explicit request'));
@@ -45,12 +44,11 @@ void main() {
     );
   });
 
-  test('多张入队或拒绝后不允许本轮再发起直接生成或重新入队', () {
+  test('多张提交或拒绝后不允许本轮再发起生成', () {
     for (final rejected in [true, false]) {
       final command = CreationCommand(
         instruction: '来四张',
         describe: () => {'target': 'canvas'},
-        allowsCanvasEnqueue: true,
         current: () => true,
         parameters: () => null,
         apply: (_) async => true,
@@ -60,7 +58,7 @@ void main() {
       command.observeEdit(
         AgentEventToolExecutionEnd(
           toolCallId: 'four',
-          toolName: 'enqueue_current_canvas',
+          toolName: 'submit_generation_target',
           result: AgentToolResult(
             content: const [],
             details: rejected ? null : {'task_count': 4},

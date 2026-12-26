@@ -43,7 +43,7 @@ class StudioDock extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final pc = ref.watch(localGenerationProvider);
     final executing = data.isExecuting(pc);
-    final controlsLocked = executing || pc.hasJob || pc.restoringConnection;
+    final controlsLocked = (pc.hasJob && !pc.busy) || pc.restoringConnection;
     return Material(
       key: const ValueKey('studio-composer'),
       color: Theme.of(context).colorScheme.surfaceContainer,
@@ -97,13 +97,12 @@ class _CanvasSubmit extends ConsumerWidget {
         pc.connected &&
         pc.canvas.canvasDraft(pc.canvas.canvasOperation(workflow, params)) !=
             null;
-    final canGenerate =
-        !active && !pc.hasJob && !pc.restoringConnection && hasWorkflow;
+    final canGenerate = !pc.restoringConnection && hasWorkflow;
     return GenerationActionButton(
       key: const ValueKey('studio-generate'),
       onGenerate: canGenerate ? () => controller.generate(context) : null,
       onCancel: canCancel ? pc.cancel : null,
-      busy: active || pc.restoringConnection,
+      busy: (active && !canGenerate) || pc.restoringConnection,
       compact: true,
     );
   }
@@ -440,7 +439,7 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
         current: () {
           if (!mounted) return false;
           final pc = ref.read(localGenerationProvider);
-          return !pc.busy && !pc.hasJob && !pc.restoringConnection;
+          return pc.canEditCanvas;
         },
       );
     } finally {
@@ -463,7 +462,7 @@ class _CanvasContextState extends ConsumerState<CanvasContext> {
         : null;
     final conditions = pc.canvas.conditions;
     final composition = draft?.model.composition;
-    final editing = !pc.busy && !pc.hasJob && !pc.restoringConnection;
+    final editing = !pc.restoringConnection && (!pc.hasJob || pc.busy);
     final showConditions =
         draft?.model.canvas?.operation != 'upscale' &&
         (composition != null || !conditions.isEmpty);

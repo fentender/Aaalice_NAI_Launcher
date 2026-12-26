@@ -678,7 +678,7 @@ void main() {
     );
   }
 
-  test('法典队列任务显式应用负向提示词', () {
+  test('历史任务即使保存了负向提示词也不回写画板', () {
     final task = ReplicationTask.create(
       prompt: 'queued prompt',
       negativePrompt: 'lowres, bad hands',
@@ -687,11 +687,17 @@ void main() {
     final container = buildContainer(task);
     addTearDown(container.dispose);
 
+    final draft = container.read(generationParamsNotifierProvider.notifier);
+    draft.updatePrompt('current draft');
+    draft.updateNegativePrompt('current negative');
     container.read(queueExecutionNotifierProvider.notifier).prepareNextTask();
-
+    expect(
+      container.read(generationParamsNotifierProvider).prompt,
+      'current draft',
+    );
     expect(
       container.read(generationParamsNotifierProvider).negativePrompt,
-      'lowres, bad hands',
+      'current negative',
     );
   });
 

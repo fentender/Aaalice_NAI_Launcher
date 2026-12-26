@@ -13,12 +13,16 @@ class CreationActionRow extends StatefulWidget {
     required this.child,
     this.busy = false,
     this.quality,
+    this.requestedCount,
+    this.onCount,
   });
 
   final CreationParameters? parameters;
   final ValueChanged<CreationParameters> onChanged;
   final Widget child;
   final Widget? quality;
+  final int? requestedCount;
+  final ValueChanged<int?>? onCount;
   final bool busy;
 
   @override
@@ -67,13 +71,18 @@ class _CreationActionRowState extends State<CreationActionRow> {
     final l = context.l10n;
     final colors = Theme.of(context).colorScheme;
     final parameters = widget.parameters;
-    final rawCount = parameters?.fields.containsKey('batch_size') == true
-        ? parameters!.values['batch_size']
-        : null;
-    final count = rawCount is int ? rawCount : null;
+    final rawCount = parameters?.values['batch_size'];
+    final extended = parameters != null && widget.onCount != null;
+    final count =
+        widget.requestedCount ??
+        (rawCount is int
+            ? rawCount
+            : extended
+            ? 1
+            : null);
     final options = [
-      for (final n in {1, 2, 3, 4, ?count})
-        if (parameters?.valid('batch_size', n) ?? false) n,
+      for (var n = 1; n <= (extended ? 50 : 4); n++)
+        if (extended || (parameters?.valid('batch_size', n) ?? false)) n,
     ];
     final adjustable = options.length > 1 && !widget.busy;
     final locked = parameters?.locks.contains('batch_size') ?? false;
@@ -95,7 +104,11 @@ class _CreationActionRowState extends State<CreationActionRow> {
             : adjustable && !locked
             ? _expand
             : null,
-        onLongPress: adjustable && !expanded
+        onLongPress:
+            adjustable &&
+                !expanded &&
+                parameters?.fields.containsKey('batch_size') == true &&
+                widget.requestedCount == null
             ? () => widget.onChanged(parameters!.toggle('batch_size'))
             : null,
         child: Tooltip(
@@ -166,10 +179,17 @@ class _CreationActionRowState extends State<CreationActionRow> {
                                   ),
                                   onPressed: () {
                                     _countHistory!.remove();
-                                    if (n != count) {
+                                    if (n == count) return;
+                                    if (parameters!.fields.containsKey(
+                                          'batch_size',
+                                        ) &&
+                                        parameters.valid('batch_size', n)) {
+                                      widget.onCount?.call(null);
                                       widget.onChanged(
-                                        parameters!.change({'batch_size': n}),
+                                        parameters.change({'batch_size': n}),
                                       );
+                                    } else {
+                                      widget.onCount?.call(n);
                                     }
                                   },
                                   child: FittedBox(child: Text('$n')),

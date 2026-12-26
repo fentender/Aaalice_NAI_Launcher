@@ -9,6 +9,7 @@ import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/settings/data/models/version/version_info.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:nai_launcher/features/settings/providers/update_provider.dart';
 import 'package:nai_launcher/app/shell/desktop_shell.dart';
@@ -52,7 +53,14 @@ class _FakeQueueExecutionNotifier extends QueueExecutionNotifier {
 
 class _FakeReplicationQueueNotifier extends ReplicationQueueNotifier {
   @override
-  ReplicationQueueState build() => const ReplicationQueueState();
+  ReplicationQueueState build() => ReplicationQueueState(
+    tasks: [
+      ReplicationTask.create(
+        prompt: 'pending',
+        source: ReplicationTaskSource.local,
+      ),
+    ],
+  );
 }
 
 class _FakeMainNavStorage extends LocalStorageService {

@@ -249,7 +249,7 @@ void main() {
     generationNotifier.setGenerating(true);
     await tester.pumpAndSettle();
 
-    expect(find.text('取消'), findsOneWidget);
+    expect(find.byTooltip('取消生成'), findsOneWidget);
     expect(find.textContaining('2 / 5'), findsOneWidget);
     expect(tester.getSize(layoutFinder), idleLayoutSize);
     expect(tester.getRect(primaryFinder), idlePrimaryRect);
@@ -276,8 +276,8 @@ void main() {
       );
       expect(bounds.inflate(0.01).contains(primary.topLeft), isTrue);
       expect(bounds.inflate(0.01).contains(primary.bottomRight), isTrue);
-      expect(find.text('取消').hitTestable(), findsOneWidget);
-      await tester.tap(find.text('取消'));
+      expect(find.byTooltip('取消生成').hitTestable(), findsOneWidget);
+      await tester.tap(find.byTooltip('取消生成'));
       expect(notifier.cancelCount, 1);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'width=$width');
@@ -285,7 +285,7 @@ void main() {
     }
   });
   testWidgets(
-    'submission disables generation until the computer accepts the task',
+    'submission allows another generation but cancellation requires acceptance',
     (tester) async {
       final storage = _MemoryLocalStorageService({
         StorageKeys.autoSaveImages: false,
@@ -331,17 +331,16 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
-      expect(find.text('取消').hitTestable(), findsNothing);
-      expect(find.byType(CircularProgressIndicator), findsWidgets);
+      expect(find.byTooltip('取消生成').hitTestable(), findsNothing);
       expect(
         tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
-        isNull,
+        isNotNull,
       );
 
       notifier.setGenerating(true);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('取消'));
+      await tester.tap(find.byTooltip('取消生成'));
       await tester.pump();
 
       expect(notifier.cancelCount, 1);

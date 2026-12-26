@@ -9,6 +9,11 @@ import 'package:nai_launcher/features/creation/agent_chat/services/creation_comm
 import 'package:nai_launcher/features/creation/application/canvas_prompt_state.dart';
 import 'package:nai_launcher/features/creation/presentation/generation_summary.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
+import '../../../helpers/queue_execution_harness.dart'
+    show memoryQueueStorageOverrides, DisabledNotificationSettingsNotifier;
+import '../../../helpers/memory_queue_blob_store.dart';
+import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store_provider.dart';
+import 'package:nai_launcher/features/settings/providers/notification_settings_provider.dart';
 import 'package:nai_launcher/features/artwork/artwork_repository.dart';
 import 'package:nai_launcher/features/artwork/creation_store.dart';
 import 'dart:convert';
@@ -22,6 +27,7 @@ import 'package:nai_launcher/features/creation/application/image_workflow_contro
 import 'package:nai_launcher/features/settings/shortcuts/default_shortcuts.dart';
 import 'package:nai_launcher/features/settings/widgets/shortcuts/shortcut_aware_widget.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:nai_launcher/features/prompt/autocomplete/fast_tag_service_provider.dart';
@@ -506,6 +512,7 @@ void main() {
         localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
         generationHistoryStorageServiceProvider.overrideWithValue(history),
         localGenerationProvider.overrideWith(_ModeComputer.new),
+        ..._dispatchStorage(),
         imageGenerationNotifierProvider.overrideWith(_PreviewImages.new),
         agentChatNotifierProvider.overrideWith(_ModeAgent.new),
         shortcutConfigNotifierProvider.overrideWith(
@@ -592,7 +599,28 @@ void main() {
       );
     }
 
+    await tap(count);
+    final picker = find.descendant(
+      of: find.byType(CreationActionRow),
+      matching: find.byType(ListView),
+    );
+    await tester.drag(picker, const Offset(-360, 0));
+    await tester.pumpAndSettle();
+    await tap(find.descendant(of: picker, matching: find.text('10')));
+    expect(
+      find.descendant(of: count, matching: find.text('10')),
+      findsOneWidget,
+    );
+    expect(queued().inputs['batch_size'], isNot(10));
     await setCount(2);
+    await tester.longPress(count);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: count, matching: find.byIcon(Icons.lock_outline)),
+      findsOneWidget,
+    );
+    await tester.longPress(count);
+    await tester.pumpAndSettle();
     for (final (title, width, height, tier) in const [
       ('快速', 672, 896, 'fast'),
       ('日常', 888, 1184, 'daily'),
@@ -984,7 +1012,9 @@ void main() {
       GeneratedImage(id: 'late1', bytes: image.bytes, width: 72, height: 96),
     ]);
     expect(store.find(image.id)!.current, image.id);
+    expect(commands.last.parameters['properties'], contains('plans'));
     expect((await commands.last.execute('submit', {})).isError, isFalse);
+    await tester.pumpAndSettle();
     expect((await commands.last.execute('retry', {})).isError, isTrue);
     expect(pc.versions, 3);
     final request = pc.request!.inputs;
@@ -1835,6 +1865,7 @@ void main() {
           MemoryLocalStorage()..values[StorageKeys.lastPrompt] = 'blue lake',
         ),
         localGenerationProvider.overrideWith(_CanvasComputer.new),
+        ..._dispatchStorage(),
         shortcutConfigNotifierProvider.overrideWith(
           _FakeShortcutConfigNotifier.new,
         ),
@@ -1899,6 +1930,7 @@ void main() {
           MemoryLocalStorage()..values[StorageKeys.lastPrompt] = 'blue lake',
         ),
         localGenerationProvider.overrideWith(_UpdatedLoraComputer.new),
+        ..._dispatchStorage(),
         shortcutConfigNotifierProvider.overrideWith(
           _FakeShortcutConfigNotifier.new,
         ),
@@ -2919,8 +2951,22 @@ class _ModeAgent extends _ReviewAgent with ArtworkChatCapture {
   }
 }
 
+List<Override> _dispatchStorage() => [
+  ...memoryQueueStorageOverrides(),
+  notificationSettingsNotifierProvider.overrideWith(
+    DisabledNotificationSettingsNotifier.new,
+  ),
+  replicationQueueBlobStoreProvider.overrideWithValue(memoryQueueBlobStore()),
+];
+
 class _ModeComputer extends _CanvasComputer {
   _ModeComputer(super.ref);
+  @override
+  Future<void> confirmPublishedWorkflow(
+    ComputerWorkflowTarget workflow, {
+    bool agent = false,
+    LocalConditions conditions = const LocalConditions(),
+  }) async => checkWorkflow(workflow);
   final model = _workflowModel();
   @override
   String get target => 'fixture';
@@ -3190,6 +3236,7 @@ class _CanvasComputer extends LocalGenerationController
     request = prepared.request;
     task?.start();
     const outcome = GenerationRunCompleted();
+    if (owner != null) await settle!(owner, outcome);
     return task?.finish(outcome) ?? outcome;
   }
 }

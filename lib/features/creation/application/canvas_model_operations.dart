@@ -136,6 +136,8 @@ final class PreparedCanvasAgentEdit extends CanvasAgentPreparation {
   final String definitionRevision;
   final ModelSwitchOutcome _outcome;
   final StudioDraft? _prompt;
+  StudioDraft? get prompt => _prompt;
+  CreationParameters get parameters => _outcome.parameters!;
   final bool _generate;
   final List<String>? _outputs;
   final ComputerWorkflowTarget? _binding;
@@ -179,6 +181,7 @@ class CanvasModelEdit {
       locks = Set.unmodifiable(canvas.canvasLocks) {
     operation = canvas.canvasOperation(flow, input);
     original = canvas.canvasDraft(operation);
+    requestedCount = canvas.requestedCount(original);
     _revision = original?.revision;
     before = canvas.canvasParameters(flow, input);
     _outputs = [
@@ -206,6 +209,7 @@ class CanvasModelEdit {
   final Set<String> locks;
   late final String operation;
   late final LocalWorkflowDraft? original;
+  late final int? requestedCount;
   late final int? _revision;
   late final CreationParameters? before;
   late final List<String> _outputs;
@@ -221,6 +225,7 @@ class CanvasModelEdit {
       identical(canvas.selectedLoras, selectedLoras) &&
       canvas.selection == selection &&
       identical(canvas.canvasDraft(operation), original) &&
+      canvas.requestedCount(original) == requestedCount &&
       original?.revision == _revision &&
       const SetEquality<String>().equals(canvas.canvasLocks, locks) &&
       const DeepCollectionEquality().equals(
@@ -258,8 +263,7 @@ class CanvasModelEdit {
     final published = canvas.publishedWorkflow(model.id);
     if (!targetCurrent() ||
         !current ||
-        computer.busy ||
-        computer.hasJob ||
+        !computer.canEditCanvas ||
         published == null ||
         workflowDefinitionVersion(published) !=
             workflowDefinitionVersion(model)) {
@@ -307,7 +311,7 @@ class CanvasModelOperations {
       final selection = before.selection;
       if (!after.current ||
           !attached() ||
-          !after.computer.canPrepareForeground ||
+          !after.computer.canEditCanvas ||
           !identical(before.flow, after.flow) ||
           model == null ||
           parameters == null ||
@@ -384,9 +388,7 @@ class CanvasModelOperations {
     bool? strictMask,
     bool activateSource = false,
   }) async {
-    if (!baseline.current ||
-        !current() ||
-        !baseline.computer.canPrepareForeground) {
+    if (!baseline.current || !current() || !baseline.computer.canEditCanvas) {
       return const CreationEditResult(CreationEditStatus.stale);
     }
     final selection = baseline.selection;
@@ -584,9 +586,7 @@ class CanvasModelOperations {
     required bool agent,
     void Function()? onCommitted,
   }) async {
-    if (!baseline.current ||
-        !current() ||
-        !baseline.computer.canPrepareForeground) {
+    if (!baseline.current || !current() || !baseline.computer.canEditCanvas) {
       return const CreationEditResult(CreationEditStatus.stale);
     }
     final draft = baseline.original;
@@ -685,8 +685,11 @@ class CanvasModelOperations {
       ImageParams input,
     })
   >
-  prepareCanvasForQueue({bool Function()? current}) async {
-    final baseline = beginEdit();
+  prepareCanvasRequest({
+    bool Function()? current,
+    CanvasModelEdit? reviewed,
+  }) async {
+    final baseline = reviewed ?? beginEdit();
     final computer = baseline.computer;
     final model = baseline.original?.model;
     if (!computer.connected || model == null) {
@@ -723,78 +726,6 @@ class CanvasModelOperations {
     );
   }
 
-  /// 先绑定配对及定义，再做可能等待的抽词。已应用的提示词仍留在画布。
-  Future<GenerationOutcome> submitCanvas({
-    required CanvasModelEdit baseline,
-    required bool Function() current,
-    GenerationTask? task,
-    bool agent = false,
-  }) async {
-    final run = task ?? GenerationTask();
-    final computer = baseline.computer;
-    if (!computer.connected) {
-      return run.finish(const GenerationRejected('电脑未连接'));
-    }
-    if (!computer.canPrepareForeground ||
-        _ref.read(imageGenerationNotifierProvider).isBusy) {
-      return run.finish(const GenerationBusy());
-    }
-    if (!current() || !baseline.current || run.cancellationRequested) {
-      return run.finish(const GenerationCancelledBeforeStart());
-    }
-    final draft = baseline.original;
-    if (draft == null) {
-      return run.finish(const GenerationRejected('当前模型不支持所选画布操作'));
-    }
-    try {
-      final binding = computer.captureWorkflow(draft.model);
-      var input = baseline.input;
-      bool requestCurrent() => current() && !run.cancellationRequested;
-      if (!agent &&
-          draft.model.canvas?.bindings.containsKey('prompt') == true &&
-          _ref.read(randomPromptModeProvider)) {
-        final prompt = await _ref
-            .read(imageGenerationNotifierProvider.notifier)
-            .generateAndApplyRandomPrompt(
-              model: input.model,
-              current: () =>
-                  requestCurrent() &&
-                  baseline.current &&
-                  _ref.read(randomPromptModeProvider),
-            );
-        if (!requestCurrent()) {
-          return run.finish(const GenerationCancelledBeforeStart());
-        }
-        if (prompt.isEmpty) {
-          return run.finish(const GenerationRejected('抽词没有应用新的提示词'));
-        }
-        input = _ref.read(generationParamsNotifierProvider);
-      }
-      final request = baseline.canvas.prepareCanvas(
-        baseline.flow,
-        input,
-        agent: agent,
-      );
-      final prepared = computer.prepareGeneration(
-        request,
-        workflow: binding,
-        source: GenerationSource.canvas,
-      );
-      return await computer.submitPrepared(
-        prepared,
-        task: run,
-        agent: agent,
-        stillCurrent: current,
-      );
-    } on LibraryUnavailable {
-      return run.finish(const GenerationRejected('当前随机词库不可用'));
-    } on UnsupportedRandomPromptModelException {
-      return run.finish(const GenerationRejected('当前模型没有匹配的随机词库'));
-    } on FormatException catch (error) {
-      return run.finish(GenerationRejected(error.message, cause: error));
-    }
-  }
-
   Future<CanvasSelectionResult> selectModel({
     required String modelId,
     required bool Function() current,
@@ -817,9 +748,7 @@ class CanvasModelOperations {
     required bool Function() current,
     required Future<bool> Function(ModelChange) confirm,
   }) async {
-    if (!baseline.current ||
-        !current() ||
-        !baseline.computer.canPrepareForeground) {
+    if (!baseline.current || !current() || !baseline.computer.canEditCanvas) {
       return const CreationEditResult(CreationEditStatus.stale);
     }
     final candidate = loraChoices(
@@ -887,10 +816,7 @@ class CanvasModelOperations {
     void Function()? onApplied,
     List<LoraSelection>? loras,
   }) async {
-    if (!current() ||
-        !edit.current ||
-        edit.computer.busy ||
-        edit.computer.hasJob) {
+    if (!current() || !edit.current || !edit.computer.canEditCanvas) {
       return CanvasSelectionResult.abandoned;
     }
     if ((recipe != null || loras != null) &&
@@ -1055,7 +981,7 @@ class CanvasModelOperations {
   }) {
     if (!edit.current) return CanvasAgentPreparationRejected(_changedTarget());
     final computer = edit.computer;
-    if (computer.busy || computer.hasJob) {
+    if (generate && (computer.busy || computer.hasJob)) {
       return _reject('generation_busy', 'Finish the current generation first.');
     }
     if (!computer.connected) {
