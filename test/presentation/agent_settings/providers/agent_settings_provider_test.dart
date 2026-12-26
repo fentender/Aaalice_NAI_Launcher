@@ -293,12 +293,7 @@ void main() {
 
       final notifier = container.read(agentSettingsProvider.notifier);
       final builtIn = notifier.buildDefaultSystemPrompt();
-      expect(
-        builtIn,
-        startsWith(
-          'You are the assistant inside TheWorld, a local image-generation client.',
-        ),
-      );
+      expect(builtIn, startsWith('You are the assistant in TheWorld'));
       expect(builtIn, isNot(contains(temp.path)));
       expect(builtIn, isNot(contains('<name>test-skill</name>')));
 
@@ -325,10 +320,7 @@ void main() {
       expect(replaced, isNot(contains(builtIn)));
       expect(replaced, contains(temp.path));
       expect(replaced, contains('<name>test-skill</name>'));
-      expect(
-        replaced,
-        contains('application permission gate is authoritative'),
-      );
+      expect(replaced, isNot(contains('Read the full skill file')));
     },
   );
 

@@ -8,7 +8,8 @@ DefinedAgentTool inpaintSuggestionsTool({
 }) => DefinedAgentTool(
   name: 'suggest_local_prompts',
   label: label,
-  description: 'Offer alternatives for the user to choose from.',
+  description:
+      'Offer positive prompt alternatives for the selected image region.',
   parameters: toolboxObject(
     properties: {
       'prompts': {

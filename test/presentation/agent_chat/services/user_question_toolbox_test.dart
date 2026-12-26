@@ -11,6 +11,62 @@ import '../../../fixtures/user_questions.dart';
 
 void main() {
   test(
+    'supports two or five choices and a free reply without a recommendation',
+    () async {
+      AgentUserQuestionRequest? request;
+      final controller = AgentUserQuestionController(
+        onChanged: (value) => request = value,
+      );
+      final tool = UserQuestionToolbox(controller).tools().single;
+      List<Map<String, String>> options(int count) => [
+        for (var i = 1; i <= count; i++)
+          {'id': '$i', 'label': 'Option $i', 'description': 'Description $i'},
+      ];
+      final result = tool.execute('flexible', {
+        'questions': [
+          {'id': 'two', 'title': 'Choose', 'options': options(2)},
+          {'id': 'five', 'title': 'Choose again', 'options': options(5)},
+          {'id': 'free', 'title': 'Describe the result'},
+        ],
+      });
+      expect(request?.questions.map((q) => q.options.length), [2, 5, 0]);
+      expect(
+        controller.resolve('flexible', const [
+          UserQuestionAnswer.option('2'),
+          UserQuestionAnswer.option('5'),
+          UserQuestionAnswer.custom('A quiet village'),
+        ]),
+        isTrue,
+      );
+      expect((await result).details['cancelled'], isFalse);
+    },
+  );
+
+  test(
+    'timeout leaves the request unanswered if any question has no recommendation',
+    () {
+      fakeAsync((async) {
+        final controller = AgentUserQuestionController(onChanged: (_) {});
+        final tool = UserQuestionToolbox(controller).tools().single;
+        AgentToolResult? result;
+        tool
+            .execute('free-timeout', {
+              'questions': [
+                questionJson('one'),
+                {'id': 'free', 'title': 'Describe the result'},
+              ],
+              'timeout_seconds': 1,
+            })
+            .then((value) => result = value);
+        async.flushMicrotasks();
+        expect(result, isNull);
+        async.elapse(const Duration(seconds: 1));
+        expect(result?.details, {'cancelled': true, 'answers': []});
+      });
+    },
+  );
+
+  test(
     'default deadline submits every recommendation exactly after two minutes',
     () {
       fakeAsync((async) {

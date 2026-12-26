@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:image/image.dart' as img;
+import 'package:nai_launcher/features/artwork/agent_chat/services/inpaint_suggestions_tool.dart';
 import 'package:nai_launcher/features/creation/agent_chat/services/creation_command.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/creation_images.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_chat_inline_image_policy.dart';
@@ -602,8 +603,73 @@ User instructions.
       expect(requests, isEmpty);
       expect(await chat.sendCreation(command([a, b])), isTrue);
       final user = requests.single.messages.whereType<UserMessage>().last;
+      final names = requests.single.tools.map((tool) => tool.name);
+      expect(names, contains('submit_generation_target'));
+      expect(names, isNot(contains('get_prompt_state')));
+      expect(requests.single.systemPrompt, isNot(contains('get_prompt_state')));
+      expect(user.text, contains('Target data:'));
+      expect(user.text, isNot(contains('actionable visual feedback')));
       expect(user.text, contains('图 2 的背景和图 1 的角色'));
       expect(inlineImagesOf(user).map((image) => image.bytes), [a, b]);
+    });
+
+    test('作品对话与局部建议使用各自工具集，覆盖模式保留目标事实', () async {
+      await _selectChatModel(container);
+      await container
+          .read(agentSettingsProvider.notifier)
+          .saveCustomSystemPrompt(
+            mode: AgentSystemPromptMode.override,
+            value: 'EXACT_OVERRIDE',
+          );
+      final chat = container.read(provider.notifier);
+      final target = artworkTarget('fixture');
+      expect(await chat.activateTarget(target), isTrue);
+      CreationCommand command({bool local = false}) => CreationCommand(
+        instruction: '讨论这个版本',
+        describe: () => {'target': target},
+        current: () => true,
+        parameters: () => null,
+        apply: (_) async => false,
+        editPrompt: (_, _) async => false,
+        generate: (_) => throw StateError('讨论不应生成'),
+        scopedInstructions: local ? 'Selected region of image fixture.' : null,
+        onlyTools: local
+            ? [
+                inpaintSuggestionsTool(
+                  label: 'Suggestions',
+                  current: () => true,
+                  showSuggestions: (_) {},
+                ),
+              ]
+            : null,
+      );
+      final unbind = chat.bindArtworkChat(target, command);
+      addTearDown(unbind);
+      await chat.send('这个版本构图怎么样？');
+      final artwork = requests.single;
+      expect(
+        artwork.tools.map((tool) => tool.name),
+        contains('submit_generation_target'),
+      );
+      expect(
+        artwork.tools.map((tool) => tool.name),
+        isNot(contains('get_prompt_state')),
+      );
+      expect(
+        artwork.messages.whereType<UserMessage>().last.text,
+        contains(target),
+      );
+      expect(await chat.sendCreation(command(local: true)), isTrue);
+      final scoped = requests.last;
+      expect(
+        scoped.tools.map((tool) => tool.name),
+        unorderedEquals(['ask_user_question', 'suggest_local_prompts']),
+      );
+      expect(scoped.systemPrompt, 'EXACT_OVERRIDE');
+      expect(
+        scoped.messages.whereType<UserMessage>().last.text,
+        contains('Selected region of image fixture.'),
+      );
     });
 
     test('配置新增服务商后立即刷新聊天路由', () async {
@@ -1787,7 +1853,11 @@ User instructions.
             startsWith('EXACT_OVERRIDE\n\n<aaalice_runtime_context>'),
           );
           expect(request.systemPrompt, contains(tempDir.path));
-          expect(request.systemPrompt, contains('Web access is disabled.'));
+          expect(
+            request.tools.map((tool) => tool.name),
+            isNot(contains('web_search')),
+          );
+          expect(request.systemPrompt, isNot(contains('web_search')));
           expect(
             request.systemPrompt,
             isNot(contains('You are the AI agent inside Aaalice')),

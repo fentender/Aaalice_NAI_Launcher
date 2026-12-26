@@ -14153,6 +14153,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String userQuestion_expiresUnanswered(String time) {
+    return '$time 後に質問を閉じます。未送信の回答は送信されません。';
+  }
+
+  @override
   String get userQuestion_notification => 'エージェントから質問があります。会話を開いて回答してください。';
 
   @override

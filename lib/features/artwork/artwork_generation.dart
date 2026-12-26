@@ -1,7 +1,9 @@
+import '../generation/application/generation_parameter_rejection.dart';
 import '../generation/application/generation_plan.dart';
 import '../generation/providers/generation/local_generation_controller.dart';
 import '../generation/providers/generation/local_workflow_draft.dart';
 import '../model_catalog/model_compatibility.dart';
+import '../model_catalog/workflow_definition.dart';
 import '../prompt/domain/studio_presets.dart';
 import 'artwork_repository.dart';
 import 'creation_store.dart';
@@ -43,22 +45,23 @@ extension ArtworkGeneration on ArtworkVersion {
           patch: intent.values,
         ),
       );
-      if (!result.ok) throw FormatException(result.message ?? '参数不可用');
+      GenerationParameterRejection.checkModelEdit(target.workflow, result);
       params = result.parameters!;
       final next = target.reconcile(changes, presets);
       if (next == null) throw const FormatException('无法保留作品提示词');
       version = work.version(next, computer, candidate: target.binding);
     }
     final workflow = reviewed ?? computer.captureWorkflow(version.workflow!);
-    final bindings = workflow.model.canvas?.bindings;
-    if ((intent.positive != null && bindings?['prompt'] == null) ||
-        (intent.negative != null && bindings?['negative_prompt'] == null)) {
-      throw const FormatException('作品操作不支持指定的提示词');
+    if (agent) {
+      intent.checkPromptBindings(WorkflowDefinition.fromModel(workflow.model));
     }
     final input = version.request(
       agent: agent,
       overrides: params,
-      composition: intent.conditions(version.conditions),
+      composition: intent.conditions(
+        version.conditions,
+        agentModel: agent ? workflow.model : null,
+      ),
     );
     if (computer.canvas.conditionConflict(
           workflow.model,

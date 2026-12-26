@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:nai_launcher/features/agent/agent/agent.dart';
 import 'package:nai_launcher/features/agent/agent/audit/audit_sink.dart';
@@ -89,15 +88,8 @@ Future<AgentToolResult> executeApprovedAgentTool(
       Error.throwWithStackTrace(error, approvalStack!);
     }
     if (decision?.block == true) {
-      final reason = decision!.reason!;
-      if (reason.startsWith('{')) {
-        return AgentToolResult(
-          content: [ToolResultTextContent(reason)],
-          details: jsonDecode(reason),
-          isError: true,
-        );
-      }
-      return agentToolError('permission_denied', reason);
+      return decision!.rejection ??
+          agentToolError('permission_denied', decision.reason!);
     }
     return await tool.execute(id, validated, signal);
   } finally {

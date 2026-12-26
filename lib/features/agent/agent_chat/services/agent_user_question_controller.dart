@@ -33,6 +33,12 @@ class AgentUserQuestionController {
     );
     _request = activeRequest;
     final timer = Timer(timeout, () {
+      if (request.questions.any(
+        (question) => question.recommendedOptionId == null,
+      )) {
+        resolve(request.toolCallId, null);
+        return;
+      }
       resolve(request.toolCallId, [
         for (final question in request.questions)
           UserQuestionAnswer.option(

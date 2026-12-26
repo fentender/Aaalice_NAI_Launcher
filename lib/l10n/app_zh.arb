@@ -7098,6 +7098,12 @@
     }
   },
   "userQuestion_timeout": "{time} 后将自动提交全部推荐选项",
+  "userQuestion_expiresUnanswered": "{time} 后关闭提问，未提交的答案不会发送",
+  "@userQuestion_expiresUnanswered": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
   "userQuestion_notification": "智能体有问题需要你回答，请打开对话查看。",
   "userQuestion_notificationUnavailable": "提问通知未能显示，请检查系统通知权限。",
   "@userQuestion_timeout": {

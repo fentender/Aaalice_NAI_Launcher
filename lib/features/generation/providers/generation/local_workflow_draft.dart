@@ -6,6 +6,7 @@ import '../../../../infrastructure/gateway/local_image_api.dart';
 import '../../../creation/domain/creation_parameters.dart';
 import '../../../../infrastructure/gateway/local_composition.dart';
 import '../../../model_catalog/workflow_definition.dart';
+import '../../application/generation_parameter_rejection.dart';
 
 class LocalWorkflowRequest {
   LocalWorkflowRequest({
@@ -476,6 +477,9 @@ class LocalWorkflowDraft {
           in (model.canvas?.bindings ?? const <String, String>{}).entries)
         entry.value: entry.key,
     };
+    final agentPromptFields = agent
+        ? _definition.agentPromptBindings.map((name, id) => MapEntry(id, name))
+        : const <String, String>{};
     for (final field in _currentFields) {
       if (identical(postUpscale, field.definition)) continue;
       if (field.id == 'creation_mode' && model.creationModes.isNotEmpty) {
@@ -498,14 +502,25 @@ class LocalWorkflowDraft {
         // 保留隐藏字段由网关填默认值的协议；显式设置仍进入请求。
         continue;
       }
-      final value = field._submission(
-        role != null
-            ? [canvasValues[role]]
-            : replacement == null
-            ? null
-            : [replacement],
-      );
-      if (value != null) inputs[field.id] = value;
+      try {
+        final value = field._submission(
+          role != null
+              ? [canvasValues[role]]
+              : replacement == null
+              ? null
+              : [replacement],
+        );
+        if (value != null) inputs[field.id] = value;
+      } on FormatException {
+        final prompt = agentPromptFields[field.id];
+        if (prompt == null || !field.required) rethrow;
+        throw GenerationParameterRejection(
+          model,
+          prompt,
+          '当前操作需要非空提示词',
+          constraints: {'required': true, 'type': 'string'},
+        );
+      }
     }
     final request = LocalWorkflowRequest(
       workflow: model.id,

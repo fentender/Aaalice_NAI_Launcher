@@ -1,23 +1,21 @@
-/// A question has three concrete directions; the UI adds a fourth custom answer.
+/// 可提供候选项，也可只收集自由回复。
 class UserQuestion {
   const UserQuestion({
     required this.id,
     required this.title,
     required this.options,
-    required this.recommendedOptionId,
+    this.recommendedOptionId,
   });
 
   final String id;
   final String title;
   final List<UserQuestionOption> options;
-  final String recommendedOptionId;
+  final String? recommendedOptionId;
 
   factory UserQuestion.fromJson(Map<String, dynamic> json) {
-    final rawOptions = json['options'];
-    if (rawOptions is! List || rawOptions.length != 3) {
-      throw const FormatException(
-        'Each question requires three meaningful options.',
-      );
+    final rawOptions = json.containsKey('options') ? json['options'] : const [];
+    if (rawOptions is! List) {
+      throw const FormatException('Question options must be an array.');
     }
     final options = rawOptions
         .map((value) {
@@ -36,8 +34,11 @@ class UserQuestion {
             options.length) {
       throw const FormatException('Option IDs and labels must be distinct.');
     }
-    final recommended = _requiredText(json, 'recommended_option_id');
-    if (!options.any((option) => option.id == recommended)) {
+    final recommended = json.containsKey('recommended_option_id')
+        ? _requiredText(json, 'recommended_option_id')
+        : null;
+    if (recommended != null &&
+        !options.any((option) => option.id == recommended)) {
       throw const FormatException('Recommend one of the supplied options.');
     }
     return UserQuestion(

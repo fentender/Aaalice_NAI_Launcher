@@ -66,8 +66,9 @@ sealed class CanvasAgentPreparation {
 }
 
 final class CanvasAgentPreparationRejected extends CanvasAgentPreparation {
-  const CanvasAgentPreparationRejected(this.outcome);
+  const CanvasAgentPreparationRejected(this.outcome, {this.workflow});
   final ModelSwitchOutcome outcome;
+  final LocalImageModel? workflow;
 }
 
 final class PreparedCanvasAgentEdit extends CanvasAgentPreparation {
@@ -990,7 +991,9 @@ class CanvasModelOperations {
         explicitLocked: tentativeLocks,
       ),
     );
-    if (!resolved.ok) return CanvasAgentPreparationRejected(resolved);
+    if (!resolved.ok) {
+      return CanvasAgentPreparationRejected(resolved, workflow: model);
+    }
 
     StudioDraft? nextPrompt;
     if (positive != null || negative != null) {

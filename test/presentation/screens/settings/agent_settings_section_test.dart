@@ -350,8 +350,7 @@ void main() {
 
       await tester.tap(find.text('替换正文'));
       await tester.pumpAndSettle();
-      const builtInIntroduction =
-          'You are the assistant inside TheWorld, a local image-generation client.';
+      const builtInIntroduction = 'You are the assistant in TheWorld';
       expect(promptField.controller!.text, startsWith(builtInIntroduction));
       expect(
         promptField.controller!.text,

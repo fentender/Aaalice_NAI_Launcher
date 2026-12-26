@@ -13911,6 +13911,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String userQuestion_expiresUnanswered(String time) {
+    return '$time 后关闭提问，未提交的答案不会发送';
+  }
+
+  @override
   String get userQuestion_notification => '智能体有问题需要你回答，请打开对话查看。';
 
   @override
@@ -28352,6 +28357,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String userQuestion_timeout(String time) {
     return '$time 後將自動提交全部推薦選項';
+  }
+
+  @override
+  String userQuestion_expiresUnanswered(String time) {
+    return '$time 後關閉提問，未提交的答案不會傳送';
   }
 
   @override

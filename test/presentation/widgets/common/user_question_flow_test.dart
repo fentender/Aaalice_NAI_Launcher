@@ -20,6 +20,7 @@ Future<void> pumpFlow(
   double height = 760,
   double scale = 1,
   double keyboard = 0,
+  List<UserQuestion>? questions,
   ValueChanged<List<UserQuestionAnswer>>? onSubmit,
 }) async {
   tester.view.physicalSize = Size(width, height);
@@ -42,7 +43,7 @@ Future<void> pumpFlow(
       home: Scaffold(
         body: SafeArea(
           child: UserQuestionFlow(
-            questions: testQuestions(),
+            questions: questions ?? testQuestions(),
             expiresAt: DateTime.now().add(const Duration(minutes: 2)),
             onSubmit: onSubmit ?? (_) {},
             onCancel: () {},
@@ -61,6 +62,54 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  testWidgets(
+    'five options and free reply work at 320px without a timeout default',
+    (tester) async {
+      List<UserQuestionAnswer>? submitted;
+      await pumpFlow(
+        tester,
+        width: 320,
+        height: 460,
+        questions: [
+          UserQuestion(
+            id: 'choose',
+            title: '请选择方向',
+            options: [
+              for (var i = 1; i <= 5; i++)
+                UserQuestionOption(
+                  id: '$i',
+                  label: '方向 $i',
+                  description: '第 $i 个方向',
+                ),
+            ],
+          ),
+          const UserQuestion(id: 'free', title: '还有什么细节？', options: []),
+        ],
+        onSubmit: (answers) => submitted = answers,
+      );
+      expect(find.textContaining('自动提交全部推荐选项'), findsNothing);
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('user-question-option-choose-5')),
+      );
+      final editor = find.byKey(const ValueKey('user-question-custom-input'));
+      expect(editor, findsOneWidget);
+      await tester.enterText(editor, '需要柔和光线');
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('user-question-next')),
+      );
+      expect(find.text('需要柔和光线'), findsOneWidget);
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('user-question-submit')),
+      );
+      expect(submitted?.first.optionId, '5');
+      expect(submitted?.last.customText, '需要柔和光线');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets(
     'group surface and footer remain inside a short question viewport',
     (tester) async {

@@ -3,6 +3,7 @@ import '../../../infrastructure/gateway/local_composition.dart';
 import '../../model_catalog/workflow_definition.dart';
 import '../providers/generation/local_generation_controller.dart';
 import '../providers/generation/local_workflow_draft.dart';
+import 'generation_parameter_rejection.dart';
 
 /// 一套独立的创作意图。未指定的字段由目标从同一编辑基线解析。
 final class GenerationIntent {
@@ -24,14 +25,25 @@ final class GenerationIntent {
   final List<int>? references;
 
   /// 只允许选取目标已有的素材，不接受任意路径或未绑定的资源编号。
-  LocalConditions conditions(LocalConditions base) {
+  LocalConditions conditions(
+    LocalConditions base, {
+    LocalImageModel? agentModel,
+  }) {
     final indices = references;
     if (indices != null &&
         (indices.toSet().length != indices.length ||
             indices.any((i) => i < 1 || i > base.references.length))) {
+      if (agentModel != null) {
+        throw GenerationParameterRejection(
+          agentModel,
+          'references',
+          '参考图编号必须唯一且来自当前目标',
+          constraints: {'min': 1, 'max': base.references.length},
+        );
+      }
       throw const FormatException('参考图编号无效');
     }
-    return LocalConditions(
+    final result = LocalConditions(
       references: indices == null
           ? base.references
           : [for (final i in indices) base.references[i - 1]],
@@ -39,6 +51,56 @@ final class GenerationIntent {
       upscaler: base.upscaler,
       upscaleInputs: base.upscaleInputs,
     );
+    if (agentModel != null && (loras != null || references != null)) {
+      final capability = agentModel.composition;
+      if (result.conflict(capability, agent: true) case final conflict?) {
+        throw GenerationParameterRejection(
+          agentModel,
+          loras != null && references != null
+              ? 'composition'
+              : loras != null
+              ? 'loras'
+              : 'references',
+          conflict,
+          constraints: {
+            'reference_limit': capability?.referenceLimit ?? 0,
+            'lora_limit': capability?.loraLimit ?? 0,
+            if (capability != null) ...{
+              'loras': [
+                for (final option in capability.loras.values)
+                  if (option.agent) option.definition,
+              ],
+              'combinations': [
+                for (final combination in capability.combinations)
+                  combination.toJson(),
+              ],
+            },
+          },
+        );
+      }
+    }
+    return result;
+  }
+
+  void checkPromptBindings(WorkflowDefinition definition) {
+    final writable = definition.agentPromptBindings;
+    for (final (field, value) in [
+      ('positive', positive),
+      ('negative', negative),
+    ]) {
+      if (value != null && !writable.containsKey(field)) {
+        throw GenerationParameterRejection(
+          definition.model,
+          field,
+          '当前操作不支持智能体写入该提示词',
+          code: 'unsupported_parameter',
+          constraints: {
+            'writable': false,
+            'writable_prompts': writable.keys.toList(),
+          },
+        );
+      }
+    }
   }
 }
 
@@ -64,14 +126,27 @@ final class GenerationPlan {
         (agent
             ? definition.canAgentWrite('batch_size')
             : definition.canManualWrite('batch_size'));
-    batches = count == null
-        ? List.unmodifiable([actual])
-        : splitImageCount(
-            count,
-            (size) => writable
-                ? WorkflowDefinition.acceptsValue(field, size)
-                : size == actual,
-          );
+    bool accepts(int size) => writable
+        ? WorkflowDefinition.acceptsValue(field, size)
+        : size == actual;
+    try {
+      batches = count == null
+          ? List.unmodifiable([actual])
+          : splitImageCount(count, accepts);
+    } on FormatException catch (error) {
+      if (!agent || locked) rethrow;
+      throw GenerationParameterRejection(
+        workflow.model,
+        'count',
+        error.message,
+        constraints: {
+          'batch_sizes': [
+            for (var size = 1; size <= 50; size++)
+              if (accepts(size)) size,
+          ],
+        },
+      );
+    }
     _writeBatch = writable && count != null;
   }
   final bool agent;

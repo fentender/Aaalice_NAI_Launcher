@@ -3,6 +3,7 @@ import '../../../../infrastructure/gateway/local_composition.dart';
 
 import '../../../agent/agent_chat/services/defined_agent_tool.dart';
 import '../../../agent/agent_chat/services/toolbox_json.dart';
+import '../../../generation/application/generation_parameter_rejection.dart';
 import '../../../generation/application/generation_plan.dart';
 import '../../../prompt/domain/studio_draft.dart';
 import '../../../queue/application/generation_dispatch.dart';
@@ -28,8 +29,14 @@ final class GenerationTarget {
         'items': toolboxObject(
           properties: {
             'count': _count,
-            'positive': {'type': 'string'},
-            'negative': {'type': 'string'},
+            'positive': {
+              'type': 'string',
+              'description': 'Positive prompt. Omit to inherit.',
+            },
+            'negative': {
+              'type': 'string',
+              'description': 'Negative prompt when writable. Omit to inherit.',
+            },
             'model': {'type': 'string'},
             'mode': {'type': 'string'},
             'ratio': {'type': 'string'},
@@ -60,14 +67,9 @@ final class GenerationTarget {
     },
   );
 
-  GenerationIntent _intent(Map row, {required bool variant}) {
-    final raw = row['values'] as Map? ?? const {};
-    if (raw.containsKey('batch_size') ||
-        raw.values.any((v) => v is! String && v is! num && v is! bool)) {
-      throw const FormatException('请通过 count 指定数量，values 只允许可编辑标量');
-    }
+  GenerationIntent _intent(Map row, Map values, {required bool variant}) {
     return GenerationIntent(
-      count: row['count'] as int? ?? (variant ? 1 : null),
+      count: (row['count'] as num?)?.toInt() ?? (variant ? 1 : null),
       positive: row['positive'] as String?,
       negative: row['negative'] as String?,
       model: row['model'] as String?,
@@ -82,8 +84,11 @@ final class GenerationTarget {
             ),
           )
           .toList(),
-      references: (row['references'] as List?)?.cast<int>(),
-      values: Map<String, Object>.from(raw),
+      references: (row['references'] as List?)
+          ?.cast<num>()
+          .map((i) => i.toInt())
+          .toList(),
+      values: Map<String, Object>.from(values),
     );
   }
 
@@ -96,30 +101,70 @@ final class GenerationTarget {
     final defer = args['defer'] == true;
     if (rows != null &&
         (args.containsKey('count') || rows.isEmpty || rows.length > 50)) {
-      return AgentToolPlan.rejected(
+      return _correctable(
         'invalid_plans',
         'Use count or 1–50 separate plans, not both.',
+        {'field': 'plans', 'min': 1, 'max': 50},
       );
     }
-    final List<GenerationPlan> plans;
-    try {
-      plans = [];
-      for (final row in rows ?? [args]) {
+    final plans = <GenerationPlan>[];
+    for (final (index, rawRow) in (rows ?? [args]).indexed) {
+      if (!available()) {
+        return AgentToolPlan.rejected('target_changed', 'The target changed.');
+      }
+      final row = rawRow as Map;
+      final values = row['values'] as Map? ?? const {};
+      final invalid = values.entries
+          .where(
+            (entry) =>
+                entry.key == 'batch_size' ||
+                entry.value is! String &&
+                    entry.value is! num &&
+                    entry.value is! bool,
+          )
+          .firstOrNull;
+      if (invalid != null) {
+        return _correctable(
+          'invalid_parameter',
+          invalid.key == 'batch_size'
+              ? 'Use count for the number of images.'
+              : 'Provide a scalar string, number or boolean.',
+          {
+            'plan_index': index + 1,
+            'field': 'values.${invalid.key}',
+            if (row['model'] != null) 'requested_model': row['model'],
+          },
+        );
+      }
+      try {
+        plans.add(await prepare(_intent(row, values, variant: rows != null)));
+      } on GenerationParameterRejection catch (error) {
         if (!available()) {
           return AgentToolPlan.rejected(
             'target_changed',
             'The target changed.',
           );
         }
-        plans.add(await prepare(_intent(row as Map, variant: rows != null)));
+        return _correctable(error.code, error.message, {
+          'plan_index': index + 1,
+          ...error.details,
+        });
+      } on LockedTermsException catch (error) {
+        return AgentToolPlan.rejected(
+          'locked_terms_violation',
+          error.violation.describe(),
+        );
+      } on FormatException catch (error) {
+        return AgentToolPlan.rejected(
+          'invalid_plan',
+          error.message,
+          details: {
+            'plan_index': index + 1,
+            'accepted': false,
+            'retryable': false,
+          },
+        );
       }
-    } on LockedTermsException catch (error) {
-      return AgentToolPlan.rejected(
-        'locked_terms_violation',
-        error.violation.describe(),
-      );
-    } on FormatException catch (error) {
-      return AgentToolPlan.rejected('invalid_plan', error.message);
     }
     final batches = plans.expand((p) => p.batches).toList();
     final images = batches.fold(0, (n, size) => n + size);
@@ -180,6 +225,8 @@ final class GenerationTarget {
               'dispatch_incomplete',
               'Not fully saved. Do not resubmit.',
               details: {
+                'accepted': null,
+                'retryable': false,
                 'index_saved': result.indexSaved,
                 'queued_task_ids': result.queuedTaskIds,
                 'started_task_ids': result.startedTaskIds,
@@ -191,6 +238,7 @@ final class GenerationTarget {
           }
           return agentToolJsonResult({
             'ok': true,
+            'accepted': true,
             'status': receipt.scheduled ? 'scheduled' : 'queued',
             'image_count': images,
             'task_ids': result.queuedTaskIds,
@@ -200,10 +248,29 @@ final class GenerationTarget {
           return agentToolError(
             error.code,
             error.message,
-            details: {'stage': error.stage.name},
+            details: {
+              'stage': error.stage.name,
+              'accepted': error.stage == GenerationDispatchStage.queueSave
+                  ? null
+                  : false,
+              'retryable': false,
+            },
           );
         }
       },
     );
   }
+
+  AgentToolPlan _correctable(
+    String code,
+    String message,
+    Map<String, Object?> details,
+  ) => AgentToolPlan.rejectedResult(
+    agentToolError(
+      code,
+      message,
+      details: {...details, 'accepted': false, 'retryable': true},
+    ),
+    correctable: true,
+  );
 }

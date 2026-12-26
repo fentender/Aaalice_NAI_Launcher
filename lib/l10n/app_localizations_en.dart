@@ -14546,6 +14546,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String userQuestion_expiresUnanswered(String time) {
+    return 'This request closes without an answer in $time.';
+  }
+
+  @override
   String get userQuestion_notification =>
       'The agent needs your answers. Open the conversation to respond.';
 

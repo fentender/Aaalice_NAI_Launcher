@@ -24,10 +24,18 @@ enum QueueMode { all, oneAtATime }
 
 /// beforeToolCall 的返回：block 阻止执行，loop 发出错误工具结果代替。
 class BeforeToolCallResult {
-  const BeforeToolCallResult({this.block, this.reason, this.terminate});
+  const BeforeToolCallResult({this.block, this.reason, this.terminate})
+    : rejection = null;
+
+  const BeforeToolCallResult.rejected(AgentToolResult result)
+    : block = true,
+      reason = null,
+      terminate = null,
+      rejection = result;
 
   final bool? block;
   final String? reason;
+  final AgentToolResult? rejection;
 
   /// 批次内所有结果都 terminate=true 时提前结束本次运行。
   final bool? terminate;

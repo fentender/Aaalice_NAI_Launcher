@@ -1,6 +1,7 @@
 import '../generation/providers/generation/local_generation_controller.dart';
 import 'model_catalog.dart';
 import 'model_selection.dart';
+import 'workflow_definition.dart';
 
 typedef SuggestedModel = ({ShowroomModel model, String reason, String? sample});
 
@@ -27,7 +28,7 @@ final class ModelLookupNotFound extends ModelLookupResult {
 class ModelOptions {
   ModelOptions(
     LocalGenerationController pc,
-    String operation, {
+    this.operation, {
     bool localAllowed = true,
   }) {
     if (localAllowed && pc.connected) {
@@ -45,6 +46,7 @@ class ModelOptions {
       }
     }
   }
+  final String operation;
   final models = <String, ShowroomModel>{};
 
   static List<String> aliasesOf(ShowroomModel model) {
@@ -144,6 +146,10 @@ class ModelOptions {
           if (aliasesOf(m).isNotEmpty) 'aliases': aliasesOf(m),
           if (m.profile.isNotEmpty) 'profile': m.profile,
           if (m.operations.isNotEmpty) 'operations': m.operations.toList(),
+          if (matchWorkflow(m.workflows, m.id, operation) case final workflow?)
+            'writable_prompts': WorkflowDefinition.fromModel(
+              workflow,
+            ).agentPromptBindings.keys.toList(),
           if (m.averageMs != null) 'average_ms': m.averageMs,
           if (m.samples.isNotEmpty)
             'themes': [for (final s in m.samples) s['theme']],
@@ -168,7 +174,6 @@ class ModelOptions {
           reason: reason.trim(),
           sample: sample?['thumbnail'] as String?,
         ));
-        if (result.length == 3) break;
       }
     }
     return result;

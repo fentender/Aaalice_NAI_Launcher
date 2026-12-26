@@ -31,6 +31,18 @@ final class WorkflowDefinition {
 
   bool canAgentWrite(String id) => inputs[id]?['agent'] == true;
 
+  Map<String, String> get agentPromptBindings => {
+    for (final (field, role) in [
+      ('positive', 'prompt'),
+      ('negative', 'negative_prompt'),
+    ])
+      if (model.canvas?.bindings[role] case final id? when canAgentWrite(id))
+        if (inputs[id] case {
+          'type': 'text',
+        } when inputs[id]?['count'] == null || inputs[id]?['count'] == 1)
+          field: id,
+  };
+
   bool canManualWrite(String id) =>
       inputs.containsKey(id) && inputs[id]!['display'] != 'hidden';
 
@@ -46,9 +58,7 @@ final class WorkflowDefinition {
   void checkManualAvailability() {
     final hidden = requiredHiddenInputs;
     if (hidden.isNotEmpty) {
-      throw FormatException(
-        '当前模型操作需要手动模式无法设置的参数：${hidden.join('、')}',
-      );
+      throw FormatException('当前模型操作需要手动模式无法设置的参数：${hidden.join('、')}');
     }
   }
 

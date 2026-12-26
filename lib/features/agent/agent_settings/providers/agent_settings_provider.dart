@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../../agent/harness/harness_types.dart';
 import '../../agent/permissions/agent_permission.dart';
 import '../../agent/skill_archive_service.dart';
 import '../../agent/skill_catalog.dart';
@@ -318,9 +317,7 @@ class AgentSettingsNotifier extends Notifier<AgentSettingsState> {
     });
   }
 
-  String buildDefaultSystemPrompt() => buildAgentSystemPromptBody(
-    webAccessEnabled: state.settings.chat.webAccessEnabled,
-  );
+  String buildDefaultSystemPrompt() => buildAgentSystemPromptBody();
 
   String buildSystemPromptPreview({
     required String customInstructions,
@@ -335,12 +332,12 @@ class AgentSettingsNotifier extends Notifier<AgentSettingsState> {
                 '${_supportDirectory!.path}${Platform.pathSeparator}agent'
                 '${Platform.pathSeparator}workspace',
               ));
-    final skillBlock = formatSkillsForSystemPrompt(
-      state.skills.enabledSkillMap().values.toList(growable: false),
+    final skillBlock = formatAgentSkillInventory(
+      state.skills.enabledSkillMap().values,
     );
     return buildAgentSystemPrompt(
       workspacePath: workspaceDirectory.path,
-      webAccessEnabled: state.settings.chat.webAccessEnabled,
+      fullAccess: state.settings.chat.permissionMode.grantsFullAccess,
       skillBlock: skillBlock,
       customInstructions: state.settings.chat.behaviorInstructions(
         customPromptOverride: customInstructions,

@@ -7098,6 +7098,12 @@
     }
   },
   "userQuestion_timeout": "{time} 後にすべての推奨選択肢を自動送信します。",
+  "userQuestion_expiresUnanswered": "{time} 後に質問を閉じます。未送信の回答は送信されません。",
+  "@userQuestion_expiresUnanswered": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
   "userQuestion_notification": "エージェントから質問があります。会話を開いて回答してください。",
   "userQuestion_notificationUnavailable": "質問通知を表示できません。システムの通知権限を確認してください。",
   "@userQuestion_timeout": {

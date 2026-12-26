@@ -16,7 +16,7 @@ void main() {
     fixedOperation: 'generation',
   );
 
-  test('画布和作品默认继续出下一版，明确只编辑、咨询和专用面板例外', () {
+  test('画布和作品提供目标事实，生成工具限定于用户要求的出图', () {
     for (final canvas in [true, false]) {
       final command = CreationCommand(
         instruction: '光线再亮一点',
@@ -30,14 +30,20 @@ void main() {
       final submit = command.tools().singleWhere(
         (t) => t.name == 'submit_generation_target',
       );
-      expect(command.contextPrefix, contains('next image'));
-      expect(command.contextPrefix, contains('without submitting'));
-      expect(command.contextPrefix, contains('do not edit or submit'));
-      expect(submit.description, contains('visual feedback'));
+      expect(
+        command.contextPrefix,
+        contains(canvas ? '"canvas"' : '"artwork"'),
+      );
+      expect(command.contextPrefix, isNot(contains('next image')));
+      expect(submit.description, contains('when the user requests an image'));
+      expect(
+        submit.description,
+        contains('A draft-only request stays unsubmitted'),
+      );
       expect(command.contextPrefix, isNot(contains('enqueue_current_canvas')));
     }
     final fixed = buildCommand(const GenerationRunCompleted());
-    expect(fixed.contextPrefix, contains('explicit request'));
+    expect(fixed.contextPrefix, contains('Selected operation: generation'));
     expect(
       fixed.tools().single.description,
       isNot(contains('visual feedback')),
@@ -61,7 +67,9 @@ void main() {
           toolName: 'submit_generation_target',
           result: AgentToolResult(
             content: const [],
-            details: rejected ? null : {'task_count': 4},
+            details: rejected
+                ? {'accepted': false, 'retryable': true}
+                : {'task_count': 4},
           ),
           isError: rejected,
         ),

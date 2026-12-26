@@ -14,16 +14,12 @@ class UserQuestionToolbox {
       name: 'ask_user_question',
       label: 'Ask User Question',
       description:
-          'Ask one or more structured questions when missing preferences or '
-          'ambiguity materially changes the task. Provide exactly three distinct, '
-          'feasible directions per question, each with a concise explanation. '
-          'Recommend exactly one by recommended_option_id. The UI adds a fourth '
-          'custom-text option; do not supply Other/custom/filler options yourself. '
-          'The user answers sequentially and submits all answers together. '
-          'After timeout_seconds (default 120), all recommended options are '
-          'automatically submitted with source timeout_recommendation. '
-          'Do not use this tool for permission or payment approval, or to ask '
-          'for facts available through research tools. Cancellation is not consent.',
+          'Ask for a choice or clarification that materially affects the task. '
+          'Offer distinct feasible options when helpful. The UI always accepts '
+          'a custom answer. An optional recommended_option_id must match an option. '
+          'At the deadline (120 seconds by default), the request uses recommendations '
+          'only if every question has one and otherwise returns cancelled. '
+          'Answers and timeout defaults cannot authorize protected actions.',
       executionModeOverride: ToolExecutionMode.sequential,
       parameters: toolboxObject(
         properties: {
@@ -43,8 +39,6 @@ class UserQuestionToolbox {
                 'recommended_option_id': {'type': 'string', 'minLength': 1},
                 'options': {
                   'type': 'array',
-                  'minItems': 3,
-                  'maxItems': 3,
                   'items': toolboxObject(
                     properties: {
                       'id': {'type': 'string', 'minLength': 1},
@@ -55,7 +49,7 @@ class UserQuestionToolbox {
                   ),
                 },
               },
-              required: ['id', 'title', 'options', 'recommended_option_id'],
+              required: ['id', 'title'],
             ),
           },
         },

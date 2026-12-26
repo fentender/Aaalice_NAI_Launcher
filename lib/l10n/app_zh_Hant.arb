@@ -7098,6 +7098,12 @@
     }
   },
   "userQuestion_timeout": "{time} 後將自動提交全部推薦選項",
+  "userQuestion_expiresUnanswered": "{time} 後關閉提問，未提交的答案不會傳送",
+  "@userQuestion_expiresUnanswered": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
   "userQuestion_notification": "智慧體有問題需要你回答，請開啟對話查看。",
   "userQuestion_notificationUnavailable": "提問通知未能顯示，請檢查系統通知權限。",
   "@userQuestion_timeout": {

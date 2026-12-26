@@ -1,6 +1,7 @@
+import '../../generation/application/generation_parameter_rejection.dart';
 import '../../generation/application/generation_plan.dart';
 import '../../model_catalog/model_compatibility.dart';
-import '../../generation/providers/generation/local_workflow_draft.dart';
+import '../../model_catalog/workflow_definition.dart';
 import 'canvas_model_operations.dart';
 
 /// 这里仅解析画板。预览路径复用切模和提示词保护规则，绝不提交编辑。
@@ -40,28 +41,26 @@ extension CanvasGeneration on CanvasModelOperations {
       negative: intent.negative,
     );
     if (preview is CanvasAgentPreparationRejected) {
-      throw FormatException(preview.outcome.message ?? '无法应用生成方案');
+      if (preview.workflow case final workflow?) {
+        GenerationParameterRejection.checkModelEdit(workflow, preview.outcome);
+      }
+      throw FormatException(preview.outcome.message!);
     }
     final plan = preview as PreparedCanvasAgentEdit;
     if (plan.lockedChanges.isNotEmpty) throw const FormatException('不能覆盖锁定的参数');
-    final bindings = plan.model.canvas?.bindings;
-    if ((intent.positive != null && bindings?['prompt'] == null) ||
-        (intent.negative != null && bindings?['negative_prompt'] == null)) {
-      throw const FormatException('当前操作不支持指定的提示词');
-    }
-    final request = edit.canvas
-        .previewCanvasGeneration(
-          workflow: edit.flow,
-          params: edit.input,
-          model: plan.model,
-          selection: selection,
-          parameters: plan.parameters,
-          prompt: plan.prompt,
-          composition: intent.conditions(
-            plan.composition ?? edit.canvas.conditionsForModel(selection),
-          ),
-        )
-        .forAgent(plan.model);
+    intent.checkPromptBindings(WorkflowDefinition.fromModel(plan.model));
+    final request = edit.canvas.previewCanvasGeneration(
+      workflow: edit.flow,
+      params: edit.input,
+      model: plan.model,
+      selection: selection,
+      parameters: plan.parameters,
+      prompt: plan.prompt,
+      composition: intent.conditions(
+        plan.composition ?? edit.canvas.conditionsForModel(selection),
+        agentModel: plan.model,
+      ),
+    );
     final fields = plan.prompt?.presetFields;
     return GenerationPlan(
       workflow: edit.computer.captureWorkflow(plan.model),

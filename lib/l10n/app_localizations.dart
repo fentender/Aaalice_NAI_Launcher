@@ -25561,6 +25561,12 @@ abstract class AppLocalizations {
   /// **'In {time}, all recommended options will be submitted automatically.'**
   String userQuestion_timeout(String time);
 
+  /// No description provided for @userQuestion_expiresUnanswered.
+  ///
+  /// In en, this message translates to:
+  /// **'This request closes without an answer in {time}.'**
+  String userQuestion_expiresUnanswered(String time);
+
   /// No description provided for @userQuestion_notification.
   ///
   /// In en, this message translates to:

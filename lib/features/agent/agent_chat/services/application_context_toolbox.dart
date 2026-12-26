@@ -11,6 +11,7 @@ import '../../../generation/providers/generation/preview_selection_provider.dart
 import '../../../../app/routing/app_navigation.dart';
 import '../../../../app/routing/app_routes.dart';
 import '../../../../app/shell/shell_panel.dart';
+import 'agent_research_instructions.dart';
 import 'defined_agent_tool.dart';
 import 'online_gallery_view_json.dart';
 import 'toolbox_json.dart';
@@ -28,9 +29,19 @@ class ApplicationContextToolbox {
     label: 'Get Application Context',
     description:
         'Read the current destination, gallery filters, selected generated image, and queue state. '
-        'online_gallery is keyed like browse_online_gallery parameters; date_start, date_end, artist_hunt and quick_tag_cloud are filters only the gallery page can set.',
-    parameters: toolboxObject(),
-    executeFn: (_, __) async {
+        'Optionally request character research notes instead.',
+    parameters: toolboxObject(
+      properties: {
+        'topic': {
+          'type': 'string',
+          'enum': ['character_research'],
+        },
+      },
+    ),
+    executeFn: (_, args) async {
+      if (args['topic'] == 'character_research') {
+        return agentToolTextResult(characterResearchNotes);
+      }
       final uri = _ref
           .read(appNavigationProvider)
           .routeInformationProvider

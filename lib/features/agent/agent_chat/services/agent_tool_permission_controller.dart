@@ -130,16 +130,7 @@ class AgentToolPermissionController {
         ? await definition?.plan?.call(context.toolCall.id, validated, signal)
         : null;
     if (plan?.rejection case final rejected?) {
-      final reason = rejected.content
-          .whereType<ToolResultTextContent>()
-          .single
-          .text;
-      await writeAudit(
-        id: '${context.toolCall.id}.decision',
-        summary: '${context.toolCall.name} preparation rejected',
-        result: AgentPermissionDecision.block,
-      );
-      return BeforeToolCallResult(block: true, reason: reason);
+      return BeforeToolCallResult.rejected(rejected);
     }
     final fileTargets = plan?.fileTargets.isNotEmpty == true
         ? plan!.fileTargets

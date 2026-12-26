@@ -36,7 +36,7 @@ class _UserQuestionFlowState extends State<UserQuestionFlow> {
   final _customFocusNode = FocusNode(debugLabel: 'UserQuestionCustomInput');
   final _scrollController = ScrollController();
   int _index = 0;
-  bool _custom = false;
+  bool _customSelected = false;
   bool _submitted = false;
 
   Timer? _countdown;
@@ -72,6 +72,12 @@ class _UserQuestionFlowState extends State<UserQuestionFlow> {
   }
 
   bool get _reviewing => _index == widget.questions.length;
+  bool get _custom =>
+      !_reviewing &&
+      (_customSelected || widget.questions[_index].options.isEmpty);
+  bool get _autoSubmits => widget.questions.every(
+    (question) => question.recommendedOptionId != null,
+  );
 
   @override
   void dispose() {
@@ -88,7 +94,7 @@ class _UserQuestionFlowState extends State<UserQuestionFlow> {
     setState(() {
       _index = index;
       final answer = _reviewing ? null : _answers[index];
-      _custom = answer?.customText != null;
+      _customSelected = answer?.customText != null;
       _customController.text = answer?.customText ?? '';
     });
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
@@ -144,7 +150,11 @@ class _UserQuestionFlowState extends State<UserQuestionFlow> {
                           ),
                           if (widget.expiresAt != null)
                             Text(
-                              l10n.userQuestion_timeout(_remainingTime),
+                              _autoSubmits
+                                  ? l10n.userQuestion_timeout(_remainingTime)
+                                  : l10n.userQuestion_expiresUnanswered(
+                                      _remainingTime,
+                                    ),
                               key: const ValueKey('user-question-countdown'),
                               style: theme.textTheme.bodySmall,
                             ),
@@ -230,38 +240,41 @@ class _UserQuestionFlowState extends State<UserQuestionFlow> {
           selected: !_custom && _answers[_index]?.optionId == option.id,
           onTap: () => _choose(UserQuestionAnswer.option(option.id)),
         ),
-      _QuestionOption(
-        key: const ValueKey('user-question-custom-option'),
-        label: l10n.userQuestion_custom,
-        description: l10n.userQuestion_customDescription,
-        recommended: false,
-        selected: _custom,
-        onTap: () => setState(() => _custom = true),
-        editor: _custom
-            ? FocusOnAppear(
-                child: TextField(
-                  key: const ValueKey('user-question-custom-input'),
-                  controller: _customController,
-                  focusNode: _customFocusNode,
-                  minLines: 2,
-                  maxLines: 5,
-                  onChanged: (_) => setState(() {}),
-                  onTapOutside: (_) => _customFocusNode.unfocus(),
-                  decoration: InputDecoration(
-                    hintText: l10n.userQuestion_customDescription,
-                    filled: false,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.only(top: 4),
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                  ),
-                ),
-              )
-            : null,
-      ),
+      if (question.options.isEmpty)
+        _customEditor(context)
+      else
+        _QuestionOption(
+          key: const ValueKey('user-question-custom-option'),
+          label: l10n.userQuestion_custom,
+          description: l10n.userQuestion_customDescription,
+          recommended: false,
+          selected: _custom,
+          onTap: () => setState(() => _customSelected = true),
+          editor: _custom ? _customEditor(context) : null,
+        ),
     ];
   }
+
+  Widget _customEditor(BuildContext context) => FocusOnAppear(
+    child: TextField(
+      key: const ValueKey('user-question-custom-input'),
+      controller: _customController,
+      focusNode: _customFocusNode,
+      minLines: 2,
+      maxLines: 5,
+      onChanged: (_) => setState(() {}),
+      onTapOutside: (_) => _customFocusNode.unfocus(),
+      decoration: InputDecoration(
+        hintText: context.l10n.userQuestion_customDescription,
+        filled: false,
+        isDense: true,
+        contentPadding: const EdgeInsets.only(top: 4),
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+      ),
+    ),
+  );
 
   List<Widget> _review(BuildContext context) => [
     for (var index = 0; index < widget.questions.length; index++)

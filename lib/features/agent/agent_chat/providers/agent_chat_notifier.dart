@@ -401,6 +401,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
 
   CreationCommand? _creationCommand;
   bool _artworkConversation = false;
+  Set<String> _advertisedToolNames = const {};
   ({String target, CreationCommand? Function() create})? _artworkBinding;
   // 操作目标属于当前工作区，聊天记录和未发草稿独立归当前会话所有。
   String? _activeTarget;
@@ -419,6 +420,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       domainOverrides: chatSettings.permissionDomainOverrides,
     );
     _permissionController!.configure(registry);
+    _advertisedToolNames = {for (final tool in registry.tools) tool.name};
     return registry.dispatchTools;
   }
 
@@ -917,6 +919,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     // owning container may be disposed while secure storage is responding.
     final agentSettings =
         settingsOverride ?? ref.read(agentSettingsProvider).settings;
+    final toolNames = _advertisedToolNames;
     // 路由缓存 + API Key 解析（短期 token 每次运行刷新）。
     final route = _activeRoute ?? _routeCache ?? _resolveRoute();
     if (route != null) {
@@ -930,13 +933,13 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
         _routeCache = resolvedRoute;
       }
     }
-    final skillBlock = formatSkillsForSystemPrompt(
-      (skillsOverride ?? _skills.values).toList(growable: false),
-    );
+    final skillBlock = toolNames.contains('read_skill')
+        ? formatAgentSkillInventory(skillsOverride ?? _skills.values)
+        : '';
     return buildAgentSystemPrompt(
       workspacePath: _workspaceDir.path,
-      webAccessEnabled: agentSettings.chat.webAccessEnabled,
-      skipApprovals: agentSettings.chat.skipToolApprovals,
+      hasWorkspaceAccess: toolNames.contains('read'),
+      fullAccess: agentSettings.chat.permissionMode.grantsFullAccess,
       skillBlock: skillBlock,
       customInstructions: agentSettings.chat.behaviorInstructions(
         customPromptOverride: customInstructionsOverride,

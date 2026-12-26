@@ -850,9 +850,11 @@ Future<_ToolCallPreparation> _prepareToolCall(
         );
       }
       if (beforeResult?.block == true) {
-        final result = _createErrorToolResult(
-          beforeResult?.reason ?? 'Tool execution was blocked',
-        );
+        final result =
+            beforeResult?.rejection ??
+            _createErrorToolResult(
+              beforeResult?.reason ?? 'Tool execution was blocked',
+            );
         if (beforeResult?.terminate == true) {
           result.terminate = true;
         }

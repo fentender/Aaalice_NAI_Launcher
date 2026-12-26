@@ -3,6 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:mocktail/mocktail.dart';
+import 'package:nai_launcher/features/agent/agent/agent.dart';
+import 'package:nai_launcher/features/agent/agent/agent_loop.dart';
+import 'package:nai_launcher/features/agent/agent/audit/audit_sink.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_tool_permission_controller.dart';
 import 'package:nai_launcher/features/library/database/datasources/gallery_data_source.dart';
 import 'package:nai_launcher/app/composition/database/database_manager.dart';
 import 'package:nai_launcher/app/composition/database/database_providers.dart';
@@ -19,7 +23,6 @@ import 'package:nai_launcher/features/queue/providers/replication_queue_provider
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
 import 'package:nai_launcher/features/queue/storage/queue_state_storage.dart';
 import 'package:nai_launcher/features/queue/storage/replication_queue_storage.dart';
-import 'package:nai_launcher/shared/concurrency/abort_signal.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/features/settings/providers/notification_settings_provider.dart';
 import 'package:image/image.dart' as img;
@@ -74,6 +77,8 @@ import '../../../helpers/queue_execution_harness.dart'
         MemoryReplicationQueueStorage;
 import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store_provider.dart';
 import '../../../helpers/approve_agent_tool.dart';
+import '../../../core/agent/agent_loop_test.dart'
+    show ScriptedResponse, ScriptedStreamFn;
 import '../../../helpers/artwork_chat_capture.dart';
 import '../../../helpers/image_generation_test_environment.dart'
     show FixtureComputerConnection;
@@ -698,6 +703,233 @@ void main() {
       });
     });
   }
+
+  testWidgets('模型收到计划预检错误后修正，整组只入队一次', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        ...memoryQueueStorageOverrides(),
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        localGenerationProvider.overrideWith(_BatchComputer.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    final pc = container.read(localGenerationProvider) as _BatchComputer;
+    pc.positiveOnlyAvailable = true;
+    await tester.runAsync(() async {
+      await _connectSharedCanvas(pc);
+      await pc.canvas.selectCanvas('illustrious');
+    });
+    late WidgetRef scope;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: Consumer(
+          builder: (_, ref, _) {
+            scope = ref;
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      final command = canvasCommand(
+        scope,
+        '保存两套方案',
+        mounted: () => true,
+        updated: () {},
+      )!;
+      final ref = _makeRef(container);
+      final registry = AgentToolRegistryBuilder(
+        ref: ref,
+        workspaceDir: Directory.current.path,
+        skills: const {},
+        skillDiagnostics: const [],
+        reloadSkills: () async => 0,
+        resourceResolver: AgentResourceResolver(ref),
+        queueRuntime: QueueControlRuntime(),
+        activeSessionId: () => 'plan-correction',
+        isMounted: () => true,
+        messages: () => const [],
+        questionController: AgentUserQuestionController(onChanged: (_) {}),
+      ).build(creation: command, permissionMode: AgentPermissionMode.autopilot);
+      final permission = AgentToolPermissionController(
+        auditSink: MemoryAgentAuditSink(),
+        estimateAnlas: (_, _) async => null,
+        describeFileTargets: (_, _) => const [],
+        chargeConfirmThreshold: () => null,
+        isMounted: () => true,
+        onApprovalChanged: (request) => expect(request, isNull),
+      )..configure(registry);
+      addTearDown(permission.dispose);
+      ToolCallContent call(
+        String id, {
+        Map<String, Object> overrides = const {},
+      }) => ToolCallContent(
+        id: id,
+        name: 'submit_generation_target',
+        arguments: {
+          'defer': true,
+          'plans': [
+            {'positive': 'A', 'negative': ''},
+            {'model': 'positive-only', 'positive': 'B', ...overrides},
+          ],
+        },
+      );
+      final scripted = ScriptedStreamFn([
+        ScriptedResponse(
+          stopReason: StopReason.toolUse,
+          toolCalls: [
+            call('invalid', overrides: {'negative': 'blur'}),
+          ],
+        ),
+        ScriptedResponse(
+          stopReason: StopReason.toolUse,
+          toolCalls: [
+            call('empty', overrides: {'positive': ''}),
+          ],
+        ),
+        ScriptedResponse(
+          stopReason: StopReason.toolUse,
+          toolCalls: [
+            call(
+              'scalar',
+              overrides: {
+                'values': {'steps': 99},
+              },
+            ),
+          ],
+        ),
+        ScriptedResponse(
+          stopReason: StopReason.toolUse,
+          toolCalls: [
+            call(
+              'lora',
+              overrides: {
+                'loras': [
+                  {'id': 'unpublished', 'strength_model': 1},
+                ],
+              },
+            ),
+          ],
+        ),
+        ScriptedResponse(
+          stopReason: StopReason.toolUse,
+          toolCalls: [
+            call(
+              'batch-field',
+              overrides: {
+                'values': {'batch_size': 2},
+              },
+            ),
+          ],
+        ),
+        ScriptedResponse(
+          stopReason: StopReason.toolUse,
+          toolCalls: [call('corrected')],
+        ),
+        ScriptedResponse(
+          stopReason: StopReason.toolUse,
+          toolCalls: [call('duplicate')],
+        ),
+        ScriptedResponse(),
+      ]);
+      final queueSizes = <int>[];
+      final modelMessages = <List<ToolResultMessage>>[];
+      await runAgentLoop(
+        [UserMessage.text(command.instruction)],
+        AgentContext(
+          systemPrompt: '',
+          messages: [],
+          tools: registry.dispatchTools,
+        ),
+        AgentLoopConfig(
+          model: const Model(
+            id: 'test',
+            name: 'test',
+            api: 'test',
+            provider: 'test',
+          ),
+          convertToLlm: (messages) async => messages,
+          beforeToolCall: permission.beforeToolCall,
+        ),
+        (event) async {
+          command.observeEdit(event);
+          if (event is AgentEventToolExecutionEnd) {
+            queueSizes.add(
+              container.read(replicationQueueNotifierProvider).count,
+            );
+          }
+        },
+        null,
+        (model, context, [options]) {
+          modelMessages.add(
+            context.messages.whereType<ToolResultMessage>().toList(),
+          );
+          return scripted.fn(model, context, options);
+        },
+      );
+      final error = modelMessages[1].singleWhere(
+        (m) => m.toolCallId == 'invalid',
+      );
+      expect(error.isError, isTrue);
+      expect(
+        jsonDecode((error.content.single as ToolResultTextContent).text),
+        containsPair('plan_index', 2),
+      );
+      expect(
+        error.details,
+        allOf(
+          containsPair('code', 'unsupported_parameter'),
+          containsPair('model', 'positive-only'),
+          containsPair('operation', 'txt2img'),
+          containsPair('field', 'negative'),
+          containsPair('accepted', false),
+          containsPair('retryable', true),
+        ),
+      );
+      final empty = modelMessages[2].singleWhere(
+        (m) => m.toolCallId == 'empty',
+      );
+      expect(
+        empty.details,
+        allOf(
+          containsPair('field', 'positive'),
+          containsPair('accepted', false),
+          containsPair('retryable', true),
+        ),
+      );
+      for (final (index, id, field) in [
+        (3, 'scalar', 'steps'),
+        (4, 'lora', 'loras'),
+        (5, 'batch-field', 'values.batch_size'),
+      ]) {
+        final rejected = modelMessages[index].singleWhere(
+          (m) => m.toolCallId == id,
+        );
+        expect(
+          rejected.details,
+          allOf(
+            containsPair('field', field),
+            containsPair('plan_index', 2),
+            containsPair('accepted', false),
+            containsPair('retryable', true),
+          ),
+        );
+      }
+      expect(queueSizes, [0, 0, 0, 0, 0, 2, 2]);
+      final tasks = container.read(replicationQueueNotifierProvider).tasks;
+      final inputs = await Future.wait([
+        for (final task in tasks)
+          decodeComputerQueueSnapshot(
+            task.generationSnapshot!,
+            container.read(replicationQueueBlobStoreProvider),
+          ),
+      ]);
+      expect(inputs.first.inputs, containsPair('text_2', ''));
+      expect(inputs.last.inputs, isNot(contains('text_2')));
+      expect(pc.received, isEmpty);
+    });
+  });
 
   for (final action in ['追加', '暂停', '取消当前', '取消剩余', '仅保存', '编辑待执行']) {
     test('手动生成两张，执行时编辑并用智能体$action', () async {
@@ -1499,7 +1731,7 @@ void main() {
     );
     expect(switched.isError, isFalse, reason: switched.details.toString());
     expect(command.context['model'], 'illustrious');
-    expect(command.contextPrefix, contains('count=N'));
+    expect(command.contextPrefix, contains('writable_prompts'));
     expect(command.contextPrefix, isNot(contains('enqueue_current_canvas')));
     expect(pc.canvas.selection, 'illustrious');
     expect(pc.canvas.canvasLocks, contains('model'));
@@ -2427,7 +2659,19 @@ class _ShowroomComputer extends LocalGenerationController
     _model,
     _redraw,
     if (seededAvailable) _seeded,
+    if (positiveOnlyAvailable) _positiveOnly,
   ];
+  bool positiveOnlyAvailable = false;
+  late final _positiveOnly = LocalImageModel.fromJson({
+    ..._model.toJson(),
+    'id': 'positive-only',
+    'canvas': {
+      ..._model.canvas!.toJson(),
+      'model': 'positive-only',
+      'bindings': {'prompt': 'text_1'},
+    },
+    'inputs': [_model.inputs.firstWhere((input) => input['id'] == 'text_1')],
+  });
   bool seededAvailable = false;
   late final _seeded = LocalImageModel.fromJson({
     ..._model.toJson(),

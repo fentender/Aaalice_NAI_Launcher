@@ -19,7 +19,8 @@ class AgentToolPlan {
     this.fileTargets = const [],
     bool? requiresApproval,
   }) : requiresApproval = requiresApproval ?? approvalArgs != null,
-       rejection = null;
+       rejection = null,
+       correctable = false;
 
   AgentToolPlan.rejected(
     String code,
@@ -27,14 +28,16 @@ class AgentToolPlan {
     Map<String, dynamic> details = const {},
   }) : this.rejectedResult(agentToolError(code, message, details: details));
 
-  AgentToolPlan.rejectedResult(AgentToolResult error)
-    : rejection = error,
-      current = _unavailable,
-      execute = ((_, _) async => error),
-      approvalArgs = null,
-      requiresApproval = false,
-      schedulesGeneration = false,
-      fileTargets = const [];
+  AgentToolPlan.rejectedResult(
+    AgentToolResult error, {
+    this.correctable = false,
+  }) : rejection = error,
+       current = _unavailable,
+       execute = ((_, _) async => error),
+       approvalArgs = null,
+       requiresApproval = false,
+       schedulesGeneration = false,
+       fileTargets = const [];
 
   static bool _unavailable() => false;
 
@@ -45,6 +48,7 @@ class AgentToolPlan {
   final bool schedulesGeneration;
   final List<String> fileTargets;
   final AgentToolResult? rejection;
+  final bool correctable;
 }
 
 /// Small adapter used by product Toolboxes to declare a schema and executor.

@@ -374,9 +374,8 @@ class _RetouchState extends ConsumerState<_Retouch> {
     return CreationCommand(
       instruction: goal,
       scopedInstructions:
-          'Suggest changes to the selected region only. Call suggest_local_prompts '
-          'with short candidate positive prompts. Never submit.\n'
-          'Image: ${image.id}, draft: ${jsonEncode(original.effectiveFields)}\n',
+          'Selected region of image ${image.id}. '
+          'Draft: ${jsonEncode(original.effectiveFields)}\n',
       current: current,
       onlyTools: [
         inpaintSuggestionsTool(
