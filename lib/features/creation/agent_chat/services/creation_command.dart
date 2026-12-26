@@ -529,7 +529,6 @@ class CreationCommand {
             return generationTarget!.plan(
               args,
               available: () => available && submissionBlock == null,
-              current: current,
               claim: () => _submitted = true,
             );
           },

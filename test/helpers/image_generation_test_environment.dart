@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/infrastructure/gateway/local_composition.dart';
 import 'package:nai_launcher/infrastructure/gateway/local_image_api.dart';
 import 'package:nai_launcher/features/generation/data/models/image/image_params.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
@@ -129,6 +130,19 @@ mixin FixtureComputerConnection on LocalGenerationController {
     if (super.pairingTarget != null) return super.checkWorkflow(workflow);
     if (workflow.pairing != target || !models.contains(workflow.model)) {
       throw const FormatException('测试工作流已变化');
+    }
+  }
+
+  @override
+  Future<void> confirmPublishedWorkflows(
+    List<(ComputerWorkflowTarget, LocalConditions)> requests, {
+    required bool agent,
+  }) async {
+    if (super.pairingTarget != null) {
+      return super.confirmPublishedWorkflows(requests, agent: agent);
+    }
+    for (final (workflow, _) in requests) {
+      checkWorkflow(workflow);
     }
   }
 

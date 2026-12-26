@@ -491,8 +491,37 @@ class LocalGenerationController extends ChangeNotifier {
     ComputerWorkflowTarget workflow, {
     bool agent = false,
     LocalConditions conditions = const LocalConditions(),
+  }) => confirmPublishedWorkflows([(workflow, conditions)], agent: agent);
+
+  /// 同组方案共享这次连接的发布目录，各自复核操作和组合条件。
+  Future<void> confirmPublishedWorkflows(
+    List<(ComputerWorkflowTarget, LocalConditions)> requests, {
+    required bool agent,
   }) async {
-    final catalog = await workflow._api.models();
+    final (first, _) = requests.first;
+    for (final (workflow, _) in requests) {
+      _checkConnection(workflow);
+    }
+    final List<LocalImageModel> catalog;
+    try {
+      catalog = await first._api.models();
+    } on DioException {
+      // 更换连接会关闭旧请求，即使没有收到目录也应返回明确的连接错误。
+      _checkConnection(first);
+      rethrow;
+    }
+    _checkConnection(first);
+    for (final (workflow, conditions) in requests) {
+      _validatePublishedWorkflow(workflow, conditions, catalog, agent: agent);
+    }
+  }
+
+  void _validatePublishedWorkflow(
+    ComputerWorkflowTarget workflow,
+    LocalConditions conditions,
+    List<LocalImageModel> catalog, {
+    required bool agent,
+  }) {
     final expected = workflow.model.operationVersion;
     final current = expected == null
         ? null
@@ -503,7 +532,6 @@ class LocalGenerationController extends ChangeNotifier {
                     model.operationVersion?.operation == expected.operation,
               )
               .singleOrNull;
-    _checkConnection(workflow);
     if (current == null ||
         (agent && !current.agentRunnable) ||
         WorkflowDefinition.fromModel(current).revision != workflow.revision) {

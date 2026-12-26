@@ -90,7 +90,6 @@ final class GenerationTarget {
   Future<AgentToolPlan> plan(
     Map<String, dynamic> args, {
     required bool Function() available,
-    required bool Function() current,
     required void Function() claim,
   }) async {
     final rows = args['plans'] as List?;
@@ -165,13 +164,14 @@ final class GenerationTarget {
         if (!available()) {
           return agentToolError('target_changed', 'The target changed.');
         }
+        // 审批在编辑基线上完成，领用后只提交已确认的快照。
         claim();
         try {
           final receipt = await dispatch.submit(
             plans,
             agent: true,
             defer: defer,
-            current: () => current() && signal?.aborted != true,
+            signal: signal,
           );
           final result = receipt.result;
           if (!result.indexSaved ||
@@ -196,8 +196,12 @@ final class GenerationTarget {
             'task_ids': result.queuedTaskIds,
             'batches': batches,
           });
-        } on FormatException catch (error) {
-          return agentToolError('dispatch_rejected', error.message);
+        } on GenerationDispatchRejection catch (error) {
+          return agentToolError(
+            error.code,
+            error.message,
+            details: {'stage': error.stage.name},
+          );
         }
       },
     );

@@ -17,6 +17,9 @@ import 'package:nai_launcher/features/queue/agent_chat/services/queue_toolbox.da
 import 'package:nai_launcher/features/queue/data/computer_queue_snapshot.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
+import 'package:nai_launcher/features/queue/storage/queue_state_storage.dart';
+import 'package:nai_launcher/features/queue/storage/replication_queue_storage.dart';
+import 'package:nai_launcher/shared/concurrency/abort_signal.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/features/settings/providers/notification_settings_provider.dart';
 import 'package:image/image.dart' as img;
@@ -61,7 +64,11 @@ import 'package:nai_launcher/features/model_catalog/screens/model_showroom.dart'
 import '../../../helpers/memory_local_storage.dart';
 import '../../../helpers/memory_queue_blob_store.dart';
 import '../../../helpers/queue_execution_harness.dart'
-    show memoryQueueStorageOverrides, DisabledNotificationSettingsNotifier;
+    show
+        memoryQueueStorageOverrides,
+        DisabledNotificationSettingsNotifier,
+        MemoryQueueStateStorage,
+        MemoryReplicationQueueStorage;
 import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store_provider.dart';
 import '../../../helpers/approve_agent_tool.dart';
 import '../../../helpers/artwork_chat_capture.dart';
@@ -735,17 +742,34 @@ void main() {
     }
   });
 
-  for (final native in [false, true]) {
-    testWidgets('一次提交独立方案到电脑，保留后来编辑的草稿 native=$native', (tester) async {
+  for (final change in [
+    '预览刷新',
+    '编辑草稿',
+    '保存索引时编辑',
+    '无变化',
+    '取消',
+    '换电脑',
+    '末项条件失效',
+    '媒体落盘时取消',
+  ]) {
+    testWidgets('一次提交独立方案到电脑，受理期间$change', (tester) async {
+      final native = change == '编辑草稿';
+      final storage = _ObservedQueueStorage();
+      final abort = AbortController();
+      final media = _ObservedQueueMedia();
+      final blobs = await tester.runAsync(
+        () async => memoryQueueBlobStore(media),
+      );
       final container = ProviderContainer(
         overrides: [
-          ...memoryQueueStorageOverrides(),
+          queueStateStorageProvider.overrideWithValue(
+            MemoryQueueStateStorage(),
+          ),
+          replicationQueueStorageProvider.overrideWithValue(storage),
           notificationSettingsNotifierProvider.overrideWith(
             DisabledNotificationSettingsNotifier.new,
           ),
-          replicationQueueBlobStoreProvider.overrideWithValue(
-            memoryQueueBlobStore(),
-          ),
+          replicationQueueBlobStoreProvider.overrideWithValue(blobs!),
           localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
           localGenerationProvider.overrideWith(
             native ? _NativeComputer.new : _BatchComputer.new,
@@ -754,9 +778,19 @@ void main() {
       );
       addTearDown(container.dispose);
       final pc = container.read(localGenerationProvider) as _BatchComputer;
+      var catalogReads = 0;
+      Future<List<LocalImageModel>?> Function()? beforeModels;
       await tester.runAsync(() async {
-        await _connectSharedCanvas(pc);
+        await _connectSharedCanvas(
+          pc,
+          modelsResponse: () async => await beforeModels?.call() ?? pc.models,
+        );
         await pc.canvas.selectCanvas('illustrious');
+        if (change == '媒体落盘时取消') {
+          final flow = container.read(imageWorkflowControllerProvider.notifier);
+          expect(await flow.loadSourceImage((_) async => _showroomPng), isTrue);
+          media.beforeWrite = abort.abort;
+        }
       });
       late WidgetRef ref;
       await tester.pumpWidget(
@@ -772,8 +806,14 @@ void main() {
       );
       final prompts = container.read(generationParamsNotifierProvider.notifier);
       prompts.updatePrompt('base');
+      final preview = container.read(
+        generationPreviewSelectionProvider.notifier,
+      );
+      preview.select('previous-image');
+      if (change == '保存索引时编辑') {
+        storage.beforeFirstSave = () => prompts.updatePrompt('E');
+      }
       late CreationCommand command;
-      pc.insert = () async => prompts.updatePrompt('E');
       final result = await tester.runAsync(() async {
         command = canvasCommand(
           ref,
@@ -781,30 +821,88 @@ void main() {
           mounted: () => ref.context.mounted,
           updated: () {},
         )!;
-        final tool = command.tools().singleWhere(
-          (t) => t.name == 'submit_generation_target',
+        final tools = {for (final tool in command.tools()) tool.name: tool};
+        final edit = await executeApprovedAgentTool(
+          tools['set_creation_prompt']!,
+          'edit',
+          {'positive': 'edited', 'negative': 'shared negative'},
+          skipApprovals: true,
         );
-        final response = await executeApprovedAgentTool(tool, 'plans', {
-          'plans': native
-              ? [
-                  {
-                    'positive': 'A',
-                    'count': 10,
-                    'loras': [
+        expect(edit.isError, isFalse, reason: edit.details.toString());
+        beforeModels = () async {
+          if (++catalogReads != 1) return null;
+          expect(pc.received, isEmpty);
+          expect(
+            container.read(replicationQueueNotifierProvider).tasks,
+            isEmpty,
+          );
+          expect(
+            container.read(generationParamsNotifierProvider).prompt,
+            'edited',
+          );
+          if (change == '编辑草稿') prompts.updatePrompt('E');
+          if (change == '预览刷新') preview.clear();
+          if (change == '取消') abort.abort();
+          if (change == '换电脑') {
+            final original = pc.pairingTarget;
+            await _connectSharedCanvas(pc);
+            expect(pc.pairingTarget, isNot(original));
+          }
+          if (change == '末项条件失效') {
+            return [
+              for (final model in pc.models)
+                if (model.canvas?.operation == 'txt2img')
+                  LocalImageModel.fromJson({
+                    ...model.toJson(),
+                    'composition': {
+                      ...model.composition!.toJson(),
+                      'combinations': [{}],
+                    },
+                  })
+                else
+                  model,
+            ];
+          }
+          return null;
+        };
+        final response = await executeApprovedAgentTool(
+          tools['submit_generation_target']!,
+          'plans',
+          {
+            'plans': native
+                ? [
+                    {
+                      'positive': 'A',
+                      'count': 10,
+                      'loras': [
+                        {
+                          'id': 'detail',
+                          'strength_model': 0.7,
+                          'strength_clip': 0.7,
+                        },
+                      ],
+                    },
+                    {'positive': 'B', 'negative': 'B negative'},
+                  ]
+                : [
+                    for (final value in ['A', 'B', 'C', 'D'])
                       {
-                        'id': 'detail',
-                        'strength_model': 0.7,
-                        'strength_clip': 0.7,
+                        'positive': value,
+                        if (value == 'D' && change == '末项条件失效')
+                          'loras': [
+                            {
+                              'id': 'detail',
+                              'strength_model': 0.7,
+                              'strength_clip': 0.7,
+                            },
+                          ],
                       },
-                    ],
-                  },
-                  {'positive': 'B'},
-                ]
-              : [
-                  for (final value in ['A', 'B', 'C', 'D']) {'positive': value},
-                ],
-        }, skipApprovals: true).timeout(const Duration(seconds: 3));
-        if (!response.isError) {
+                  ],
+          },
+          skipApprovals: true,
+          signal: abort.signal,
+        ).timeout(const Duration(seconds: 3));
+        if (response.details['status'] == 'scheduled') {
           await pc.settled.future.timeout(
             const Duration(seconds: 3),
             onTimeout: () {
@@ -816,8 +914,25 @@ void main() {
         }
         return response;
       });
-      expect(result!.isError, isFalse, reason: result.details.toString());
       await tester.pumpAndSettle();
+      final rejection = switch (change) {
+        '取消' => ('generation_cancelled', 'capabilityCheck', '请求已取消'),
+        '换电脑' => ('dispatch_rejected', 'capabilityCheck', '已更换电脑连接'),
+        '末项条件失效' => ('dispatch_rejected', 'capabilityCheck', '条件组合不可同时使用'),
+        '媒体落盘时取消' => ('generation_cancelled', 'queueSave', '请求已取消'),
+        _ => null,
+      };
+      if (rejection case (final code, final stage, final message)) {
+        expect(result!.isError, isTrue, reason: result.details.toString());
+        expect(result.details['code'], code);
+        expect(result.details['stage'], stage);
+        expect(result.details['message'], contains(message));
+        expect(container.read(replicationQueueNotifierProvider).tasks, isEmpty);
+        expect(pc.received, isEmpty);
+        return;
+      }
+      expect(result!.isError, isFalse, reason: result.details.toString());
+      expect(result.details['status'], 'scheduled');
       expect(
         pc.received.map((input) => input['text_1']),
         native ? ['A', 'A', 'A', 'B'] : ['A', 'B', 'C', 'D'],
@@ -826,7 +941,16 @@ void main() {
         pc.received.map((input) => input['batch_size']),
         native ? [4, 4, 2, 1] : [null, null, null, null],
       );
-      expect(container.read(generationParamsNotifierProvider).prompt, 'E');
+      expect(catalogReads, 1, reason: '本次提交只查询一次发布目录');
+      expect(pc.received.map((input) => input['text_2']), [
+        ...List.filled(native ? 3 : 4, 'shared negative'),
+        if (native) 'B negative',
+      ]);
+      expect(result.details['image_count'], native ? 11 : 4);
+      expect(
+        container.read(generationParamsNotifierProvider).prompt,
+        native || change == '保存索引时编辑' ? 'E' : 'edited',
+      );
       expect(result.details['task_ids'], pc.owners);
       expect(
         pc.loras,
@@ -2269,15 +2393,19 @@ class _ShowroomComputer extends LocalGenerationController
   Future<void> persistCanvasSelection(String selection) async {}
 }
 
-Future<void> _connectSharedCanvas(_SharedCanvasComputer computer) async {
+Future<void> _connectSharedCanvas(
+  _SharedCanvasComputer computer, {
+  Future<List<LocalImageModel>> Function()? modelsResponse,
+}) async {
   FlutterSecureStorage.setMockInitialValues({});
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   addTearDown(() => server.close(force: true));
   server.listen((request) async {
+    final models = await modelsResponse?.call() ?? computer.models;
     request.response.headers.contentType = ContentType.json;
     request.response.write(
       jsonEncode({
-        'models': [for (final model in computer.models) model.toJson()],
+        'models': [for (final model in models) model.toJson()],
       }),
     );
     await request.response.close();
@@ -2289,6 +2417,28 @@ Future<void> _connectSharedCanvas(_SharedCanvasComputer computer) async {
 }
 
 class _ShowroomLoopback extends HttpOverrides {}
+
+class _ObservedQueueStorage extends MemoryReplicationQueueStorage {
+  void Function()? beforeFirstSave;
+
+  @override
+  Future<void> save(List<ReplicationTask> tasks) async {
+    final callback = beforeFirstSave;
+    beforeFirstSave = null;
+    callback?.call();
+    await super.save(tasks);
+  }
+}
+
+class _ObservedQueueMedia extends MemoryStorageFileSystem {
+  void Function()? beforeWrite;
+
+  @override
+  Future<void> writeBytes(String path, Uint8List bytes) async {
+    beforeWrite?.call();
+    await super.writeBytes(path, bytes);
+  }
+}
 
 class _CaptureAgentQueue extends ReplicationQueueNotifier {
   final accepted = <PreparedQueueCanvas>[];
