@@ -216,7 +216,11 @@ class _Link {
         gathered.complete();
       }
     };
-    await pc.setLocalDescription(await pc.createOffer());
+    // 生图通道只传输数据，关闭插件默认的音视频接收协商。
+    final offer = await pc.createOffer({
+      'mandatory': {'OfferToReceiveAudio': false, 'OfferToReceiveVideo': false},
+    });
+    await pc.setLocalDescription(offer);
     // 移动网络上 UDP 可能被拦截，到时使用已收集到的 TCP 中继候选。
     await gathered.future.timeout(const Duration(seconds: 8), onTimeout: () {});
     final sdp = (await pc.getLocalDescription())!.sdp!;
