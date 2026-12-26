@@ -91,6 +91,7 @@ import '../../../../design_system/feedback/app_toast.dart';
 import '../../../prompt/widgets/prompt/add_to_library_dialog.dart';
 import 'studio_canvas_task_status.dart';
 import 'studio_canvas_modes.dart';
+import 'studio_dock.dart' show CanvasImageButtons;
 import '../../../../design_system/layouts/window_size_class.dart';
 import '../../../../design_system/components/themed_slider.dart';
 import 'artwork_viewport.dart';
@@ -1347,6 +1348,67 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     );
   }
 
+  List<PopupMenuEntry<_EditAction>> _workItems(BuildContext context) {
+    final l = context.l10n;
+    return [
+      PopupMenuItem(value: _EditAction.record, child: Text(l.studio_record)),
+      PopupMenuItem(
+        value: _EditAction.versions,
+        child: Text(l.creation_versions),
+      ),
+      if (references.isEmpty)
+        PopupMenuItem(value: _EditAction.mask, child: Text(l.studio_local)),
+      if (mask != null)
+        PopupMenuItem(
+          value: _EditAction.removeMask,
+          child: Text(l.creation_clearMask),
+        ),
+      if (work.progress != null || dirty)
+        PopupMenuItem(
+          value: _EditAction.discard,
+          child: Text(l.creation_discard),
+        ),
+      if (displayTarget(ref.read(localGenerationProvider), work.image) !=
+          null) ...[
+        const PopupMenuDivider(),
+        PopupMenuItem(
+          value: _EditAction.display,
+          child: Text(l.showroom_setDisplay),
+        ),
+      ],
+    ];
+  }
+
+  Future<void> _openImageMenu(BuildContext anchor) async {
+    if (saving || switching) return;
+    final target = work;
+    final box = anchor.findRenderObject()! as RenderBox;
+    final overlay =
+        Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
+    final l = context.l10n;
+    final item = await showMenu<VoidCallback>(
+      context: context,
+      position: RelativeRect.fromRect(
+        box.localToGlobal(Offset.zero, ancestor: overlay) & box.size,
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        PopupMenuItem(value: record, child: Text(l.studio_record)),
+        if (target.image.canUseAsGenerationInput) ...[
+          PopupMenuItem(
+            enabled: !favoriting,
+            value: _toggleFavorite,
+            child: Text(
+              favorite == true ? l.common_unfavorite : l.studio_favorite,
+            ),
+          ),
+          PopupMenuItem(value: _upscale, child: Text(l.image_upscale)),
+        ],
+      ],
+    );
+    if (mounted && work == target && !switching && !saving) item?.call();
+  }
+
   Widget hero(double height, ColorScheme colors) {
     final project = versionsStore.find(work.image.id);
     final parent = project?.parents[work.image.id];
@@ -1358,29 +1420,57 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
           ];
     final index = siblings.indexOf(work.image.id);
     final multiple = siblings.length > 1 && mainEditor && !expanded;
+    Future<void> step(int direction) async {
+      final next = index + direction;
+      if (!multiple ||
+          switching ||
+          saving ||
+          next < 0 ||
+          next >= siblings.length) {
+        return;
+      }
+      final target = work;
+      if (flush() && await persist() && mounted && work == target) {
+        await switchVersion(siblings[next]);
+      }
+    }
+
+    final viewport = ArtworkViewport(work.image);
     return SizedBox(
       height: height,
       width: double.infinity,
       child: Column(
         children: [
           Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onHorizontalDragEnd: !multiple
-                  ? null
-                  : (event) async {
-                      final velocity = event.primaryVelocity ?? 0;
-                      if (velocity == 0) return;
-                      final next = index + (velocity < 0 ? 1 : -1);
-                      if (next < 0 || next >= siblings.length || !flush()) {
-                        return;
-                      }
-                      if (await persist() && mounted) {
-                        await switchVersion(siblings[next]);
-                      }
-                    },
-              child: ArtworkViewport(work.image),
-            ),
+            child: _useCanvasModes && !expanded
+                ? CanvasImageViewport(
+                    key: ValueKey(work.image.id),
+                    onStep: step,
+                    actions:
+                        !_agentMode ||
+                            MediaQuery.viewInsetsOf(context).bottom > 0 ||
+                            switching
+                        ? null
+                        : CanvasImageButtons(
+                            image: work.image,
+                            overlay: true,
+                            onEdit: _closeArtworkChat,
+                            onMore: _openImageMenu,
+                          ),
+                    child: viewport,
+                  )
+                : GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onHorizontalDragEnd: !multiple
+                        ? null
+                        : (event) {
+                            final velocity = event.primaryVelocity ?? 0;
+                            if (velocity != 0) {
+                              unawaited(step(velocity < 0 ? 1 : -1));
+                            }
+                          },
+                    child: viewport,
+                  ),
           ),
           if (multiple)
             Row(
@@ -1403,6 +1493,25 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
 
   bool favoriting = false;
   bool? favorite;
+
+  Future<void> _toggleFavorite() async {
+    if (favoriting || switching) return;
+    final image = work.image;
+    setState(() => favoriting = true);
+    try {
+      final value = await GenerationSaveService.toggleFavorite(ref, image);
+      if (mounted && work.image == image) favorite = value;
+    } finally {
+      if (mounted) setState(() => favoriting = false);
+    }
+  }
+
+  Future<void> _upscale() async {
+    final target = work;
+    if (flush() && await persist() && mounted && work == target && !switching) {
+      await openImageOperation(ref, target.image);
+    }
+  }
 
   Widget versionActions() {
     final l = context.l10n;
@@ -1432,29 +1541,12 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
               l.editor_toolGroupInpaint,
               () => action(_EditAction.mask),
             ),
-            actionButton(Icons.fullscreen, l.image_upscale, () async {
-              if (flush() && await persist() && mounted) {
-                await openImageOperation(ref, work.image);
-              }
-            }),
+            actionButton(Icons.fullscreen, l.image_upscale, _upscale),
             IconButton(
-              tooltip: l.studio_favorite,
-              onPressed: favoriting
-                  ? null
-                  : () async {
-                      final image = work.image;
-                      setState(() => favoriting = true);
-                      try {
-                        final value =
-                            await GenerationSaveService.toggleFavorite(
-                              ref,
-                              image,
-                            );
-                        if (mounted && work.image == image) favorite = value;
-                      } finally {
-                        if (mounted) setState(() => favoriting = false);
-                      }
-                    },
+              tooltip: favorite == true
+                  ? l.common_unfavorite
+                  : l.studio_favorite,
+              onPressed: favoriting || switching ? null : _toggleFavorite,
               icon: Icon(
                 favorite == true ? Icons.favorite : Icons.favorite_border,
               ),
@@ -1504,14 +1596,12 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         : null,
     minimumPreviewHeight: (context, width) =>
         112 + MediaQuery.textScalerOf(context).scale(44),
-    preview: _agentMode
-        ? CanvasAgentPreview(work.image)
-        : Column(
-            children: [
-              Expanded(child: hero(double.infinity, colors)),
-              versionActions(),
-            ],
-          ),
+    preview: Column(
+      children: [
+        Expanded(child: hero(double.infinity, colors)),
+        if (!_agentMode) versionActions(),
+      ],
+    ),
     manual: Material(
       key: const ValueKey('studio-composer'),
       color: controlSurfaceColor(colors),
@@ -1735,7 +1825,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     }
     final studio = Theme.of(context);
     final colors = studio.colorScheme;
-    final showPrecisionDrawer = mainEditor && !expanded && !_agentMode;
+    final showPrecisionDrawer = mainEditor && !expanded;
     final workTitle = project?.name.isNotEmpty == true
         ? project!.name
         : l.studio_work;
@@ -1768,119 +1858,78 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
                       top: false,
                       child: SingleChildScrollView(child: actions(colors)),
                     ),
-              appBar: _agentMode
-                  ? canvasAgentBar(
-                      context,
-                      title: workTitle,
-                      close: _closeArtworkChat,
-                    )
-                  : PageTopBar.workspace(
-                      context: context,
-                      bottom: mainEditor && !expanded && !keyboard
-                          ? PreferredSize(
-                              preferredSize: const Size.fromHeight(44),
-                              child: canvasModel(),
-                            )
-                          : null,
-                      centerTitle: true,
-                      leading: BackButton(
-                        onPressed: () => Navigator.maybePop(context),
-                      ),
-                      title: mainEditor
-                          ? TextButton(
-                              onPressed: versions,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      workTitle,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: colors.onSurface,
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                  Icon(
-                                    Icons.keyboard_arrow_down,
-                                    color: colors.onSurfaceVariant,
-                                    size: 18,
-                                  ),
-                                ],
+              appBar: PageTopBar.workspace(
+                context: context,
+                bottom: mainEditor && !expanded && !keyboard
+                    ? PreferredSize(
+                        preferredSize: const Size.fromHeight(44),
+                        child: canvasModel(),
+                      )
+                    : null,
+                centerTitle: true,
+                leading: BackButton(
+                  onPressed: () => Navigator.maybePop(context),
+                ),
+                title: mainEditor
+                    ? TextButton(
+                        onPressed: versions,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                workTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: colors.onSurface,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                            )
-                          : PageTitle(
-                              checking
-                                  ? l.studio_check
-                                  : groupName(widget.group!),
                             ),
-                      actions: [
-                        if (mainEditor && isCanvas)
-                          GeneralAssistant(open: widget.openChat),
-                        if (_useCanvasModes)
-                          CanvasModeSwitch(
-                            agent: false,
-                            onSwitch: openArtworkAssistant,
-                          )
-                        else if (mainEditor && !isCanvas)
-                          AgentChatEntryButton(onPressed: openArtworkAssistant),
-                        if (!mainEditor)
-                          IconButton(
-                            tooltip: l.studio_record,
-                            onPressed: record,
-                            icon: Icon(
-                              Icons.info_outline,
+                            Icon(
+                              Icons.keyboard_arrow_down,
                               color: colors.onSurfaceVariant,
+                              size: 18,
                             ),
-                          ),
-                        if (mainEditor)
-                          PopupMenuButton<_EditAction>(
-                            key: ValueKey(work.image.id),
-                            tooltip: l.common_moreActions,
-                            enabled: !saving,
-                            onSelected: action,
-                            itemBuilder: (_) => [
-                              PopupMenuItem(
-                                value: _EditAction.record,
-                                child: Text(l.studio_record),
-                              ),
-                              PopupMenuItem(
-                                value: _EditAction.versions,
-                                child: Text(l.creation_versions),
-                              ),
-                              if (references.isEmpty)
-                                PopupMenuItem(
-                                  value: _EditAction.mask,
-                                  child: Text(l.studio_local),
-                                ),
-                              if (mask != null)
-                                PopupMenuItem(
-                                  value: _EditAction.removeMask,
-                                  child: Text(l.creation_clearMask),
-                                ),
-                              if (work.progress != null || dirty)
-                                PopupMenuItem(
-                                  value: _EditAction.discard,
-                                  child: Text(l.creation_discard),
-                                ),
-                              if (displayTarget(
-                                    ref.read(localGenerationProvider),
-                                    work.image,
-                                  ) !=
-                                  null) ...[
-                                const PopupMenuDivider(),
-                                PopupMenuItem(
-                                  value: _EditAction.display,
-                                  child: Text(l.showroom_setDisplay),
-                                ),
-                              ],
-                            ],
-                          ),
-                      ],
+                          ],
+                        ),
+                      )
+                    : PageTitle(
+                        checking ? l.studio_check : groupName(widget.group!),
+                      ),
+                actions: [
+                  if (mainEditor && isCanvas)
+                    GeneralAssistant(open: widget.openChat),
+                  if (_useCanvasModes)
+                    CanvasModeSwitch(
+                      agent: _agentMode,
+                      onSwitch: _agentMode
+                          ? _closeArtworkChat
+                          : openArtworkAssistant,
+                    )
+                  else if (mainEditor && !isCanvas)
+                    AgentChatEntryButton(onPressed: openArtworkAssistant),
+                  if (!mainEditor)
+                    IconButton(
+                      tooltip: l.studio_record,
+                      onPressed: record,
+                      icon: Icon(
+                        Icons.info_outline,
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
+                  if (mainEditor)
+                    PopupMenuButton<_EditAction>(
+                      key: ValueKey(work.image.id),
+                      tooltip: l.common_moreActions,
+                      enabled: !saving,
+                      onSelected: action,
+                      itemBuilder: _workItems,
+                    ),
+                ],
+              ),
               body: SafeArea(
                 top: false,
                 child: mainEditor && !expanded

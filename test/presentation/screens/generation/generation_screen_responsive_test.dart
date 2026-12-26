@@ -675,21 +675,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(pc.canvas.canvasLocks, containsAll(['batch_size', 'ratio']));
     await tap(find.byKey(const ValueKey('generation-assistant-action')));
-    expect(find.byKey(const ValueKey('creation-image-edit')), findsNothing);
-    expect(find.byKey(const ValueKey('generation-batch-second')), findsNothing);
-    expect(find.byType(ModelSwitcher), findsNothing);
+    for (final key in ['save', 'edit', 'more']) {
+      expect(
+        find.byKey(ValueKey('creation-image-$key')).hitTestable(),
+        findsOneWidget,
+      );
+    }
+    expect(find.byType(ModelSwitcher).hitTestable(), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('generation-history-drawer-action')),
-      findsNothing,
+      find.byKey(const ValueKey('generation-batch-second')).hitTestable(),
+      findsOneWidget,
     );
-    expect(find.byKey(const ValueKey('studio-tools')), findsNothing);
     final header = find.byKey(const ValueKey('agent-chat-mobile-header'));
-    final generationHeader = tester.getRect(header);
-    final zoomable = find.descendant(
-      of: find.byType(InteractiveViewer),
-      matching: find.byType(ArtworkViewport),
+    await tap(find.byKey(const ValueKey('generation-history-drawer-action')));
+    expect(find.byType(HistoryPanel), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(header.hitTestable(), findsOneWidget);
+    await tap(more);
+    expect(find.byKey(const ValueKey('generation-auto-save')), findsOneWidget);
+    await tap(find.text('精调'));
+    expect(
+      find.byKey(const ValueKey('generation-parameters-drawer')),
+      findsOneWidget,
     );
-    expect(tester.widget<ArtworkViewport>(zoomable).image.id, 'first');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(header.hitTestable(), findsOneWidget);
+    final viewer = find.byType(InteractiveViewer);
+    final imageMore = find.byKey(const ValueKey('creation-image-more'));
+    await tap(viewer);
+    expect(imageMore.hitTestable(), findsNothing);
+    await tap(viewer);
+    await tester.drag(viewer, const Offset(-130, 0));
+    await tester.pumpAndSettle();
+    expect(container.read(generationPreviewSelectionProvider), 'second');
+    expect(
+      tester
+          .widget<CanvasImageActions>(find.byType(CanvasImageActions))
+          .image
+          .id,
+      'second',
+    );
+    await tap(imageMore);
+    expect(find.text('图片详情'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.drag(viewer, const Offset(130, 0));
+    await tester.pumpAndSettle();
+    expect(container.read(generationPreviewSelectionProvider), 'first');
     final prompt = find.byKey(const ValueKey('agent-chat-input'));
     const pending = '把外套换成白色';
     await tester.enterText(prompt, pending);
@@ -848,8 +882,34 @@ void main() {
       find.byKey(const ValueKey('generation-agent-resize')),
       findsOneWidget,
     );
-    expect(tester.getRect(header), generationHeader);
-    expect(tester.widget<ArtworkViewport>(zoomable).image.id, 'parent');
+    expect(header.hitTestable(), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('studio-model')).hitTestable(),
+      findsOneWidget,
+    );
+    await tap(more);
+    expect(find.text('版本记录'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<ArtworkViewport>(
+            find.descendant(of: viewer, matching: find.byType(ArtworkViewport)),
+          )
+          .image
+          .id,
+      'parent',
+    );
+    for (final key in ['save', 'edit', 'more']) {
+      expect(
+        find.byKey(ValueKey('creation-image-$key')).hitTestable(),
+        findsOneWidget,
+      );
+    }
+    await tap(imageMore);
+    expect(find.text('收藏'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('studio-generate')), findsNothing);
     expect(find.text('放大'), findsNothing);
     expect(find.text('重绘'), findsNothing);
@@ -858,7 +918,9 @@ void main() {
     expect(agent.activeTarget, 'artwork:parent');
     await tester.enterText(prompt, pending);
     await tester.pumpAndSettle();
-    await tap(find.byKey(const ValueKey('generation-manual-action')));
+    await tap(find.byKey(const ValueKey('creation-image-edit')));
+    expect(find.byType(StudioEditor), findsOneWidget);
+    expect(find.text('放大'), findsOneWidget);
     expect(agent.command, same(command));
     await tap(find.text('生成'));
     await tap(confirmGeneration);
@@ -956,6 +1018,109 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('智能体画布双指放大后横拖只平移，不翻页', (tester) async {
+    const picture = ValueKey('zoom-picture');
+    final steps = <int>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CanvasImageViewport(
+          key: const ValueKey('photo'),
+          actions: null,
+          onStep: steps.add,
+          child: const ColoredBox(key: picture, color: Colors.black),
+        ),
+      ),
+    );
+    final image = find.byKey(picture);
+    final original = tester.getRect(image);
+    final center = original.center;
+    final a = await tester.startGesture(
+      center - const Offset(40, 0),
+      pointer: 1,
+    );
+    final b = await tester.startGesture(
+      center + const Offset(40, 0),
+      pointer: 2,
+    );
+    for (var i = 0; i < 4; i++) {
+      await a.moveBy(const Offset(-20, 0));
+      await b.moveBy(const Offset(20, 0));
+      await tester.pump();
+    }
+    await a.up();
+    await b.up();
+    await tester.pumpAndSettle();
+    final enlarged = tester.getRect(image);
+    expect(enlarged.width, greaterThan(original.width));
+    await tester.dragFrom(center, const Offset(-120, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(image).left, lessThan(enlarged.left));
+    expect(steps, isEmpty);
+  });
+
+  testWidgets('智能体横滑切换同组作品，保留对话草稿并向新版本发送', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 760);
+    addTearDown(tester.view.reset);
+    final history = _WorkStorage();
+    final container = ProviderContainer(
+      overrides: [
+        _testLibrary,
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        generationHistoryStorageServiceProvider.overrideWithValue(history),
+        localGenerationProvider.overrideWith(_ModeComputer.new),
+        agentChatNotifierProvider.overrideWith(_ModeAgent.new),
+        shortcutConfigNotifierProvider.overrideWith(
+          _FakeShortcutConfigNotifier.new,
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    GeneratedImage make(String id) => GeneratedImage(
+      id: id,
+      bytes: img.encodePng(img.Image(width: 32, height: 32)),
+      width: 32,
+      height: 32,
+      metadata: NaiImageMetadata(prompt: id),
+    );
+    final store = history.creations;
+    await store.enqueue([make('root')]);
+    final root = store.find('root')!;
+    await store.append('root', root.token, root.revision, [
+      make('left'),
+      make('right'),
+    ]);
+    final work = await container
+        .read(artworkRepositoryProvider)
+        .load(await store.image('right'));
+    await _pumpGeneration(
+      tester,
+      container: container,
+      home: StudioEditor(work: work, openChat: () {}),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('generation-assistant-action')));
+    await tester.pumpAndSettle();
+    final field = find.byKey(const ValueKey('agent-chat-input'));
+    await tester.enterText(field, '换成白色');
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(InteractiveViewer), const Offset(145, 0));
+    await tester.pumpAndSettle();
+    expect(store.find('root')!.current, 'left');
+    expect(
+      tester.widget<ArtworkViewport>(find.byType(ArtworkViewport)).image.id,
+      'left',
+    );
+    expect(tester.widget<TextField>(field).controller!.text, '换成白色');
+    await tester.tap(find.byKey(const ValueKey('agent-chat-send')));
+    await tester.pumpAndSettle();
+    final agent =
+        container.read(agentChatNotifierProvider.notifier) as _ModeAgent;
+    expect(agent.activeTarget, 'artwork:left');
+    expect(agent.sentText, '换成白色');
   });
 
   testWidgets('创作批选、自动保存失败重试和重开，保留 B 和生成配置', (tester) async {

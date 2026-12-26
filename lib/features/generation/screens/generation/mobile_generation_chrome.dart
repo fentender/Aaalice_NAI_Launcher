@@ -41,20 +41,18 @@ class MobileGenerationChrome extends ConsumerWidget {
 
   PreferredSizeWidget? _buildAppBar(BuildContext context, double width) {
     if (data.isPromptMaximized) return null;
-    if (controller.agentMode) {
-      return canvasAgentBar(
-        context,
-        title: context.l10n.nav_generate,
-        close: controller.closeAgentChat,
-      );
-    }
     return PageTopBar.workspace(
       context: context,
       titleSpacing: 12,
       automaticallyImplyLeading: false,
       title: ModelSwitcher(openChat: controller.openAgentChat, compact: true),
       actions: [
-        CanvasModeSwitch(agent: false, onSwitch: controller.openAgentChat),
+        CanvasModeSwitch(
+          agent: controller.agentMode,
+          onSwitch: controller.agentMode
+              ? controller.closeAgentChat
+              : controller.openAgentChat,
+        ),
         CompactIconButton(
           key: const ValueKey('generation-history-drawer-action'),
           icon: Icons.history_rounded,
@@ -204,22 +202,14 @@ class MobileGenerationChrome extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, box) => Scaffold(
         key: controller.scaffoldKey,
-        drawer: controller.agentMode ? null : _buildParameterDrawer(context),
+        drawer: _buildParameterDrawer(context),
         onDrawerChanged: controller.handleDrawerChanged,
         drawerEnableOpenDragGesture: canTune && !data.keyboardVisible,
         drawerEdgeDragWidth: precisionDrawerDragWidth(context),
-        endDrawer: controller.agentMode ? null : _buildHistoryDrawer(context),
+        endDrawer: _buildHistoryDrawer(context),
         onEndDrawerChanged: controller.handleDrawerChanged,
         appBar: _buildAppBar(context, box.maxWidth),
-        // The shell already handles the top and sides. In chat it also hides
-        // its navigation bar, so reserve the same bottom inset as StudioEditor.
-        body: SafeArea(
-          top: false,
-          left: false,
-          right: false,
-          bottom: controller.agentMode,
-          child: body,
-        ),
+        body: body,
       ),
     );
   }

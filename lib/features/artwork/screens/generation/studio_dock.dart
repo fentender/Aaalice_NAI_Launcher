@@ -227,12 +227,34 @@ class _CanvasImageActionsState extends ConsumerState<CanvasImageActions> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final image = widget.image;
+  Widget build(BuildContext context) => CanvasImageButtons(
+    image: widget.image,
+    overlay: widget.overlay,
+    onEdit: () => edit(widget.image),
+    onMore: more,
+  );
+}
+
+class CanvasImageButtons extends ConsumerWidget {
+  const CanvasImageButtons({
+    super.key,
+    required this.image,
+    required this.overlay,
+    required this.onEdit,
+    required this.onMore,
+  });
+
+  final GeneratedImage image;
+  final bool overlay;
+  final VoidCallback onEdit;
+  final ValueChanged<BuildContext> onMore;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final saved = image.filePath != null;
     Widget button(ImageCardAction action) {
-      if (widget.overlay) {
+      if (overlay) {
         return ImageCardOverlayActionButton(
           config: action,
           extent: 48,
@@ -259,8 +281,8 @@ class _CanvasImageActionsState extends ConsumerState<CanvasImageActions> {
     }
 
     return Flex(
-      direction: widget.overlay ? Axis.vertical : Axis.horizontal,
-      mainAxisSize: widget.overlay ? MainAxisSize.min : MainAxisSize.max,
+      direction: overlay ? Axis.vertical : Axis.horizontal,
+      mainAxisSize: overlay ? MainAxisSize.min : MainAxisSize.max,
       children: [
         if (image.canUseAsGenerationInput)
           button(
@@ -283,7 +305,7 @@ class _CanvasImageActionsState extends ConsumerState<CanvasImageActions> {
             id: ImageCardActionId.edit,
             icon: Icons.edit_outlined,
             label: l.common_edit,
-            invoke: () => edit(image),
+            invoke: onEdit,
           ),
         ),
         Builder(
@@ -293,7 +315,7 @@ class _CanvasImageActionsState extends ConsumerState<CanvasImageActions> {
               id: ImageCardActionId.more,
               icon: Icons.more_horiz,
               label: l.nav_more,
-              invoke: () => more(anchor),
+              invoke: () => onMore(anchor),
             ),
           ),
         ),

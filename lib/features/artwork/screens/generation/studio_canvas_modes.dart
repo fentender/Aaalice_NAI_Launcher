@@ -1,22 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../../design_system/page_top_bar.dart';
 import '../../../../design_system/theme/theme_extension.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../agent/agent_chat/widgets/agent_chat_entry_button.dart';
 import '../../../agent/agent_chat/widgets/agent_chat_panel.dart';
 import 'studio_canvas_layout.dart';
-
-PreferredSizeWidget canvasAgentBar(
-  BuildContext context, {
-  required String title,
-  required VoidCallback close,
-}) => PageTopBar.workspace(
-  context: context,
-  leading: BackButton(onPressed: close),
-  title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-  actions: [CanvasModeSwitch(agent: true, onSwitch: close)],
-);
 
 class CanvasModeSwitch extends StatelessWidget {
   const CanvasModeSwitch({

@@ -116,7 +116,7 @@ class _MobileGenerationWorkspaceState
                       ImagePreviewWidget(
                         key: _previewKey,
                         immersive: true,
-                        previewOnly: controller.agentMode,
+                        agentMode: controller.agentMode,
                         openChat: controller.openAgentChat,
                       ),
                       MobileGenerationGestureFeedback(

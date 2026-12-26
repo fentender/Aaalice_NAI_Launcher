@@ -541,19 +541,16 @@ void main() {
         container.read(localGenerationProvider) as _SharedCanvasComputer;
     await _connectSharedCanvas(computer);
     computer.externalPromptDuringLookup = '用户并发提示词';
-    final run =
-        LocalGenerationToolbox(
-          ref,
-          activeSessionId: () => 'shared-canvas-test',
-          onPairingRejected: (_) async {},
-          resolver: AgentResourceResolver(ref),
-          readAttachedImage: (_) => null,
-          readContract: GenerationImageReadContract(
-            GenerationWorkspacePathResolver(),
-          ),
-        ).tools().firstWhere(
-          (tool) => tool.name == 'run_local_generation',
-        );
+    final run = LocalGenerationToolbox(
+      ref,
+      activeSessionId: () => 'shared-canvas-test',
+      onPairingRejected: (_) async {},
+      resolver: AgentResourceResolver(ref),
+      readAttachedImage: (_) => null,
+      readContract: GenerationImageReadContract(
+        GenerationWorkspacePathResolver(),
+      ),
+    ).tools().firstWhere((tool) => tool.name == 'run_local_generation');
 
     final result = await run.execute('shared-canvas-race', {
       'model_id': 'illustrious',
@@ -581,19 +578,16 @@ void main() {
         container.read(localGenerationProvider) as _SharedCanvasComputer;
     await _connectSharedCanvas(computer);
     computer.failSubmission = true;
-    final run =
-        LocalGenerationToolbox(
-          ref,
-          activeSessionId: () => 'shared-canvas-test',
-          onPairingRejected: (_) async {},
-          resolver: AgentResourceResolver(ref),
-          readAttachedImage: (_) => null,
-          readContract: GenerationImageReadContract(
-            GenerationWorkspacePathResolver(),
-          ),
-        ).tools().firstWhere(
-          (tool) => tool.name == 'run_local_generation',
-        );
+    final run = LocalGenerationToolbox(
+      ref,
+      activeSessionId: () => 'shared-canvas-test',
+      onPairingRejected: (_) async {},
+      resolver: AgentResourceResolver(ref),
+      readAttachedImage: (_) => null,
+      readContract: GenerationImageReadContract(
+        GenerationWorkspacePathResolver(),
+      ),
+    ).tools().firstWhere((tool) => tool.name == 'run_local_generation');
 
     final result = await run.execute('shared-canvas-timeout', {
       'model_id': 'illustrious',
@@ -775,12 +769,12 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Future<CreationCommand> send(String text) async {
-      await tap(find.byKey(const ValueKey('generation-assistant-action')));
-      await tester.enterText(
-        find.byKey(const ValueKey('agent-chat-input')),
-        text,
-      );
+    final input = find.byKey(const ValueKey('agent-chat-input'));
+    Future<CreationCommand> send([String? text]) async {
+      if (text != null) {
+        await tap(find.byKey(const ValueKey('generation-assistant-action')));
+        await tester.enterText(input, text);
+      }
       await tap(find.byKey(const ValueKey('agent-chat-send')));
       await tap(find.byKey(const ValueKey('generation-manual-action')));
       return (container.read(agentChatNotifierProvider.notifier) as _ModelAgent)
@@ -793,8 +787,13 @@ void main() {
       await tap(find.widgetWithText(ListTile, name));
     }
 
-    await tap(find.text('模型'));
+    await tap(find.byKey(const ValueKey('generation-assistant-action')));
+    await tester.enterText(input, '接下来怎么调整？');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tap(find.byKey(const ValueKey('studio-model')));
     await tap(find.text('使用').first);
+    expect(tester.widget<TextField>(input).controller!.text, '接下来怎么调整？');
     final saved = await repo.load(await store.image('A'));
     expect(saved.progress?.binding, (model: 'illustrious', workflow: null));
     expect(saved.draft.encoded, work.record.encoded);
@@ -802,7 +801,9 @@ void main() {
     expect(store.find('A')!.revision, greaterThan(initial.revision));
     await store.append('A', 'token', initial.revision, [photo('B')]);
     expect(store.find('A')!.current, 'A');
-    final old = await send('切到 Illustrious');
+    final old = await send();
+    expect(old.context['image'], 'A');
+    expect(old.context['model'], 'illustrious');
     await previewVersion('V2');
     expect(old.available, isTrue);
     await tap(find.widgetWithText(FilledButton, '编辑'));

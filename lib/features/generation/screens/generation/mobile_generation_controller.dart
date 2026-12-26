@@ -108,14 +108,12 @@ class MobileGenerationController extends ChangeNotifier
     if (ref.read(promptMaximizeNotifierProvider)) closePromptEditor();
     FocusManager.instance.primaryFocus?.unfocus();
     agentMode = true;
-    _setOverlay(MobileShellOverlay.canvasConversation, true);
     notifyListeners();
   }
 
   void closeAgentChat() {
     FocusManager.instance.primaryFocus?.unfocus();
     agentMode = false;
-    _setOverlay(MobileShellOverlay.canvasConversation, false);
     notifyListeners();
   }
 

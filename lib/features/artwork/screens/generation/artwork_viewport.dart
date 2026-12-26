@@ -6,17 +6,103 @@ import '../../../../design_system/components/transparency_background.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../../settings/providers/preview_transparency_provider.dart';
 
-/// 只缩放当前图，不触发手动选图、版本切换或进入另一个编辑页。
-class CanvasAgentPreview extends StatelessWidget {
-  const CanvasAgentPreview(this.image, {super.key});
+/// 两种画布使用同一块侧边操作区，短屏时允许上下滚动。
+class _CanvasActionOverlay extends StatelessWidget {
+  const _CanvasActionOverlay({required this.child});
 
-  final GeneratedImage image;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) => InteractiveViewer(
-    key: ValueKey(image.id),
-    minScale: 1,
-    child: ArtworkViewport(image),
+  Widget build(BuildContext context) => Positioned(
+    right: 8,
+    bottom: 6,
+    top: 4,
+    child: Align(
+      alignment: Alignment.bottomRight,
+      child: SingleChildScrollView(reverse: true, primary: false, child: child),
+    ),
+  );
+}
+
+/// 每张图独立维护缩放和侧栏状态。使用同一组手势区分翻页与平移。
+class CanvasImageViewport extends StatefulWidget {
+  const CanvasImageViewport({
+    required super.key,
+    required this.child,
+    required this.actions,
+    required this.onStep,
+    this.comparing = false,
+    this.allowCardGestures = false,
+  });
+
+  final Widget child;
+  final Widget? actions;
+  final ValueChanged<int> onStep;
+  final bool comparing;
+  final bool allowCardGestures;
+
+  @override
+  State<CanvasImageViewport> createState() => _CanvasImageViewportState();
+}
+
+class _CanvasImageViewportState extends State<CanvasImageViewport> {
+  final _transform = TransformationController();
+  bool _hidden = false;
+  Offset? _start;
+  Offset _travel = Offset.zero;
+
+  @override
+  void dispose() {
+    _transform.dispose();
+    super.dispose();
+  }
+
+  void _finish(ScaleEndDetails details) {
+    final canStep = _start != null;
+    _start = null;
+    if (!canStep || _travel.dx.abs() <= _travel.dy.abs()) return;
+    final speed = details.velocity.pixelsPerSecond.dx;
+    if (_travel.dx.abs() < 44 && speed.abs() < 550) return;
+    widget.onStep(_travel.dx < 0 ? 1 : -1);
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      if (widget.comparing)
+        widget.child
+      else
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _hidden = !_hidden),
+          child: InteractiveViewer(
+            transformationController: _transform,
+            minScale: 1,
+            onInteractionStart: (event) {
+              _travel = Offset.zero;
+              _start =
+                  event.pointerCount == 1 &&
+                      _transform.value.getMaxScaleOnAxis() <= 1.001
+                  ? event.localFocalPoint
+                  : null;
+            },
+            onInteractionUpdate: (event) {
+              if (event.pointerCount != 1 || event.scale != 1) _start = null;
+              if (_start case final start?) {
+                _travel = event.localFocalPoint - start;
+              }
+            },
+            onInteractionEnd: _finish,
+            child: IgnorePointer(
+              ignoring: !widget.allowCardGestures,
+              child: widget.child,
+            ),
+          ),
+        ),
+      if ((!_hidden || widget.comparing) && widget.actions != null)
+        _CanvasActionOverlay(child: widget.actions!),
+    ],
   );
 }
 

@@ -1402,7 +1402,7 @@ void main() {
         findsOneWidget,
       );
       expect(entry.hitTestable(), findsOneWidget);
-      expect(container.read(mobileShellOverlayNotifierProvider), isNotEmpty);
+      expect(container.read(mobileShellOverlayNotifierProvider), isEmpty);
 
       await tester.binding.handlePopRoute();
       await tester.pump();
@@ -1477,7 +1477,7 @@ void main() {
         ),
         isTrue,
       );
-      expect(container.read(mobileShellOverlayNotifierProvider), isNotEmpty);
+      expect(container.read(mobileShellOverlayNotifierProvider), isEmpty);
 
       final notifier =
           container.read(agentChatNotifierProvider.notifier)
@@ -1499,7 +1499,7 @@ void main() {
       tester.view.resetViewInsets();
       await tester.pump();
       expect(inputFocus.hasFocus, isFalse);
-      expect(container.read(mobileShellOverlayNotifierProvider), isNotEmpty);
+      expect(container.read(mobileShellOverlayNotifierProvider), isEmpty);
 
       await tester.tap(chatInput);
       await tester.pump();

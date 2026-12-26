@@ -123,12 +123,12 @@ class ImagePreviewWidget extends ConsumerStatefulWidget {
   const ImagePreviewWidget({
     super.key,
     this.immersive = false,
-    this.previewOnly = false,
+    this.agentMode = false,
     this.canvas = false,
     this.openChat,
   });
   final bool immersive;
-  final bool previewOnly;
+  final bool agentMode;
   final bool canvas;
   final VoidCallback? openChat;
 
@@ -176,14 +176,19 @@ class ImagePreviewWidget extends ConsumerStatefulWidget {
 class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
   final _menu = ImageCardMenuAnchor();
   bool get canvas => widget.canvas || widget.immersive;
-  bool _hideActions = false;
   List<GeneratedImage>? _overview;
   void _select(GeneratedImage image) {
-    setState(() {
-      _overview = null;
-      _hideActions = false;
-    });
+    setState(() => _overview = null);
     ref.read(generationPreviewSelectionProvider.notifier).select(image.id);
+  }
+
+  void _stepFrom(GeneratedImage image, int step) {
+    final images = ref.read(imageGenerationNotifierProvider).mergedPanelImages;
+    final current = images.indexWhere((entry) => entry.id == image.id);
+    final next = current + step;
+    if (current >= 0 && next >= 0 && next < images.length) {
+      _select(images[next]);
+    }
   }
 
   @override
@@ -214,7 +219,7 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
           )
         : null;
     final images = panelImages.displayImages;
-    final overview = !widget.previewOnly && identical(_overview, images);
+    final overview = identical(_overview, images);
     final shown = overview
         ? null
         : selected ??
@@ -229,18 +234,6 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
           ),
         );
 
-    if (widget.previewOnly) {
-      if (previewVisible && shown != null) return CanvasAgentPreview(shown);
-      // 保留空画布、流式预览和错误反馈，不挂载图片的手动操作和批选快捷键。
-      return Consumer(
-        builder: (context, ref, _) => _buildContent(
-          context,
-          ref,
-          ref.watch(imageGenerationNotifierProvider),
-          theme,
-        ),
-      );
-    }
     final actions =
         previewVisible &&
             !selection.isActive &&
@@ -254,6 +247,9 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
             details: () => showCanvasImageDetails(context, ref, shown),
           )
         : null;
+    final comparing =
+        shown?.canCompareWithSource == true &&
+        ref.watch(generationComparisonEnabledProvider);
     // 使用 GestureDetector 吸收整个区域的点击事件，避免 Windows 系统提示音
     return ImageCardBatchScope(
       runner: selectionNotifier.actionRunner,
@@ -276,68 +272,59 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
           child: Column(
             children: [
               Expanded(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    PreviewNavShortcuts(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          if (widget.immersive &&
-                              previewVisible &&
-                              shown != null) {
-                            setState(() => _hideActions = !_hideActions);
-                          }
-                          if (ref.read(historyClickBehaviorNotifierProvider) ==
-                              HistoryClickBehavior.selectPreview) {
-                            ref
-                                .read(generationPreviewFocusNodeProvider)
-                                .requestFocus();
-                          }
-                        },
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            final content = Padding(
-                              padding:
-                                  widget.immersive &&
-                                      panelImages.displayImages.isNotEmpty
-                                  ? EdgeInsets.zero
-                                  : ImagePreviewWidget._paddingFor(
-                                      constraints.maxWidth,
-                                    ),
-                              child: Center(
-                                child: Consumer(
-                                  builder: (context, ref, _) => _buildContent(
-                                    context,
-                                    ref,
-                                    ref.watch(imageGenerationNotifierProvider),
-                                    theme,
-                                  ),
+                child: PreviewNavShortcuts(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      if (ref.read(historyClickBehaviorNotifierProvider) ==
+                          HistoryClickBehavior.selectPreview) {
+                        ref
+                            .read(generationPreviewFocusNodeProvider)
+                            .requestFocus();
+                      }
+                    },
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final content = Padding(
+                          padding:
+                              widget.immersive &&
+                                  panelImages.displayImages.isNotEmpty
+                              ? EdgeInsets.zero
+                              : ImagePreviewWidget._paddingFor(
+                                  constraints.maxWidth,
                                 ),
+                          child: Center(
+                            child: Consumer(
+                              builder: (context, ref, _) => _buildContent(
+                                context,
+                                ref,
+                                ref.watch(imageGenerationNotifierProvider),
+                                theme,
                               ),
-                            );
-                            return previewVisible &&
-                                    (shown != null || presented.isNotEmpty)
-                                ? ImageViewportSurface(child: content)
-                                : content;
-                          },
-                        ),
-                      ),
-                    ),
-                    if (widget.immersive && !_hideActions && actions != null)
-                      Positioned(
-                        right: 8,
-                        bottom: 6,
-                        top: 4,
-                        child: Align(
-                          alignment: Alignment.bottomRight,
-                          child: SingleChildScrollView(
-                            reverse: true,
-                            child: actions,
+                            ),
                           ),
-                        ),
-                      ),
-                  ],
+                        );
+                        if (!previewVisible ||
+                            (shown == null && presented.isEmpty)) {
+                          return content;
+                        }
+                        final surface = ImageViewportSurface(child: content);
+                        if (!widget.immersive ||
+                            shown == null ||
+                            selection.isActive) {
+                          return surface;
+                        }
+                        return CanvasImageViewport(
+                          key: ValueKey(shown.id),
+                          actions: actions,
+                          onStep: (step) => _stepFrom(shown, step),
+                          comparing: comparing,
+                          allowCardGestures: !widget.agentMode,
+                          child: surface,
+                        );
+                      },
+                    ),
+                  ),
                 ),
               ),
               if (!widget.immersive && actions != null) actions,
@@ -690,7 +677,6 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
     WidgetRef ref,
   ) {
     final offline =
-        !widget.previewOnly &&
         canvas &&
         ref.watch(
           localGenerationProvider.select(
@@ -898,7 +884,7 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
           minWidth: comparisonFooter.width,
         );
 
-        final content = Column(
+        return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -926,33 +912,6 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
               ),
           ],
         );
-        if (!widget.immersive || comparisonEnabled || selectionActive) {
-          return content;
-        }
-        // 以实际显示的作品为起点，首滑直接进入相邻历史，避免切换到后台的下次生成参数。
-        var distance = 0.0;
-        return GestureDetector(
-          onHorizontalDragStart: (_) => distance = 0,
-          onHorizontalDragUpdate: (event) => distance += event.delta.dx,
-          onHorizontalDragEnd: (event) {
-            if (distance.abs() < 44 &&
-                event.velocity.pixelsPerSecond.dx.abs() < 550) {
-              return;
-            }
-            final images = ref
-                .read(imageGenerationNotifierProvider)
-                .mergedPanelImages;
-            final current = images.indexWhere((entry) => entry.id == image.id);
-            if (current < 0) return;
-            final next = current + (distance < 0 ? 1 : -1);
-            if (next >= 0 && next < images.length) {
-              ref
-                  .read(generationPreviewSelectionProvider.notifier)
-                  .select(images[next].id);
-            }
-          },
-          child: content,
-        );
       },
     );
   }
@@ -978,8 +937,7 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
     final isFailedSnapshot = image.isFailedStreamSnapshot;
     final transparencyStyle = ref.watch(previewTransparencyNotifierProvider);
     final cardSelection = ref.watch(generationImageCardSelectionProvider);
-    final canSelect =
-        !widget.previewOnly && image.canBulkSelect && !comparisonEnabled;
+    final canSelect = image.canBulkSelect && !comparisonEnabled;
 
     final card = SelectableImageCard(
       menuAnchor: canvas && !showIndex ? _menu : null,
