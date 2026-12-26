@@ -1,13 +1,17 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:nai_launcher/features/agent/agent/skill_archive_service.dart';
+import 'package:nai_launcher/features/agent/agent/llm_types.dart';
 import 'package:nai_launcher/features/agent/agent/skill_catalog.dart';
 import 'package:nai_launcher/features/agent/agent/agent_profile_service.dart';
 import 'package:nai_launcher/features/agent/agent/harness/harness_types.dart';
@@ -15,6 +19,9 @@ import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/infrastructure/storage/secure_storage_service.dart';
 import 'package:nai_launcher/features/agent/data/models/agent/agent_settings.dart';
+import 'package:nai_launcher/features/agent/memory/agent_memory.dart';
+import 'package:nai_launcher/features/agent/memory/agent_memory_store.dart';
+import 'package:nai_launcher/features/agent/memory/agent_memory_toolbox.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
 import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
@@ -124,6 +131,174 @@ class _SourcedSkillCatalogService extends SkillCatalogService {
 }
 
 void main() {
+  testWidgets('智能体设置的窄屏记忆管理与工具共用实时数据', (tester) async {
+    final temporary = Directory('tool/.tmp').absolute
+      ..createSync(recursive: true);
+    final root = temporary.createTempSync('memory-settings-');
+    final store = AgentMemoryStore(root);
+    const user = (scope: MemoryScope.user, key: '', label: '');
+    final toolbox = AgentMemoryToolbox(
+      store: store,
+      current: () => true,
+      activeOwners: () => [user],
+      artworkContext: false,
+    );
+    final tools = {for (final tool in toolbox.tools()) tool.name: tool};
+    final capture = Platform.environment['CAPTURE_AGENT_MEMORY'] == '1';
+    final boundary = GlobalKey();
+    await tester.binding.setSurfaceSize(const Size(320, 740));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+      await root.delete(recursive: true);
+    });
+    if (capture) {
+      await tester.runAsync(() async {
+        await (FontLoader(
+          'MemoryCapture',
+        )..addFont(rootBundle.load('fonts/LXGWZhenKaiGB-Regular.ttf'))).load();
+        await (FontLoader(
+          'MaterialIcons',
+        )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+      });
+    }
+
+    Future<void> screenshot(String name) async {
+      if (!capture) return;
+      await tester.runAsync(() async {
+        final render =
+            boundary.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary;
+        final image = await render.toImage(pixelRatio: 2);
+        try {
+          final bytes = (await image.toByteData(
+            format: ui.ImageByteFormat.png,
+          ))!;
+          final output = Directory('${temporary.path}/agent-memory-screenshots')
+            ..createSync(recursive: true);
+          File(
+            '${output.path}/$name.png',
+          ).writeAsBytesSync(bytes.buffer.asUint8List());
+        } finally {
+          image.dispose();
+        }
+      });
+    }
+
+    Map<String, dynamic> arguments(
+      String topic,
+      String content,
+      String source,
+    ) => {'topic': topic, 'content': content, 'source': source};
+
+    final container = ProviderContainer(
+      overrides: [
+        agentMemoryStoreProvider.overrideWith((_) => store),
+        localStorageServiceProvider.overrideWithValue(_MemoryLocalStorage()),
+        secureStorageServiceProvider.overrideWithValue(_MemorySecureStorage()),
+        agentSettingsProvider.overrideWith(
+          () => AgentSettingsNotifier(
+            supportDirectory: root,
+            workspaceDirectory: root,
+            environment: const {},
+            skillCatalogService: const _EmptySkillCatalogService(),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.runAsync(() => waitForAgentSettings(container));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(
+            platform: TargetPlatform.android,
+            fontFamily: capture ? 'MemoryCapture' : null,
+          ),
+          builder: (_, child) => RepaintBoundary(key: boundary, child: child),
+          home: const Scaffold(
+            body: SingleChildScrollView(child: AgentSettingsSection()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final entry = find.byKey(const ValueKey('agent-settings-memory'));
+    expect(entry, findsOneWidget);
+    await tester.ensureVisible(entry);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(find.text('还没有记忆'), findsOneWidget);
+    await screenshot('01-empty');
+
+    final saved = await tools['save_memory']!.execute('save', {
+      ...arguments('人物照明', '人物照优先使用柔和的窗边自然光。', 'explicit'),
+      'scope': 'user',
+      'category': 'preference',
+    });
+    final old = saved.details as Map<String, dynamic>;
+    expect(old['status'], 'saved');
+    await tester.pumpAndSettle();
+    expect(find.text('通用 · 偏好 · 用户要求'), findsOneWidget);
+    await screenshot('02-list');
+
+    final search = find.descendant(
+      of: find.byType(SearchBar),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(search, '没有的主题');
+    await tester.pumpAndSettle();
+    expect(find.text('没有匹配的记忆'), findsOneWidget);
+    await tester.enterText(search, '照明');
+    await tester.pumpAndSettle();
+    expect(find.text('人物照明'), findsOneWidget);
+
+    await tester.tap(find.text('人物照明'));
+    await tester.pumpAndSettle();
+    final editor = find.byType(TextField).last;
+    await tester.enterText(editor, '室内人物照优先使用柔光，保留肤质。');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await screenshot('03-edit');
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+    expect(find.text('通用 · 偏好 · 用户编辑'), findsOneWidget);
+
+    final stale = await tools['update_memory']!.execute('stale', {
+      ...arguments('人物照明', '人物照优先使用柔和的窗边自然光。', 'learned'),
+      'id': old['id'],
+      'revision': old['revision'],
+    });
+    expect(stale.isError, isTrue);
+    final read = await tools['read_memory']!.execute('read', {'id': old['id']});
+    final receipt = ToolResultMessage(
+      toolCallId: 'read',
+      toolName: 'read_memory',
+      content: read.content,
+      details: read.details,
+    );
+    final live = toolbox.forModel(receipt) as ToolResultMessage;
+    expect(live.text, contains('保留肤质'));
+    await tester.tap(find.text('人物照明'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('删除'));
+    await tester.pumpAndSettle();
+    await screenshot('04-delete-confirmation');
+    expect(store.list(''), hasLength(1));
+    await tester.tap(find.text('删除').last);
+    await tester.pumpAndSettle();
+    expect(find.text('没有匹配的记忆'), findsOneWidget);
+    final after = await tools['read_memory']!.execute('after-delete', {
+      'id': old['id'],
+    });
+    expect(after.isError, isTrue);
+    expect((toolbox.forModel(receipt) as ToolResultMessage).isError, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('智能体设置在手机、横屏和桌面宽度无布局溢出', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     await tester.binding.setSurfaceSize(const Size(390, 820));

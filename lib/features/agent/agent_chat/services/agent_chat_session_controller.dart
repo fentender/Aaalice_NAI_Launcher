@@ -12,6 +12,7 @@ import '../../agent/harness/session/session_jsonl.dart';
 import '../../agent/harness/session/session_types.dart' as session_types;
 import '../../agent/resources/agent_chat_resource_reference.dart';
 import '../../agent/resources/agent_chat_resource_reference_codec.dart';
+import '../../memory/agent_memory_toolbox.dart';
 import '../../../../core/constants/storage_keys.dart';
 import '../../../../infrastructure/storage/local_storage_service.dart';
 import '../../../../core/utils/app_logger.dart';
@@ -975,7 +976,7 @@ class AgentChatSessionController {
           await currentSession.appendEntry(
                 session_types.MessageEntry(
                   id: preferredId ?? currentSession.idGenerator(),
-                  message: message,
+                  message: AgentMemoryToolbox.omitMemoryArguments(message),
                 ),
                 'main',
               )

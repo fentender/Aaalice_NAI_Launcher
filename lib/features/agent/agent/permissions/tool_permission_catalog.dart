@@ -549,6 +549,31 @@ AgentToolRegistration describeAgentToolPermission(
       _Effect.manageResources,
       _Target.onlineLibrary,
     ),
+    'search_memory' || 'read_memory' => const _ToolDeclaration(
+      _Domain.memory,
+      _Operation.read,
+      _Effect.query,
+      _Target.application,
+    ),
+    'save_memory' => const _ToolDeclaration(
+      _Domain.memory,
+      _Operation.create,
+      _Effect.manageResources,
+      _Target.application,
+    ),
+    'update_memory' => const _ToolDeclaration(
+      _Domain.memory,
+      _Operation.update,
+      _Effect.manageResources,
+      _Target.application,
+    ),
+    'delete_memory' => const _ToolDeclaration(
+      _Domain.memory,
+      _Operation.delete,
+      _Effect.manageResources,
+      _Target.application,
+      deletes: true,
+    ),
     _ => throw StateError('Tool "$toolName" has no permission descriptor.'),
   };
   return AgentToolRegistration(
@@ -586,11 +611,19 @@ AgentPermissionPolicy agentPermissionPolicy({
   return AgentPermissionPolicy(
     {
       for (final domain in AgentPermissionDomain.values)
-        domain: switch (domainOverrides[domain]) {
-          AgentAccessMode.askBeforeWrite when unattended => mode,
-          final override? when override.index < mode.index => override,
-          _ => mode,
-        },
+        // 普通模式允许运行内整理记忆。用户仍可单独收紧该领域，删除沿用数据保护。
+        if (domain == AgentPermissionDomain.memory)
+          domain: safeMode
+              ? (domainOverrides[domain] == AgentAccessMode.blocked
+                    ? AgentAccessMode.blocked
+                    : AgentAccessMode.readOnly)
+              : domainOverrides[domain] ?? AgentAccessMode.allowWrite
+        else
+          domain: switch (domainOverrides[domain]) {
+            AgentAccessMode.askBeforeWrite when unattended => mode,
+            final override? when override.index < mode.index => override,
+            _ => mode,
+          },
     },
     chargeApproval: chargeApproval,
     skipApprovals: unattended,

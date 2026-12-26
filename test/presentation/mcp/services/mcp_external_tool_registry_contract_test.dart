@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/features/agent/agent/agent_types.dart';
 import 'package:nai_launcher/features/agent/agent/permissions/permissions.dart';
+import 'package:nai_launcher/features/agent/memory/agent_memory_toolbox.dart';
 import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_image_observation_ledger.dart';
 import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
@@ -87,6 +88,13 @@ void main() {
       ]) {
         expect(names, isNot(contains(name)), reason: mode.name);
       }
+    }
+  });
+
+  test('external MCP has no memory tools even with full access', () {
+    for (final mode in AgentPermissionMode.values) {
+      final tools = factory.build(mode).dispatchTools.map((tool) => tool.name);
+      expect(AgentMemoryToolbox.names.intersection(tools.toSet()), isEmpty);
     }
   });
 

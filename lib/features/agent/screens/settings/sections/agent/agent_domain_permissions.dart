@@ -48,7 +48,9 @@ class _DomainPermissions extends ConsumerWidget {
 
     AgentAccessMode? selectionFor(AgentPermissionDomain domain) {
       final saved = chat.permissionDomainOverrides[domain];
-      if (chat.skipToolApprovals && saved == AgentAccessMode.askBeforeWrite) {
+      if (domain != AgentPermissionDomain.memory &&
+          chat.skipToolApprovals &&
+          saved == AgentAccessMode.askBeforeWrite) {
         return null;
       }
       return saved;
@@ -77,7 +79,8 @@ class _DomainPermissions extends ConsumerWidget {
               ),
               for (final access in AgentAccessMode.values)
                 if (access.index <= overallPolicy.modeFor(domain).index &&
-                    !(chat.skipToolApprovals &&
+                    !(domain != AgentPermissionDomain.memory &&
+                        chat.skipToolApprovals &&
                         access == AgentAccessMode.askBeforeWrite))
                   CheckedPopupMenuItem(
                     value: (access,),
@@ -135,6 +138,7 @@ List<(AgentPermissionDomain, String)> _activeDomains(AppLocalizations l) => [
   (AgentPermissionDomain.generation, l.agentSettings_domainGeneration),
   (AgentPermissionDomain.status, l.agentSettings_domainStatus),
   (AgentPermissionDomain.skills, l.agentSettings_domainSkills),
+  (AgentPermissionDomain.memory, l.agentMemory_title),
   (AgentPermissionDomain.web, l.agentSettings_domainWeb),
   (AgentPermissionDomain.file, l.agentSettings_domainFiles),
   (AgentPermissionDomain.externalActions, l.agentSettings_domainExternal),

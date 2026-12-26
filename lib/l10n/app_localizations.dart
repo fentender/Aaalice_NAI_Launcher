@@ -101,6 +101,150 @@ abstract class AppLocalizations {
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
   ];
 
+  /// No description provided for @agentMemory_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-term memory'**
+  String get agentMemory_title;
+
+  /// No description provided for @agentMemory_search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search memories'**
+  String get agentMemory_search;
+
+  /// No description provided for @agentMemory_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No memories yet'**
+  String get agentMemory_empty;
+
+  /// No description provided for @agentMemory_emptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the agent to remember a preference, or let it save useful creative feedback.'**
+  String get agentMemory_emptyHint;
+
+  /// No description provided for @agentMemory_noResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching memories'**
+  String get agentMemory_noResults;
+
+  /// No description provided for @agentMemory_edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit memory'**
+  String get agentMemory_edit;
+
+  /// No description provided for @agentMemory_topic.
+  ///
+  /// In en, this message translates to:
+  /// **'Topic'**
+  String get agentMemory_topic;
+
+  /// No description provided for @agentMemory_content.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get agentMemory_content;
+
+  /// No description provided for @agentMemory_required.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a topic and some content.'**
+  String get agentMemory_required;
+
+  /// No description provided for @agentMemory_privateText.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove credentials, contact details and private paths.'**
+  String get agentMemory_privateText;
+
+  /// No description provided for @agentMemory_duplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'This memory duplicates another entry.'**
+  String get agentMemory_duplicate;
+
+  /// No description provided for @agentMemory_changed.
+  ///
+  /// In en, this message translates to:
+  /// **'This memory changed. Reopen it to see the latest version.'**
+  String get agentMemory_changed;
+
+  /// No description provided for @agentMemory_loadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load memories'**
+  String get agentMemory_loadFailed;
+
+  /// No description provided for @agentMemory_writeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save this change'**
+  String get agentMemory_writeFailed;
+
+  /// No description provided for @agentMemory_user.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get agentMemory_user;
+
+  /// No description provided for @agentMemory_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get agentMemory_model;
+
+  /// No description provided for @agentMemory_project.
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get agentMemory_project;
+
+  /// No description provided for @agentMemory_preference.
+  ///
+  /// In en, this message translates to:
+  /// **'Preference'**
+  String get agentMemory_preference;
+
+  /// No description provided for @agentMemory_modelExperience.
+  ///
+  /// In en, this message translates to:
+  /// **'Model experience'**
+  String get agentMemory_modelExperience;
+
+  /// No description provided for @agentMemory_projectSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Project setting'**
+  String get agentMemory_projectSetting;
+
+  /// No description provided for @agentMemory_feedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Creative feedback'**
+  String get agentMemory_feedback;
+
+  /// No description provided for @agentMemory_explicit.
+  ///
+  /// In en, this message translates to:
+  /// **'User requested'**
+  String get agentMemory_explicit;
+
+  /// No description provided for @agentMemory_learned.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent learned'**
+  String get agentMemory_learned;
+
+  /// No description provided for @agentMemory_userEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'User edited'**
+  String get agentMemory_userEdited;
+
   /// No description provided for @canvas_switchMode.
   ///
   /// In en, this message translates to:

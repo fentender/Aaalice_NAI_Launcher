@@ -19,6 +19,7 @@ import '../../../../settings/screens/settings/widgets/settings_page_layout.dart'
 import '../../../../settings/screens/settings/sections/web_access_settings.dart';
 import 'agent/agent_chat_placement_card.dart';
 import 'agent/agent_domain_permissions.dart';
+import 'agent/agent_memory_page.dart';
 import 'agent/agent_profile_actions.dart';
 import 'agent/context_window_field.dart';
 import 'agent/skill_management_panel.dart';
@@ -102,6 +103,17 @@ class _AgentSettingsSectionState extends ConsumerState<AgentSettingsSection> {
         const AgentChatPlacementCard(),
         _PermissionCard(settings: state.settings),
         _WebAccessCard(settings: state.settings),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            key: const ValueKey('agent-settings-memory'),
+            icon: const Icon(Icons.bookmark_border),
+            label: Text(context.l10n.agentMemory_title),
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => const AgentMemoryPage()),
+            ),
+          ),
+        ),
         if (_selectedPanel == 0)
           AgentSystemPromptEditor(panelSelector: panelSelector)
         else

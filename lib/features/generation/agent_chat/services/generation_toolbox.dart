@@ -30,6 +30,7 @@ class GenerationToolbox {
     Ref ref, {
     String? workspaceDir,
     bool allowOutsideWorkspace = false,
+    String? protectedDirectory,
     AgentResourceResolver? resourceResolver,
     Uint8List? Function(int index)? readAttachedImage,
   }) : _ref = ref {
@@ -37,6 +38,7 @@ class GenerationToolbox {
     final pathResolver = GenerationWorkspacePathResolver(
       workspaceDir: workspaceDir,
       allowOutsideWorkspace: allowOutsideWorkspace,
+      protectedDirectory: protectedDirectory,
     );
     final imageReadContract = GenerationImageReadContract(pathResolver);
     final history = GenerationHistoryService(

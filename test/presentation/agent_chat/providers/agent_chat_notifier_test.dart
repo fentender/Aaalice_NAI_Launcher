@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/features/artwork/agent_chat/services/inpaint_suggestions_tool.dart';
@@ -18,6 +19,13 @@ import 'package:nai_launcher/features/agent/agent/harness/harness_types.dart';
 import 'package:nai_launcher/features/agent/agent/harness/llm_helpers.dart';
 import 'package:nai_launcher/features/agent/agent/harness/session/session_types.dart';
 import 'package:nai_launcher/features/agent/agent/llm_types.dart';
+import 'package:nai_launcher/features/agent/agent/permissions/permissions.dart';
+import 'package:nai_launcher/features/agent/memory/agent_memory.dart';
+import 'package:nai_launcher/features/agent/memory/agent_memory_store.dart';
+import 'package:nai_launcher/features/generation/providers/generation/generation_models.dart';
+import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
+import 'package:nai_launcher/features/library/services/generation_history_storage_service.dart';
+import 'package:nai_launcher/features/library/storage/generation_history_box_storage.dart';
 import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/mobile/core/services/android_foreground_task_service.dart';
 import 'package:nai_launcher/infrastructure/storage/secure_storage_service.dart';
@@ -37,6 +45,7 @@ import 'package:nai_launcher/features/prompt/prompt_assistant/providers/prompt_a
 import 'package:nai_launcher/features/agent/prompt_assistant/services/provider_adapters/agent_wire_helpers.dart';
 import 'package:nai_launcher/features/prompt/prompt_assistant/services/provider_adapters/reasoning_rejection.dart';
 import '../../../helpers/agent_provider_wait.dart';
+import '../../../helpers/image_generation_test_environment.dart';
 import '../../../helpers/provider_wait.dart';
 
 const _testSkill = HarnessSkill(
@@ -310,28 +319,16 @@ User instructions.
     late List<String> foregroundCalls;
     const foregroundChannel = MethodChannel('test/agent-foreground');
 
-    setUp(() async {
-      tempDir = await Directory.systemTemp.createTemp(
-        'agent_chat_notifier_test_',
-      );
-      storage = _MemoryLocalStorage();
-      sessionRepo = JsonlSessionRepo(tempDir);
-      requests = [];
-      foregroundCalls = [];
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(foregroundChannel, (call) async {
-            foregroundCalls.add(call.method);
-            return null;
-          });
-      wireCompletion = (request) {
-        requests.add(request);
-        return Stream<AgentWireEvent>.fromIterable(const [
-          AgentWireTextDelta('done'),
-          AgentWireFinish(stopReason: StopReason.stop),
-        ]);
-      };
-      container = ProviderContainer(
+    // 此处可选择真实作品存储与无网络目录夹具，仅影响作用域测试。
+    ProviderContainer makeContainer({
+      GenerationHistoryStorageService? history,
+    }) {
+      return ProviderContainer(
         overrides: [
+          if (history != null) ...[
+            generationHistoryStorageServiceProvider.overrideWithValue(history),
+            localGenerationProvider.overrideWith(_MemoryTestComputer.new),
+          ],
           provider.overrideWith(
             () => AgentChatNotifier(
               supportDir: tempDir,
@@ -362,6 +359,339 @@ User instructions.
           ),
         ],
       );
+    }
+
+    test(
+      'memory is available on a new chat through the model tool boundary',
+      () async {
+        await _selectChatModel(container);
+        final chat = container.read(provider.notifier);
+        wireCompletion = (request) async* {
+          requests.add(request);
+          if (requests.length == 1) {
+            yield const AgentWireToolCallDone(
+              id: 'remember-light',
+              name: 'save_memory',
+              arguments: {
+                'category': 'preference',
+                'scope': 'user',
+                'source': 'explicit',
+                'topic': 'lighting',
+                'content': 'Prefer soft window lighting.',
+              },
+            );
+          } else if (requests.length == 3) {
+            yield const AgentWireToolCallDone(
+              id: 'find-light',
+              name: 'search_memory',
+              arguments: {'query': 'lighting'},
+            );
+          } else if (requests.length == 4) {
+            final results = _lastMemoryResult(request);
+            final match = (results['memories'] as List).single as Map;
+            yield AgentWireToolCallDone(
+              id: 'read-light',
+              name: 'read_memory',
+              arguments: {'id': match['id']},
+            );
+          } else {
+            yield const AgentWireTextDelta('Done');
+            yield const AgentWireFinish(stopReason: StopReason.stop);
+            return;
+          }
+          yield const AgentWireFinish(stopReason: StopReason.toolUse);
+        };
+
+        await chat.send('Remember that I prefer soft window lighting.');
+        expect(
+          requests.first.tools.map((tool) => tool.name),
+          contains('save_memory'),
+        );
+        expect(
+          requests[1].messages.whereType<ToolResultMessage>().last.text,
+          contains('saved'),
+        );
+        expect(
+          requests[1].messages
+              .whereType<AssistantMessage>()
+              .last
+              .toolCalls
+              .single
+              .arguments,
+          isEmpty,
+        );
+        container.dispose();
+        container = makeContainer();
+        final restarted = container.read(provider.notifier);
+        await waitForChatAndSettings(container, provider);
+        await restarted.newSession();
+        await restarted.send(
+          'For this image use hard flash. What is my usual lighting?',
+        );
+        expect(requests[2].messages.whereType<ToolResultMessage>(), isEmpty);
+        expect(
+          requests.last.messages.whereType<ToolResultMessage>().last.text,
+          contains('Prefer soft window lighting.'),
+        );
+        expect(
+          requests.last.messages.whereType<UserMessage>().last.text,
+          contains('use hard flash'),
+        );
+        expect(
+          requests[2].tools
+              .singleWhere((tool) => tool.name == 'search_memory')
+              .description,
+          contains('Current user requests'),
+        );
+        expect(requests.last.systemPrompt, requests.first.systemPrompt);
+        expect(
+          requests.last.systemPrompt,
+          isNot(contains('soft window lighting')),
+        );
+      },
+    );
+
+    test(
+      'learned memory and durable delete honor the existing permission gate',
+      () async {
+        await _selectChatModel(container);
+        final chat = container.read(provider.notifier);
+        final settings = container.read(agentSettingsProvider.notifier);
+        final store = container.read(agentMemoryStoreAtProvider(tempDir.path));
+        const learned = {
+          'category': 'feedback',
+          'scope': 'user',
+          'source': 'learned',
+          'topic': 'silhouette',
+          'content': 'Repeated feedback favors readable silhouettes.',
+        };
+        Future<Map<String, dynamic>> call(
+          String name,
+          Map<String, dynamic> args,
+        ) async {
+          requests.clear();
+          wireCompletion = (request) =>
+              _scriptMemory(requests, request, name, args);
+          await chat.send(
+            'Readable silhouettes worked again. Keep following our current brief.',
+          );
+          return _lastMemoryResult(requests.last);
+        }
+
+        await settings.setPermissionDomainOverride(
+          AgentPermissionDomain.memory,
+          AgentAccessMode.readOnly,
+        );
+        final denied = await call('save_memory', learned);
+        expect(denied['ok'], isNot(true));
+        expect(
+          requests.first.tools.map((tool) => tool.name),
+          isNot(contains('save_memory')),
+        );
+        expect(store.list(''), isEmpty);
+
+        await settings.setPermissionDomainOverride(
+          AgentPermissionDomain.memory,
+          null,
+        );
+        final private = await call('save_memory', {
+          ...learned,
+          'source': 'explicit',
+          'content': 'API key: test-credential-should-never-be-saved',
+        });
+        expect(private['code'], 'private_memory_text');
+        expect(store.list(''), isEmpty);
+        final saved = await call('save_memory', learned);
+        expect(saved['status'], 'saved');
+        expect(store.list('').single.source, MemorySource.learned);
+        expect((await call('save_memory', learned))['status'], 'already_saved');
+        final version = {'id': saved['id'], 'revision': saved['revision']};
+        var approvals = 0;
+        var approve = false;
+        final subscription = container.listen(provider, (_, next) {
+          if (next.approvalRequest case final pending?) {
+            approvals++;
+            scheduleMicrotask(
+              () => chat.resolveToolApproval(
+                pending.approvalId ?? pending.toolCallId,
+                approve,
+              ),
+            );
+          }
+        });
+        addTearDown(subscription.close);
+        await call('delete_memory', version);
+        expect(store.list(''), hasLength(1));
+        approve = true;
+        expect((await call('delete_memory', version))['status'], 'deleted');
+        expect(approvals, 2);
+        expect((await call('save_memory', learned))['code'], 'memory_removed');
+        expect(store.list(''), isEmpty);
+
+        await settings.setPermissionMode(AgentPermissionMode.fullAccess);
+        final directRead = await call('read', {
+          'path': '${store.directory.path}/memory.sqlite',
+        });
+        expect(jsonEncode(directRead), contains('private to the application'));
+
+        await settings.setPermissionDomainOverride(
+          AgentPermissionDomain.memory,
+          AgentAccessMode.askBeforeWrite,
+        );
+        subscription.close();
+        final pending = Completer<AgentToolApprovalRequest>();
+        final waiting = container.listen(provider, (_, next) {
+          if (next.approvalRequest case final approval?
+              when !pending.isCompleted) {
+            pending.complete(approval);
+          }
+        });
+        addTearDown(waiting.close);
+        final delayed = call('save_memory', {...learned, 'topic': 'contrast'});
+        final approval = await pending.future.timeout(
+          const Duration(seconds: 5),
+        );
+        await settings.setPermissionDomainOverride(
+          AgentPermissionDomain.memory,
+          AgentAccessMode.blocked,
+        );
+        chat.resolveToolApproval(
+          approval.approvalId ?? approval.toolCallId,
+          true,
+        );
+        expect((await delayed)['ok'], isNot(true));
+        expect(store.list(''), isEmpty);
+      },
+    );
+
+    test(
+      'memory follows artwork versions and isolates other projects and models',
+      () async {
+        final history = GenerationHistoryStorageService(
+          boxStorage: _MemoryHistoryBox(),
+        );
+        GeneratedImage image(String id) => GeneratedImage(
+          id: id,
+          bytes: Uint8List.fromList([0]),
+          width: 1,
+          height: 1,
+        );
+        await history.creations.accept(image('first'), 'project-first');
+        await history.creations.append('first', 'project-first', 0, [
+          image('version-2'),
+        ]);
+        await history.creations.accept(image('second'), 'project-second');
+        container.dispose();
+        container = makeContainer(history: history);
+        await waitForChatAndSettings(container, provider);
+        await _selectChatModel(container);
+        final chat = container.read(provider.notifier);
+        Future<Map<String, dynamic>> call(
+          String name,
+          Map<String, dynamic> args,
+        ) async {
+          requests.clear();
+          wireCompletion = (request) =>
+              _scriptMemory(requests, request, name, args);
+          await chat.send('Work on the current creation.');
+          return _lastMemoryResult(requests.last);
+        }
+
+        await chat.activateTarget(artworkTarget('first'));
+        final project = await call('save_memory', const {
+          'category': 'projectSetting',
+          'scope': 'project',
+          'source': 'explicit',
+          'topic': 'coat',
+          'content': 'The central character wears an indigo coat.',
+        });
+        expect(project['status'], 'saved');
+        final projectId = {'id': project['id']};
+        await chat.activateTarget(artworkTarget('version-2'));
+        expect(
+          jsonEncode(await call('read_memory', projectId)),
+          contains('indigo coat'),
+        );
+        await chat.activateTarget(artworkTarget('second'));
+        expect(
+          (await call('read_memory', projectId))['code'],
+          'memory_unavailable',
+        );
+        expect(
+          (await call('search_memory', {'scope': 'project'}))['memories'],
+          isEmpty,
+        );
+        expect(
+          (await call('update_memory', {
+            ...projectId,
+            'revision': project['revision'],
+            'source': 'explicit',
+            'topic': 'coat',
+            'content': 'Another project cannot edit this coat.',
+          }))['code'],
+          'memory_unavailable',
+        );
+
+        final computer = container.read(localGenerationProvider);
+        await chat.activateTarget(null);
+        await computer.canvas.selectCanvas('dasiwa-moss-twilightkiss');
+        final model = await call('save_memory', const {
+          'category': 'modelExperience',
+          'scope': 'model',
+          'source': 'learned',
+          'topic': 'lighting',
+          'content':
+              'For this model, describe directional lighting concretely.',
+        });
+        expect(model['status'], 'saved');
+        expect(
+          (await call('search_memory', {'scope': 'model'}))['memories'],
+          hasLength(1),
+        );
+        await computer.canvas.selectCanvas('illustrious');
+        expect(
+          (await call('read_memory', {'id': model['id']}))['code'],
+          'memory_unavailable',
+        );
+        expect(
+          (await call('search_memory', {'scope': 'model'}))['memories'],
+          isEmpty,
+        );
+        expect(
+          (await call('save_memory', const {
+            'category': 'projectSetting',
+            'scope': 'project',
+            'source': 'explicit',
+            'topic': 'other',
+            'content': 'The shared canvas cannot claim a project.',
+          }))['code'],
+          'memory_scope_unavailable',
+        );
+      },
+    );
+
+    setUp(() async {
+      final tempRoot = Directory(
+        ['tool', '.tmp'].join(Platform.pathSeparator),
+      ).absolute..createSync(recursive: true);
+      tempDir = await tempRoot.createTemp('agent_chat_notifier_test_');
+      storage = _MemoryLocalStorage();
+      sessionRepo = JsonlSessionRepo(tempDir);
+      requests = [];
+      foregroundCalls = [];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(foregroundChannel, (call) async {
+            foregroundCalls.add(call.method);
+            return null;
+          });
+      wireCompletion = (request) {
+        requests.add(request);
+        return Stream<AgentWireEvent>.fromIterable(const [
+          AgentWireTextDelta('done'),
+          AgentWireFinish(stopReason: StopReason.stop),
+        ]);
+      };
+      container = makeContainer();
       container.read(provider);
       await waitForChatAndSettings(container, provider);
     });
@@ -2381,6 +2711,59 @@ class _MemorySecureStorage extends SecureStorageService {
 
   @override
   Future<String?> getAgentWebAccessExaApiKey() async => null;
+}
+
+Stream<AgentWireEvent> _scriptMemory(
+  List<AgentChatRequest> requests,
+  AgentChatRequest request,
+  String name,
+  Map<String, dynamic> args,
+) async* {
+  requests.add(request);
+  if (requests.length == 1) {
+    yield AgentWireToolCallDone(id: 'memory-1', name: name, arguments: args);
+    yield const AgentWireFinish(stopReason: StopReason.toolUse);
+  } else {
+    yield const AgentWireTextDelta('Done');
+    yield const AgentWireFinish(stopReason: StopReason.stop);
+  }
+}
+
+Map<String, dynamic> _lastMemoryResult(AgentChatRequest request) {
+  final result = request.messages.whereType<ToolResultMessage>().last;
+  // 权限拒绝沿用聊天工具门现有的文本回执。
+  return result.text.startsWith('{')
+      ? jsonDecode(result.text) as Map<String, dynamic>
+      : {'ok': !result.isError, 'message': result.text};
+}
+
+class _MemoryTestComputer extends ReferenceWorkflowComputer
+    with FixtureComputerConnection {
+  _MemoryTestComputer(super.ref);
+
+  @override
+  Map<String, String> get canvasChoices => {
+    'dasiwa-moss-twilightkiss': 'Dasiwa',
+    'illustrious': 'Illustrious',
+  };
+}
+
+class _MemoryHistoryBox extends GenerationHistoryBoxStorage {
+  final _entries = <String, Object?>{};
+
+  @override
+  bool get isOpen => true;
+
+  @override
+  Future<Object?> read(String key) async => _entries[key];
+
+  @override
+  List<String> keysWithPrefix(String prefix) =>
+      _entries.keys.where((key) => key.startsWith(prefix)).toList();
+
+  @override
+  Future<void> putAll(Map<String, Object?> entries) async =>
+      _entries.addAll(entries);
 }
 
 AssistantMessage _assistant(Usage usage) {

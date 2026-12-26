@@ -12,6 +12,7 @@ class DartIoExecutionEnv implements ExecutionEnv {
   DartIoExecutionEnv({
     String? workingDirectory,
     this.allowOutsideWorkingDirectory = false,
+    this.protectedDirectory,
   }) : cwd = p.normalize(workingDirectory ?? io.Directory.current.path);
 
   @override
@@ -19,6 +20,7 @@ class DartIoExecutionEnv implements ExecutionEnv {
 
   /// 仅供用户明确选择“完全访问”或应用内部技能发现使用。
   final bool allowOutsideWorkingDirectory;
+  final String? protectedDirectory;
 
   FileError _fsError(io.FileSystemException e, String? path) {
     final osError = e.osError?.errorCode ?? 0;
@@ -87,9 +89,26 @@ class DartIoExecutionEnv implements ExecutionEnv {
           ? normalized
           : _normalize('$cwd${io.Platform.pathSeparator}$normalized');
       final resolved = p.normalize(absolute);
+      final protected = protectedDirectory;
+      final canonicalCandidate =
+          !allowOutsideWorkingDirectory || protected != null
+          ? await _canonicalizeForBoundary(resolved)
+          : resolved;
+      if (protected != null &&
+          _isWithin(
+            await _canonicalizeForBoundary(protected),
+            canonicalCandidate,
+          )) {
+        return err(
+          FileError(
+            FileErrorCode.permissionDenied,
+            'Path is private to the application',
+            path,
+          ),
+        );
+      }
       if (!allowOutsideWorkingDirectory) {
         final canonicalRoot = await _canonicalizeForBoundary(cwd);
-        final canonicalCandidate = await _canonicalizeForBoundary(resolved);
         if (!_isWithin(canonicalRoot, canonicalCandidate)) {
           return err(
             FileError(

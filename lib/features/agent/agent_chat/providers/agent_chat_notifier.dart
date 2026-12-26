@@ -29,6 +29,9 @@ import '../../../../core/utils/locale_provider.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/models/agent/agent_settings.dart';
 import '../../data/models/user_question.dart';
+import '../../memory/agent_memory_owners.dart';
+import '../../memory/agent_memory_store.dart';
+import '../../memory/agent_memory_toolbox.dart';
 import '../../agent_settings/providers/agent_settings_provider.dart';
 import '../models/agent_chat_compaction_outcome.dart';
 import '../models/agent_chat_slash_syntax.dart';
@@ -125,6 +128,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
   AgentToolPermissionController? _permissionController;
   AgentUserQuestionController? _questionController;
   late AgentToolRegistryBuilder _toolRegistryBuilder;
+  AgentMemoryToolbox? _memory;
   final _queueControlRuntime = QueueControlRuntime();
   late final ImageUpscaleToolbox _imageUpscaleToolbox = ImageUpscaleToolbox(
     ref,
@@ -272,6 +276,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       questionController: _questionController!,
       ref: ref,
       workspaceDir: _workspaceDir.path,
+      protectedDirectory: AgentMemoryStore.directoryPath(_supportDir),
       skills: _skills,
       skillDiagnostics: _skillDiagnostics,
       reloadSkills: reloadSkills,
@@ -407,6 +412,43 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
   String? _activeTarget;
   ({String sessionId, String? target})? _lastOperationScope;
 
+  void _bindMemoryToRun(
+    AgentChatConfig settings,
+    String sessionId,
+    String? target,
+    CreationCommand? command,
+  ) {
+    if (command?.onlyTools != null || command?.fixedOperation != null) return;
+    final route = _activeRoute!;
+    final store = ref.read(agentMemoryStoreAtProvider(_supportDir.path));
+    late final AgentMemoryToolbox memory;
+    memory = AgentMemoryToolbox(
+      store: store,
+      artworkContext: isArtworkTarget(target),
+      current: () {
+        if (!ref.mounted ||
+            !identical(_memory, memory) ||
+            state.sessionTransitioning ||
+            state.activeSessionId != sessionId ||
+            activeTarget != target) {
+          return false;
+        }
+        final live = ref.read(agentSettingsProvider).settings.chat;
+        final liveRoute = _resolveRoute();
+        return liveRoute?.$1.id == route.$1.id &&
+            liveRoute?.$2 == route.$2 &&
+            live.permissionMode == settings.permissionMode &&
+            live.skipToolApprovals == settings.skipToolApprovals &&
+            live.permissionDomainOverrides[AgentPermissionDomain.memory] ==
+                settings.permissionDomainOverrides[AgentPermissionDomain
+                    .memory];
+      },
+      activeOwners: () =>
+          agentMemoryOwners(ref, target: target, command: command),
+    );
+    _memory = memory;
+  }
+
   List<AgentTool> _buildTools() {
     final chatSettings =
         (_activeAgentSettings ?? ref.read(agentSettingsProvider).settings).chat;
@@ -418,6 +460,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       skipApprovals: chatSettings.skipToolApprovals,
       webAccessEnabled: chatSettings.webAccessEnabled,
       domainOverrides: chatSettings.permissionDomainOverrides,
+      memory: _memory,
     );
     _permissionController!.configure(registry);
     _advertisedToolNames = {for (final tool in registry.tools) tool.name};
@@ -757,12 +800,18 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
         options?.reasoning ??
             (selected == ThinkingLevel.off ? ThinkingLevel.off.name : null),
       );
+      final messages = context.messages
+          .map((message) {
+            final sanitized = AgentMemoryToolbox.omitMemoryArguments(message);
+            return _memory?.forModel(sanitized) ?? sanitized;
+          })
+          .toList(growable: false);
       final request = AgentChatRequest(
         sessionId: 'agent_chat',
         provider: route.$1,
         model: route.$2,
         systemPrompt: context.systemPrompt,
-        messages: List.unmodifiable(context.messages),
+        messages: List.unmodifiable(messages),
         tools: [
           for (final tool in context.tools ?? const <Tool>[])
             if (_permissionController!.advertises(tool.name))
@@ -777,7 +826,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
         apiKey: route.$3,
         maxOutputTokens: _clampMaxOutputTokens(
           capability,
-          context.messages,
+          messages,
           options?.maxTokens,
         ),
         modelMaxOutputTokens: capability.metadata.maxOutputTokens,
@@ -1567,6 +1616,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       _activeAgentSettings = agentSettings;
       _activeRoute = _routeCache;
       _activeThinkingLevel = state.thinkingLevel;
+      _bindMemoryToRun(agentSettings.chat, dispatchSessionId, target, command);
       agent.state.model = _modelCapability(_activeRoute).model;
       agent.state.thinkingLevel = _activeThinkingLevel ?? ThinkingLevel.off;
       releaseForeground = await ref
@@ -1629,7 +1679,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
         _preparingRun = false;
         _autoRetry.endRun();
         _activeAgentSettings = null;
-        _releaseCreationCommand();
+        _releaseRunTools();
         _activeRoute = null;
         if (ref.mounted) {
           state = state.copyWith(
@@ -1660,7 +1710,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       _autoRetry.endRun();
       if (!await _settleDeferredRun(runError)) succeeded = false;
       _activeAgentSettings = null;
-      _releaseCreationCommand();
+      _releaseRunTools();
       if (!await _releaseForegroundTask(releaseForeground)) succeeded = false;
       _activeRoute = null;
       if (ref.mounted) {
@@ -1677,10 +1727,12 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     return succeeded;
   }
 
-  void _releaseCreationCommand() {
+  void _releaseRunTools() {
     _artworkConversation = false;
-    if (_creationCommand == null) return;
+    final refresh = _creationCommand != null || _memory != null;
     _creationCommand = null;
+    _memory = null;
+    if (!refresh) return;
     if (!ref.mounted) return;
     final agent = _sessionControllerValue?.agent;
     if (agent == null) return;

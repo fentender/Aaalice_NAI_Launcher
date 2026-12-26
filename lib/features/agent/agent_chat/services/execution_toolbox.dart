@@ -53,11 +53,15 @@ class ContextAgentTool extends AgentTool {
 /// AgentChatNotifier._init），相对路径在其下解析，Agent 因此能直接
 /// 读取导出的生成图片。
 class ExecutionToolbox {
-  ExecutionToolbox(String workspaceDir, {bool allowOutsideWorkspace = false})
-    : _env = DartIoExecutionEnv(
-        workingDirectory: workspaceDir,
-        allowOutsideWorkingDirectory: allowOutsideWorkspace,
-      );
+  ExecutionToolbox(
+    String workspaceDir, {
+    bool allowOutsideWorkspace = false,
+    String? protectedDirectory,
+  }) : _env = DartIoExecutionEnv(
+         workingDirectory: workspaceDir,
+         allowOutsideWorkingDirectory: allowOutsideWorkspace,
+         protectedDirectory: protectedDirectory,
+       );
 
   final ExecutionEnv _env;
 

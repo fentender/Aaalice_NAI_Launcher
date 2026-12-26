@@ -17,6 +17,7 @@ enum AgentPermissionDomain {
   file,
   externalActions,
   highImpact,
+  memory,
 }
 
 /// Access granted to tools in one [AgentPermissionDomain].

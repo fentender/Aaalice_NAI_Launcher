@@ -9,6 +9,7 @@ class GenerationWorkspacePathResolver {
   GenerationWorkspacePathResolver({
     String? workspaceDir,
     bool allowOutsideWorkspace = false,
+    String? protectedDirectory,
   }) : _workspaceDir = p.normalize(
          p.absolute(workspaceDir ?? Directory.current.path),
        ),
@@ -17,6 +18,7 @@ class GenerationWorkspacePathResolver {
            p.absolute(workspaceDir ?? Directory.current.path),
          ),
          allowOutsideWorkingDirectory: allowOutsideWorkspace,
+         protectedDirectory: protectedDirectory,
        );
 
   final String _workspaceDir;

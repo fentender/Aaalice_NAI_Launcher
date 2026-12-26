@@ -3,8 +3,10 @@
     <cloud-backup>
         <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
         <exclude domain="file" path="hive/replication_queue_blobs" />
+        <exclude domain="file" path="agent-long-term-memory" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+        <exclude domain="file" path="agent-long-term-memory" />
     </device-transfer>
 </data-extraction-rules>

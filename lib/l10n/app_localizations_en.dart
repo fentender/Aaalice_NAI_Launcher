@@ -9,6 +9,81 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get agentMemory_title => 'Long-term memory';
+
+  @override
+  String get agentMemory_search => 'Search memories';
+
+  @override
+  String get agentMemory_empty => 'No memories yet';
+
+  @override
+  String get agentMemory_emptyHint =>
+      'Ask the agent to remember a preference, or let it save useful creative feedback.';
+
+  @override
+  String get agentMemory_noResults => 'No matching memories';
+
+  @override
+  String get agentMemory_edit => 'Edit memory';
+
+  @override
+  String get agentMemory_topic => 'Topic';
+
+  @override
+  String get agentMemory_content => 'Memory';
+
+  @override
+  String get agentMemory_required => 'Enter a topic and some content.';
+
+  @override
+  String get agentMemory_privateText =>
+      'Remove credentials, contact details and private paths.';
+
+  @override
+  String get agentMemory_duplicate => 'This memory duplicates another entry.';
+
+  @override
+  String get agentMemory_changed =>
+      'This memory changed. Reopen it to see the latest version.';
+
+  @override
+  String get agentMemory_loadFailed => 'Couldn\'t load memories';
+
+  @override
+  String get agentMemory_writeFailed => 'Couldn\'t save this change';
+
+  @override
+  String get agentMemory_user => 'General';
+
+  @override
+  String get agentMemory_model => 'Model';
+
+  @override
+  String get agentMemory_project => 'Project';
+
+  @override
+  String get agentMemory_preference => 'Preference';
+
+  @override
+  String get agentMemory_modelExperience => 'Model experience';
+
+  @override
+  String get agentMemory_projectSetting => 'Project setting';
+
+  @override
+  String get agentMemory_feedback => 'Creative feedback';
+
+  @override
+  String get agentMemory_explicit => 'User requested';
+
+  @override
+  String get agentMemory_learned => 'Agent learned';
+
+  @override
+  String get agentMemory_userEdited => 'User edited';
+
+  @override
   String canvas_switchMode(String current, String destination) {
     return '$current mode. Switch to $destination.';
   }

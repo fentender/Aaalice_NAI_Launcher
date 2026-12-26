@@ -47,6 +47,7 @@ import '../../../prompt/agent_chat/services/tag_library_toolbox.dart';
 import 'web_access_toolbox.dart';
 import 'agent_user_question_controller.dart';
 import 'user_question_toolbox.dart';
+import '../../memory/agent_memory_toolbox.dart';
 
 class AgentToolRegistry {
   const AgentToolRegistry({
@@ -95,6 +96,7 @@ class AgentToolRegistryBuilder {
     required AgentUserQuestionController questionController,
     ImageResourceExportPreparer? prepareImageExport,
     AgentImageObservationLedger? observationLedger,
+    String? protectedDirectory,
   }) : _ref = ref,
        _workspaceDir = workspaceDir,
        _skills = skills,
@@ -108,6 +110,7 @@ class AgentToolRegistryBuilder {
        _messages = messages,
        _questionController = questionController,
        _prepareImageExport = prepareImageExport,
+       _protectedDirectory = protectedDirectory,
        _observationLedger = observationLedger ?? AgentImageObservationLedger();
 
   final Ref _ref;
@@ -123,6 +126,7 @@ class AgentToolRegistryBuilder {
   final List<Message> Function() _messages;
   final AgentUserQuestionController _questionController;
   final ImageResourceExportPreparer? _prepareImageExport;
+  final String? _protectedDirectory;
 
   /// 跨 build() 保留：权限模式切换不该抹掉本会话已经看过的图。
   final AgentImageObservationLedger _observationLedger;
@@ -148,6 +152,7 @@ class AgentToolRegistryBuilder {
     bool skipApprovals = false,
     bool webAccessEnabled = false,
     Map<AgentPermissionDomain, AgentAccessMode> domainOverrides = const {},
+    AgentMemoryToolbox? memory,
   }) {
     final fullAccess = permissionMode.grantsFullAccess;
     final resourceResolver = _resourceResolver;
@@ -157,6 +162,7 @@ class AgentToolRegistryBuilder {
     final pathResolver = GenerationWorkspacePathResolver(
       workspaceDir: _workspaceDir,
       allowOutsideWorkspace: fullAccess,
+      protectedDirectory: _protectedDirectory,
     );
     final readContract = GenerationImageReadContract(pathResolver);
     final exportWriter = GeneratedImageExportWriter(env: pathResolver.env);
@@ -207,6 +213,7 @@ class AgentToolRegistryBuilder {
       env: DartIoExecutionEnv(
         workingDirectory: _workspaceDir,
         allowOutsideWorkingDirectory: fullAccess,
+        protectedDirectory: _protectedDirectory,
       ),
       readKritaBridgeState: () {
         final state = _ref.read(kritaBridgeNotifierProvider);
@@ -255,6 +262,7 @@ class AgentToolRegistryBuilder {
     );
     final candidates = <AgentTool>[
       ...UserQuestionToolbox(_questionController).tools(),
+      ...?memory?.tools(),
       if (creation != null) ...creation.tools(),
       if (creation == null || artworkConversation) ...[
         ...PromptToolbox(_ref).tools(),
@@ -266,11 +274,13 @@ class AgentToolRegistryBuilder {
         ...ExecutionToolbox(
           _workspaceDir,
           allowOutsideWorkspace: fullAccess,
+          protectedDirectory: _protectedDirectory,
         ).tools(),
         ...GenerationToolbox(
           _ref,
           workspaceDir: _workspaceDir,
           allowOutsideWorkspace: fullAccess,
+          protectedDirectory: _protectedDirectory,
           resourceResolver: resourceResolver,
           readAttachedImage: readAttachedImage,
         ).tools(),

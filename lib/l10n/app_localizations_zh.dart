@@ -9,6 +9,78 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get agentMemory_title => '长期记忆';
+
+  @override
+  String get agentMemory_search => '搜索记忆';
+
+  @override
+  String get agentMemory_empty => '还没有记忆';
+
+  @override
+  String get agentMemory_emptyHint => '可以请智能体记住偏好，也可以让它整理有用的创作反馈。';
+
+  @override
+  String get agentMemory_noResults => '没有匹配的记忆';
+
+  @override
+  String get agentMemory_edit => '编辑记忆';
+
+  @override
+  String get agentMemory_topic => '主题';
+
+  @override
+  String get agentMemory_content => '记忆内容';
+
+  @override
+  String get agentMemory_required => '请填写主题和内容。';
+
+  @override
+  String get agentMemory_privateText => '请移除凭证、联系方式和私有路径。';
+
+  @override
+  String get agentMemory_duplicate => '这条记忆与另一条重复。';
+
+  @override
+  String get agentMemory_changed => '这条记忆已变更。请返回列表后重新打开。';
+
+  @override
+  String get agentMemory_loadFailed => '无法读取记忆';
+
+  @override
+  String get agentMemory_writeFailed => '无法保存本次变更';
+
+  @override
+  String get agentMemory_user => '通用';
+
+  @override
+  String get agentMemory_model => '模型';
+
+  @override
+  String get agentMemory_project => '作品';
+
+  @override
+  String get agentMemory_preference => '偏好';
+
+  @override
+  String get agentMemory_modelExperience => '模型经验';
+
+  @override
+  String get agentMemory_projectSetting => '作品设定';
+
+  @override
+  String get agentMemory_feedback => '创作反馈';
+
+  @override
+  String get agentMemory_explicit => '用户要求';
+
+  @override
+  String get agentMemory_learned => '智能体整理';
+
+  @override
+  String get agentMemory_userEdited => '用户编辑';
+
+  @override
   String canvas_switchMode(String current, String destination) {
     return '当前为$current模式，点按切换到$destination模式';
   }
@@ -14454,6 +14526,78 @@ class AppLocalizationsZh extends AppLocalizations {
 /// The translations for Chinese, using the Han script (`zh_Hant`).
 class AppLocalizationsZhHant extends AppLocalizationsZh {
   AppLocalizationsZhHant() : super('zh_Hant');
+
+  @override
+  String get agentMemory_title => '長期記憶';
+
+  @override
+  String get agentMemory_search => '搜尋記憶';
+
+  @override
+  String get agentMemory_empty => '還沒有記憶';
+
+  @override
+  String get agentMemory_emptyHint => '可以請智慧代理記住偏好，也可以讓它整理有用的創作回饋。';
+
+  @override
+  String get agentMemory_noResults => '沒有符合的記憶';
+
+  @override
+  String get agentMemory_edit => '編輯記憶';
+
+  @override
+  String get agentMemory_topic => '主題';
+
+  @override
+  String get agentMemory_content => '記憶內容';
+
+  @override
+  String get agentMemory_required => '請填寫主題和內容。';
+
+  @override
+  String get agentMemory_privateText => '請移除憑證、聯絡方式和私人路徑。';
+
+  @override
+  String get agentMemory_duplicate => '這則記憶與另一則重複。';
+
+  @override
+  String get agentMemory_changed => '這則記憶已變更。請返回清單後重新開啟。';
+
+  @override
+  String get agentMemory_loadFailed => '無法讀取記憶';
+
+  @override
+  String get agentMemory_writeFailed => '無法儲存本次變更';
+
+  @override
+  String get agentMemory_user => '通用';
+
+  @override
+  String get agentMemory_model => '模型';
+
+  @override
+  String get agentMemory_project => '作品';
+
+  @override
+  String get agentMemory_preference => '偏好';
+
+  @override
+  String get agentMemory_modelExperience => '模型經驗';
+
+  @override
+  String get agentMemory_projectSetting => '作品設定';
+
+  @override
+  String get agentMemory_feedback => '創作回饋';
+
+  @override
+  String get agentMemory_explicit => '使用者要求';
+
+  @override
+  String get agentMemory_learned => '智慧代理整理';
+
+  @override
+  String get agentMemory_userEdited => '使用者編輯';
 
   @override
   String canvas_switchMode(String current, String destination) {

@@ -20,6 +20,9 @@ const _artworkTargetPrefix = 'artwork:';
 String artworkTarget(String id) => '$_artworkTargetPrefix$id';
 bool isArtworkTarget(String? target) =>
     target?.startsWith(_artworkTargetPrefix) == true;
+String? artworkVersionId(String? target) => isArtworkTarget(target)
+    ? target!.substring(_artworkTargetPrefix.length)
+    : null;
 
 AgentToolResult lockedTermsError(StudioLockViolation violation) =>
     agentToolError(

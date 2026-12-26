@@ -10,6 +10,7 @@ import '../../../../features/agent/agent_chat/services/agent_resource_resolver.d
 import '../../../../features/agent/agent_chat/services/agent_tool_registry_builder.dart';
 import '../../../../features/agent/agent_chat/services/agent_user_question_controller.dart';
 import '../../../../features/agent/agent_chat/services/defined_agent_tool.dart';
+import '../../../../features/agent/memory/agent_memory_store.dart';
 import '../../../../features/queue/agent_chat/services/queue_toolbox.dart';
 import '../../../../features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import '../../../../features/settings/providers/share_image_settings_provider.dart';
@@ -125,6 +126,7 @@ class McpExternalToolRegistryFactory {
     _builder = AgentToolRegistryBuilder(
       ref: ref,
       workspaceDir: workspaceDir,
+      protectedDirectory: AgentMemoryStore.directoryPath(supportDir),
       skills: const {},
       skillDiagnostics: const [],
       reloadSkills: () async => 0,

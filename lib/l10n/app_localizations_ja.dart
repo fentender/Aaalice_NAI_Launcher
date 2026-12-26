@@ -9,6 +9,79 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get agentMemory_title => '長期メモリ';
+
+  @override
+  String get agentMemory_search => 'メモリを検索';
+
+  @override
+  String get agentMemory_empty => 'メモリはまだありません';
+
+  @override
+  String get agentMemory_emptyHint =>
+      '好みを覚えるように頼んだり、役立つ制作のフィードバックをエージェントに整理させたりできます。';
+
+  @override
+  String get agentMemory_noResults => '一致するメモリがありません';
+
+  @override
+  String get agentMemory_edit => 'メモリを編集';
+
+  @override
+  String get agentMemory_topic => 'トピック';
+
+  @override
+  String get agentMemory_content => 'メモリの内容';
+
+  @override
+  String get agentMemory_required => 'トピックと内容を入力してください。';
+
+  @override
+  String get agentMemory_privateText => '認証情報、連絡先、非公開パスを削除してください。';
+
+  @override
+  String get agentMemory_duplicate => '同じ内容のメモリがすでにあります。';
+
+  @override
+  String get agentMemory_changed => 'メモリが変更されました。一覧に戻って開き直してください。';
+
+  @override
+  String get agentMemory_loadFailed => 'メモリを読み込めませんでした';
+
+  @override
+  String get agentMemory_writeFailed => '変更を保存できませんでした';
+
+  @override
+  String get agentMemory_user => '共通';
+
+  @override
+  String get agentMemory_model => 'モデル';
+
+  @override
+  String get agentMemory_project => '作品';
+
+  @override
+  String get agentMemory_preference => '好み';
+
+  @override
+  String get agentMemory_modelExperience => 'モデルの使用経験';
+
+  @override
+  String get agentMemory_projectSetting => '作品の設定';
+
+  @override
+  String get agentMemory_feedback => '制作のフィードバック';
+
+  @override
+  String get agentMemory_explicit => 'ユーザーの依頼';
+
+  @override
+  String get agentMemory_learned => 'エージェントが整理';
+
+  @override
+  String get agentMemory_userEdited => 'ユーザーが編集';
+
+  @override
   String canvas_switchMode(String current, String destination) {
     return '現在は$currentモードです。$destinationに切り替えます。';
   }
