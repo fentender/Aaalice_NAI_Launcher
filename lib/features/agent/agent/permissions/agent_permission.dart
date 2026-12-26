@@ -76,11 +76,15 @@ class AgentPermissionPolicy {
   AgentPermissionPolicy(
     Map<AgentPermissionDomain, AgentAccessMode> modes, {
     this.chargeApproval = AgentChargeApproval.confirmEach,
+    this.skipApprovals = false,
   }) : _modes = Map.unmodifiable(modes);
 
   final Map<AgentPermissionDomain, AgentAccessMode> _modes;
 
   final AgentChargeApproval chargeApproval;
+
+  /// 仅应用内明确选择的完全访问可用；不放宽禁止、只读或业务校验。
+  final bool skipApprovals;
 
   Map<AgentPermissionDomain, AgentAccessMode> get modes => _modes;
 

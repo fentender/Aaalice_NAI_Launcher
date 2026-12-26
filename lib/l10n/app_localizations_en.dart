@@ -2646,14 +2646,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get agentChat_permissionFullDescription =>
-      'Ask only to delete saved data or spend Anlas; allow outside files';
+      'No prompts, even for charges or deletion. Allows outside files.';
 
   @override
   String get agentChat_permissionAutopilot => 'Autopilot';
 
   @override
   String get agentChat_permissionAutopilotDescription =>
-      'Spend Anlas without asking; ask only to delete saved data or at the high-cost threshold';
+      'Auto-pay normal costs. Still asks for queueing, deletion and high costs.';
 
   @override
   String agentChat_approvalTitle(Object toolName) {
@@ -13515,6 +13515,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agentSettings_permissionFull => 'Full access';
 
   @override
+  String get agentSettings_chatFullAccessDescription =>
+      'Allows files outside the workspace. All permitted tools run without confirmation, including queueing, deletion and unlimited Anlas spending. Blocked and read-only areas stay restricted. Ask before changes temporarily allows changes. Use only for trusted tasks.';
+
+  @override
   String get agentSettings_permissionFullDescription =>
       'Allow direct tool use and files outside the workspace; deleting saved data or spending Anlas still asks first. Use only for trusted tasks.';
 
@@ -13523,7 +13527,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get agentSettings_permissionAutopilotDescription =>
-      'Everything in Full access, plus generations and other Anlas spending run directly. Only a single request reaching the Protection Mode high-cost threshold, or deleting saved data, still asks first. For unattended batch work.';
+      'Allows files outside the workspace and pays normal Anlas costs automatically. Still asks at the high-cost threshold, when deleting saved data or when a tool requires separate approval.';
 
   @override
   String get agentSettings_autopilotConfirmTitle => 'Turn on Autopilot?';

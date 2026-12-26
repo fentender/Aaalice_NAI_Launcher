@@ -1108,9 +1108,9 @@
   "agentChat_permissionAsk": "詢問模式",
   "agentChat_permissionAskDescription": "敏感操作執行前詢問",
   "agentChat_permissionFull": "完全存取",
-  "agentChat_permissionFullDescription": "僅刪除已存資料或消耗 Anlas 時詢問，可存取工作區外檔案",
+  "agentChat_permissionFullDescription": "扣點、刪除均不確認，可存取工作區外檔案",
   "agentChat_permissionAutopilot": "全自動",
-  "agentChat_permissionAutopilotDescription": "消耗 Anlas 不再詢問，僅刪除已存資料或達到高消耗閾值時詢問",
+  "agentChat_permissionAutopilotDescription": "一般扣點自動執行，加入佇列、刪除及高消耗等仍詢問",
   "agentChat_approvalTitle": "允許執行 {toolName}？",
   "@agentChat_approvalTitle": {
     "placeholders": {
@@ -6695,9 +6695,10 @@
   "agentSettings_permissionAsk": "敏感操作前詢問",
   "agentSettings_permissionAskDescription": "預設模式。寫入檔案、執行生成等敏感操作前先要求確認。",
   "agentSettings_permissionFull": "完全存取",
+  "agentSettings_chatFullAccessDescription": "允許存取工作區外的檔案。所有獲准的工具操作均不再確認，包括加入佇列、刪除及不限金額的 Anlas 消耗。各領域的禁止和唯讀仍有效，「變更前詢問」暫時視為允許。僅用於可信任的任務。",
   "agentSettings_permissionFullDescription": "允許存取工作區外檔案並直接執行工具；刪除已儲存的資料或消耗 Anlas 前仍會確認。僅在信任目前任務時使用。",
   "agentSettings_permissionAutopilot": "全自動",
-  "agentSettings_permissionAutopilotDescription": "包含完全存取的全部權限，生成等消耗 Anlas 的操作也直接執行；僅在單次消耗達到保護模式的高消耗閾值或刪除已儲存的資料時確認。適合無人值守的批次任務。",
+  "agentSettings_permissionAutopilotDescription": "允許存取工作區外的檔案，一般 Anlas 消耗自動執行。達到高消耗閾值、刪除已儲存的資料或工具要求個別授權時仍需確認。",
   "agentSettings_autopilotConfirmTitle": "開啟全自動？",
   "agentSettings_autopilotConfirmThreshold": "生成、重繪、啟動佇列等消耗 Anlas 的操作將直接執行，不再逐次確認。單次預計消耗達到 {threshold} Anlas（保護模式的高消耗閾值）時仍會確認，刪除已儲存的資料也仍會確認。",
   "@agentSettings_autopilotConfirmThreshold": {

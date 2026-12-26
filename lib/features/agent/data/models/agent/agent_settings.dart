@@ -140,6 +140,15 @@ class AgentChatConfig {
   final AgentModelReference modelReference;
   final AgentPermissionMode permissionMode;
 
+  bool get skipToolApprovals =>
+      permissionMode == AgentPermissionMode.fullAccess;
+
+  // 旧版完全访问未授权自动扣点或删除，不能替用户扩大权限。
+  static AgentPermissionMode _legacyMode(AgentPermissionMode mode) =>
+      mode == AgentPermissionMode.fullAccess
+      ? AgentPermissionMode.askBeforeSensitiveActions
+      : mode;
+
   /// 每个领域的授权上限。未设置的领域沿用全局模式。
   final Map<AgentPermissionDomain, AgentAccessMode> permissionDomainOverrides;
   final bool webAccessEnabled;
@@ -323,7 +332,9 @@ class AgentChatConfig {
     }
     return AgentChatConfig(
       modelReference: AgentModelReference.fromJson(value['modelReference']),
-      permissionMode: permissionMode,
+      permissionMode: schemaVersion < 8
+          ? _legacyMode(permissionMode)
+          : permissionMode,
       permissionDomainOverrides: value.containsKey('permissionDomainOverrides')
           ? _decodePermissionDomainOverrides(value['permissionDomainOverrides'])
           : const {},
@@ -398,7 +409,7 @@ class AgentSettings {
     this.skillEnabledOverrides = const {},
   });
 
-  static const int currentSchemaVersion = 7;
+  static const int currentSchemaVersion = 8;
   static const int maxCustomPromptLength = 50000;
   static const int maxSkillPreferences = 5000;
   static const int maxMigratedChatRules = 100;
@@ -496,7 +507,9 @@ class AgentSettings {
           providerId: promptAssistant.routing.chatProviderId,
           model: promptAssistant.routing.chatModel,
         ),
-        permissionMode: promptAssistant.agentPermissionMode,
+        permissionMode: AgentChatConfig._legacyMode(
+          promptAssistant.agentPermissionMode,
+        ),
         webAccessEnabled: webAccessEnabled,
         migratedChatRules: List.unmodifiable(chatRules),
       ),

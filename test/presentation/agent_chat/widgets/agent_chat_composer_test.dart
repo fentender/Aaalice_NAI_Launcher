@@ -677,6 +677,37 @@ void main() {
     }
   });
 
+  testWidgets('权限菜单中完整显示完全访问的扣点与删除风险', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final width in [320.0, 600.0, 840.0, 1180.0, 1600.0]) {
+      await _pumpComposer(
+        tester,
+        width: width,
+        height: 440,
+        textScaler: const TextScaler.linear(3),
+      );
+      final permission = find.byKey(
+        const ValueKey('agent-chat-permission-mode'),
+      );
+      final l10n = AppLocalizations.of(tester.element(permission))!;
+      await tester.tap(permission);
+      await tester.pumpAndSettle();
+      final warning = find.text(l10n.agentChat_permissionFullDescription);
+      await tester.ensureVisible(warning);
+      await tester.pumpAndSettle();
+      expect(
+        tester.renderObject<RenderParagraph>(warning).didExceedMaxLines,
+        isFalse,
+      );
+      expect(warning.hitTestable(), findsOneWidget);
+      await tester.tap(warning);
+      await tester.pumpAndSettle();
+      expect(warning, findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('desktop composer stays compact and overflow-free', (
     tester,
   ) async {

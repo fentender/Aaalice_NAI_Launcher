@@ -11,6 +11,55 @@ import 'package:nai_launcher/features/agent/agent_chat/services/agent_tool_regis
 import 'package:nai_launcher/features/agent/agent_chat/services/defined_agent_tool.dart';
 
 void main() {
+  test('完全访问直接允许入队、删除、扣点和高消耗，但不放行禁止、只读和无效费用', () {
+    final policy = agentPermissionPolicy(
+      safeMode: false,
+      fullAccess: true,
+      skipApprovals: true,
+      domainOverrides: const {
+        AgentPermissionDomain.generationQueue: AgentAccessMode.askBeforeWrite,
+        AgentPermissionDomain.file: AgentAccessMode.blocked,
+        AgentPermissionDomain.generation: AgentAccessMode.readOnly,
+      },
+    );
+    final descriptors = [
+      for (final name in [
+        'enqueue_current_canvas',
+        'delete_fixed_tag',
+        'start_generation_queue',
+        'submit_generation_target',
+      ])
+        describeAgentToolPermission(name),
+      const AgentToolPermissionDescriptor(
+        toolName: 'paid',
+        domain: AgentPermissionDomain.inpaint,
+        operation: AgentPermissionOperation.execute,
+        mayConsumeAnlas: true,
+      ),
+    ];
+    final catalog = AgentToolPermissionCatalog(
+      toolNames: descriptors.map((d) => d.toolName),
+      descriptors: descriptors,
+    );
+    AgentPermissionDecision decide(String name, [int? cost]) => catalog.decide(
+      toolName: name,
+      policy: policy,
+      estimatedAnlas: cost,
+      chargeConfirmThreshold: 5,
+    );
+    expect(decide('delete_fixed_tag'), AgentPermissionDecision.allow);
+    expect(decide('enqueue_current_canvas'), AgentPermissionDecision.allow);
+    expect(decide('start_generation_queue'), AgentPermissionDecision.allow);
+    expect(decide('paid', 50), AgentPermissionDecision.allow);
+    expect(decide('paid'), AgentPermissionDecision.allow);
+    expect(decide('paid', -1), AgentPermissionDecision.block);
+    expect(decide('submit_generation_target'), AgentPermissionDecision.block);
+    expect(
+      policy.decide(AgentPermissionDomain.file, AgentPermissionOperation.read),
+      AgentPermissionDecision.block,
+    );
+  });
+
   test('画布 LoRA 与随机词按查询和写入的原权限裁决', () {
     final safe = agentPermissionPolicy(safeMode: true, fullAccess: false);
     final ask = agentPermissionPolicy(safeMode: false, fullAccess: false);
@@ -31,7 +80,7 @@ void main() {
     }
   });
   test(
-    'planned approval is bound to one call and target even in full access',
+    'planned approval is bound to one call and target under a prompting policy',
     () async {
       final approvals = <AgentToolApprovalRequest>[];
       final controller = AgentToolPermissionController(
@@ -204,7 +253,7 @@ void main() {
       expect(controller.takeDecision('read'), AgentPermissionDecision.allow);
     },
   );
-  group('full access deletions', () {
+  group('deletions with file access but without unattended approval', () {
     AgentToolPermissionController fullAccessController(
       String toolName,
       void Function(AgentToolApprovalRequest? request) onApprovalChanged,
@@ -291,7 +340,7 @@ void main() {
   });
 
   group('AgentToolPermissionController billing decisions', () {
-    test('完全访问仅自动放行确认为零费用的请求', () async {
+    test('逐次计费确认策略自动放行零费用请求', () async {
       final controller = _controller(
         mode: AgentAccessMode.allowWrite,
         estimate: 0,
@@ -309,7 +358,7 @@ void main() {
 
     for (final (name, mode, cost, policy, threshold, accept) in [
       (
-        '完全访问仍需确认付费',
+        '逐次计费确认策略仍需确认付费',
         AgentAccessMode.allowWrite,
         4,
         AgentChargeApproval.confirmEach,

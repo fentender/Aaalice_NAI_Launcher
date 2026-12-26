@@ -132,6 +132,7 @@ class AgentToolRegistryBuilder {
     bool artwork = false,
     bool artworkConversation = false,
     required AgentPermissionMode permissionMode,
+    bool skipApprovals = false,
     bool webAccessEnabled = false,
     Map<AgentPermissionDomain, AgentAccessMode> domainOverrides = const {},
   }) {
@@ -205,10 +206,21 @@ class AgentToolRegistryBuilder {
           .read(kritaBridgeNotifierProvider.notifier)
           .sendImageToKrita(bytes, name: name),
     );
+    final policy = agentPermissionPolicy(
+      safeMode: permissionMode == AgentPermissionMode.safe,
+      fullAccess: fullAccess,
+      skipApprovals:
+          skipApprovals && permissionMode == AgentPermissionMode.fullAccess,
+      domainOverrides: domainOverrides,
+      chargeApproval: permissionMode.autoApprovesCharges
+          ? AgentChargeApproval.confirmAtThreshold
+          : AgentChargeApproval.confirmEach,
+    );
     final queue = QueueToolbox(
       _ref,
       _queueRuntime,
       activeSessionId: _activeSessionId,
+      skipApprovals: policy.skipApprovals,
     );
     final candidates = <AgentTool>[
       ...UserQuestionToolbox(_questionController).tools(),
@@ -293,14 +305,6 @@ class AgentToolRegistryBuilder {
     final catalog = AgentToolPermissionCatalog(
       toolNames: registrations.map((entry) => entry.$1.name),
       descriptors: registrations.map((entry) => entry.$2),
-    );
-    final policy = agentPermissionPolicy(
-      safeMode: permissionMode == AgentPermissionMode.safe,
-      fullAccess: fullAccess,
-      domainOverrides: domainOverrides,
-      chargeApproval: permissionMode.autoApprovesCharges
-          ? AgentChargeApproval.confirmAtThreshold
-          : AgentChargeApproval.confirmEach,
     );
     return AgentToolRegistry(
       tools: [

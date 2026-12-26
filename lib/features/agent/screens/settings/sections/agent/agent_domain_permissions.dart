@@ -42,8 +42,17 @@ class _DomainPermissions extends ConsumerWidget {
     final effectivePolicy = agentPermissionPolicy(
       safeMode: mode == AgentPermissionMode.safe,
       fullAccess: mode.grantsFullAccess,
+      skipApprovals: chat.skipToolApprovals,
       domainOverrides: chat.permissionDomainOverrides,
     );
+
+    AgentAccessMode? selectionFor(AgentPermissionDomain domain) {
+      final saved = chat.permissionDomainOverrides[domain];
+      if (chat.skipToolApprovals && saved == AgentAccessMode.askBeforeWrite) {
+        return null;
+      }
+      return saved;
+    }
 
     return ListView(
       controller: controller,
@@ -57,20 +66,22 @@ class _DomainPermissions extends ConsumerWidget {
           PopupMenuButton<(AgentAccessMode?,)>(
             key: ValueKey('agent-permission-domain-${domain.name}'),
             tooltip: label,
-            initialValue: (chat.permissionDomainOverrides[domain],),
+            initialValue: (selectionFor(domain),),
             onSelected: (selection) =>
                 _save(context, ref, domain, selection.$1),
             itemBuilder: (context) => [
               CheckedPopupMenuItem(
                 value: (null,),
-                checked: !chat.permissionDomainOverrides.containsKey(domain),
+                checked: selectionFor(domain) == null,
                 child: Text(l.agentSettings_domainInherit),
               ),
               for (final access in AgentAccessMode.values)
-                if (access.index <= overallPolicy.modeFor(domain).index)
+                if (access.index <= overallPolicy.modeFor(domain).index &&
+                    !(chat.skipToolApprovals &&
+                        access == AgentAccessMode.askBeforeWrite))
                   CheckedPopupMenuItem(
                     value: (access,),
-                    checked: chat.permissionDomainOverrides[domain] == access,
+                    checked: selectionFor(domain) == access,
                     child: Text(_accessName(l, access)),
                   ),
             ],

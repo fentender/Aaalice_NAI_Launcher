@@ -17,6 +17,7 @@ Future<AgentToolResult> executeApprovedAgentTool(
   Map<String, dynamic> args, {
   bool approve = true,
   bool fullAccess = true,
+  bool skipApprovals = false,
   FutureOr<void> Function(AgentToolApprovalRequest)? onApproval,
   AbortSignal? signal,
 }) async {
@@ -53,7 +54,11 @@ Future<AgentToolResult> executeApprovedAgentTool(
         toolNames: [tool.name],
         descriptors: [describeAgentToolPermission(tool.name)],
       ),
-      policy: agentPermissionPolicy(safeMode: false, fullAccess: fullAccess),
+      policy: agentPermissionPolicy(
+        safeMode: false,
+        fullAccess: fullAccess,
+        skipApprovals: skipApprovals,
+      ),
     ),
   );
   final call = ToolCallContent(id: id, name: tool.name, arguments: args);

@@ -2582,14 +2582,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get agentChat_permissionFullDescription =>
-      '保存データの削除と Anlas 消費時のみ確認、ワークスペース外も許可';
+      '課金や削除も確認なし。ワークスペース外のファイルも許可';
 
   @override
   String get agentChat_permissionAutopilot => '全自動';
 
   @override
   String get agentChat_permissionAutopilotDescription =>
-      'Anlas 消費は確認なし。保存データの削除と高コストしきい値到達時のみ確認';
+      '通常の課金は自動。キュー追加、削除、高コスト時などは確認';
 
   @override
   String agentChat_approvalTitle(Object toolName) {
@@ -13159,6 +13159,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get agentSettings_permissionFull => 'フルアクセス';
 
   @override
+  String get agentSettings_chatFullAccessDescription =>
+      'ワークスペース外のファイルへのアクセスを許可します。キュー追加、削除、金額を問わない Anlas 消費など、許可された操作は確認なしで実行します。領域ごとの禁止と読み取り専用は維持され、変更前の確認は一時的に許可扱いになります。信頼できるタスクにのみ使用してください。';
+
+  @override
   String get agentSettings_permissionFullDescription =>
       'ワークスペース外のファイルとツールの直接実行を許可します。保存済みデータの削除と Anlas の消費は引き続き確認します。信頼できるタスクにのみ使用してください。';
 
@@ -13167,7 +13171,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get agentSettings_permissionAutopilotDescription =>
-      'フルアクセスのすべての権限に加え、生成など Anlas を消費する操作も直接実行します。1 回の消費が保護モードの高コストしきい値に達した場合と、保存済みデータの削除のみ確認します。無人のバッチ作業向けです。';
+      'ワークスペース外のファイルへのアクセスを許可し、通常の Anlas 消費は自動で実行します。高コストしきい値に達した場合、保存データの削除、ツールが個別の許可を求める場合は確認します。';
 
   @override
   String get agentSettings_autopilotConfirmTitle => '全自動をオンにしますか？';

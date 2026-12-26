@@ -22,11 +22,12 @@ enum AgentPermissionMode {
   askBeforeSensitiveActions,
   fullAccess,
 
-  /// 完全访问之上，扣点不再逐次确认，只在达到保护模式高消耗阈值时确认。
+  /// 自动处理普通扣点，保留高消耗和工具单独审批。
   autopilot;
 
   bool get grantsFullAccess => this == fullAccess || this == autopilot;
 
+  /// 全自动的阈值扣点策略。应用内完全访问由聊天配置单独授权，不能扩展到 MCP。
   bool get autoApprovesCharges => this == autopilot;
 
   static AgentPermissionMode fromName(String? value) =>

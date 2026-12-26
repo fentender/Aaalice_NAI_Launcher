@@ -2562,15 +2562,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get agentChat_permissionFull => '完全访问';
 
   @override
-  String get agentChat_permissionFullDescription =>
-      '仅删除已存数据或消耗 Anlas 时询问，可访问工作区外文件';
+  String get agentChat_permissionFullDescription => '扣点、删除均不确认，可访问工作区外文件';
 
   @override
   String get agentChat_permissionAutopilot => '全自动';
 
   @override
   String get agentChat_permissionAutopilotDescription =>
-      '消耗 Anlas 不再询问，仅删除已存数据或达到高消耗阈值时询问';
+      '普通扣点自动执行，入队、删除和高消耗等仍询问';
 
   @override
   String agentChat_approvalTitle(Object toolName) {
@@ -12936,6 +12935,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get agentSettings_permissionFull => '完全访问';
 
   @override
+  String get agentSettings_chatFullAccessDescription =>
+      '允许访问工作区外文件。所有获准的工具操作均不再确认，包括入队、删除和任意金额的 Anlas 消耗。分域的禁止和只读仍生效，「更改前询问」暂时按允许处理。仅用于可信任务。';
+
+  @override
   String get agentSettings_permissionFullDescription =>
       '允许访问工作区外文件并直接执行工具；删除已保存的数据或消耗 Anlas 前仍会确认。仅在信任当前任务时使用。';
 
@@ -12944,7 +12947,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get agentSettings_permissionAutopilotDescription =>
-      '包含完全访问的全部权限，生成等消耗 Anlas 的操作也直接执行；仅在单次消耗达到保护模式的高消耗阈值或删除已保存的数据时确认。适合无人值守的批量任务。';
+      '允许访问工作区外文件，普通 Anlas 消耗自动执行。达到高消耗阈值、删除已保存的数据或工具要求单独授权时仍需确认。';
 
   @override
   String get agentSettings_autopilotConfirmTitle => '开启全自动？';
@@ -16960,15 +16963,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get agentChat_permissionFull => '完全存取';
 
   @override
-  String get agentChat_permissionFullDescription =>
-      '僅刪除已存資料或消耗 Anlas 時詢問，可存取工作區外檔案';
+  String get agentChat_permissionFullDescription => '扣點、刪除均不確認，可存取工作區外檔案';
 
   @override
   String get agentChat_permissionAutopilot => '全自動';
 
   @override
   String get agentChat_permissionAutopilotDescription =>
-      '消耗 Anlas 不再詢問，僅刪除已存資料或達到高消耗閾值時詢問';
+      '一般扣點自動執行，加入佇列、刪除及高消耗等仍詢問';
 
   @override
   String agentChat_approvalTitle(Object toolName) {
@@ -27335,6 +27337,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get agentSettings_permissionFull => '完全存取';
 
   @override
+  String get agentSettings_chatFullAccessDescription =>
+      '允許存取工作區外的檔案。所有獲准的工具操作均不再確認，包括加入佇列、刪除及不限金額的 Anlas 消耗。各領域的禁止和唯讀仍有效，「變更前詢問」暫時視為允許。僅用於可信任的任務。';
+
+  @override
   String get agentSettings_permissionFullDescription =>
       '允許存取工作區外檔案並直接執行工具；刪除已儲存的資料或消耗 Anlas 前仍會確認。僅在信任目前任務時使用。';
 
@@ -27343,7 +27349,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get agentSettings_permissionAutopilotDescription =>
-      '包含完全存取的全部權限，生成等消耗 Anlas 的操作也直接執行；僅在單次消耗達到保護模式的高消耗閾值或刪除已儲存的資料時確認。適合無人值守的批次任務。';
+      '允許存取工作區外的檔案，一般 Anlas 消耗自動執行。達到高消耗閾值、刪除已儲存的資料或工具要求個別授權時仍需確認。';
 
   @override
   String get agentSettings_autopilotConfirmTitle => '開啟全自動？';

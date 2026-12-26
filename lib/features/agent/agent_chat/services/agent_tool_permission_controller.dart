@@ -150,7 +150,7 @@ class AgentToolPermissionController {
       estimatedAnlas: estimatedAnlas,
       fileTargets: fileTargets,
     );
-    if (plan?.requiresApproval == true) {
+    if (plan?.requiresApproval == true && !permissionPolicy.skipApprovals) {
       decision = mergeDecisions(decision, AgentPermissionDecision.ask);
     }
     bool current() =>

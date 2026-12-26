@@ -1164,8 +1164,6 @@ class _AgentChatComposerState extends State<AgentChatComposer> {
                             alpha: 0.55,
                           ),
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),

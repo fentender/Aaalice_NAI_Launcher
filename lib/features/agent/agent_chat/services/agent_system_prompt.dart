@@ -54,6 +54,7 @@ String buildAgentSystemPrompt({
   required String workspacePath,
   required bool webAccessEnabled,
   required String skillBlock,
+  bool skipApprovals = false,
   String customInstructions = '',
   AgentSystemPromptMode mode = AgentSystemPromptMode.append,
 }) => composeAgentSystemPrompt(
@@ -62,6 +63,7 @@ String buildAgentSystemPrompt({
   mode: mode,
   runtimeContext: _buildRuntimeContext(
     workspacePath: workspacePath,
+    skipApprovals: skipApprovals,
     webAccessEnabled: webAccessEnabled,
     skillBlock: skillBlock,
   ),
@@ -69,6 +71,7 @@ String buildAgentSystemPrompt({
 
 String _buildRuntimeContext({
   required String workspacePath,
+  required bool skipApprovals,
   required bool webAccessEnabled,
   required String skillBlock,
 }) {
@@ -97,8 +100,8 @@ String _buildRuntimeContext({
         'the active canvas before submission. Its model, prompt, negative prompt '
         'and scalar parameters must pass the same lock and target checks as the '
         'manual Generate action. Use target=canvas for the ordinary canvas '
-        'text-to-image capability. If a source image is active, the app asks '
-        'before suspending it for text generation and keeps the original. '
+        'text-to-image capability. The app applies its permission policy when '
+        'suspending a source image for text generation and keeps the original. '
         'Use independent calls for image, mask and intermediate-media work.',
     '- Call run_local_generation once per step. It returns a task_id '
         'on acceptance. Check get_local_generation_task for the terminal state '
@@ -118,15 +121,19 @@ String _buildRuntimeContext({
     '- When available, enqueue_current_canvas freezes the current canvas. '
         'Prefer a supported native batch_size for multiple images. For a bound '
         'single-image canvas or explicit queue requests use task_count for '
-        'repeated single tasks in one approval. '
+        'repeated single tasks in one call. '
         'Never also submit the same request directly. Report actual task IDs or '
         'errors. Queued does not mean started or completed.',
-    '- Bound canvas batches can include start_if_empty in the same approval. '
-        'Do not start those tasks separately. For an existing queue, use '
-        'prepare_generation_queue_execution before starting or resuming '
-        'the queue. After the user confirms this queue, call the matching '
-        'control tool with its queue_preparation_id and confirmed: true. '
-        'Report the execution state returned by the tool.',
+    '- Bound canvas batches can include start_if_empty in the same call. '
+        'Do not start those tasks separately. Only when the user requests '
+        'starting or resuming an existing queue, use prepare_generation_queue_execution.',
+    if (skipApprovals)
+      '- Immediately call the matching queue control tool with its queue_preparation_id. '
+          'No user confirmation or confirmed field is needed.'
+    else
+      '- After the user confirms this queue, call the matching control tool '
+          'with its queue_preparation_id and confirmed: true.',
+    '- Report the execution state returned by the tool.',
     '',
     'Web tools:',
     if (webAccessEnabled) ...[
@@ -147,8 +154,13 @@ String _buildRuntimeContext({
         'the default 120-second timeout submits all recommended options with '
         'source=timeout_recommendation. These defaults resolve preferences only; '
         'cancellation and timeout do not authorize protected actions.',
-    '- The application permission gate is authoritative. Use its approval '
-        'UI for protected actions. Stay within the user’s requested scope.',
+    if (skipApprovals)
+      '- Full Access: the application permission gate is authoritative. For requested actions, '
+          'call the tools directly without asking for confirmation in chat or via ask_user_question. '
+          'Do not expand the requested scope or override a denial.'
+    else
+      '- The application permission gate is authoritative. Use its approval '
+          'UI for protected actions. Stay within the user’s requested scope.',
     if (skillBlock.isNotEmpty) ...['', skillBlock],
     '',
     '</aaalice_runtime_context>',

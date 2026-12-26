@@ -31,29 +31,32 @@ void main() {
     expect(text, isNot(contains('chatHistory')));
   });
 
-  test('autopilot never travels inside a profile', () {
-    final autopilot = settings.copyWith(
-      chat: settings.chat.copyWith(
-        permissionMode: AgentPermissionMode.autopilot,
-      ),
-    );
-
-    final exported = service.exportProfile(autopilot);
-    expect(exported, contains('"permissionMode": "fullAccess"'));
-    expect(exported, isNot(contains('autopilot')));
-
-    final handEdited = jsonEncode({
-      'format': 'aaalice-agent-profile',
-      'schemaVersion': AgentProfileService.schemaVersion,
-      'settings': autopilot.toJson(),
+  for (final mode in [
+    AgentPermissionMode.autopilot,
+    AgentPermissionMode.fullAccess,
+  ]) {
+    test('$mode cannot grant unattended access through a profile', () {
+      final elevated = settings.copyWith(
+        chat: settings.chat.copyWith(permissionMode: mode),
+      );
+      final exported = service.exportProfile(elevated);
+      expect(
+        exported,
+        contains('"permissionMode": "askBeforeSensitiveActions"'),
+      );
+      final handEdited = jsonEncode({
+        'format': 'aaalice-agent-profile',
+        'schemaVersion': AgentProfileService.schemaVersion,
+        'settings': elevated.toJson(),
+      });
+      final preview = service.previewImport(raw: handEdited, current: settings);
+      expect(
+        preview.settings.chat.permissionMode,
+        AgentPermissionMode.askBeforeSensitiveActions,
+      );
+      expect(preview.changes, isNot(contains('permissionMode')));
     });
-    final preview = service.previewImport(raw: handEdited, current: settings);
-    expect(
-      preview.settings.chat.permissionMode,
-      AgentPermissionMode.fullAccess,
-    );
-    expect(preview.changes, contains('permissionMode'));
-  });
+  }
 
   test('refuses to export secrets or absolute paths embedded in prompts', () {
     for (final prompt in [

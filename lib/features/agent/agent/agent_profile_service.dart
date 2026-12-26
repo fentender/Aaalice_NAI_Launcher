@@ -117,8 +117,8 @@ class AgentProfileService {
   static AgentSettings _portableSettings(AgentSettings settings) =>
       settings.copyWith(
         chat: settings.chat.copyWith(
-          permissionMode: settings.chat.permissionMode.autoApprovesCharges
-              ? AgentPermissionMode.fullAccess
+          permissionMode: settings.chat.permissionMode.grantsFullAccess
+              ? AgentPermissionMode.askBeforeSensitiveActions
               : settings.chat.permissionMode,
           permissionDomainOverrides: const {},
         ),

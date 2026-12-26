@@ -47,7 +47,14 @@ class QueueControlRuntime {
 
 /// Full lifecycle controls for the application's persistent generation queue.
 class QueueToolbox {
-  QueueToolbox(this._ref, this._runtime, {required this.activeSessionId});
+  QueueToolbox(
+    this._ref,
+    this._runtime, {
+    required this.activeSessionId,
+    this.skipApprovals = false,
+  });
+
+  final bool skipApprovals;
 
   final Ref _ref;
   final QueueControlRuntime _runtime;
@@ -162,9 +169,9 @@ class QueueToolbox {
     name: 'enqueue_current_canvas',
     label: 'Add Current Canvas to Queue',
     description:
-        'Queue one frozen canvas after approval. For N images on a single-image '
+        'Queue one frozen canvas. For N images on a single-image '
         'model, use task_count=N in ONE call, without also generating directly. '
-        '${allowBatchStart ? 'For multiple tasks, approval includes starting this batch if the queue is empty and idle. Set start_if_empty=false to queue only.' : 'Does not start the queue.'}',
+        '${allowBatchStart ? 'Multiple tasks can start as one batch if the queue is empty and idle. Set start_if_empty=false to queue only.' : 'Does not start the queue.'}',
     parameters: toolboxObject(
       properties: {
         if (allowBatchStart)
@@ -387,7 +394,7 @@ class QueueToolbox {
     name: 'prepare_generation_queue_execution',
     label: 'Prepare Generation Queue Execution',
     description:
-        'Capture the active queue, including the current task, for a start or resume confirmation. No task is started.',
+        'Capture the active queue for start or resume. No task is started. Check confirmation_required before proceeding.',
     parameters: toolboxObject(
       properties: {
         'action': {
@@ -438,7 +445,7 @@ class QueueToolbox {
         'queue_preparation_id': preparation.id,
         'action': kind.name,
         'task_count': tasks.length,
-        'confirmation_required': true,
+        'confirmation_required': !skipApprovals,
       });
     },
   );
@@ -566,17 +573,19 @@ class QueueToolbox {
   }) => DefinedAgentTool(
     name: name,
     label: label,
-    description:
-        'Execute a prepared queue action. confirmed must be explicitly true.',
+    description: skipApprovals
+        ? 'Execute the requested queue action using its preparation ID. No further confirmation is needed.'
+        : 'Execute a prepared queue action. confirmed must be explicitly true.',
     parameters: toolboxObject(
       properties: {
         'queue_preparation_id': {'type': 'string'},
-        'confirmed': {'type': 'boolean', 'const': true},
+        if (!skipApprovals) 'confirmed': {'type': 'boolean', 'const': true},
       },
-      required: const ['queue_preparation_id', 'confirmed'],
+      required: ['queue_preparation_id', if (!skipApprovals) 'confirmed'],
     ),
     executeFn: (_, params) async {
-      if (params['confirmed'] != true) {
+      if (params['confirmed'] != true &&
+          (!skipApprovals || params.containsKey('confirmed'))) {
         return agentToolError(
           'confirmation_required',
           'confirmed must be true.',

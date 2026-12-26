@@ -1118,9 +1118,9 @@
   "agentChat_permissionAsk": "Ask",
   "agentChat_permissionAskDescription": "Ask before sensitive actions",
   "agentChat_permissionFull": "Full access",
-  "agentChat_permissionFullDescription": "Ask only to delete saved data or spend Anlas; allow outside files",
+  "agentChat_permissionFullDescription": "No prompts, even for charges or deletion. Allows outside files.",
   "agentChat_permissionAutopilot": "Autopilot",
-  "agentChat_permissionAutopilotDescription": "Spend Anlas without asking; ask only to delete saved data or at the high-cost threshold",
+  "agentChat_permissionAutopilotDescription": "Auto-pay normal costs. Still asks for queueing, deletion and high costs.",
   "agentChat_approvalTitle": "Allow {toolName}?",
   "@agentChat_approvalTitle": {
     "placeholders": {
@@ -6695,9 +6695,10 @@
   "agentSettings_permissionAsk": "Ask before sensitive actions",
   "agentSettings_permissionAskDescription": "Default. Ask before writing files, generating images, or other sensitive actions.",
   "agentSettings_permissionFull": "Full access",
+  "agentSettings_chatFullAccessDescription": "Allows files outside the workspace. All permitted tools run without confirmation, including queueing, deletion and unlimited Anlas spending. Blocked and read-only areas stay restricted. Ask before changes temporarily allows changes. Use only for trusted tasks.",
   "agentSettings_permissionFullDescription": "Allow direct tool use and files outside the workspace; deleting saved data or spending Anlas still asks first. Use only for trusted tasks.",
   "agentSettings_permissionAutopilot": "Autopilot",
-  "agentSettings_permissionAutopilotDescription": "Everything in Full access, plus generations and other Anlas spending run directly. Only a single request reaching the Protection Mode high-cost threshold, or deleting saved data, still asks first. For unattended batch work.",
+  "agentSettings_permissionAutopilotDescription": "Allows files outside the workspace and pays normal Anlas costs automatically. Still asks at the high-cost threshold, when deleting saved data or when a tool requires separate approval.",
   "agentSettings_autopilotConfirmTitle": "Turn on Autopilot?",
   "agentSettings_autopilotConfirmThreshold": "Generations, inpainting, queue runs and other Anlas spending will run without asking each time. A single request estimated at {threshold} Anlas or more (the Protection Mode high-cost threshold) still asks first, and so does deleting saved data.",
   "@agentSettings_autopilotConfirmThreshold": {

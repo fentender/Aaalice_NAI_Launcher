@@ -4974,7 +4974,7 @@ abstract class AppLocalizations {
   /// No description provided for @agentChat_permissionFullDescription.
   ///
   /// In en, this message translates to:
-  /// **'Ask only to delete saved data or spend Anlas; allow outside files'**
+  /// **'No prompts, even for charges or deletion. Allows outside files.'**
   String get agentChat_permissionFullDescription;
 
   /// No description provided for @agentChat_permissionAutopilot.
@@ -4986,7 +4986,7 @@ abstract class AppLocalizations {
   /// No description provided for @agentChat_permissionAutopilotDescription.
   ///
   /// In en, this message translates to:
-  /// **'Spend Anlas without asking; ask only to delete saved data or at the high-cost threshold'**
+  /// **'Auto-pay normal costs. Still asks for queueing, deletion and high costs.'**
   String get agentChat_permissionAutopilotDescription;
 
   /// No description provided for @agentChat_approvalTitle.
@@ -23719,6 +23719,12 @@ abstract class AppLocalizations {
   /// **'Full access'**
   String get agentSettings_permissionFull;
 
+  /// No description provided for @agentSettings_chatFullAccessDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Allows files outside the workspace. All permitted tools run without confirmation, including queueing, deletion and unlimited Anlas spending. Blocked and read-only areas stay restricted. Ask before changes temporarily allows changes. Use only for trusted tasks.'**
+  String get agentSettings_chatFullAccessDescription;
+
   /// No description provided for @agentSettings_permissionFullDescription.
   ///
   /// In en, this message translates to:
@@ -23734,7 +23740,7 @@ abstract class AppLocalizations {
   /// No description provided for @agentSettings_permissionAutopilotDescription.
   ///
   /// In en, this message translates to:
-  /// **'Everything in Full access, plus generations and other Anlas spending run directly. Only a single request reaching the Protection Mode high-cost threshold, or deleting saved data, still asks first. For unattended batch work.'**
+  /// **'Allows files outside the workspace and pays normal Anlas costs automatically. Still asks at the high-cost threshold, when deleting saved data or when a tool requires separate approval.'**
   String get agentSettings_permissionAutopilotDescription;
 
   /// No description provided for @agentSettings_autopilotConfirmTitle.

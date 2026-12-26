@@ -256,6 +256,31 @@ void main() {
       );
       expect(tester.takeException(), isNull);
 
+      final fullAccess = find.text(l10n.agentSettings_permissionFull);
+      await tester.ensureVisible(fullAccess);
+      await tester.pumpAndSettle();
+      await tester.tap(fullAccess);
+      await tester.pumpAndSettle();
+      expect(
+        container.read(agentSettingsProvider).settings.chat.skipToolApprovals,
+        isTrue,
+      );
+      final stored = storage.getSetting<String>(StorageKeys.agentSettingsJson)!;
+      expect(AgentSettings.decode(stored).chat.skipToolApprovals, isTrue);
+      expect(
+        find.text(l10n.agentSettings_chatFullAccessDescription),
+        findsOneWidget,
+      );
+      final ask = find.text(l10n.agentSettings_permissionAsk);
+      await tester.ensureVisible(ask);
+      await tester.pumpAndSettle();
+      await tester.tap(ask);
+      await tester.pumpAndSettle();
+      expect(
+        container.read(agentSettingsProvider).settings.chat.skipToolApprovals,
+        isFalse,
+      );
+
       final modelField = find.byKey(
         const ValueKey('agent-settings-model-field'),
       );

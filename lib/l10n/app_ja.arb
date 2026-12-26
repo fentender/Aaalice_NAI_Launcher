@@ -1117,9 +1117,9 @@
   "agentChat_permissionAsk": "確認",
   "agentChat_permissionAskDescription": "機密性の高い操作の前に確認",
   "agentChat_permissionFull": "フルアクセス",
-  "agentChat_permissionFullDescription": "保存データの削除と Anlas 消費時のみ確認、ワークスペース外も許可",
+  "agentChat_permissionFullDescription": "課金や削除も確認なし。ワークスペース外のファイルも許可",
   "agentChat_permissionAutopilot": "全自動",
-  "agentChat_permissionAutopilotDescription": "Anlas 消費は確認なし。保存データの削除と高コストしきい値到達時のみ確認",
+  "agentChat_permissionAutopilotDescription": "通常の課金は自動。キュー追加、削除、高コスト時などは確認",
   "agentChat_approvalTitle": "{toolName} の実行を許可しますか？",
   "@agentChat_approvalTitle": {
     "placeholders": {
@@ -6695,9 +6695,10 @@
   "agentSettings_permissionAsk": "機密操作の前に確認",
   "agentSettings_permissionAskDescription": "既定。ファイル書き込みや画像生成などの前に確認します。",
   "agentSettings_permissionFull": "フルアクセス",
+  "agentSettings_chatFullAccessDescription": "ワークスペース外のファイルへのアクセスを許可します。キュー追加、削除、金額を問わない Anlas 消費など、許可された操作は確認なしで実行します。領域ごとの禁止と読み取り専用は維持され、変更前の確認は一時的に許可扱いになります。信頼できるタスクにのみ使用してください。",
   "agentSettings_permissionFullDescription": "ワークスペース外のファイルとツールの直接実行を許可します。保存済みデータの削除と Anlas の消費は引き続き確認します。信頼できるタスクにのみ使用してください。",
   "agentSettings_permissionAutopilot": "全自動",
-  "agentSettings_permissionAutopilotDescription": "フルアクセスのすべての権限に加え、生成など Anlas を消費する操作も直接実行します。1 回の消費が保護モードの高コストしきい値に達した場合と、保存済みデータの削除のみ確認します。無人のバッチ作業向けです。",
+  "agentSettings_permissionAutopilotDescription": "ワークスペース外のファイルへのアクセスを許可し、通常の Anlas 消費は自動で実行します。高コストしきい値に達した場合、保存データの削除、ツールが個別の許可を求める場合は確認します。",
   "agentSettings_autopilotConfirmTitle": "全自動をオンにしますか？",
   "agentSettings_autopilotConfirmThreshold": "生成、インペイント、キューの開始など Anlas を消費する操作は、毎回確認せずに直接実行されます。1 回の推定消費が {threshold} Anlas（保護モードの高コストしきい値）に達した場合と、保存済みデータの削除は引き続き確認します。",
   "@agentSettings_autopilotConfirmThreshold": {

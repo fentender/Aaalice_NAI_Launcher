@@ -414,6 +414,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       artwork: isArtworkTarget(activeTarget),
       artworkConversation: _artworkConversation,
       permissionMode: chatSettings.permissionMode,
+      skipApprovals: chatSettings.skipToolApprovals,
       webAccessEnabled: chatSettings.webAccessEnabled,
       domainOverrides: chatSettings.permissionDomainOverrides,
     );
@@ -935,6 +936,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     return buildAgentSystemPrompt(
       workspacePath: _workspaceDir.path,
       webAccessEnabled: agentSettings.chat.webAccessEnabled,
+      skipApprovals: agentSettings.chat.skipToolApprovals,
       skillBlock: skillBlock,
       customInstructions: agentSettings.chat.behaviorInstructions(
         customPromptOverride: customInstructionsOverride,

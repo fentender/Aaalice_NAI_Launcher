@@ -24,6 +24,20 @@ void main() {
     expect(prompt, contains('application permission gate is authoritative'));
   });
 
+  test('完全访问在自定义指令下也不额外要求用户确认队列', () {
+    final prompt = buildAgentSystemPrompt(
+      workspacePath: 'workspace',
+      webAccessEnabled: false,
+      skillBlock: '',
+      skipApprovals: true,
+      customInstructions: '请用中文。',
+      mode: AgentSystemPromptMode.override,
+    );
+    expect(prompt, contains('without asking for confirmation'));
+    expect(prompt, contains('prepare_generation_queue_execution'));
+    expect(prompt, isNot(contains('After the user confirms this queue')));
+  });
+
   test('runtime context refreshes without editing saved user text', () {
     const custom = '按我的风格回复。';
     final old = buildAgentSystemPrompt(

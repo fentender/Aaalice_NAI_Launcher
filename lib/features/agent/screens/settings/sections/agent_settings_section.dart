@@ -47,9 +47,7 @@ class _AgentSettingsSectionState extends ConsumerState<AgentSettingsSection> {
         description: context.l10n.agentSettings_subtitle,
         children: [
           SettingsCard(
-            child: AppStateView.loading(
-              title: context.l10n.common_loading,
-            ),
+            child: AppStateView.loading(title: context.l10n.common_loading),
           ),
         ],
       );
@@ -63,8 +61,9 @@ class _AgentSettingsSectionState extends ConsumerState<AgentSettingsSection> {
             child: AppStateView.error(
               title: context.l10n.agentSettings_operationFailed(state.error),
               actionLabel: context.l10n.common_retry,
-              onAction: () =>
-                  ref.read(agentSettingsProvider.notifier).retryInitialization(),
+              onAction: () => ref
+                  .read(agentSettingsProvider.notifier)
+                  .retryInitialization(),
             ),
           ),
         ],
@@ -401,7 +400,7 @@ class _PermissionCard extends ConsumerWidget {
               (
                 AgentPermissionMode.fullAccess,
                 context.l10n.agentSettings_permissionFull,
-                context.l10n.agentSettings_permissionFullDescription,
+                context.l10n.agentSettings_chatFullAccessDescription,
               ),
               (
                 AgentPermissionMode.autopilot,

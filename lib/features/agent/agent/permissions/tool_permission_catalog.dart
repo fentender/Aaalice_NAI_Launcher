@@ -89,7 +89,13 @@ class AgentToolPermissionCatalog {
   }) {
     final descriptor = descriptorFor(toolName);
     final (_, policyDecision) = descriptor.access(policy);
-    // 持久数据删除及要求逐次确认的工具，在全权模式下仍需批准。
+    if (descriptor.mayConsumeAnlas &&
+        estimatedAnlas != null &&
+        estimatedAnlas < 0) {
+      return AgentPermissionDecision.block;
+    }
+    if (policy.skipApprovals) return policyDecision;
+    // 其他策略仍需单独批准持久数据删除和要求逐次确认的工具。
     final ordinaryDecision =
         (descriptor.deletesStoredData || descriptor.alwaysConfirm) &&
             policyDecision == AgentPermissionDecision.allow
@@ -98,9 +104,6 @@ class AgentToolPermissionCatalog {
     if (ordinaryDecision == AgentPermissionDecision.block ||
         !descriptor.mayConsumeAnlas) {
       return ordinaryDecision;
-    }
-    if (estimatedAnlas != null && estimatedAnlas < 0) {
-      return AgentPermissionDecision.block;
     }
     if (estimatedAnlas == 0) return ordinaryDecision;
     return _decideCharge(
@@ -566,6 +569,7 @@ AgentToolRegistration describeAgentToolPermission(
 AgentPermissionPolicy agentPermissionPolicy({
   required bool safeMode,
   required bool fullAccess,
+  bool skipApprovals = false,
   AgentChargeApproval chargeApproval = AgentChargeApproval.confirmEach,
   Map<AgentPermissionDomain, AgentAccessMode> domainOverrides = const {},
 }) {
@@ -578,11 +582,17 @@ AgentPermissionPolicy agentPermissionPolicy({
       : safeMode
       ? AgentAccessMode.readOnly
       : AgentAccessMode.askBeforeWrite;
-  return AgentPermissionPolicy({
-    for (final domain in AgentPermissionDomain.values)
-      domain: switch (domainOverrides[domain]) {
-        final override? when override.index < mode.index => override,
-        _ => mode,
-      },
-  }, chargeApproval: chargeApproval);
+  final unattended = fullAccess && !safeMode && skipApprovals;
+  return AgentPermissionPolicy(
+    {
+      for (final domain in AgentPermissionDomain.values)
+        domain: switch (domainOverrides[domain]) {
+          AgentAccessMode.askBeforeWrite when unattended => mode,
+          final override? when override.index < mode.index => override,
+          _ => mode,
+        },
+    },
+    chargeApproval: chargeApproval,
+    skipApprovals: unattended,
+  );
 }

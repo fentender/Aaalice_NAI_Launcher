@@ -211,8 +211,8 @@ class CreationCommand {
                 'queue. For example 来四张 means task_count=4, not four tool calls. '
                 'Do not set an absent batch_size. Fixed seeds may repeat; '
                 'respect locks. For multiple tasks, request start_if_empty=true unless '
-                'the user only wants to queue (start_if_empty=false). The app asks '
-                'for approval. Report started vs queued from status, never as finished. '
+                'the user only wants to queue (start_if_empty=false). The app handles '
+                'any required approval. Report started vs queued from status, never as finished. '
                 'Never resubmit after queueing, refusal or uncertain results.'
           else
             'Never queue the shared canvas for this target. If the requested quantity '
@@ -247,7 +247,7 @@ class CreationCommand {
           'Apply only requested changes to this target. For a model change send the exact model '
           'id together with every mode, ratio or scalar value explicitly requested in this turn. '
           'Use ratio e.g. 9:16 and batch_size only for supported native batches. explicit_locked requests the app '
-          'to ask the user about changing only the indicated locked fields for this call.',
+          'to apply its permission policy to explicitly requested locked fields for this call.',
       parameters: toolboxObject(
         properties: {
           'model': {'type': 'string'},

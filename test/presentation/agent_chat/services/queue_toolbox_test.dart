@@ -60,6 +60,7 @@ void main() {
   (ProviderContainer, _SeededQueue, QueueToolbox) build(
     List<ReplicationTask> tasks, {
     int pageImagesPerRequest = 1,
+    bool skipApprovals = false,
     ImageWorkflowState pageWorkflow = const ImageWorkflowState(),
   }) {
     final queue = _SeededQueue(tasks);
@@ -84,6 +85,7 @@ void main() {
         container.read(_refProvider),
         QueueControlRuntime(),
         activeSessionId: () => 'queue-test',
+        skipApprovals: skipApprovals,
       ),
     );
   }
@@ -141,6 +143,26 @@ void main() {
       }
     },
   );
+
+  test('完全访问准备已有队列时无需用户确认，其他模式仍要求确认', () async {
+    for (final skip in [true, false]) {
+      final (_, _, toolbox) = build([largeTask('valid')], skipApprovals: skip);
+      final prepared = await execute(
+        toolbox,
+        'prepare_generation_queue_execution',
+        {'action': 'resume'},
+      );
+      expect(prepared['confirmation_required'], !skip);
+      final args = {'queue_preparation_id': prepared['queue_preparation_id']};
+      final result = await execute(toolbox, 'resume_generation_queue', args);
+      // 免确认后仍检查执行器是否暂停，准备记录只可使用一次。
+      expect(result['code'], skip ? 'not_paused' : 'confirmation_required');
+      if (skip) {
+        final retry = await execute(toolbox, 'resume_generation_queue', args);
+        expect(retry['code'], 'preparation_not_found');
+      }
+    }
+  });
 
   test('completed tasks are summarized after their images are gone', () async {
     final files = MemoryStorageFileSystem();

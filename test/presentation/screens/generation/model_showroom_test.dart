@@ -628,7 +628,15 @@ void main() {
     expect(computer.submissions, isEmpty);
   });
 
-  for (final scenario in ['空队列', '仅入队', '已有任务', '已暂停', '审批时插入', '执行时插入']) {
+  for (final scenario in [
+    '完全访问',
+    '空队列',
+    '仅入队',
+    '已有任务',
+    '已暂停',
+    '审批时插入',
+    '执行时插入',
+  ]) {
     test('画布四张入队并启动：$scenario', () async {
       final container = ProviderContainer(
         overrides: [
@@ -665,12 +673,15 @@ void main() {
         activeSessionId: () => 'batch',
       ).enqueueCurrentCanvas(allowBatchStart: true, blockedReason: () => null);
       expect(tool.parameters['properties'], contains('start_if_empty'));
-      final mayStart = ['空队列', '审批时插入', '执行时插入'].contains(scenario);
+      final mayStart = ['完全访问', '空队列', '审批时插入', '执行时插入'].contains(scenario);
       final result = await executeApprovedAgentTool(
         tool,
         'batch',
         {'task_count': 4, if (scenario == '仅入队') 'start_if_empty': false},
+        fullAccess: scenario == '完全访问',
+        skipApprovals: scenario == '完全访问',
         onApproval: (request) async {
+          if (scenario == '完全访问') fail('完全访问不应出现入队或启动审批');
           expect(request.args['start_if_empty'], mayStart);
           expect(computer.owners, isEmpty);
           prompts.updatePrompt('newer edit');
@@ -688,7 +699,7 @@ void main() {
         );
         expect(
           container.read(generationParamsNotifierProvider).prompt,
-          'newer edit',
+          scenario == '完全访问' ? 'approved light' : 'newer edit',
         );
         expect(
           container.read(replicationQueueNotifierProvider).tasks,

@@ -52,6 +52,21 @@ void main() {
       }
     });
 
+    test('旧版完全访问不自动取得免确认删除和扣点权限', () {
+      final old = const AgentSettings(
+        chat: AgentChatConfig(
+          permissionMode: AgentPermissionMode.fullAccess,
+          customSystemPrompt: 'keep',
+        ),
+      ).toJson()..['schemaVersion'] = 7;
+      final migrated = AgentSettings.decode(jsonEncode(old));
+      expect(
+        migrated.chat.permissionMode,
+        AgentPermissionMode.askBeforeSensitiveActions,
+      );
+      expect(migrated.chat.customSystemPrompt, 'keep');
+    });
+
     test('schema 3 settings migrate to append mode', () {
       final raw = const AgentSettings(
         chat: AgentChatConfig(customSystemPrompt: 'Keep this behavior.'),
