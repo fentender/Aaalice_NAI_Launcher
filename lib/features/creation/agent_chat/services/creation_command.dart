@@ -548,8 +548,14 @@ class CreationCommand {
           name: 'submit_generation_target',
           label: 'Generate',
           description:
-              'Generate when requested. Submit one group using count for identical '
-              'settings or plans for distinct designs that each inherit the target. '
+              'Generate when requested. Use count for multiple images of one design '
+              'and plans for separate designs (different people, scenes, outfits, or poses). '
+              'For example, the same girl in a forest and at the beach needs two plans '
+              'with one image each. Write a complete positive prompt for each design, '
+              'repeating shared details. Avoid "or" and random alternatives in one '
+              'prompt with count: the image model may blend them. Keep elements in '
+              'one design when the user wants them combined. Omitted fields inherit '
+              'the target, not the preceding plan. Set negative only if the workflow supports it. '
               'A draft-only request stays unsubmitted. Retry only when the result '
               'reports accepted=false and retryable=true.',
           parameters: GenerationTarget.schema,
