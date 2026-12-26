@@ -32,6 +32,9 @@ import '../image_card/image_card_action.dart';
 import '../image_card/image_card_action_region.dart';
 import '../image_card/image_card_context_menu.dart';
 import 'local_image_context_menu.dart';
+import 'local_gallery_actions_sheet.dart';
+import '../image_detail/image_detail_data.dart';
+import '../image_detail/image_detail_viewer.dart';
 import 'local_image_hover_preview.dart';
 
 /// 本地图片卡片，提供稳定的选择、快捷操作和键盘交互。
@@ -50,6 +53,7 @@ class LocalImageCard3D extends ConsumerStatefulWidget {
   final Future<void> Function(LocalImageContextAction action)? onSendAction;
   final bool enableAddToAgent;
   final bool isKritaConnected;
+
   /// 当前是否在某个相簿里浏览；是的话右键菜单有「移出相簿」
   final bool inAlbum;
 
@@ -263,8 +267,11 @@ class _LocalImageCard3DState extends ConsumerState<LocalImageCard3D> {
     final isTouch = interactionPolicy.usesTouchActionMenu;
     final selectionMode =
         CardSelectionScope.maybeOf(context)?.selection.isActive ?? false;
-    final opensMenuOnLongPress = isTouch &&
-        !selectionMode && widget.leadingMenuActions.isNotEmpty;
+    final opensMenuOnLongPress =
+        isTouch &&
+        !selectionMode &&
+        widget.onLongPress == null &&
+        widget.leadingMenuActions.isNotEmpty;
     final aspectRatio = widget.width / cardHeight;
     final buttonDirection = aspectRatio > 1.3 ? Axis.horizontal : Axis.vertical;
     final interactive = widget.onTap != null;
@@ -276,7 +283,8 @@ class _LocalImageCard3DState extends ConsumerState<LocalImageCard3D> {
       onDoubleTap: widget.onDoubleTap,
       onLongPress: opensMenuOnLongPress ? null : widget.onLongPress,
       onLongPressStart: opensMenuOnLongPress
-          ? (details) => unawaited(_openTouchMenu(context, details.globalPosition))
+          ? (details) =>
+                unawaited(_openTouchMenu(context, details.globalPosition))
           : null,
       onSecondaryTapUp: widget.onSendAction == null
           ? widget.onSecondaryTapUp
@@ -514,7 +522,8 @@ class _LocalImageCard3DState extends ConsumerState<LocalImageCard3D> {
           context,
           onAction: widget.onSendAction!,
           hasImportableMetadata: metadata?.hasData == true,
-          hasPrompt: !PlatformCapabilities.current.isMobile ||
+          hasPrompt:
+              !PlatformCapabilities.current.isMobile ||
               hasGalleryPositivePrompt(metadata),
           hasSchemePrompt: hasGallerySchemePrompt(metadata),
           hasTransferablePrompt: hasGalleryMainPrompt(metadata),
@@ -551,15 +560,43 @@ class _LocalImageCard3DState extends ConsumerState<LocalImageCard3D> {
     }
     final actions = _buildActions(
       metadata,
-      watermarkEnabled: ref.read(watermarkSettingsProvider).configuration.enabled,
+      watermarkEnabled: ref
+          .read(watermarkSettingsProvider)
+          .configuration
+          .enabled,
       mosaicEnabled: ref.read(mosaicSettingsProvider).configuration.enabled,
     );
     final runner = scope?.menuRunner ?? scope?.runner;
+    if (scope?.menuActions == null && PlatformCapabilities.current.isMobile) {
+      if (PlatformCapabilities.current.supportsNativeShare) {
+        actions.add(
+          ImageCardAction(
+            id: ImageCardActionId.export,
+            icon: Icons.share_outlined,
+            label: menuContext.l10n.common_share,
+            invoke: () => ImageDetailViewer.share(
+              menuContext,
+              ref,
+              LocalImageDetailData(record),
+            ),
+          ),
+        );
+      }
+      await showGalleryActions(
+        menuContext,
+        runner == null ? actions : actions.map((a) => a.bind(runner)).toList(),
+        isCurrent: () => mounted && widget.record.path == record.path,
+      );
+      return;
+    }
     await ImageCardContextMenu.show(
       context: menuContext,
       position: position,
-      actions: scope?.menuActions ??
-          (runner == null ? actions : actions.map((action) => action.bind(runner)).toList()),
+      actions:
+          scope?.menuActions ??
+          (runner == null
+              ? actions
+              : actions.map((action) => action.bind(runner)).toList()),
       title: scope?.menuTitle,
       listenable: runner,
     );

@@ -1120,7 +1120,7 @@ void main() {
       metadata: NaiImageMetadata(prompt: id),
     );
     final store = history.creations;
-    await store.enqueue([make('root')]);
+    await store.addProjects([make('root')]);
     final root = store.find('root')!;
     await store.append('root', root.token, root.revision, [
       make('left'),
@@ -1221,7 +1221,8 @@ void main() {
         home: const CreationHome(),
       );
       await tester.pumpAndSettle();
-      expect(find.text('待编辑'), findsOneWidget);
+      expect(find.text('待编辑'), findsNothing);
+      expect(find.text('继续创作'), findsOneWidget);
       expect(find.text('新建创作'), findsOneWidget);
       expect(find.textContaining('从素材库'), findsNothing);
       expect(tester.widget<AppBar>(find.byType(AppBar)).actions, hasLength(1));
@@ -1302,7 +1303,7 @@ void main() {
     expect(back.hitTestable(), findsOneWidget);
     await tester.tap(back);
     await tester.pumpAndSettle();
-    expect(history.creations.find('B')!.pending, isTrue);
+    expect(history.creations.find('B')!.revision, 0);
     expect(history.data.keys, ['A']);
     await tester.ensureVisible(target);
     await tester.pumpAndSettle();
@@ -1312,7 +1313,7 @@ void main() {
     );
     await tester.tap(target);
     await tester.pumpAndSettle();
-    expect(history.creations.find('A')!.pending, isFalse);
+    expect(history.creations.find('A')!.revision, greaterThan(0));
     expect((await history.creations.progress('A'))!.field, 1);
     if (find.byKey(const ValueKey('studio-prompts')).evaluate().isNotEmpty) {
       await tester.tap(find.byKey(const ValueKey('studio-prompts')));

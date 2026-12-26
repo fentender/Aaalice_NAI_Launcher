@@ -288,7 +288,7 @@ void main() {
       );
       selection.select(history.id);
 
-      await storage.creations.enqueue([history]);
+      await storage.creations.addProjects([history]);
       final artwork = storage.creations.find(history.id)!;
       final receipt = LocalGenerationReceipt.fromJson({
         'workflow': 'artwork',

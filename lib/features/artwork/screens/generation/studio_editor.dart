@@ -955,7 +955,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
     final project = versionsStore.find(work.image.id);
     final count = _countFor(version);
     if (generate) {
-      if (!version.available(pc, allowWaiting: project?.pending == false)) {
+      if (!version.available(pc, allowWaiting: project != null)) {
         AppToast.warning(context, l.studio_unavailable);
         return;
       }
@@ -1031,7 +1031,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
       }
       if (generate) {
         final sourceId = version.work.image.id;
-        if (project != null && !project.pending) {
+        if (project != null) {
           try {
             final plan = version.prepareGeneration(
               pc,
@@ -1755,7 +1755,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
         : retrieving && pc.canCancel
         ? pc.cancel
         : null;
-    final schedulable = versionsStore.find(work.image.id)?.pending == false;
+    final schedulable = versionsStore.find(work.image.id) != null;
     final ready =
         !saving &&
         !generatingVersion &&

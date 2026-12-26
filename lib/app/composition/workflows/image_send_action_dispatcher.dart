@@ -38,6 +38,7 @@ class ImageSendActionDispatcher {
     required String fileName,
     required Future<Uint8List> Function() loadBytes,
     NaiImageMetadata? indexedMetadata,
+    VoidCallback? onSent,
   }) async {
     try {
       final bytes = await loadBytes();
@@ -50,11 +51,13 @@ class ImageSendActionDispatcher {
         case LocalImageContextAction.removeFromAlbum:
           return;
         case LocalImageContextAction.sendToTextToImage:
-          await _sendPrompts(context, ref, bytes, indexedMetadata);
+          await _sendPrompts(context, ref, bytes, indexedMetadata, onSent);
         case LocalImageContextAction.importMetadata:
           await _importMetadata(context, ref, bytes);
         case LocalImageContextAction.sendToImg2Img:
-          ref.read(imageWorkflowControllerProvider.notifier).useForImageToImage(bytes);
+          ref
+              .read(imageWorkflowControllerProvider.notifier)
+              .useForImageToImage(bytes);
           context.go(AppRoutes.home);
           AppToast.success(
             context,
@@ -124,6 +127,7 @@ class ImageSendActionDispatcher {
     WidgetRef ref,
     Uint8List bytes,
     NaiImageMetadata? indexedMetadata,
+    VoidCallback? onSent,
   ) async {
     final receipt = _readReceipt(bytes);
     final metadata = receipt != null
@@ -136,7 +140,7 @@ class ImageSendActionDispatcher {
       return;
     }
     final record = metadata!;
-    ref
+    final kept = ref
         .read(generationPromptTransferServiceProvider)
         .replaceImagePrompts(
           positive: receipt != null ? record.prompt : record.mainPrompt,
@@ -145,8 +149,14 @@ class ImageSendActionDispatcher {
               : record.mainNegativePrompt,
           resolved: receipt != null,
         );
+    onSent?.call();
     context.go(AppRoutes.generation);
-    AppToast.success(context, context.l10n.localGallery_promptsSent);
+    AppToast.success(
+      context,
+      kept == 0
+          ? context.l10n.localGallery_promptsSent
+          : context.l10n.gallery_keepTerms(kept),
+    );
   }
 
   static LocalGenerationReceipt? _readReceipt(Uint8List bytes) {

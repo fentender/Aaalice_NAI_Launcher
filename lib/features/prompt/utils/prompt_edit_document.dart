@@ -100,6 +100,19 @@ class PromptEditDocument {
   static List<PromptEditSpan> parse(String source) =>
       _parse(source, 0, source.length);
 
+  /// 仅修复一个简单词的同类权重括号。多词、转义与混合嵌套由用户编辑原文。
+  static String? repairBrackets(PromptEditSpan span) {
+    if (span.complete) return null;
+    final match = RegExp(
+      r'^(\{+|\[+|\(+)([\w -]+)([}\])]*)(,?)$',
+    ).firstMatch(span.raw);
+    if (match == null || match[2]!.trim().isEmpty) return null;
+    final open = match[1]!;
+    final close = '}])'['{[('.indexOf(open[0])] * open.length;
+    final repaired = '$open${match[2]}$close${match[4]}';
+    return parse(repaired).singleOrNull?.complete == true ? repaired : null;
+  }
+
   /// 删除选中词及对应分隔符，完整选中的权重组作为一段删除。
   static List<(int, int)> deletionRanges(
     List<PromptEditSpan> spans,

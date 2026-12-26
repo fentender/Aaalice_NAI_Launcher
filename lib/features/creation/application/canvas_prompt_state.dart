@@ -388,6 +388,29 @@ class CanvasPromptNotifier extends Notifier<CanvasPromptSnapshot> {
     );
   }
 
+  /// 仅限用户主动发送图片记录；自动工具和方案仍使用严格替换。
+  ({StudioDraft draft, int kept}) prepareImagePrompts({
+    String? positive,
+    String? negative,
+  }) {
+    final current = document;
+    final pos = positive == null
+        ? null
+        : current.imageField(0, positive, fixedTermsFor(0));
+    final neg = negative == null
+        ? null
+        : current.imageField(1, negative, fixedTermsFor(1));
+    final result = checkPromptsEdit(
+      positive: pos?.text,
+      negative: neg?.text,
+      protectIncomplete: false,
+    );
+    if (result.violation case final violation?) {
+      throw LockedTermsException(violation);
+    }
+    return (draft: result.draft!, kept: (pos?.kept ?? 0) + (neg?.kept ?? 0));
+  }
+
   StudioDraft requireReplacement({String? positive, String? negative}) {
     final result = checkPromptsEdit(positive: positive, negative: negative);
     if (result.violation case final violation?) {

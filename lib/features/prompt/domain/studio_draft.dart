@@ -412,6 +412,64 @@ class StudioDraft {
     return (draft: next, violation: null);
   }
 
+  /// 用户明确从图库替换时，保留受保护的原词及其权重外壳，跳过锁定组的新词。
+  /// 仅做候选投影，调用方仍须经 checkPromptsEdit 整组校验。
+  ({String text, int kept}) imageField(
+    int field,
+    String incoming,
+    Set<String> fixed,
+  ) {
+    final keep = words
+        .where(
+          (w) =>
+              w.field == field && (locked(w) || fixed.contains(w.normalized)),
+        )
+        .toList();
+    if (keep.isEmpty && groupLocks.isEmpty) return (text: incoming, kept: 0);
+    if (incoming == fields[field]) return (text: incoming, kept: keep.length);
+
+    String filter(String source, bool Function(StudioWord) remove) {
+      final roots = PromptEditDocument.parse(source);
+      final selected = {
+        for (final root in roots)
+          for (final w in _words(field, root, ''))
+            if (remove(w)) w.span,
+      };
+      if (selected.isEmpty) return source;
+      var text = source;
+      for (final (start, end) in PromptEditDocument.deletionRanges(
+        roots,
+        selected,
+      ).reversed) {
+        text = text.replaceRange(start, end, '');
+      }
+      return text.trim().replaceFirst(RegExp(r',\s*$'), '');
+    }
+
+    final retained = keep.map((w) => w.key).toSet();
+    final original = keep.isEmpty
+        ? ''
+        : filter(fields[field], (w) => !retained.contains(w.key));
+    final labels = keep
+        .map((w) => w.normalized)
+        .where((label) => label.isNotEmpty)
+        .toSet();
+    final sent = filter(
+      incoming,
+      (w) =>
+          retained.contains(w.key) ||
+          labels.contains(w.normalized) ||
+          groupLocked(field, group(w)),
+    );
+    return (
+      text: [
+        if (original.isNotEmpty) original,
+        if (sent.isNotEmpty) sent,
+      ].join(', '),
+      kept: keep.length,
+    );
+  }
+
   /// 同时校验正/负字段改写，任一字段违规时整次拒绝并合并违规明细。
   StudioFieldEditResult checkPromptsEdit({
     String? positive,
@@ -462,6 +520,29 @@ class StudioDraft {
       checkFieldEdit(field, value, group: group, matchGroup: matchGroup).draft;
 
   StudioDraft? replaceField(int index, String text) => editField(index, text);
+
+  StudioDraft? repairFragment(StudioWord word, String replacement) {
+    if (!words.contains(word) || word.span.complete || locked(word)) {
+      return null;
+    }
+    final source = fields[word.field];
+    var start = word.span.start, end = word.span.end;
+    if (replacement.isEmpty) {
+      final roots = PromptEditDocument.parse(source);
+      final fragment = roots
+          .expand((span) => span.leaves)
+          .where((span) => span.start == start && span.end == end)
+          .singleOrNull;
+      if (fragment == null) return null;
+      (start, end) = PromptEditDocument.deletionRanges(roots, {
+        fragment,
+      }).single;
+    }
+    return replaceField(
+      word.field,
+      source.replaceRange(start, end, replacement),
+    );
+  }
 
   StudioDraft? moveToField(StudioWord word, int field) {
     if (field < 0 ||

@@ -1434,7 +1434,7 @@ extension _StudioPanel on _StudioEditorState {
                   ),
                 ),
               if (locked) ...[
-                Icon(Icons.lock_outline, size: 15, color: accent),
+                protectionIcon(word, accent),
                 const SizedBox(width: 4),
               ],
               Flexible(

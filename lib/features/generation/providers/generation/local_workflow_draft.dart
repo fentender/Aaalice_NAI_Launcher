@@ -388,13 +388,18 @@ class LocalWorkflowDraft {
     }
   }
 
-  void restore(LocalGenerationReceipt receipt) {
+  void restore(LocalGenerationReceipt receipt, {bool manualOnly = false}) {
     conditions = receipt.conditions;
-    final tier = receipt.inputs['creation_mode'];
+    final tier = manualOnly && !_definition.canManualWrite('creation_mode')
+        ? null
+        : receipt.inputs['creation_mode'];
     _mode = model.creationModes.containsKey(tier) ? tier as String : null;
     _modeEdited = _mode != null;
     for (final field in _currentFields) {
       if (_definition.isCanvasBinding(field.id) ||
+          (manualOnly &&
+              (!_definition.isFormField(field.id) ||
+                  WorkflowDefinition.mediaTypes.contains(field.type))) ||
           (field.id == 'creation_mode' && model.creationModes.isNotEmpty)) {
         continue;
       }

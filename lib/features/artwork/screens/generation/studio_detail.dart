@@ -206,7 +206,7 @@ extension _StudioDetail on _StudioEditorState {
                       const SizedBox(width: 4),
                     ],
                     if (locked) ...[
-                      const Icon(Icons.lock_outline, size: 15, color: _gold),
+                      protectionIcon(w, _gold),
                       const SizedBox(width: 7),
                     ],
                     Flexible(
@@ -251,8 +251,75 @@ extension _StudioDetail on _StudioEditorState {
     });
   }
 
+  Widget protectionIcon(StudioWord word, Color color) {
+    if (fixed(word)) {
+      return Icon(
+        Icons.push_pin_outlined,
+        size: 15,
+        color: color,
+        semanticLabel: context.l10n.studio_fixedSource,
+      );
+    }
+    if (doc.locked(word)) {
+      return Icon(Icons.lock_outline, size: 15, color: color);
+    }
+    return Icon(
+      Icons.warning_amber_rounded,
+      size: 17,
+      color: Theme.of(context).colorScheme.error,
+      semanticLabel: context.l10n.studio_syntaxWarning,
+    );
+  }
+
+  Future<void> repairFragment(StudioWord word) async {
+    final source = doc;
+    final span = word.span;
+    final repair = PromptEditDocument.repairBrackets(span);
+    var text = span.raw;
+    final l = context.l10n;
+    final result = await showDialog<String>(
+      context: panelContext,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: Text(l.studio_syntaxWarning),
+        content: TextFormField(
+          initialValue: text,
+          maxLines: null,
+          decoration: InputDecoration(labelText: l.studio_raw),
+          onChanged: (value) => text = value,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l.common_cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, ''),
+            child: Text(l.common_delete),
+          ),
+          if (repair != null)
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, repair),
+              child: Text(l.studio_repairBrackets),
+            ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, text),
+            child: Text(l.common_apply),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || result == null || source != doc || result == span.raw) {
+      return;
+    }
+    update(source.repairFragment(word, result));
+  }
+
   Future<void> editWord(int index, StudioWord word) async {
     cancelWordEdit();
+    if (!word.span.complete && !fixed(word) && !doc.locked(word)) {
+      return repairFragment(word);
+    }
     final group = doc.group(word);
     final position = doc.words.indexOf(word);
     var current = word;
@@ -273,10 +340,12 @@ extension _StudioDetail on _StudioEditorState {
         direction: side(index),
         sources: wordOrigins,
         locked: isProtected(word),
-        canLock:
-            !fixed(word) &&
-            word.span.complete &&
-            !doc.groupLocked(index, group),
+        protectionReason: fixed(word)
+            ? context.l10n.studio_fixedSource
+            : doc.groupLocked(index, group)
+            ? context.l10n.studio_groupProtected
+            : null,
+        canLock: !fixed(word) && !doc.groupLocked(index, group),
         canClassify: library != null,
         editorLanguage: !detail && !checking,
         changeWeight: (weight) {
@@ -372,7 +441,8 @@ extension _StudioDetail on _StudioEditorState {
         index.isEven &&
             pc != null &&
             (isCanvas ||
-                pc.canvas.selection == work.image.computerReceipt?.canvas?.model)
+                pc.canvas.selection ==
+                    work.image.computerReceipt?.canvas?.model)
         ? pc.canvas.pinnedTerms.map(PromptAudit.normalize).toSet()
         : const <String>{};
     final selection = StudioSelection(
@@ -794,7 +864,8 @@ class _WordTranslationState extends ConsumerState<_WordTranslation> {
 
   Future<Set<String>> _dictionaryTranslations(String source) async {
     if (!_english) {
-      final translation = studioGlossary[PromptAudit.normalize(source)] ??
+      final translation =
+          studioGlossary[PromptAudit.normalize(source)] ??
           await ref.read(tagTranslationLookupProvider).translate(source);
       return translation == null ? const {} : {translation};
     }
@@ -1077,8 +1148,8 @@ class _EditPromptState extends ConsumerState<_EditPrompt> {
               ),
               subtitle: Text(
                 entry.content,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontSize: 13,
                   color: colors.onSurfaceVariant,
@@ -1191,6 +1262,7 @@ class _EditLabel extends StatefulWidget {
     required this.changeWeight,
     required this.locked,
     required this.canLock,
+    required this.protectionReason,
     required this.canClassify,
     required this.editorLanguage,
     required this.rate,
@@ -1202,6 +1274,7 @@ class _EditLabel extends StatefulWidget {
   final List<_WordOrigin> Function(StudioWord) sources;
   final StudioWord Function(double) changeWeight;
   final bool locked, canLock, canClassify, editorLanguage;
+  final String? protectionReason;
   final VoidCallback rate;
 
   @override
@@ -1534,6 +1607,7 @@ class _EditLabelState extends State<_EditLabel> {
         (_WordAction.delete, Icons.delete_outline, l.common_delete),
       ],
     ];
+    if (widget.protectionReason case final reason?) return Text(reason);
     if (options.isEmpty) return const SizedBox.shrink();
     final style = theme.textTheme.labelMedium;
     return LayoutBuilder(

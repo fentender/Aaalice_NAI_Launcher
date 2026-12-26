@@ -1631,23 +1631,11 @@ abstract class AppLocalizations {
   /// **'Continue editing'**
   String get creation_resume;
 
-  /// No description provided for @creation_pending.
+  /// No description provided for @creation_addProjects.
   ///
   /// In en, this message translates to:
-  /// **'To edit'**
-  String get creation_pending;
-
-  /// No description provided for @creation_enqueue.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to edit list'**
-  String get creation_enqueue;
-
-  /// No description provided for @creation_remove.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove from edit list'**
-  String get creation_remove;
+  /// **'Add to artworks'**
+  String get creation_addProjects;
 
   /// No description provided for @creation_library.
   ///
@@ -11808,6 +11796,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More image actions'**
   String get localGallery_moreImageActions;
+
+  /// No description provided for @gallery_manageImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage image'**
+  String get gallery_manageImage;
+
+  /// No description provided for @gallery_sendPrompts.
+  ///
+  /// In en, this message translates to:
+  /// **'Send prompts to canvas'**
+  String get gallery_sendPrompts;
+
+  /// No description provided for @gallery_sendSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Send all settings to canvas'**
+  String get gallery_sendSettings;
+
+  /// No description provided for @gallery_settingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes the recorded model, LoRAs and generation settings'**
+  String get gallery_settingsHint;
+
+  /// No description provided for @gallery_canvasChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The canvas changed. Select the image again.'**
+  String get gallery_canvasChanged;
+
+  /// No description provided for @gallery_notRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot restore'**
+  String get gallery_notRestored;
+
+  /// No description provided for @gallery_restoreCompatible.
+  ///
+  /// In en, this message translates to:
+  /// **'Use compatible settings'**
+  String get gallery_restoreCompatible;
+
+  /// No description provided for @gallery_modelFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'The original model or workflow is unavailable. Choose a model for compatible settings or send only prompts. Missing settings, LoRAs and media cannot be restored.'**
+  String get gallery_modelFallback;
+
+  /// No description provided for @gallery_keepTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to canvas. Protected terms kept: {count}'**
+  String gallery_keepTerms(int count);
+
+  /// No description provided for @studio_syntaxWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete prompt syntax. Check brackets and separators.'**
+  String get studio_syntaxWarning;
+
+  /// No description provided for @studio_repairBrackets.
+  ///
+  /// In en, this message translates to:
+  /// **'Repair brackets'**
+  String get studio_repairBrackets;
+
+  /// No description provided for @studio_groupProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock the group using the lock next to its name.'**
+  String get studio_groupProtected;
+
+  /// No description provided for @studio_fixedSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage this fixed or model-pinned tag in its source settings.'**
+  String get studio_fixedSource;
 
   /// No description provided for @localGallery_sendToReversePrompt.
   ///

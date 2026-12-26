@@ -803,13 +803,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get creation_resume => '編集を続ける';
 
   @override
-  String get creation_pending => '編集待ち';
-
-  @override
-  String get creation_enqueue => '編集待ちに追加';
-
-  @override
-  String get creation_remove => '編集待ちから外す';
+  String get creation_addProjects => '作品に追加';
 
   @override
   String get creation_library => '素材ライブラリ';
@@ -6427,6 +6421,48 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get localGallery_moreImageActions => 'その他の画像操作';
+
+  @override
+  String get gallery_manageImage => '画像の管理';
+
+  @override
+  String get gallery_sendPrompts => 'プロンプトをキャンバスに送る';
+
+  @override
+  String get gallery_sendSettings => 'すべての設定をキャンバスに送る';
+
+  @override
+  String get gallery_settingsHint => '画像に記録されたモデル、LoRA、生成設定を含みます';
+
+  @override
+  String get gallery_canvasChanged => 'キャンバスが変更されました。画像をもう一度選択してください。';
+
+  @override
+  String get gallery_notRestored => '復元できない項目';
+
+  @override
+  String get gallery_restoreCompatible => '互換設定を使う';
+
+  @override
+  String get gallery_modelFallback =>
+      '元のモデルまたはワークフローを復元できません。別のモデルに互換設定を適用するか、プロンプトのみ送信できます。記録のない設定や LoRA、素材は復元できません。';
+
+  @override
+  String gallery_keepTerms(int count) {
+    return 'キャンバスに送信しました。保護されたタグを $count 件保持しました';
+  }
+
+  @override
+  String get studio_syntaxWarning => '構文が不完全です。括弧や区切り文字を確認してください。';
+
+  @override
+  String get studio_repairBrackets => '括弧を修正';
+
+  @override
+  String get studio_groupProtected => 'グループ名の横の鍵でロックを解除してください。';
+
+  @override
+  String get studio_fixedSource => '固定タグまたはモデルのピン留めタグです。元の設定から管理してください。';
 
   @override
   String get localGallery_sendToReversePrompt => '逆プロンプトに送信';

@@ -17,6 +17,8 @@ import '../../../../design_system/feedback/app_state_view.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../design_system/feedback/app_toast.dart';
 import '../../../library/widgets/image_picker_card/_internal/picker_handler.dart';
+import '../../../library/data/services/metadata/local_generation_metadata.dart';
+import '../../../../infrastructure/gateway/local_image_api.dart';
 import '../../../agent/agent_chat/widgets/workspace_assistant.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
 import '../../../generation/providers/generation/preview_selection_provider.dart';
@@ -30,12 +32,14 @@ import 'material_picker.dart';
 import 'studio_editor.dart';
 
 Future<GeneratedImage?> importedArtwork(
-  WidgetRef ref,
+  BuildContext context,
   Uint8List bytes,
   String? path,
 ) async {
-  final context = ref.context;
-  final known = ref.read(imageGenerationNotifierProvider).mergedPanelImages;
+  final known = ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(imageGenerationNotifierProvider).mergedPanelImages;
   final size = await DecodedImageSize.tryRead(bytes);
   if (!context.mounted) return null;
   if (size == null) {
@@ -51,7 +55,14 @@ Future<GeneratedImage?> importedArtwork(
       )
       .firstOrNull;
   if (existing != null) return existing;
+  LocalGenerationReceipt? receipt;
+  try {
+    receipt = LocalGenerationMetadata.read(bytes);
+  } on FormatException {
+    // 原图仍可编辑，损坏的生成记录不能用来选择模型。
+  }
   return GeneratedImage(
+    computerReceipt: receipt,
     id: 'import-${sha256.convert(bytes)}',
     bytes: bytes,
     width: size.$1,
@@ -62,12 +73,14 @@ Future<GeneratedImage?> importedArtwork(
 
 Future<void> openCreation(
   BuildContext context,
-  WidgetRef ref,
   GeneratedImage image, {
   bool checking = false,
 }) async {
   final navigator = Navigator.of(context, rootNavigator: true);
-  final repo = ref.read(artworkRepositoryProvider);
+  final repo = ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(artworkRepositoryProvider);
   final work = await repo.load(image);
   if (!context.mounted) return;
   final project = repo.store.find(image.id);
@@ -114,7 +127,7 @@ class CreationLauncher extends ConsumerWidget {
           icon: icon,
           onSelected: (edit) {
             if (edit) {
-              openCreation(context, ref, selected);
+              openCreation(context, selected);
             } else {
               open();
             }
@@ -239,11 +252,15 @@ class _CreationHomeState extends ConsumerState<_CreationPage> {
     }
     final chosen =
         item.generated ??
-        await importedArtwork(ref, item.bytes, item.device ? null : item.path);
+        await importedArtwork(
+          context,
+          item.bytes,
+          item.device ? null : item.path,
+        );
     if (!mounted || chosen == null || !await rememberSelection(ref, [item])) {
       return;
     }
-    if (mounted) await openCreation(context, ref, chosen);
+    if (mounted) await openCreation(context, chosen);
   }
 
   Widget newCreation(BuildContext context, BoxConstraints bounds) {
@@ -305,7 +322,6 @@ class _CreationHomeState extends ConsumerState<_CreationPage> {
     Map<String, String> tasks,
   ) {
     if (items.isEmpty) return [];
-    final pending = items.first.pending;
     return [
       SliverToBoxAdapter(
         child: Padding(
@@ -321,14 +337,11 @@ class _CreationHomeState extends ConsumerState<_CreationPage> {
       ),
       SliverLayoutBuilder(
         builder: (ctx, box) {
-          // 待编辑只展示缩略图。项目卡需要为名称、时间和任务留出可读宽度。
           const gap = 10.0;
-          final minWidth = pending
-              ? 80.0
-              : MediaQuery.textScalerOf(ctx).scale(128);
+          final minWidth = MediaQuery.textScalerOf(ctx).scale(128);
           final columns = ((box.crossAxisExtent + gap) / (minWidth + gap))
               .floor()
-              .clamp(1, pending ? 3 : 2);
+              .clamp(1, 2);
           return SliverList.builder(
             itemCount: (items.length / columns).ceil(),
             itemBuilder: (ctx, row) {
@@ -343,7 +356,7 @@ class _CreationHomeState extends ConsumerState<_CreationPage> {
                         key: ValueKey(item.current),
                         item: item,
                         status: tasks[item.token],
-                        onOpen: (image) => openCreation(context, ref, image),
+                        onOpen: (image) => openCreation(context, image),
                       ),
                     ),
                   for (int i = items.length - start; i < columns; i++)
@@ -426,16 +439,7 @@ class _CreationHomeState extends ConsumerState<_CreationPage> {
                           SliverToBoxAdapter(
                             child: LayoutBuilder(builder: newCreation),
                           ),
-                          ...section(
-                            l.creation_resume,
-                            items.where((e) => !e.pending).toList(),
-                            tasks,
-                          ),
-                          ...section(
-                            l.creation_pending,
-                            items.where((e) => e.pending).toList(),
-                            tasks,
-                          ),
+                          ...section(l.creation_resume, items, tasks),
                         ],
                       ),
                     ),

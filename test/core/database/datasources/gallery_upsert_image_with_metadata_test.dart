@@ -115,7 +115,7 @@ void main() {
     await history.persistImages(changedImages: [image], order: [image.id]);
     expect(await history.load(), hasLength(1));
     await history.creations.accept(image, 'snow');
-    await history.creations.enqueue([
+    await history.creations.addProjects([
       GeneratedImage(id: 'plain', bytes: plain, width: 2, height: 2),
     ]);
     await verify();
@@ -136,7 +136,7 @@ void main() {
     final restored = GenerationHistoryStorageService();
     expect(await restored.load(), isEmpty);
     expect(restored.creations.find('generated')?.token, 'snow');
-    expect(restored.creations.find('plain')?.pending, isTrue);
+    expect(restored.creations.find('plain')?.current, 'plain');
     expect((await restored.creations.image('generated')).bytes, bytes);
     final reference = await MaterialCandidate.file(
       files.first.path,

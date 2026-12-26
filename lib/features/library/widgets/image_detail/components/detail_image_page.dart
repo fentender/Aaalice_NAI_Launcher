@@ -14,6 +14,7 @@ import '../image_detail_data.dart';
 class DetailImagePage extends StatefulWidget {
   final ImageDetailData data;
   final String? heroTag;
+  final VoidCallback? onTap;
   final Future<void> Function()? onDelete;
 
   /// 外部传入的 TransformationController，用于快捷键控制缩放
@@ -29,6 +30,7 @@ class DetailImagePage extends StatefulWidget {
     super.key,
     required this.data,
     this.heroTag,
+    this.onTap,
     this.onDelete,
     this.transformationController,
     this.onSecondaryTap,
@@ -273,6 +275,7 @@ class _DetailImagePageState extends State<DetailImagePage>
             }
           },
           child: GestureDetector(
+            onTap: widget.onTap,
             onDoubleTapDown: _handleDoubleTapDown,
             onDoubleTap: _handleDoubleTap,
             child: InteractiveViewer(
@@ -298,7 +301,13 @@ class _DetailImagePageState extends State<DetailImagePage>
         ),
 
         // 加载指示器
-        if (_isLoading) Positioned.fill(child: _buildLoadingIndicator(context)),
+        if (_isLoading)
+          Positioned.fill(
+            child: IgnorePointer(
+              ignoring: widget.onTap != null,
+              child: _buildLoadingIndicator(context),
+            ),
+          ),
       ],
     );
   }

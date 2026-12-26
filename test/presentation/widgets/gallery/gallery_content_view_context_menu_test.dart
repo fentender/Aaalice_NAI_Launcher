@@ -16,6 +16,7 @@ import 'package:nai_launcher/features/library/widgets/gallery/gallery_content_vi
 import 'package:nai_launcher/features/library/widgets/gallery/local_image_card_3d.dart';
 import 'package:nai_launcher/features/library/widgets/gallery/local_image_context_menu.dart';
 
+import 'package:nai_launcher/shared/providers/selection_mode_provider.dart';
 import '../../../helpers/real_async_pump.dart';
 
 void main() {
@@ -43,7 +44,7 @@ void main() {
             path: 'gallery/$i.png',
             size: i,
             modifiedAt: DateTime(2026),
-            metadata: NaiImageMetadata(seed: i),
+            metadata: NaiImageMetadata(seed: i, prompt: 'scene $i'),
           ),
       ];
       final notifier = _ViewerGallery(records.last);
@@ -113,6 +114,40 @@ void main() {
       final card = find.byType(LocalImageCard3D).hitTestable();
       expect(card, findsOneWidget);
       expect(tester.widget<LocalImageCard3D>(card).dragWrapper, isNull);
+      if (firstRead == '成功') {
+        await _openTouchMenu(tester, find.byTooltip(l10n.common_moreActions));
+        expect(find.text('Send prompts to canvas'), findsOneWidget);
+        expect(find.text('Send all settings to canvas'), findsOneWidget);
+        expect(find.text(l10n.agentChat_addResource), findsOneWidget);
+        expect(find.text(l10n.img2img_editImage), findsOneWidget);
+        expect(find.text('Send to Reverse Prompt'), findsNothing);
+        expect(find.text('Copy Image'), findsNothing);
+        await _tapTouchMenuItem(tester, find.text('Manage image'));
+        await tester.pump();
+        expect(find.text('Copy Image'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        expect(find.text('Send prompts to canvas'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(sends, isEmpty);
+        await tester.pump();
+        expect(find.text('Manage image'), findsNothing);
+        await tester.longPress(card);
+        await tester.pump();
+        final container = ProviderScope.containerOf(
+          originalGrid,
+          listen: false,
+        );
+        expect(
+          container.read(localGallerySelectionNotifierProvider).selectedIds,
+          {records.last.path},
+        );
+        expect(find.text('Manage image'), findsNothing);
+        container.read(localGallerySelectionNotifierProvider.notifier).exit();
+        await tester.pump();
+      }
       await tester.tap(card);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -122,14 +157,28 @@ void main() {
         of: viewer,
         matching: find.byTooltip(l10n.common_moreActions),
       );
-      Future<void> invokeDelete() async {
+      expect(find.byTooltip(l10n.localGallery_addToAlbum), findsNothing);
+      await tester.tapAt(const Offset(190, 380));
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
+      expect(more, findsNothing);
+      await tester.tapAt(const Offset(190, 380));
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
+      expect(more, findsOneWidget);
+      Future<Finder> manage() async {
         final menu = await _openTouchMenu(tester, more);
+        expect(find.text(l10n.common_delete), findsNothing);
+        expect(find.text(l10n.onlineGallery_copyPrompt), findsOneWidget);
+        await _tapTouchMenuItem(tester, find.text('Manage image'));
+        await tester.pump();
+        return menu;
+      }
+
+      Future<void> invokeDelete() async {
+        final menu = await manage();
         final delete = find.text(l10n.common_delete);
-        await tester.scrollUntilVisible(
-          delete,
-          210,
-          scrollable: menu,
-        );
+        await tester.scrollUntilVisible(delete, 210, scrollable: menu);
         await _tapTouchMenuItem(tester, delete);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 350));
@@ -159,23 +208,17 @@ void main() {
         expect(notifier.readPages, [0]);
         expect(targets, List.filled(3, records.last.path));
       }
-      final bar = tester.widget<DetailThumbnailBar>(
-        find.byType(DetailThumbnailBar),
-      );
-      expect(
-        bar.images.map((image) => image.identifier),
-        newPage.map((record) => record.path),
-      );
-      expect(bar.currentIndex, 49);
+      expect(find.byType(DetailThumbnailBar), findsNothing);
+      final pages = tester.widget<PageView>(find.byType(PageView));
+      expect(pages.controller!.page, 49);
+      expect(pages.childrenDelegate.estimatedChildCount, newPage.length);
       expect(originalGrid.mounted, isFalse);
       await tester.pump();
-      final album = find.byTooltip(l10n.localGallery_addToAlbum).hitTestable();
-      expect(album, findsOneWidget);
-      await tester.tap(album);
+      await manage();
+      await _tapTouchMenuItem(tester, find.text(l10n.localGallery_addToAlbum));
       await tester.pump();
-      expect(sends, [
-        (records[49].path, LocalImageContextAction.addToAlbum),
-      ]);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(sends, [(records[49].path, LocalImageContextAction.addToAlbum)]);
       outcome = GalleryImageDeleteResult.deleted;
       newPage = [];
       await invokeDelete();
@@ -423,14 +466,13 @@ void main() {
     expect(find.byTooltip('More actions'), findsOneWidget);
     expect(find.byTooltip('Copy Prompt'), findsNothing);
     final menu = await _openTouchMenu(tester, find.byTooltip('More actions'));
+    expect(find.text('Copy Image'), findsNothing);
+    await _tapTouchMenuItem(tester, find.text('Manage image'));
+    await tester.pump();
     expect(find.text('Copy Image'), findsOneWidget);
     expect(find.text('Copy Prompt'), findsNothing);
     expect(find.text('Send to Text to Image'), findsNothing);
-    await tester.scrollUntilVisible(
-      find.text('Delete'),
-      180,
-      scrollable: menu,
-    );
+    await tester.scrollUntilVisible(find.text('Delete'), 180, scrollable: menu);
     expect(find.text('Delete'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Favorite'),
@@ -491,16 +533,18 @@ void main() {
         );
         await tester.pump();
         await _observeTouch(tester);
-        return _openTouchMenu(tester, find.byTooltip('More actions'));
+        final menu = await _openTouchMenu(
+          tester,
+          find.byTooltip('More actions'),
+        );
+        await _tapTouchMenuItem(tester, find.text('Manage image'));
+        await tester.pump();
+        return menu;
       }
 
       final remove = find.text('Remove from Album');
       final albumMenu = await openMenu(inAlbum: true);
-      await tester.scrollUntilVisible(
-        remove,
-        180,
-        scrollable: albumMenu,
-      );
+      await tester.scrollUntilVisible(remove, 180, scrollable: albumMenu);
       await _tapTouchMenuItem(tester, remove);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
@@ -639,7 +683,7 @@ class _ViewerGallery extends LocalGalleryNotifier {
   LocalGalleryState build() => LocalGalleryState(
     currentImages: [initial],
     currentPage: 1,
-    isPageLoading: true,
+    isPageLoading: false,
     isInitialized: true,
   );
 

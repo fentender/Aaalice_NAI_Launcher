@@ -629,7 +629,7 @@ class _HistoryPanelState extends ConsumerState<HistoryPanel> {
           final computer = ref.read(localGenerationProvider);
           final display = historyModelDisplayAction(viewer, computer, image);
           return [
-            ...creationMaterialActions(viewer, ref, generated: image),
+            ...creationMaterialActions(viewer, generated: image),
             ?display,
             ?generationLoraSampleAction(viewer, computer, image),
             if (image.canUseAsGenerationInput) ...[

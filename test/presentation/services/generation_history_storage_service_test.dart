@@ -385,18 +385,20 @@ void main() {
       order: added.map((e) => e.id).toList(),
     );
     expect((await restored.load()).length, 50);
-    await restored.creations.enqueue([a, b, b, image('c')]);
+    await restored.creations.addProjects([a, b, b, image('c')]);
     expect(restored.creations.entries.length, 3);
+    final legacy = restored.creations.find('b')!.encode()..['pending'] = true;
+    await historyBox.put('creation_project_b', legacy);
     await restored.clear();
     await reopenLazily();
     final next = GenerationHistoryStorageService();
     expect(await next.load(), isEmpty);
     final store = next.creations;
-    expect(store.find('a')!.pending, isFalse);
+    expect(store.find('b')!.token, legacy['token']);
     expect((await store.progress('a'))!.prompt, old);
     expect((await store.image('a')).bytes, a.bytes);
     expect((await store.image('b')).bytes, b.bytes);
-    expect(store.find('b')!.pending, isTrue);
+    expect(store.find('b')!.encode()['pending'], isFalse);
     await store.remove('c');
     expect(store.find('c'), isNull);
   });
@@ -436,7 +438,7 @@ void main() {
     final a = image('a'), b = image('b');
     expect(await store.progress('a'), isNull);
     expect(store.entries, isEmpty);
-    await store.enqueue([a, b]);
+    await store.addProjects([a, b]);
     final mask = Uint8List.fromList([1, 2, 3]);
     await store.save(
       a,
@@ -472,11 +474,11 @@ void main() {
     expect((await next.image('a2')).bytes, version.bytes);
     expect(await next.progress('b'), isNull);
     await next.remove('a');
-    await next.enqueue([a]);
+    await next.addProjects([a]);
     await next.append('a', token, submit, [image('late')]);
     expect(next.find('late'), isNull);
-    expect(next.find('a')!.pending, isTrue);
-    expect(next.find('b')!.pending, isTrue);
+    expect(next.find('a')!.token, isNot(token));
+    expect(next.find('b')!.current, 'b');
   });
 
   test('保存失败保留上一次进度，随后重试可以写入', () async {
@@ -485,14 +487,14 @@ void main() {
     );
     final store = service.creations;
     final a = image('a');
-    await store.enqueue([a]);
+    await store.addProjects([a]);
     Future<void> write() =>
         store.save(a, const CreationProgress('draft'), CreationEdit.prompt);
     await expectLater(write(), throwsA(isA<FileSystemException>()));
-    expect(store.find('a')!.pending, isTrue);
+    expect(store.find('a')!.revision, 0);
     expect(await store.progress('a'), isNull);
     await write();
-    expect(store.find('a')!.pending, isFalse);
+    expect(store.find('a')!.revision, 1);
     expect((await store.progress('a'))!.prompt, 'draft');
   });
 

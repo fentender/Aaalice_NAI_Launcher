@@ -35,7 +35,7 @@ class HistoryPanelBottomActions extends StatelessWidget {
       final l = context.l10n;
       final main = {
         ImageCardActionId.save: l.creation_saveImage,
-        ImageCardActionId.addToCreation: l.creation_pending,
+        ImageCardActionId.addToCreation: l.creation_addProjects,
       };
       return Column(
         mainAxisSize: MainAxisSize.min,

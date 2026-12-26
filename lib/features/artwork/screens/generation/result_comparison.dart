@@ -285,7 +285,7 @@ class _ComparisonState extends ConsumerState<_Comparison> {
                                 ),
                                 TextButton(
                                   onPressed: () =>
-                                      openCreation(context, ref, widget.result),
+                                      openCreation(context, widget.result),
                                   child: Text(l.workspace_edit),
                                 ),
                                 FilledButton(

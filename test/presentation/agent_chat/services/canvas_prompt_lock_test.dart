@@ -9,6 +9,7 @@ import 'package:nai_launcher/features/agent/agent/agent_types.dart';
 import 'package:nai_launcher/features/creation/agent_chat/services/creation_command.dart';
 import 'package:nai_launcher/features/prompt/agent_chat/services/prompt_toolbox.dart';
 import 'package:nai_launcher/features/creation/application/canvas_prompt_state.dart';
+import 'package:nai_launcher/features/generation/services/generation_prompt_transfer_service.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/studio_editor.dart';
 import 'package:nai_launcher/features/prompt/domain/studio_draft.dart';
 import 'package:nai_launcher/features/prompt/application/studio_library.dart';
@@ -87,6 +88,58 @@ void main() {
     }
     return container;
   }
+
+  test('图库主动替换不被错误括号锁死，真正的单词锁与置顶词仍保留', () {
+    final container = makeContainer(
+      prompt: 'old, {{sky}}, tree',
+      negative: 'dust, {{{extra_finger}}],',
+      pinned: {'tree'},
+    );
+    addTearDown(container.dispose);
+    final owner = container.read(canvasPromptProvider.notifier);
+    final draft = owner.document;
+    owner.commit(draft.toggle(draft.words[1]));
+    expect(owner.applyAgentEdit(negative: 'clean').ok, isFalse);
+    container
+        .read(generationPromptTransferServiceProvider)
+        .replaceImagePrompts(
+          positive: 'rain, sky, tree',
+          negative: 'clean',
+          resolved: true,
+        );
+    expect(
+      owner.document.words.map((w) => w.span.raw),
+      unorderedEquals(['rain', '{{sky}}', 'tree', 'clean']),
+    );
+    expect(owner.document.fields[1], 'clean');
+    expect(
+      owner.document.locked(
+        owner.document.words.singleWhere((w) => w.label == 'sky'),
+      ),
+      isTrue,
+    );
+    expect(owner.applyAgentEdit(positive: 'rain, tree').ok, isFalse);
+  });
+
+  test('发送到画板保留锁定组原词，跳过来源图同组新词，其他词仍可替换', () {
+    final c = makeContainer(prompt: 'red hair, snow');
+    addTearDown(c.dispose);
+    final owner = c.read(canvasPromptProvider.notifier);
+    final d = owner.document;
+    owner.commit(d.toggleGroup(0, d.group(d.words.first)));
+    c
+        .read(generationPromptTransferServiceProvider)
+        .replaceImagePrompts(
+          positive: 'blue hair, forest',
+          negative: 'dust',
+          resolved: true,
+        );
+    expect(
+      owner.document.words.map((w) => w.label),
+      unorderedEquals(['red hair', 'forest', 'dust']),
+    );
+    expect(owner.lockedSummary().positive, ['red hair']);
+  });
 
   AgentTool toolNamed(ProviderContainer container, String name) =>
       PromptToolbox(
@@ -529,5 +582,32 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(lockIcons, findsWidgets);
+    notifier.editText(positive: 'red hair, {{{extra_finger}}],');
+    await tester.pumpAndSettle();
+    final warning = find.byIcon(Icons.warning_amber_rounded);
+    expect(warning, findsOneWidget);
+    await tester.ensureVisible(warning);
+    await tester.tap(warning);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(notifier.document.fields.first, 'red hair, {{{extra_finger}}],');
+    await tester.tap(warning);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('修复括号'));
+    await tester.pumpAndSettle();
+    expect(notifier.document.fields.first, 'red hair, {{{extra_finger}}},');
+    expect(notifier.lockedSummary().positive, ['red hair']);
+    expect(warning, findsNothing);
+    notifier.editText(positive: 'red hair, bad], cloud');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(warning);
+    await tester.tap(warning);
+    await tester.pumpAndSettle();
+    expect(find.text('修复括号'), findsNothing);
+    await tester.tap(find.text('删除'));
+    await tester.pumpAndSettle();
+    expect(notifier.document.fields.first, 'red hair, cloud');
+    expect(notifier.lockedSummary().positive, ['red hair']);
   });
 }

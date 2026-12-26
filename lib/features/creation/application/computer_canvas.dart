@@ -13,6 +13,8 @@ import '../../generation/providers/generation/local_generation_controller.dart';
 import '../../generation/providers/generation/local_workflow_draft.dart';
 import '../../library/data/services/metadata/comfy_generation_metadata.dart';
 import '../../prompt/domain/studio_draft.dart';
+import '../../prompt/providers/pending_prompt_provider.dart';
+import 'gallery_settings.dart';
 import '../domain/creation_parameters.dart';
 import '../domain/creation_lora_choices.dart';
 import '../domain/lora_selection.dart';
@@ -611,32 +613,50 @@ final class ComputerCanvas extends ChangeNotifier {
     if (model == null) {
       throw FormatException(receipt.modelId ?? receipt.operation ?? '模型能力不可用');
     }
-    final canvas = model.canvas;
-    final draft = LocalWorkflowDraft(model)..restore(receipt);
-    if (!model.outputs.any(
-      (output) => draft.includesOutput(output['id'] as String),
-    )) {
-      // 目录更新移除了旧输出时，使用该工作流现在声明的默认输出。
-      for (final output in model.outputs) {
-        if (output['default'] == true) {
-          draft.selectOutput(output['id'] as String, true);
-        }
-      }
-    }
-    final parameters = draft.parameters;
-    if (receipt.seed case final seed? when seed >= 0) {
-      if (_editableSeedField(parameters) case final field?) {
-        draft.applyParameters(parameters.change({field: seed}));
-      }
-    }
     final texts = ComfyGenerationMetadata.boundPrompts(receipt);
+    await _restoreDraft(
+      GallerySettings.receiptDraft(model, receipt),
+      texts,
+      resetSource: receipt.composition != null,
+    );
+  }
+
+  Future<int> restoreGallerySettings(GallerySettings settings) {
+    if (!_connected() || !models.contains(settings.draft.model)) {
+      throw const FormatException('模型能力不可用');
+    }
+    return _restoreDraft(
+      settings.draft,
+      (positive: settings.positive, negative: settings.negative),
+      resetSource: true,
+      fromGallery: true,
+    );
+  }
+
+  Future<int> _restoreDraft(
+    LocalWorkflowDraft draft,
+    ({String? positive, String? negative}) texts, {
+    required bool resetSource,
+    bool fromGallery = false,
+  }) async {
+    if (_hasForegroundWork()) throw const FormatException('电脑任务仍在进行');
+    final model = draft.model;
+    final canvas = model.canvas;
     final prompts = _ref.read(canvasPromptProvider.notifier);
-    final nextPrompt = texts.positive == null && texts.negative == null
-        ? null
-        : prompts.requireReplacement(
+    final hasText = texts.positive != null || texts.negative != null;
+    final merged = fromGallery && hasText
+        ? prompts.prepareImagePrompts(
             positive: texts.positive,
             negative: texts.negative,
-          );
+          )
+        : null;
+    final nextPrompt = !hasText
+        ? null
+        : merged?.draft ??
+              prompts.requireReplacement(
+                positive: texts.positive,
+                negative: texts.negative,
+              );
     _checkRestoredParameters(draft);
     draft.updateLocks(_canvasLocks);
 
@@ -655,17 +675,20 @@ final class ComputerCanvas extends ChangeNotifier {
         lorasFor(_selection).replaceEnabled(draft.conditions.loras),
       );
     }
-    if (receipt.composition != null && canvas != null) {
+    if (resetSource && canvas != null) {
       _ref.read(imageWorkflowControllerProvider.notifier).clearSourceImage();
       if (canvas.operation == 'img2img' || canvas.operation == 'inpaint') {
         _current.receiptOperation = canvas.operation;
       }
     }
     if (nextPrompt != null) {
+      if (fromGallery) {
+        _ref.read(pendingPromptNotifierProvider.notifier).clear();
+      }
       prompts.commit(
         nextPrompt,
-        resolvedPositive: texts.positive,
-        resolvedNegative: texts.negative,
+        resolvedPositive: texts.positive == null ? null : nextPrompt.fields[0],
+        resolvedNegative: texts.negative == null ? null : nextPrompt.fields[1],
         persist: false,
       );
     }
@@ -677,6 +700,7 @@ final class ComputerCanvas extends ChangeNotifier {
         selectCanvas(canvas?.model ?? '#${model.id}'),
       ]);
     }
+    return merged?.kept ?? 0;
   }
 
   void _checkRestoredParameters(LocalWorkflowDraft draft) {

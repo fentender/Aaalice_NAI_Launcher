@@ -61,14 +61,14 @@ class GenerationImageBatchActions {
     ImageCardAction(
       id: ImageCardActionId.addToCreation,
       icon: Icons.add_photo_alternate_outlined,
-      label: context.l10n.creation_enqueue,
+      label: context.l10n.creation_addProjects,
       supportsBatch: true,
       invoke: () async {
         final store = ProviderScope.containerOf(
           context,
           listen: false,
         ).read(artworkRepositoryProvider).store;
-        if (await saveCreation(context, () => store.enqueue(images)) &&
+        if (await saveCreation(context, () => store.addProjects(images)) &&
             context.mounted) {
           selection.deselectAll(images.map((image) => image.id));
           AppToast.success(context, context.l10n.common_added);

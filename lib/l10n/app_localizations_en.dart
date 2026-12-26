@@ -813,13 +813,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get creation_resume => 'Continue editing';
 
   @override
-  String get creation_pending => 'To edit';
-
-  @override
-  String get creation_enqueue => 'Add to edit list';
-
-  @override
-  String get creation_remove => 'Remove from edit list';
+  String get creation_addProjects => 'Add to artworks';
 
   @override
   String get creation_library => 'Asset library';
@@ -6601,6 +6595,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get localGallery_moreImageActions => 'More image actions';
+
+  @override
+  String get gallery_manageImage => 'Manage image';
+
+  @override
+  String get gallery_sendPrompts => 'Send prompts to canvas';
+
+  @override
+  String get gallery_sendSettings => 'Send all settings to canvas';
+
+  @override
+  String get gallery_settingsHint =>
+      'Includes the recorded model, LoRAs and generation settings';
+
+  @override
+  String get gallery_canvasChanged =>
+      'The canvas changed. Select the image again.';
+
+  @override
+  String get gallery_notRestored => 'Cannot restore';
+
+  @override
+  String get gallery_restoreCompatible => 'Use compatible settings';
+
+  @override
+  String get gallery_modelFallback =>
+      'The original model or workflow is unavailable. Choose a model for compatible settings or send only prompts. Missing settings, LoRAs and media cannot be restored.';
+
+  @override
+  String gallery_keepTerms(int count) {
+    return 'Sent to canvas. Protected terms kept: $count';
+  }
+
+  @override
+  String get studio_syntaxWarning =>
+      'Incomplete prompt syntax. Check brackets and separators.';
+
+  @override
+  String get studio_repairBrackets => 'Repair brackets';
+
+  @override
+  String get studio_groupProtected =>
+      'Unlock the group using the lock next to its name.';
+
+  @override
+  String get studio_fixedSource =>
+      'Manage this fixed or model-pinned tag in its source settings.';
 
   @override
   String get localGallery_sendToReversePrompt => 'Send to Reverse Prompt';

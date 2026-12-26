@@ -18,7 +18,7 @@ enum CreationEdit { prompt, mask, reference, version, restored, parameters }
 
 /// 每个项目仅在首页出现一次。版本顺序按接收时间，父图可以是任意旧版本。
 class Creation {
-  Creation(this.current, {this.pending = false, String? identity})
+  Creation(this.current, {String? identity})
     : token = identity ?? const Uuid().v4(),
       parents = {current: null};
 
@@ -26,7 +26,6 @@ class Creation {
     : token = data['token'] as String,
       current = data['current'] as String,
       name = data['name'] as String,
-      pending = data['pending'] as bool,
       revision = data['revision'] as int,
       modified = DateTime.parse(data['modified'] as String),
       edit = CreationEdit.values.byName(data['edit'] as String),
@@ -37,7 +36,6 @@ class Creation {
   String get id => parents.keys.first;
   String current;
   String name = '';
-  bool pending;
   // 同一时钟刻度内也可能先提交再修改，回执归属不能依赖墙钟。
   int revision = 0;
   DateTime modified = DateTime.now();
@@ -49,7 +47,8 @@ class Creation {
     'current': current,
     'name': name,
     'revision': revision,
-    'pending': pending,
+    // 旧版本仍读取此字段；已有待编辑记录直接作为作品加载，沿用原 token。
+    'pending': false,
     'modified': modified.toIso8601String(),
     'edit': edit.name,
   };
@@ -334,12 +333,12 @@ class CreationStore extends ChangeNotifier {
     return items;
   });
 
-  Future<void> enqueue(Iterable<GeneratedImage> images) => _run(() async {
+  Future<void> addProjects(Iterable<GeneratedImage> images) => _run(() async {
     final added = <String, Creation>{};
     final writes = <String, Object>{};
     for (final image in images) {
       if (find(image.id) != null || added.containsKey(image.id)) continue;
-      final entry = Creation(image.id, pending: true);
+      final entry = Creation(image.id);
       added[image.id] = entry;
       writes['$_image${image.id}'] =
           GenerationHistoryStorageService.encodeRecord(image);
@@ -386,17 +385,11 @@ class CreationStore extends ChangeNotifier {
   });
 
   Future<void> accept(GeneratedImage image, String token) => _run(() async {
-    final previous = find(image.id);
-    if (previous != null && (!previous.pending || previous.token != token)) {
-      return;
-    }
+    if (find(image.id) != null) return;
     final entry = Creation(image.id, identity: token)
       ..edit = CreationEdit.version;
     await _receive(entry, {
-      if (previous == null)
-        '$_image${image.id}': GenerationHistoryStorageService.encodeRecord(
-          image,
-        ),
+      '$_image${image.id}': GenerationHistoryStorageService.encodeRecord(image),
     });
   });
 
@@ -429,7 +422,6 @@ class CreationStore extends ChangeNotifier {
     entry
       ..current = image.id
       ..revision = (previous?.revision ?? 0) + 1
-      ..pending = false
       ..edit = edit
       ..modified = DateTime.now();
     await _commit(entry, {

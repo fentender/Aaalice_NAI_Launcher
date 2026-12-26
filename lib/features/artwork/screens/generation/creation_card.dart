@@ -67,8 +67,7 @@ class _CreationCardState extends ConsumerState<CreationCard> {
   }
 
   Future<void> remove(Creation item) async {
-    if (!item.pending &&
-        !await confirmCreationAction(context, context.l10n.creation_delete)) {
+    if (!await confirmCreationAction(context, context.l10n.creation_delete)) {
       return;
     }
     if (mounted) await saveCreation(context, () => store.remove(item.id));
@@ -153,14 +152,6 @@ class _CreationCardState extends ConsumerState<CreationCard> {
           tapTargetSize: MaterialTapTargetSize.padded,
           visualDensity: VisualDensity.standard,
         );
-    if (item.pending) {
-      return IconButton(
-        tooltip: l.creation_remove,
-        style: style,
-        onPressed: () => remove(item),
-        icon: const Icon(Icons.close, size: 18),
-      );
-    }
     return PopupMenuButton<bool>(
       tooltip: l.common_moreActions,
       style: style,
@@ -175,18 +166,13 @@ class _CreationCardState extends ConsumerState<CreationCard> {
   }
 
   Widget thumbnail() {
-    final pending = widget.item.pending;
     return Stack(
       fit: StackFit.passthrough,
       children: [
-        // 320 dp 三列时也让图片中心避开右上角的移出按钮。
         ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: 112,
-            maxHeight: pending ? 180 : 300,
-          ),
+          constraints: const BoxConstraints(minHeight: 112, maxHeight: 300),
           child: AspectRatio(
-            aspectRatio: pending ? 1 : 1.05,
+            aspectRatio: 1.05,
             child: ImageViewportSurface(
               child: FutureBuilder(
                 future: preview,
@@ -234,7 +220,7 @@ class _CreationCardState extends ConsumerState<CreationCard> {
           },
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [thumbnail(), if (!item.pending) caption()],
+            children: [thumbnail(), caption()],
           ),
         ),
       ),

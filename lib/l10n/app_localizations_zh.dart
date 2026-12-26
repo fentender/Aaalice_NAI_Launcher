@@ -798,13 +798,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get creation_resume => '继续创作';
 
   @override
-  String get creation_pending => '待编辑';
-
-  @override
-  String get creation_enqueue => '加入待编辑';
-
-  @override
-  String get creation_remove => '移出待编辑';
+  String get creation_addProjects => '加入作品';
 
   @override
   String get creation_library => '素材库';
@@ -6329,6 +6323,48 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get localGallery_moreImageActions => '更多图片操作';
+
+  @override
+  String get gallery_manageImage => '图片管理';
+
+  @override
+  String get gallery_sendPrompts => '发送提示词到画板';
+
+  @override
+  String get gallery_sendSettings => '发送全部参数到画板';
+
+  @override
+  String get gallery_settingsHint => '包括图片记录中的模型、LoRA 和生成参数';
+
+  @override
+  String get gallery_canvasChanged => '画板已更改，请重新选择要发送的图片';
+
+  @override
+  String get gallery_notRestored => '无法恢复';
+
+  @override
+  String get gallery_restoreCompatible => '使用兼容参数';
+
+  @override
+  String get gallery_modelFallback =>
+      '无法还原原模型或完整工作流。可改用下列模型和兼容参数，或仅发送提示词。未记录的参数、LoRA 和素材无法恢复。';
+
+  @override
+  String gallery_keepTerms(int count) {
+    return '已发送到画板，保留了 $count 个受保护词';
+  }
+
+  @override
+  String get studio_syntaxWarning => '提示词语法不完整，请检查括号或分隔符';
+
+  @override
+  String get studio_repairBrackets => '修复括号';
+
+  @override
+  String get studio_groupProtected => '分组已锁定，请先点击分组旁的锁解锁';
+
+  @override
+  String get studio_fixedSource => '固定词或模型置顶词，请在对应设置中管理';
 
   @override
   String get localGallery_sendToReversePrompt => '发送到反推';
@@ -15193,13 +15229,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get creation_resume => '繼續創作';
 
   @override
-  String get creation_pending => '待編輯';
-
-  @override
-  String get creation_enqueue => '加入待編輯';
-
-  @override
-  String get creation_remove => '移出待編輯';
+  String get creation_addProjects => '加入作品';
 
   @override
   String get creation_library => '素材庫';
@@ -20724,6 +20754,48 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get localGallery_moreImageActions => '更多圖片操作';
+
+  @override
+  String get gallery_manageImage => '圖片管理';
+
+  @override
+  String get gallery_sendPrompts => '傳送提示詞到畫板';
+
+  @override
+  String get gallery_sendSettings => '傳送全部參數到畫板';
+
+  @override
+  String get gallery_settingsHint => '包括圖片記錄中的模型、LoRA 和生成參數';
+
+  @override
+  String get gallery_canvasChanged => '畫板已變更，請重新選擇要傳送的圖片';
+
+  @override
+  String get gallery_notRestored => '無法還原';
+
+  @override
+  String get gallery_restoreCompatible => '使用相容參數';
+
+  @override
+  String get gallery_modelFallback =>
+      '無法還原原模型或完整工作流程。可改用下列模型和相容參數，或僅傳送提示詞。未記錄的參數、LoRA 和素材無法還原。';
+
+  @override
+  String gallery_keepTerms(int count) {
+    return '已傳送到畫板，保留了 $count 個受保護詞';
+  }
+
+  @override
+  String get studio_syntaxWarning => '提示詞語法不完整，請檢查括號或分隔符號';
+
+  @override
+  String get studio_repairBrackets => '修復括號';
+
+  @override
+  String get studio_groupProtected => '群組已鎖定，請先點選群組旁的鎖解鎖';
+
+  @override
+  String get studio_fixedSource => '固定詞或模型置頂詞，請在對應設定中管理';
 
   @override
   String get localGallery_sendToReversePrompt => '傳送到反推';

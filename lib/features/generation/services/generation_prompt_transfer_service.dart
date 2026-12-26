@@ -189,7 +189,7 @@ class GenerationPromptTransferService {
   final Ref _ref;
 
   /// 仅替换素材里的主提示词，保留目标画布的模式、参考图和参数。
-  void replaceImagePrompts({
+  int replaceImagePrompts({
     required String positive,
     required String negative,
     required bool resolved,
@@ -197,17 +197,18 @@ class GenerationPromptTransferService {
     final prompts = _ref.read(canvasPromptProvider.notifier);
     final nextPositive = resolved ? positive : normalize(positive.trim());
     final nextNegative = resolved ? negative : normalize(negative.trim());
-    final next = prompts.requireReplacement(
+    final next = prompts.prepareImagePrompts(
       positive: nextPositive,
       negative: nextNegative,
     );
     _ref.read(pendingPromptNotifierProvider.notifier).clear();
     prompts.commit(
-      next,
-      resolvedPositive: resolved ? nextPositive : null,
-      resolvedNegative: resolved ? nextNegative : null,
+      next.draft,
+      resolvedPositive: resolved ? next.draft.fields[0] : null,
+      resolvedNegative: resolved ? next.draft.fields[1] : null,
       persist: false,
     );
+    return next.kept;
   }
 
   bool replaceMainPrompt({

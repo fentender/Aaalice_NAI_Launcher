@@ -27,6 +27,7 @@ import '../../../../design_system/feedback/app_toast.dart';
 import '../../../../design_system/feedback/app_state_view.dart';
 import '../image_card/image_card_action.dart';
 import '../image_card/image_card_context_menu.dart';
+import '../gallery/local_gallery_actions_sheet.dart';
 import '../../../../design_system/layouts/horizontal_resize_handle.dart';
 import '../../../../design_system/layouts/resizable_pane.dart';
 import 'components/detail_image_page.dart';
@@ -462,15 +463,23 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
     });
   }
 
+  bool get _mobileGallery =>
+      widget.callbacks?.imageFirst == true &&
+      PlatformCapabilities.current.isMobile;
+
   // 只在提供了 contextMenuActions 时才会被调用
   Future<void> _showImageContextMenu(Offset position) async {
     final image = _currentImage;
-    final additional = await widget.callbacks!.contextMenuActions!(context, image);
+    final additional = await widget.callbacks!.contextMenuActions!(
+      context,
+      image,
+    );
     if (!mounted || _currentImage.identifier != image.identifier) return;
     final l10n = context.l10n;
     final actions = <ImageCardAction>[
       if (widget.callbacks?.imageFirst != true &&
-          widget.callbacks?.onFavoriteToggle != null && image.showFavoriteButton)
+          widget.callbacks?.onFavoriteToggle != null &&
+          image.showFavoriteButton)
         ImageCardAction(
           id: ImageCardActionId.favorite,
           icon: image.isFavorite ? Icons.favorite : Icons.favorite_border,
@@ -501,7 +510,22 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
           invoke: () => _copyImageToClipboard(context),
         ),
       ...additional,
-      if (widget.callbacks?.imageFirst == true && widget.callbacks?.onDelete != null)
+      if (_mobileGallery && widget.showMetadataPanel)
+        ImageCardAction(
+          id: ImageCardActionId.viewDetail,
+          icon: Icons.info_outline,
+          label: l10n.detail_imageDetails,
+          invoke: _showMetadataPanel,
+        ),
+      if (_mobileGallery && PlatformCapabilities.current.supportsNativeShare)
+        ImageCardAction(
+          id: ImageCardActionId.export,
+          icon: Icons.share_outlined,
+          label: l10n.common_share,
+          invoke: () => ImageDetailViewer.share(context, ref, image),
+        ),
+      if (widget.callbacks?.imageFirst == true &&
+          widget.callbacks?.onDelete != null)
         ImageCardAction(
           id: ImageCardActionId.delete,
           icon: Icons.delete_outline,
@@ -510,6 +534,17 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
           invoke: () => _deleteImage(image),
         ),
     ];
+    if (_mobileGallery) {
+      return showGalleryActions(
+        context,
+        actions,
+        isCurrent: () =>
+            mounted &&
+            !_isClosing &&
+            _images.isNotEmpty &&
+            _currentImage.identifier == image.identifier,
+      );
+    }
     return ImageCardContextMenu.show(
       context: context,
       position: position,
@@ -914,7 +949,10 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
   }) {
     final imageFirst = widget.callbacks?.imageFirst == true;
     final showThumbnails =
-        !_immersive && widget.showThumbnails && _images.length > 1;
+        !_mobileGallery &&
+        !_immersive &&
+        widget.showThumbnails &&
+        _images.length > 1;
     final current = _currentImage;
     const navButtonExtent = 56.0;
     final navClearance =
@@ -929,7 +967,7 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
     return Stack(
       children: [
         // 主图预览区域
-        // 注意：移除 onTap 切换控制栏，让顶部工具栏始终显示
+        // 本地图库手机预览只在单击时切换控制栏，双击仍用于缩放。
         PageView.builder(
           key: ObjectKey(_pageController),
           controller: _pageController,
@@ -949,8 +987,10 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
               onDelete: widget.callbacks?.onDelete == null
                   ? null
                   : () => _deleteImage(data),
-              onImageSizeChanged: imageFirst
-                  ? (size) => setState(() => _imageSizes[data.identifier] = size)
+              onTap: _mobileGallery ? _toggleFullscreen : null,
+              onImageSizeChanged: imageFirst && !_mobileGallery
+                  ? (size) =>
+                        setState(() => _imageSizes[data.identifier] = size)
                   : null,
               onSecondaryTap: widget.callbacks?.contextMenuActions == null
                   ? null
@@ -1071,7 +1111,7 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
                   _scrollToThumbnail(_currentIndex, animate: false),
             ),
           ),
-        if (_immersive)
+        if (_immersive && !_mobileGallery)
           PositionedDirectional(
             top: MediaQuery.paddingOf(context).top + 8,
             end: 12,
@@ -1126,100 +1166,112 @@ class _ImageDetailViewerState extends ConsumerState<ImageDetailViewer> {
                   }),
             ),
           ),
-        Positioned.fill(
-          child: LayoutBuilder(
-            builder: (context, area) {
-              final actions = <Widget>[
-                _imageControl(
-                  Icons.info_outline,
-                  l.detail_imageDetails,
-                  _showMetadataPanel,
-                ),
-                if (callbacks.onFavoriteToggle != null)
-                  _imageControl(
-                    favorite ? Icons.favorite : Icons.favorite_border,
-                    favorite ? l.common_unfavorite : l.common_favorite,
-                    _toggleFavorite,
-                    color: favorite
-                        ? Theme.of(context).colorScheme.primary
-                        : null,
-                  ),
-                if (callbacks.onAddToAlbum case final add?)
-                  _imageControl(
-                    Icons.photo_album_outlined,
-                    l.localGallery_addToAlbum,
-                    () => add(image),
-                  ),
-                if (PlatformCapabilities.current.supportsNativeShare)
-                  _imageControl(
-                    Icons.share_outlined,
-                    l.common_share,
-                    () => ImageDetailViewer.share(context, ref, image),
-                  ),
-                _imageControl(
-                  Icons.fullscreen,
-                  l.shortcut_action_fullscreen_preview,
-                  _toggleFullscreen,
-                ),
-              ];
-              const extent = kMinInteractiveDimension;
-              const gap = 2.0;
-              const edge = 8.0;
-              final padding = MediaQuery.paddingOf(context);
-              final width = area.maxWidth;
-              final height = area.maxHeight;
-              final top = padding.top + extent + 2 * edge;
-              final bottom =
-                  edge +
-                  (showThumbnails
-                      ? DetailThumbnailBarOverlay.controlsClearance(
-                          context,
-                          collapsed: _thumbnailsCollapsed,
-                        )
-                      : padding.bottom);
-              final verticalExtent =
-                  extent * actions.length + gap * (actions.length - 1);
-              final vertical =
-                  height >= width && height - top - bottom >= verticalExtent;
-              final size = _imageSizes[image.identifier] ?? area.biggest;
-              final actionHeight = vertical ? verticalExtent : extent;
-              final actionWidth = vertical ? extent : verticalExtent;
-              final bottomInset = (height - size.height) / 2 + edge;
-              final sideInset = (width - size.width) / 2 + edge;
-              final end = sideInset
-                  .clamp(
-                    padding.right + edge,
-                    math.max(
-                      padding.right + edge,
-                      width - actionWidth - padding.left - edge,
-                    ),
-                  )
-                  .toDouble();
-              return Stack(
-                children: [
-                  PositionedDirectional(
-                    end: end,
-                    bottom: bottomInset
-                        .clamp(
-                          bottom,
-                          math.max(bottom, height - top - actionHeight),
-                        )
-                        .toDouble(),
-                    child: Flex(
-                      direction: vertical ? Axis.vertical : Axis.horizontal,
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: gap,
-                      children: [
-                        for (final action in actions)
-                          SizedBox.square(dimension: extent, child: action),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            },
+        if (_mobileGallery && callbacks.onFavoriteToggle != null)
+          PositionedDirectional(
+            top: MediaQuery.paddingOf(context).top + 8,
+            end: callbacks.contextMenuActions == null ? 12 : 64,
+            child: _imageControl(
+              favorite ? Icons.favorite : Icons.favorite_border,
+              favorite ? l.common_unfavorite : l.common_favorite,
+              _toggleFavorite,
+              color: favorite ? Theme.of(context).colorScheme.primary : null,
+            ),
           ),
-        ),
+        if (!_mobileGallery)
+          Positioned.fill(
+            child: LayoutBuilder(
+              builder: (context, area) {
+                final actions = <Widget>[
+                  _imageControl(
+                    Icons.info_outline,
+                    l.detail_imageDetails,
+                    _showMetadataPanel,
+                  ),
+                  if (callbacks.onFavoriteToggle != null)
+                    _imageControl(
+                      favorite ? Icons.favorite : Icons.favorite_border,
+                      favorite ? l.common_unfavorite : l.common_favorite,
+                      _toggleFavorite,
+                      color: favorite
+                          ? Theme.of(context).colorScheme.primary
+                          : null,
+                    ),
+                  if (callbacks.onAddToAlbum case final add?)
+                    _imageControl(
+                      Icons.photo_album_outlined,
+                      l.localGallery_addToAlbum,
+                      () => add(image),
+                    ),
+                  if (PlatformCapabilities.current.supportsNativeShare)
+                    _imageControl(
+                      Icons.share_outlined,
+                      l.common_share,
+                      () => ImageDetailViewer.share(context, ref, image),
+                    ),
+                  _imageControl(
+                    Icons.fullscreen,
+                    l.shortcut_action_fullscreen_preview,
+                    _toggleFullscreen,
+                  ),
+                ];
+                const extent = kMinInteractiveDimension;
+                const gap = 2.0;
+                const edge = 8.0;
+                final padding = MediaQuery.paddingOf(context);
+                final width = area.maxWidth;
+                final height = area.maxHeight;
+                final top = padding.top + extent + 2 * edge;
+                final bottom =
+                    edge +
+                    (showThumbnails
+                        ? DetailThumbnailBarOverlay.controlsClearance(
+                            context,
+                            collapsed: _thumbnailsCollapsed,
+                          )
+                        : padding.bottom);
+                final verticalExtent =
+                    extent * actions.length + gap * (actions.length - 1);
+                final vertical =
+                    height >= width && height - top - bottom >= verticalExtent;
+                final size = _imageSizes[image.identifier] ?? area.biggest;
+                final actionHeight = vertical ? verticalExtent : extent;
+                final actionWidth = vertical ? extent : verticalExtent;
+                final bottomInset = (height - size.height) / 2 + edge;
+                final sideInset = (width - size.width) / 2 + edge;
+                final end = sideInset
+                    .clamp(
+                      padding.right + edge,
+                      math.max(
+                        padding.right + edge,
+                        width - actionWidth - padding.left - edge,
+                      ),
+                    )
+                    .toDouble();
+                return Stack(
+                  children: [
+                    PositionedDirectional(
+                      end: end,
+                      bottom: bottomInset
+                          .clamp(
+                            bottom,
+                            math.max(bottom, height - top - actionHeight),
+                          )
+                          .toDouble(),
+                      child: Flex(
+                        direction: vertical ? Axis.vertical : Axis.horizontal,
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: gap,
+                        children: [
+                          for (final action in actions)
+                            SizedBox.square(dimension: extent, child: action),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
       ],
     );
   }

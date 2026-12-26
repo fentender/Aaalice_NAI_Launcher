@@ -44,6 +44,10 @@ import '../../presentation/local_gallery_deletion.dart';
 import '../../../../app/routing/app_routes.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
 import '../../../creation/application/computer_canvas.dart';
+import '../../../creation/application/canvas_model_operations.dart';
+import '../../../generation/services/generation_prompt_transfer_service.dart';
+import '../../data/services/metadata/comfy_generation_metadata.dart';
+import 'gallery_settings_review.dart';
 import '../../../creation/application/image_workflow_controller.dart';
 import '../mosaic/mosaic_editor_launcher.dart';
 import '../../../settings/screens/watermark/watermark_editor_launcher.dart';
@@ -548,9 +552,10 @@ class LocalGalleryActionCoordinator {
           fileName: path.basename(record.path),
           loadBytes: () => File(record.path).readAsBytes(),
           indexedMetadata: availableMetadata,
+          onSent: onSent,
         );
       case LocalImageContextAction.importMetadata:
-        await importImageMetadata(record);
+        await importImageMetadata(record, onSent: onSent);
       case LocalImageContextAction.saveAsScheme:
         await _saveAsScheme(record);
       case LocalImageContextAction.sendToImg2Img:
@@ -675,7 +680,9 @@ class LocalGalleryActionCoordinator {
     try {
       final bytes = await _readExistingImage(record);
       if (bytes == null || !_mounted()) return;
-      _ref.read(imageWorkflowControllerProvider.notifier).useForImageToImage(bytes);
+      _ref
+          .read(imageWorkflowControllerProvider.notifier)
+          .useForImageToImage(bytes);
       if (_mounted()) {
         onSent?.call();
         _context().go(AppRoutes.home);
@@ -724,7 +731,10 @@ class LocalGalleryActionCoordinator {
     );
   }
 
-  Future<void> importImageMetadata(LocalImageRecord record) async {
+  Future<void> importImageMetadata(
+    LocalImageRecord record, {
+    VoidCallback? onSent,
+  }) async {
     try {
       final receipt = await _computerReceipt(record);
       if (!_mounted()) return;
@@ -732,6 +742,72 @@ class LocalGalleryActionCoordinator {
         final computer = _ref.read(localGenerationProvider);
         if (!computer.connected) await computer.restore();
         if (!_mounted()) return;
+      }
+      if (PlatformCapabilities.current.isMobile) {
+        final metadata = receipt == null
+            ? await resolveLocalGalleryMetadata(record)
+            : ComfyGenerationMetadata.fromReceipt(receipt);
+        if (!_mounted()) return;
+        if (metadata == null) {
+          AppToast.warning(
+            _context(),
+            _context().l10n.metadataImport_noDataFound,
+          );
+          return;
+        }
+        final baseline = _ref.read(canvasModelOperationsProvider).beginEdit();
+        final computer = baseline.computer;
+        final review = await reviewGallerySettings(
+          _context(),
+          receipt: receipt,
+          metadata: metadata,
+          original: receipt == null || !computer.connected
+              ? null
+              : computer.canvas.receiptWorkflow(receipt),
+          models: computer.connected ? computer.models : const [],
+        );
+        if (!_mounted() || review == null) return;
+        if (!baseline.current) {
+          AppToast.warning(_context(), _context().l10n.gallery_canvasChanged);
+          return;
+        }
+        final int kept;
+        if (review.settings case final settings?) {
+          kept = await computer.canvas.restoreGallerySettings(settings);
+        } else {
+          kept = _ref
+              .read(generationPromptTransferServiceProvider)
+              .replaceImagePrompts(
+                positive: receipt == null
+                    ? metadata.mainPrompt
+                    : metadata.prompt,
+                negative: receipt == null
+                    ? metadata.mainNegativePrompt
+                    : metadata.negativePrompt,
+                resolved: receipt != null,
+              );
+        }
+        if (!_mounted()) return;
+        onSent?.call();
+        final context = _context();
+        if (!context.mounted) return;
+        context.go(AppRoutes.generation);
+        final model = review.settings?.draft.model;
+        AppToast.success(
+          context,
+          [
+            if (model != null)
+              '${context.l10n.gallery_metaModel}: ${model.canvas?.name ?? model.name}',
+            if (kept > 0)
+              context.l10n.gallery_keepTerms(kept)
+            else if (model == null)
+              context.l10n.localGallery_promptsSent,
+          ].join(' · '),
+        );
+        return;
+      }
+      if (receipt != null) {
+        final computer = _ref.read(localGenerationProvider);
         if (computer.canvas.hasReceiptWorkflow(receipt)) {
           await computer.canvas.restoreReceipt(receipt);
           if (_mounted()) _context().go(AppRoutes.generation);

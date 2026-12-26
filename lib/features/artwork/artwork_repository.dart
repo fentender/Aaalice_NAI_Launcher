@@ -713,7 +713,7 @@ Future<GenerationOutcome> _submitArtwork(
   final task = GenerationTask(
     creation: project,
     onStarted: () {
-      if (store.enabled && (entry == null || entry.pending)) {
+      if (store.enabled && entry == null) {
         accepted = store.accept(work.image, project);
       }
       onSubmitted?.call();

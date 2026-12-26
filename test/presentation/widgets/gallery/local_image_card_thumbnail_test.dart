@@ -391,7 +391,9 @@ void main() {
     await tester.pump();
     await _observeTouch(tester);
     final menu = await _openTouchMenu(tester);
-
+    expect(find.text('Create watermarked copy…'), findsNothing);
+    await tester.tap(find.text('Manage image'));
+    await tester.pump();
     await tester.scrollUntilVisible(
       find.text('Create watermarked copy…'),
       160,
@@ -539,6 +541,11 @@ void main() {
     await _observeTouch(tester);
 
     final menu = await _openTouchMenu(tester);
+    expect(find.text('移动到分类'), findsNothing);
+    expect(find.text('发送提示词到画板'), findsNothing);
+    expect(find.text('发送全部参数到画板'), findsNothing);
+    await tester.tap(find.text('图片管理'));
+    await tester.pump();
     await tester.scrollUntilVisible(
       find.text('移动到分类'),
       200,

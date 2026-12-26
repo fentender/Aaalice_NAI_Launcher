@@ -268,7 +268,10 @@ class _GenericGalleryContentViewState<T>
               widget.onSelectionToggle?.call(record as T);
             } else if (widget.view3DConfig case final config?) {
               final records = state.groupedImages;
-              config.showDetailViewer(records.cast<T>(), records.indexOf(record));
+              config.showDetailViewer(
+                records.cast<T>(),
+                records.indexOf(record),
+              );
             }
           },
           onLongPress: () {
@@ -372,7 +375,8 @@ class _GenericGalleryContentViewState<T>
       },
       leadingMenuActions: widget.leadingMenuActions == null
           ? null
-          : (_, index) => widget.leadingMenuActions!(state.currentImages[index]),
+          : (_, index) =>
+                widget.leadingMenuActions!(state.currentImages[index]),
       onSecondaryTapUp: (record, index, details) {
         widget.onContextMenu?.call(
           state.currentImages[index],
@@ -594,8 +598,10 @@ class LocalGalleryContentView extends ConsumerWidget {
             if (!menuContext.mounted) return const [];
             final computer = container.read(localGenerationProvider);
             return [
-              ...creationMaterialActions(menuContext, ref, local: record),
-              if (computer.registry.any((resource) => resource.loraProfile != null))
+              ...creationMaterialActions(menuContext, local: record),
+              if (computer.registry.any(
+                (resource) => resource.loraProfile != null,
+              ))
                 ImageCardAction(
                   id: ImageCardActionId.setLoraSample,
                   icon: Icons.add_photo_alternate_outlined,
@@ -615,19 +621,33 @@ class LocalGalleryContentView extends ConsumerWidget {
                 ...LocalImageContextMenu.buildActions(
                   menuContext,
                   onAction: (action) async {
-                    if (_leavesGallery.contains(action) &&
-                        menuContext.mounted) {
-                      Navigator.of(menuContext).pop();
+                    void closeViewer() {
+                      if (menuContext.mounted &&
+                          ModalRoute.of(menuContext)?.isCurrent == true) {
+                        Navigator.of(menuContext).pop();
+                      }
                     }
-                    await send(record, action);
+
+                    if (PlatformCapabilities.current.isMobile &&
+                        _leavesGallery.contains(action)) {
+                      await send(record, action, onSent: closeViewer);
+                    } else {
+                      if (_leavesGallery.contains(action)) closeViewer();
+                      await send(record, action);
+                    }
                   },
                   hasImportableMetadata: metadata?.hasData == true,
                   hasPrompt: hasGalleryPositivePrompt(metadata),
                   hasSchemePrompt: hasGallerySchemePrompt(metadata),
                   hasTransferablePrompt: hasGalleryMainPrompt(metadata),
                   hasSeed: metadata?.seed != null,
+                  inAlbum: inAlbum,
                   isKritaConnected: isKritaConnected,
-                ).where((action) => !_hiddenInViewer.contains(action.id)),
+                ).where(
+                  (action) => PlatformCapabilities.current.isMobile
+                      ? action.id != ImageCardActionId.delete
+                      : !_hiddenInViewer.contains(action.id),
+                ),
             ];
           },
           onFavoriteToggle: (data) => container
@@ -639,8 +659,8 @@ class LocalGalleryContentView extends ConsumerWidget {
 
     final selection = ref.read(localGallerySelectionNotifierProvider.notifier);
     List<ImageCardAction> browseMenuActions(LocalImageRecord record) => [
-      ...creationMaterialActions(context, ref, local: record),
-      if (!selectionState.isActive)
+      ...creationMaterialActions(context, local: record),
+      if (!selectionState.isActive && !PlatformCapabilities.current.isMobile)
         ImageCardAction(
           id: ImageCardActionId.select,
           icon: Icons.checklist,

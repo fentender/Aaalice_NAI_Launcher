@@ -656,7 +656,7 @@ extension _StudioParameters on _StudioEditorState {
         if (!current() || next == null || !update(next)) return false;
         return applied(persist());
       },
-      generationTarget: store.find(target.image.id)?.pending == false
+      generationTarget: store.find(target.image.id) != null
           ? GenerationTarget(container.read(generationDispatchProvider), (
               intent,
             ) async {

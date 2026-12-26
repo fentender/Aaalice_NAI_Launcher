@@ -136,7 +136,7 @@ class _CanvasImageActionsState extends ConsumerState<CanvasImageActions> {
   }
 
   Future<void> edit(GeneratedImage image, {bool check = false}) =>
-      openCreation(context, ref, image, checking: check);
+      openCreation(context, image, checking: check);
 
   Future<void> local(GeneratedImage image) async {
     await editStudioImage(context, ref, image);
