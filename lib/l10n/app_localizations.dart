@@ -3977,6 +3977,12 @@ abstract class AppLocalizations {
   /// **'Generating'**
   String get generation_canvasRunning;
 
+  /// No description provided for @queue_canvasAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue issue'**
+  String get queue_canvasAttention;
+
   /// No description provided for @generation_generating.
   ///
   /// In en, this message translates to:

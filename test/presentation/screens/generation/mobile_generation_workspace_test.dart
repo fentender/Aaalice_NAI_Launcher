@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:go_router/go_router.dart';
 import 'package:nai_launcher/app/routing/app_branch.dart';
 import 'package:nai_launcher/app/shell/mobile_shell.dart';
@@ -27,8 +29,11 @@ import 'package:nai_launcher/features/generation/providers/image_generation_prov
 import 'package:nai_launcher/features/prompt/providers/prompt_token_counter_provider.dart';
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
 import 'package:nai_launcher/features/queue/data/models/queue/replication_task_status.dart';
+import 'package:nai_launcher/features/queue/data/models/queue/replication_task.dart';
 import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
 import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store_provider.dart';
+import 'package:nai_launcher/features/queue/storage/replication_queue_storage.dart';
+import 'package:nai_launcher/features/queue/storage/queue_state_storage.dart';
 import 'package:nai_launcher/features/queue/widgets/queue/queue_management_page.dart';
 import 'package:nai_launcher/features/settings/providers/update_provider.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
@@ -297,10 +302,12 @@ void main() {
     );
     addTearDown(router.dispose);
     final execution = _IdleQueue();
+    final storage = _GatedQueueStorage();
     late _CapsuleComputer computer;
     final container = ProviderContainer(
       overrides: [
-        ...memoryQueueStorageOverrides(),
+        replicationQueueStorageProvider.overrideWithValue(storage),
+        queueStateStorageProvider.overrideWithValue(MemoryQueueStateStorage()),
         replicationQueueBlobStoreProvider.overrideWithValue(
           memoryQueueBlobStore(),
         ),
@@ -341,7 +348,16 @@ void main() {
     final task = computerQueueTask(prompt: 'A');
     final footer = find.byKey(const ValueKey('generation-progress'));
     expect(dot, findsNothing);
-    await queue.add(task);
+    final gate = storage.holdNextSave();
+    final adding = queue.add(task);
+    await tester.pump();
+    expect(
+      container.read(replicationQueueNotifierProvider).tasks.single.id,
+      task.id,
+    );
+    expect(dot, findsNothing);
+    gate.complete();
+    expect((await adding).queuedTaskIds, [task.id]);
     await tester.pumpAndSettle();
     expect(dot, findsOneWidget);
     expect(expanded, findsOneWidget);
@@ -389,7 +405,11 @@ void main() {
     for (final (status, notice, label) in [
       (QueueExecutionStatus.running, null, '生成中'),
       (QueueExecutionStatus.paused, null, '已暂停'),
-      (QueueExecutionStatus.paused, QueueStopNotice.storageWriteFailed, '失败'),
+      (
+        QueueExecutionStatus.paused,
+        QueueStopNotice.storageWriteFailed,
+        '队列异常 · 剩余 1',
+      ),
     ]) {
       execution.show(
         QueueExecutionState(
@@ -399,7 +419,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byTooltip('生成任务 · $label · 1'), findsOneWidget);
+      final description = notice == null ? '$label · 1' : label;
+      expect(find.byTooltip('生成任务 · $description'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNothing);
       expect(footer, findsNothing);
     }
@@ -442,6 +463,48 @@ void main() {
     await queue.add(cancelled);
     await queue.updateTaskStatus(cancelled.id, ReplicationTaskStatus.running);
     await queue.markCancelled(cancelled.id);
+    await tester.pumpAndSettle();
+    expect(dot, findsNothing);
+    final failedGate = storage.holdNextSave();
+    final rejected = queue.add(computerQueueTask(prompt: 'F'));
+    await tester.pump();
+    expect(dot, findsNothing);
+    failedGate.completeError(const FileSystemException('test storage failure'));
+    expect((await rejected).withdrawnTaskIds, hasLength(1));
+    await tester.pumpAndSettle();
+    expect(dot, findsNothing);
+
+    final mixed = computerQueueTask(prompt: 'G');
+    final stopped = computerQueueTask(prompt: 'H');
+    await queue.addAll([mixed, stopped]);
+    await queue.updateTaskStatus(stopped.id, ReplicationTaskStatus.running);
+    await queue.markCancelled(stopped.id);
+    await queue.updateTaskStatus(mixed.id, ReplicationTaskStatus.running);
+    await queue.markCompleted(mixed.id);
+    await tester.pumpAndSettle();
+    expect(dot, findsNothing);
+
+    final failed = computerQueueTask(prompt: 'I');
+    await queue.add(failed);
+    await queue.moveToFailedPool(failed.id);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('生成任务 · 失败 · 1'), findsOneWidget);
+    await queue.clearFailedTasks();
+    await tester.pumpAndSettle();
+    expect(dot, findsNothing);
+
+    execution.show(
+      const QueueExecutionState(
+        status: QueueExecutionStatus.paused,
+        stopNotice: QueueStopNotice.storageWriteFailed,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('生成任务 · 队列异常'), findsOneWidget);
+    expect(count, findsNothing);
+    execution.show(const QueueExecutionState());
+    await queue.add(computerQueueTask(prompt: 'J'));
+    await queue.clear();
     await tester.pumpAndSettle();
     expect(dot, findsNothing);
     expect(tester.takeException(), isNull);
@@ -800,6 +863,19 @@ class _CapsuleComputer extends LocalGenerationController {
   void run(String id) {
     _running = id;
     notifyListeners();
+  }
+}
+
+class _GatedQueueStorage extends MemoryReplicationQueueStorage {
+  Completer<void>? _gate;
+
+  Completer<void> holdNextSave() => _gate = Completer<void>();
+
+  @override
+  Future<void> save(List<ReplicationTask> tasks) async {
+    final gate = _gate;
+    _gate = null;
+    if (gate != null) await gate.future;
   }
 }
 

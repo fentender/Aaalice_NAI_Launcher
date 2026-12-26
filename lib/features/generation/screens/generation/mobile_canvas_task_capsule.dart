@@ -10,13 +10,22 @@ import '../../../queue/providers/queue_execution_provider.dart';
 import '../../../queue/providers/replication_queue_provider.dart';
 import '../../providers/generation/local_generation_controller.dart';
 
-enum _TaskStatus { idle, waiting, running, paused, failed, completed }
+enum _TaskStatus {
+  idle,
+  waiting,
+  running,
+  paused,
+  attention,
+  failed,
+  completed,
+}
 
 final _canvasQueue = Provider((ref) {
   final queue = ref.watch(replicationQueueNotifierProvider);
   final execution = ref.watch(queueExecutionNotifierProvider);
   final computer = ref.watch(localGenerationProvider);
-  final count = queue.unfinishedTaskCount;
+  final unfinished = queue.confirmedUnfinishedTasks;
+  final count = unfinished.length;
   final blocked =
       execution.stopNotice != null ||
       execution.pausedForFailure ||
@@ -29,7 +38,7 @@ final _canvasQueue = Provider((ref) {
       (computer.phase == LocalPhase.running ||
           computer.phase == LocalPhase.downloading ||
           computer.phase == LocalPhase.saving) &&
-      queue.tasks.any(
+      unfinished.any(
         (task) =>
             task.id == computer.queueTask &&
             task.status == ReplicationTaskStatus.running,
@@ -41,14 +50,19 @@ final _canvasQueue = Provider((ref) {
     running,
     queue.hasFailedTasks,
   )) {
-    (true, _, _, _, _) => _TaskStatus.failed,
+    (true, _, _, _, _) => _TaskStatus.attention,
     (_, true, true, _, _) => _TaskStatus.paused,
     (_, true, _, true, _) => _TaskStatus.running,
     (_, true, _, _, _) => _TaskStatus.waiting,
     (_, _, _, _, true) => _TaskStatus.failed,
     _ => _TaskStatus.idle,
   };
-  return (status: status, count: count, blocked: blocked, queue: queue);
+  return (
+    status: status,
+    count: count,
+    blocked: blocked,
+    failed: queue.failedCount,
+  );
 });
 
 /// 同一画板内保留计时。队列负责记录任务和保存结果，胶囊只呈现瞬时反馈。
@@ -72,6 +86,7 @@ class _MobileCanvasTaskCapsuleState
   static const _displayTime = Duration(seconds: 2);
   Timer? _collapse;
   _TaskStatus? _announcement;
+  bool _allCompleted = true;
 
   @override
   void dispose() {
@@ -92,39 +107,52 @@ class _MobileCanvasTaskCapsuleState
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(_canvasQueue, (previous, next) {
-      if (previous == null ||
-          previous.queue.isLoading ||
-          next.queue.isLoading) {
-        return;
+    ref.listen(replicationQueueNotifierProvider, (old, queue) {
+      if (old == null || old.isLoading || queue.isLoading) return;
+      final previousIds = {
+        for (final task in old.confirmedUnfinishedTasks) task.id,
+      };
+      final ids = {for (final task in queue.confirmedUnfinishedTasks) task.id};
+      if (previousIds.isEmpty && ids.isNotEmpty) _allCompleted = true;
+      final removed = previousIds.difference(ids);
+      if (removed.any(
+        (id) => !queue.completedTasks.any((task) => task.id == id),
+      )) {
+        _allCompleted = false;
       }
-      final old = previous.queue;
-      final queue = next.queue;
       final newFailure =
           !identical(old.failedTasks, queue.failedTasks) &&
           queue.failedTasks.any(
             (task) => !old.failedTasks.any((past) => past.id == task.id),
           );
-      if (newFailure || next.blocked && !previous.blocked) {
-        _expand(announcement: _TaskStatus.failed);
-      } else if (next.count == 0 &&
-          !next.blocked &&
-          previous.count > 0 &&
-          queue.completedTasks.lastOrNull?.id !=
-              old.completedTasks.lastOrNull?.id &&
-          queue.completedTasks.isNotEmpty) {
+      if (newFailure) {
+        _expand(announcement: _TaskStatus.attention);
+      } else if (ids.isEmpty &&
+          removed.isNotEmpty &&
+          _allCompleted &&
+          !ref.read(_canvasQueue).blocked) {
         _expand(announcement: _TaskStatus.completed);
-      } else if (queue.savedEnqueueRevision > old.savedEnqueueRevision ||
-          next.status == _TaskStatus.paused && previous.status != next.status) {
-        if (next.status != _TaskStatus.idle) _expand();
+      } else if (ids.isNotEmpty &&
+          queue.savedEnqueueRevision > old.savedEnqueueRevision) {
+        _expand();
+      }
+    });
+    ref.listen(_canvasQueue, (old, next) {
+      if (old == null) return;
+      if (next.blocked && !old.blocked) {
+        _expand(announcement: _TaskStatus.attention);
+      } else if (next.status == _TaskStatus.paused &&
+          old.status != next.status) {
+        _expand();
       }
     });
     final value = ref.watch(_canvasQueue);
     final status = switch ((_announcement, value.status)) {
       (_TaskStatus.completed, _) when value.count == 0 && !value.blocked =>
         _TaskStatus.completed,
-      (_TaskStatus.failed, final current) when current != _TaskStatus.idle =>
-        _TaskStatus.failed,
+      (_TaskStatus.attention, final current)
+          when current != _TaskStatus.idle && current != _TaskStatus.failed =>
+        _TaskStatus.attention,
       _ => value.status,
     };
     final visible = status != _TaskStatus.idle;
@@ -136,12 +164,7 @@ class _MobileCanvasTaskCapsuleState
           PositionedDirectional(
             top: 6,
             end: 11,
-            child: _capsule(
-              context,
-              status,
-              value.count,
-              value.queue.failedCount,
-            ),
+            child: _capsule(context, status, value.count, value.failed),
           ),
       ],
     );
@@ -154,7 +177,7 @@ class _MobileCanvasTaskCapsuleState
     int failed,
   ) {
     final expanded = _collapse != null;
-    final count = unfinished > 0 ? unfinished : failed;
+    final count = status == _TaskStatus.failed ? failed : unfinished;
     final l = context.l10n;
     final (icon, label, color) = switch (status) {
       _TaskStatus.running => (
@@ -177,11 +200,19 @@ class _MobileCanvasTaskCapsuleState
         l.queue_failed,
         const Color(0xffffa6a6),
       ),
+      _TaskStatus.attention => (
+        Icons.warning_amber_rounded,
+        l.queue_canvasAttention,
+        const Color(0xffffa6a6),
+      ),
       _ => (Icons.check_rounded, l.queue_completed, Colors.white),
     };
+    final number = status == _TaskStatus.attention
+        ? '${l.queue_remainingTasks} $count'
+        : '$count';
     final description = count == 0
         ? '${l.queue_management} · $label'
-        : '${l.queue_management} · $label · $count';
+        : '${l.queue_management} · $label · $number';
     return KeyedSubtree(
       key: widget.hitRegionKey,
       child: Tooltip(
@@ -257,7 +288,7 @@ class _MobileCanvasTaskCapsuleState
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text(
-                                  '$count',
+                                  number,
                                   key: const ValueKey(
                                     'generation-task-capsule-count',
                                   ),

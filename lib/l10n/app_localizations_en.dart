@@ -2094,6 +2094,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get generation_canvasRunning => 'Generating';
 
   @override
+  String get queue_canvasAttention => 'Queue issue';
+
+  @override
   String get generation_generating => 'Generating...';
 
   @override

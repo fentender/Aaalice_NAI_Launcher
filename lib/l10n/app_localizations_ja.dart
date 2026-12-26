@@ -2045,6 +2045,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get generation_canvasRunning => '生成中';
 
   @override
+  String get queue_canvasAttention => 'キュー異常';
+
+  @override
   String get generation_generating => '生成中...';
 
   @override

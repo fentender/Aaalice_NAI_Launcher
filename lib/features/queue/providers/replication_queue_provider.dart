@@ -78,6 +78,9 @@ class ReplicationQueueState {
   /// 本次进程中，至少有一个任务成功写进索引的入队批次。
   final int savedEnqueueRevision;
 
+  /// 正等待入队保存结果的任务。执行器仍从 tasks 读取完整队列。
+  final Set<String> unconfirmedEnqueueIds;
+
   /// 执行引擎当前持有的任务：从就绪起到结算完不可删、不可编辑、不可移动，不持久化。
   final String? executionLockedTaskId;
 
@@ -92,6 +95,7 @@ class ReplicationQueueState {
     this.isSelectionMode = false,
     this.selectedTaskIds = const {},
     this.savedEnqueueRevision = 0,
+    this.unconfirmedEnqueueIds = const {},
     this.executionLockedTaskId,
   });
 
@@ -103,6 +107,7 @@ class ReplicationQueueState {
     bool? isSelectionMode,
     Set<String>? selectedTaskIds,
     int? savedEnqueueRevision,
+    Set<String>? unconfirmedEnqueueIds,
     String? executionLockedTaskId,
     bool clearExecutionLock = false,
   }) {
@@ -121,6 +126,9 @@ class ReplicationQueueState {
       isSelectionMode: isSelectionMode ?? this.isSelectionMode,
       selectedTaskIds: selectedTaskIds ?? this.selectedTaskIds,
       savedEnqueueRevision: savedEnqueueRevision ?? this.savedEnqueueRevision,
+      unconfirmedEnqueueIds: unconfirmedEnqueueIds == null
+          ? this.unconfirmedEnqueueIds
+          : Set.unmodifiable(unconfirmedEnqueueIds),
       executionLockedTaskId: clearExecutionLock
           ? null
           : (executionLockedTaskId ?? this.executionLockedTaskId),
@@ -136,13 +144,12 @@ class ReplicationQueueState {
   /// 队列数量
   int get count => tasks.length;
 
-  int get unfinishedTaskCount => tasks
-      .where(
-        (task) =>
-            task.status == ReplicationTaskStatus.pending ||
-            task.status == ReplicationTaskStatus.running,
-      )
-      .length;
+  Iterable<ReplicationTask> get confirmedUnfinishedTasks => tasks.where(
+    (task) =>
+        !unconfirmedEnqueueIds.contains(task.id) &&
+        (task.status == ReplicationTaskStatus.pending ||
+            task.status == ReplicationTaskStatus.running),
+  );
 
   /// 剩余容量
   int get remainingCapacity => kMaxQueueCapacity - tasks.length;
@@ -488,7 +495,10 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
     _enqueueWatches.add(watch);
     try {
       // 先登记再进状态：状态通知会同步触发监听方，执行引擎可能立刻改动这些任务
-      state = state.copyWith(tasks: tasksWithAdded());
+      state = state.copyWith(
+        tasks: tasksWithAdded(),
+        unconfirmedEnqueueIds: {...state.unconfirmedEnqueueIds, ...taskIds},
+      );
       final (:held, :error, :stackTrace) = await _persistence.saveTasksTracking(
         List<ReplicationTask>.unmodifiable(state.tasks),
         watch.taskIds,
@@ -496,6 +506,7 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
       if (held.isNotEmpty) {
         state = state.copyWith(
           savedEnqueueRevision: state.savedEnqueueRevision + 1,
+          unconfirmedEnqueueIds: state.unconfirmedEnqueueIds.difference(held),
         );
       }
       if (held.length == ids.length) {
@@ -532,6 +543,13 @@ class ReplicationQueueNotifier extends _$ReplicationQueueNotifier {
       );
     } finally {
       _enqueueWatches.remove(watch);
+      if (state.unconfirmedEnqueueIds.any(taskIds.contains)) {
+        state = state.copyWith(
+          unconfirmedEnqueueIds: state.unconfirmedEnqueueIds.difference(
+            taskIds,
+          ),
+        );
+      }
     }
   }
 

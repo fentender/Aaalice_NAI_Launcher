@@ -87,7 +87,7 @@ class _CanvasSubmit extends ConsumerWidget {
         !pc.restoringConnection && !recoveryPending && hasWorkflow;
     final hasTasks = ref.watch(
       replicationQueueNotifierProvider.select(
-        (queue) => queue.unfinishedTaskCount > 0,
+        (queue) => queue.confirmedUnfinishedTasks.isNotEmpty,
       ),
     );
     return ValueListenableBuilder(

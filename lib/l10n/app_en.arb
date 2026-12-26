@@ -817,6 +817,7 @@
   "generation_canvasSubmitted": "Submitted",
   "generation_canvasAppend": "Add generation",
   "generation_canvasRunning": "Generating",
+  "queue_canvasAttention": "Queue issue",
   "generation_generating": "Generating...",
   "generation_cancelGeneration": "Cancel Generation",
   "generation_emptyPromptHint": "Enter prompt and click generate",
