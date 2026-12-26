@@ -1086,6 +1086,10 @@ User instructions.
         artwork.messages.whereType<UserMessage>().last.text,
         contains(target),
       );
+      expect(
+        artwork.messages.whereType<UserMessage>().last.text,
+        isNot(contains('"positive_context"')),
+      );
       expect(await chat.sendCreation(command(local: true)), isTrue);
       final scoped = requests.last;
       expect(
@@ -1096,6 +1100,10 @@ User instructions.
       expect(
         scoped.messages.whereType<UserMessage>().last.text,
         contains('Selected region of image fixture.'),
+      );
+      expect(
+        scoped.messages.whereType<UserMessage>().last.text,
+        isNot(contains('"positive_context"')),
       );
     });
 

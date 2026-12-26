@@ -27,6 +27,11 @@ import 'package:nai_launcher/features/queue/data/models/queue/replication_task.d
 import 'package:nai_launcher/features/settings/providers/notification_settings_provider.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
+import 'package:nai_launcher/features/agent/agent_settings/providers/agent_settings_provider.dart';
+import 'package:nai_launcher/features/agent/data/models/agent/agent_settings.dart';
+import 'package:nai_launcher/features/agent/memory/agent_memory_store.dart';
+import 'package:nai_launcher/features/agent/prompt_assistant/models/agent_protocol.dart';
+import 'package:nai_launcher/features/prompt/prompt_assistant/providers/prompt_assistant_config_provider.dart';
 import 'package:nai_launcher/features/artwork/screens/generation/studio_editor.dart';
 import 'package:nai_launcher/features/creation/agent_chat/services/creation_command.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
@@ -77,6 +82,7 @@ import '../../../helpers/queue_execution_harness.dart'
         MemoryReplicationQueueStorage;
 import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store_provider.dart';
 import '../../../helpers/approve_agent_tool.dart';
+import '../../../helpers/agent_provider_wait.dart';
 import '../../../core/agent/agent_loop_test.dart'
     show ScriptedResponse, ScriptedStreamFn;
 import '../../../helpers/artwork_chat_capture.dart';
@@ -703,6 +709,166 @@ void main() {
       });
     });
   }
+
+  testWidgets('模型看到独立方案、草稿及长期记忆各自的范围', (tester) async {
+    final workspace = Directory('tool/.tmp')..createSync(recursive: true);
+    final support = workspace.createTempSync('canvas-prompt-context-');
+    final requests = <AgentChatRequest>[];
+    final replies = <AgentWireToolCallDone>[
+      const AgentWireToolCallDone(
+        id: 'variants',
+        name: 'submit_generation_target',
+        arguments: {
+          'defer': true,
+          'plans': [
+            {'positive': 'B'},
+            {'positive': 'C'},
+          ],
+        },
+      ),
+      const AgentWireToolCallDone(
+        id: 'edit',
+        name: 'set_creation_prompt',
+        arguments: {'positive': 'D'},
+      ),
+      const AgentWireToolCallDone(
+        id: 'inherit',
+        name: 'submit_generation_target',
+        arguments: {
+          'defer': true,
+          'plans': [
+            {},
+            {'positive': 'E'},
+          ],
+        },
+      ),
+    ];
+    var turn = 0;
+    final container = ProviderContainer(
+      overrides: [
+        ...memoryQueueStorageOverrides(),
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        localGenerationProvider.overrideWith(_BatchComputer.new),
+        agentSettingsProvider.overrideWith(
+          () => AgentSettingsNotifier(
+            supportDirectory: support,
+            workspaceDirectory: support,
+            environment: const {},
+          ),
+        ),
+        agentChatNotifierProvider.overrideWith(
+          () => AgentChatNotifier(
+            supportDir: support,
+            workspaceDir: support,
+            presetSkills: const [],
+            completeRequest: (request) async* {
+              requests.add(request);
+              if (requests.length.isOdd) {
+                yield replies[turn++];
+                yield const AgentWireFinish(stopReason: StopReason.toolUse);
+              } else {
+                yield const AgentWireTextDelta('Done');
+                yield const AgentWireFinish(stopReason: StopReason.stop);
+              }
+            },
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    late WidgetRef scope;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: Consumer(
+          builder: (_, ref, _) {
+            scope = ref;
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      final pc = container.read(localGenerationProvider) as _BatchComputer;
+      await _connectSharedCanvas(pc);
+      await pc.canvas.selectCanvas('illustrious');
+      final prompts = container.read(generationParamsNotifierProvider.notifier);
+      prompts.updatePrompt('A');
+      final chat = container.read(agentChatNotifierProvider.notifier);
+      await waitForChatAndSettings(container, agentChatNotifierProvider);
+      final config = container.read(promptAssistantConfigProvider.notifier);
+      await config.upsertProvider(ProviderPreset.deepseek.createConfig());
+      await config.upsertModel(
+        const ModelConfig(
+          providerId: 'deepseek',
+          name: 'deepseek-chat',
+          displayName: 'DeepSeek Chat',
+          forTask: AssistantTaskType.chat,
+        ),
+      );
+      final settings = container.read(agentSettingsProvider.notifier);
+      await settings.setModelReference(
+        const AgentModelReference(
+          providerId: 'deepseek',
+          model: 'deepseek-chat',
+        ),
+      );
+      await chat.setPermissionMode(AgentPermissionMode.autopilot);
+      for (final request in ['保存 B 和 C 两套方案', '只把草稿改成 D', '保存草稿方案及独立方案 E']) {
+        expect(
+          await chat.sendCreation(
+            canvasCommand(
+              scope,
+              request,
+              mounted: () => scope.context.mounted,
+              updated: () {},
+            )!,
+          ),
+          isTrue,
+        );
+      }
+      expect(requests, hasLength(6));
+      Map<String, dynamic> target(AgentChatRequest request) {
+        const prefix = 'Target data: ';
+        final line = request.messages
+            .whereType<UserMessage>()
+            .last
+            .text
+            .split('\n')
+            .singleWhere((line) => line.startsWith(prefix));
+        return jsonDecode(line.substring(prefix.length))
+            as Map<String, dynamic>;
+      }
+
+      final targets = [
+        for (final index in [0, 2, 4]) target(requests[index]),
+      ];
+      expect(targets.map((data) => data['positive']), ['A', 'A', 'D']);
+      final edit = requests[3].messages.whereType<ToolResultMessage>().last;
+      expect(edit.details, containsPair('positive', 'D'));
+      final queue = container.read(replicationQueueNotifierProvider).tasks;
+      expect(queue.map((task) => task.prompt), ['B', 'C', 'D', 'E']);
+      expect(container.read(generationParamsNotifierProvider).prompt, 'D');
+      expect(
+        container.read(agentMemoryStoreAtProvider(support.path)).list(''),
+        isEmpty,
+      );
+      final tools = {for (final tool in requests.first.tools) tool.name: tool};
+      expect(tools.keys, contains('search_memory'));
+      expect(
+        targets.first['positive_context'],
+        contains('before prompt expansion'),
+      );
+      expect(
+        tools['set_creation_prompt']!.description,
+        contains('Queued tasks'),
+      );
+      expect(
+        tools['submit_generation_target']!.description,
+        contains('only to their plan'),
+      );
+    });
+  });
 
   testWidgets('模型收到计划预检错误后修正，整组只入队一次', (tester) async {
     final container = ProviderContainer(

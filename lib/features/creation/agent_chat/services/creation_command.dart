@@ -244,7 +244,9 @@ class CreationCommand {
       name: 'set_creation_prompt',
       label: 'Edit current prompt',
       description:
-          'Set the complete positive and/or negative prompt for this target. '
+          'Edit the current draft by setting its complete positive and/or negative '
+          'prompt. Later generation can inherit this draft. Queued tasks and long-term '
+          'memory are unchanged. '
           'Every locked or protected term must be preserved verbatim; edits that '
           'remove, modify, or violate locked groups are rejected with '
           'locked_terms_violation.',
@@ -556,6 +558,7 @@ class CreationCommand {
               'prompt with count: the image model may blend them. Keep elements in '
               'one design when the user wants them combined. Omitted fields inherit '
               'the target, not the preceding plan. Set negative only if the workflow supports it. '
+              'Explicit prompts apply only to their plan and leave the draft and long-term memory unchanged. '
               'A draft-only request stays unsubmitted. Retry only when the result '
               'reports accepted=false and retryable=true.',
           parameters: GenerationTarget.schema,

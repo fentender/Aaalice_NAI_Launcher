@@ -162,6 +162,12 @@ CreationCommand? canvasCommand(
         'model': edit.selection,
         'operation': operation,
         'positive': edit.input.prompt,
+        if (onlyTools == null)
+          'positive_context':
+              'Current editable canvas draft at the time these target data were supplied, '
+              'before prompt expansion. It is not a standing rule, long-term memory, '
+              'or a previous result. Memory does not edit this draft. A plan inherits '
+              'it when positive is omitted and uses its own positive when provided.',
         'negative': edit.input.negativePrompt,
         'locked_terms': locked.all,
         'locked_positive_terms': locked.positive,
