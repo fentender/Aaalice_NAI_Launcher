@@ -935,13 +935,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get creation_saveImage => '入库';
 
   @override
+  String get creation_saveToApp => '仅保存到 App';
+
+  @override
   String get creation_customSize => '自定义尺寸';
 
   @override
   String get creation_precision => '精调';
 
   @override
-  String get creation_autoSave => '自动入库';
+  String get creation_autoSave => '自动保存到 App';
 
   @override
   String get creation_batchOverview => '总览';
@@ -1712,11 +1715,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_autoSaveSubtitle => '生成后自动保存图片';
 
   @override
-  String get settings_syncToSystemGallery => '同步到系统相册';
-
-  @override
-  String get settings_syncToSystemGallerySubtitle =>
-      '关闭后仅保存到应用图库，不再出现在系统相册；已同步的图片不受影响';
+  String get settings_saveToAppSubtitle =>
+      '生成后自动存入应用图库，不写入手机相册。要导出图片，请点「保存到系统相册」。';
 
   @override
   String get settings_saveNaming => '文件夹与文件名';
@@ -15333,13 +15333,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get creation_saveImage => '入庫';
 
   @override
+  String get creation_saveToApp => '僅儲存到 App';
+
+  @override
   String get creation_customSize => '自訂尺寸';
 
   @override
   String get creation_precision => '精調';
 
   @override
-  String get creation_autoSave => '自動入庫';
+  String get creation_autoSave => '自動儲存到 App';
 
   @override
   String get creation_batchOverview => '總覽';
@@ -16109,11 +16112,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settings_autoSaveSubtitle => '生成後自動儲存圖片';
 
   @override
-  String get settings_syncToSystemGallery => '同步到系統相簿';
-
-  @override
-  String get settings_syncToSystemGallerySubtitle =>
-      '關閉後僅儲存到應用程式圖庫，不再出現在系統相簿；已同步的圖片不受影響';
+  String get settings_saveToAppSubtitle =>
+      '生成後自動存入應用程式圖庫，不會寫入手機相簿。若要匯出圖片，請點選「儲存到系統相簿」。';
 
   @override
   String get settings_saveNaming => '資料夾與檔案名稱';

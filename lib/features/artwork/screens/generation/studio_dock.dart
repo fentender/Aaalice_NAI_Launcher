@@ -26,6 +26,9 @@ import 'normal_canvas_images.dart';
 import '../../../generation/providers/image_generation_provider.dart';
 import '../../../generation/screens/generation/mobile_generation_controller.dart';
 import '../../../library/presentation/generation_save_service.dart';
+import '../../../library/services/generated_image_file_link.dart';
+import '../../../library/providers/local_gallery_provider.dart';
+import '../../../../infrastructure/platform/platform_capabilities.dart';
 import 'creation_home.dart';
 import 'studio_canvas_task_status.dart';
 import 'studio_inpaint.dart';
@@ -172,13 +175,23 @@ class _CanvasImageActionsState extends ConsumerState<CanvasImageActions> {
               .setEnabled(!comparing),
         ),
       if (image.canUseAsGenerationInput) ...[
-        ImageCardAction(
-          id: ImageCardActionId.favorite,
-          icon: Icons.favorite_border,
-          label: l.studio_favorite,
-          enabled: !saving,
-          invoke: () => favorite(image),
-        ),
+        if (PlatformCapabilities.current.supportsSystemGalleryExport &&
+            widget.overlay)
+          ImageCardAction(
+            id: ImageCardActionId.save,
+            icon: Icons.inventory_2_outlined,
+            label: l.creation_saveToApp,
+            invoke: () =>
+                GenerationSaveService.saveImages(context, ref, [image]),
+          )
+        else
+          ImageCardAction(
+            id: ImageCardActionId.favorite,
+            icon: Icons.favorite_border,
+            label: l.studio_favorite,
+            enabled: !saving,
+            invoke: () => favorite(image),
+          ),
         if (studioInpaintDraft(ref.read(localGenerationProvider)) != null)
           ImageCardAction(
             id: ImageCardActionId.edit,
@@ -235,7 +248,17 @@ class _CanvasImageActionsState extends ConsumerState<CanvasImageActions> {
   );
 }
 
-class CanvasImageButtons extends ConsumerWidget {
+final _favoriteState = FutureProvider.autoDispose.family<bool, String>((
+  ref,
+  path,
+) {
+  ref.watch(
+    localGalleryNotifierProvider.select((state) => state.currentImages),
+  );
+  return ref.read(localGalleryNotifierProvider.notifier).isFavorite(path);
+});
+
+class CanvasImageButtons extends ConsumerStatefulWidget {
   const CanvasImageButtons({
     super.key,
     required this.image,
@@ -250,9 +273,53 @@ class CanvasImageButtons extends ConsumerWidget {
   final ValueChanged<BuildContext> onMore;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CanvasImageButtons> createState() => _CanvasImageButtonsState();
+}
+
+class _CanvasImageButtonsState extends ConsumerState<CanvasImageButtons> {
+  bool _saving = false;
+  bool _exporting = false;
+
+  Future<void> _toggle(GeneratedImage image) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      await GenerationSaveService.toggleFavorite(ref, image);
+      if (!mounted) return;
+      final path = GeneratedImageFileLink.latest(ref, image).filePath;
+      if (path != null) ref.invalidate(_favoriteState(path));
+    } catch (error) {
+      if (mounted) {
+        AppToast.error(context, context.l10n.image_saveFailed('$error'));
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _export(GeneratedImage image) async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    try {
+      await GenerationSaveService.exportToSystemGallery(ref, image);
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = context.l10n;
-    final saved = image.filePath != null;
+    final image = widget.image;
+    final overlay = widget.overlay;
+    final mobile =
+        overlay && PlatformCapabilities.current.supportsSystemGalleryExport;
+    final path = mobile
+        ? GeneratedImageFileLink.latest(ref, image).filePath
+        : image.filePath;
+    final saved = path != null;
+    final favorite =
+        mobile && saved && ref.watch(_favoriteState(path)).value == true;
     Widget button(ImageCardAction action) {
       if (overlay) {
         return ImageCardOverlayActionButton(
@@ -284,7 +351,29 @@ class CanvasImageButtons extends ConsumerWidget {
       direction: overlay ? Axis.vertical : Axis.horizontal,
       mainAxisSize: overlay ? MainAxisSize.min : MainAxisSize.max,
       children: [
-        if (image.canUseAsGenerationInput)
+        if (mobile && image.canUseAsGenerationInput) ...[
+          button(
+            ImageCardAction(
+              key: const ValueKey('creation-image-favorite'),
+              id: ImageCardActionId.favorite,
+              icon: favorite ? Icons.favorite : Icons.favorite_border,
+              iconColor: favorite ? const Color(0xffffda97) : null,
+              label: favorite ? l.common_unfavorite : l.studio_favorite,
+              enabled: !_saving,
+              invoke: () => _toggle(image),
+            ),
+          ),
+          button(
+            ImageCardAction(
+              key: const ValueKey('creation-image-export'),
+              id: ImageCardActionId.export,
+              icon: Icons.save_alt_rounded,
+              label: l.localGallery_saveToSystemGallery,
+              enabled: !_exporting,
+              invoke: () => _export(image),
+            ),
+          ),
+        ] else if (image.canUseAsGenerationInput)
           button(
             ImageCardAction(
               key: const ValueKey('creation-image-save'),
@@ -305,7 +394,7 @@ class CanvasImageButtons extends ConsumerWidget {
             id: ImageCardActionId.edit,
             icon: Icons.edit_outlined,
             label: l.common_edit,
-            invoke: onEdit,
+            invoke: widget.onEdit,
           ),
         ),
         Builder(
@@ -315,7 +404,7 @@ class CanvasImageButtons extends ConsumerWidget {
               id: ImageCardActionId.more,
               icon: Icons.more_horiz,
               label: l.nav_more,
-              invoke: () => onMore(anchor),
+              invoke: () => widget.onMore(anchor),
             ),
           ),
         ),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -161,7 +162,7 @@ class GenerationResultSaver {
   final Future<String?> Function() resolveGalleryRootPath;
   final ImageSaveNaming naming;
   final SystemGalleryPublisher systemGallery;
-  final void Function(String imageId, String path) recordSavedPath;
+  final FutureOr<void> Function(String imageId, String path) recordSavedPath;
   final Future<GalleryIndexAdmission> Function(List<String> paths)
   addGalleryImages;
 
@@ -237,7 +238,7 @@ class GenerationResultSaver {
       metadata: request.metadata,
       fixedTagUsageSnapshot: request.fixedTagUsageSnapshot,
     );
-    recordSavedPath(request.imageId, saved.path);
+    await recordSavedPath(request.imageId, saved.path);
     final systemGalleryOutcome = await systemGallery.publishPng(
       bytes: saved.bytes,
       fileName: p.basename(saved.path),

@@ -6,8 +6,6 @@ import 'dart:typed_data';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/utils/decoded_image_size.dart';
-import '../../../infrastructure/platform/platform_capabilities.dart';
-import '../../../core/services/system_gallery_publisher.dart';
 import '../../../infrastructure/storage/local_storage_service.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/image_share_sanitizer.dart';
@@ -66,10 +64,6 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
     final gallery = ref.read(localGalleryNotifierProvider.notifier);
     final statistics = ref.read(statisticsCacheServiceProvider);
     final saveSettings = ref.read(imageSaveSettingsNotifierProvider);
-    final systemGallery = SystemGalleryPublisher(
-      syncEnabled: saveSettings.syncToSystemGallery,
-      capabilities: PlatformCapabilities.operatingSystem,
-    );
     return GenerationResultLifecycleService(
       GenerationResultLifecycleDependencies(
         historyStorage: ref.read(generationHistoryStorageServiceProvider),
@@ -81,16 +75,6 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
           ref.read(localStorageServiceProvider),
         ).delete,
         incrementStatistics: statistics.incrementImageCount,
-        publishToSystemGallery: systemGallery.isActive
-            ? (sourcePath, fileName) async {
-                final outcome = await systemGallery.publishFile(
-                  sourcePath: sourcePath,
-                  fileName: fileName,
-                  mimeType: 'image/png',
-                );
-                outcome.throwIfFailed();
-              }
-            : null,
       ),
     );
   }
@@ -613,7 +597,6 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
     _retainHistoryCaches();
   }
 
-
   Future<String> generateAndApplyRandomPrompt({
     int? seed,
     String? model,
@@ -621,14 +604,14 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
   }) async {
     if (_isDisposed) return '';
     final epoch = _lifecycleEpoch;
-    return await ref.read(canvasPromptProvider.notifier).drawRandom(
-          seed: seed,
-          model: model,
-          current: () =>
-              _isCurrentLifecycle(epoch) && (current == null || current()),
-        ) ??
+    return await ref
+            .read(canvasPromptProvider.notifier)
+            .drawRandom(
+              seed: seed,
+              model: model,
+              current: () =>
+                  _isCurrentLifecycle(epoch) && (current == null || current()),
+            ) ??
         '';
   }
-
-
 }

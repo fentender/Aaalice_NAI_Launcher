@@ -675,7 +675,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(pc.canvas.canvasLocks, containsAll(['batch_size', 'ratio']));
     await tap(find.byKey(const ValueKey('generation-assistant-action')));
-    for (final key in ['save', 'edit', 'more']) {
+    for (final key in ['favorite', 'export', 'edit', 'more']) {
       expect(
         find.byKey(ValueKey('creation-image-$key')).hitTestable(),
         findsOneWidget,
@@ -900,27 +900,30 @@ void main() {
           .id,
       'parent',
     );
-    for (final key in ['save', 'edit', 'more']) {
+    for (final key in ['favorite', 'export', 'edit', 'more']) {
       expect(
         find.byKey(ValueKey('creation-image-$key')).hitTestable(),
         findsOneWidget,
       );
     }
     await tap(imageMore);
-    expect(find.text('收藏'), findsOneWidget);
+    expect(find.text('仅保存到 App'), findsOneWidget);
+    expect(find.text('收藏'), findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('studio-generate')), findsNothing);
     expect(find.text('放大'), findsNothing);
     expect(find.text('重绘'), findsNothing);
     expect(find.text('版本'), findsNothing);
-    expect(find.byIcon(Icons.favorite_border), findsNothing);
+    expect(find.byIcon(Icons.favorite_border), findsOneWidget);
     expect(agent.activeTarget, 'artwork:parent');
     await tester.enterText(prompt, pending);
     await tester.pumpAndSettle();
     await tap(find.byKey(const ValueKey('creation-image-edit')));
     expect(find.byType(StudioEditor), findsOneWidget);
     expect(find.text('放大'), findsOneWidget);
+    expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+    expect(find.byKey(const ValueKey('creation-image-export')), findsOneWidget);
     expect(agent.command, same(command));
     await tap(find.text('生成'));
     await tap(confirmGeneration);

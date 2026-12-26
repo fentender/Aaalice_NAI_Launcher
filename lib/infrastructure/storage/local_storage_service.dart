@@ -290,19 +290,6 @@ class LocalStorageService {
     await setSetting(StorageKeys.autoSaveImages, value);
   }
 
-  /// 保存图片时是否同时发布到系统相册（仅 Android 生效）
-  bool getSyncImagesToSystemGallery() {
-    return getSetting<bool>(
-          StorageKeys.syncImagesToSystemGallery,
-          defaultValue: true,
-        ) ??
-        true;
-  }
-
-  Future<void> setSyncImagesToSystemGallery(bool value) async {
-    await setSetting(StorageKeys.syncImagesToSystemGallery, value);
-  }
-
   /// 图库保存的子文件夹与文件名规则；未设置时沿用默认规则。
   ImageSaveNaming getImageSaveNaming() {
     return ImageSaveNaming(

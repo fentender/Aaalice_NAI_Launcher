@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -56,6 +57,7 @@ import '../lora_catalog.dart';
 import '../model_selection.dart';
 import '../showroom_display_material.dart';
 import 'showroom_sample.dart';
+import 'showroom_position.dart';
 import 'model_registry.dart';
 import 'lora_recommendations.dart';
 
@@ -286,6 +288,12 @@ extension ShowroomLabels on AppLocalizations {
 
 class _ShowroomState extends ConsumerState<_Showroom> with _LoraShowroom {
   final search = TextEditingController();
+  late ShowroomPosition _models;
+  @override
+  late ShowroomPosition _loras;
+  late String _browseKey;
+  late final AppLifecycleListener _lifecycle;
+  ShowroomPosition get _active => showingLoras ? _loras : _models;
   bool compact = false, other = false, choosing = false;
   _Group group = _Group.all;
   _Order order = _Order.original;
@@ -302,18 +310,87 @@ class _ShowroomState extends ConsumerState<_Showroom> with _LoraShowroom {
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onPause: _remember);
     SharedPreferences.getInstance().then((value) {
       if (!mounted) return;
       setState(() {
         prefs = value;
         favorites = value.getStringList('studio.favorites') ?? [];
         recent = value.getStringList('studio.recent') ?? [];
+        _restore(ref.read(localGenerationProvider).pairingTarget);
       });
     });
   }
 
+  void _restore(String? peer) {
+    _browseKey = 'showroom.browse.v1.${peer ?? 'offline'}';
+    Map<String, dynamic> data = const {};
+    try {
+      final raw = prefs!.get(_browseKey);
+      if ((raw is String ? jsonDecode(raw) : null)
+          case final Map<String, dynamic> saved) {
+        data = saved;
+      }
+    } on FormatException {
+      // 无效的浏览记录不影响选型。
+    }
+    String value(String key) => data[key] is String ? data[key] as String : '';
+    Map<String, dynamic> position(String key) =>
+        data[key] is Map<String, dynamic>
+        ? data[key] as Map<String, dynamic>
+        : const {};
+    _models = ShowroomPosition(position('models'));
+    _loras = ShowroomPosition(position('loras'), columns: 2);
+    showingLoras = data['lora'] == true;
+    compact = data['compact'] == true;
+    other = data['other'] == true;
+    group = _Group.values.asNameMap()[value('group')] ?? _Group.all;
+    order = _Order.values.asNameMap()[value('order')] ?? _Order.original;
+    search.text = value('query');
+    base = value('base');
+    usage = value('usage');
+    style = value('style');
+    operation = value('operation');
+    theme = value('theme');
+    loraSearch.text = value('loraQuery');
+    loraGroup = _Group.values.asNameMap()[value('loraGroup')] ?? _Group.all;
+    loraBase = value('loraBase').isEmpty ? null : value('loraBase');
+    loraCategory = value('loraCategory').isEmpty ? null : value('loraCategory');
+  }
+
+  void _remember() {
+    prefs?.setString(
+      _browseKey,
+      jsonEncode({
+        'models': _models.snapshot,
+        'loras': _loras.snapshot,
+        'lora': showingLoras,
+        'compact': compact,
+        'other': other,
+        'group': group.name,
+        'order': order.name,
+        'query': search.text,
+        'base': base,
+        'usage': usage,
+        'style': style,
+        'operation': operation,
+        'theme': theme,
+        'loraQuery': loraSearch.text,
+        'loraGroup': loraGroup.name,
+        'loraBase': loraBase,
+        'loraCategory': loraCategory,
+      }),
+    );
+  }
+
   @override
   void dispose() {
+    _lifecycle.dispose();
+    if (prefs != null) {
+      _remember();
+      _models.dispose();
+      _loras.dispose();
+    }
     search.dispose();
     super.dispose();
   }
@@ -404,14 +481,17 @@ class _ShowroomState extends ConsumerState<_Showroom> with _LoraShowroom {
 
   @override
   Widget build(BuildContext context) {
+    if (prefs == null) return const Scaffold();
     ref.listen(localGenerationProvider.select((pc) => pc.pairingTarget), (
       _,
-      _,
+      peer,
     ) {
-      setState(() {
-        loraBase = loraCategory = null;
-        loraGroup = _Group.all;
-        loraSearch.clear();
+      _remember();
+      final oldModels = _models, oldLoras = _loras;
+      setState(() => _restore(peer));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        oldModels.dispose();
+        oldLoras.dispose();
       });
     });
     final pc = ref.watch(localGenerationProvider);
@@ -428,92 +508,104 @@ class _ShowroomState extends ConsumerState<_Showroom> with _LoraShowroom {
     final history = ref.watch(
       imageGenerationNotifierProvider.select((s) => s.mergedPanelImages),
     );
+    if (!showingLoras) _models.bind([for (final model in models) model.id]);
     return DefaultTabController(
+      key: ValueKey(_browseKey),
+      initialIndex: showingLoras ? 1 : 0,
       length: 2,
       child: Scaffold(
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: _contentWidth),
-              child: CustomScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                slivers: [
-                  header(),
-                  if (showingLoras)
-                    ...loraSlivers(pc)
-                  else ...[
-                    SliverToBoxAdapter(child: controls(pc, all)),
-                    if (search.text.isEmpty && pc.registry.isNotEmpty)
-                      SliverToBoxAdapter(
-                        child: ListTile(
-                          leading: const Icon(Icons.storage_outlined),
-                          title: Text(context.l10n.registry_title),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: openRegistry,
-                        ),
-                      ),
-                    if (!pc.connected && all.isNotEmpty)
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                          child: Row(
-                            spacing: 6,
-                            children: [
-                              Icon(
-                                Icons.offline_bolt_outlined,
-                                size: 15,
-                                color: colors.onSurfaceVariant,
-                              ),
-                              Flexible(
-                                child: Text(
-                                  context.l10n.showroom_cachedOffline,
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                            ],
+              child: NotificationListener<ScrollEndNotification>(
+                onNotification: (event) {
+                  if (event.depth == 0) _active.capture();
+                  return false;
+                },
+                child: CustomScrollView(
+                  key: ObjectKey(_active),
+                  controller: _active,
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  slivers: [
+                    header(),
+                    if (showingLoras)
+                      ...loraSlivers(pc)
+                    else ...[
+                      SliverToBoxAdapter(child: controls(pc, all)),
+                      if (search.text.isEmpty && pc.registry.isNotEmpty)
+                        SliverToBoxAdapter(
+                          child: ListTile(
+                            leading: const Icon(Icons.storage_outlined),
+                            title: Text(context.l10n.registry_title),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: openRegistry,
                           ),
                         ),
-                      ),
-                    if (models.isEmpty)
-                      SliverToBoxAdapter(
-                        child: AppStateView.empty(
-                          title: context.l10n.showroom_empty,
-                          message: pc.connected
-                              ? null
-                              : context.l10n.studio_offline,
-                          icon: pc.connected
-                              ? Icons.layers_outlined
-                              : Icons.cloud_off_outlined,
+                      if (!pc.connected && all.isNotEmpty)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                            child: Row(
+                              spacing: 6,
+                              children: [
+                                Icon(
+                                  Icons.offline_bolt_outlined,
+                                  size: 15,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                                Flexible(
+                                  child: Text(
+                                    context.l10n.showroom_cachedOffline,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      if (models.isEmpty)
+                        SliverToBoxAdapter(
+                          child: AppStateView.empty(
+                            title: context.l10n.showroom_empty,
+                            message: pc.connected
+                                ? null
+                                : context.l10n.studio_offline,
+                            icon: pc.connected
+                                ? Icons.layers_outlined
+                                : Icons.cloud_off_outlined,
+                          ),
+                        ),
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                        sliver: SliverList.builder(
+                          key: _models.listKey,
+                          itemCount: models.length,
+                          itemBuilder: (context, i) {
+                            final m = models[i];
+                            final works = history
+                                .where((item) => showroomMatches(item, m.id))
+                                .toList();
+                            return card(
+                              m,
+                              works,
+                              enabled:
+                                  prefs != null &&
+                                  pc.connected &&
+                                  !choosing &&
+                                  !pc.busy &&
+                                  !pc.hasJob,
+                            );
+                          },
                         ),
                       ),
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-                      sliver: SliverList.builder(
-                        itemCount: models.length,
-                        itemBuilder: (context, i) {
-                          final m = models[i];
-                          final works = history
-                              .where((item) => showroomMatches(item, m.id))
-                              .toList();
-                          return card(
-                            m,
-                            works,
-                            enabled:
-                                prefs != null &&
-                                pc.connected &&
-                                !choosing &&
-                                !pc.busy &&
-                                !pc.hasJob,
-                          );
-                        },
-                      ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -534,7 +626,10 @@ class _ShowroomState extends ConsumerState<_Showroom> with _LoraShowroom {
       PageTitle(context.l10n.resourceShowroom_title),
     ),
     bottom: TabBar(
-      onTap: (index) => setState(() => showingLoras = index == 1),
+      onTap: (index) {
+        _active.capture();
+        setState(() => showingLoras = index == 1);
+      },
       tabs: [
         Tab(text: context.l10n.resourceShowroom_baseModels),
         Tab(text: context.l10n.resourceShowroom_lora),

@@ -44,6 +44,7 @@ import 'package:nai_launcher/features/library/data/models/gallery/nai_image_meta
 import 'package:nai_launcher/features/library/services/generation_history_storage_service.dart';
 import 'package:nai_launcher/infrastructure/storage/local_storage_service.dart';
 import 'package:nai_launcher/infrastructure/gateway/local_image_api.dart';
+import 'package:nai_launcher/infrastructure/gateway/local_model_resource.dart';
 import 'package:nai_launcher/infrastructure/gateway/local_composition.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 
@@ -858,6 +859,108 @@ void main() {
     expect(pc.canvas.selection, isNull);
     expect(container.read(generationParamsNotifierProvider), config);
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('展厅重开恢复筛选和可见模型，插入新条目和切换 LoRA 不挤走原卡片', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 720);
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer(
+      overrides: [
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        generationHistoryStorageServiceProvider.overrideWithValue(
+          _WorkStorage(),
+        ),
+        localGenerationProvider.overrideWith(_LongShowroom.new),
+        imageGenerationNotifierProvider.overrideWith(_History.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    final pc = container.read(localGenerationProvider) as _LongShowroom;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: ModelSwitcher(openChat: () {})),
+        ),
+      ),
+    );
+    Future<void> tap(Finder target) async {
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.byType(ModelSwitcher));
+    await tap(find.byTooltip('切换紧凑布局'));
+    await tester.enterText(
+      find.byKey(const ValueKey('showroom-model-search')),
+      'Model',
+    );
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    final item = find.byKey(const ValueKey('item-12'));
+    await tester.scrollUntilVisible(
+      item,
+      280,
+      scrollable: find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    final y = tester.getTopLeft(item).dy;
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    pc.inserted = 3;
+    await tap(find.byType(ModelSwitcher));
+    expect(item, findsOneWidget);
+    expect(tester.getTopLeft(item).dy, closeTo(y, 1));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    pc.loadingCatalog = true;
+    await tap(find.byType(ModelSwitcher));
+    expect(item, findsNothing);
+    pc.loadingCatalog = false;
+    pc.publish();
+    await tester.pumpAndSettle();
+    expect(item, findsOneWidget);
+    expect(tester.getTopLeft(item).dy, closeTo(y, 1));
+    final models = find.byType(Tab).first;
+    await tap(find.text('LoRA'));
+    final lora = find.byKey(const ValueKey('lora-18'));
+    await tester.scrollUntilVisible(
+      lora,
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    final loraY = tester.getTopLeft(lora).dy;
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tap(find.byType(ModelSwitcher));
+    expect(tester.getTopLeft(lora).dy, closeTo(loraY, 1));
+    await tap(models);
+    expect(tester.getTopLeft(item).dy, closeTo(y, 1));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 3500));
+    await tester.pumpAndSettle();
+    expect(find.text('Model'), findsOneWidget);
+    expect(find.byIcon(Icons.view_agenda_outlined), findsOneWidget);
+    await tap(find.text('LoRA'));
+    expect(tester.getTopLeft(lora).dy, closeTo(loraY, 1));
+    await tap(models);
+    expect(find.byKey(const ValueKey('item-0')).hitTestable(), findsOneWidget);
+    expect(pc.chosen, isNull);
   });
 
   testWidgets('展厅按底模搜索，详情和返回不切换模型，选择才生效', (tester) async {
@@ -1761,6 +1864,29 @@ class _StandaloneComputer extends _ShowroomComputer {
 
   @override
   List<LocalImageModel> get models => [_standalone];
+}
+
+class _LongShowroom extends _ShowroomComputer {
+  _LongShowroom(super.ref);
+  int inserted = 0;
+  bool loadingCatalog = false;
+  @override
+  late final List<LocalModelResource> registry = [
+    for (var i = 0; i < 40; i++)
+      LocalModelResource.fromJson({
+        'id': 'lora-$i',
+        'name': 'Style $i',
+        'kind': 'lora',
+        'family': 'SDXL',
+        'state': 'ready',
+        'reason': '',
+        'models': ['item-0'],
+      }),
+  ];
+  @override
+  Map<String, String> get canvasChoices => loadingCatalog
+      ? {}
+      : {for (var i = -inserted; i < 40; i++) 'item-$i': 'Model $i'};
 }
 
 class _ShowroomComputerWithOther extends _ShowroomComputer {

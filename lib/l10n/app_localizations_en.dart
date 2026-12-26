@@ -953,13 +953,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get creation_saveImage => 'Save';
 
   @override
+  String get creation_saveToApp => 'Save to app only';
+
+  @override
   String get creation_customSize => 'Custom size';
 
   @override
   String get creation_precision => 'Fine-tune';
 
   @override
-  String get creation_autoSave => 'Auto-save to library';
+  String get creation_autoSave => 'Auto-save to app';
 
   @override
   String get creation_batchOverview => 'Overview';
@@ -1759,11 +1762,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Automatically save images after generation';
 
   @override
-  String get settings_syncToSystemGallery => 'Sync to photo gallery';
-
-  @override
-  String get settings_syncToSystemGallerySubtitle =>
-      'When off, images are saved only to the app gallery and won\'t appear in your photo gallery. Images already synced are not affected.';
+  String get settings_saveToAppSubtitle =>
+      'Save generated images in the app library only. Use the photo gallery button to export a copy to your phone.';
 
   @override
   String get settings_saveNaming => 'Folders & File Names';

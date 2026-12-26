@@ -123,6 +123,29 @@ class GenerationSaveService {
     return _saveWithFeedback(context, saver, () async => requests);
   }
 
+  static Future<void> exportToSystemGallery(
+    WidgetRef ref,
+    GeneratedImage image,
+  ) async {
+    final context = ref.context;
+    try {
+      await ImageSaveAsService.exportToSystemGallery(
+        saveAsSourceFor(ref, image),
+        naming: ref.read(imageSaveSettingsNotifierProvider).naming,
+      );
+      if (context.mounted) {
+        AppToast.success(context, context.l10n.image_savedToSystemGallery);
+      }
+    } catch (error) {
+      if (context.mounted) {
+        AppToast.error(
+          context,
+          context.l10n.localGallery_saveToSystemGalleryFailed('$error'),
+        );
+      }
+    }
+  }
+
   static Future<bool> toggleFavorite(
     WidgetRef ref,
     GeneratedImage image,
@@ -134,7 +157,7 @@ class GenerationSaveService {
       image,
       context.l10n,
     );
-    final added = await gallery.toggleFavorite(linked.path);
+    final added = await gallery.changeFavorite(linked.path);
     if (context.mounted) {
       AppToast.success(
         context,

@@ -266,7 +266,7 @@ void main() {
     });
   });
 
-  testWidgets('Android 同步到系统相册开关默认开启，关闭后写入设置', (tester) async {
+  testWidgets('Android 自动保存到 App 默认关闭，打开后只写应用入库偏好', (tester) async {
     PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
       TargetPlatform.android,
     );
@@ -274,16 +274,18 @@ void main() {
     await tester.pumpWidget(_buildSubject(storage));
     await tester.pump();
 
-    final syncSwitch = find.widgetWithText(SwitchListTile, '同步到系统相册');
+    expect(find.text('同步到系统相册'), findsNothing);
+    final syncSwitch = find.widgetWithText(SwitchListTile, '自动保存到 App');
     expect(syncSwitch, findsOneWidget);
-    expect(tester.widget<SwitchListTile>(syncSwitch).value, isTrue);
+    expect(tester.widget<SwitchListTile>(syncSwitch).value, isFalse);
 
     await tester.ensureVisible(syncSwitch);
     await tester.tap(syncSwitch);
     await tester.pump();
 
-    expect(tester.widget<SwitchListTile>(syncSwitch).value, isFalse);
-    expect(storage.values[StorageKeys.syncImagesToSystemGallery], isFalse);
+    expect(tester.widget<SwitchListTile>(syncSwitch).value, isTrue);
+    expect(storage.values[StorageKeys.autoSaveImages], isTrue);
+    expect(storage.values[StorageKeys.syncImagesToSystemGallery], isNull);
   });
 
   testWidgets('桌面端不显示同步到系统相册开关', (tester) async {
@@ -598,7 +600,8 @@ void main() {
     testWidgets('点击图片保存位置通过共享目录选择器保存路径并更新显示', (tester) async {
       await tester.binding.setSurfaceSize(const Size(1000, 2400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      final pickedSavePath = '${tempDir.path}${Platform.pathSeparator}custom_images';
+      final pickedSavePath =
+          '${tempDir.path}${Platform.pathSeparator}custom_images';
       final filePicker = _RecordingFilePicker(directory: pickedSavePath);
       useFakeFilePicker(filePicker);
 
@@ -618,12 +621,11 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
-    testWidgets('图片保存位置未完成前连续点击只触发一次选择，完成后可再次点击', (
-      tester,
-    ) async {
+    testWidgets('图片保存位置未完成前连续点击只触发一次选择，完成后可再次点击', (tester) async {
       await tester.binding.setSurfaceSize(const Size(1000, 2400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      final pickedSavePath = '${tempDir.path}${Platform.pathSeparator}custom_images_once';
+      final pickedSavePath =
+          '${tempDir.path}${Platform.pathSeparator}custom_images_once';
       final completers = <Completer<String?>>[];
       final filePicker = _RecordingFilePicker(
         onGetDirectoryPath: () {
@@ -915,7 +917,9 @@ class _CountingOnnxModelService extends LocalOnnxModelService {
   }
 
   @override
-  Future<int> importTaggerSelections(List<LocalOnnxImportSource> sources) async {
+  Future<int> importTaggerSelections(
+    List<LocalOnnxImportSource> sources,
+  ) async {
     imports++;
     return sources.length;
   }

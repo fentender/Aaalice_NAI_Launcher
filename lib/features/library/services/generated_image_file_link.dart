@@ -6,6 +6,7 @@ import '../../settings/providers/image_save_settings_provider.dart';
 import '../data/repositories/gallery_folder_repository.dart';
 import '../providers/local_gallery_provider.dart';
 import 'generation_result_saver.dart';
+import 'generation_history_storage_service.dart';
 
 /// 生成图的落盘服务及同一张图在图库中的文件关联。
 ///
@@ -28,11 +29,17 @@ class GeneratedImageFileLink {
   static GenerationResultSaver saverFor(WidgetRef ref) {
     final generation = ref.read(imageGenerationNotifierProvider.notifier);
     final gallery = ref.read(localGalleryNotifierProvider.notifier);
+    final creations = ref
+        .read(generationHistoryStorageServiceProvider)
+        .creations;
     return GenerationResultSaver(
       resolveGalleryRootPath: GalleryFolderRepository.instance.getRootPath,
       naming: ref.read(imageSaveSettingsNotifierProvider).naming,
       systemGallery: ref.read(systemGalleryPublisherProvider),
-      recordSavedPath: generation.updateImageFilePath,
+      recordSavedPath: (id, path) async {
+        generation.updateImageFilePath(id, path);
+        await creations.linkGalleryFile(id, path);
+      },
       addGalleryImages: gallery.addNewlySavedImages,
     );
   }
@@ -43,7 +50,16 @@ class GeneratedImageFileLink {
   ) => GenerationResultSaveRequest.fromImage(latest(ref, image));
 
   /// 结果卡片构建后，自动保存可能已为同一个结果补记路径。
-  static GeneratedImage latest(WidgetRef ref, GeneratedImage image) =>
-      ref.read(imageGenerationNotifierProvider).findImageById(image.id) ??
-      image;
+  static GeneratedImage latest(WidgetRef ref, GeneratedImage image) {
+    final latest =
+        ref.read(imageGenerationNotifierProvider).findImageById(image.id) ??
+        image;
+    final linked = ref
+        .read(generationHistoryStorageServiceProvider)
+        .creations
+        .linkedPath(image.id);
+    return linked == null || latest.filePath != null
+        ? latest
+        : latest.copyWithFilePath(linked);
+  }
 }

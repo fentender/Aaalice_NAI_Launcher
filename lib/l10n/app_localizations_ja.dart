@@ -940,13 +940,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get creation_saveImage => '保存';
 
   @override
+  String get creation_saveToApp => 'アプリ内にのみ保存';
+
+  @override
   String get creation_customSize => 'サイズ指定';
 
   @override
   String get creation_precision => '微調整';
 
   @override
-  String get creation_autoSave => 'ライブラリに自動保存';
+  String get creation_autoSave => 'アプリ内に自動保存';
 
   @override
   String get creation_batchOverview => '一覧';
@@ -1724,11 +1727,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_autoSaveSubtitle => '生成後に画像を自動的に保存します';
 
   @override
-  String get settings_syncToSystemGallery => 'システムギャラリーに同期';
-
-  @override
-  String get settings_syncToSystemGallerySubtitle =>
-      'オフにすると画像はアプリ内ギャラリーにのみ保存され、システムギャラリーには表示されません。同期済みの画像には影響しません。';
+  String get settings_saveToAppSubtitle =>
+      '生成画像はアプリ内にのみ自動保存します。端末に書き出すにはシステムギャラリーへの保存ボタンを押してください。';
 
   @override
   String get settings_saveNaming => 'フォルダーとファイル名';

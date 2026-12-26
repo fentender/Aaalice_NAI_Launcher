@@ -10,6 +10,7 @@ mixin _LoraShowroom on ConsumerState<_Showroom> {
   _Group loraGroup = _Group.all;
 
   SharedPreferences? get prefs;
+  ShowroomPosition get _loras;
   Future<void> openLoraModel(String id);
 
   @override
@@ -56,6 +57,7 @@ mixin _LoraShowroom on ConsumerState<_Showroom> {
           ? null
           : _loraPreferences(computer, loraGroup),
     );
+    _loras.bind([for (final resource in resources) resource.id]);
     return [
       SliverToBoxAdapter(
         child: Padding(
@@ -120,6 +122,7 @@ mixin _LoraShowroom on ConsumerState<_Showroom> {
             builder: (context, constraints) {
               final text = MediaQuery.textScalerOf(context).scale(14);
               return SliverGrid.builder(
+                key: _loras.listKey,
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   crossAxisSpacing: 10,

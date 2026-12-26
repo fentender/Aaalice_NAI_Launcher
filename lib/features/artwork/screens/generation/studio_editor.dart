@@ -1395,14 +1395,23 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
       items: [
         PopupMenuItem(value: record, child: Text(l.studio_record)),
         if (target.image.canUseAsGenerationInput) ...[
-          PopupMenuItem(
-            enabled: !favoriting,
-            value: _toggleFavorite,
-            child: Text(
-              favorite == true ? l.common_unfavorite : l.studio_favorite,
+          if (PlatformCapabilities.current.supportsSystemGalleryExport)
+            PopupMenuItem(
+              value: () => GenerationSaveService.saveImages(context, ref, [
+                target.image,
+              ]),
+              child: Text(l.creation_saveToApp),
+            )
+          else
+            PopupMenuItem(
+              enabled: !favoriting,
+              value: _toggleFavorite,
+              child: Text(
+                favorite == true ? l.common_unfavorite : l.studio_favorite,
+              ),
             ),
-          ),
-          PopupMenuItem(value: _upscale, child: Text(l.image_upscale)),
+          if (_agentMode)
+            PopupMenuItem(value: _upscale, child: Text(l.image_upscale)),
         ],
       ],
     );
@@ -1447,14 +1456,19 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
                     key: ValueKey(work.image.id),
                     onStep: step,
                     actions:
-                        !_agentMode ||
+                        (!_agentMode &&
+                                !PlatformCapabilities
+                                    .current
+                                    .supportsSystemGalleryExport) ||
                             MediaQuery.viewInsetsOf(context).bottom > 0 ||
                             switching
                         ? null
                         : CanvasImageButtons(
                             image: work.image,
                             overlay: true,
-                            onEdit: _closeArtworkChat,
+                            onEdit: _agentMode
+                                ? _closeArtworkChat
+                                : () => expandEditor(true),
                             onMore: _openImageMenu,
                           ),
                     child: viewport,
@@ -1542,15 +1556,17 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
               () => action(_EditAction.mask),
             ),
             actionButton(Icons.fullscreen, l.image_upscale, _upscale),
-            IconButton(
-              tooltip: favorite == true
-                  ? l.common_unfavorite
-                  : l.studio_favorite,
-              onPressed: favoriting || switching ? null : _toggleFavorite,
-              icon: Icon(
-                favorite == true ? Icons.favorite : Icons.favorite_border,
+            if (!_useCanvasModes ||
+                !PlatformCapabilities.current.supportsSystemGalleryExport)
+              IconButton(
+                tooltip: favorite == true
+                    ? l.common_unfavorite
+                    : l.studio_favorite,
+                onPressed: favoriting || switching ? null : _toggleFavorite,
+                icon: Icon(
+                  favorite == true ? Icons.favorite : Icons.favorite_border,
+                ),
               ),
-            ),
           ],
         ),
       ),

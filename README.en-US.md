@@ -94,7 +94,9 @@ NAI Launcher is built for people who use NovelAI regularly. Generation, editing,
 - Dragging a selected card includes the entire selected set: actual images for image cards and portable resource files for Vibes, Bundles, and Precise References. In-app targets include compatible generation references, Agent, categories, and albums; single-item targets reject multiple items.
 - Local images can go directly to generation, Agent Chat, or Krita without repeated exports and file picking.
 - Choose how the gallery stores images in Settings → Data & Storage → Folders & File Names: subfolders by date, by month, by year then month, or none; file names as time + seed, date and time + seed, or prompt + seed, or a custom template using the same syntax as the NovelAI website (for example `{prompt} s-{seed}` or `{model}/{date}`), with a live preview of the full path. By default images still go into date folders and are named by time and seed; changes only apply to images saved afterwards, and existing files are not renamed or moved.
-- On Android, saved images are copied to the photo gallery by default. Turn off "Sync to photo gallery" in Settings → Data & Storage to keep generated and saved images in the app gallery only; you can still save individual images to the photo gallery when needed.
+- On Android, tap the heart to save an image to your in-app favorites. Removing a favorite keeps the image. Use More → Save to app only to save without favoriting. Only the photo gallery button exports a copy to your phone. Existing exports are unaffected.
+- Auto-save to app is off by default. Turn it on in the generation screen’s More menu or Settings → Data & Storage to save generated images to the app library, not your phone’s photo gallery. Export images you want to keep before uninstalling.
+- The showroom remembers separate scroll positions, searches and filters for models and LoRAs, and restores the previous sort order and layout when reopened.
 
 ### 🔎 Online galleries and inspiration
 
@@ -106,7 +108,7 @@ NAI Launcher is built for people who use NovelAI regularly. Generation, editing,
 
 ### 🤖 Agent Chat
 
-- On mobile, switch between Manual and Agent at the top of the generation or artwork draft screen. Agent mode replaces only the manual controls below the image with a chat panel. Drag the divider to resize it. You can still switch image models at the top, swipe between images, or add the current image to favorites from its More menu. Both screens share the conversation. Sending or retrying a message targets the current canvas or artwork version.
+- On mobile, switch between Manual and Agent at the top of the generation or artwork draft screen. Agent mode replaces only the manual controls below the image with a chat panel. Drag the divider to resize it. You can still switch image models at the top, swipe between images, or use the buttons beside the image to favorite or export it. Both screens share the conversation. Sending or retrying a message targets the current canvas or artwork version.
 
 - From a desktop sidebar or mobile drawer, the agent can search tags, organize Prompts, inspect generation history, use libraries, and prepare generation tasks.
 - Images, Vibes, and Precise References can be added directly as context. Images can also be pasted into the input with Ctrl/Cmd+V or dragged onto the panel from a file manager or browser, and Android keyboards can insert them. The agent can also prepare masks, expanded canvases, and inpaint drafts, or upscale and enhance images directly.

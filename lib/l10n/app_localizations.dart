@@ -1901,6 +1901,12 @@ abstract class AppLocalizations {
   /// **'Save'**
   String get creation_saveImage;
 
+  /// No description provided for @creation_saveToApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to app only'**
+  String get creation_saveToApp;
+
   /// No description provided for @creation_customSize.
   ///
   /// In en, this message translates to:
@@ -1916,7 +1922,7 @@ abstract class AppLocalizations {
   /// No description provided for @creation_autoSave.
   ///
   /// In en, this message translates to:
-  /// **'Auto-save to library'**
+  /// **'Auto-save to app'**
   String get creation_autoSave;
 
   /// No description provided for @creation_batchOverview.
@@ -3407,17 +3413,11 @@ abstract class AppLocalizations {
   /// **'Automatically save images after generation'**
   String get settings_autoSaveSubtitle;
 
-  /// No description provided for @settings_syncToSystemGallery.
+  /// No description provided for @settings_saveToAppSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Sync to photo gallery'**
-  String get settings_syncToSystemGallery;
-
-  /// No description provided for @settings_syncToSystemGallerySubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'When off, images are saved only to the app gallery and won\'t appear in your photo gallery. Images already synced are not affected.'**
-  String get settings_syncToSystemGallerySubtitle;
+  /// **'Save generated images in the app library only. Use the photo gallery button to export a copy to your phone.'**
+  String get settings_saveToAppSubtitle;
 
   /// No description provided for @settings_saveNaming.
   ///

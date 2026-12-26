@@ -210,7 +210,6 @@ const portableSettingKeys = <String>{
   StorageKeys.defaultHeight,
   StorageKeys.selectedResolutionPresetId,
   StorageKeys.autoSaveImages,
-  StorageKeys.syncImagesToSystemGallery,
   StorageKeys.imageSaveFolderTemplate,
   StorageKeys.imageSaveFileNameTemplate,
   StorageKeys.imageStraightAlpha,

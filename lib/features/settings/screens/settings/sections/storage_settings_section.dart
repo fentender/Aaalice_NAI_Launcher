@@ -266,8 +266,16 @@ class _StorageSettingsSectionState
               // 自动保存开关
               SwitchListTile(
                 secondary: const Icon(Icons.save_outlined),
-                title: Text(context.l10n.settings_autoSave),
-                subtitle: Text(context.l10n.settings_autoSaveSubtitle),
+                title: Text(
+                  PlatformCapabilities.current.supportsSystemGalleryExport
+                      ? context.l10n.creation_autoSave
+                      : context.l10n.settings_autoSave,
+                ),
+                subtitle: Text(
+                  PlatformCapabilities.current.supportsSystemGalleryExport
+                      ? context.l10n.settings_saveToAppSubtitle
+                      : context.l10n.settings_autoSaveSubtitle,
+                ),
                 value: saveSettings.autoSave,
                 onChanged: (value) async {
                   await ref
@@ -275,20 +283,6 @@ class _StorageSettingsSectionState
                       .setAutoSave(value);
                 },
               ),
-              if (PlatformCapabilities.current.supportsSystemGalleryExport)
-                SwitchListTile(
-                  secondary: const Icon(Icons.photo_library_outlined),
-                  title: Text(context.l10n.settings_syncToSystemGallery),
-                  subtitle: Text(
-                    context.l10n.settings_syncToSystemGallerySubtitle,
-                  ),
-                  value: saveSettings.syncToSystemGallery,
-                  onChanged: (value) async {
-                    await ref
-                        .read(imageSaveSettingsNotifierProvider.notifier)
-                        .setSyncToSystemGallery(value);
-                  },
-                ),
             ],
           ),
         ),

@@ -217,6 +217,29 @@ class CreationStore extends ChangeNotifier {
         (throw const FormatException('无法读取创作图片'));
   }
 
+  // 图库关联不属于提示词编辑，不切换当前版本，也不推进草稿修订号。
+  final _linkedPaths = <String, String>{};
+  String? linkedPath(String id) => _linkedPaths[id];
+
+  Future<void> linkGalleryFile(String id, String path) async {
+    final project = find(id);
+    if (project == null) return;
+    await _run(() async {
+      if (find(id)?.token != project.token) return;
+      final key = '$_image$id';
+      final pending = _unsavedResults[project.id];
+      final record = pending?[key] ?? await _box.read(key);
+      if (record is! Map || record['filePath'] == path) return;
+      final updated = {...record, 'filePath': path};
+      if (pending != null && pending.containsKey(key)) {
+        pending[key] = updated;
+      } else {
+        await _box.putAll({key: updated});
+      }
+      _linkedPaths[id] = path;
+    });
+  }
+
   Future<CreationProgress?> progress(String id) => _run(() async {
     final raw = await _box.read('$_progress$id');
     return raw == null ? null : CreationProgress.read(raw as Map);
@@ -460,6 +483,7 @@ class CreationStore extends ChangeNotifier {
       ..modified = DateTime.now()
       ..edit = CreationEdit.restored;
     await _commit(entry, {'$_image$version': null, '$_progress$version': null});
+    _linkedPaths.remove(version);
     return entry;
   });
 
@@ -474,6 +498,7 @@ class CreationStore extends ChangeNotifier {
     ]);
     _unsavedResults.remove(id);
     _projects.remove(id);
+    _linkedPaths.removeWhere((key, _) => entry.parents.containsKey(key));
     notifyListeners();
   });
 

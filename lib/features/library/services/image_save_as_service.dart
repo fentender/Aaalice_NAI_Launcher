@@ -8,6 +8,7 @@ import '../../../core/save_naming/image_save_naming.dart';
 import '../save_naming/save_name_context.dart';
 import '../utils/image_save_utils.dart';
 import '../../../core/services/file_export_service.dart';
+import '../../../mobile/core/services/android_media_store_service.dart';
 
 /// An image to export. A copy already saved to the gallery is exported as the
 /// file itself; the bytes are only loaded when that file is unavailable.
@@ -62,6 +63,26 @@ class ImageSaveAsService {
 
   static const String mimeType = 'image/png';
   static const List<String> _allowedExtensions = ['png'];
+
+  /// 主动导出不经过应用图库入库流程，也不改变图片的收藏状态。
+  static Future<void> exportToSystemGallery(
+    ImageSaveAsSource source, {
+    required ImageSaveNaming naming,
+  }) async {
+    final path = await _existingFilePath(source);
+    if (path != null) {
+      await AndroidMediaStoreService.saveImageFromPath(
+        sourcePath: path,
+        fileName: p.basename(path),
+      );
+      return;
+    }
+    final prepared = await _prepareBytes(source, naming: naming);
+    await AndroidMediaStoreService.saveImage(
+      bytes: prepared.bytes,
+      fileName: prepared.fileName,
+    );
+  }
 
   /// Returns the saved location, or null when the user cancels the dialog.
   static Future<String?> saveOne(
