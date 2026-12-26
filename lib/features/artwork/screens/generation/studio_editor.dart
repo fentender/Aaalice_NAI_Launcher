@@ -1653,6 +1653,7 @@ class _StudioEditorState extends ConsumerState<StudioEditor> {
 
   Widget artworkCanvas(ColorScheme colors, bool keyboard) => StudioCanvasModes(
     agent: _agentMode,
+    onExitAgent: _closeArtworkChat,
     keyboard: keyboard,
     artwork: (imageId: work.image.id, prepare: _prepareArtworkChat),
     artworkStatus: _agentMode && candidates?.current() == true

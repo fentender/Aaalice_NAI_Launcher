@@ -27,6 +27,9 @@ import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_noti
 import 'package:nai_launcher/features/artwork/screens/generation/studio_editor.dart';
 import 'package:nai_launcher/features/creation/agent_chat/services/creation_command.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/agent_resource_resolver.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_tool_registry_builder.dart';
+import 'package:nai_launcher/features/agent/agent_chat/services/agent_user_question_controller.dart';
+import 'package:nai_launcher/features/prompt/data/models/prompt_assistant/prompt_assistant_models.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_image_read_contract.dart';
 import 'package:nai_launcher/features/agent/agent_chat/services/generation_workspace_path_resolver.dart';
 import 'package:nai_launcher/features/generation/agent_chat/services/local_generation_toolbox.dart';
@@ -552,6 +555,149 @@ void main() {
     expect(() => splitImageCount(3, {2}.contains), throwsFormatException);
     expect(() => splitImageCount(51, (_) => true), throwsFormatException);
   });
+
+  for (final (mode, variant, denied) in [
+    (AgentPermissionMode.askBeforeSensitiveActions, 'count', false),
+    (AgentPermissionMode.askBeforeSensitiveActions, 'plans', false),
+    (AgentPermissionMode.autopilot, 'defer', false),
+    (AgentPermissionMode.safe, 'count', true),
+    (AgentPermissionMode.askBeforeSensitiveActions, 'readOnly', true),
+    (AgentPermissionMode.autopilot, 'confirmQueue', true),
+    (AgentPermissionMode.askBeforeSensitiveActions, 'artwork', true),
+  ]) {
+    testWidgets('画板统一裁决 $mode $variant', (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          ...memoryQueueStorageOverrides(),
+          notificationSettingsNotifierProvider.overrideWith(
+            DisabledNotificationSettingsNotifier.new,
+          ),
+          replicationQueueBlobStoreProvider.overrideWithValue(
+            memoryQueueBlobStore(),
+          ),
+          localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+          localGenerationProvider.overrideWith(_BatchComputer.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      final pc = container.read(localGenerationProvider) as _BatchComputer;
+      await tester.runAsync(() async {
+        await _connectSharedCanvas(pc);
+        await pc.canvas.selectCanvas('illustrious');
+      });
+      late WidgetRef scope;
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: Consumer(
+            builder: (_, ref, _) {
+              scope = ref;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      await tester.runAsync(() async {
+        if (variant == 'artwork') {
+          container
+              .read(generationParamsNotifierProvider.notifier)
+              .updatePrompt('existing draft');
+        }
+        final command = canvasCommand(
+          scope,
+          '生成',
+          mounted: () => scope.context.mounted,
+          updated: () {},
+        )!;
+        final ref = _makeRef(container);
+        final registry =
+            AgentToolRegistryBuilder(
+              ref: ref,
+              workspaceDir: Directory.current.path,
+              skills: const {},
+              skillDiagnostics: const [],
+              reloadSkills: () async => 0,
+              resourceResolver: AgentResourceResolver(ref),
+              queueRuntime: QueueControlRuntime(),
+              activeSessionId: () => 'canvas-permission',
+              isMounted: () => scope.context.mounted,
+              messages: () => const [],
+              questionController: AgentUserQuestionController(
+                onChanged: (_) {},
+              ),
+            ).build(
+              creation: command,
+              permissionMode: mode,
+              artwork: variant == 'artwork',
+              domainOverrides: {
+                if (variant == 'readOnly')
+                  AgentPermissionDomain.generationQueue:
+                      AgentAccessMode.readOnly,
+                if (variant == 'confirmQueue')
+                  AgentPermissionDomain.generationQueue:
+                      AgentAccessMode.askBeforeWrite,
+              },
+            );
+        final tools = {
+          for (final tool in registry.dispatchTools) tool.name: tool,
+        };
+        var approvals = 0;
+        Future<bool> call(
+          String name,
+          String id,
+          Map<String, dynamic> args,
+        ) async {
+          final result = await executeApprovedAgentTool(
+            tools[name]!,
+            id,
+            args,
+            registry: registry,
+            approve: false,
+            onApproval: (_) => approvals++,
+          );
+          return result.isError;
+        }
+
+        expect(
+          await call('set_creation_prompt', 'edit', {'positive': 'base'}),
+          mode == AgentPermissionMode.safe || variant == 'artwork',
+        );
+        final args = variant == 'plans'
+            ? {
+                'plans': [
+                  {'positive': 'A', 'count': 2},
+                  {'positive': 'B', 'count': 2},
+                ],
+              }
+            : {'count': 4, if (variant == 'defer') 'defer': true};
+        expect(await call('submit_generation_target', 'submit', args), denied);
+        expect(approvals, switch (variant) {
+          'artwork' => 2,
+          'confirmQueue' => 1,
+          _ => 0,
+        });
+        if (!denied && variant != 'defer') {
+          await pc.settled.future.timeout(const Duration(seconds: 3));
+          expect(
+            pc.received.map((input) => input['text_1']),
+            variant == 'plans' ? ['A', 'A', 'B', 'B'] : List.filled(4, 'base'),
+          );
+        } else {
+          expect(pc.received, isEmpty);
+          expect(
+            container.read(replicationQueueNotifierProvider).count,
+            denied ? 0 : 4,
+          );
+        }
+        if (!denied) {
+          expect(
+            await call('submit_generation_target', 'repeat', args),
+            isTrue,
+          );
+        }
+      });
+    });
+  }
 
   for (final action in ['追加', '暂停', '取消当前', '取消剩余', '仅保存', '编辑待执行']) {
     test('手动生成两张，执行时编辑并用智能体$action', () async {

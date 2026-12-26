@@ -18,7 +18,6 @@ import 'agent_chat_composer_binding.dart';
 import 'agent_chat_header.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
-import '../../../generation/screens/generation/widgets/computer_progress.dart';
 import '../../../generation/screens/generation/widgets/local_generation_panel.dart';
 import 'workspace_assistant.dart';
 import 'agent_chat_messages.dart';
@@ -30,7 +29,6 @@ import 'agent_resource_drop_region.dart';
 import 'agent_chat_status.dart';
 import 'agent_chat_question_card.dart';
 import 'creation_status.dart';
-import 'agent_chat_canvas_change_actions.dart';
 import 'agent_chat_tool_resource_preview.dart';
 
 final _agentChatViewportStoreProvider = Provider<AgentChatViewportStore>(
@@ -214,10 +212,10 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
     _composerBinding.sync(state);
     _coordinator.currentCanvasReference = currentCanvasReference;
     final session = state.activeSessionId;
-    final feedback = canvas && usesGenerationImage
+    final candidates = canvas && usesGenerationImage
         ? ref.watch(
             canvasAssistantRepliesProvider.select(
-              (replies) => replies[session],
+              (replies) => replies[session]?.candidates,
             ),
           )
         : null;
@@ -261,12 +259,8 @@ class _AgentChatPanelState extends ConsumerState<AgentChatPanel> {
                   controller: _controller,
                   canvasStatus: artwork != null
                       ? widget.artworkStatus
-                      : canvas
-                      ? _CanvasActivity(
-                          feedback: feedback,
-                          sessionId: session,
-                          controlsLocked: viewData.controlsLocked,
-                        )
+                      : candidates != null && candidates.current()
+                      ? candidates
                       : null,
                   backgroundColor:
                       widget.backgroundColor ??
@@ -343,49 +337,6 @@ class _EmbeddedAgentChatLayout extends StatelessWidget {
         ),
     ],
   );
-}
-
-class _CanvasActivity extends ConsumerWidget {
-  const _CanvasActivity({
-    required this.feedback,
-    required this.sessionId,
-    required this.controlsLocked,
-  });
-
-  final CanvasAssistantFeedback? feedback;
-  final String sessionId;
-  final bool controlsLocked;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final pc = ref.watch(localGenerationProvider);
-    final progress = ref.watch(
-      imageGenerationNotifierProvider.select(
-        (state) => state.isGenerating ? state.progress : null,
-      ),
-    );
-    final choices = feedback?.reply?.candidates;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (pc.busy || pc.hasJob || pc.trackingAgent)
-          const LocalCanvasTaskStatus()
-        else ...[
-          const AgentComputerProgress(),
-          if (progress != null)
-            LinearProgressIndicator(value: progress > 0 ? progress : null),
-        ],
-        if (choices != null && choices.current()) choices,
-        if (feedback?.change case final change?)
-          AgentChatCanvasChangeActions(
-            key: ObjectKey(change),
-            sessionId: sessionId,
-            change: change,
-            controlsLocked: controlsLocked,
-          ),
-      ],
-    );
-  }
 }
 
 class _MobileAgentChatLayout extends StatelessWidget {
@@ -543,7 +494,10 @@ class _AgentChatStatusViewport extends StatelessWidget {
           AgentChatStatus(
             viewData: viewData,
             commands: commands,
-            showComputerProgress: canvasStatus == null,
+            showComputerProgress:
+                canvasStatus == null &&
+                !(viewData.generationCanvas &&
+                    viewData.target == newImageTarget),
           ),
           ?canvasStatus,
         ],

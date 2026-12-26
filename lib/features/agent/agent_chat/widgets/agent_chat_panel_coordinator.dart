@@ -251,7 +251,6 @@ class AgentChatPanelCoordinator {
                       state.pendingResources,
                     )),
         onAccepted: accept,
-        onChanged: (change) => replies.setChange(session, change),
       );
       if (handled || !current()) return;
     }

@@ -101,6 +101,12 @@ abstract class AppLocalizations {
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
   ];
 
+  /// No description provided for @canvas_switchMode.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} mode. Switch to {destination}.'**
+  String canvas_switchMode(String current, String destination);
+
   /// No description provided for @registry_title.
   ///
   /// In en, this message translates to:
@@ -26377,29 +26383,11 @@ abstract class AppLocalizations {
   /// **'What would you like to draw or change?'**
   String get canvasAssistant_hint;
 
-  /// No description provided for @canvasAssistant_showChanges.
-  ///
-  /// In en, this message translates to:
-  /// **'View changes'**
-  String get canvasAssistant_showChanges;
-
-  /// No description provided for @canvasAssistant_undo.
-  ///
-  /// In en, this message translates to:
-  /// **'Undo'**
-  String get canvasAssistant_undo;
-
   /// No description provided for @canvasAssistant_openConversation.
   ///
   /// In en, this message translates to:
   /// **'Open conversation'**
   String get canvasAssistant_openConversation;
-
-  /// No description provided for @canvasAssistant_undoConflict.
-  ///
-  /// In en, this message translates to:
-  /// **'The canvas has changed, so this edit can’t be undone.'**
-  String get canvasAssistant_undoConflict;
 
   /// No description provided for @resourceShowroom_title.
   ///

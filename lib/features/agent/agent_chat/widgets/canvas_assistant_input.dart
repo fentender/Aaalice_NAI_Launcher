@@ -14,14 +14,12 @@ import '../../../../design_system/theme/theme_extension.dart';
 import '../../../../shared/utils/localization_extension.dart';
 import '../../../../shared/utils/clipboard_image.dart';
 import '../../../artwork/screens/generation/normal_image_picker.dart';
-import '../../../creation/application/canvas_model_operations.dart';
 import '../../../library/widgets/image_picker_card/image_picker_result.dart';
 import '../../agent/agent_types.dart';
 import '../../agent/resources/agent_chat_resource_reference_codec.dart';
 import '../providers/agent_chat_notifier.dart';
 import '../providers/agent_chat_composer_images.dart';
 import '../services/agent_chat_inline_image_policy.dart';
-import 'agent_chat_canvas_change_actions.dart';
 import 'agent_chat_composer_binding.dart';
 import 'agent_chat_composer_image_input.dart';
 import 'agent_chat_panel_controller.dart';
@@ -429,21 +427,17 @@ class _CanvasAssistantInputState extends ConsumerState<CanvasAssistantInput> {
 
   Widget _feedback(
     AgentChatState state,
-    CanvasAssistantFeedback? feedback, {
+    CanvasReply? reply, {
     required bool running,
   }) {
     final l10n = context.l10n;
     final needsInput =
         state.approvalRequest != null || state.questionRequest != null;
     final answer = state.messages.lastOrNull;
-    final change = feedback?.change;
-    final reply = feedback?.reply;
     final message = needsInput
         ? l10n.agentChat_phaseAwaitingApproval
         : state.error.isNotEmpty
         ? state.error
-        : change != null
-        ? l10n.creation_updated
         : reply?.message ??
               (answer is AssistantMessage ? answer.text.trim() : '');
     if (message.isEmpty && !running) return const SizedBox.shrink();
@@ -458,43 +452,15 @@ class _CanvasAssistantInputState extends ConsumerState<CanvasAssistantInput> {
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.bodySmall,
           ),
-          if (change != null || needsInput)
-            _feedbackActions(
-              change,
-              sessionId: state.activeSessionId,
-              needsInput: needsInput,
-              running: running,
+          if (needsInput)
+            ThemedButton(
+              compact: true,
+              style: ThemedButtonStyle.text,
+              onPressed: _open,
+              label: Text(l10n.common_confirm),
             ),
         ],
       ),
-    );
-  }
-
-  Widget _feedbackActions(
-    CanvasCreationChange? change, {
-    required String sessionId,
-    required bool needsInput,
-    required bool running,
-  }) {
-    final l10n = context.l10n;
-    final open = ThemedButton(
-      compact: true,
-      style: ThemedButtonStyle.text,
-      onPressed: _open,
-      label: Text(
-        needsInput
-            ? l10n.common_confirm
-            : l10n.canvasAssistant_openConversation,
-      ),
-    );
-    if (change == null) return open;
-
-    return AgentChatCanvasChangeActions(
-      key: ObjectKey(change),
-      sessionId: sessionId,
-      change: change,
-      controlsLocked: running,
-      openConversation: open,
     );
   }
 }

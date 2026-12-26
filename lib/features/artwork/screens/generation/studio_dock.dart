@@ -7,7 +7,6 @@ import '../../../generation/providers/generation/generation_view_state_provider.
 import '../../../generation/presentation/generation_lora_sample_action.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
 import '../../../generation/screens/generation/widgets/creation_controls.dart';
-import '../../../generation/screens/generation/widgets/computer_progress.dart';
 import '../../../generation/screens/generation/widgets/local_generation_panel.dart';
 import '../../../library/widgets/image_card/image_card_action.dart';
 import '../../../library/widgets/image_card/image_card_context_menu.dart';
@@ -30,7 +29,6 @@ import '../../../library/services/generated_image_file_link.dart';
 import '../../../library/providers/local_gallery_provider.dart';
 import '../../../../infrastructure/platform/platform_capabilities.dart';
 import 'creation_home.dart';
-import 'studio_canvas_task_status.dart';
 import 'studio_inpaint.dart';
 import '../../../generation/screens/generation/mobile_generation_view_data.dart';
 
@@ -42,7 +40,6 @@ class StudioDock extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pc = ref.watch(localGenerationProvider);
-    final executing = data.isExecuting(pc);
     final controlsLocked = (pc.hasJob && !pc.busy) || pc.restoringConnection;
     return Material(
       key: const ValueKey('studio-composer'),
@@ -61,15 +58,8 @@ class StudioDock extends ConsumerWidget {
             const SizedBox(height: 8),
             CanvasParameters.action(
               busy: controlsLocked,
-              action: _CanvasSubmit(controller: controller, data: data),
+              action: _CanvasSubmit(controller: controller),
             ),
-            if (controlsLocked || !pc.needsConnection)
-              CanvasTaskStatus(
-                busy: executing,
-                computer: pc,
-                waitingForConnection: pc.restoringConnection,
-              ),
-            if (pc.trackingAgent) const AgentComputerProgress(),
           ],
         ),
       ),
@@ -78,31 +68,28 @@ class StudioDock extends ConsumerWidget {
 }
 
 class _CanvasSubmit extends ConsumerWidget {
-  const _CanvasSubmit({required this.controller, required this.data});
+  const _CanvasSubmit({required this.controller});
 
   final MobileGenerationController controller;
-  final MobileGenerationViewData data;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pc = ref.watch(localGenerationProvider);
-    if (pc.hasJob && !pc.busy) {
-      return const LocalCanvasRecoveryActions(compact: true);
-    }
     final workflow = ref.watch(imageWorkflowControllerProvider);
     final params = ref.watch(generationParamsNotifierProvider);
     final canCancel = pc.canCancel;
-    final active = data.isExecuting(pc);
     final hasWorkflow =
         pc.connected &&
         pc.canvas.canvasDraft(pc.canvas.canvasOperation(workflow, params)) !=
             null;
-    final canGenerate = !pc.restoringConnection && hasWorkflow;
+    final recoveryPending = pc.hasJob && !pc.busy;
+    final canGenerate =
+        !pc.restoringConnection && !recoveryPending && hasWorkflow;
     return GenerationActionButton(
       key: const ValueKey('studio-generate'),
       onGenerate: canGenerate ? () => controller.generate(context) : null,
       onCancel: canCancel ? pc.cancel : null,
-      busy: (active && !canGenerate) || pc.restoringConnection,
+      busy: false,
       compact: true,
     );
   }

@@ -9,6 +9,11 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String canvas_switchMode(String current, String destination) {
+    return '$current mode. Switch to $destination.';
+  }
+
+  @override
   String get registry_title => 'Computer resources';
 
   @override
@@ -15009,17 +15014,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get canvasAssistant_hint => 'What would you like to draw or change?';
 
   @override
-  String get canvasAssistant_showChanges => 'View changes';
-
-  @override
-  String get canvasAssistant_undo => 'Undo';
-
-  @override
   String get canvasAssistant_openConversation => 'Open conversation';
-
-  @override
-  String get canvasAssistant_undoConflict =>
-      'The canvas has changed, so this edit can’t be undone.';
 
   @override
   String get resourceShowroom_title => 'Resource showroom';

@@ -1,4 +1,11 @@
 {
+  "canvas_switchMode": "現在は{current}モードです。{destination}に切り替えます。",
+  "@canvas_switchMode": {
+    "placeholders": {
+      "current": {"type": "String"},
+      "destination": {"type": "String"}
+    }
+  },
   "registry_title": "PC のリソース",
   "registry_search": "リソース名で検索",
   "registry_architecture": "アーキテクチャ",
@@ -7245,10 +7252,7 @@
   "canvasRandom_undo": "前回の抽選を取り消す",
   "canvasRandom_noDraw": "利用できるタグを抽選できませんでした。",
   "canvasAssistant_hint": "何を描きたいですか？ どう変えたいですか？",
-  "canvasAssistant_showChanges": "変更を確認",
-  "canvasAssistant_undo": "取り消す",
   "canvasAssistant_openConversation": "会話を開く",
-  "canvasAssistant_undoConflict": "キャンバスが変更されたため、この編集を取り消せません。",
   "resourceShowroom_title": "リソース展示室",
   "resourceShowroom_baseModels": "ベースモデル",
   "resourceShowroom_lora": "LoRA",

@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'package:go_router/go_router.dart';
+import 'package:nai_launcher/app/routing/app_branch.dart';
+import 'package:nai_launcher/app/shell/mobile_shell.dart';
 import 'package:nai_launcher/features/prompt/application/studio_library.dart';
 import 'package:nai_launcher/features/agent/agent_chat/providers/agent_chat_notifier.dart';
 import 'package:nai_launcher/infrastructure/platform/platform_capabilities.dart';
@@ -23,6 +26,10 @@ import 'package:nai_launcher/features/generation/providers/generation/local_gene
 import 'package:nai_launcher/features/generation/providers/image_generation_provider.dart';
 import 'package:nai_launcher/features/prompt/providers/prompt_token_counter_provider.dart';
 import 'package:nai_launcher/features/queue/providers/queue_execution_provider.dart';
+import 'package:nai_launcher/features/queue/providers/replication_queue_provider.dart';
+import 'package:nai_launcher/features/queue/storage/replication_queue_blob_store_provider.dart';
+import 'package:nai_launcher/features/queue/widgets/queue/queue_management_page.dart';
+import 'package:nai_launcher/features/settings/providers/update_provider.dart';
 import 'package:nai_launcher/features/settings/providers/shortcuts_provider.dart';
 import 'package:nai_launcher/features/generation/screens/generation/mobile_generation_controller.dart';
 import 'package:nai_launcher/features/generation/screens/generation/mobile_generation_view_data.dart';
@@ -36,6 +43,8 @@ import 'package:nai_launcher/features/prompt/screens/generation/widgets/prompt_i
 
 import '../../../helpers/image_generation_test_environment.dart';
 import '../../../helpers/memory_local_storage.dart';
+import '../../../helpers/memory_queue_blob_store.dart';
+import '../../../helpers/queue_execution_harness.dart';
 
 void main() {
   for (final scale in [1.0, 3.0]) {
@@ -77,7 +86,7 @@ void main() {
           ),
         );
         final footerHeight = tester.getSize(launcher).height + 20;
-        expect(progress, generating ? findsOneWidget : findsNothing);
+        expect(progress, findsNothing);
         for (final spare in [4.0, -4.0]) {
           final height = minimum + footerHeight + spare;
           await tester.binding.setSurfaceSize(Size(360, height));
@@ -96,14 +105,6 @@ void main() {
             expect(
               find.descendant(of: submit, matching: find.text('生成')),
               findsOneWidget,
-            );
-            expect(
-              tester.getTopLeft(progress).dy,
-              greaterThanOrEqualTo(tester.getBottomLeft(submit).dy),
-            );
-            expect(
-              tester.getBottomLeft(progress).dy,
-              lessThanOrEqualTo(tester.getBottomLeft(launcher).dy),
             );
           } else {
             idleRects[spare] = tester.getRect(submit);
@@ -165,6 +166,10 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...memoryQueueStorageOverrides(),
+          replicationQueueBlobStoreProvider.overrideWithValue(
+            memoryQueueBlobStore(),
+          ),
           localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
           shortcutConfigNotifierProvider.overrideWith(_DefaultShortcuts.new),
           agentChatNotifierProvider.overrideWith(_WorkspaceChat.new),
@@ -206,6 +211,10 @@ void main() {
       expect(rectFor(key).center.dy, closeTo(first.center.dy, 1));
     }
     expect(field, findsNothing);
+    expect(
+      find.byKey(const ValueKey('generation-manual-action')),
+      findsNothing,
+    );
     expect(find.byKey(const ValueKey('studio-generate')), findsOneWidget);
     final preview = tester.state(find.byType(ImagePreviewWidget));
     await tester.tap(find.byKey(const ValueKey('generation-assistant-action')));
@@ -249,6 +258,130 @@ void main() {
       if (inset == 0) await tester.showKeyboard(field);
     }
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('320dp 状态点是新图画板唯一任务入口，详情关闭后保留当前模式', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 712);
+    addTearDown(tester.view.reset);
+    PlatformCapabilities.debugOverride = PlatformCapabilities.forPlatform(
+      TargetPlatform.android,
+    );
+    addTearDown(() => PlatformCapabilities.debugOverride = null);
+    final router = GoRouter(
+      initialLocation: '/generation',
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (_, _, shell) => MobileShell(
+            navigationShell: shell,
+            branchHasNestedRoute: false,
+            content: shell,
+          ),
+          branches: [
+            for (final branch in AppBranch.values)
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/${branch.name}',
+                    builder: (_, _) => branch == AppBranch.generation
+                        ? const GenerationScreen()
+                        : const SizedBox(),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    final execution = _IdleQueue();
+    final container = ProviderContainer(
+      overrides: [
+        ...memoryQueueStorageOverrides(),
+        replicationQueueBlobStoreProvider.overrideWithValue(
+          memoryQueueBlobStore(),
+        ),
+        localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+        shortcutConfigNotifierProvider.overrideWith(_DefaultShortcuts.new),
+        agentChatNotifierProvider.overrideWith(_WorkspaceChat.new),
+        imageGenerationNotifierProvider.overrideWith(_IdleGeneration.new),
+        queueExecutionNotifierProvider.overrideWith(() => execution),
+        updateStateProvider.overrideWith(_IdleUpdateState.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          routerConfig: router,
+          locale: const Locale('zh'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          builder: (_, child) => InteractionPolicyScope(
+            initialPolicy: InteractionPolicy.touchFirst,
+            child: child!,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final dot = find.byKey(const ValueKey('generation-task-status-dot'));
+    final queue = container.read(replicationQueueNotifierProvider.notifier);
+    final task = computerQueueTask(prompt: 'A');
+    final footer = find.byKey(const ValueKey('generation-progress'));
+    expect(dot, findsNothing);
+    await queue.add(task);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('生成任务 · 等待中'), findsOneWidget);
+    expect(footer, findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('generation-assistant-action')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('agent-chat-input')), findsOneWidget);
+    for (final (status, notice, label) in [
+      (QueueExecutionStatus.running, null, '执行中'),
+      (QueueExecutionStatus.paused, null, '已暂停'),
+      (QueueExecutionStatus.paused, QueueStopNotice.storageWriteFailed, '失败'),
+    ]) {
+      execution.show(QueueExecutionState(status: status, stopNotice: notice));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('生成任务 · $label'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(footer, findsNothing);
+    }
+    await tester.tap(dot);
+    await tester.pumpAndSettle();
+    final details = find.byType(QueueManagementPage);
+    expect(details.hitTestable(), findsOneWidget);
+    await tester.tap(
+      find.descendant(of: find.byType(AppBar), matching: find.byTooltip('关闭')),
+    );
+    await tester.pumpAndSettle();
+    expect(details.hitTestable(), findsNothing);
+    expect(find.byKey(const ValueKey('agent-chat-input')), findsOneWidget);
+    await tester.tap(dot);
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(details.hitTestable(), findsNothing);
+    expect(find.byKey(const ValueKey('agent-chat-input')), findsOneWidget);
+    expect(
+      container.read(replicationQueueNotifierProvider).tasks.single.id,
+      task.id,
+    );
+    router.go('/localGallery');
+    await tester.pumpAndSettle();
+    expect(footer.hitTestable(), findsOneWidget);
+    router.go('/generation');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('agent-chat-input')), findsOneWidget);
+    execution.show(const QueueExecutionState());
+    await queue.remove(task.id);
+    await tester.pumpAndSettle();
+    expect(dot, findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('原图仅用于支持的电脑模型，移除后恢复文生图尺寸', (tester) async {
@@ -582,6 +715,13 @@ class _IdleGeneration extends ImageGenerationNotifier {
 class _IdleQueue extends QueueExecutionNotifier {
   @override
   QueueExecutionState build() => const QueueExecutionState();
+
+  void show(QueueExecutionState next) => state = next;
+}
+
+class _IdleUpdateState extends UpdateStateNotifier {
+  @override
+  UpdateState build() => const UpdateState();
 }
 
 class _DefaultShortcuts extends ShortcutConfigNotifier {

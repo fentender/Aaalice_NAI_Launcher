@@ -1,4 +1,11 @@
 {
+  "canvas_switchMode": "当前为{current}模式，点按切换到{destination}模式",
+  "@canvas_switchMode": {
+    "placeholders": {
+      "current": {"type": "String"},
+      "destination": {"type": "String"}
+    }
+  },
   "registry_title": "电脑资源",
   "registry_search": "搜索资源名称",
   "registry_architecture": "架构",
@@ -7245,10 +7252,7 @@
   "canvasRandom_undo": "撤销上次随机",
   "canvasRandom_noDraw": "没有抽到可用标签。",
   "canvasAssistant_hint": "想画什么，或者想怎么改？",
-  "canvasAssistant_showChanges": "查看修改",
-  "canvasAssistant_undo": "撤销",
   "canvasAssistant_openConversation": "展开对话",
-  "canvasAssistant_undoConflict": "画布已发生变化，无法撤销这次修改。",
   "resourceShowroom_title": "资源展厅",
   "resourceShowroom_baseModels": "底模",
   "resourceShowroom_lora": "LoRA",

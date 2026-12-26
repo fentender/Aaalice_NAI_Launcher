@@ -16,33 +16,17 @@ import '../providers/agent_chat_notifier.dart';
 import '../../../../shared/utils/localization_extension.dart';
 
 typedef CanvasReply = ({String message, ModelCandidates? candidates});
-typedef CanvasAssistantFeedback = ({
-  CanvasReply? reply,
-  CanvasCreationChange? change,
-});
-
 final canvasAssistantRepliesProvider =
-    NotifierProvider<
-      CanvasAssistantReplies,
-      Map<String, CanvasAssistantFeedback>
-    >(CanvasAssistantReplies.new);
+    NotifierProvider<CanvasAssistantReplies, Map<String, CanvasReply?>>(
+      CanvasAssistantReplies.new,
+    );
 
-class CanvasAssistantReplies
-    extends Notifier<Map<String, CanvasAssistantFeedback>> {
+class CanvasAssistantReplies extends Notifier<Map<String, CanvasReply?>> {
   @override
-  Map<String, CanvasAssistantFeedback> build() => const {};
+  Map<String, CanvasReply?> build() => const {};
 
   void setReply(String session, CanvasReply? reply) {
-    state = {...state, session: (reply: reply, change: state[session]?.change)};
-  }
-
-  void setChange(String session, CanvasCreationChange change) {
-    state = {...state, session: (reply: state[session]?.reply, change: change)};
-  }
-
-  void finishUndo(String session, CanvasCreationChange change) {
-    if (!identical(state[session]?.change, change)) return;
-    state = {...state}..remove(session);
+    state = {...state, session: reply};
   }
 }
 
@@ -74,7 +58,6 @@ Future<bool> sendCanvasInstruction(
   required bool Function() stillCurrent,
   required bool Function() scopeCurrent,
   required Future<void> Function() onAccepted,
-  void Function(CanvasCreationChange change)? onChanged,
 }) async {
   final context = ref.context;
   final l = context.l10n;
@@ -85,7 +68,6 @@ Future<bool> sendCanvasInstruction(
     instruction,
     mounted: scopeCurrent,
     updated: updated,
-    onChanged: onChanged,
     buildCanvasTools: (edits) => buildCanvasAssistantTools(
       ref.read(canvasModelOperationsProvider),
       edits,

@@ -448,57 +448,6 @@ void main() {
       expect(empty.selectedLoras, isEmpty);
     });
 
-    test('创作撤销只恢复当前成功编辑，与迟到任务和新编辑隔离', () async {
-      FlutterSecureStorage.setMockInitialValues({});
-      final scoped = ProviderContainer(
-        overrides: [
-          localGenerationProvider.overrideWith(_NormalLoraComputer.new),
-        ],
-      );
-      addTearDown(scoped.dispose);
-      final computer = scoped.read(localGenerationProvider);
-      await computer.canvas.selectCanvas('fixture');
-      final operations = scoped.read(canvasModelOperationsProvider);
-      final before = operations.beginEdit();
-      const updated = [LoraSelection(LocalLora('outline', .5, null))];
-      expect(
-        (await operations.applyLoras(
-          baseline: before,
-          selections: updated,
-          current: () => true,
-        )).applied,
-        isTrue,
-      );
-      final change = operations.creationChange(
-        before,
-        operations.beginEdit(),
-        attached: () => true,
-      );
-      expect(change.before.loras, isEmpty);
-      expect(change.after.loras.single.id, 'outline');
-      expect(await change.undo(), isTrue);
-      expect(operations.beginEdit().selectedLoras, isEmpty);
-      expect(await change.undo(), isFalse);
-      final again = operations.beginEdit();
-      await operations.applyLoras(
-        baseline: again,
-        selections: updated,
-        current: () => true,
-      );
-      final older = operations.creationChange(
-        again,
-        operations.beginEdit(),
-        attached: () => true,
-      );
-      await operations.applyLoras(
-        baseline: operations.beginEdit(),
-        selections: const [LoraSelection(LocalLora('outline', .9, null))],
-        current: () => true,
-      );
-      expect(await older.undo(), isFalse);
-      expect(operations.beginEdit().selectedLoras.single.modelStrength, .9);
-    });
-
     test('确认后的共享文生图在提交失败后仍是手动和队列的当前模式', () async {
       final scoped = ProviderContainer(
         overrides: [

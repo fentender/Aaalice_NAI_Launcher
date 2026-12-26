@@ -52,6 +52,8 @@ import '../../../../library/widgets/image_card/draggable_memory_image.dart';
 import '../../../../library/widgets/image_detail/image_detail_viewer.dart';
 import '../../../../library/widgets/image_detail/components/detail_image_page.dart';
 import '../../../../library/widgets/image_card/selectable_image_card.dart';
+import '../../../../library/widgets/image_card/image_card_stream_preview.dart';
+import '../../../../../design_system/components/image_card_frame.dart';
 import '../../../../../design_system/components/image_viewport_surface.dart';
 import '../../../../../design_system/components/transparency_background.dart';
 import '../../../widgets/image_editor/image_editor_screen.dart';
@@ -507,6 +509,17 @@ class _ImagePreviewWidgetState extends ConsumerState<ImagePreviewWidget> {
     Uint8List? streamPreview,
     FocusedStreamPreviewPlacement? focusedPreviewPlacement,
   }) {
+    if (widget.immersive) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(ImageCardFrame.defaultRadius),
+        child: streamPreview != null && streamPreview.isNotEmpty
+            ? ImageCardStreamPreview(
+                previewBytes: streamPreview,
+                placement: focusedPreviewPlacement,
+              )
+            : ColoredBox(color: Theme.of(context).colorScheme.surface),
+      );
+    }
     return SelectableImageCard(
       isGenerating: true,
       currentImage: currentImage,

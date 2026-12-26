@@ -44,6 +44,7 @@ class CreationCommand {
     required this.editPrompt,
     this.generate,
     this.generationTarget,
+    this.boundNewImageCanvas = false,
     this.selectModel,
     this.switchModel,
     this.prepareModelSwitch,
@@ -82,6 +83,7 @@ class CreationCommand {
   final Future<ModelSwitchOutcome> Function(ModelSwitchRequest)? switchModel;
   final Future<GenerationOutcome> Function(AbortSignal?)? generate;
   final GenerationTarget? generationTarget;
+  final bool boundNewImageCanvas;
   bool _submitted = false;
   bool _advice = false;
   bool _modelRejected = false;
@@ -179,9 +181,12 @@ class CreationCommand {
               'trying a model or asking for another variation requests the next image '
               'by default. No explicit generate keyword is needed. Apply requested edits '
               'first, then call submit_generation_target exactly once in this same turn '
-              'without a separate start step. If no edits are needed, submit directly. '
-              'Do not ask whether to start. The app handles permission and payment approval. '
-              'Report only the actual result.',
+              'without a separate start step. If no edits are needed, submit directly. ',
+          if (boundNewImageCanvas)
+            'Use the bound canvas tools directly for normal creation. Do not ask for permission to start. '
+          else
+            'Do not ask whether to start. The app handles permission and payment approval. ',
+          'Report only the actual result.',
           if (references.isNotEmpty)
             'The ${references.length} attached reference images are in canvas order, starting at 图 1. Follow the user’s instructions for their roles.',
           'For questions, analysis or advice only, do not edit or submit. '

@@ -107,6 +107,7 @@ class _MobileGenerationWorkspaceState
                   key: const ValueKey('generation-workspace'),
                   controlsKey: _controlsKey,
                   agent: controller.agentMode,
+                  onExitAgent: controller.closeAgentChat,
                   keyboard: data.keyboardVisible,
                   minimumPreviewHeight: ImagePreviewWidget.minimumHeightFor,
                   manual: StudioDock(data: data, controller: controller),

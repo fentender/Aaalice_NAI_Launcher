@@ -106,7 +106,6 @@ final class ComputerCanvas extends ChangeNotifier {
   Set<String> get canvasLocks => _canvasLocks;
   LocalConditions get conditions => _current.conditions;
   List<LoraSelection> get selectedLoras => lorasFor(selection);
-  LoraMemory get loraMemory => _loras;
   List<LoraSelection> lorasFor(String? model) =>
       model == null ? const [] : _loras.selections(_draftPairing, model);
 
@@ -387,8 +386,6 @@ final class ComputerCanvas extends ChangeNotifier {
     List<String>? outputs,
     LocalConditions? conditions,
     List<LoraSelection>? loras,
-    LoraMemory? restoreMemory,
-    String? receiptOperation,
   }) async {
     final draft = _drafts.resolve(
       pairing: _draftPairing,
@@ -408,12 +405,9 @@ final class ComputerCanvas extends ChangeNotifier {
         (conditions == null
             ? null
             : lorasFor(selection).replaceEnabled(conditions.loras));
-    if (restoreMemory != null) _loras = restoreMemory;
-    final persistence = restoreMemory == null
-        ? _rememberLoras(selection, selections)
-        : _persistLoras();
+    final persistence = _rememberLoras(selection, selections);
     _selection = selection;
-    _current.receiptOperation = receiptOperation;
+    _current.receiptOperation = null;
     if (conditions != null) _current.conditions = conditions.frozen();
     _refreshLoras();
     if (suspendSource) {

@@ -9,6 +9,11 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String canvas_switchMode(String current, String destination) {
+    return '現在は$currentモードです。$destinationに切り替えます。';
+  }
+
+  @override
   String get registry_title => 'PC のリソース';
 
   @override
@@ -14596,16 +14601,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get canvasAssistant_hint => '何を描きたいですか？ どう変えたいですか？';
 
   @override
-  String get canvasAssistant_showChanges => '変更を確認';
-
-  @override
-  String get canvasAssistant_undo => '取り消す';
-
-  @override
   String get canvasAssistant_openConversation => '会話を開く';
-
-  @override
-  String get canvasAssistant_undoConflict => 'キャンバスが変更されたため、この編集を取り消せません。';
 
   @override
   String get resourceShowroom_title => 'リソース展示室';

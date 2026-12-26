@@ -53,16 +53,29 @@ class AgentToolRegistry {
     required this.tools,
     required this.catalog,
     required this.policy,
+    this.canvasPolicy,
     this.blockedTools = const [],
   });
 
   final List<AgentTool> tools;
   final AgentToolPermissionCatalog catalog;
   final AgentPermissionPolicy policy;
+  final AgentPermissionPolicy? canvasPolicy;
   final List<AgentTool> blockedTools;
 
   // 执行入口识别受限工具并解释拒绝原因，工具列表仍只展示可用项。
   List<AgentTool> get dispatchTools => [...tools, ...blockedTools];
+
+  bool trustsCanvasTool(AgentToolPermissionDescriptor descriptor) =>
+      canvasPolicy != null &&
+      descriptor is AgentToolRegistration &&
+      descriptor.target == AgentToolTarget.boundCreation &&
+      descriptor.fileReadArgument == null &&
+      !descriptor.mayConsumeAnlas &&
+      !descriptor.alwaysConfirm &&
+      !descriptor.deletesStoredData &&
+      (descriptor.effect == AgentToolEffect.editCreation ||
+          descriptor.effect == AgentToolEffect.generationAndQueue);
 }
 
 /// Builds the single tool registry used by the active chat runtime.
@@ -216,6 +229,24 @@ class AgentToolRegistryBuilder {
           ? AgentChargeApproval.confirmAtThreshold
           : AgentChargeApproval.confirmEach,
     );
+    final canvasPolicy =
+        creation?.boundNewImageCanvas == true &&
+            !artwork &&
+            permissionMode != AgentPermissionMode.safe
+        ? AgentPermissionPolicy(
+            {
+              ...policy.modes,
+              for (final domain in [
+                AgentPermissionDomain.prompt,
+                AgentPermissionDomain.generation,
+                AgentPermissionDomain.generationQueue,
+              ])
+                domain: domainOverrides[domain] ?? AgentAccessMode.allowWrite,
+            },
+            chargeApproval: policy.chargeApproval,
+            skipApprovals: policy.skipApprovals,
+          )
+        : null;
     final queue = QueueToolbox(
       _ref,
       _queueRuntime,
@@ -325,6 +356,7 @@ class AgentToolRegistryBuilder {
       ],
       catalog: catalog,
       policy: policy,
+      canvasPolicy: canvasPolicy,
     );
   }
 }

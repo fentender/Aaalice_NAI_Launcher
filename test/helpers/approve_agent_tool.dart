@@ -21,6 +21,7 @@ Future<AgentToolResult> executeApprovedAgentTool(
   Map<AgentPermissionDomain, AgentAccessMode> domainOverrides = const {},
   FutureOr<void> Function(AgentToolApprovalRequest)? onApproval,
   AbortSignal? signal,
+  AgentToolRegistry? registry,
 }) async {
   late final AgentToolPermissionController controller;
   Object? approvalError;
@@ -49,19 +50,20 @@ Future<AgentToolResult> executeApprovedAgentTool(
     },
   );
   controller.configure(
-    AgentToolRegistry(
-      tools: [tool],
-      catalog: AgentToolPermissionCatalog(
-        toolNames: [tool.name],
-        descriptors: [describeAgentToolPermission(tool.name)],
-      ),
-      policy: agentPermissionPolicy(
-        safeMode: false,
-        fullAccess: fullAccess,
-        skipApprovals: skipApprovals,
-        domainOverrides: domainOverrides,
-      ),
-    ),
+    registry ??
+        AgentToolRegistry(
+          tools: [tool],
+          catalog: AgentToolPermissionCatalog(
+            toolNames: [tool.name],
+            descriptors: [describeAgentToolPermission(tool.name)],
+          ),
+          policy: agentPermissionPolicy(
+            safeMode: false,
+            fullAccess: fullAccess,
+            skipApprovals: skipApprovals,
+            domainOverrides: domainOverrides,
+          ),
+        ),
   );
   final call = ToolCallContent(id: id, name: tool.name, arguments: args);
   final validated = validateToolArguments(tool, call);

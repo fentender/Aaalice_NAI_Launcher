@@ -40,26 +40,23 @@ class AgentToolPermissionController {
   final bool Function() _isMounted;
   final Map<String, AgentPermissionDecision> _toolDecisions = {};
 
-  AgentToolPermissionCatalog? _catalog;
-  AgentPermissionPolicy? _policy;
+  AgentToolRegistry? _registry;
   Completer<bool>? _approvalCompleter;
 
   void configure(AgentToolRegistry registry) {
-    _catalog = registry.catalog;
-    _policy = registry.policy;
+    _registry = registry;
   }
 
   bool advertises(String name) =>
-      _catalog!.descriptorFor(name).access(_policy!).$2 !=
+      _registry!.catalog.descriptorFor(name).access(_registry!.policy).$2 !=
       AgentPermissionDecision.block;
 
   Future<BeforeToolCallResult?> beforeToolCall(
     BeforeToolCallContext context,
     AbortSignal? signal,
   ) async {
-    final catalog = _catalog;
-    final permissionPolicy = _policy;
-    if (catalog == null || permissionPolicy == null) {
+    final registry = _registry;
+    if (registry == null) {
       await writeAudit(
         id: '${context.toolCall.id}.decision',
         summary: '${context.toolCall.name} permission catalog unavailable',
@@ -70,7 +67,12 @@ class AgentToolPermissionController {
         reason: 'Agent tool permission catalog is unavailable.',
       );
     }
+    final catalog = registry.catalog;
     final descriptor = catalog.descriptorFor(context.toolCall.name);
+    final trustedCanvas = registry.trustsCanvasTool(descriptor);
+    final permissionPolicy = trustedCanvas
+        ? registry.canvasPolicy!
+        : registry.policy;
     final args = context.args is Map<String, dynamic>
         ? Map<String, dynamic>.from(context.args as Map<String, dynamic>)
         : const <String, dynamic>{};
@@ -164,14 +166,16 @@ class AgentToolPermissionController {
       }
       decision = mergeDecisions(decision, queue);
     }
-    if (plan?.requiresApproval == true && !permissionPolicy.skipApprovals) {
+    // 多图和仅保存仍受队列领域约束。显式修改锁定字段沿用编辑计划的确认。
+    if (plan?.requiresApproval == true &&
+        !permissionPolicy.skipApprovals &&
+        !(trustedCanvas && plan!.schedulesGeneration)) {
       decision = mergeDecisions(decision, AgentPermissionDecision.ask);
     }
     bool current() =>
         _isMounted() &&
         signal?.aborted != true &&
-        identical(catalog, _catalog) &&
-        identical(permissionPolicy, _policy);
+        identical(registry, _registry);
     BeforeToolCallResult? authorize() {
       if (!current() || plan?.current() == false) {
         return const BeforeToolCallResult(

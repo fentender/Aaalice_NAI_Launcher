@@ -61,35 +61,6 @@ final class CanvasImageUses {
   final int referenceLimit;
 }
 
-final class CanvasCreationSnapshot {
-  CanvasCreationSnapshot._(CanvasModelEdit edit)
-    : modelId = edit.selection,
-      operation = edit.operation,
-      prompt = edit.prompt,
-      parameters = edit.before,
-      conditions = edit.composition,
-      loras = edit.selectedLoras;
-
-  final String? modelId;
-  final String operation;
-  final StudioDraft prompt;
-  final CreationParameters? parameters;
-  final LocalConditions conditions;
-  final List<LoraSelection> loras;
-}
-
-final class CanvasCreationChange {
-  CanvasCreationChange._(
-    CanvasModelEdit before,
-    CanvasModelEdit after,
-    this.undo,
-  ) : before = CanvasCreationSnapshot._(before),
-      after = CanvasCreationSnapshot._(after);
-
-  final CanvasCreationSnapshot before, after;
-  final Future<bool> Function() undo;
-}
-
 sealed class CanvasAgentPreparation {
   const CanvasAgentPreparation();
 }
@@ -176,20 +147,12 @@ class CanvasModelEdit {
       connection = computer.agentConnectionIdentity,
       composition = canvas.conditions,
       selectedLoras = canvas.selectedLoras,
-      _loraMemory = canvas.loraMemory,
-      _receiptOperation = canvas.receiptOperation,
       locks = Set.unmodifiable(canvas.canvasLocks) {
     operation = canvas.canvasOperation(flow, input);
     original = canvas.canvasDraft(operation);
     requestedCount = canvas.requestedCount(original);
     _revision = original?.revision;
     before = canvas.canvasParameters(flow, input);
-    _outputs = [
-      if (original case final draft?)
-        for (final output in draft.model.outputs)
-          if (draft.includesOutput(output['id'] as String))
-            output['id'] as String,
-    ];
   }
 
   final Ref _ref;
@@ -203,8 +166,6 @@ class CanvasModelEdit {
   final Object? connection;
   final LocalConditions composition;
   final List<LoraSelection> selectedLoras;
-  final LoraMemory _loraMemory;
-  final String? _receiptOperation;
   int get activeLoraCount => selectedLoras.where((item) => item.enabled).length;
   final Set<String> locks;
   late final String operation;
@@ -212,7 +173,6 @@ class CanvasModelEdit {
   late final int? requestedCount;
   late final int? _revision;
   late final CreationParameters? before;
-  late final List<String> _outputs;
 
   bool get current =>
       _ref.mounted &&
@@ -295,44 +255,6 @@ class CanvasModelOperations {
     _ref.read(localGenerationProvider),
     _ref.read(computerCanvasProvider),
   );
-
-  CanvasCreationChange creationChange(
-    CanvasModelEdit before,
-    CanvasModelEdit after, {
-    required bool Function() attached,
-  }) {
-    // 输出选择由可能随后被编辑的工作流草稿持有，需要在编辑前捕获。
-    return CanvasCreationChange._(before, after, () async {
-      final original = before.original;
-      final model = original == null
-          ? null
-          : before.canvas.publishedWorkflow(original.model.id);
-      final parameters = before.before;
-      final selection = before.selection;
-      if (!after.current ||
-          !attached() ||
-          !after.computer.canEditCanvas ||
-          !identical(before.flow, after.flow) ||
-          model == null ||
-          parameters == null ||
-          selection == null ||
-          workflowDefinitionVersion(model) !=
-              workflowDefinitionVersion(original!.model)) {
-        return false;
-      }
-      await before.canvas.commitCanvasModel(
-        selection: selection,
-        model: model,
-        parameters: parameters,
-        prompt: before.prompt,
-        conditions: before.composition,
-        outputs: before._outputs,
-        restoreMemory: before._loraMemory,
-        receiptOperation: before._receiptOperation,
-      );
-      return true;
-    });
-  }
 
   List<LocalConditionOption> supportedLoras(
     String modelId, {

@@ -94,7 +94,6 @@ CreationCommand? canvasCommand(
   String instruction, {
   required bool Function() mounted,
   required void Function() updated,
-  void Function(CanvasCreationChange)? onChanged,
   List<Uint8List> references = const [],
   List<AgentTool> Function(CanvasAgentCreationEdits)? buildCanvasTools,
   List<AgentTool>? onlyTools,
@@ -102,7 +101,6 @@ CreationCommand? canvasCommand(
 }) {
   final operations = ref.read(canvasModelOperationsProvider);
   var edit = operations.beginEdit();
-  final beforeCommand = edit;
   final pc = edit.computer;
   final workflow = edit.flow;
   final container = ProviderScope.containerOf(ref.context, listen: false);
@@ -122,9 +120,6 @@ CreationCommand? canvasCommand(
   bool capture([CanvasModelEdit? committed]) {
     if (!mounted()) return false;
     edit = committed ?? operations.beginEdit();
-    onChanged?.call(
-      operations.creationChange(beforeCommand, edit, attached: samePreview),
-    );
     updated();
     return current();
   }
@@ -136,6 +131,7 @@ CreationCommand? canvasCommand(
   );
   CreationCommand? command;
   final created = CreationCommand(
+    boundNewImageCanvas: onlyTools == null,
     onlyTools: onlyTools,
     canvasTools: onlyTools == null
         ? buildCanvasTools?.call(

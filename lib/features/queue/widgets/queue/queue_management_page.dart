@@ -23,8 +23,14 @@ import 'task_edit_dialog.dart';
 class QueueManagementPage extends ConsumerStatefulWidget {
   final VoidCallback? onClose;
   final VoidCallback? onQueueStarted;
+  final Widget? status;
 
-  const QueueManagementPage({super.key, this.onClose, this.onQueueStarted});
+  const QueueManagementPage({
+    super.key,
+    this.onClose,
+    this.onQueueStarted,
+    this.status,
+  });
 
   @override
   ConsumerState<QueueManagementPage> createState() =>
@@ -119,8 +125,18 @@ class _QueueManagementPageState extends ConsumerState<QueueManagementPage>
               ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: maxStatsHeight),
                 child: SingleChildScrollView(
-                  child: ExecutionStatsPanel(
-                    onQueueStarted: widget.onQueueStarted,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (widget.status case final status?)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: status,
+                        ),
+                      ExecutionStatsPanel(
+                        onQueueStarted: widget.onQueueStarted,
+                      ),
+                    ],
                   ),
                 ),
               ),

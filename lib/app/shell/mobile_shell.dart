@@ -6,6 +6,7 @@ import '../../design_system/theme/semantic_theme.dart';
 import '../../shared/utils/localization_extension.dart';
 import '../../desktop/presentation/mcp/widgets/mcp_approval_banner.dart';
 import '../../shared/providers/mobile_shell_overlay_provider.dart';
+import '../../features/generation/screens/generation/widgets/local_generation_panel.dart';
 import '../../features/queue/widgets/queue/generation_progress.dart';
 import '../../features/settings/providers/update_provider.dart';
 import '../../features/settings/screens/settings/settings_screen.dart';
@@ -40,6 +41,8 @@ class MobileShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final activePanel = ref.watch(shellPanelProvider);
+    final generationCanvas =
+        navigationShell.currentIndex == AppBranch.generation.index;
     final showUpdateBadge = ref.watch(
       updateStateProvider.select((state) => state.hasNewVersion),
     );
@@ -77,7 +80,7 @@ class MobileShell extends ConsumerWidget {
               child: Column(
                 children: [
                   Expanded(child: content),
-                  if (!hideNavigation)
+                  if (!hideNavigation && !generationCanvas)
                     GenerationTaskProgress(
                       onOpen: () => ref
                           .read(shellPanelProvider.notifier)
@@ -91,6 +94,9 @@ class MobileShell extends ConsumerWidget {
               key: panelOverlayKey,
               activePanel: activePanel,
               desktop: false,
+              queueStatus: generationCanvas
+                  ? const LocalCanvasTaskStatus()
+                  : null,
               onClose: closePanel,
               onQueueStarted: () =>
                   navigationShell.goBranch(AppBranch.generation.index),

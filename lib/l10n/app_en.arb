@@ -1,4 +1,11 @@
 {
+  "canvas_switchMode": "{current} mode. Switch to {destination}.",
+  "@canvas_switchMode": {
+    "placeholders": {
+      "current": {"type": "String"},
+      "destination": {"type": "String"}
+    }
+  },
   "registry_title": "Computer resources",
   "registry_search": "Search by resource name",
   "registry_architecture": "Architecture",
@@ -7245,10 +7252,7 @@
   "canvasRandom_undo": "Undo last draw",
   "canvasRandom_noDraw": "No eligible tags were drawn.",
   "canvasAssistant_hint": "What would you like to draw or change?",
-  "canvasAssistant_showChanges": "View changes",
-  "canvasAssistant_undo": "Undo",
   "canvasAssistant_openConversation": "Open conversation",
-  "canvasAssistant_undoConflict": "The canvas has changed, so this edit can’t be undone.",
   "resourceShowroom_title": "Resource showroom",
   "resourceShowroom_baseModels": "Base models",
   "resourceShowroom_lora": "LoRA",

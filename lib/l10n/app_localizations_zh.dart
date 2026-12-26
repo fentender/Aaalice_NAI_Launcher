@@ -9,6 +9,11 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String canvas_switchMode(String current, String destination) {
+    return '当前为$current模式，点按切换到$destination模式';
+  }
+
+  @override
   String get registry_title => '电脑资源';
 
   @override
@@ -14350,16 +14355,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get canvasAssistant_hint => '想画什么，或者想怎么改？';
 
   @override
-  String get canvasAssistant_showChanges => '查看修改';
-
-  @override
-  String get canvasAssistant_undo => '撤销';
-
-  @override
   String get canvasAssistant_openConversation => '展开对话';
-
-  @override
-  String get canvasAssistant_undoConflict => '画布已发生变化，无法撤销这次修改。';
 
   @override
   String get resourceShowroom_title => '资源展厅';
@@ -14438,6 +14434,11 @@ class AppLocalizationsZh extends AppLocalizations {
 /// The translations for Chinese, using the Han script (`zh_Hant`).
 class AppLocalizationsZhHant extends AppLocalizationsZh {
   AppLocalizationsZhHant() : super('zh_Hant');
+
+  @override
+  String canvas_switchMode(String current, String destination) {
+    return '目前為$current模式，點按切換到$destination模式';
+  }
 
   @override
   String get registry_title => '電腦資源';
@@ -28783,16 +28784,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get canvasAssistant_hint => '想畫什麼，或想怎麼改？';
 
   @override
-  String get canvasAssistant_showChanges => '查看修改';
-
-  @override
-  String get canvasAssistant_undo => '復原';
-
-  @override
   String get canvasAssistant_openConversation => '展開對話';
-
-  @override
-  String get canvasAssistant_undoConflict => '畫布已發生變化，無法復原這次修改。';
 
   @override
   String get resourceShowroom_title => '資源展廳';

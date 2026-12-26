@@ -64,6 +64,14 @@ void main() {
     Hive.init(hiveDir.path);
     // Memory backend: writes under FakeAsync never finish and lock the box
     await Hive.openBox(StorageKeys.settingsBox, bytes: Uint8List(0));
+    await Hive.openBox<String>(
+      StorageKeys.replicationQueueBox,
+      bytes: Uint8List(0),
+    );
+    await Hive.openBox<String>(
+      StorageKeys.queueExecutionStateBox,
+      bytes: Uint8List(0),
+    );
   });
 
   tearDownAll(() async {
@@ -1401,7 +1409,11 @@ void main() {
         find.byKey(const ValueKey('agent-chat-mobile-header')),
         findsOneWidget,
       );
-      expect(entry.hitTestable(), findsOneWidget);
+      final backToManual = find.byKey(
+        const ValueKey('generation-manual-action'),
+      );
+      expect(entry, findsNothing);
+      expect(backToManual.hitTestable(), findsOneWidget);
       expect(container.read(mobileShellOverlayNotifierProvider), isEmpty);
 
       await tester.binding.handlePopRoute();
@@ -1521,13 +1533,25 @@ void main() {
       );
       await tester.timedDrag(
         resizeHandle,
-        const Offset(0, 120),
+        const Offset(0, 40),
         const Duration(milliseconds: 500),
       );
       await tester.pump(const Duration(milliseconds: 220));
-      expect(entry, findsOneWidget);
-      expect(tester.getSize(conversation).height, lessThan(beforeDrag));
-      await tester.tap(find.byKey(const ValueKey('generation-manual-action')));
+      expect(backToManual, findsOneWidget);
+      final reducedHeight = tester.getSize(conversation).height;
+      expect(reducedHeight, lessThan(beforeDrag));
+      await tester.timedDrag(
+        resizeHandle,
+        const Offset(0, -40),
+        const Duration(milliseconds: 500),
+      );
+      await tester.pump();
+      expect(tester.getSize(conversation).height, greaterThan(reducedHeight));
+      await tester.timedDrag(
+        resizeHandle,
+        const Offset(0, 200),
+        const Duration(milliseconds: 650),
+      );
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('studio-generate')), findsOneWidget);
 
@@ -1542,17 +1566,27 @@ void main() {
         find.descendant(of: chatInput, matching: find.byType(EditableText)),
       );
       expect(editable.controller.text, '保留的会话草稿');
+      await tester.timedDrag(
+        resizeHandle,
+        const Offset(0, -120),
+        const Duration(milliseconds: 600),
+      );
+      await tester.pump();
       notifier.setRunStatus(AgentChatRunStatus.running);
       await tester.pump();
-      await tester.binding.handlePopRoute();
+      await tester.fling(resizeHandle, const Offset(0, 60), 1600);
       await tester.pump(const Duration(milliseconds: 220));
       expect(entry, findsOneWidget);
+      expect(conversation.hitTestable(), findsNothing);
+      expect(
+        container.read(agentChatNotifierProvider).status,
+        AgentChatRunStatus.running,
+      );
 
       final runningIndicator = find.byKey(
         const ValueKey('agent-chat-entry-running'),
       );
-      expect(runningIndicator, findsOneWidget);
-      expect(find.byTooltip('聊天 · 回复中'), findsOneWidget);
+      expect(runningIndicator, findsNothing);
       notifier.setQuestion(
         AgentUserQuestionRequest(
           toolCallId: 'question-status',
@@ -1561,11 +1595,6 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(
-        find.byKey(const ValueKey('agent-chat-entry-question')),
-        findsOneWidget,
-      );
-      expect(find.byTooltip('聊天 · 等待回答'), findsOneWidget);
       expect(find.text('智能体有问题需要你回答，请打开对话查看。'), findsOneWidget);
       notifier.setRunStatus(AgentChatRunStatus.running);
       await tester.pump();
@@ -1573,15 +1602,12 @@ void main() {
       expect(runningIndicator, findsNothing);
       notifier.setQuestion(null);
       await tester.pump();
-      expect(runningIndicator, findsOneWidget);
+      expect(runningIndicator, findsNothing);
       notifier.setRunStatus(AgentChatRunStatus.idle);
       await tester.pump();
       expect(runningIndicator, findsNothing);
       expect(
-        find.descendant(
-          of: entry,
-          matching: find.byIcon(Icons.auto_awesome_outlined),
-        ),
+        find.descendant(of: entry, matching: find.byIcon(Icons.tune_rounded)),
         findsOneWidget,
       );
 

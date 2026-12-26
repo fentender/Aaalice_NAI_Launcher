@@ -1,4 +1,11 @@
 {
+  "canvas_switchMode": "目前為{current}模式，點按切換到{destination}模式",
+  "@canvas_switchMode": {
+    "placeholders": {
+      "current": {"type": "String"},
+      "destination": {"type": "String"}
+    }
+  },
   "registry_title": "電腦資源",
   "registry_search": "搜尋資源名稱",
   "registry_architecture": "架構",
@@ -7245,10 +7252,7 @@
   "canvasRandom_undo": "復原上次隨機",
   "canvasRandom_noDraw": "沒有抽到可用標籤。",
   "canvasAssistant_hint": "想畫什麼，或想怎麼改？",
-  "canvasAssistant_showChanges": "查看修改",
-  "canvasAssistant_undo": "復原",
   "canvasAssistant_openConversation": "展開對話",
-  "canvasAssistant_undoConflict": "畫布已發生變化，無法復原這次修改。",
   "resourceShowroom_title": "資源展廳",
   "resourceShowroom_baseModels": "底模",
   "resourceShowroom_lora": "LoRA",

@@ -21,6 +21,7 @@ class ShellPanelsOverlay extends ConsumerStatefulWidget {
     required this.onQueueStarted,
     required this.onOpenAgentSettings,
     this.onPopOutAgent,
+    this.queueStatus,
   });
 
   final ShellPanel? activePanel;
@@ -30,6 +31,7 @@ class ShellPanelsOverlay extends ConsumerStatefulWidget {
   final VoidCallback onOpenAgentSettings;
 
   final VoidCallback? onPopOutAgent;
+  final Widget? queueStatus;
 
   @override
   ConsumerState<ShellPanelsOverlay> createState() => _ShellPanelsOverlayState();
@@ -129,6 +131,7 @@ class _ShellPanelsOverlayState extends ConsumerState<ShellPanelsOverlay> {
               onQueueStarted: widget.onQueueStarted,
               onOpenAgentSettings: widget.onOpenAgentSettings,
               onPopOutAgent: widget.onPopOutAgent,
+              queueStatus: widget.queueStatus,
             ),
           ),
         ],
@@ -186,6 +189,7 @@ class _ShellPanelBody extends StatelessWidget {
     required this.onQueueStarted,
     required this.onOpenAgentSettings,
     required this.onPopOutAgent,
+    required this.queueStatus,
   });
 
   final BoxConstraints constraints;
@@ -199,6 +203,7 @@ class _ShellPanelBody extends StatelessWidget {
   final VoidCallback onQueueStarted;
   final VoidCallback onOpenAgentSettings;
   final VoidCallback? onPopOutAgent;
+  final Widget? queueStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -249,6 +254,7 @@ class _ShellPanelBody extends StatelessWidget {
               ? QueueManagementPage(
                   onClose: onClose,
                   onQueueStarted: onQueueStarted,
+                  status: queueStatus,
                 )
               : const SizedBox.shrink(),
         ),
