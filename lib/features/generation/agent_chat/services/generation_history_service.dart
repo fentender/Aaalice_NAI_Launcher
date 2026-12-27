@@ -32,10 +32,9 @@ class GenerationHistoryService {
         'Parameter "limit" must be between 1 and $_maxRecentImageLimit.',
       );
     }
-    await _ref
+    final history = await _ref
         .read(imageGenerationNotifierProvider.notifier)
-        .ensureGenerationHistoryRestored();
-    final history = _ref.read(imageGenerationNotifierProvider).history;
+        .recentImages();
     final report = <Map<String, dynamic>>[];
     for (final image in history) {
       if (image.isFailedStreamSnapshot) continue;

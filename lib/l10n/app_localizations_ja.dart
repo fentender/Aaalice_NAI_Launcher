@@ -1712,6 +1712,27 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_storageImagesSection => '画像';
 
   @override
+  String get settings_tempImages => 'この端末の一時生成画像';
+
+  @override
+  String settings_tempUsage(Object count, Object limit, Object size) {
+    return '$count 枚 · $size · 上限 $limit 枚';
+  }
+
+  @override
+  String get settings_tempScope =>
+      '生成の古い順に、未保存で使用中でない画像を削除します。素材、アルバム、作品には影響しません。';
+
+  @override
+  String get settings_tempClear => '一時画像を削除';
+
+  @override
+  String get settings_tempLimit => '保存枚数';
+
+  @override
+  String get settings_tempShrink => '上限を下げると、超過分の一時画像はすぐに削除されます。';
+
+  @override
   String get settings_storageLibrariesSection => 'モデルとライブラリ';
 
   @override

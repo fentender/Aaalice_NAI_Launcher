@@ -20,6 +20,7 @@ import '../../library/services/generation_history_storage_service.dart';
 import '../../creation/application/canvas_prompt_state.dart';
 import '../../prompt/providers/fixed_tags_provider.dart';
 import 'generation/generation_models.dart';
+import 'generation/generation_params_notifier.dart';
 import 'generation/generation_result_lifecycle_service.dart';
 import '../../settings/providers/image_save_settings_provider.dart';
 import '../../library/providers/local_gallery_provider.dart';
@@ -41,6 +42,11 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
   Future<void>? _historyRestoreInFlight;
   bool _hasRestoredHistory = false;
   final Map<String, String?> _persistedHistoryFilePaths = <String, String?>{};
+  int _page = 0;
+  int _pageRevision = 0;
+  int _saving = 0;
+  String? _sourceId;
+  String? _previewId;
 
   // 删除过的结果不能因保存晚到而重新出现；从历史移出不等同于删除。
   final Set<String> _deletedImageIds = <String>{};
@@ -48,8 +54,36 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
   bool _isDisposed = false;
   int _lifecycleEpoch = 0;
 
+  int get historyPage => _page;
+
+  Iterable<String> get recentFileIds => _page == 0
+      ? state.history
+            .take(5)
+            .where((image) => image.filePath != null)
+            .map((image) => image.id)
+      : ref.read(generationHistoryStorageServiceProvider).recentFileIds;
+
+  Future<List<GeneratedImage>> recentImages() async {
+    await ensureGenerationHistoryRestored();
+    if (_page == 0) return state.history;
+    return ref.read(generationHistoryStorageServiceProvider).page(0);
+  }
+
   @override
   ImageGenerationState build() {
+    // 观察实际使用中的画布，不为恢复历史而创建编辑会话。
+    ref.listen(generationParamsNotifierProvider, (previous, params) {
+      final source = params.sourceImage;
+      if (identical(previous?.sourceImage, source)) return;
+      final old = _sourceId;
+      _sourceId = source == null
+          ? null
+          : state.mergedPanelImages
+                .where((image) => identical(image.bytes, source))
+                .firstOrNull
+                ?.id;
+      if (old != null && old != _sourceId) _trimAfterRelease();
+    }, weak: true);
     ref.onDispose(() {
       _isDisposed = true;
       _lifecycleEpoch++;
@@ -178,9 +212,78 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
     unawaited(_persistHistory().catchError((Object _) {}));
   }
 
-  Future<void> _persistHistory() {
+  Future<GeneratedImage?> findHistoryImage(String id) async {
+    await ensureGenerationHistoryRestored();
+    final visible = state.findImageById(id);
+    if (visible != null) return visible;
+    return ref.read(generationHistoryStorageServiceProvider).find(id);
+  }
+
+  Future<void> revealHistoryImage(String id) async {
+    await ensureGenerationHistoryRestored();
+    if (state.findImageById(id) != null) return;
+    final storage = ref.read(generationHistoryStorageServiceProvider);
+    if (storage.contains(id)) await showHistoryPage(storage.pageOf(id));
+  }
+
+  Future<void> showHistoryPage(int number) async {
+    final revision = ++_pageRevision;
+    final storage = ref.read(generationHistoryStorageServiceProvider);
+    final page = await storage.page(number);
+    if (_isDisposed || revision != _pageRevision) return;
+    _page = number;
+    _persistedHistoryFilePaths
+      ..clear()
+      ..addEntries(page.map((image) => MapEntry(image.id, image.filePath)));
+    state = state.copyWith(history: page);
     _retainShareHistoryCache();
-    final changed = state.history
+  }
+
+  Future<void> manageTemporaryImages({
+    int? limit,
+    Set<String>? clear,
+    Set<String> exported = const {},
+  }) async {
+    if (_isDisposed) return;
+    final storage = ref.read(generationHistoryStorageServiceProvider);
+    if (exported.isNotEmpty &&
+        !exported.any(storage.contains) &&
+        !state.history.any((image) => exported.contains(image.id))) {
+      return;
+    }
+    await ensureGenerationHistoryRestored();
+    if (_isDisposed) return;
+    await _persistHistory(limit: limit, clear: clear, exported: exported);
+  }
+
+  void protectPreview(String? id) {
+    final previous = _previewId;
+    _previewId = id;
+    if (previous != null && previous != id) _trimAfterRelease();
+  }
+
+  void _trimAfterRelease() {
+    final usage = ref.read(generationHistoryStorageServiceProvider).usage.value;
+    if (usage.count > usage.limit ||
+        usage.total - usage.count > GenerationHistoryStorageService.pageSize) {
+      _retainHistoryCaches();
+    }
+  }
+
+  Future<void> _persistHistory({
+    Set<String> removed = const {},
+    int? limit,
+    Set<String>? clear,
+    Set<String> exported = const {},
+    List<GeneratedImage> added = const [],
+  }) {
+    final storage = ref.read(generationHistoryStorageServiceProvider);
+    final revision = ++_pageRevision;
+    _retainShareHistoryCache();
+    final visible = {
+      for (final image in [...state.history, ...added]) image.id: image,
+    };
+    final changed = visible.values
         .where(
           (image) =>
               !_persistedHistoryFilePaths.containsKey(image.id) ||
@@ -189,18 +292,37 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
         .toList();
     final historyIds = state.history.map((image) => image.id).toSet();
     final epoch = _lifecycleEpoch;
-    return _lifecycle()
-        .persistHistory(
+    return storage
+        .savePage(
           changedImages: changed,
-          order: state.history.map((image) => image.id).toList(),
+          order: {...added.map((image) => image.id), ...historyIds}.toList(),
+          removed: removed,
+          protected: {
+            ?_sourceId,
+            ?_previewId,
+            for (final image in [
+              ...state.currentImages,
+              ...state.displayImages,
+            ])
+              image.id,
+          },
+          deferTrim: _saving > 0,
+          clearTemporary: clear,
+          exported: exported,
+          limit: limit,
         )
-        .then((_) {
-          if (!_isCurrentLifecycle(epoch)) return;
+        .then((_) async {
+          if (!_isCurrentLifecycle(epoch) || revision != _pageRevision) return;
           _persistedHistoryFilePaths
             ..removeWhere((id, _) => !historyIds.contains(id))
             ..addEntries(
               changed.map((image) => MapEntry(image.id, image.filePath)),
             );
+          if (storage.enabled &&
+              (_page != 0 && (added.isNotEmpty || changed.isNotEmpty) ||
+                  state.history.any((image) => !storage.contains(image.id)))) {
+            await showHistoryPage(0);
+          }
         });
   }
 
@@ -279,7 +401,14 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
       final id = batchId == null
           ? null
           : const Uuid().v5(Namespace.url.value, '$batchId/$index');
-      if (known[id] case final existing?) {
+      final existing =
+          known[id] ??
+          (id == null
+              ? null
+              : await ref
+                    .read(generationHistoryStorageServiceProvider)
+                    .find(id));
+      if (existing != null) {
         images.add(existing);
         continue;
       }
@@ -317,14 +446,23 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
         ...state.history.where((old) => !ids.contains(old.id)),
       ].take(GenerationResultLifecycleService.historyLimit).toList(),
     );
-    await _persistHistory();
-    ensureAvailable();
-    if (!autoSave) return images;
     final missing = images.where((image) => image.filePath == null).toList();
-    if (missing.isEmpty) return images;
-    final result = await _saveImages(missing, epoch: epoch);
-    ensureAvailable();
-    await _persistHistory();
+    if (!autoSave || missing.isEmpty) {
+      await _persistHistory(added: images);
+      ensureAvailable();
+      return images;
+    }
+    final GenerationSaveResult result;
+    _saving++;
+    try {
+      await _persistHistory(added: images);
+      ensureAvailable();
+      result = await _saveImages(missing, epoch: epoch);
+      ensureAvailable();
+    } finally {
+      _saving--;
+    }
+    await _persistHistory(added: result.images);
     ensureAvailable();
     if (result.images.length != missing.length ||
         result.images.any((image) => image.filePath == null)) {
@@ -398,17 +536,26 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
       displayWidth: shouldDisplay ? image.width : state.displayWidth,
       displayHeight: shouldDisplay ? image.height : state.displayHeight,
     );
-    _retainHistoryCaches();
     if (saveToLocal) {
-      final result = await _saveImages(
-        [image],
-        epoch: epoch,
-        directoryPath: saveDirectoryPath,
-        syncToGalleryIndex: syncToGalleryIndex,
-      );
-      _retainHistoryCaches();
+      final GenerationSaveResult result;
+      _saving++;
+      try {
+        _retainHistoryCaches();
+        result = await _saveImages(
+          [image],
+          epoch: epoch,
+          directoryPath: saveDirectoryPath,
+          syncToGalleryIndex: syncToGalleryIndex,
+        );
+      } finally {
+        _saving--;
+      }
+      if (_isCurrentLifecycle(epoch)) {
+        await _persistHistory(added: result.images);
+      }
       return result.images.firstOrNull;
     }
+    _retainHistoryCaches();
     return image;
   }
 
@@ -486,6 +633,8 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
   }
 
   void clearHistory() {
+    _pageRevision++;
+    _page = 0;
     final epoch = _lifecycleEpoch;
     ref.read(generationHistoryStorageServiceProvider).clear().then((_) {
       if (_isCurrentLifecycle(epoch)) _persistedHistoryFilePaths.clear();
@@ -541,7 +690,9 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
       },
       errorMessage: state.errorMessage,
     );
-    _retainHistoryCaches();
+    unawaited(
+      _persistHistory(removed: removed.keys.toSet()).catchError((Object _) {}),
+    );
 
     final paths = <String, String>{
       for (final image in removed.values)
@@ -576,14 +727,18 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
 
     return state.currentImages.any(referencesPath) ||
         state.history.any(referencesPath) ||
-        state.displayImages.any(referencesPath);
+        state.displayImages.any(referencesPath) ||
+        ref
+            .read(generationHistoryStorageServiceProvider)
+            .referencesPath(key, _deletedImageIds);
   }
 
   void updateDisplayImages(List<GeneratedImage> images) {
     state = state.copyWith(displayImages: images);
+    _trimAfterRelease();
   }
 
-  void updateImageFilePath(String imageId, String filePath) {
+  Future<void> updateImageFilePath(String imageId, String filePath) async {
     if (_deletedImageIds.contains(imageId)) {
       if (_canDeleteImagePath(imageId, filePath) &&
           !_isImagePathReferenced(filePath)) {
@@ -591,10 +746,21 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
       }
       return;
     }
-    final image = state.findImageById(imageId);
-    if (image == null) return;
-    _replaceImages({imageId: image.copyWithFilePath(filePath)});
-    _retainHistoryCaches();
+    final storage = ref.read(generationHistoryStorageServiceProvider);
+    final visible = state.findImageById(imageId);
+    if (visible == null && !storage.contains(imageId)) return;
+    final image = visible ?? await storage.find(imageId);
+    if (image == null || _isDisposed || _deletedImageIds.contains(imageId)) {
+      return;
+    }
+    final saved = image.copyWithFilePath(filePath);
+    _replaceImages({imageId: saved});
+    if (storage.contains(imageId)) {
+      await _persistHistory(added: [saved]);
+    } else if (state.history.any((item) => item.id == imageId)) {
+      // 记录仍在首次登记中，沿用历史快照的串行写入，不阻塞作品自身的图库关联。
+      _retainHistoryCaches();
+    }
   }
 
   Future<String> generateAndApplyRandomPrompt({

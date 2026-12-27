@@ -37,7 +37,7 @@ class GeneratedImageFileLink {
       naming: ref.read(imageSaveSettingsNotifierProvider).naming,
       systemGallery: ref.read(systemGalleryPublisherProvider),
       recordSavedPath: (id, path) async {
-        generation.updateImageFilePath(id, path);
+        await generation.updateImageFilePath(id, path);
         await creations.linkGalleryFile(id, path);
       },
       addGalleryImages: gallery.addNewlySavedImages,

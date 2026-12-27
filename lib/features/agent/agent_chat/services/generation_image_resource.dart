@@ -74,8 +74,15 @@ AgentChatResourceReference parseGenerationImageResource(
 GeneratedImage requireAvailableGenerationImage(
   ImageGenerationState state,
   AgentChatResourceReference reference,
+) => requireUsableGenerationImage(
+  state.findImageById(reference.resourceId),
+  reference,
+);
+
+GeneratedImage requireUsableGenerationImage(
+  GeneratedImage? image,
+  AgentChatResourceReference reference,
 ) {
-  final image = state.findImageById(reference.resourceId);
   if (image == null) {
     throw GenerationImageResourceException(
       'stale_image_resource',

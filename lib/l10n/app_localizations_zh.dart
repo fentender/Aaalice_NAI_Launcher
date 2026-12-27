@@ -1699,6 +1699,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_storageImagesSection => '图像';
 
   @override
+  String get settings_tempImages => '本机临时生成图';
+
+  @override
+  String settings_tempUsage(Object count, Object limit, Object size) {
+    return '$count 张 · $size · 上限 $limit 张';
+  }
+
+  @override
+  String get settings_tempScope => '按生成顺序淘汰最早的临时图。仅清理未保存且未在使用的图片，不影响素材库、相册和作品。';
+
+  @override
+  String get settings_tempClear => '清理临时图';
+
+  @override
+  String get settings_tempLimit => '保留张数';
+
+  @override
+  String get settings_tempShrink => '缩小上限会立即清理超出的临时图。';
+
+  @override
   String get settings_storageLibrariesSection => '模型与资源库';
 
   @override
@@ -16221,6 +16241,26 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settings_storageImagesSection => '圖片';
+
+  @override
+  String get settings_tempImages => '本機暫存生成圖';
+
+  @override
+  String settings_tempUsage(Object count, Object limit, Object size) {
+    return '$count 張 · $size · 上限 $limit 張';
+  }
+
+  @override
+  String get settings_tempScope => '依生成順序淘汰最早的暫存圖。只清理未儲存且未使用的圖片，不影響素材庫、相簿和作品。';
+
+  @override
+  String get settings_tempClear => '清理暫存圖';
+
+  @override
+  String get settings_tempLimit => '保留張數';
+
+  @override
+  String get settings_tempShrink => '縮小上限會立即清理超出的暫存圖。';
 
   @override
   String get settings_storageLibrariesSection => '模型與資源庫';

@@ -44,6 +44,8 @@ final class ComputerConnection {
   ) {
     if (_closed || api != connection) return;
     for (final (bytes, id) in resources) {
+      // 临时资源交付后随时可能被回收。已有原图时直接随下一次请求上传。
+      if (id.startsWith('fifo_')) continue;
       _resources[bytes] = id;
     }
   }

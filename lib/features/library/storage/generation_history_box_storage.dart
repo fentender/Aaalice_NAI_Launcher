@@ -19,6 +19,8 @@ class GenerationHistoryBoxStorage {
 
   Future<Object?> read(String key) => _box.get(key);
 
+  Future<void> compact() => _box.compact();
+
   List<String> keysWithPrefix(String prefix) {
     if (!isOpen) return const [];
     return _box.keys

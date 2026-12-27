@@ -3389,6 +3389,42 @@ abstract class AppLocalizations {
   /// **'Images'**
   String get settings_storageImagesSection;
 
+  /// No description provided for @settings_tempImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporary images on this device'**
+  String get settings_tempImages;
+
+  /// No description provided for @settings_tempUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} images · {size} · Limit {limit}'**
+  String settings_tempUsage(Object count, Object limit, Object size);
+
+  /// No description provided for @settings_tempScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest first. Only unsaved images that are not in use are cleared. Your library, albums and projects are unaffected.'**
+  String get settings_tempScope;
+
+  /// No description provided for @settings_tempClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear temporary images'**
+  String get settings_tempClear;
+
+  /// No description provided for @settings_tempLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Images to keep'**
+  String get settings_tempLimit;
+
+  /// No description provided for @settings_tempShrink.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowering the limit immediately clears excess temporary images.'**
+  String get settings_tempShrink;
+
   /// No description provided for @settings_storageLibrariesSection.
   ///
   /// In en, this message translates to:

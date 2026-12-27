@@ -17,7 +17,7 @@ class GenerationStatusService {
   final AgentChatResourceReference Function(String imageId)
   _generatedImageReference;
   Map<String, dynamic> statusJson() {
-    final gen = _ref.read(imageGenerationNotifierProvider);
+    final gen = _ref.read(imageGenerationNotifierProvider.notifier);
     final computer = _ref.read(localGenerationProvider);
     final progress = computer.progress;
     final queue = _ref.read(replicationQueueNotifierProvider);
@@ -45,11 +45,10 @@ class GenerationStatusService {
             },
         ],
         'recent_images': [
-          for (final image in gen.history.take(5))
-            if (image.filePath != null)
-              AgentChatResourceReferenceCodec.encodeJsonMap(
-                _generatedImageReference(image.id),
-              ),
+          for (final id in gen.recentFileIds)
+            AgentChatResourceReferenceCodec.encodeJsonMap(
+              _generatedImageReference(id),
+            ),
         ],
       },
       'queue': {

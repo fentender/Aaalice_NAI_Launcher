@@ -85,20 +85,13 @@ class ExternalImagePreparationResult {
 class GenerationResultLifecycleService {
   const GenerationResultLifecycleService(this.dependencies);
 
-  static const int historyLimit = 50;
+  // 内存只持有当前页，磁盘临时额度单独计算。
+  static const int historyLimit = GenerationHistoryStorageService.pageSize;
 
   final GenerationResultLifecycleDependencies dependencies;
 
   Future<List<GeneratedImage>> loadHistory() =>
       dependencies.historyStorage.load();
-
-  Future<void> persistHistory({
-    required Iterable<GeneratedImage> changedImages,
-    required List<String> order,
-  }) => dependencies.historyStorage.persistImages(
-    changedImages: changedImages,
-    order: order,
-  );
 
   Future<void> flushHistory() => dependencies.historyStorage.flush();
 

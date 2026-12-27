@@ -96,11 +96,10 @@ class AgentResourceResolver {
     AgentChatResourceReference reference,
   ) async {
     if (reference.kind != AgentChatResourceKind.generatedImage) return;
-    await _ref
-        .read(imageGenerationNotifierProvider.notifier)
-        .ensureGenerationHistoryRestored();
-    requireAvailableGenerationImage(
-      _ref.read(imageGenerationNotifierProvider),
+    requireUsableGenerationImage(
+      await _ref
+          .read(imageGenerationNotifierProvider.notifier)
+          .findHistoryImage(reference.resourceId),
       generationImageResourceReference(reference.resourceId),
     );
   }
@@ -141,12 +140,9 @@ class AgentResourceResolver {
             !record.isDeleted &&
             await File(record.filePath).exists();
       case AgentChatResourceKind.generatedImage:
-        await _ref
+        final image = await _ref
             .read(imageGenerationNotifierProvider.notifier)
-            .ensureGenerationHistoryRestored();
-        final image = _ref
-            .read(imageGenerationNotifierProvider)
-            .findImageById(reference.resourceId);
+            .findHistoryImage(reference.resourceId);
         return image != null && !image.isFailedStreamSnapshot;
       case AgentChatResourceKind.onlineGalleryMedia:
         final identity = OnlineGalleryResourceIdentity.fromReference(reference);
@@ -266,12 +262,9 @@ class AgentResourceResolver {
   Future<ResolvedAgentResource?> _resolveGenerated(
     AgentChatResourceReference reference,
   ) async {
-    await _ref
+    final image = await _ref
         .read(imageGenerationNotifierProvider.notifier)
-        .ensureGenerationHistoryRestored();
-    final image = _ref
-        .read(imageGenerationNotifierProvider)
-        .findImageById(reference.resourceId);
+        .findHistoryImage(reference.resourceId);
     if (image == null || image.isFailedStreamSnapshot) return null;
     return ResolvedAgentResource(
       reference: generationImageResourceReference(image.id),

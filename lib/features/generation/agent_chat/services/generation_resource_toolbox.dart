@@ -28,9 +28,9 @@ class GenerationResourceService {
           ref.read(generationPreviewSelectionProvider.notifier).select(imageId),
       navigateToGeneration: () =>
           ref.read(appNavigationProvider).go(AppRoutes.generation),
-      beforeMutation: (_) => ref
+      beforeMutation: (reference) => ref
           .read(imageGenerationNotifierProvider.notifier)
-          .ensureGenerationHistoryRestored(),
+          .revealHistoryImage(reference.resourceId),
     );
   }
 

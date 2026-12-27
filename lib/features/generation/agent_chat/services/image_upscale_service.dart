@@ -466,6 +466,11 @@ final class ImageUpscaleService {
       }
       onUpdate?.call(agentToolTextResult('Saving image...'));
       final export = await _export(image, attempt.savePath);
+      if (export?.savedPath != null && _ref.mounted) {
+        await _ref
+            .read(imageGenerationNotifierProvider.notifier)
+            .manageTemporaryImages(exported: {image.id});
+      }
       final canRetry = export?.errorCode != null && current();
       if (canRetry) {
         _deliveries.retain(attempt);

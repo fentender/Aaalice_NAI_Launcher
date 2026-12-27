@@ -19,6 +19,7 @@ import '../../../../settings/providers/history_click_behavior_provider.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../../../shared/providers/layout_state_provider.dart';
 import '../../../../library/providers/local_gallery_provider.dart';
+import '../../../../library/services/generation_history_storage_service.dart';
 import '../../../../settings/providers/share_image_settings_provider.dart';
 import '../../../../../design_system/components/card_selection_scope.dart';
 import '../../../../../app/composition/workflows/image_workflow_launcher.dart';
@@ -237,6 +238,46 @@ class _HistoryPanelState extends ConsumerState<HistoryPanel> {
                         selectedPreviewId: selectedPreviewId,
                       ),
               ),
+              if (!selection.isActive)
+                ValueListenableBuilder(
+                  valueListenable: ref
+                      .watch(generationHistoryStorageServiceProvider)
+                      .usage,
+                  builder: (context, usage, _) {
+                    final pages =
+                        (usage.total / GenerationHistoryStorageService.pageSize)
+                            .ceil();
+                    if (pages < 2) return const SizedBox.shrink();
+                    final notifier = ref.read(
+                      imageGenerationNotifierProvider.notifier,
+                    );
+                    final page = notifier.historyPage;
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconButton(
+                          tooltip: MaterialLocalizations.of(
+                            context,
+                          ).previousPageTooltip,
+                          icon: const Icon(Icons.chevron_left),
+                          onPressed: page == 0
+                              ? null
+                              : () => notifier.showHistoryPage(page - 1),
+                        ),
+                        Text('${page + 1} / $pages'),
+                        IconButton(
+                          tooltip: MaterialLocalizations.of(
+                            context,
+                          ).nextPageTooltip,
+                          icon: const Icon(Icons.chevron_right),
+                          onPressed: page + 1 >= pages
+                              ? null
+                              : () => notifier.showHistoryPage(page + 1),
+                        ),
+                      ],
+                    );
+                  },
+                ),
               if (_selectedIds.isNotEmpty ||
                   (widget.onClose != null && selection.isActive))
                 HistoryPanelBottomActions(

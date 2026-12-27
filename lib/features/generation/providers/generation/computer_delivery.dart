@@ -16,10 +16,11 @@ typedef RegisterComputerBatch =
     });
 
 final class ComputerDelivery {
-  ComputerDelivery(this._connection, this._register);
+  ComputerDelivery(this._connection, this._register, this._localImage);
 
   final ComputerConnection _connection;
   final RegisterComputerBatch _register;
+  final Future<Uint8List?> Function(String) _localImage;
 
   final _running = <String, Future<List<GeneratedImage>>>{};
 
@@ -126,7 +127,9 @@ final class ComputerDelivery {
     final downloads = <(Uint8List, LocalGenerationReceipt?)>[];
     for (final id in resources) {
       _connection.checkCurrent(api);
-      final bytes = await api.resource(id);
+      final bytes =
+          (candidateReceipts.containsKey(id) ? await _localImage(id) : null) ??
+          await api.resource(id);
       _connection.checkCurrent(api);
       downloads.add((bytes, receipt ?? candidateReceipts[id]));
     }

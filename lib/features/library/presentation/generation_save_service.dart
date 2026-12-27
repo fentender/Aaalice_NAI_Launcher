@@ -40,12 +40,16 @@ class GenerationSaveService {
     BuildContext context,
     WidgetRef ref,
     GeneratedImage image,
-  ) => ImageSaveAsWorkflow.saveOne(
-    context,
-    saveAsSourceFor(ref, image),
-    naming: ref.read(imageSaveSettingsNotifierProvider).naming,
-    preventOverwrite: AssetProtectionGuard.shouldPreventOverwrite(ref),
-  );
+  ) async {
+    final generation = ref.read(imageGenerationNotifierProvider.notifier);
+    final saved = await ImageSaveAsWorkflow.saveOne(
+      context,
+      saveAsSourceFor(ref, image),
+      naming: ref.read(imageSaveSettingsNotifierProvider).naming,
+      preventOverwrite: AssetProtectionGuard.shouldPreventOverwrite(ref),
+    );
+    if (saved) await generation.manageTemporaryImages(exported: {image.id});
+  }
 
   /// 全部成功才返回 true；取消选择文件夹也返回 false。
   static Future<bool> saveImagesAsToFolder(
@@ -54,12 +58,17 @@ class GenerationSaveService {
     List<GeneratedImage> images,
   ) async {
     final sources = [for (final image in images) saveAsSourceFor(ref, image)];
+    final generation = ref.read(imageGenerationNotifierProvider.notifier);
     final result = await ImageSaveAsWorkflow.saveAllToFolder(
       context,
       sources,
       naming: ref.read(imageSaveSettingsNotifierProvider).naming,
     );
-    return result != null && result.failures.isEmpty;
+    if (result == null) return false;
+    await generation.manageTemporaryImages(
+      exported: {for (final source in result.succeeded) source.imageId!},
+    );
+    return result.failures.isEmpty;
   }
 
   static Future<void> saveImageAsFromDetail(
@@ -71,7 +80,8 @@ class GenerationSaveService {
     final generated = ref
         .read(imageGenerationNotifierProvider)
         .findImageById(image.identifier);
-    await ImageSaveAsWorkflow.saveOne(
+    final generation = ref.read(imageGenerationNotifierProvider.notifier);
+    final saved = await ImageSaveAsWorkflow.saveOne(
       context,
       ImageSaveAsSource.deferred(
         loadBytes: image.getImageBytes,
@@ -85,6 +95,9 @@ class GenerationSaveService {
       naming: ref.read(imageSaveSettingsNotifierProvider).naming,
       preventOverwrite: AssetProtectionGuard.shouldPreventOverwrite(ref),
     );
+    if (saved && generated != null) {
+      await generation.manageTemporaryImages(exported: {generated.id});
+    }
   }
 
   static Future<void> saveImageFromDetail(
@@ -128,11 +141,13 @@ class GenerationSaveService {
     GeneratedImage image,
   ) async {
     final context = ref.context;
+    final generation = ref.read(imageGenerationNotifierProvider.notifier);
     try {
       await ImageSaveAsService.exportToSystemGallery(
         saveAsSourceFor(ref, image),
         naming: ref.read(imageSaveSettingsNotifierProvider).naming,
       );
+      await generation.manageTemporaryImages(exported: {image.id});
       if (context.mounted) {
         AppToast.success(context, context.l10n.image_savedToSystemGallery);
       }

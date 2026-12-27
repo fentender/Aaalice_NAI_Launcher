@@ -15,11 +15,12 @@ import 'local_workflow_draft.dart';
 
 /// 持有当前自动交付任务和显式交付的助手任务。提交后只能通过已登记的身份查收或取消。
 final class ComputerJob {
-  ComputerJob(this.storage, this._agentJobs);
+  ComputerJob(this.storage, this._agentJobs, this._localImage);
 
   static const _key = 'theworld.pendingJob';
   final SecureStorageService storage;
   final ComputerAgentJobs _agentJobs;
+  final Future<Uint8List?> Function(String) _localImage;
   _JobRecord? _foreground;
   Uint8List? _comparison;
   int _agentSubmitting = 0;
@@ -162,6 +163,33 @@ final class ComputerJob {
     }
   }
 
+  static bool _hasTemporaryResource(Object? value) => switch (value) {
+    {'resource': final String id} => id.startsWith('fifo_'),
+    Uint8List() => false,
+    final List items => items.any(_hasTemporaryResource),
+    final Map fields => fields.values.any(_hasTemporaryResource),
+    _ => false,
+  };
+
+  // 助手也可显式引用已交付的候选。提交前一次性解析，不能在受理不明时重发。
+  Future<Object?> _resolveMedia(Object? value) async {
+    switch (value) {
+      case {'resource': final String id} when id.startsWith('fifo_'):
+        return await _localImage(id) ?? value;
+      case Uint8List():
+        return value;
+      case final List items:
+        return [for (final item in items) await _resolveMedia(item)];
+      case final Map fields:
+        return <String, dynamic>{
+          for (final key in fields.keys)
+            key as String: await _resolveMedia(fields[key]),
+        };
+      default:
+        return value;
+    }
+  }
+
   Future<String?> _submit(
     LocalImageApi api,
     _JobRecord record, {
@@ -177,6 +205,13 @@ final class ComputerJob {
     LocalConditions conditions = const LocalConditions(),
     GenerationTask? task,
   }) async {
+    final resolved = _hasTemporaryResource(inputs)
+        ? await _resolveMedia(inputs) as Map<String, dynamic>
+        : inputs;
+    final data = conditions.toJson();
+    final composition = _hasTemporaryResource(data)
+        ? LocalConditions.fromJson(await _resolveMedia(data) as Map)
+        : conditions;
     // 先落盘请求别名；传输中断只继续查询这个别名。
     await save();
     if (task?.cancellationRequested == true) return null;
@@ -188,10 +223,10 @@ final class ComputerJob {
       id = await api.submit(
         requestId: record.requestId!,
         version: version,
-        conditions: conditions,
+        conditions: composition,
         strictMask: strictMask,
         mode: mode,
-        inputs: inputs,
+        inputs: resolved,
         outputs: outputs,
       );
     } on UnconfirmedImageSubmission {

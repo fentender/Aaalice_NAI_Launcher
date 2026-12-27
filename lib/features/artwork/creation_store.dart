@@ -151,6 +151,7 @@ class CreationStore extends ChangeNotifier {
   static const _progress = 'creation_progress_';
   static const _legacy = 'studio_prompt_';
   static const _recent = 'creation_material_order';
+  static const _recentMaterialLimit = 50;
   static const _photo = 'creation_material_photo_';
   static const _submission = 'creation_pending_materials';
   final _projects = <String, Creation>{};
@@ -288,9 +289,7 @@ class CreationStore extends ChangeNotifier {
             if (image.generated != null) 'generated': image.generated!.id,
           });
         }
-        final retained = order
-            .take(GenerationHistoryStorageService.maxEntries)
-            .toList();
+        final retained = order.take(_recentMaterialLimit).toList();
         await _box.putAll({...writes, _recent: retained});
         final photos = {
           for (final item in retained)
@@ -313,8 +312,13 @@ class CreationStore extends ChangeNotifier {
     };
     for (final entry in await _materialOrder()) {
       final time = DateTime.fromMicrosecondsSinceEpoch(entry['time'] as int);
-      final image = generated[entry['generated']];
-      if (image != null) {
+      final id = entry['generated'] as String?;
+      var image = generated[id];
+      if (image == null && id != null) {
+        final raw = await _box.read('generation_history_v1_record_$id');
+        if (raw is Map) image = GenerationHistoryStorageService.decodeRecord(id, raw);
+      }
+      if (image != null && image.canUseAsGenerationInput) {
         items.add(
           MaterialCandidate.memory(CreationMaterial.generated(image), time),
         );

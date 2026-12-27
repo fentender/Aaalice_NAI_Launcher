@@ -635,4 +635,8 @@ class LocalImageApi {
   }
 
   Future<void> cancel(String id) => _dio.delete<void>('/tasks/${_id(id)}');
+
+  Future<void> confirmDelivery(List<String> resources) async {
+    await _dio.post<void>('/delivered', data: resources);
+  }
 }

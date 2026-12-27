@@ -4,8 +4,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 
 import '../storage/generation_history_box_storage.dart';
+import '../data/services/gallery/gallery_path_utils.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../infrastructure/gateway/local_image_api.dart';
 import '../data/models/gallery/nai_image_metadata.dart';
@@ -45,18 +47,142 @@ class GenerationHistoryStorageService {
   static const _orderKey = 'generation_history_v1_order';
   static const _recordPrefix = 'generation_history_v1_record_';
   static const _tag = 'GenerationHistory';
-  static const maxEntries = 50;
+  static const maxEntries = 200;
+  static const pageSize = 50;
+  static const _limitKey = 'temporary_image_limit';
+  static const _indexKey = 'generation_history_sizes';
+  static const _exportsKey = 'generation_history_exports';
 
+  final usage = ValueNotifier((
+    count: 0,
+    bytes: 0,
+    limit: maxEntries,
+    total: 0,
+  ));
+  final _details = <String, ({int bytes, String? batch, String? path})>{};
+  final _exports = <String>{};
+  List<String> _order = const [];
+  int _limit = maxEntries;
+  bool _initialized = false;
   final bool enabled;
   final GenerationHistoryBoxStorage _boxStorage;
   Future<void> _pending = Future<void>.value();
-
   final Set<String> _knownIds = <String>{};
   final Set<List<String>> _pendingSaveOrders = {};
+  late final creations = CreationStore(_boxStorage, enabled: enabled);
 
   bool get _canAccessBox => enabled && _boxStorage.isOpen;
 
-  late final creations = CreationStore(_boxStorage, enabled: enabled);
+  bool contains(String id) => _order.contains(id);
+
+  int pageOf(String id) => _order.indexOf(id) ~/ pageSize;
+
+  bool referencesPath(String key, Set<String> removed) => _details.entries.any(
+    (entry) =>
+        !removed.contains(entry.key) &&
+        entry.value.path != null &&
+        galleryFilePathKey(entry.value.path!) == key,
+  );
+
+  Iterable<String> get recentFileIds =>
+      _order.take(5).where((id) => _details[id]?.path != null);
+
+  Future<String?> _savedPath(Object? path) async =>
+      path is String && path.isNotEmpty && await File(path).exists()
+      ? path
+      : null;
+
+  Future<void> _initialize(List<String> order) async {
+    if (_initialized) return;
+    _details.clear();
+    _exports.clear();
+    _limit = await _boxStorage.read(_limitKey) as int? ?? maxEntries;
+    _exports.addAll(
+      (await _boxStorage.read(_exportsKey) as List? ?? const []).cast<String>(),
+    );
+    final index = await _boxStorage.read(_indexKey) as Map? ?? const {};
+    for (final id in order) {
+      if (index[id] case [
+        final int size,
+        final String? batch,
+        final String? path,
+      ]) {
+        _details[id] = (
+          bytes: size,
+          batch: batch,
+          path: await _savedPath(path),
+        );
+        continue;
+      }
+      // 首次升级逐条读取旧记录，后续启动只需读取轻量索引和当前页。
+      try {
+        final record = await _boxStorage.read('$_recordPrefix$id');
+        if (record is Map && record['bytes'] is List) {
+          final path = record['filePath'];
+          _details[id] = (
+            bytes: (record['bytes'] as List).length,
+            batch: record['batchId'] as String?,
+            path: await _savedPath(path),
+          );
+        }
+      } catch (error, stack) {
+        AppLogger.e('跳过无法读取的历史图片索引', error, stack, _tag);
+      }
+    }
+    _initialized = true;
+    _publish(order);
+  }
+
+  bool _saved(String id) => _exports.contains(id) || _details[id]?.path != null;
+
+  void _publish(List<String> order) {
+    _order = order;
+    final temporary = order.where(
+      (id) => _details.containsKey(id) && !_saved(id),
+    );
+    usage.value = (
+      count: temporary.length,
+      bytes: temporary.fold<int>(0, (sum, id) => sum + _details[id]!.bytes),
+      limit: _limit,
+      total: order.length,
+    );
+  }
+
+  // 历史按批次倒序展示，同批按输出顺序展示。淘汰时只反转批次顺序。
+  Set<String> _evictions(
+    List<String> order,
+    Set<String> protected,
+    Set<String>? clear,
+  ) {
+    final batches = <String, List<String>>{};
+    for (final id in order) {
+      (batches[_details[id]?.batch ?? id] ??= []).add(id);
+    }
+    final oldest = batches.values.toList().reversed.expand((batch) => batch);
+    final evicted = <String>{};
+    for (final saved in [false, true]) {
+      final group = oldest.where(
+        (id) => _details.containsKey(id) && _saved(id) == saved,
+      );
+      final eligible = group.where((id) => !protected.contains(id));
+      final excess = group.length - (saved ? pageSize : _limit);
+      if (excess > 0) evicted.addAll(eligible.take(excess));
+      if (!saved && clear != null) {
+        evicted.addAll(eligible.where(clear.contains));
+      }
+    }
+    return evicted;
+  }
+
+  Set<String> get temporaryIds => _order.where((id) => !_saved(id)).toSet();
+
+  Future<List<GeneratedImage>> page(int number) => _serialized(
+    () => _readImages(_order.skip(number * pageSize).take(pageSize)),
+  );
+
+  Future<GeneratedImage?> find(String id) => _serialized(
+    () async => contains(id) ? (await _readImages([id])).firstOrNull : null,
+  );
 
   // Unindexed records can belong to an in-progress save.
   Future<List<GeneratedImage>> load() => _serialized(_load).then((images) {
@@ -69,18 +195,8 @@ class GenerationHistoryStorageService {
     await creations.initialize();
 
     final order = await _readOrRebuildOrder();
-    final images = <GeneratedImage>[];
-
-    for (final id in order.take(maxEntries)) {
-      try {
-        final raw = await _boxStorage.read('$_recordPrefix$id');
-        if (raw is! Map) continue;
-        final image = decodeRecord(id, raw);
-        if (image != null) images.add(image);
-      } catch (_) {
-        AppLogger.w('Skipping invalid persisted generation image', _tag);
-      }
-    }
+    await _initialize(order);
+    final images = await _readImages(order.take(pageSize));
 
     final indexedKeys = order.map((id) => '$_recordPrefix$id').toSet();
     final staleKeys = _boxStorage
@@ -89,6 +205,21 @@ class GenerationHistoryStorageService {
         .toList();
     if (staleKeys.isNotEmpty) {
       await _boxStorage.deleteAll(staleKeys);
+    }
+    return images;
+  }
+
+  Future<List<GeneratedImage>> _readImages(Iterable<String> ids) async {
+    final images = <GeneratedImage>[];
+    for (final id in ids) {
+      try {
+        final raw = await _boxStorage.read('$_recordPrefix$id');
+        if (raw is! Map) continue;
+        final image = decodeRecord(id, raw);
+        if (image != null) images.add(image);
+      } catch (_) {
+        AppLogger.w('Skipping invalid persisted generation image', _tag);
+      }
     }
 
     return images;
@@ -140,6 +271,42 @@ class GenerationHistoryStorageService {
   Future<void> persistImages({
     required Iterable<GeneratedImage> changedImages,
     required List<String> order,
+  }) => _write(changedImages: changedImages, order: order);
+
+  Future<void> savePage({
+    required List<GeneratedImage> changedImages,
+    required List<String> order,
+    required Set<String> protected,
+    Set<String> removed = const {},
+    Set<String>? clearTemporary,
+    Set<String> exported = const {},
+    int? limit,
+    bool deferTrim = false,
+  }) {
+    if (!enabled) {
+      return persistImages(changedImages: changedImages, order: order);
+    }
+    return _write(
+      changedImages: changedImages,
+      order: order,
+      removed: removed,
+      protected: protected,
+      clearTemporary: clearTemporary,
+      exported: exported,
+      limit: limit,
+      deferTrim: deferTrim,
+    );
+  }
+
+  Future<void> _write({
+    required Iterable<GeneratedImage> changedImages,
+    required List<String> order,
+    Set<String>? removed,
+    Set<String> protected = const {},
+    Set<String>? clearTemporary,
+    Set<String> exported = const {},
+    int? limit,
+    bool deferTrim = false,
   }) {
     final records = <String, Map<String, dynamic>>{
       for (final image in changedImages)
@@ -159,26 +326,75 @@ class GenerationHistoryStorageService {
       await creations.initialize();
 
       final previousOrder = await _readOrRebuildOrder();
-      final boundedOrder = <String>{
-        ...requestedOrder,
-        ...previousOrder.where((id) => !knownIdsAtSubmission.contains(id)),
-      }.take(maxEntries).toList(growable: false);
+      await _initialize(previousOrder);
+      if (limit != null) {
+        if (limit < 1) throw ArgumentError.value(limit);
+        await _boxStorage.put(_limitKey, limit);
+        _limit = limit;
+      }
+      // 分页调用只提交新增和明确删除的项，翻页和保存都不能改变原顺序。
+      final candidates = removed == null
+          ? <String>{
+              ...requestedOrder,
+              ...previousOrder.where(
+                (id) => !knownIdsAtSubmission.contains(id),
+              ),
+            }.toList()
+          : [
+              ...requestedOrder.where(
+                (id) =>
+                    records.containsKey('$_recordPrefix$id') &&
+                    !previousOrder.contains(id),
+              ),
+              ...previousOrder.where((id) => !removed.contains(id)),
+            ];
       if (records.isNotEmpty) {
         await _boxStorage.putAll(records);
       }
+      for (final image in changedImages) {
+        _details[image.id] = (
+          bytes: image.bytes.length,
+          batch: image.batchId,
+          path: await _savedPath(image.filePath),
+        );
+      }
+      _exports.addAll(exported.where(candidates.contains));
+      final expired = deferTrim && clearTemporary == null
+          ? <String>{}
+          : _evictions(candidates, protected, clearTemporary);
+      final boundedOrder = candidates
+          .where((id) => !expired.contains(id))
+          .toList();
       await _boxStorage.put(_orderKey, boundedOrder);
 
       final retained = boundedOrder.toSet();
+      _details.removeWhere((id, _) => !retained.contains(id));
+      _exports.retainAll(retained);
+      if (_exports.isNotEmpty ||
+          exported.isNotEmpty ||
+          _boxStorage.keysWithPrefix(_exportsKey).isNotEmpty) {
+        await _boxStorage.put(_exportsKey, _exports.toList());
+      }
+      if (boundedOrder.length > pageSize ||
+          _boxStorage.keysWithPrefix(_indexKey).isNotEmpty) {
+        await _boxStorage.put(_indexKey, {
+          for (final entry in _details.entries)
+            entry.key: [entry.value.bytes, entry.value.batch, entry.value.path],
+        });
+      }
+      _publish(boundedOrder);
       _knownIds
         ..addAll(requestedOrder)
         ..retainAll(retained);
-      final evictedKeys = previousOrder
-          .toSet()
-          .difference(retained)
-          .map((id) => '$_recordPrefix$id')
-          .toList();
+      final evictedKeys = {
+        ...previousOrder,
+        ...expired,
+      }.difference(retained).map((id) => '$_recordPrefix$id').toList();
       if (evictedKeys.isNotEmpty) {
         await _boxStorage.deleteAll(evictedKeys);
+        if (clearTemporary != null || limit != null) {
+          await _boxStorage.compact();
+        }
       }
     }).whenComplete(() {
       _pendingSaveOrders.remove(requestedOrder);
@@ -189,6 +405,10 @@ class GenerationHistoryStorageService {
     if (!_canAccessBox) return;
     await creations.initialize();
     await _boxStorage.put(_orderKey, const <String>[]);
+    await _boxStorage.deleteAll([_indexKey, _exportsKey]);
+    _details.clear();
+    _exports.clear();
+    _publish(const []);
     _knownIds.clear();
     final keys = _boxStorage.keysWithPrefix(_recordPrefix);
     if (keys.isNotEmpty) await _boxStorage.deleteAll(keys);
@@ -211,12 +431,39 @@ class GenerationHistoryStorageService {
         if (remapped == filePath) continue;
         updates[key] = <dynamic, dynamic>{...raw, 'filePath': remapped};
       }
-      if (updates.isNotEmpty) await _boxStorage.putAll(updates);
+      if (updates.isNotEmpty) {
+        await _boxStorage.putAll(updates);
+        await _boxStorage.deleteAll([_indexKey]);
+        _initialized = false;
+      }
       changed = updates.length;
     }).then((_) => changed);
   }
 
   Future<void> flush() => _pending;
+
+  // 仅记录已经结算、电脑尚未确认收到回执的编号。重连绝不重发生成请求。
+  Future<List<String>> pendingReceipts(String target, List<String> delivered) =>
+      _serialized(() async {
+        if (!_canAccessBox) return <String>[];
+        final prefix = 'delivery/$target/';
+        if (delivered.isNotEmpty) {
+          await _boxStorage.putAll({
+            for (final id in delivered) '$prefix$id': true,
+          });
+        }
+        return _boxStorage
+            .keysWithPrefix(prefix)
+            .map((key) => key.substring(prefix.length))
+            .toList();
+      });
+
+  Future<void> confirmReceipts(String target, List<String> resources) =>
+      _serialized(
+        () => _boxStorage.deleteAll([
+          for (final id in resources) 'delivery/$target/$id',
+        ]),
+      );
 
   Future<void> _enqueue(Future<void> Function() operation) => _serialized(
     operation,

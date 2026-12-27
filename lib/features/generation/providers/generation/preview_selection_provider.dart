@@ -47,6 +47,7 @@ class GenerationPreviewSelection extends _$GenerationPreviewSelection {
     if (state == imageId) return;
     _revision = Object();
     state = imageId;
+    ref.read(imageGenerationNotifierProvider.notifier).protectPreview(imageId);
   }
 
   void selectNext() => _move(1);

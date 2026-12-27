@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -9,6 +10,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../../infrastructure/platform/directory_picker.dart';
 import '../../../../../infrastructure/platform/platform_capabilities.dart';
 import '../../../../../core/utils/app_logger.dart';
+import '../../../../../core/utils/byte_format.dart';
+import '../../../../generation/providers/image_generation_provider.dart';
+import '../../../../library/services/generation_history_storage_service.dart';
 import '../../../../../core/utils/hive_storage_helper.dart';
 import '../../../../../shared/utils/localization_extension.dart';
 import '../../../../library/data/services/local_onnx_model_service.dart';
@@ -263,6 +267,7 @@ class _StorageSettingsSectionState
                     : null,
               ),
               const SaveNamingTile(),
+              const TemporaryImageSettings(),
               // 自动保存开关
               SwitchListTile(
                 secondary: const Icon(Icons.save_outlined),
@@ -396,6 +401,165 @@ class _StorageSettingsSectionState
           ),
         ),
         const DataSourceCacheSettings(),
+      ],
+    );
+  }
+}
+
+class TemporaryImageSettings extends ConsumerStatefulWidget {
+  const TemporaryImageSettings({super.key});
+
+  @override
+  ConsumerState<TemporaryImageSettings> createState() =>
+      _TemporaryImageSettingsState();
+}
+
+class _TemporaryImageSettingsState
+    extends ConsumerState<TemporaryImageSettings> {
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(generationHistoryStorageServiceProvider).enabled) {
+      ref
+          .read(imageGenerationNotifierProvider.notifier)
+          .ensureGenerationHistoryRestored();
+    }
+  }
+
+  Future<void> _manage({bool clear = false}) async {
+    final l = context.l10n;
+    final storage = ref.read(generationHistoryStorageServiceProvider);
+    final before = storage.usage.value.limit;
+    final ids = clear ? storage.temporaryIds : null;
+    final limit = clear
+        ? null
+        : await showDialog<int>(
+            context: context,
+            builder: (_) => _ImageLimitDialog(before),
+          );
+    if (!mounted || !clear && (limit == null || limit == before)) return;
+    if (clear || limit! < before) {
+      final confirmed = await ThemedConfirmDialog.show(
+        context: context,
+        title: clear ? l.settings_tempClear : l.settings_tempLimit,
+        content: clear
+            ? l.settings_tempScope
+            : '${l.settings_tempShrink}\n\n${l.settings_tempScope}',
+        confirmText: clear ? l.common_clear : l.common_apply,
+        cancelText: l.common_cancel,
+        type: ThemedConfirmDialogType.danger,
+        icon: Icons.delete_outline,
+      );
+      if (!mounted || !confirmed) return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(imageGenerationNotifierProvider.notifier)
+          .manageTemporaryImages(limit: limit, clear: ids);
+    } on FileSystemException catch (error) {
+      if (mounted) AppToast.error(context, error.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return ValueListenableBuilder(
+      valueListenable: ref.watch(generationHistoryStorageServiceProvider).usage,
+      builder: (context, usage, _) => ListTile(
+        leading: const Icon(Icons.photo_library_outlined),
+        title: Text(l.settings_tempImages),
+        subtitle: Text(
+          l.settings_tempUsage(
+            usage.count,
+            usage.limit,
+            formatBytes(usage.bytes),
+          ),
+        ),
+        onTap: _busy ? null : () => _manage(),
+        trailing: IconButton(
+          tooltip: l.settings_tempClear,
+          onPressed: _busy || usage.count == 0
+              ? null
+              : () => _manage(clear: true),
+          icon: const Icon(Icons.delete_outline),
+        ),
+      ),
+    );
+  }
+}
+
+class _ImageLimitDialog extends StatefulWidget {
+  const _ImageLimitDialog(this.limit);
+  final int limit;
+
+  @override
+  State<_ImageLimitDialog> createState() => _ImageLimitDialogState();
+}
+
+class _ImageLimitDialogState extends State<_ImageLimitDialog> {
+  static const options = [50, 100, 200, 500];
+  late int? _limit = widget.limit;
+  late bool _custom = !options.contains(widget.limit);
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return AlertDialog(
+      scrollable: true,
+      title: Text(l.settings_tempLimit),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l.settings_tempScope),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final value in [...options, null])
+                ChoiceChip(
+                  label: Text(value?.toString() ?? l.settings_saveNamingCustom),
+                  selected: value == null
+                      ? _custom
+                      : !_custom && _limit == value,
+                  onSelected: (selected) {
+                    if (selected) {
+                      setState(() {
+                        _custom = value == null;
+                        _limit = value;
+                      });
+                    }
+                  },
+                ),
+            ],
+          ),
+          if (_custom)
+            TextFormField(
+              initialValue: _limit?.toString(),
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: InputDecoration(labelText: l.settings_tempLimit),
+              onChanged: (text) => setState(() => _limit = int.tryParse(text)),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.common_cancel),
+        ),
+        FilledButton(
+          onPressed: (_limit ?? 0) > 0
+              ? () => Navigator.pop(context, _limit)
+              : null,
+          child: Text(l.common_apply),
+        ),
       ],
     );
   }

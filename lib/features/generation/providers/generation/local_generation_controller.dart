@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:hive_ce/hive.dart' show HiveError;
 
 import '../../../../core/services/file_export_service.dart';
+import '../../../../core/utils/app_logger.dart';
 import '../../../../infrastructure/storage/secure_storage_service.dart';
 import '../../../../infrastructure/storage/secure_storage_unavailable_exception.dart';
 import '../../../library/data/services/metadata/comfy_generation_metadata.dart';
@@ -142,12 +143,13 @@ class LocalGenerationController extends ChangeNotifier {
 
   late final _connection = ComputerConnection(() => _storage);
   late final _agentJobs = ComputerAgentJobs(_storage);
-  late final _job = ComputerJob(_storage, _agentJobs);
+  late final _job = ComputerJob(_storage, _agentJobs, _localImage);
   late final _delivery = ComputerDelivery(
     _connection,
     (images, {source, batchId}) => _ref
         .read(imageGenerationNotifierProvider.notifier)
         .registerBatch(images, source: source, batchId: batchId),
+    _localImage,
   );
   LocalImageApi? get _api => _connection.api;
   LocalPhase _phase = LocalPhase.idle;
@@ -357,6 +359,7 @@ class LocalGenerationController extends ChangeNotifier {
   }
 
   void _resetCatalog() {
+    unawaited(_confirmDelivery(target, const []));
     _watching.clear();
     canvas.reconcileCatalog();
     _results = const {};
@@ -598,6 +601,8 @@ class LocalGenerationController extends ChangeNotifier {
     switch (value) {
       case {'resource': final String id}:
         yield id;
+      case Uint8List():
+        return;
       case final List values:
         for (final child in values) {
           yield* _resourceIds(child);
@@ -752,6 +757,8 @@ class LocalGenerationController extends ChangeNotifier {
     ({int count, double interval})? statusRetry,
   }) async {
     GenerationOutcome? terminal;
+    String? deliveryTarget;
+    List<String> deliveredIds = const [];
     await _run(
       resuming ? LocalPhase.connecting : LocalPhase.submitting,
       () async {
@@ -810,6 +817,8 @@ class LocalGenerationController extends ChangeNotifier {
                 },
               );
               _results = delivered.outputs;
+              deliveryTarget = jobTarget;
+              deliveredIds = _resourceIds(result['outputs']).toList();
               terminal = delivered;
               return;
             case 'cancelled':
@@ -835,6 +844,9 @@ class LocalGenerationController extends ChangeNotifier {
     // 离线或收取失败保留编号，下次只收取，不重新提交。
     if (terminal != null || _job.id == null) {
       await _finish(outcome, association);
+      if (deliveryTarget != null) {
+        await _confirmDelivery(deliveryTarget!, deliveredIds);
+      }
     }
     return run.finish(outcome);
   }
@@ -1177,7 +1189,7 @@ class LocalGenerationController extends ChangeNotifier {
     final owner = target;
     await _agentJobs.checkResources(owner, {resource});
     _connection.checkCurrent(api);
-    final bytes = await api.resource(resource);
+    final bytes = await _localImage(resource) ?? await api.resource(resource);
     _connection.checkCurrent(api);
     return bytes;
   }
@@ -1197,13 +1209,46 @@ class LocalGenerationController extends ChangeNotifier {
       resources,
     );
     _connection.checkCurrent(api);
-    return _delivery.deliverAgent(
+    final images = await _delivery.deliverAgent(
       api,
       resources,
       deliveryId: deliveryId,
       source: source,
       receipts: receipts,
     );
+    final links = {
+      for (final (index, resource) in resources.indexed)
+        if (resource.startsWith('fifo_')) resource: images[index].id,
+    };
+    if (links.isNotEmpty) await _agentJobs.linkImages(expectedTarget, links);
+    return images;
+  }
+
+  Future<Uint8List?> _localImage(String resource) async {
+    if (!resource.startsWith('fifo_')) return null;
+    final history = _ref.read(generationHistoryStorageServiceProvider);
+    final id = await _agentJobs.localImage(target, resource);
+    if (id == null) return null;
+    final image = await history.find(id);
+    if (image != null) return image.bytes;
+    if (history.creations.find(id) == null) return null;
+    return (await history.creations.image(id)).bytes;
+  }
+
+  Future<void> _confirmDelivery(String owner, List<String> resources) async {
+    if (!_ref.mounted) return;
+    final history = _ref.read(generationHistoryStorageServiceProvider);
+    final delivered = resources.where((id) => id.startsWith('fifo_')).toList();
+    final ids = await history.pendingReceipts(owner, delivered);
+    final api = _api;
+    if (ids.isEmpty || api == null || pairingTarget != owner) return;
+    try {
+      await api.confirmDelivery(ids);
+      await history.confirmReceipts(owner, ids);
+    } on DioException catch (error) {
+      // 本地结算已经完成，不能因回执中断重发生成请求。
+      AppLogger.w('电脑未收到交付确认，继续保护临时图片：${error.type}', 'ComputerDelivery');
+    }
   }
 
   Future<void> rememberAgentDelivery({
@@ -1239,10 +1284,21 @@ class LocalGenerationController extends ChangeNotifier {
     required String sessionId,
     required String expectedTarget,
     required String deliveryId,
-  }) => _agentJobs.finishDelivery(sessionId, expectedTarget, deliveryId);
+  }) async {
+    final released = await _agentJobs.finishDelivery(
+      sessionId,
+      expectedTarget,
+      deliveryId,
+    );
+    await _confirmDelivery(expectedTarget, released);
+  }
 
-  Future<void> forgetAgentSession(String sessionId) =>
-      _agentJobs.forgetSession(sessionId);
+  Future<void> forgetAgentSession(String sessionId) async {
+    final released = await _agentJobs.forgetSession(sessionId);
+    for (final entry in released.entries) {
+      await _confirmDelivery(entry.key, entry.value);
+    }
+  }
 
   Future<void> invalidateAgentTarget(String expectedTarget) =>
       _agentJobs.forgetTarget(expectedTarget);

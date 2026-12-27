@@ -58,6 +58,7 @@ final class ImageResourceKritaBridgeState {
 final class ImageResourceActionService {
   ImageResourceActionService({
     required ImageResourceActionResolver resolve,
+    Future<void> Function(String)? onSaved,
     required ExecutionEnv env,
     ResourceImageClipboardWriter clipboardWriter =
         writeImageBytesToClipboardAsPng,
@@ -67,6 +68,7 @@ final class ImageResourceActionService {
     ResourceImageExclusiveWriter? exclusiveWriter,
     ImageResourceExportPreparer? prepareExport,
   }) : _resolve = resolve,
+       _onSaved = onSaved,
        _clipboardWriter = clipboardWriter,
        _supportsKritaBridge =
            supportsKritaBridge ??
@@ -80,6 +82,7 @@ final class ImageResourceActionService {
        _prepareExport = prepareExport;
 
   final ImageResourceActionResolver _resolve;
+  final Future<void> Function(String)? _onSaved;
   final ResourceImageClipboardWriter _clipboardWriter;
   final bool Function() _supportsKritaBridge;
   final ImageResourceKritaBridgeState Function()? _readKritaBridgeState;
@@ -113,6 +116,7 @@ final class ImageResourceActionService {
 
     final writeFailure = await _exportWriter.write(target, loaded.bytes!);
     if (writeFailure != null) return _exportFailureResult(writeFailure, loaded);
+    await _onSaved?.call(loaded.reference!.resourceId);
 
     final destination = _exportWriter.describeDestination(target.absolutePath);
     return agentToolJsonResult({

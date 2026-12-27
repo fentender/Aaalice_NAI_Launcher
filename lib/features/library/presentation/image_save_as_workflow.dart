@@ -16,7 +16,7 @@ class ImageSaveAsWorkflow {
 
   static const String _logTag = 'ImageSaveAs';
 
-  static Future<void> saveOne(
+  static Future<bool> saveOne(
     BuildContext context,
     ImageSaveAsSource source, {
     required ImageSaveNaming naming,
@@ -32,16 +32,18 @@ class ImageSaveAsWorkflow {
         naming: naming,
         preventOverwrite: preventOverwrite,
       );
-      if (location == null) return;
+      if (location == null) return false;
       AppToast.successOnOverlay(
         overlay,
         _returnsDocumentUris
             ? l10n.image_savedAsToChosenLocation
             : l10n.image_savedAs(location),
       );
+      return true;
     } catch (error, stackTrace) {
       AppLogger.e('Save-as failed', error, stackTrace, _logTag);
       AppToast.errorOnOverlay(overlay, l10n.image_saveFailed('$error'));
+      return false;
     }
   }
 

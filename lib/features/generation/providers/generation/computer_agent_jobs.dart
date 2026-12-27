@@ -214,6 +214,26 @@ final class ComputerAgentJobs {
     });
   }
 
+  Future<void> linkImages(String target, Map<String, String> images) =>
+      _lock.synchronized(() async {
+        final box = await _open();
+        for (final entry in images.entries) {
+          final alias = box.get(_candidate(target, entry.key));
+          if (alias == null) continue;
+          final key = _job(target, alias);
+          final owner = _read(box, key)!;
+          (owner['localImages'] ??= <String, dynamic>{})[entry.key] =
+              entry.value;
+          await box.put(key, jsonEncode(owner));
+        }
+      });
+
+  Future<String?> localImage(String target, String resource) =>
+      _lock.synchronized(() async {
+        final owner = _resourceOwner(await _open(), target, resource);
+        return owner?['localImages']?[resource] as String?;
+      });
+
   Future<Map<String, LocalGenerationReceipt?>> candidateReceipts(
     String target,
     Iterable<String> resources,
@@ -313,89 +333,100 @@ final class ComputerAgentJobs {
     );
   });
 
-  Future<void> finishDelivery(String session, String target, String id) =>
+  Future<List<String>> finishDelivery(
+    String session,
+    String target,
+    String id,
+  ) => _lock.synchronized(() async {
+    final box = await _open();
+    final key = _delivery(session, target, id);
+    final data = _read(box, key);
+    if (data == null || data['completed'] == true) return <String>[];
+    final resources = (data['resources'] as List).cast<String>();
+    // 完成交付只保留调用去重标记，释放媒体引用和导出信息。
+    await box.put(key, jsonEncode({'session': session, 'completed': true}));
+    final aliases = resources
+        .map((resource) => box.get(_candidate(target, resource)))
+        .whereType<String>()
+        .toSet();
+    final releasedOwners = <String, List<String>>{};
+    for (final alias in aliases) {
+      final job = _read(box, _job(target, alias));
+      if (job == null ||
+          job['terminal'] != true ||
+          job['ownerReleased'] != true) {
+        continue;
+      }
+      releasedOwners[alias] = (job['candidates'] as List).cast<String>();
+    }
+    final retained = {
+      for (final other in box.keys.cast<String>().where(
+        (key) => key.startsWith('delivery/$target/'),
+      ))
+        ...(_read(box, other)!['resources'] as List? ?? const [])
+            .cast<String>(),
+    };
+    final released = <String>[];
+    final finished = resources.where((id) => !retained.contains(id)).toSet();
+    for (final MapEntry(key: alias, value: candidates)
+        in releasedOwners.entries) {
+      if (!candidates.any(retained.contains)) {
+        finished.addAll(candidates);
+        released.addAll(_jobKeys(box, target, alias));
+      }
+    }
+    await box.deleteAll(released);
+    return finished.toList();
+  });
+
+  Future<Map<String, List<String>>> forgetSession(String session) =>
       _lock.synchronized(() async {
+        final finished = <String, List<String>>{};
+        if (!await _hasStorage()) return finished;
         final box = await _open();
-        final key = _delivery(session, target, id);
-        final data = _read(box, key);
-        if (data == null || data['completed'] == true) return;
-        final resources = (data['resources'] as List).cast<String>();
-        // 完成交付只保留调用去重标记，释放媒体引用和导出信息。
-        await box.put(key, jsonEncode({'session': session, 'completed': true}));
-        final aliases = resources
-            .map((resource) => box.get(_candidate(target, resource)))
-            .whereType<String>()
-            .toSet();
-        final releasedOwners = <String, List<String>>{};
-        for (final alias in aliases) {
-          final job = _read(box, _job(target, alias));
-          if (job == null ||
-              job['terminal'] != true ||
-              job['ownerReleased'] != true) {
+        final keys = box.keys.cast<String>().toList();
+        final removals = <String>[];
+        final retained = <(String, String)>{};
+        final pending = <String, String>{};
+        for (final key in keys.where((key) => key.startsWith('delivery/'))) {
+          final data = _read(box, key)!;
+          if (data['session'] == session) {
+            removals.add(key);
+          } else if (data['completed'] != true) {
+            final target = key.split('/')[1];
+            for (final resource in (data['resources'] as List).cast<String>()) {
+              retained.add((target, resource));
+            }
+          }
+        }
+        for (final key in keys.where((key) => key.startsWith('job/'))) {
+          final data = _read(box, key)!;
+          final alreadyReleased = data['ownerReleased'] == true;
+          if (data['session'] != session && !alreadyReleased) continue;
+          if (data['terminal'] != true) {
+            if (!alreadyReleased) {
+              pending[key] = jsonEncode({...data, 'ownerReleased': true});
+            }
             continue;
           }
-          releasedOwners[alias] = (job['candidates'] as List).cast<String>();
-        }
-        if (releasedOwners.isEmpty) return;
-        final retained = {
-          for (final other in box.keys.cast<String>().where(
-            (key) => key.startsWith('delivery/$target/'),
-          ))
-            ...(_read(box, other)!['resources'] as List? ?? const [])
-                .cast<String>(),
-        };
-        final released = <String>[];
-        for (final MapEntry(key: alias, value: candidates)
-            in releasedOwners.entries) {
-          if (!candidates.any(retained.contains)) {
-            released.addAll(_jobKeys(box, target, alias));
+          final [_, target, id] = key.split('/');
+          final references = (data['candidates'] as List? ?? const [])
+              .cast<String>();
+          if (references.any(
+            (resource) => retained.contains((target, resource)),
+          )) {
+            if (!alreadyReleased) {
+              pending[key] = jsonEncode({...data, 'ownerReleased': true});
+            }
+            continue;
           }
+          (finished[target] ??= []).addAll(references);
+          removals.addAll(_jobKeys(box, target, id));
         }
-        await box.deleteAll(released);
+        await box.putAll(pending);
+        await box.deleteAll(removals);
+        return finished;
       });
-
-  Future<void> forgetSession(String session) => _lock.synchronized(() async {
-    if (!await _hasStorage()) return;
-    final box = await _open();
-    final keys = box.keys.cast<String>().toList();
-    final removals = <String>[];
-    final retained = <(String, String)>{};
-    final pending = <String, String>{};
-    for (final key in keys.where((key) => key.startsWith('delivery/'))) {
-      final data = _read(box, key)!;
-      if (data['session'] == session) {
-        removals.add(key);
-      } else if (data['completed'] != true) {
-        final target = key.split('/')[1];
-        for (final resource in (data['resources'] as List).cast<String>()) {
-          retained.add((target, resource));
-        }
-      }
-    }
-    for (final key in keys.where((key) => key.startsWith('job/'))) {
-      final data = _read(box, key)!;
-      final alreadyReleased = data['ownerReleased'] == true;
-      if (data['session'] != session && !alreadyReleased) continue;
-      if (data['terminal'] != true) {
-        if (!alreadyReleased) {
-          pending[key] = jsonEncode({...data, 'ownerReleased': true});
-        }
-        continue;
-      }
-      final [_, target, id] = key.split('/');
-      final references = (data['candidates'] as List? ?? const [])
-          .cast<String>();
-      if (references.any((resource) => retained.contains((target, resource)))) {
-        if (!alreadyReleased) {
-          pending[key] = jsonEncode({...data, 'ownerReleased': true});
-        }
-        continue;
-      }
-      removals.addAll(_jobKeys(box, target, id));
-    }
-    await box.putAll(pending);
-    await box.deleteAll(removals);
-  });
 
   static Map<String, dynamic> _decode(String value) =>
       jsonDecode(value) as Map<String, dynamic>;

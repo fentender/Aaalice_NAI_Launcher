@@ -39,6 +39,7 @@ import '../../../generation/agent_chat/services/image_upscale_toolbox.dart';
 import 'image_presentation_toolbox.dart';
 import '../../../generation/agent_chat/services/local_generation_toolbox.dart';
 import '../../../generation/providers/generation/local_generation_controller.dart';
+import '../../../generation/providers/image_generation_provider.dart';
 import '../../../prompt/agent_chat/services/prompt_toolbox.dart';
 import 'skill_toolbox.dart';
 import '../../../queue/agent_chat/services/queue_toolbox.dart';
@@ -199,6 +200,9 @@ class AgentToolRegistryBuilder {
       ),
     );
     final imageActionService = ImageResourceActionService(
+      onSaved: (id) => _ref
+          .read(imageGenerationNotifierProvider.notifier)
+          .manageTemporaryImages(exported: {id}),
       prepareExport: _prepareImageExport,
       resolve: (reference) async {
         await resourceResolver.validateImageResource(reference);

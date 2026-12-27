@@ -1747,6 +1747,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings_storageImagesSection => 'Images';
 
   @override
+  String get settings_tempImages => 'Temporary images on this device';
+
+  @override
+  String settings_tempUsage(Object count, Object limit, Object size) {
+    return '$count images · $size · Limit $limit';
+  }
+
+  @override
+  String get settings_tempScope =>
+      'Oldest first. Only unsaved images that are not in use are cleared. Your library, albums and projects are unaffected.';
+
+  @override
+  String get settings_tempClear => 'Clear temporary images';
+
+  @override
+  String get settings_tempLimit => 'Images to keep';
+
+  @override
+  String get settings_tempShrink =>
+      'Lowering the limit immediately clears excess temporary images.';
+
+  @override
   String get settings_storageLibrariesSection => 'Models and libraries';
 
   @override
