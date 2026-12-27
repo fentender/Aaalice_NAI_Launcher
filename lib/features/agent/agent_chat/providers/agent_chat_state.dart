@@ -9,6 +9,9 @@ import '../models/agent_chat_turn_timeline.dart';
 import 'agent_chat_session_view.dart';
 import '../models/agent_user_question_request.dart';
 
+const emptyStopReply = 'No reply (stop)';
+const emptyLengthReply = 'No reply (length)';
+
 /// Agent 会话 UI 状态。
 class AgentChatState {
   const AgentChatState({

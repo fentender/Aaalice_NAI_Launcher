@@ -131,6 +131,21 @@ class AgentChatSessionController {
     }
   }
 
+  /// 手动整理期间可能切换会话。非活动会话需要重新打开，避免向旧分支
+  /// 写入，或重新创建已删除的文件。切回原会话后以新实例为准。
+  Future<Session?> compactionDestination(Session source) async {
+    if (identical(source, session)) return source;
+    final metadata = await source.getMetadata();
+    if (!_isMounted() || _readState().activeSessionId == metadata.id) {
+      return null;
+    }
+    final reopened = await _repository.open(metadata);
+    if (!_isMounted() || _readState().activeSessionId == metadata.id) {
+      return null;
+    }
+    return reopened;
+  }
+
   Future<void> activateSession(String sessionId) async {
     final metadata = (await _repository.list())
         .where((item) => item.id == sessionId)
@@ -175,7 +190,7 @@ class AgentChatSessionController {
       restoredMessages,
       contextWindow: _readState().contextUsage.contextWindow,
     );
-    nextAgent.state.messages = restoredMessages;
+    nextAgent.state.messages = projectRequestUsage(restoredMessages);
     final selections = restoreChatThinkingSelections(
       entries,
       nextAgent.state.model,

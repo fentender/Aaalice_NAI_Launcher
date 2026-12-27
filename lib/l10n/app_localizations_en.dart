@@ -2653,6 +2653,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agentChat_requestFailed => 'Request failed. Please try again.';
 
   @override
+  String get agentChat_emptyStop => 'Model ended without a reply (stop)';
+
+  @override
+  String get agentChat_emptyLength => 'Reply cut off before any text (length)';
+
+  @override
   String get agentChat_errorDetails => 'Error details';
 
   @override

@@ -4997,6 +4997,18 @@ abstract class AppLocalizations {
   /// **'Request failed. Please try again.'**
   String get agentChat_requestFailed;
 
+  /// No description provided for @agentChat_emptyStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Model ended without a reply (stop)'**
+  String get agentChat_emptyStop;
+
+  /// No description provided for @agentChat_emptyLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply cut off before any text (length)'**
+  String get agentChat_emptyLength;
+
   /// No description provided for @agentChat_errorDetails.
   ///
   /// In en, this message translates to:

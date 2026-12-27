@@ -2569,6 +2569,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get agentChat_requestFailed => '请求失败，请重试。';
 
   @override
+  String get agentChat_emptyStop => '模型已结束，未返回正文 (stop)';
+
+  @override
+  String get agentChat_emptyLength => '回复被截断，未返回正文 (length)';
+
+  @override
   String get agentChat_errorDetails => '错误详情';
 
   @override
@@ -17086,6 +17092,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get agentChat_requestFailed => '請求失敗，請重試。';
+
+  @override
+  String get agentChat_emptyStop => '模型已結束，未傳回正文 (stop)';
+
+  @override
+  String get agentChat_emptyLength => '回覆遭截斷，未傳回正文 (length)';
 
   @override
   String get agentChat_errorDetails => '錯誤詳情';

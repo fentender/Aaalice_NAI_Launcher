@@ -82,6 +82,33 @@ void main() {
   }
 
   testWidgets(
+    'empty replies explain the finish reason without opening details',
+    (tester) async {
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      for (final (reason, error) in [
+        ('stop', emptyStopReply),
+        ('length', emptyLengthReply),
+      ]) {
+        for (final width in [320.0, 600.0, 840.0, 1180.0, 1600.0]) {
+          await tester.binding.setSurfaceSize(Size(width, 600));
+          await tester.pumpWidget(
+            app(
+              width: width,
+              textScaler: const TextScaler.linear(3),
+              child: AgentChatStatus(
+                viewData: _ErrorView(AgentChatState(error: error)),
+                commands: _ErrorCommands(() async {}),
+              ),
+            ),
+          );
+          expect(find.textContaining('($reason)'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
+      }
+    },
+  );
+
+  testWidgets(
     'reasoning rejection shows the raw error and retry hint immediately',
     (tester) async {
       const detail =

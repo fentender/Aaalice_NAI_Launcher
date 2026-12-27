@@ -1098,6 +1098,8 @@
     }
   },
   "agentChat_requestFailed": "リクエストに失敗しました。もう一度お試しください。",
+  "agentChat_emptyStop": "本文がないまま応答が終了しました (stop)",
+  "agentChat_emptyLength": "本文の出力前に応答が打ち切られました (length)",
   "agentChat_errorDetails": "エラーの詳細",
   "agentChat_autoRetryCountdown": "自動再試行 {attempt}/{maxAttempts}：{seconds} 秒後に開始",
   "@agentChat_autoRetryCountdown": {

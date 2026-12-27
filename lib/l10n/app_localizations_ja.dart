@@ -2589,6 +2589,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get agentChat_requestFailed => 'リクエストに失敗しました。もう一度お試しください。';
 
   @override
+  String get agentChat_emptyStop => '本文がないまま応答が終了しました (stop)';
+
+  @override
+  String get agentChat_emptyLength => '本文の出力前に応答が打ち切られました (length)';
+
+  @override
   String get agentChat_errorDetails => 'エラーの詳細';
 
   @override

@@ -18,6 +18,7 @@ class AgentChatAutoRetry {
     required void Function(AgentChatRetryStatus status) onRetryStart,
     required void Function() onRetryEnd,
     required void Function(AssistantMessage failed) omitFailedAttempt,
+    this.compactForOverflow,
     int Function()? now,
     this.policy = agentChatRetryPolicy,
   }) : _onRetryStart = onRetryStart,
@@ -26,11 +27,15 @@ class AgentChatAutoRetry {
        _now = now ?? (() => DateTime.now().millisecondsSinceEpoch);
 
   final RetryPolicy policy;
+  final Future<bool> Function(AssistantMessage, AbortSignal)?
+  compactForOverflow;
   final void Function(AgentChatRetryStatus) _onRetryStart;
   final void Function() _onRetryEnd;
   final void Function(AssistantMessage) _omitFailedAttempt;
   final int Function() _now;
 
+  bool _overflowAttempted = false;
+  bool _resumeCompacted = false;
   int _attempt = 0;
   bool _abortRequested = false;
   AssistantMessage? _lastAssistantMessage;
@@ -40,6 +45,8 @@ class AgentChatAutoRetry {
   int get attempt => _attempt;
 
   void beginRun() {
+    _overflowAttempted = false;
+    _resumeCompacted = false;
     _abortRequested = false;
     _lastAssistantMessage = null;
   }
@@ -56,7 +63,7 @@ class AgentChatAutoRetry {
     return !isContextOverflow(failure) && isRetryableAssistantError(failure);
   }
 
-  /// run 结束事件处是否将接着重试；与 [takeRetry] 的判定一致。
+  /// 仅瞬时错误可以直接退避重试。溢出必须先成功压缩。
   bool willRetryAfter(List<AgentMessage> messages) {
     if (_abortRequested) return false;
     if (!policy.enabled || _attempt >= policy.maxRetries) return false;
@@ -64,6 +71,38 @@ class AgentChatAutoRetry {
       if (message is AssistantMessage) return isRetryable(message);
     }
     return false;
+  }
+
+  /// 在原操作及其取消信号仍有效时准备恢复。普通截断、已输出正文或
+  /// 已开始工具调用均不重放；同一操作最多尝试一次溢出压缩。
+  Future<bool> prepareOverflowRecovery(Model? model, AbortSignal signal) async {
+    final message = _lastAssistantMessage;
+    final recover = compactForOverflow;
+    if (message == null ||
+        recover == null ||
+        _abortRequested ||
+        signal.aborted) {
+      return false;
+    }
+    if (_overflowAttempted ||
+        model == null ||
+        model.contextWindow <= 0 ||
+        message.provider != model.provider ||
+        message.model != model.id ||
+        message.text.trim().isNotEmpty ||
+        message.toolCalls.isNotEmpty ||
+        isReasoningRejection(message)) {
+      return false;
+    }
+    final failed = agentMessageForRetry(message);
+    if (!isContextOverflow(failed, model.contextWindow)) return false;
+    if (failed.stopReason != StopReason.error &&
+        !isRecoverableLength(failed, model.maxTokens)) {
+      return false;
+    }
+    _overflowAttempted = true;
+    _resumeCompacted = await recover(message, signal);
+    return _resumeCompacted && !_abortRequested && !signal.aborted;
   }
 
   void recordAssistantMessage(AssistantMessage message) {
@@ -82,6 +121,10 @@ class AgentChatAutoRetry {
     if (_abortRequested) {
       _finishCancelledRetry();
       return false;
+    }
+    if (_resumeCompacted) {
+      _resumeCompacted = false;
+      return true;
     }
     if (message == null) return false;
     if (isRetryable(message) && await _prepareRetry(message)) {

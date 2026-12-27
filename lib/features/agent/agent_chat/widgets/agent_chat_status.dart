@@ -92,6 +92,8 @@ final _networkErrorPattern = RegExp(r'network.?error', caseSensitive: false);
 
 /// 能归类的请求失败给出本地化摘要，归不了类返回 null。
 String? _requestFailureSummary(BuildContext context, String error) {
+  if (error == emptyStopReply) return context.l10n.agentChat_emptyStop;
+  if (error == emptyLengthReply) return context.l10n.agentChat_emptyLength;
   if (_httpStatusPattern.firstMatch(error) case final match?) {
     return context.l10n.networkError_requestFailed(int.parse(match.group(1)!));
   }
@@ -267,6 +269,8 @@ class _AgentChatErrorCardState extends State<_AgentChatErrorCard> {
     final l10n = context.l10n;
     final error = theme.semantic.state(AppStateRole.error);
     final foreground = error.foreground;
+    final emptyReply =
+        widget.error == emptyStopReply || widget.error == emptyLengthReply;
     final expanded =
         _detailsExpanded ??
         widget.error.endsWith(l10n.promptAssistant_reasoningRejectedHint);
@@ -305,8 +309,10 @@ class _AgentChatErrorCardState extends State<_AgentChatErrorCard> {
                         color: foreground,
                         fontWeight: FontWeight.w600,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: emptyReply ? null : 1,
+                      overflow: emptyReply
+                          ? TextOverflow.clip
+                          : TextOverflow.ellipsis,
                     ),
                   ),
                   CompactIconButton(

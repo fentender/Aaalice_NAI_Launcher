@@ -24,6 +24,7 @@ import 'package:nai_launcher/features/agent/agent/permissions/permissions.dart';
 import 'package:nai_launcher/features/agent/memory/agent_memory.dart';
 import 'package:nai_launcher/features/agent/memory/agent_memory_store.dart';
 import 'package:nai_launcher/features/generation/providers/generation/generation_models.dart';
+import 'package:nai_launcher/features/generation/providers/generation/generation_outcome.dart';
 import 'package:nai_launcher/features/generation/providers/generation/local_generation_controller.dart';
 import 'package:nai_launcher/features/library/services/generation_history_storage_service.dart';
 import 'package:nai_launcher/features/library/storage/generation_history_box_storage.dart';
@@ -324,6 +325,7 @@ User instructions.
     ProviderContainer makeContainer({
       GenerationHistoryStorageService? history,
       bool usePlatformSupportDirectory = false,
+      List<HarnessSkill> skills = const [_testSkill, _mixedCaseSkill],
     }) {
       return ProviderContainer(
         overrides: [
@@ -335,7 +337,7 @@ User instructions.
             () => AgentChatNotifier(
               supportDir: usePlatformSupportDirectory ? null : tempDir,
               workspaceDir: tempDir,
-              presetSkills: const [_testSkill, _mixedCaseSkill],
+              presetSkills: skills,
               sessionRepo: sessionRepo,
               completeRequest: (request) => wireCompletion(request),
               retryPolicy: _fastRetry,
@@ -2523,6 +2525,364 @@ User instructions.
         expect(container.read(provider).compacting, isFalse);
       },
     );
+
+    group('compaction continuation', () {
+      const high = Usage(totalTokens: 125000);
+      const low = Usage(totalTokens: 100);
+      const summary = [
+        AgentWireTextDelta('checkpoint'),
+        AgentWireFinish(
+          stopReason: StopReason.stop,
+          usage: Usage(totalTokens: 50),
+        ),
+      ];
+      const tool = AgentWireToolCallDone(
+        id: 'skill-1',
+        name: 'read_skill',
+        arguments: {'name': 'test-skill'},
+      );
+      late AgentChatNotifier chat;
+      Future<void> seed({bool nearLimit = false}) async {
+        chat = container.read(provider.notifier);
+        await _selectChatModel(container);
+        wireCompletion = (request) async* {
+          yield const AgentWireTextDelta('previous');
+          yield AgentWireFinish(
+            stopReason: StopReason.stop,
+            usage:
+                nearLimit &&
+                    (request.messages.last as UserMessage).text == 'four'
+                ? high
+                : low,
+          );
+        };
+        for (final text in ['one', 'two', 'x' * 80000, 'four']) {
+          await chat.send(text);
+        }
+      }
+
+      for (final trigger in ['send', 'tool', 'manual']) {
+        test(
+          '$trigger keeps the request tail and restores the reply budget',
+          () async {
+            final largeResult = 'skill content ' * 4000;
+            if (trigger == 'tool') {
+              container.dispose();
+              container = makeContainer(
+                skills: [
+                  HarnessSkill(
+                    name: _testSkill.name,
+                    description: _testSkill.description,
+                    content: largeResult,
+                    filePath: _testSkill.filePath,
+                  ),
+                ],
+              );
+              await waitForChatAndSettings(container, provider);
+            }
+            await seed(nearLimit: trigger != 'tool');
+            var summaries = 0;
+            wireCompletion = (request) async* {
+              if (request.tools.isEmpty) {
+                summaries++;
+                yield* Stream.fromIterable(summary);
+                return;
+              }
+              if (trigger == 'tool' &&
+                  request.messages.last is UserMessage &&
+                  (request.messages.last as UserMessage).text == 'continue') {
+                yield tool;
+                yield const AgentWireFinish(
+                  stopReason: StopReason.toolUse,
+                  usage: high,
+                );
+                return;
+              }
+              requests.add(request);
+              if (request.effectiveMaxOutputTokens == 1) {
+                yield const AgentWireFinish(stopReason: StopReason.length);
+                return;
+              }
+              yield AgentWireTextDelta('answer ${requests.length}');
+              yield const AgentWireFinish(
+                stopReason: StopReason.stop,
+                usage: low,
+              );
+            };
+            final history = container.read(provider).messages;
+            if (trigger == 'manual') {
+              expect(await chat.compactNow(), isA<AgentChatCompactionDone>());
+              expect(requests, isEmpty);
+              expect(container.read(provider).messages, history);
+            }
+            await chat.send('continue');
+            final first = container.read(provider);
+            await chat.send('again');
+            final state = container.read(provider);
+            final records = await _sessionRecords(
+              sessionRepo,
+              state.activeSessionId,
+            );
+            final budgets = requests
+                .map((r) => r.effectiveMaxOutputTokens)
+                .toList();
+            final tools = records.whereType<ToolStartedRecord>().length;
+            final replies = state.messages
+                .whereType<AssistantMessage>()
+                .map((m) => m.text)
+                .where((t) => t.startsWith('answer'))
+                .toList();
+            expect(requests.map((r) => r.maxOutputTokens), [8192, 8192]);
+            expect(budgets, [8192, 8192]);
+            expect(summaries, 1);
+            expect(
+              (requests.first.messages.first as UserMessage).text,
+              contains('checkpoint'),
+            );
+            expect((requests.last.messages.last as UserMessage).text, 'again');
+            final tail = requests.first.messages;
+            if (trigger == 'tool') {
+              expect(
+                (tail[tail.length - 2] as AssistantMessage).toolCalls.single.id,
+                'skill-1',
+              );
+              expect((tail.last as ToolResultMessage).toolCallId, 'skill-1');
+              final result = tail.last as ToolResultMessage;
+              expect(result.isError, isFalse);
+              expect(result.text.length, largeResult.length);
+            }
+            expect(tail.whereType<UserMessage>().last.text, 'continue');
+            expect(tools, trigger == 'tool' ? 1 : 0);
+            expect((first.messages.last as AssistantMessage).text, 'answer 1');
+            expect(replies, ['answer 1', 'answer 2']);
+            expect(
+              state.totalUsage?.totalTokens,
+              trigger == 'tool' ? 125650 : 125550,
+            );
+            expect(state.status, AgentChatRunStatus.idle);
+            expect(state.error, isEmpty);
+          },
+        );
+      }
+
+      test('a late manual summary cannot replace another session', () async {
+        await seed(nearLimit: true);
+        final original = container.read(provider).activeSessionId;
+        final started = Completer<void>();
+        final finish = Completer<void>();
+        wireCompletion = (request) async* {
+          if (request.tools.isEmpty) {
+            if (!started.isCompleted) started.complete();
+            await finish.future;
+            yield* Stream.fromIterable(summary);
+          } else {
+            requests.add(request);
+            yield const AgentWireTextDelta('reply');
+            yield const AgentWireFinish(stopReason: StopReason.stop);
+          }
+        };
+        final pending = chat.compactNow();
+        await started.future;
+        await chat.newSession();
+        finish.complete();
+        await pending;
+        expect(container.read(provider).activeSessionId, isNot(original));
+        await chat.send('other');
+        expect(requests.single.messages, hasLength(1));
+        await chat.switchSession(original);
+        await chat.send('original');
+        expect(
+          (requests.last.messages.first as UserMessage).text,
+          contains('checkpoint'),
+        );
+        expect(requests.last.effectiveMaxOutputTokens, 8192);
+        expect(container.read(provider).totalUsage?.totalTokens, 125350);
+      });
+
+      for (final reason in [StopReason.stop, StopReason.length]) {
+        test(
+          'empty ${reason.name} reports a failure without resending',
+          () async {
+            await _selectChatModel(container);
+            wireCompletion = (request) async* {
+              requests.add(request);
+              yield AgentWireFinish(stopReason: reason);
+            };
+            await container.read(provider.notifier).send('question');
+            final state = container.read(provider);
+            expect(state.error, contains(reason.name));
+            expect(state.status, AgentChatRunStatus.idle);
+            expect(requests, hasLength(1));
+            final records = await _sessionRecords(
+              sessionRepo,
+              state.activeSessionId,
+            );
+            expect(
+              records.whereType<OperationFinishedRecord>().single.outcome,
+              OperationOutcomeKind.failed,
+            );
+          },
+        );
+      }
+
+      test(
+        'consecutive creation batches keep one submission per command across recovery',
+        () async {
+          await seed();
+          await chat.setPermissionMode(AgentPermissionMode.autopilot);
+          final submitted = <int>[];
+          final approvals = container.listen(provider, (_, next) {
+            final approval = next.approvalRequest;
+            if (approval != null) {
+              scheduleMicrotask(
+                () => chat.resolveToolApproval(approval.toolCallId, true),
+              );
+            }
+          });
+          addTearDown(approvals.close);
+          for (final batch in [1, 2]) {
+            var calls = 0;
+            wireCompletion = (request) async* {
+              if (request.tools.isEmpty) {
+                yield* Stream.fromIterable(summary);
+                return;
+              }
+              calls++;
+              if (calls == 1 || calls == 3) {
+                yield AgentWireToolCallDone(
+                  id: 'batch-$batch-$calls',
+                  name: 'submit_generation_target',
+                  arguments: const {},
+                );
+                yield const AgentWireFinish(stopReason: StopReason.toolUse);
+              } else if (calls == 2) {
+                yield const AgentWireError('context window exceeded');
+              } else {
+                yield AgentWireTextDelta('batch $batch done');
+                yield const AgentWireFinish(stopReason: StopReason.stop);
+              }
+            };
+            final command = CreationCommand(
+              instruction: 'batch $batch ${'z' * 80000}',
+              fixedOperation: 'generation',
+              describe: () => const {'target': 'fixture'},
+              current: () => true,
+              parameters: () => null,
+              apply: (_) async => false,
+              editPrompt: (_, _) async => false,
+              generate: (_) async {
+                submitted.add(batch);
+                return const GenerationRunCompleted();
+              },
+            );
+            await chat.sendCreation(command);
+            final state = container.read(provider);
+            expect(state.error, isEmpty);
+            expect(
+              (state.messages.last as AssistantMessage).text,
+              'batch $batch done',
+            );
+            expect(
+              state.messages.whereType<ToolResultMessage>().last.isError,
+              isTrue,
+            );
+          }
+          expect(submitted, [1, 2]);
+        },
+      );
+
+      test('a length stop away from the window is not an overflow', () async {
+        await seed();
+        wireCompletion = (request) async* {
+          requests.add(request);
+          yield const AgentWireThinkingDelta('in progress');
+          yield const AgentWireFinish(
+            stopReason: StopReason.length,
+            usage: low,
+          );
+        };
+        await chat.send('finish');
+        expect(requests, hasLength(1));
+        expect(container.read(provider).error, contains('length'));
+      });
+
+      for (final result in [
+        'success',
+        'length',
+        'overflow',
+        'empty summary',
+        'cancel',
+      ]) {
+        test('overflow after a tool: $result never replays the tool', () async {
+          await seed();
+          var summaries = 0;
+          Future<void>? stopping;
+          wireCompletion = (request) async* {
+            if (request.tools.isEmpty) {
+              summaries++;
+              if (result == 'cancel') stopping = chat.abort();
+              if (result == 'empty summary') {
+                yield const AgentWireFinish(stopReason: StopReason.stop);
+              } else {
+                yield* Stream.fromIterable(summary);
+              }
+              return;
+            }
+            requests.add(request);
+            if (requests.length == 1) {
+              yield tool;
+              yield const AgentWireFinish(
+                stopReason: StopReason.toolUse,
+                usage: low,
+              );
+            } else if (requests.length == 2 && result == 'length') {
+              yield const AgentWireFinish(
+                stopReason: StopReason.length,
+                usage: Usage(input: 127500),
+              );
+            } else if (requests.length == 2 || result == 'overflow') {
+              yield const AgentWireError('context window exceeded');
+            } else {
+              yield const AgentWireTextDelta('recovered');
+              yield const AgentWireFinish(stopReason: StopReason.stop);
+            }
+          };
+          await chat.send('read once');
+          await stopping;
+          final state = container.read(provider);
+          final records = await _sessionRecords(
+            sessionRepo,
+            state.activeSessionId,
+          );
+          expect(records.whereType<ToolStartedRecord>(), hasLength(1));
+          expect(summaries, 1);
+          final continued = result != 'cancel' && result != 'empty summary';
+          expect(requests, hasLength(continued ? 3 : 2));
+          expect(
+            (requests.last.messages.last as ToolResultMessage).toolCallId,
+            'skill-1',
+          );
+          expect(state.status, AgentChatRunStatus.idle);
+          expect(state.compacting, isFalse);
+          expect(state.queuedMessages, isEmpty);
+          expect(records.whereType<OperationFinishedRecord>(), hasLength(5));
+          if (result == 'success' || result == 'length') {
+            expect((state.messages.last as AssistantMessage).text, 'recovered');
+            expect(state.error, isEmpty);
+          } else if (result != 'cancel') {
+            expect(state.error, contains('context window exceeded'));
+          } else {
+            expect(state.error, isEmpty);
+            expect(
+              records.whereType<OperationFinishedRecord>().map(
+                (r) => r.outcome,
+              ),
+              contains(OperationOutcomeKind.aborted),
+            );
+          }
+        });
+      }
+    });
 
     Future<void> seedCompactableSession(AgentChatNotifier notifier) async {
       await _selectChatModel(container);

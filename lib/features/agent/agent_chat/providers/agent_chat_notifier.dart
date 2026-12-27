@@ -122,6 +122,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     onRetryStart: _handleRetryStart,
     onRetryEnd: _handleRetryEnd,
     omitFailedAttempt: _omitFailedAttempt,
+    compactForOverflow: _compactForOverflow,
     policy: _retryPolicy,
   );
   AbortController? _manualCompaction;
@@ -600,9 +601,32 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
         });
   }
 
-  /// 代理 compaction：上下文超阈值时折叠旧消息为摘要消息
-  /// （消息空间实现。
-  /// [force] 为 true 时跳过 token 阈值检查，供用户手动压缩。
+  Future<bool> _compactForOverflow(
+    AssistantMessage failed,
+    AbortSignal signal,
+  ) async {
+    final messages = _sessionController.agent?.state.messages;
+    if (messages == null ||
+        messages.length < 2 ||
+        !identical(messages.last, failed)) {
+      return false;
+    }
+    final previous = messages[messages.length - 2];
+    if (previous is! UserMessage && previous is! ToolResultMessage) {
+      return false;
+    }
+    // 空失败响应没有可回放的内容，也没有写入分支。保留工具结果，
+    // 只让 continueRun 从压缩后的最后一条有效输入继续。
+    final result = await _compactContext(
+      messages.sublist(0, messages.length - 1),
+      signal,
+      force: true,
+    );
+    return result.outcome is AgentChatCompactionDone && !signal.aborted;
+  }
+
+  /// 仅替换模型上下文，聊天时间线始终由会话控制器发布。
+  /// 手动整理与溢出恢复跳过自动阈值，但仍须有可折叠的历史。
   Future<({List<AgentMessage> messages, AgentChatCompactionOutcome outcome})>
   _compactContext(
     List<AgentMessage> messages,
@@ -613,6 +637,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       AgentChatCompactionSkipReason reason,
     ) => (messages: messages, outcome: AgentChatCompactionSkipped(reason));
 
+    var started = false;
     try {
       final route = _activeRoute ?? _routeCache ?? _resolveRoute();
       final session = _sessionController.session;
@@ -633,6 +658,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
         return skip(AgentChatCompactionSkipReason.nothingToCompact);
       }
 
+      started = true;
       state = state.copyWith(compacting: true);
       final entries = await session.findEntriesOnBranch(
         const session_types.EntryQuery(
@@ -641,11 +667,16 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       );
       final prep = prepareCompaction(entries, settings);
       final preparation = prep.valueOrNull;
-      // prepareCompaction 对「全部历史都在保留窗口内」仍返回一份空 preparation，
-      // 而 compact 会拿空列表去请求摘要并用结果覆盖上下文，必须在此挡掉。
       if (preparation == null || !_hasSummarizableHistory(preparation)) {
-        state = state.copyWith(compacting: false);
         return skip(AgentChatCompactionSkipReason.nothingToCompact);
+      }
+      // 未落盘的用户输入或工具结果不能被旧分支的摘要覆盖。
+      if (_runActive &&
+          !identical(
+            preparation.retainedTail.lastOrNull,
+            messages.lastOrNull,
+          )) {
+        return skip(AgentChatCompactionSkipReason.unavailable);
       }
       final compaction = compact(
         preparation,
@@ -663,9 +694,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
         (error, _) => err(error),
       );
       final compactResult = result.valueOrNull;
-      state = state.copyWith(compacting: false);
-      // 摘要已返回也不写入：停止后不能再改动会话。
-      if (signal?.aborted == true) {
+      if (!ref.mounted || signal?.aborted == true) {
         return (
           messages: messages,
           outcome: const AgentChatCompactionCancelled(),
@@ -681,59 +710,84 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
         );
       }
 
-      final entry =
-          await session.appendEntry(
-                session_types.CompactionEntry(
-                  id: session.idGenerator(),
-                  summary: compactResult.summary,
-                  retainedTail: compactResult.retainedTail,
-                  tokensBefore: compactResult.tokensBefore,
-                  details: compactResult.details,
-                  usage: compactResult.usage,
-                ),
-                'main',
-              )
-              as session_types.CompactionEntry;
-      final compressed = <AgentMessage>[
-        createCompactionSummaryMessage(
-          entry.summary,
-          entry.tokensBefore,
-          entry.timestamp,
-          retainedTailLength: compactResult.retainedTail.length,
-        ),
-        ...compactResult.retainedTail,
-      ];
+      final outcome = await _applyCompaction(
+        session,
+        entries.last.id,
+        compactResult,
+        messages,
+        contextWindow,
+        signal,
+      );
+      return (messages: messages, outcome: outcome);
+    } catch (e) {
+      AppLogger.w('agent compaction skipped: $e', 'AgentChat');
+      return (messages: messages, outcome: AgentChatCompactionFailed('$e'));
+    } finally {
+      if (started && ref.mounted) state = state.copyWith(compacting: false);
+    }
+  }
+
+  Future<AgentChatCompactionOutcome> _applyCompaction(
+    Session session,
+    String sourceLeaf,
+    CompactResult compactResult,
+    List<AgentMessage> messages,
+    int contextWindow,
+    AbortSignal? signal,
+  ) async {
+    final destination = await _sessionController.compactionDestination(session);
+    if (destination == null ||
+        await destination.getLeafId() != sourceLeaf ||
+        !ref.mounted ||
+        signal?.aborted == true ||
+        state.sessionTransitioning) {
+      return const AgentChatCompactionCancelled();
+    }
+    final entry =
+        await destination.appendEntry(
+              session_types.CompactionEntry(
+                id: destination.idGenerator(),
+                summary: compactResult.summary,
+                retainedTail: compactResult.retainedTail,
+                tokensBefore: compactResult.tokensBefore,
+                details: compactResult.details,
+                usage: compactResult.usage,
+              ),
+              'main',
+            )
+            as session_types.CompactionEntry;
+    final compressed = projectRequestUsage([
+      createCompactionSummaryMessage(
+        entry.summary,
+        entry.tokensBefore,
+        entry.timestamp,
+        retainedTailLength: compactResult.retainedTail.length,
+      ),
+      ...compactResult.retainedTail,
+    ]);
+    if (ref.mounted && identical(session, _sessionController.session)) {
       messages
         ..clear()
         ..addAll(compressed);
-      _sessionController.agent?.state.messages = List.of(compressed);
+      _sessionController.agent?.state.messages = compressed;
       if (compactResult.usage != null) {
         _sessionController.totalUsage =
             _sessionController.totalUsage + compactResult.usage!;
       }
-      final contextUsage = resolveAgentContextUsage(
-        compressed,
-        contextWindow: contextWindow,
-      );
       state = state.copyWith(
-        messages: List.of(compressed),
         totalUsage: _sessionController.totalUsage,
         lastRequestUsage: compactResult.usage,
         clearLastRequestUsage: compactResult.usage == null,
-        contextUsage: contextUsage,
-      );
-      return (
-        messages: messages,
-        outcome: AgentChatCompactionDone(
-          tokensBefore: compactResult.tokensBefore,
-          tokensAfter: contextUsage.tokens ?? compactResult.tokensBefore,
+        contextUsage: resolveAgentContextUsage(
+          compressed,
+          contextWindow: contextWindow,
         ),
       );
-    } catch (e) {
-      AppLogger.w('agent compaction skipped: $e', 'AgentChat');
-      state = state.copyWith(compacting: false);
-      return (messages: messages, outcome: AgentChatCompactionFailed('$e'));
     }
+    return AgentChatCompactionDone(
+      tokensBefore: compactResult.tokensBefore,
+      tokensAfter: estimateContextTokens(compressed).tokens,
+    );
   }
 
   RetryCallbacks _compactionRetryCallbacks(String Function() displayError) =>
@@ -790,6 +844,12 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       options?.signal,
       _compactionRetryCallbacks(() => displayMessage.errorMessage!),
     );
+    if (message.stopReason == StopReason.stop && message.text.trim().isEmpty) {
+      throw CompactionError(
+        CompactionErrorCode.summarizationFailed,
+        emptyStopReply,
+      );
+    }
     return message.stopReason == StopReason.error ? displayMessage : message;
   }
 
@@ -877,7 +937,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     var result = requested ?? modelMax;
     if (modelMax > 0 && result > modelMax) result = modelMax;
 
-    final contextWindow = capability.metadata.contextWindow;
+    final contextWindow = capability.model.contextWindow;
     if (contextWindow > 0) {
       // Mirrors Pi 1.6.0 simple-options.ts clampMaxTokensToContext (#10497).
       const contextSafetyTokens = 4096;
@@ -1502,7 +1562,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     bool followUp = false,
     Future<void> Function()? onAccepted,
   }) async {
-    if (state.sessionTransitioning) {
+    if (state.sessionTransitioning || _manualCompaction != null) {
       return false;
     }
     final initialSession = state.activeSessionId;
@@ -1522,7 +1582,8 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
 
     try {
       await previousDispatch;
-      if (state.sessionTransitioning ||
+      if (_manualCompaction != null ||
+          state.sessionTransitioning ||
           state.activeSessionId != dispatchSessionId ||
           activeTarget != target ||
           imageTargetCurrent?.call() == false) {
@@ -1539,7 +1600,8 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       if (!await validatePendingResourcesForSend()) return false;
       await _pendingThinking[_sessionController.session];
       if (creation != null && !creation.available) return false;
-      if (state.sessionTransitioning ||
+      if (_manualCompaction != null ||
+          state.sessionTransitioning ||
           state.activeSessionId != dispatchSessionId ||
           activeTarget != target ||
           imageTargetCurrent?.call() == false) {
@@ -1899,7 +1961,10 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
   /// 手动 compaction。
   Future<AgentChatCompactionOutcome> compactNow() async {
     final agent = _sessionController.agent;
-    if (agent == null || state.status == AgentChatRunStatus.running) {
+    if (agent == null ||
+        _runActive ||
+        state.sessionTransitioning ||
+        _manualCompaction != null) {
       return const AgentChatCompactionSkipped(
         AgentChatCompactionSkipReason.busy,
       );
@@ -1912,10 +1977,6 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
         controller.signal,
         force: true,
       );
-      if (result.outcome is AgentChatCompactionDone) {
-        agent.state.messages = List.of(result.messages);
-        state = state.copyWith(messages: List.of(result.messages));
-      }
       return result.outcome;
     } finally {
       _manualCompaction = null;

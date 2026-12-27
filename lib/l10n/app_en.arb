@@ -1099,6 +1099,8 @@
     }
   },
   "agentChat_requestFailed": "Request failed. Please try again.",
+  "agentChat_emptyStop": "Model ended without a reply (stop)",
+  "agentChat_emptyLength": "Reply cut off before any text (length)",
   "agentChat_errorDetails": "Error details",
   "agentChat_autoRetryCountdown": "Retrying ({attempt}/{maxAttempts}) in {seconds}s",
   "@agentChat_autoRetryCountdown": {

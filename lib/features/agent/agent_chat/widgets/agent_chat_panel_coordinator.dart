@@ -660,7 +660,12 @@ class AgentChatPanelCoordinator {
         await _renameSession(context, state.activeSessionId);
       case AgentChatMoreAction.compact:
         final outcome = await _notifier.compactNow();
-        if (!_isMounted() || !context.mounted) return;
+        if (!_isMounted() ||
+            !context.mounted ||
+            _ref.read(agentChatNotifierProvider).activeSessionId !=
+                state.activeSessionId) {
+          return;
+        }
         _reportCompaction(context, outcome);
       case AgentChatMoreAction.delete:
         await _deleteSession(context, state.activeSessionId);

@@ -2,8 +2,7 @@ import 'dart:collection';
 
 import '../../agent/agent.dart';
 import '../../agent/context_usage.dart';
-import '../../agent/harness/session/session_types.dart'
-    as session_types;
+import '../../agent/harness/session/session_types.dart' as session_types;
 import '../models/agent_chat_prompt_envelope.dart';
 import '../providers/agent_chat_state.dart';
 import 'agent_chat_auto_retry.dart';
@@ -202,7 +201,11 @@ class AgentChatEventController {
       case AgentEventAgentEnd():
         final runContext = _runContexts.isEmpty ? null : _runContexts.first;
         final turnId = runContext?.currentTurnId ?? runContext?.lastTurnId;
-        if (_autoRetry.willRetryAfter(event.messages)) {
+        if (_autoRetry.willRetryAfter(event.messages) ||
+            await _autoRetry.prepareOverflowRecovery(
+              _sessionController.agent?.state.model,
+              signal,
+            )) {
           // The retried continuation belongs to the same operation, and input
           // queued during the failed attempt is delivered to it.
           if (runContext != null) {
@@ -211,45 +214,37 @@ class AgentChatEventController {
           _deferredTurnId = turnId ?? _sessionController.activeTurnId;
           break;
         }
-        AssistantMessage? lastAssistant;
-        for (final message in event.messages.reversed) {
-          if (message is AssistantMessage) {
-            lastAssistant = message;
-            break;
-          }
+        final lastAssistant = event.messages.reversed
+            .whereType<AssistantMessage>()
+            .firstOrNull;
+        final aborted =
+            signal.aborted || lastAssistant?.stopReason == StopReason.aborted;
+        final error = aborted ? null : _replyFailure(lastAssistant);
+        if (error != null) {
+          _writeState(
+            _readState().copyWith(
+              error: error,
+              errorRetryAttempts: _autoRetry.attempt,
+              workPhase: AgentChatWorkPhase.failed,
+            ),
+          );
         }
-        final failed = lastAssistant?.stopReason == StopReason.error;
-        final aborted = lastAssistant?.stopReason == StopReason.aborted;
         await _finishRun(
           turnId: turnId,
-          outcome: failed
+          outcome: error != null
               ? session_types.OperationOutcomeKind.failed
               : aborted
               ? session_types.OperationOutcomeKind.aborted
               : session_types.OperationOutcomeKind.completed,
-          error: failed ? lastAssistant?.errorMessage : null,
+          error: error,
         );
         if (runContext != null) {
           _runContexts.remove(runContext);
         }
         await _writeSettledState();
       case AgentEventTurnEnd():
-        final message = event.message;
-        // A Pi run operation spans the complete Agent lifecycle. Individual
-        // assistant turns may still be followed by steering, tools, or
-        // follow-up input, so only AgentEnd may persist operation_finished.
-        if (message is AssistantMessage &&
-            message.errorMessage != null &&
-            message.stopReason == StopReason.error &&
-            !_autoRetry.willRetryAfter([message])) {
-          _writeState(
-            _readState().copyWith(
-              error: message.errorMessage,
-              errorRetryAttempts: _autoRetry.attempt,
-              workPhase: AgentChatWorkPhase.failed,
-            ),
-          );
-        }
+        // A tool or queued input may still follow. Settle only at AgentEnd.
+        break;
       case AgentEventTurnStart():
         final runContext = _currentRunContext;
         if (runContext == null) {
@@ -272,6 +267,21 @@ class AgentChatEventController {
           );
         }
     }
+  }
+
+  String? _replyFailure(AssistantMessage? message) {
+    if (message == null) return null;
+    if (message.stopReason == StopReason.error) {
+      return message.errorMessage ?? 'Model request failed';
+    }
+    if (message.text.trim().isNotEmpty || message.toolCalls.isNotEmpty) {
+      return null;
+    }
+    return switch (message.stopReason) {
+      StopReason.length => emptyLengthReply,
+      StopReason.stop => emptyStopReply,
+      _ => null,
+    };
   }
 
   /// Settles an operation deferred for a retry that never continued, because

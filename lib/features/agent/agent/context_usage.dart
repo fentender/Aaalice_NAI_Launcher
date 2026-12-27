@@ -37,6 +37,23 @@ class AgentContextUsage {
   };
 }
 
+/// Only the model projection loses pre-compaction usage anchors. The original
+/// transcript and the stored tail still carry the provider's billable usage.
+List<AgentMessage> projectRequestUsage(List<AgentMessage> messages) {
+  final start = messages.lastIndexWhere((m) => m is CompactionSummaryMessage);
+  if (start < 0) return messages;
+  final summary = messages[start] as CompactionSummaryMessage;
+  final projected = List<AgentMessage>.of(messages);
+  final end = start + summary.retainedTailLength;
+  for (var i = start + 1; i <= end && i < projected.length; i++) {
+    final message = projected[i];
+    if (message is AssistantMessage && message.usage != null) {
+      projected[i] = message.copyWith(usage: Usage.empty);
+    }
+  }
+  return projected;
+}
+
 /// Mirrors Pi's context-usage contract: use the latest valid provider usage as
 /// an anchor and estimate trailing messages; when no anchor exists, estimate
 /// the complete context. Immediately after compaction the pre-compaction
