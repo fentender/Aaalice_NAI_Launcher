@@ -419,6 +419,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
 
   CreationCommand? _creationCommand;
   bool _artworkConversation = false;
+  bool _recoveringCanvas = false;
   Set<String> _advertisedToolNames = const {};
   ({String target, CreationCommand? Function() create})? _artworkBinding;
   // 操作目标属于当前工作区，聊天记录和未发草稿独立归当前会话所有。
@@ -472,7 +473,12 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
         (_activeAgentSettings ?? ref.read(agentSettingsProvider).settings).chat;
     final registry = _toolRegistryBuilder.build(
       creation: _creationCommand,
-      artwork: isArtworkTarget(activeTarget),
+      canvasConversation:
+          _recoveringCanvas ||
+          activeTarget == newImageTarget &&
+              (_creationCommand == null ||
+                  _creationCommand!.boundNewImageCanvas),
+      artwork: !_recoveringCanvas && isArtworkTarget(activeTarget),
       artworkConversation: _artworkConversation,
       permissionMode: chatSettings.permissionMode,
       skipApprovals: chatSettings.skipToolApprovals,
@@ -1437,6 +1443,9 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     return state.routeReady && _sessionController.agent != null;
   }
 
+  bool get canBindNewCanvasRequest =>
+      !_runActive && !_sessionController.hasSuspendedRun;
+
   session_types.MessageEntry? get lastVisibleUserEntry =>
       _sessionController.lastVisibleUserEntry;
 
@@ -1452,6 +1461,9 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     final level = state.thinkingLevel;
     final checkpoint = await _sessionController.beginRewindLastUserMessage(
       expectedEntryId: expectedEntryId,
+      protectCanvasSubmission:
+          activeTarget == newImageTarget ||
+          _sessionController.hasSuspendedCanvasRun,
       keepThinkingSelection: route == null
           ? null
           : (
@@ -1476,15 +1488,17 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
     _refreshRoute();
   }
 
-  Future<void> retryLastMessage() async {
+  Future<void> retryLastMessage({
+    Future<bool> Function(UserMessage, Future<void> Function())? send,
+  }) async {
     if (!await prepareEditedSend()) return;
     final checkpoint = await _beginLastMessageRewind();
     if (checkpoint == null || !ref.mounted) return;
     var accepted = false;
-    final sent = await sendContent(
-      checkpoint.message.content,
-      onAccepted: () async => accepted = true,
-    );
+    Future<void> accept() async => accepted = true;
+    final sent = send == null
+        ? await sendContent(checkpoint.message.content, onAccepted: accept)
+        : await send(checkpoint.message, accept);
     if (!accepted && !sent && ref.mounted) {
       await restoreEditedMessageRewind(checkpoint);
     }
@@ -1628,9 +1642,16 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
           ? binding!.create()
           : null;
       final command = creation ?? artworkCommand;
+      final recoveringCanvas =
+          _sessionController.hasSuspendedRun &&
+          (target == newImageTarget ||
+              _sessionController.hasSuspendedCanvasRun);
       final creationContext =
           command?.contextPrefix ??
-          (artwork && creation == null && !_runActive
+          ((target == newImageTarget || recoveringCanvas) && !_runActive
+              ? 'This operation has no verified canvas binding. Check existing tool '
+                    'receipts and the queue before discussing another submission.'
+              : artwork && creation == null && !_runActive
               ? 'The current request targets ${target!}. The artwork editor is '
                     'unavailable. Ask the user to reopen the same artwork for edits.'
               : null);
@@ -1669,6 +1690,7 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       ownsRun = true;
       _lastOperationScope = (sessionId: dispatchSessionId, target: target);
       _creationCommand = command;
+      _recoveringCanvas = recoveringCanvas;
       _artworkConversation = artwork && creation == null;
       _preparingRun = true;
       _autoRetry.beginRun();
@@ -1695,12 +1717,14 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
       _activeAgentSettings = agentSettings;
       _activeRoute = _routeCache;
       _activeThinkingLevel = state.thinkingLevel;
-      await _bindMemoryToRun(
-        agentSettings.chat,
-        dispatchSessionId,
-        target,
-        command,
-      );
+      if (!recoveringCanvas) {
+        await _bindMemoryToRun(
+          agentSettings.chat,
+          dispatchSessionId,
+          target,
+          command,
+        );
+      }
       if (!ref.mounted) return false;
       agent.state.model = _modelCapability(_activeRoute).model;
       agent.state.thinkingLevel = _activeThinkingLevel ?? ThinkingLevel.off;
@@ -1814,8 +1838,10 @@ class AgentChatNotifier extends Notifier<AgentChatState> {
 
   void _releaseRunTools() {
     _artworkConversation = false;
-    final refresh = _creationCommand != null || _memory != null;
+    final refresh =
+        _creationCommand != null || _memory != null || _recoveringCanvas;
     _creationCommand = null;
+    _recoveringCanvas = false;
     _memory = null;
     if (!refresh) return;
     if (!ref.mounted) return;

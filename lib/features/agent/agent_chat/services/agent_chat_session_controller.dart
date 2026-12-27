@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -108,6 +109,10 @@ class AgentChatSessionController {
   bool get hasSuspendedRun =>
       _activeTurnId == null &&
       _openOperation?.intent.kind == session_types.RunIntentKind.run;
+
+  bool get hasSuspendedCanvasRun =>
+      hasSuspendedRun &&
+      _openOperation!.intent.originalPrompt.any(_isCanvasRequest);
 
   Future<void> restoreLastSession() async {
     final sessions = await _repository.list();
@@ -764,6 +769,7 @@ class AgentChatSessionController {
   Future<AgentChatRewindCheckpoint?> beginRewindLastUserMessage({
     String? expectedEntryId,
     (Model, ChatThinkingSelection?)? keepThinkingSelection,
+    bool protectCanvasSubmission = false,
   }) async {
     AgentChatRewindCheckpoint? pendingCheckpoint;
     AgentChatRewindCheckpoint? completedCheckpoint;
@@ -791,6 +797,18 @@ class AgentChatSessionController {
         }
         if (target == null) return;
         if (expectedEntryId != null && target.id != expectedEntryId) return;
+        if ((protectCanvasSubmission || _isCanvasRequest(target.message)) &&
+            (hasSuspendedRun ||
+                await _canvasSubmissionMayHaveRun(
+                  currentSession,
+                  entries,
+                  target,
+                ))) {
+          _writeState(
+            _readState().copyWith(error: '已保留原请求和工具回执。请先核对生成队列，再决定是否另发一批。'),
+          );
+          return;
+        }
         final restoredResources = <AgentChatResourceReference>[];
         final targetMessage = target.message;
         // target selected by isVisualUserMessage, so this always resolves.
@@ -808,6 +826,11 @@ class AgentChatSessionController {
               }
             }
           }
+        }
+        if (protectCanvasSubmission && expectedEntryId != null) {
+          restoredResources
+            ..clear()
+            ..addAll(_readState().pendingResources);
         }
         pendingCheckpoint = AgentChatRewindCheckpoint(
           sessionId: sessionId,
@@ -845,6 +868,118 @@ class AgentChatSessionController {
 
   Future<UserMessage?> rewindLastUserMessage() async =>
       (await beginRewindLastUserMessage())?.message;
+
+  // 仅识别应用写入、不可编辑的目标前缀，用于收紧恢复和回退权限。
+  bool _isCanvasRequest(AgentMessage message) {
+    final envelope = asAgentPromptEnvelope(message);
+    if (envelope == null || agentPromptEnvelopeVisibleOffset(envelope) == 0) {
+      return false;
+    }
+    final prefix = envelope.content.first;
+    if (prefix is! UserTextContent) return false;
+    const label = 'Target data: ';
+    final line = prefix.text.split('\n').first;
+    if (!line.startsWith(label)) return false;
+    try {
+      return switch (jsonDecode(line.substring(label.length))) {
+        {'target': 'canvas'} => true,
+        _ => false,
+      };
+    } on FormatException {
+      return false;
+    }
+  }
+
+  Future<bool> _canvasSubmissionMayHaveRun(
+    Session current,
+    List<session_types.SessionEntry> entries,
+    session_types.MessageEntry target,
+  ) async {
+    const submissions = {
+      'submit_generation_target',
+      'enqueue_current_canvas',
+      'run_local_generation',
+      'upscale_image',
+      'start_generation_queue',
+      'resume_generation_queue',
+      'retry_failed_generation_queue_task',
+      'retry_all_failed_generation_queue_tasks',
+    };
+    bool definitelyNotSubmitted(ToolResultMessage? result, String name) {
+      if (result == null || !result.isError || result.toolName != name) {
+        return false;
+      }
+      // 旧会话中的固定回执来自工具查找；调用未进入准备或执行。
+      if (result.text == 'Tool $name not found') return true;
+      if (result.details case {'accepted': false, 'code': final String code}) {
+        return code != 'generation_cancelled';
+      }
+      return switch (result.details) {
+        {'code': 'canvas_submission_blocked'} => true,
+        _ => false,
+      };
+    }
+
+    final records = await current.findRecords(
+      const session_types.RecordQuery(
+        lane: 'main',
+        order: session_types.EntryOrder.newestFirst,
+      ),
+    );
+    String? runId;
+    for (final record in records) {
+      if (record is session_types.OperationStartedRecord &&
+          record.intent.initialMessages.any((entry) => entry.id == target.id)) {
+        runId = record.id;
+        break;
+      }
+      if (record is session_types.QueueEnqueuedRecord &&
+          record.target.id == target.id) {
+        runId = record.runId;
+        break;
+      }
+    }
+    if (runId != null) {
+      final cancelled = records
+          .whereType<session_types.AbortRequestedRecord>()
+          .any((record) => record.runId == runId);
+      for (final record
+          in records.whereType<session_types.ToolStartedRecord>()) {
+        if (record.runId != runId || !submissions.contains(record.toolName)) {
+          continue;
+        }
+        if (cancelled) return true;
+        final entry = await current.getEntry(record.resultEntryId);
+        final result = entry is session_types.MessageEntry
+            ? entry.message
+            : null;
+        if (result is! ToolResultMessage ||
+            result.toolCallId != record.toolCallId ||
+            !definitelyNotSubmitted(result, record.toolName)) {
+          return true;
+        }
+      }
+      return false;
+    }
+    final tail = entries
+        .skipWhile((entry) => entry.id != target.id)
+        .skip(1)
+        .whereType<session_types.MessageEntry>()
+        .map((entry) => entry.message)
+        .toList();
+    for (final message in tail.whereType<AssistantMessage>()) {
+      for (final call in message.toolCalls.where(
+        (call) => submissions.contains(call.name),
+      )) {
+        final result = tail
+            .whereType<ToolResultMessage>()
+            .where((result) => result.toolCallId == call.id)
+            .firstOrNull;
+        if (!definitelyNotSubmitted(result, call.name)) return true;
+      }
+    }
+    return false;
+  }
 
   Future<void> restoreRewindCheckpoint(
     AgentChatRewindCheckpoint checkpoint,

@@ -107,7 +107,7 @@ class AgentChatPanelCoordinator {
       sendFollowUp: () => _send(context, followUp: true),
       stop: _notifier.abort,
       dismissError: _notifier.dismissError,
-      retryLastMessage: _retryLastMessage,
+      retryLastMessage: () => _retryLastMessage(context),
       resolveApproval: _notifier.resolveToolApproval,
       useSuggestion: _controller.setSuggestion,
       copyUserMessage: (message) => _copyUserMessage(context, message),
@@ -229,32 +229,12 @@ class AgentChatPanelCoordinator {
       release();
     }
 
-    if (target == newImageTarget &&
-        !followUp &&
-        entryId == null &&
-        state.status != AgentChatRunStatus.running &&
-        !text.startsWith('/')) {
-      _controller.followLatest();
-      final replies = _ref.read(canvasAssistantRepliesProvider.notifier);
-      final handled = await sendCanvasInstruction(
-        _ref,
-        text,
-        content,
-        status: (reply) => replies.setReply(session, reply),
-        scopeCurrent: sessionCurrent,
-        stillCurrent: () =>
-            sessionCurrent() &&
-            (accepted ||
-                current() &&
-                    listEquals(
-                      _ref.read(agentChatNotifierProvider).pendingResources,
-                      state.pendingResources,
-                    )),
-        onAccepted: accept,
-      );
-      if (handled || !current()) return;
-    }
     AgentChatRewindCheckpoint? checkpoint;
+    if (target == newImageTarget &&
+        entryId != null &&
+        entryId != chat.lastVisibleUserEntry?.id) {
+      return;
+    }
     if (entryId != null && entryId == _notifier.lastVisibleUserEntry?.id) {
       if (await _notifier.prepareEditedSend() && _isMounted()) {
         if (!current()) return;
@@ -267,15 +247,28 @@ class AgentChatPanelCoordinator {
         }
         return;
       }
-      if (checkpoint == null && entryId == _notifier.lastVisibleUserEntry?.id) {
+      if (checkpoint == null &&
+          (target == newImageTarget ||
+              entryId == _notifier.lastVisibleUserEntry?.id)) {
         return;
       }
     }
     if (checkpoint == null) _controller.finishEditingUserMessage();
     _controller.followLatest();
-    final sent = await chat.sendContent(
+    final pending = _ref.read(agentChatNotifierProvider).pendingResources;
+    final sent = await _sendContent(
+      text,
       content,
       followUp: followUp,
+      sessionCurrent: sessionCurrent,
+      current: () =>
+          sessionCurrent() &&
+          (accepted ||
+              current() &&
+                  listEquals(
+                    _ref.read(agentChatNotifierProvider).pendingResources,
+                    pending,
+                  )),
       onAccepted: accept,
     );
     if (!_isMounted()) return;
@@ -287,6 +280,37 @@ class AgentChatPanelCoordinator {
       _controller.finishEditingUserMessage();
     }
     if (_restoreInputFocusAfterSending) _controller.inputFocus.requestFocus();
+  }
+
+  Future<bool> _sendContent(
+    String text,
+    List<UserContent> content, {
+    bool followUp = false,
+    required bool Function() sessionCurrent,
+    required bool Function() current,
+    required Future<void> Function() onAccepted,
+  }) async {
+    if (!current()) return false;
+    final chat = _notifier;
+    if (chat.activeTarget == newImageTarget && chat.canBindNewCanvasRequest) {
+      final session = _ref.read(agentChatNotifierProvider).activeSessionId;
+      final replies = _ref.read(canvasAssistantRepliesProvider.notifier);
+      final sent = await sendCanvasInstruction(
+        _ref,
+        text,
+        content,
+        status: (reply) => replies.setReply(session, reply),
+        scopeCurrent: sessionCurrent,
+        stillCurrent: current,
+        onAccepted: onAccepted,
+      );
+      if (sent != null || !current()) return sent ?? false;
+    }
+    return chat.sendContent(
+      content,
+      followUp: followUp,
+      onAccepted: onAccepted,
+    );
   }
 
   Future<void> _pickImages(BuildContext context) async {
@@ -526,10 +550,46 @@ class AgentChatPanelCoordinator {
     }
   }
 
-  Future<void> _retryLastMessage() async {
+  Future<void> _retryLastMessage(BuildContext context) async {
     if (!await _prepareTarget() || !_isMounted()) return;
     _controller.followLatest();
-    await _notifier.retryLastMessage();
+    final chat = _notifier;
+    if (chat.activeTarget != newImageTarget) {
+      await chat.retryLastMessage();
+      return;
+    }
+    final session = _ref.read(agentChatNotifierProvider).activeSessionId;
+    bool current() =>
+        _isMounted() &&
+        context.mounted &&
+        chat.activeTarget == newImageTarget &&
+        _ref.read(agentChatNotifierProvider).activeSessionId == session;
+    await chat.retryLastMessage(
+      send: (message, onAccepted) async {
+        if (!current()) return false;
+        final routeCurrent = chat.captureComposerRoute();
+        final images = message.content.whereType<UserImageContent>().length;
+        if (images > 0) {
+          final state = _ref.read(agentChatNotifierProvider);
+          final approved = await AssetProtectionGuard.confirmExternalImageSend(
+            context: context,
+            ref: _ref,
+            targetName: state.routeLabel.isEmpty
+                ? context.l10n.settings_agent
+                : state.routeLabel,
+            imageCount: images,
+          );
+          if (!approved || !current() || !routeCurrent()) return false;
+        }
+        return _sendContent(
+          message.text,
+          message.content,
+          sessionCurrent: current,
+          current: () => current() && routeCurrent(),
+          onAccepted: onAccepted,
+        );
+      },
+    );
   }
 
   _AgentChatMessageDraft? _draftForUserMessage(UserMessage message) {

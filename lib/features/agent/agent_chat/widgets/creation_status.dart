@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../design_system/feedback/app_toast.dart';
 import '../../../creation/agent_chat/services/canvas_command.dart';
-import 'workspace_assistant.dart';
 import '../../../creation/agent_chat/services/creation_command.dart';
 import '../services/creation_images.dart';
 import '../services/canvas_assistant_tools.dart';
@@ -49,8 +48,8 @@ Future<String?> dispatchCreation(WidgetRef ref, CreationCommand command) async {
   }
 }
 
-/// 返回是否由画布命令处理。无可编辑工作流时交回普通问答。
-Future<bool> sendCanvasInstruction(
+/// 无可编辑工作流时返回 null，由画板会话使用只读工具继续问答。
+Future<bool?> sendCanvasInstruction(
   WidgetRef ref,
   String instruction,
   List<UserContent> content, {
@@ -94,13 +93,12 @@ Future<bool> sendCanvasInstruction(
       ));
     },
   );
-  if (command == null) return false;
+  if (command == null) return null;
   final state = ref.read(agentChatNotifierProvider);
   if (!state.routeReady || !command.available) {
     AppToast.info(context, l.studio_localOnly);
-    return true;
+    return false;
   }
-  if (state.status == AgentChatRunStatus.running) return true;
 
   final chat = ref.read(agentChatNotifierProvider.notifier);
   final bool sent;
@@ -115,12 +113,12 @@ Future<bool> sendCanvasInstruction(
     if (context.mounted && error == CreationImageError.vision) {
       AppToast.warning(context, l.creation_noVision);
     }
-    return true;
+    return false;
   }
   if (!sent && context.mounted && stillCurrent()) {
     AppToast.warning(context, l.studio_unavailable);
   }
-  return true;
+  return sent;
 }
 
 class CreationStatus extends ConsumerWidget {

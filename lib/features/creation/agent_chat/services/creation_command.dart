@@ -17,6 +17,7 @@ import 'agent_parameter_edit.dart';
 import 'generation_target.dart';
 
 const _artworkTargetPrefix = 'artwork:';
+const newImageTarget = 'generation';
 String artworkTarget(String id) => '$_artworkTargetPrefix$id';
 bool isArtworkTarget(String? target) =>
     target?.startsWith(_artworkTargetPrefix) == true;
@@ -562,15 +563,24 @@ class CreationCommand {
       return agentToolError(
         'duplicate_submission',
         'Use a new tool call after reading the previous result.',
+        details: {'accepted': false, 'retryable': false},
       );
     }
     _submitAttemptedThisTurn = true;
     if (submissionBlock case final reason?) {
       return canvasSubmissionRejection() ??
-          agentToolError('edit_not_applied', reason);
+          agentToolError(
+            'edit_not_applied',
+            reason,
+            details: {'accepted': false, 'retryable': false},
+          );
     }
     if (_modelRejected || parameters() == null) {
-      return agentToolError('model', 'Select a compatible model first.');
+      return agentToolError(
+        'model',
+        'Select a compatible model first.',
+        details: {'accepted': false, 'retryable': false},
+      );
     }
     return null;
   }
@@ -615,7 +625,9 @@ class CreationCommand {
               'the target, not the preceding plan. Set negative only if the workflow supports it. '
               'Explicit prompts apply only to their plan and leave the draft and long-term memory unchanged. '
               'A draft-only request stays unsubmitted. Retry only when the result '
-              'reports accepted=false and retryable=true.',
+              'reports accepted=false and retryable=true. If the user asks to retry an earlier '
+              'request and acceptance is unclear, check its receipts and queue first. '
+              'If it is still unclear whether the user wants an additional batch, ask.',
           parameters: GenerationTarget.schema,
           executionModeOverride: ToolExecutionMode.sequential,
           schemaRejection: _rejectSubmissionSchema,

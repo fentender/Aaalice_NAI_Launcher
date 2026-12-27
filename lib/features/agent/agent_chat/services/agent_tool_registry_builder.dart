@@ -57,6 +57,7 @@ class AgentToolRegistry {
     required this.policy,
     this.canvasPolicy,
     this.blockedTools = const [],
+    this.unavailableCanvasTools = const {},
   });
 
   final List<AgentTool> tools;
@@ -64,6 +65,8 @@ class AgentToolRegistry {
   final AgentPermissionPolicy policy;
   final AgentPermissionPolicy? canvasPolicy;
   final List<AgentTool> blockedTools;
+  final Map<String, ({String? replacement, String message})>
+  unavailableCanvasTools;
 
   // 执行入口识别受限工具并解释拒绝原因，工具列表仍只展示可用项。
   List<AgentTool> get dispatchTools => [...tools, ...blockedTools];
@@ -147,6 +150,7 @@ class AgentToolRegistryBuilder {
 
   AgentToolRegistry build({
     CreationCommand? creation,
+    bool canvasConversation = false,
     bool artwork = false,
     bool artworkConversation = false,
     required AgentPermissionMode permissionMode,
@@ -156,6 +160,9 @@ class AgentToolRegistryBuilder {
     AgentMemoryToolbox? memory,
   }) {
     final fullAccess = permissionMode.grantsFullAccess;
+    final canvas =
+        !artwork &&
+        (canvasConversation || creation?.boundNewImageCanvas == true);
     final resourceResolver = _resourceResolver;
     final protectedDirectory = _protectedDirectory?.call();
     Uint8List? readAttachedImage(int index) =>
@@ -265,12 +272,44 @@ class AgentToolRegistryBuilder {
       activeSessionId: _activeSessionId,
       skipApprovals: policy.skipApprovals,
     );
+    final promptTools = PromptToolbox(_ref).tools();
+    final applicationTools = ApplicationContextToolbox(_ref).tools();
+    final generationTools = GenerationToolbox(
+      _ref,
+      workspaceDir: _workspaceDir,
+      allowOutsideWorkspace: fullAccess,
+      protectedDirectory: protectedDirectory,
+      resourceResolver: resourceResolver,
+      readAttachedImage: readAttachedImage,
+    ).tools();
+    final queueTools = queue.tools();
     final candidates = <AgentTool>[
       ...UserQuestionToolbox(_questionController).tools(),
       ...?memory?.tools(),
       if (creation != null) ...creation.tools(),
-      if (creation == null || artworkConversation) ...[
-        ...PromptToolbox(_ref).tools(),
+      if (canvas) ...[
+        ...promptTools.where((tool) => tool.name == 'get_prompt_state'),
+        ...applicationTools.where(
+          (tool) => tool.name == 'get_application_context',
+        ),
+        ...generationTools.where(
+          (tool) => const {
+            'get_generation_status',
+            'get_generation_settings',
+            'list_generation_models',
+          }.contains(tool.name),
+        ),
+        ...queueTools.where(
+          (tool) => creation?.boundNewImageCanvas == true
+              ? tool.name != 'enqueue_current_canvas'
+              : const {
+                  'inspect_generation_queue',
+                  'inspect_generation_queue_task',
+                }.contains(tool.name),
+        ),
+      ],
+      if (!canvas && (creation == null || artworkConversation)) ...[
+        ...promptTools,
         ...SkillToolbox(
           skills: _skills,
           skillDiagnostics: _skillDiagnostics,
@@ -281,14 +320,7 @@ class AgentToolRegistryBuilder {
           allowOutsideWorkspace: fullAccess,
           protectedDirectory: protectedDirectory,
         ).tools(),
-        ...GenerationToolbox(
-          _ref,
-          workspaceDir: _workspaceDir,
-          allowOutsideWorkspace: fullAccess,
-          protectedDirectory: protectedDirectory,
-          resourceResolver: resourceResolver,
-          readAttachedImage: readAttachedImage,
-        ).tools(),
+        ...generationTools,
         ...LocalGenerationToolbox(
           _ref,
           resolver: resourceResolver,
@@ -298,9 +330,9 @@ class AgentToolRegistryBuilder {
           onPairingRejected: _forgetDeliveryTarget,
           useSharedCanvas: !artwork,
         ).tools(),
-        ...queue.tools(),
+        ...queueTools,
         ...TagToolbox(_ref).tools(),
-        ...ApplicationContextToolbox(_ref).tools(),
+        ...applicationTools,
         ...TagLibraryToolbox(_ref, resourceResolver: resourceResolver).tools(),
         ...FixedTagsToolbox(_ref).tools(),
         ...GalleryToolbox(_ref).tools(),
@@ -342,6 +374,34 @@ class AgentToolRegistryBuilder {
       toolNames: registrations.map((entry) => entry.$1.name),
       descriptors: registrations.map((entry) => entry.$2),
     );
+    final unavailableCanvasTools = <String, ({String? replacement, String message})>{
+      if (canvas) ...{
+        'set_positive_prompt': (
+          replacement: 'set_creation_prompt',
+          message:
+              '编辑画板正向草稿时请用 set_creation_prompt 的 positive 字段。独立方案请在 plans 中填写 positive。',
+        ),
+        'set_negative_prompt': (
+          replacement: 'set_creation_prompt',
+          message:
+              '编辑画板负向草稿时请用 set_creation_prompt 的 negative 字段。独立方案请在 plans 中填写 negative。',
+        ),
+        'switch_generation_model': (
+          replacement: 'update_generation_target',
+          message: '修改当前画板模型请用 update_generation_target。',
+        ),
+        for (final name in ['enqueue_current_canvas', 'run_local_generation'])
+          name: (
+            replacement: 'submit_generation_target',
+            message: '请用 submit_generation_target 提交画板方案，使用 count 或 plans。',
+          ),
+        if (creation == null)
+          'submit_generation_target': (
+            replacement: null,
+            message: '当前操作没有可确认的画板绑定，不能提交。请核对现有工具回执和队列。',
+          ),
+      },
+    };
     return AgentToolRegistry(
       tools: [
         for (final (tool, registration) in registrations)
@@ -368,10 +428,21 @@ class AgentToolRegistryBuilder {
                 'Blocked tool reached execution: ${tool.name}',
               ),
             ),
+        for (final name in unavailableCanvasTools.keys)
+          DefinedAgentTool(
+            name: name,
+            label: name,
+            description: '',
+            parameters: const {'type': 'object', 'additionalProperties': true},
+            executeFn: (_, _) => throw StateError(
+              'Unavailable canvas tool reached execution: $name',
+            ),
+          ),
       ],
       catalog: catalog,
       policy: policy,
       canvasPolicy: canvasPolicy,
+      unavailableCanvasTools: unavailableCanvasTools,
     );
   }
 }

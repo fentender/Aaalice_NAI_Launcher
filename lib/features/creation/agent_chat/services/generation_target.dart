@@ -155,6 +155,7 @@ final class GenerationTarget {
         return AgentToolPlan.rejected(
           'locked_terms_violation',
           error.violation.describe(),
+          details: {'accepted': false, 'retryable': false},
         );
       } on FormatException catch (error) {
         return AgentToolPlan.rejected(

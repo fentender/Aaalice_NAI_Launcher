@@ -7,14 +7,12 @@ import 'agent_chat_entry_button.dart';
 import 'agent_chat_panel.dart';
 
 export '../../../creation/agent_chat/services/creation_command.dart'
-    show artworkTarget;
+    show artworkTarget, newImageTarget;
 export 'canvas_assistant_input.dart'
     show
         CanvasAssistantInput,
         attachCanvasAssistantImages,
         hasUnsentCanvasAssistantDraft;
-
-const newImageTarget = 'generation';
 
 class AssistantHost extends InheritedWidget {
   const AssistantHost({super.key, required this.open, required super.child});

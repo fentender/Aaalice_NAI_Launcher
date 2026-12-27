@@ -48,8 +48,7 @@ class AgentToolPermissionController {
   }
 
   bool advertises(String name) =>
-      _registry!.catalog.descriptorFor(name).access(_registry!.policy).$2 !=
-      AgentPermissionDecision.block;
+      _registry!.tools.any((tool) => tool.name == name);
 
   Future<BeforeToolCallResult?> beforeToolCall(
     BeforeToolCallContext context,
@@ -65,6 +64,24 @@ class AgentToolPermissionController {
       return const BeforeToolCallResult(
         block: true,
         reason: 'Agent tool permission catalog is unavailable.',
+      );
+    }
+    if (registry.unavailableCanvasTools[context.toolCall.name]
+        case final retired?) {
+      final replacement = retired.replacement;
+      final canCorrect = replacement != null && advertises(replacement);
+      return BeforeToolCallResult.rejected(
+        agentToolError(
+          'canvas_tool_unavailable',
+          replacement == null || canCorrect
+              ? retired.message
+              : '当前画板操作不可用。请使用本轮可见的工具核对状态。',
+          details: {
+            'accepted': false,
+            'retryable': canCorrect,
+            if (canCorrect) 'replacement': replacement,
+          },
+        ),
       );
     }
     final catalog = registry.catalog;
