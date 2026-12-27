@@ -37,8 +37,8 @@ class AgentContextUsage {
   };
 }
 
-/// Only the model projection loses pre-compaction usage anchors. The original
-/// transcript and the stored tail still carry the provider's billable usage.
+/// 仅在构建模型请求时忽略压缩前的用量估算基准。
+/// 原始对话记录和已存储的尾段消息仍包含服务商返回的计费用量。
 List<AgentMessage> projectRequestUsage(List<AgentMessage> messages) {
   final start = messages.lastIndexWhere((m) => m is CompactionSummaryMessage);
   if (start < 0) return messages;

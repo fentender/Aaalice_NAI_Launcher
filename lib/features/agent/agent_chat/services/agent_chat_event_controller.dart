@@ -243,7 +243,7 @@ class AgentChatEventController {
         }
         await _writeSettledState();
       case AgentEventTurnEnd():
-        // A tool or queued input may still follow. Settle only at AgentEnd.
+        // 后续仍可能执行工具或处理排队的输入，因此只在 AgentEnd 时结算。
         break;
       case AgentEventTurnStart():
         final runContext = _currentRunContext;
