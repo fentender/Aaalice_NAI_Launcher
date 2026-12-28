@@ -21,7 +21,7 @@ final class GenerationTarget {
       'defer': {
         'type': 'boolean',
         'description':
-            'True only when explicitly asked to save tasks without starting.',
+            'Save without starting an idle queue. Tasks still join a ready or running queue.',
       },
       'plans': {
         'type': 'array',

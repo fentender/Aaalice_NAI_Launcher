@@ -171,14 +171,15 @@ class QueueToolbox {
     description:
         'Queue one frozen canvas. For N images on a single-image '
         'model, use task_count=N in ONE call, without also generating directly. '
-        '${allowBatchStart ? 'Multiple tasks can start as one batch if the queue is empty and idle. Set start_if_empty=false to queue only.' : 'Does not start the queue.'}',
+        '${allowBatchStart ? 'Multiple tasks can start an empty idle queue. Set start_if_empty=false to leave it idle.' : 'Does not start an idle queue.'} '
+        'Saved tasks join a ready or running queue in order. A paused queue stays paused.',
     parameters: toolboxObject(
       properties: {
         if (allowBatchStart)
           'start_if_empty': {
             'type': 'boolean',
             'description':
-                'Defaults to true for multiple tasks. False for queue-only requests.',
+                'Defaults to true for multiple tasks. False leaves an idle queue idle.',
           },
         'task_count': {
           'type': 'integer',
@@ -298,9 +299,14 @@ class QueueToolbox {
   }) {
     final ids = result.queuedTaskIds;
     if (ids.length == requested) {
+      final execution = _ref.read(queueExecutionNotifierProvider);
       return agentToolJsonResult({
         'ok': true,
-        'status': start == QueueStartResult.started ? 'started' : 'queued',
+        'status': start == QueueStartResult.started
+            ? 'started'
+            : execution.isRunning || execution.isReady
+            ? 'scheduled'
+            : 'queued',
         if (start != null) 'start_result': start.name,
         if (ids.length == 1) 'task_id': ids.single,
         'task_ids': ids,

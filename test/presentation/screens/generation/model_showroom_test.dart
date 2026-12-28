@@ -1385,7 +1385,7 @@ void main() {
     });
   });
 
-  for (final action in ['追加', '暂停', '取消当前', '取消剩余', '仅保存', '编辑待执行']) {
+  for (final action in ['追加', '暂停', '取消当前', '取消剩余', '仅保存', '编辑待执行', '混合追加']) {
     test('手动生成两张，执行时编辑并用智能体$action', () async {
       final container = ProviderContainer(
         overrides: [
@@ -1409,7 +1409,13 @@ void main() {
       final ops = container.read(canvasModelOperationsProvider);
       final dispatch = container.read(generationDispatchProvider);
       final engine = container.read(queueExecutionNotifierProvider.notifier);
-      final first = await ops.prepareManual(ops.beginEdit(), 2, () => true);
+      final mixed = action == '混合追加';
+      final first = await ops.prepareManual(
+        ops.beginEdit(),
+        mixed ? 3 : 2,
+        () => true,
+      );
+      final queue = container.read(replicationQueueNotifierProvider.notifier);
       final done = Completer<void>();
       container.listen(queueExecutionNotifierProvider, (_, run) {
         if (run.isCompleted && !done.isCompleted) done.complete();
@@ -1422,12 +1428,26 @@ void main() {
           ops.beginEdit(),
           const GenerationIntent(count: 2, positive: 'second'),
         );
-        await dispatch.submit(
+        final receipt = await dispatch.submit(
           [second],
           agent: true,
           current: () => true,
           defer: action == '仅保存',
         );
+        expect(receipt.scheduled, action != '暂停');
+        if (mixed) {
+          ReplicationTask gallery(String prompt) => queue.preparePromptTask(
+            ReplicationTask.create(prompt: prompt, negativePrompt: ''),
+          );
+          expect((await queue.add(gallery('gallery-single'))).accepted, 1);
+          expect(
+            (await queue.addAll([
+              gallery('gallery-a'),
+              gallery('gallery-b'),
+            ])).accepted,
+            2,
+          );
+        }
         if (action == '取消剩余') await engine.cancelPending();
         if (action == '编辑待执行') {
           final task = container
@@ -1448,17 +1468,12 @@ void main() {
       await done.future.timeout(const Duration(seconds: 3));
       expect(pc.received.map((r) => r['text_1']), [
         'first',
-        if (action != '取消剩余' && action != '编辑待执行') 'first',
-        if (['追加', '暂停', '取消当前'].contains(action)) ...['second', 'second'],
+        if (action != '取消剩余') action == '编辑待执行' ? 'changed' : 'first',
+        if (mixed) 'first',
+        if (action != '取消剩余') ...['second', 'second'],
+        if (mixed) ...['gallery-single', 'gallery-a', 'gallery-b'],
       ]);
-      expect(
-        container.read(replicationQueueNotifierProvider).count,
-        action == '仅保存'
-            ? 2
-            : action == '编辑待执行'
-            ? 3
-            : 0,
-      );
+      expect(container.read(replicationQueueNotifierProvider).count, 0);
       if (action == '取消当前') {
         expect(
           container.read(replicationQueueNotifierProvider).failedTasks,
@@ -1474,6 +1489,93 @@ void main() {
         container.read(generationParamsNotifierProvider).prompt,
         'new draft',
       );
+    });
+  }
+
+  for (final failSave in [false, true]) {
+    test('最后一个任务结算时等待追加落盘（失败：$failSave）', () async {
+      final storage = _ObservedQueueStorage();
+      final container = ProviderContainer(
+        overrides: [
+          replicationQueueStorageProvider.overrideWithValue(storage),
+          queueStateStorageProvider.overrideWithValue(
+            MemoryQueueStateStorage(),
+          ),
+          notificationSettingsNotifierProvider.overrideWith(
+            DisabledNotificationSettingsNotifier.new,
+          ),
+          replicationQueueBlobStoreProvider.overrideWithValue(
+            memoryQueueBlobStore(),
+          ),
+          localStorageServiceProvider.overrideWithValue(MemoryLocalStorage()),
+          localGenerationProvider.overrideWith(_BatchComputer.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      final pc = container.read(localGenerationProvider) as _BatchComputer;
+      await _connectSharedCanvas(pc);
+      await pc.canvas.selectCanvas('illustrious');
+      final queue = container.read(replicationQueueNotifierProvider.notifier);
+      final dispatch = container.read(generationDispatchProvider);
+      final ops = container.read(canvasModelOperationsProvider);
+      final existing = queue.preparePromptTask(
+        ReplicationTask.create(prompt: 'older'),
+      );
+      expect((await queue.add(existing)).accepted, 1);
+      expect(container.read(queueExecutionNotifierProvider).isIdle, isTrue);
+      expect(pc.received, isEmpty);
+      final save = Completer<void>();
+      addTearDown(() {
+        if (!save.isCompleted) save.complete();
+      });
+      final done = Completer<void>();
+      final waiting = Completer<void>();
+      Future<EnqueueResult>? adding;
+      container.listen(queueExecutionNotifierProvider, (_, run) {
+        if (run.completedCount == 2 && adding == null) {
+          storage.beforeFirstSave = () async {
+            await save.future;
+          };
+          if (failSave) {
+            storage.rejectSave = (tasks) =>
+                tasks.any((task) => task.prompt == 'last');
+          }
+          final extra = queue.preparePromptTask(
+            ReplicationTask.create(prompt: 'last'),
+          );
+          adding = queue.add(extra);
+        }
+        if (adding != null &&
+            run.isReady &&
+            run.currentTaskId == null &&
+            !waiting.isCompleted) {
+          waiting.complete();
+        }
+        if (run.isCompleted && !done.isCompleted) done.complete();
+      });
+      final plan = ops.prepareVariant(
+        ops.beginEdit(),
+        const GenerationIntent(positive: 'new'),
+      );
+      expect((await dispatch.submit([plan], agent: true)).scheduled, isTrue);
+      await waiting.future.timeout(const Duration(seconds: 3));
+      expect(pc.received.map((r) => r['text_1']), ['older', 'new']);
+      expect(
+        container.read(replicationQueueNotifierProvider).unconfirmedEnqueueIds,
+        hasLength(1),
+      );
+      save.complete();
+      final result = await adding!.timeout(const Duration(seconds: 3));
+      expect(result.queuedTaskIds, hasLength(failSave ? 0 : 1));
+      expect(result.startedTaskIds, isEmpty);
+      expect(result.withdrawnTaskIds, hasLength(failSave ? 1 : 0));
+      await done.future.timeout(const Duration(seconds: 3));
+      expect(pc.received.map((r) => r['text_1']), [
+        'older',
+        'new',
+        if (!failSave) 'last',
+      ]);
+      expect(container.read(replicationQueueNotifierProvider).tasks, isEmpty);
     });
   }
 
@@ -1923,9 +2025,14 @@ void main() {
       prompts.updatePrompt('approved light');
       final queue = container.read(replicationQueueNotifierProvider.notifier);
       if (scenario == '已有任务') await queue.addCurrentCanvas();
+      final completed = Completer<void>();
+      String? inserted;
+      container.listen(queueExecutionNotifierProvider, (_, run) {
+        if (run.isCompleted && !completed.isCompleted) completed.complete();
+      });
       if (scenario == '执行时插入') {
         computer.insert = () async {
-          await queue.addCurrentCanvas();
+          inserted = (await queue.addCurrentCanvas()).queuedTaskIds.single;
         };
       }
       final tool = QueueToolbox(
@@ -1952,8 +2059,11 @@ void main() {
       expect(result.isError, isFalse, reason: result.details.toString());
       if (mayStart && scenario != '审批时插入') {
         expect(result.details['status'], 'started');
-        await computer.settled.future.timeout(const Duration(seconds: 3));
-        expect(computer.owners, result.details['task_ids']);
+        await completed.future.timeout(const Duration(seconds: 3));
+        expect(computer.owners, [
+          ...result.details['task_ids'] as List,
+          ?inserted,
+        ]);
         expect(
           container.read(queueExecutionNotifierProvider).isCompleted,
           isTrue,
@@ -1962,10 +2072,7 @@ void main() {
           container.read(generationParamsNotifierProvider).prompt,
           scenario == '完全访问' ? 'approved light' : 'newer edit',
         );
-        expect(
-          container.read(replicationQueueNotifierProvider).tasks,
-          hasLength(scenario == '执行时插入' ? 1 : 0),
-        );
+        expect(container.read(replicationQueueNotifierProvider).tasks, isEmpty);
       } else {
         expect(result.details['status'], 'queued');
         expect(computer.owners, isEmpty);
@@ -3267,13 +3374,17 @@ Future<void> _connectSharedCanvas(
 class _ShowroomLoopback extends HttpOverrides {}
 
 class _ObservedQueueStorage extends MemoryReplicationQueueStorage {
-  void Function()? beforeFirstSave;
+  FutureOr<void> Function()? beforeFirstSave;
+  bool Function(List<ReplicationTask>)? rejectSave;
 
   @override
   Future<void> save(List<ReplicationTask> tasks) async {
     final callback = beforeFirstSave;
     beforeFirstSave = null;
-    callback?.call();
+    if (callback != null) await callback();
+    if (rejectSave?.call(tasks) == true) {
+      throw const FileSystemException('test append failed');
+    }
     await super.save(tasks);
   }
 }

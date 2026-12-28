@@ -114,15 +114,19 @@ final class GenerationDispatch {
       );
     }
 
-    // 队列发布后已接管这些任务，执行器只接续完整落盘且仍是原实例的快照。
-    final scheduled =
-        !defer &&
-        result.indexSaved &&
+    var scheduled = false;
+    if (result.indexSaved &&
         result.queuedTaskIds.length == count &&
-        _ref.mounted &&
-        _ref
-            .read(queueExecutionNotifierProvider.notifier)
-            .scheduleGeneration(saved);
+        _ref.mounted) {
+      final execution = _ref.read(queueExecutionNotifierProvider);
+      scheduled =
+          execution.isRunning ||
+          execution.isReady ||
+          !defer &&
+              _ref
+                  .read(queueExecutionNotifierProvider.notifier)
+                  .scheduleGeneration(saved);
+    }
     return (result: result, scheduled: scheduled);
   }
 
